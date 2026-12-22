@@ -25,6 +25,15 @@
     "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c"
   },
   "measurement": null,
+  "capability": {
+    "sha256": "c35d698f9df304e597236b6e81447617588bc7ae5ebb859956da444a5ab487d7",
+    "escaped": 8592,
+    "remaining": 21301,
+    "failed": [
+      "runtime.accepted"
+    ],
+    "allChecksPassed": false
+  },
   "signedTelemetryRefusals": [
     "plantedDefectsCaught",
     "plantedDefectsTotal",
@@ -143,7 +152,8 @@
     "revoked",
     "directory changed",
     "different final bytes",
-    "extra change"
+    "extra change",
+    "failed runtime vector"
   ],
   "releaseReady": false
 }

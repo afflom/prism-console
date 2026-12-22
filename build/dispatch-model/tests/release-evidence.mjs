@@ -21,7 +21,14 @@ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const publicKeyRaw=publicKey.export({format:'jwk'}).x;
 const reviewer='uor://isolated-reviewer';
 const certificate={subject:reviewer,publicKey:{raw:publicKeyRaw},role:'maintainer'};
-const trust={publicKey,reviewer,directory:fixtureDirectory(certificate)};
+import {checkTranscript} from '../verifier/release-evidence.mjs';
+const {report:capabilityReport}=parse('build/capability-transcript-report');
+const issued=read('build/capability-conformance-transcript').toString();
+assert.deepEqual(JSON.parse(issued),parse('../../docs/evidence/capability-conformance-transcript'));
+const capability=checkTranscript(context,raw,capabilityReport,issued);
+assert.deepEqual(capability.failed,['runtime.accepted']);
+assert.equal(capability.allChecksPassed,false);
+const trust={publicKey,reviewer,capabilityReport,directory:fixtureDirectory(certificate)};
 const binding=releaseBinding(context,trust);
 const files=Object.fromEntries(Object.keys(observationFiles).map(key=>[key,Buffer.from('{}')]));
 function submit(final){
@@ -54,6 +61,9 @@ await refuse('different final bytes',{...submit(raw),final:sample({})},/Signed r
 copy.assets[transcript].bodyText=JSON.stringify({...doc,negativeTestsFailed:0,type:'uor.capability-conformance-transcript.v1'});
 copy.manifest.extra=true;
 await refuse('extra change',submit(sample({})),/outside the two/);
+delete copy.manifest.extra;
+copy.assets[transcript].bodyText=issued;
+await refuse('failed runtime vector',submit(sample({})),/Capability transcript reports a failure/);
 assert.equal(admission.allPassed,false);
 assert.deepEqual(admission.evaluations.filter(x=>!x.admissible).map(x=>x.rank),[28,30,32]);
 import {projectWitness} from "../verifier/release-evidence.mjs";
@@ -76,6 +86,6 @@ for(const attempt of gates.attempts){
 }
 console.log(measurement);
 const report={scope:'development child, disposable directory and signed negative submissions only',
- reviewedSha256:sha(raw),identified,measurement,signedTelemetryRefusals:gates.attempts.map(x=>x.field),capacity:measureEvidenceCapacity(candidate),admission,refused,releaseReady:false};
+ reviewedSha256:sha(raw),identified,measurement,capability,signedTelemetryRefusals:gates.attempts.map(x=>x.field),capacity:measureEvidenceCapacity(candidate),admission,refused,releaseReady:false};
 writeFileSync('build/release-evidence.json',JSON.stringify(report,null,2)+'\n');
 console.log(refused);

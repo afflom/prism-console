@@ -10,7 +10,7 @@ import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const hash=value=>sha(canonical(value));
 
-export function releaseBinding(context,{directory,reviewer,publicKey}){
+export function releaseBinding(context,{directory,reviewer,publicKey,capabilityReport}){
  const {assets}=context.candidate;
  const doc=path=>JSON.parse(assets[path].bodyText);
  const publisher=context.identified.reviewSubject.publisher;
@@ -29,7 +29,7 @@ export function releaseBinding(context,{directory,reviewer,publicKey}){
    assert.deepEqual(ids,policy[name],name+' inventory differs');
    assert.equal(new Set(ids).size,ids.length);
  }
- return {reviewer,directorySha256:hash(directory),graphSha256:hash(doc('/artifacts/prism-workspace-source.json').graph),
+ return {reviewer,capabilityReportSha256:hash(capabilityReport),directorySha256:hash(directory),graphSha256:hash(doc('/artifacts/prism-workspace-source.json').graph),
    rulesSha256:sha(assets['/artifacts/uorc-rule-table-v1.json'].bodyText),browserSha256:hash(browser),machineSha256:hash(machine),
    subject:context.identified.reviewSubject};
 }
@@ -53,6 +53,9 @@ export async function verifySubmission(context,raw,trust,{files,final,envelope})
  assert.ok(escapedBytes<=capacity.availableForBothBodiesBytes);
  const attached=compareAttachment(raw.toString(),final.toString(),context.component,{
    reviewSubjectBlake3:context.identified.reviewSubjectBlake3,documents});
+ const transcript=checkTranscript(context,raw,trust.capabilityReport,JSON.parse(final).assets[binding.subject.evidence[1]].bodyText);
+ assert.equal(transcript.allChecksPassed,true,'Capability transcript reports a failure');
+ assert.deepEqual(transcript.failed,[]);
  const projected=projectWitness(context,JSON.parse(files.standards));
  assert.ok([projected.body,projected.full].includes(JSON.parse(final).assets[binding.subject.evidence[0]].bodyText),'Witness differs from independent projection');
  const review=await reviewEvidence(context,raw,files,final,{publicKey:trust.publicKey,envelope,binding});
@@ -77,4 +80,18 @@ export function projectWitness(context,report){
  return {body,full:witnessText,measurement:{fullSha256:sha(witnessText),fullEscaped:escaped(witnessText),
    projectedSha256:sha(body),projectedEscaped:escaped(body),
    availableForTranscript:capacity.availableForBothBodiesBytes-escaped(body)}};
+}
+
+import {capabilitySubject,deriveAdvertisedCapabilities,extractProtocolChecks,reviewCapabilityReport,
+ verifyCapabilityTranscript} from './capability-transcript.mjs';
+export function checkTranscript(context,raw,report,body){
+ const subject=capabilitySubject(context.candidate,raw);
+ const definitions=extractProtocolChecks(context.candidate);
+ const advertised=deriveAdvertisedCapabilities(context.candidate);
+ const result=reviewCapabilityReport(report,subject,definitions,advertised);
+ const {protocolObservations,checkMatrix}=report;
+ const transcript=verifyCapabilityTranscript(body,{subject,definitions,advertised,protocolObservations,checkMatrix});
+ const escaped=Buffer.byteLength(JSON.stringify(body))-2;
+ return {sha256:sha(body),escaped,remaining:measureEvidenceCapacity(context.candidate).availableForBothBodiesBytes-escaped,
+   failed:result.failed,allChecksPassed:transcript.allChecksPassed};
 }
