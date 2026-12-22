@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {putPrivatePart,getPrivatePart} from './workspace-parts.mjs';
+import {serviceAuthority} from './compiler-service.mjs';
 import {reviewWorkspaceObservation} from './workspace-observation.mjs';
 
 const maxBytes=8388607,partBytes=32000;
@@ -52,25 +53,45 @@ async function restore(call,reference,prefix){
  return raw;
 }
 
-export async function openCompilerLineage(call,trustedRoot,reference,installed){
+function requiresApproval(operations){
+ return operations.some(edit=>edit.op==='defineProjection'&&edit.control==='compose');
+}
+function authorize(parentSha256,policy,signature,base,operations,candidate){
+ assert.ok(policy?.authorKey&&policy?.reviewerKey,'Independent binding authority required');
+ return serviceAuthority({...policy,parentSha256}).admit(base,operations,candidate,signature);
+}
+
+export async function openCompilerLineage(call,trustedRoot,reference,installed,policy){
  assert.match(trustedRoot,hex);
  const manifest=JSON.parse(await restore(call,reference,'lineage'));
- assert.deepEqual(Object.keys(manifest).sort(),['installation','operations','root','rootReference','type']);
+ assert.ok(Array.isArray(manifest.operations));
+ const signed=requiresApproval(manifest.operations);
+ const fields=['installation','operations','root','rootReference','type'];
+ if(signed)fields.push('signature');
+ assert.deepEqual(Object.keys(manifest).sort(),fields.sort());
  assert.equal(manifest.type,'prism.workspace.compiler-lineage.v1');
  assert.equal(manifest.root,trustedRoot);
  assert.equal(splitReference(manifest.rootReference,'origin').digest,trustedRoot);
  assert.equal(manifest.installation,sha(installed),'Lineage refers to a different active installation');
- assert.ok(Array.isArray(manifest.operations));
  const base=await restore(call,manifest.rootReference,'origin');
- reviewWorkspaceObservation(base,undefined,manifest.operations,installed);
+ if(signed){
+   const signature=Buffer.from(manifest.signature,'base64url');
+   assert.equal(signature.toString('base64url'),manifest.signature);
+   authorize(trustedRoot,policy,signature,base,manifest.operations,installed);
+ }else reviewWorkspaceObservation(base,undefined,manifest.operations,installed);
  return {base,operations:manifest.operations,rootReference:manifest.rootReference};
 }
-export async function saveCompilerLineage(call,revision){
+export async function saveCompilerLineage(call,revision,policy,signature){
  const {base,operations,rootReference}=revision.lineage;
  const root=sha(base),installation=sha(revision.raw);
  assert.equal(revision.report.bundleSha256,installation);
+ const approval={};
+ if(requiresApproval(operations)){
+   authorize(root,policy,signature,base,operations,revision.raw);
+   approval.signature=signature.toString('base64url');
+ }
  const origin=rootReference??await store(call,'origin',base);
  assert.equal(splitReference(origin,'origin').digest,root);
- const reference=await store(call,'lineage',pack({type:'prism.workspace.compiler-lineage.v1',root,rootReference:origin,installation,operations}));
+ const reference=await store(call,'lineage',pack({type:'prism.workspace.compiler-lineage.v1',root,rootReference:origin,installation,operations,...approval}));
  return {root,rootReference:origin,installation,reference,operations:operations.length};
 }

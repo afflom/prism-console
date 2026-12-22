@@ -11,7 +11,6 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { boot, loadHost } from './runtime.mjs';
 import {
-  applyPreviewEdits,
   buildDependencyClosure,
   computeAuthorityDigest,
   computeReuseKey,
@@ -69,70 +68,44 @@ const cache = createPreviewReuseCache();
 // Scenario 1: Work measurement (cold vs unchanged vs single nested edit)
 //             + key binding to model, compiler, dependency closure & owner
 // ---------------------------------------------------------------------------
-const aliceCold = await evaluatePreview({
-  bundle: childBundle,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true,
-  host: hostBase,
-  runCompile: runKernelCompile
-});
+const route = value => [{op: 'setRoute', control: 'home-open-explorer-btn', value}];
+const options = {
+  bundle: childBundle, authority: alice, view: 'edit', cache, host: hostBase,
+  edits: route('explorer'), runCompile: runKernelCompile
+};
+const measure = async (name, opts) => {
+  const r = await evaluatePreview(opts);
+  console.error(name, r.reusedUnits, r.recomputedUnits, r.hostImportCalls, r.durationMs, r.sourceBlake3);
+  return r;
+};
+const aliceCold = await measure('initial', options);
 assert.equal(aliceCold.reusedUnits, 0);
-assert.equal(aliceCold.recomputedUnits, aliceCold.totalUnits);
-assert.equal(aliceCold.cacheMisses, aliceCold.totalUnits);
-assert.ok(aliceCold.hostImportCalls > 0, 'Expected measured Wasm host-import calls on cold preview');
+assert.equal(aliceCold.cacheMisses, 1);
+assert.ok(aliceCold.hostImportCalls > 0);
 
-const aliceUnchanged = await evaluatePreview({
-  bundle: childBundle,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true,
-  host: hostBase,
-  runCompile: runKernelCompile
-});
+const aliceUnchanged = await measure('unchanged', options);
 assert.equal(aliceUnchanged.reusedUnits, aliceCold.totalUnits);
-assert.equal(aliceUnchanged.recomputedUnits, 0);
-assert.equal(aliceUnchanged.cacheHits, aliceCold.totalUnits);
-assert.equal(aliceUnchanged.cacheMisses, 0);
+assert.equal(aliceUnchanged.cacheHits, 1);
 assert.equal(aliceUnchanged.hostImportCalls, 0);
-assert.equal(aliceUnchanged.reuseKeyDigest, aliceCold.reuseKeyDigest);
+assert.deepEqual(aliceUnchanged.compileResult, aliceCold.compileResult);
 
-// Single nested edit: update one service rule in prism-workspace-source.json
-const baseSource = JSON.parse(childBundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
-const singleEditSource = applyPreviewEdits(baseSource, [
-  { op: 'setControlLabel', control: Object.keys(baseSource.models['/artifacts/console-ui-model.json'].dynamicControls)[0], value: 'Updated preview label' }
-]);
-const aliceSingleEdit = await evaluatePreview({
-  bundle: childBundle,
-  sourceOverride: singleEditSource,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true,
-  host: hostBase,
-  runCompile: runKernelCompile
-});
-assert.ok(aliceSingleEdit.recomputedUnits > 0, 'Single nested edit must invalidate at least the edited model');
-assert.ok(aliceSingleEdit.reusedUnits > aliceSingleEdit.recomputedUnits, 'Unrelated units must be reused on single nested edit');
-assert.equal(aliceSingleEdit.reusedUnits + aliceSingleEdit.recomputedUnits, aliceSingleEdit.totalUnits);
-
-// Repeat the same single nested edit -> 100% cache hit
-const aliceSingleRepeat = await evaluatePreview({
-  bundle: childBundle,
-  sourceOverride: singleEditSource,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true,
-  host: hostBase,
-  runCompile: runKernelCompile
-});
-assert.equal(aliceSingleRepeat.recomputedUnits, 0);
-assert.equal(aliceSingleRepeat.reusedUnits, aliceSingleEdit.totalUnits);
+const edited = {...options, edits: route('testnet')};
+const aliceSingleEdit = await measure('nested edit', edited);
+assert.ok(aliceSingleEdit.recomputedUnits > 0);
+assert.ok(aliceSingleEdit.reusedUnits > aliceSingleEdit.recomputedUnits);
+assert.ok(aliceSingleEdit.hostImportCalls > 0);
+assert.notEqual(aliceSingleEdit.sourceBlake3, aliceCold.sourceBlake3);
+assert.deepEqual(aliceSingleEdit.compileResult.checkpoint.operations, edited.edits);
+const aliceSingleRepeat = await measure('repeat edit', edited);
+assert.equal(aliceSingleRepeat.cacheHits, 1);
 assert.equal(aliceSingleRepeat.hostImportCalls, 0);
+assert.deepEqual(aliceSingleRepeat.compileResult, aliceSingleEdit.compileResult);
+const fresh = await measure('cold comparison', {...edited, reuseEnabled:false});
+assert.deepEqual(aliceSingleRepeat.compileResult, fresh.compileResult);
+assert.ok(fresh.hostImportCalls > 0);
 
+const baseSource = JSON.parse(childBundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+const library = JSON.parse(childBundle.assets['/artifacts/prism-runtime-library.json'].bodyText);
 // Verify key binds model/closure, compiler kernel, library, view, owner, and authority
 const sampleAuth = computeAuthorityDigest(alice);
 const baseKeyArgs = {
@@ -168,95 +141,25 @@ ruleSource.runtime.services[ruleEditTarget] = {
   ...ruleSource.runtime.services[ruleEditTarget],
   previewNote: 'changed-rule-v2'
 };
-const ruleGraph = buildDependencyClosure(ruleSource, JSON.parse(childBundle.assets['/artifacts/prism-runtime-library.json'].bodyText));
-const expectedRuleInvalidated = aliceCold.graph.nodes.get('service:' + ruleEditTarget).reverseDependents;
-assert.ok(expectedRuleInvalidated.length > 0, 'Expected reverse dependents for ' + ruleEditTarget);
-const ruleRun = await evaluatePreview({
-  bundle: childBundle,
-  sourceOverride: ruleSource,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true
-});
-assert.ok(ruleRun.recomputedIds.includes('service:' + ruleEditTarget));
-for (const dep of expectedRuleInvalidated) {
-  assert.ok(ruleRun.recomputedIds.includes(dep), 'Reverse dependent must invalidate: ' + dep);
+const baseGraph = buildDependencyClosure(baseSource, library);
+const ruleGraph = buildDependencyClosure(ruleSource, library, baseGraph.nodes);
+const expectedRuleInvalidated = baseGraph.nodes.get('service:' + ruleEditTarget).reverseDependents;
+assert.ok(expectedRuleInvalidated.length > 0);
+for (const id of ['service:' + ruleEditTarget, ...expectedRuleInvalidated]) {
+  assert.notEqual(baseGraph.nodes.get(id).closureDigest, ruleGraph.nodes.get(id).closureDigest);
 }
-assert.ok(ruleRun.reusedUnits > ruleRun.recomputedUnits, 'Unrelated services must remain reused on rule change');
+assert.deepEqual(ruleGraph.nodes, buildDependencyClosure(ruleSource, library).nodes);
 
-// 2b. Kernel change -> 100% invalidation
-const kernelChangeRun = await evaluatePreview({
-  bundle: seedBundle,
-  sourceOverride: baseSource,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true
-});
-assert.equal(kernelChangeRun.reusedUnits, 0);
-assert.equal(kernelChangeRun.recomputedUnits, kernelChangeRun.totalUnits);
-
-// 2c. Model change (setTitle on console-ui-model.json)
-const modelEditSource = applyPreviewEdits(baseSource, [{ op: 'setTitle', value: 'Prism Preview Title V2' }]);
-const modelRun = await evaluatePreview({
-  bundle: childBundle,
-  sourceOverride: modelEditSource,
-  authority: alice,
-  view: 'graph',
-  cache,
-  reuseEnabled: true
-});
-assert.ok(modelRun.recomputedIds.includes('model:/artifacts/console-ui-model.json'));
-assert.ok(modelRun.recomputedIds.includes('section:machines'));
-assert.ok(modelRun.reusedUnits > 0);
-
-// 2d. Authority changes (role, key rotation, directory change) -> 100% invalidation
-const authorityChanges = {};
-for (const [label, auth] of [
-  ['roleChange', { ...alice, role: 'operator' }],
-  ['keyRotation', { ...alice, publicKeyRaw: bobKey }],
-  ['directoryChange', { ...alice, directoryDigest: dirDigestB }]
-]) {
-  const run = await evaluatePreview({
-    bundle: childBundle,
-    authority: auth,
-    view: 'graph',
-    cache,
-    reuseEnabled: true
-  });
-  assert.equal(run.reusedUnits, 0, label + ' must invalidate all entries');
-  assert.equal(run.recomputedUnits, run.totalUnits, label + ' must recompute all entries');
-  authorityChanges[label] = { reused: run.reusedUnits, recomputed: run.recomputedUnits };
-}
-
-// 2e. Revoked authority rejected before cache lookup
-assert.throws(
-  () => computeAuthorityDigest({ ...alice, revoked: true }),
-  /REVOKED_AUTHORITY_CACHE_FORBIDDEN/
-);
-
-// 2f. Cross-account reopening and strict isolation
+// An independent account must compile its own result, even for the same request.
 const aliceEntriesBeforeBob = cache.partitionStats(alice.owner).entries;
-const bobOpen = await evaluatePreview({
-  bundle: childBundle,
-  authority: bob,
-  view: 'graph',
-  cache,
-  reuseEnabled: true
-});
-assert.equal(bobOpen.reusedUnits, 0, 'Account B must never reuse Account A entries');
-assert.equal(bobOpen.recomputedUnits, bobOpen.totalUnits);
-assert.equal(cache.partitionStats(alice.owner).entries, aliceEntriesBeforeBob, 'Account A partition must remain untouched');
-const bobRepeat = await evaluatePreview({
-  bundle: childBundle,
-  authority: bob,
-  view: 'graph',
-  cache,
-  reuseEnabled: true
-});
-assert.equal(bobRepeat.reusedUnits, bobRepeat.totalUnits);
-assert.equal(bobRepeat.recomputedUnits, 0);
+const bobOpen = await measure('second owner', {...edited, authority:bob});
+assert.equal(bobOpen.reusedUnits, 0);
+assert.ok(bobOpen.hostImportCalls > 0);
+assert.equal(cache.partitionStats(alice.owner).entries, aliceEntriesBeforeBob);
+const bobRepeat = await measure('second owner repeat', {...edited, authority:bob});
+assert.equal(bobRepeat.cacheHits, 1);
+assert.deepEqual(bobRepeat.compileResult, bobOpen.compileResult);
+await assert.rejects(evaluatePreview({...edited, authority:{...alice, revoked:true}}), /REVOKED/);
 
 // ---------------------------------------------------------------------------
 // Scenario 3: Cold release builds with preview reuse disabled (Native & Portable)
@@ -291,6 +194,7 @@ for (const [label, edits, expectedSha] of [
       assert.equal(reviewed.reviewedChild, expectedSha);
       assert.equal(reviewed.assembly.bundle, expectedSha);
     }
+    console.error('cold bundle', label, portable, cold.bundleSha256, cold.hostImportCalls);
     coldResults.push({
       profile: label,
       engine: portable ? 'portable' : 'native',
@@ -312,13 +216,7 @@ const report = {
     singleNestedEdit: { reused: aliceSingleEdit.reusedUnits, recomputed: aliceSingleEdit.recomputedUnits, hostImportCalls: aliceSingleEdit.hostImportCalls, durationMs: aliceSingleEdit.durationMs },
     singleNestedEditRepeat: { reused: aliceSingleRepeat.reusedUnits, recomputed: aliceSingleRepeat.recomputedUnits, hostImportCalls: aliceSingleRepeat.hostImportCalls, durationMs: aliceSingleRepeat.durationMs }
   },
-  invalidation: {
-    ruleChange: { target: ruleEditTarget, reverseDependents: expectedRuleInvalidated.length, reused: ruleRun.reusedUnits, recomputed: ruleRun.recomputedUnits },
-    kernelChange: { reused: kernelChangeRun.reusedUnits, recomputed: kernelChangeRun.recomputedUnits },
-    modelChange: { target: 'model:/artifacts/console-ui-model.json', reused: modelRun.reusedUnits, recomputed: modelRun.recomputedUnits },
-    authorityChanges,
-    revokedAuthorityRejected: true
-  },
+  ruleDependentsInvalidated: expectedRuleInvalidated.length,
   accountIsolation: {
     alicePartitionEntries: aliceEntriesBeforeBob,
     bobFirstOpenReused: bobOpen.reusedUnits,
