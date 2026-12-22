@@ -1,0 +1,10 @@
+{
+  "type": "prism.publisher.view.v1",
+  "publisher": "uor://uor.foundation",
+  "running": {
+    "title": "Prism is running",
+    "description": "Review releases in SCM. Use Testnet to check a revision before promotion.",
+    "facts": [["Kernel SHA-256", "sha256"], ["Admission kernel", "admissionKernelVersion"], ["Workspace source", "sourceBlake3"], ["IPNS name", "ipns"]],
+    "links": [["Open SCM", "scm"], ["Manage Testnets", "testnet"]]
+  }
+}

@@ -47,11 +47,21 @@ async function checkEditor(send,bindings){
      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
    });
    const directoryBinding={set publisherDirectory(value){bindings.PRISM_DIRECTORY=value}};
-   const {shownPolicy}=await previewPolicy(page,directoryBinding,false,origin).catch(async error=>{
+   const publisherTitle=process.argv.includes('--view');
+   const controls=await previewPolicy(page,directoryBinding,publisherTitle,origin).catch(async error=>{
      console.error({errors,calls,status:(await page.locator('#workspace-status').textContent()).slice(0,140),
        selected:await page.locator('#workspace-target').inputValue(),value:await page.locator('#workspace-value').inputValue()});
      throw error;
    });
+   let {shownPolicy}=controls;
+   if(publisherTitle){
+     await page.locator('#workspace-target').selectOption('setPublisherTitle');
+     const value=page.locator('#workspace-value');
+     await value.fill('Publisher service overview');
+     await controls.go('preview',/^Previewed/);
+     shownPolicy=JSON.parse(await page.locator('#comp-output').textContent());
+     assert.deepEqual(shownPolicy.operations,[{op:'setPublisherTitle',value:'Publisher service overview'}]);
+   }
    assert.deepEqual(errors,[]);
    assert.ok(calls.includes('prism_compile'));
    return {browser:browser.version(),preview:shownPolicy.operations};

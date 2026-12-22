@@ -109,7 +109,8 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
    const wasm=globalThis.WebAssembly;
    let res;
    try{
-     if(portable)globalThis.WebAssembly=undefined;
+     // The worker probes compile. Node's HTTP parser still needs instantiate.
+     if(portable)globalThis.WebAssembly=Object.create(wasm,{compile:{value:undefined}});
      res=await send(manifestPath);
    }finally{globalThis.WebAssembly=wasm}
    assert.equal(res.status,200,JSON.stringify(unknown.slice(0,3)));

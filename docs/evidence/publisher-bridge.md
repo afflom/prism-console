@@ -103,3 +103,34 @@ Keep #35 open for the admitted distribution, a publisher-recognized isolated Tes
 A working compiler and a matching tool list alone cannot confirm that the workspace dispatcher runs. The [session check](../../build/dispatch-model/verifier/publisher-session.mjs) compares a compiler edit with a revision preview of the same operations. It requires the expected account and Testnet owner in both cases.
 
 The [paired observation](publisher-scm-compatibility-report.json) used the same SCM-corrected Wasm, public certificate and disposable maintainer in two fresh resolvers. The archived translator read the certificate from the IPNS fixture. The generated translator used the private directory binding. Both recognized the maintainer, listed 33 tools and computed the same checkpoint through `rebuild_workspace`. Only the generated translator reproduced that checkpoint through `preview_revision`. The archived translator returned `draftId required`. The test made no ledger writes. Run it with `node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --scm --publisher-compatibility`.
+
+## Running publisher and cold recovery
+
+With a resolved kernel, `/?bootstrap=1` now reports the kernel digest, admission version, workspace source and IPNS name. The page links to the installed SCM and Testnet controls. It contains no signing script. Without a resolved kernel, the original recovery form still returns HTTP 503. The [browser and compiler test](../../build/dispatch-model/tests/publisher-view.mjs) compared the recovery HTML byte for byte with the preceding build and checked the active page at 390 by 844 pixels.
+
+| Input or result | Reproduction |
+| --- | --- |
+| Expanded runtime `89efdfd3` | #8 at `a33a3b51`, run `bootstrap/release-models.mjs --extended-integration` with the handoff seed. |
+| Studio and SCM `1497af91` | #27 at `31e1afa4`, use the preceding output as `build/runtime-expanded.json` and run `bootstrap/studio-handoff.mjs --publisher-head`. The [SCM check](publisher-combined-scm-report.json) refused 11 changes. |
+| Running publisher `dc37ea01` | Use the preceding output as `build/combined-handoff.json` on #35. The [installer](../../build/dispatch-model/bootstrap/publisher-view.mjs) includes the recovery labels and preview heading change from #8 at `8cc2816c`. Apply it once. The Studio input already includes the SCM change. |
+
+Run from `build/dispatch-model` on #35. Only the final command contacts the live publisher. It requests an unsigned head and checks the parent again.
+
+```sh
+node --expose-gc --max-old-space-size=1900 bootstrap/publisher-rebuild.mjs --combined --publisher-view
+node tests/publisher-scm.mjs --combined
+node tests/publisher-scm.mjs --view
+node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/publisher-combined-view.json
+node --expose-gc --max-old-space-size=1900 tests/publisher-view.mjs --view
+node --expose-gc --max-old-space-size=1900 tests/publisher-view.mjs --view --portable
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --publisher-editor
+node --expose-gc --max-old-space-size=1900 tests/publisher-parent-compile.mjs --view
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --publisher-recovery
+node tests/publisher-head.mjs --live --view
+```
+
+The [graphical editor](publisher-view-editor-report.json) previewed `setPublisherTitle` through MCP. Native and portable compilers agreed on the [edited distribution](publisher-view-report.json), including the unchanged Wasm and runtime library. Each refused four invalid titles. Both engines passed 86 independent stage checks each. The [archived translator](publisher-view-parent-compile-report.json) rebuilt all 8,350,588 bytes. The [recovery replay](publisher-view-recovery-report.json) kept the parent active with an incomplete distribution and restored it after switching. It also confirmed that the legacy translator did not recognize the new directory binding.
+
+The [live unsigned assembly](publisher-view-assembly-report.json) bound 217 ordered references to version 1.52.0. The [generated SCM](publisher-view-scm-report.json) verified signing bytes and refused 11 mutations. No signature, staging or installation occurred. The runtime interface digest stayed constant. The inventory now counts 685 callbacks in 24 groups requiring model review and 147 generic callbacks. The capabilities file remains unchanged at SHA-256 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`. Runtime completeness and hosted installation remain open.
+
+The [preview replay](publisher-view-preview-report.json) ran #8's `tests/edge-display.mjs` at `8cc2816c` on the combined build. To reproduce, substitute `publisher-combined-view.json` for `edge-display.json` in the build input path, `combined-handoff.json` for `runtime-expanded.json` and `publisher-view-preview-report.json` for the output name. Both engines produced the same edited preview, preserved the quoted accessible heading and returned 404 for missing, duplicate and dismissed proposals.

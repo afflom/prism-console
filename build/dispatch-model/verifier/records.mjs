@@ -1651,6 +1651,11 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
          policies.workspaceProtocol.channels.inbox.auth=false;
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
          policies.workspaceProtocol=source.runtime.workspaceProtocol;
+         if(source.runtime.edgeDisplay?.running){
+           policies.edgeDisplay={type:'unknown'};
+           check('edgeHost',[template,policies],'INVALID_PUBLISHER_VIEW');
+           policies.edgeDisplay=source.runtime.edgeDisplay;
+         }
        }
        check('edgeHost',[template,policies],['1',JSON.stringify(directory),'2',JSON.stringify(issuer),'3',JSON.stringify(interop),extra+'4']);
        for(const [field,patch,failure]of [['directory',{binding:'OTHER'},'INVALID_DIRECTORY_POLICY'],

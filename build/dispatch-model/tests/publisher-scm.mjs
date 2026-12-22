@@ -5,9 +5,10 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {headRequests} from '../verifier/publisher-head.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-import {images} from '../verifier/publisher-images.mjs';
-const bytes=readFileSync('build/publisher-'+images.scm[0]+'.json');
-const pin=images.scm[1];
+import {images,imageFile,pinnedImage,reportPrefix} from '../verifier/publisher-images.mjs';
+const original=pinnedImage===images.integrated[1];
+const bytes=readFileSync(original?'build/publisher-'+images.scm[0]+'.json':imageFile);
+const pin=original?images.scm[1]:pinnedImage;
 const {query,variables,ks,kb,kbb,kc}=headRequests(bytes,pin);
 const b=JSON.parse(bytes);
 const args={query,variables};
@@ -57,5 +58,5 @@ assert.equal(capturedPosts.length,0);
 const report={bundleSha256:pin,bytes:bytes.length,kernelSha256:ks,version:h.statement.predicate.version,
   bundleChunks:kc.length,verifiedSigningBytes:true,refusals:invalid.length,ledgerWrites:0,
   scope:'Generated SCM pre-signing block with the candidate GraphQL kernel and an isolated maintainer',releaseReady:false};
-writeFileSync('build/publisher-scm-report.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync((original?'build/publisher-':reportPrefix)+'scm-report.json',JSON.stringify(report,null,2)+'\n');
 console.log(report);
