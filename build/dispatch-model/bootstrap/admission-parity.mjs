@@ -7,14 +7,7 @@ import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
-const raw=readFileSync('build/handoff-files-seed.json');
-const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(raw),'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
-const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
-const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
-const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
-const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
-const pack=value=>Buffer.from(JSON.stringify(value));
+export function installAdmissionParity(source,lib,host){
 const rules=source.runtime.services,ports=lib.kernel.functions;
 const port=name=>ports.find(row=>row.service===name);
 const input=$input=>({$input}),get=(...$get)=>({$get});
@@ -125,6 +118,18 @@ if(!process.argv.includes('--replay-only')){
   admit.layouts=[digest(rules['ledger.admit'])];
 }
 
+}
+
+if(import.meta.main){
+const raw=readFileSync('build/handoff-files-seed.json');
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+assert.equal(sha(raw),'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
+const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
+const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
+const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
+const pack=value=>Buffer.from(JSON.stringify(value));
+installAdmissionParity(source,lib,host);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -135,3 +140,4 @@ const bundle=pack(result.structuredContent.bundle);
 assert.ok(bundle.length<8388608);
 writeFileSync('build/admission-parity.json',bundle);
 console.log('build/admission-parity.json',bundle.length,sha(bundle));
+}
