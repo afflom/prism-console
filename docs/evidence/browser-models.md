@@ -9,7 +9,7 @@ From the repository root with Node 22.23.2 or later and Chromium installed, run
 ```sh
 cd build/dispatch-model
 npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-CHROMIUM=/usr/bin/chromium npm run test:browser-models
+CHROMIUM=/usr/bin/chromium node tests/browser-decisions.mjs --route
 node verifier/browser-report.mjs
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/browser-child.json
 ```

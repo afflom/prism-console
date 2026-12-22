@@ -1041,7 +1041,7 @@
         ""
       ],
       "observed": [
-        "Connected uor://afflom/agents/my-helper (eXd1Wezp2p3f…). Downloaded key bundle."
+        "Connected uor://afflom/agents/my-helper (hv86-U5gyg5L…). Downloaded key bundle."
       ],
       "pass": true,
       "changedByOperation": true,
@@ -2041,7 +2041,7 @@
       ],
       "before": [
         1,
-        "my-helperQ9wMySJFY9Gf…MemberRevoke"
+        "my-helperWriQSR0oBRgx…MemberRevoke"
       ],
       "observed": [
         0,
@@ -2054,7 +2054,7 @@
       "settleOnly": {
         "observed": [
           1,
-          "my-helperhiBhb2VUp1cF…MemberRevoke"
+          "my-helper33cXxjptyP1V…MemberRevoke"
         ],
         "refused": true,
         "pageErrors": []
@@ -2213,23 +2213,16 @@
       "driven": true,
       "declared": [
         [
-          "text",
-          "drawer-core-grid",
-          "installed Prisms whose name or uri contains {event.value}"
-        ],
-        [
-          "attribute",
-          "drawer-dev-details",
-          "open",
-          "true when a tool matches a filter"
+          "state",
+          "drawer.visibleNames",
+          "matching installed apps"
         ]
       ],
       "missing": [
         [
-          "attribute",
-          "drawer-dev-details",
-          "open",
-          "true when a tool matches a filter"
+          "state",
+          "drawer.visibleNames",
+          "matching installed apps"
         ]
       ],
       "settleOnlyRefused": true,
@@ -2650,36 +2643,12 @@
       "driven": true,
       "declared": [
         [
-          "state",
-          "subscriptions[0].sourceUri",
-          "{uri}"
-        ],
-        [
           "stored",
           "uor.subscriptions.v1",
-          "stream {uri} first"
-        ],
-        [
-          "notification",
-          "stream"
-        ],
-        [
-          "text",
-          "explorer-items",
-          "entries of every subscribed stream"
+          "contains {uri}"
         ]
       ],
-      "missing": [
-        [
-          "state",
-          "subscriptions[0].sourceUri",
-          "{uri}"
-        ],
-        [
-          "notification",
-          "stream"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -2760,27 +2729,12 @@
       "driven": true,
       "declared": [
         [
-          "state",
-          "browser.cursor",
-          "cursor moved by {delta} when that entry exists"
-        ],
-        [
-          "route",
-          "browser"
-        ],
-        [
           "value",
           "browser-url-input",
-          "the history entry at the new cursor, or the current uri when {delta} is 0"
+          "{history[cursor+delta]}"
         ]
       ],
-      "missing": [
-        [
-          "state",
-          "browser.cursor",
-          "cursor moved by {delta} when that entry exists"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -2791,32 +2745,12 @@
       "driven": true,
       "declared": [
         [
-          "state",
-          "places",
-          "current uri added first, or removed when already saved"
-        ],
-        [
           "stored",
-          "uor.places.v1"
-        ],
-        [
-          "text",
-          "home-places-count",
-          "{places} saved"
+          "uor.places.v1",
+          "membership toggled for {uri}"
         ]
       ],
-      "missing": [
-        [
-          "state",
-          "places",
-          "current uri added first, or removed when already saved"
-        ],
-        [
-          "text",
-          "home-places-count",
-          "{places} saved"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -2969,11 +2903,18 @@
       "driven": true,
       "declared": [
         [
-          "chooser",
+          "state",
+          "fileChooser.target",
           "{file}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "fileChooser.target",
+          "{file}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -2986,37 +2927,14 @@
         [
           "state",
           "profile.avatarDataUrl",
-          "160 by 160 image/webp data URL of {event.file}"
-        ],
-        [
-          "stored",
-          "uor.profile.v1"
-        ],
-        [
-          "attribute",
-          "prof-avatar-img",
-          "src",
-          "{avatarDataUrl}"
-        ],
-        [
-          "hidden",
-          "prof-avatar-img",
-          false
-        ],
-        [
-          "notification",
-          "profile"
+          "image/webp for {file}"
         ]
       ],
       "missing": [
         [
           "state",
           "profile.avatarDataUrl",
-          "160 by 160 image/webp data URL of {event.file}"
-        ],
-        [
-          "notification",
-          "profile"
+          "image/webp for {file}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -3053,14 +2971,14 @@
         [
           "text",
           "prof-interop-out",
-          "identity comparison report as JSON, naming uor://uor/prisms/namespace-identity"
+          "{identityVerdict}"
         ]
       ],
       "missing": [
         [
           "text",
           "prof-interop-out",
-          "identity comparison report as JSON, naming uor://uor/prisms/namespace-identity"
+          "{identityVerdict}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -3074,30 +2992,15 @@
       "declared": [
         [
           "state",
-          "profile",
-          "displayName, handle, bio, link and visibility as entered"
-        ],
-        [
-          "value",
-          "{field}",
-          "profile value written back"
-        ],
-        [
-          "text",
-          "home-greeting",
-          "{displayName} on the next home render"
+          "profile.{field}",
+          "{event.value}"
         ]
       ],
       "missing": [
         [
           "state",
-          "profile",
-          "displayName, handle, bio, link and visibility as entered"
-        ],
-        [
-          "value",
-          "{field}",
-          "profile value written back"
+          "profile.{field}",
+          "{event.value}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -3146,15 +3049,6 @@
           "value",
           "{source}",
           ""
-        ],
-        [
-          "stored",
-          "uor.profile.v1"
-        ],
-        [
-          "text",
-          "prof-org-list or prof-contact-list",
-          "{value} ×"
         ]
       ],
       "missing": [
@@ -3266,38 +3160,15 @@
       "declared": [
         [
           "receipt",
-          "enrollment"
-        ],
-        [
-          "state",
-          "userAccount",
-          "account registered for the entered handle"
-        ],
-        [
-          "stored",
-          "uor.profile.v1",
-          "handle and display name as enrolled"
-        ],
-        [
-          "text",
-          "noti-custody-text",
-          "Signed in as uor://{handle}"
-        ],
-        [
-          "text",
-          "onb-progress-pill",
-          "Step 2 of 4"
+          "registerUserAccount",
+          "{subject}"
         ]
       ],
       "missing": [
         [
           "receipt",
-          "enrollment"
-        ],
-        [
-          "state",
-          "userAccount",
-          "account registered for the entered handle"
+          "registerUserAccount",
+          "{subject}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -3514,32 +3385,14 @@
         [
           "text",
           "workspace-status",
-          "outcome of {action}"
-        ],
-        [
-          "state",
-          "editor",
-          "draft, preview or selection changed by {action}"
-        ],
-        [
-          "receipt",
-          "draft, when {action} saves or hands off"
+          "{action result}"
         ]
       ],
       "missing": [
         [
           "text",
           "workspace-status",
-          "outcome of {action}"
-        ],
-        [
-          "state",
-          "editor",
-          "draft, preview or selection changed by {action}"
-        ],
-        [
-          "receipt",
-          "draft, when {action} saves or hands off"
+          "{action result}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -3685,34 +3538,18 @@
       "driven": true,
       "declared": [
         [
-          "hidden",
-          "prism-app-drawer",
-          false,
-          "on Ctrl or Meta with K"
-        ],
-        [
-          "focus",
-          "drawer-search-input",
-          "on Ctrl or Meta with K"
-        ],
-        [
-          "hidden",
-          "prism-app-drawer",
-          true,
-          "on Escape"
-        ],
-        [
-          "hidden",
-          "prism-profile-drawer",
-          true,
-          "on Escape"
-        ],
-        [
-          "focus",
-          "first or last control of the open drawer, on Tab at its edge"
+          "state",
+          "activeDialog",
+          "{shortcut target}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "activeDialog",
+          "{shortcut target}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -3779,10 +3616,6 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "browser"
-        ],
-        [
           "value",
           "browser-url-input",
           "{uri}"
@@ -3799,11 +3632,18 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "{app.route}, or browser with the app stage of {app.uri}"
+          "state",
+          "activeApp",
+          "{app.uri}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "activeApp",
+          "{app.uri}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -3814,11 +3654,18 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "{app.route}, or browser with the app stage of {app.uri}"
+          "state",
+          "activeApp",
+          "{app.uri}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "activeApp",
+          "{app.uri}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -3829,27 +3676,16 @@
       "driven": true,
       "declared": [
         [
-          "state",
-          "selectedDrawerId",
-          "{app.id}"
-        ],
-        [
           "hidden",
           "prism-app-drawer",
           true
         ],
         [
           "route",
-          "{app.route}, or browser with the app stage of {app.uri}"
+          "{app.route}"
         ]
       ],
-      "missing": [
-        [
-          "state",
-          "selectedDrawerId",
-          "{app.id}"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -3862,44 +3698,24 @@
         [
           "state",
           "app.pinned",
-          "toggled"
+          "inverse of previous value"
         ],
         [
           "stored",
           "uor.personalPins.v1",
-          "uris of pinned personal Prisms"
-        ],
-        [
-          "text",
-          "{control}",
-          "Pinned or Pin"
-        ],
-        [
-          "text",
-          "dock-pinned-slot",
-          "{app.name} while pinned"
+          "matches pinned personal apps"
         ]
       ],
       "missing": [
         [
           "state",
           "app.pinned",
-          "toggled"
+          "inverse of previous value"
         ],
         [
           "stored",
           "uor.personalPins.v1",
-          "uris of pinned personal Prisms"
-        ],
-        [
-          "text",
-          "{control}",
-          "Pinned or Pin"
-        ],
-        [
-          "text",
-          "dock-pinned-slot",
-          "{app.name} while pinned"
+          "matches pinned personal apps"
         ]
       ],
       "settleOnlyRefused": null,
@@ -3965,10 +3781,6 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "browser"
-        ],
-        [
           "value",
           "browser-url-input",
           "{uri}"
@@ -3985,28 +3797,12 @@
       "driven": true,
       "declared": [
         [
-          "state",
-          "subscriptions",
-          "without {source}"
-        ],
-        [
           "stored",
           "uor.subscriptions.v1",
-          "without {source}"
-        ],
-        [
-          "text",
-          "explorer-items",
-          "remaining streams, or the empty notice"
+          "excludes {source}"
         ]
       ],
-      "missing": [
-        [
-          "state",
-          "subscriptions",
-          "without {source}"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -4019,36 +3815,19 @@
         [
           "state",
           "installedPrisms",
-          "includes {item.uri}"
-        ],
-        [
-          "notification",
-          "stream"
-        ],
-        [
-          "text",
-          "drawer-apps-grid or drawer-dev-grid",
-          "{item.name}"
+          "contains {item.uri}"
         ],
         [
           "text",
           "{control}",
           "Installed"
-        ],
-        [
-          "route",
-          "{item.route}, or browser with {item.uri}"
         ]
       ],
       "missing": [
         [
           "state",
           "installedPrisms",
-          "includes {item.uri}"
-        ],
-        [
-          "notification",
-          "stream"
+          "contains {item.uri}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -4061,16 +3840,18 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "browser"
-        ],
-        [
-          "value",
-          "browser-url-input",
-          "{item.uri}"
+          "state",
+          "preview.uri",
+          "{item.mediaUrl or item.uri}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "preview.uri",
+          "{item.mediaUrl or item.uri}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -4080,10 +3861,6 @@
       "family": "read",
       "driven": true,
       "declared": [
-        [
-          "route",
-          "browser"
-        ],
         [
           "value",
           "browser-url-input",
@@ -4101,21 +3878,12 @@
       "driven": true,
       "declared": [
         [
-          "route",
-          "browser"
-        ],
-        [
           "value",
           "browser-url-input",
           "{uri}"
         ]
       ],
-      "missing": [
-        [
-          "route",
-          "browser"
-        ]
-      ],
+      "missing": [],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -4127,25 +3895,15 @@
       "declared": [
         [
           "state",
-          "browser.appStage.currentState",
-          "the reset state"
-        ],
-        [
-          "text",
-          "browser-stage",
-          "Reset -> {stateName}"
+          "personal.stage.state",
+          0
         ]
       ],
       "missing": [
         [
           "state",
-          "browser.appStage.currentState",
-          "the reset state"
-        ],
-        [
-          "text",
-          "browser-stage",
-          "Reset -> {stateName}"
+          "personal.stage.state",
+          0
         ]
       ],
       "settleOnlyRefused": null,
@@ -4159,25 +3917,15 @@
       "declared": [
         [
           "state",
-          "browser.appStage.currentState",
-          "next state for {name}"
-        ],
-        [
-          "text",
-          "browser-stage",
-          "{previous} --[{name}]--> {next}"
+          "personal.stage.state",
+          "{transition.nextState}"
         ]
       ],
       "missing": [
         [
           "state",
-          "browser.appStage.currentState",
-          "next state for {name}"
-        ],
-        [
-          "text",
-          "browser-stage",
-          "{previous} --[{name}]--> {next}"
+          "personal.stage.state",
+          "{transition.nextState}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -4190,33 +3938,15 @@
       "driven": false,
       "declared": [
         [
-          "route",
-          "browser"
-        ],
-        [
           "state",
-          "browserTab",
-          "app"
-        ],
-        [
-          "value",
-          "browser-url-input",
+          "personal.stage.uri",
           "{uri}"
         ]
       ],
       "missing": [
         [
-          "route",
-          "browser"
-        ],
-        [
           "state",
-          "browserTab",
-          "app"
-        ],
-        [
-          "value",
-          "browser-url-input",
+          "personal.stage.uri",
           "{uri}"
         ]
       ],
@@ -4233,17 +3963,6 @@
           "state",
           "_studioIdx",
           "{index}"
-        ],
-        [
-          "attribute",
-          "{control}",
-          "class",
-          "pill pill-ok"
-        ],
-        [
-          "text",
-          "studio-schema-fields",
-          "fields of operation {index}"
         ]
       ],
       "missing": [
@@ -4251,12 +3970,6 @@
           "state",
           "_studioIdx",
           "{index}"
-        ],
-        [
-          "attribute",
-          "{control}",
-          "class",
-          "pill pill-ok"
         ]
       ],
       "settleOnlyRefused": true,
@@ -4269,12 +3982,18 @@
       "driven": true,
       "declared": [
         [
-          "value",
-          "studio-payload-input",
-          "operation list with the field set to the entered value"
+          "state",
+          "operations[{index}].{field}",
+          "{parsed value}"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "state",
+          "operations[{index}].{field}",
+          "{parsed value}"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -4285,34 +4004,16 @@
       "driven": false,
       "declared": [
         [
-          "receipt",
-          "account update"
-        ],
-        [
           "state",
-          "userAccount.linkedIdentities",
-          "without {link}"
-        ],
-        [
-          "value",
-          "onb-oidc-idtoken-input",
-          ""
+          "onboarding.identities",
+          "excludes {link}"
         ]
       ],
       "missing": [
         [
-          "receipt",
-          "account update"
-        ],
-        [
           "state",
-          "userAccount.linkedIdentities",
-          "without {link}"
-        ],
-        [
-          "value",
-          "onb-oidc-idtoken-input",
-          ""
+          "onboarding.identities",
+          "excludes {link}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -4326,24 +4027,15 @@
       "declared": [
         [
           "state",
-          "profile list",
-          "without the removed item"
-        ],
-        [
-          "stored",
-          "uor.profile.v1"
-        ],
-        [
-          "text",
-          "prof-org-list or prof-contact-list",
-          "without the removed item"
+          "profile.{list}",
+          "removed member at {index}"
         ]
       ],
       "missing": [
         [
           "state",
-          "profile list",
-          "without the removed item"
+          "profile.{list}",
+          "removed member at {index}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -4356,36 +4048,26 @@
       "driven": false,
       "declared": [
         [
-          "stored",
-          "custody active-key-id",
-          "{key.publicKeyRaw}"
-        ],
-        [
           "state",
           "sessionLocked",
           false
         ],
         [
-          "text",
-          "noti-custody-text",
-          "identity of {key}"
+          "state",
+          "custody.publicKeyRaw",
+          "{key.publicKeyRaw}"
         ]
       ],
       "missing": [
         [
-          "stored",
-          "custody active-key-id",
-          "{key.publicKeyRaw}"
-        ],
-        [
           "state",
           "sessionLocked",
           false
         ],
         [
-          "text",
-          "noti-custody-text",
-          "identity of {key}"
+          "state",
+          "custody.publicKeyRaw",
+          "{key.publicKeyRaw}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -4398,34 +4080,16 @@
       "driven": false,
       "declared": [
         [
-          "receipt",
-          "account update"
-        ],
-        [
           "state",
-          "userAccount.linkedIdentities",
-          "without {link}"
-        ],
-        [
-          "value",
-          "acct-oidc-idtoken-input",
-          ""
+          "account.identities",
+          "excludes {link}"
         ]
       ],
       "missing": [
         [
-          "receipt",
-          "account update"
-        ],
-        [
           "state",
-          "userAccount.linkedIdentities",
-          "without {link}"
-        ],
-        [
-          "value",
-          "acct-oidc-idtoken-input",
-          ""
+          "account.identities",
+          "excludes {link}"
         ]
       ],
       "settleOnlyRefused": null,
@@ -4438,27 +4102,16 @@
       "driven": true,
       "declared": [
         [
-          "receipt",
-          "revocation, or account update for an account assistant"
-        ],
-        [
-          "notification",
-          "account"
-        ],
-        [
-          "text",
-          "acct-agents-list",
-          "without {agent.agentAlias}"
+          "state",
+          "connectedAgents",
+          "no active grant for {agent}"
         ]
       ],
       "missing": [
         [
-          "receipt",
-          "revocation, or account update for an account assistant"
-        ],
-        [
-          "notification",
-          "account"
+          "state",
+          "connectedAgents",
+          "no active grant for {agent}"
         ]
       ],
       "settleOnlyRefused": true,
@@ -4473,29 +4126,24 @@
         [
           "state",
           "app.pinned",
-          "toggled"
+          "inverse of previous value"
         ],
         [
-          "text",
-          "{control}",
-          "★ Pinned · {app.name} or ☆ Pin · {app.name}"
-        ],
-        [
-          "text",
-          "dock-pinned-slot",
-          "{app.name} while pinned"
-        ],
-        [
-          "text",
-          "home-pinned-grid",
-          "Open {app.name} while pinned"
+          "stored",
+          "uor.personalPins.v1",
+          "matches pinned personal apps"
         ]
       ],
       "missing": [
         [
           "state",
           "app.pinned",
-          "toggled"
+          "inverse of previous value"
+        ],
+        [
+          "stored",
+          "uor.personalPins.v1",
+          "matches pinned personal apps"
         ]
       ],
       "settleOnlyRefused": true,
