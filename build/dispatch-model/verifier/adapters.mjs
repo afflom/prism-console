@@ -47,19 +47,8 @@ export function reviewAdapters(bundle){
  const {drivers}=JSON.parse(body('/artifacts/prism-runtime-library.json'));
  const source=JSON.parse(body('/artifacts/prism-workspace-source.json')), {runtime}=source;
  const ui=JSON.parse(body('/artifacts/console-ui-model.json'));
- const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
  const blocks=sections(source,drivers);
- const controller=drivers.controller.map(row=>{
-   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
-   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
-   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
-   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
-   if(typeof row==='string')return ['library',row];
-   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
-   assert.deepEqual(row,{field:'interactionGraph'});
-   return ['interactionGraph',render];
- });
- assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
+ const controller=projectController(source,drivers,ui,blocks);
  const host=edgePieces(drivers,runtime,blocks);
  assert.equal(host.length,11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
@@ -73,4 +62,21 @@ export function reviewAdapters(bundle){
  assert.deepEqual(Object.keys(scripts).sort(),Object.entries(bundle.assets).filter(([path,a])=>/\.m?js$/.test(path)||/javascript/.test(a.contentType)).map(([path])=>path).sort());
  return {bundleSha256:sha(JSON.stringify(bundle)),scripts,
   scope:'Static module attribution. Library literals include comments and data. Worker behavior is derived from the same sealed driver language.'};
+}
+
+export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
+ const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
+
+ const controller=drivers.controller.map(row=>{
+   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
+   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
+   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
+   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
+   if(typeof row==='string')return ['library',row];
+   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+   assert.deepEqual(row,{field:'interactionGraph'});
+   return ['interactionGraph',render];
+ });
+ assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
+ return controller;
 }
