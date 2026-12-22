@@ -29,7 +29,21 @@ const isolated=process.argv.includes('--testnet');
 const counts={probes:0,reads:0,writes:0};
 let escaped=0,connection;
 const writesSeen=()=>isolated?counts.writes:capturedPosts.length;
-const fixture=await publisherResolver(raw,isolated?async()=>{escaped++;throw Error('Workspace binding bypassed')}:globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
+// Recovery starts only the archived translator. It uses the old public
+// index to resolve the previous kernel and look up the disposable account.
+// Keep these reads local. The generated translator gets no such fallback.
+let legacyIndexReads=0;
+async function isolatedFallback(url,init){
+ if(recovery&&String(url)==='https://rekor.sigstore.dev/api/v1/index/retrieve'&&init.method==='POST'){
+   const {hash}=JSON.parse(init.body);
+   assert.match(hash,/^sha256:[a-f0-9]{64}$/);
+   legacyIndexReads++;
+   return Response.json([]);
+ }
+ escaped++;
+ throw Error('Workspace binding bypassed');
+}
+const fixture=await publisherResolver(raw,isolated?isolatedFallback:globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
 const draft=randomBytes(32).toString('base64url');
 const bearer=()=>{
  const data='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -252,7 +266,7 @@ try{
  if(isolated)report.workspaceBinding=counts;
  if(recovery){
    assert.equal(writesSeen(),0);
-   fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,...isolated?{legacyIndexReads}:{},hostedInstallationVerified:false},null,2)+'\n');
  }else if(compatibility){
    assert.equal(writesSeen(),0);
    fs.writeFileSync(reportPrefix+'compatibility-report.json',JSON.stringify({...report,ledgerWrites:0},null,2)+'\n');

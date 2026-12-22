@@ -18,6 +18,16 @@ function replace(before,after){
  code=code.replace(before,()=>after);
 }
 const effect='async function execEffect(';
+// Cache reads, writes and response invalidations share the same ledger
+// boundary. Leave kernel and immutable chunk resolution caches untouched.
+for(const method of ['get','set','delete']){
+ const original='DATA_CACHE.'+method+'(eff.key';
+ replace(original,'workspaceCache(kernelOrAssets).'+method+'(eff.key');
+}
+for(const original of ['clear()','delete(k)','delete(eff.invalidateCacheKey)']){
+ replace('DATA_CACHE.'+original,'workspaceCache(kernel).'+original);
+}
+assert.ok(!code.includes('DATA_CACHE.'));
 replace(effect,readFileSync('src/testnet-ledger.js','utf8')+effect);
 replace('const r=await fetchWithTimeout(eff.url,init,15000);',`const destination=new URL(eff.url);
 const r=destination.hostname==='rekor.sigstore.dev'?await workspaceLedger(kernelOrAssets,eff.url,init):await fetchWithTimeout(eff.url,{...init,redirect:'error'},15000);`);

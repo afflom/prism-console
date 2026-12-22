@@ -12,3 +12,9 @@ async function workspaceLedger(kernel,url,init){
  if(reply.redirected||reply.status>=300&&reply.status<400||reply.headers.get('x-prism-ledger')!==id)throw Error('Ledger mismatch');
  return reply;
 }
+function workspaceCache(kernel){
+ const id=kernel?.ledgerId;
+ if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))throw Error('Ledger unavailable');
+ if(!DATA_CACHE.has(id))DATA_CACHE.set(id,new Map());
+ return DATA_CACHE.get(id);
+}

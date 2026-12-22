@@ -161,7 +161,7 @@ node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --p
 
 ## Isolated workspace transport
 
-This is a separate **local Testnet image** built from dc37ea01. Its SHA-256 is `1234b0d8a19a6327980c3a46bb85b91d40397db13eb28e8f928ccd2e857c2d82`. It is not the candidate for stable. The installed translator must be the generated entry point. Serving it only as an asset leaves the previous public transport active.
+This is a separate **local Testnet image** built from dc37ea01. Its SHA-256 is `5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b`. It is not the candidate for stable. The installed translator must be the generated entry point. Serving it only as an asset leaves the previous public transport active.
 
 The running publisher build used fetchWithTimeout on a kernel fetch effect. Draft signing produced a public Rekor URL. A second read path in compareIsolated called execEffect without a kernel. Changing hostnames or installing a directory would leave these paths unchanged. The [installer](../../build/dispatch-model/bootstrap/testnet-ledger.mjs) now carries the binding into both paths and routes workspace Rekor operations through a [private service](../../build/dispatch-model/src/testnet-ledger.js). Without a kernel the isolated entry point refuses service instead of presenting the public anchor form. DNS, IPNS, delegation and signed kernel resolution retain their separate resolver reads.
 
@@ -179,6 +179,7 @@ With build/publisher-combined-view.json from the running publisher recipe, run
 export CHROMIUM=/usr/bin/chromium
 node --max-old-space-size=2100 bootstrap/testnet-ledger.mjs
 node --expose-gc tests/stage.mjs --bundle build/publisher-testnet.json
+node tests/testnet-cache.mjs
 node tests/testnet-ledger.mjs --testnet
 node --expose-gc --max-old-space-size=2100 tests/publisher-worker.mjs --testnet
 for check in publisher-editor publisher-selection publisher-recovery
@@ -189,4 +190,10 @@ done
 
 The [two-ledger run](publisher-testnet-ledger.json) used one disposable account and draft identifier with different values. Two fresh translator instances reopened the two SQLite stores independently. The test refused a missing service, another ledger, an offline service, a mismatched identity body, a redirect and a disconnect at write time. The last case attempted the write once. No workspace calls reached the public transport. The resolver fixture handled the delegation index separately. Both engines passed 86 stage checks.
 
-The [worker run](publisher-testnet-worker-report.json) discovered 33 tools, reopened the same sealed revision and reproduced 8,354,386 bytes on each engine. [Chromium](publisher-testnet-editor-report.json) previewed the publisher title. The [selection test](publisher-testnet-selection-report.json) provisioned and started two distinct instances and executed each from a fresh worker. The [recovery exercise](publisher-testnet-recovery-report.json) retained the parent for an incomplete distribution and restored it after switching. All records are local observations with disposable credentials. The SQLite adapter implements the test transport only.
+The [worker run](publisher-testnet-worker-report.json) discovered 33 tools, reopened the same sealed revision and reproduced 8,355,062 bytes on each engine. [Chromium](publisher-testnet-editor-report.json) previewed the publisher title. The [selection test](publisher-testnet-selection-report.json) provisioned and started two distinct instances and executed each from a fresh worker. The [recovery exercise](publisher-testnet-recovery-report.json) retained the parent for an incomplete distribution and restored it after switching. All records are local observations with disposable credentials. The SQLite adapter implements the test transport only.
+
+### Cache isolation
+
+The original 1234b0d8 transport separated the SQLite ledgers but retained a module-wide data cache. Draft, flow and namespace effects can use identical keys on different ledgers. The [cache regression](../../build/dispatch-model/tests/testnet-cache.mjs) reproduces that overlap using the parent translator's actual effects. On 5195b768, the data cache is partitioned by the configured ledger digest. Reading, overwriting, deleting or clearing entries in one partition leaves the other intact. Eight attempts with absent or malformed ledger IDs failed. Signed kernel resolution and immutable asset caching remain independent.
+
+The recovery test starts the archived 1.51.0 entry point. Its three unmatched public index lookups receive empty lists locally, with no forwarding. The generated Testnet worker continues to reject any unmatched public workspace traffic. This distinction keeps the archived translator's behavior visible during rollback.
