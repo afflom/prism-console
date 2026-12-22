@@ -68,14 +68,46 @@ assert.equal(admission.allPassed,false);
 assert.deepEqual(admission.evaluations.filter(x=>!x.admissible).map(x=>x.rank),[28,30,32]);
 import {projectWitness} from "../verifier/release-evidence.mjs";
 const probe="build/workspace-probes/"+sha(raw)+"/";
+import {reviewProfiles} from '../verifier/profile-review.mjs';
+import {blake3} from '@noble/hashes/blake3';
+const mode=process.argv[2]??'--fresh';
+assert.ok(process.argv.length<=3&&['--fresh','--diagnostic','--recorded-standards'].includes(mode));
 let measurement=null;
-if(!process.argv.includes("--diagnostic")){
-const standards=parse(probe+"standards-report");
-const projection=projectWitness(context,standards);
-measurement=projection.measurement;
-const {body}=projection;
-assert.equal(measurement.fullSha256,"098663377f5ae406bdf96c94adff7e5dc25e62c8f59ce30e8a12a796b54a071f");
-assert.equal(JSON.parse(body).handRolledValidators,false);
+if(mode!=='--diagnostic'){
+ // A full witness binds this run's test inputs, including disposable signatures
+ // and the SLSA invocation ID. Only the recorded run has a fixed full digest.
+ const recorded=read('../../docs/evidence/standards-report');
+ assert.equal(sha(recorded),'50a861fe8bac2ca4759eb8db7d2addfc52cb6d7d36d22a18b16d5f835ec5e461');
+ const known=projectWitness(context,JSON.parse(recorded));
+ assert.equal(known.measurement.fullSha256,'de1eef572b190ad3ed37812e6e8b75055f5521bdaf9b5f430c445dc645849d78');
+ assert.equal(known.measurement.projectedSha256,'edd7069053553fe0cee8ee99c8a9378fd11a1cdc222736c20ea456926c6447fb');
+ const bytes=mode==='--fresh'?read(probe+'standards-report'):recorded;
+ const standards=JSON.parse(bytes);
+ const {body,full,measurement:sizes}=projectWitness(context,standards);
+ assert.equal(body,known.body);
+ const {dependencyClosure:closure}=JSON.parse(full);
+ assert.equal(closure.aggregateDigest,'blake3:6c224ced0cb6987f9afe0cbc829fb787e29b75305a7437542c154eca033160f2');
+ assert.equal(standards.records.length,36);
+ for(const engine of standards.engines){
+   assert.equal(engine.recordsDigest,closure.recordsDigest);
+   assert.equal(engine.positive,36);
+   assert.equal(engine.negative,79);
+ }
+ if(mode==='--fresh'){
+   const s=identified.reviewSubject;
+   const inspected={bundleSha256:sha(raw),kernelSha256:s.kernelSha256,source:s.sourceBlake3,
+     ui:s.modelKappa,parent:s.parentRevision,built:{componentSha256:sha(component)}};
+   const source=path=>path==='/artifacts/prism-machine.wasm'?component:candidate.assets[path].bodyText;
+   reviewProfiles({inspected,expected:parse('verifier/policy'),standards,candidate,source,
+     issuance:parse(probe+'issuer-report'),proof:parse(probe+'passkey-report'),provenance:parse(probe+'reproduction-provenance')});
+   const envelope=parse(probe+'stage-envelope');
+   const digest='blake3:'+Buffer.from(blake3(Buffer.from(JSON.stringify(envelope)))).toString('hex');
+   assert.equal(standards.records.find(r=>r.standardId==='in-toto.v1').tests[0].dataDigest,digest);
+ }
+ const remaining=sizes.availableForTranscript-capability.escaped;
+ assert.ok(remaining>=0);
+ assert.equal(JSON.parse(body).handRolledValidators,false);
+ measurement={mode,standardsSha256:sha(bytes),recordsDigest:closure.recordsDigest,...sizes,remaining};
 }
 const gates=parse(probe+"gates-report");
 assert.equal(gates.bundleSha256,sha(raw));

@@ -1,0 +1,1615 @@
+{
+  "grants": {
+    "type": "prism.oauth.lifecycle.v1",
+    "clock": [
+      0,
+      3601,
+      86401,
+      2592001
+    ],
+    "metadataSha256": "091b4939e4344d7c288a2a4b56e7bd418ecf2c5bc5ec1ee9c197fb0e659535cd",
+    "profiles": [
+      {
+        "clientId": "https://prism.uor.foundation/oauth/client-metadata.json",
+        "redirect": "https://prism.uor.foundation/oauth/callback",
+        "observations": [
+          [
+            "metadata",
+            200
+          ],
+          [
+            "changedRedirect",
+            400
+          ],
+          [
+            "uor:read",
+            200
+          ],
+          [
+            "uor:read-unknown",
+            400
+          ],
+          [
+            "uor:mutate",
+            200
+          ],
+          [
+            "uor:mutate-unknown",
+            400
+          ],
+          [
+            "uor:publish",
+            200
+          ],
+          [
+            "uor:publish-unknown",
+            400
+          ],
+          [
+            "uor:admin",
+            200
+          ],
+          [
+            "uor:admin-unknown",
+            400
+          ],
+          [
+            "wrongVerifier",
+            400
+          ],
+          [
+            "unsupportedAuthentication",
+            400
+          ],
+          [
+            "redeem",
+            200
+          ],
+          [
+            "replayCode",
+            400
+          ],
+          [
+            "present",
+            200
+          ],
+          [
+            "disallowWrite",
+            403
+          ],
+          [
+            "disallowGraphChange",
+            403
+          ],
+          [
+            "disallowDelegation",
+            403
+          ],
+          [
+            "oneHour",
+            200
+          ],
+          [
+            "expiredBearer",
+            401
+          ],
+          [
+            "afterExpiry",
+            200
+          ],
+          [
+            "spentRefresh",
+            400
+          ],
+          [
+            "renewed",
+            200
+          ],
+          [
+            "expiredRefresh",
+            400
+          ],
+          [
+            "expiredSession",
+            401
+          ]
+        ]
+      },
+      {
+        "clientId": "https://chatgpt.com/oauth/W62aSDE-VDno/client.json",
+        "redirect": "https://chatgpt.com/connector/oauth/W62aSDE-VDno",
+        "observations": [
+          [
+            "metadata",
+            200
+          ],
+          [
+            "changedRedirect",
+            400
+          ],
+          [
+            "uor:read",
+            200
+          ],
+          [
+            "uor:read-unknown",
+            400
+          ],
+          [
+            "uor:mutate",
+            200
+          ],
+          [
+            "uor:mutate-unknown",
+            400
+          ],
+          [
+            "uor:publish",
+            200
+          ],
+          [
+            "uor:publish-unknown",
+            400
+          ],
+          [
+            "uor:admin",
+            200
+          ],
+          [
+            "uor:admin-unknown",
+            400
+          ],
+          [
+            "wrongVerifier",
+            400
+          ],
+          [
+            "unsupportedAuthentication",
+            400
+          ],
+          [
+            "redeem",
+            200
+          ],
+          [
+            "replayCode",
+            400
+          ],
+          [
+            "present",
+            200
+          ],
+          [
+            "disallowWrite",
+            403
+          ],
+          [
+            "disallowGraphChange",
+            403
+          ],
+          [
+            "disallowDelegation",
+            403
+          ],
+          [
+            "oneHour",
+            200
+          ],
+          [
+            "expiredBearer",
+            401
+          ],
+          [
+            "afterExpiry",
+            200
+          ],
+          [
+            "spentRefresh",
+            400
+          ],
+          [
+            "renewed",
+            200
+          ],
+          [
+            "expiredRefresh",
+            400
+          ],
+          [
+            "expiredSession",
+            401
+          ]
+        ]
+      }
+    ],
+    "source": "Pinned public client metadata and isolated publisher storage",
+    "publisherVerified": false
+  },
+  "type": "prism.independent.standards-observations.v1",
+  "scope": "Candidate-specific profiles. No production provider or publisher attestations.",
+  "catalog": "blake3:1985ee341e26c577053f7488d2344f4d57ab1746c1f99ce2dfa9117814b1946d",
+  "source": "blake3:8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07",
+  "ui": "blake3:959440e66431f9805986c88b46016494fb3c9cbab41c2e16feef51ffbf495432",
+  "parent": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+  "dependencies": {
+    "lockSha256": "1b5e12c1be34fd1d041174fcce1261c62e419282424e67e8cb016682aa2467c3",
+    "manifestSha256": "69690b95fd13b74530566377bb8c7233910f10d94033149aa27054ec56e75300",
+    "tree": {
+      "entries": 7210,
+      "digest": "3a13e61f124272118f59fe0573f4acb3d84163dea5d033ad691a45c008ce2ef3"
+    }
+  },
+  "toolchainLock": "1b5e12c1be34fd1d041174fcce1261c62e419282424e67e8cb016682aa2467c3",
+  "passedProfiles": [
+    "ietf.rfc8032",
+    "ietf.rfc3986",
+    "iso.11179",
+    "iso.19450",
+    "omg.uml-2.5",
+    "openid.oidc-core-1.0",
+    "w3c.webauthn-2",
+    "w3c.wai-aria-1.2",
+    "asd.ste100",
+    "mcp.2025-11-25",
+    "slsa.v1",
+    "semver.2.0.0",
+    "w3c.appmanifest",
+    "w3c.service-workers",
+    "w3c.dtcg-1.0",
+    "w3c.wcag-2.2",
+    "iso.9241-110",
+    "w3c.activitystreams-2.0",
+    "schema.org",
+    "w3c.media-session",
+    "material.m3-adaptive",
+    "ietf.rfc9728",
+    "ietf.rfc8414",
+    "ietf.rfc9110",
+    "graphql.oct2021",
+    "opentelemetry.otel-1.0",
+    "cloudevents.1.0",
+    "ietf.rfc6570",
+    "wasi.p2",
+    "ietf.oauth-cimd",
+    "ietf.rfc8707",
+    "json-schema.draft-07",
+    "ietf.rfc7636",
+    "in-toto.v1",
+    "ietf.rfc7517",
+    "w3c.wasm-core-1.0"
+  ],
+  "failedProfiles": [],
+  "unverified": [],
+  "records": [
+    {
+      "standardId": "ietf.rfc8032",
+      "validatorRef": "node:crypto",
+      "validatorVersion": "22.23.2",
+      "validatorKind": "ed25519-rfc8032-verify",
+      "validatorIntegrity": "sha256:3517c2df0b2f8cd7f422b4b8450ef81c6889f08eb03e281d6de9079b15e6a327",
+      "artifactPath": "/.well-known/jwks.json",
+      "artifactKappa": "blake3:a2c56f5b481edc7939fdc7ea4f344cdf73897b0e85150114921221f76aa76835",
+      "scope": "Verifier known-answer vector and candidate key types",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:e1a3ce82a737dce99012ae27732c45f027f3e87ab33fb614a1f8e03272a934b6"
+        },
+        {
+          "name": "changed message",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:b5a794732351a49917e45f51e1d4a442b7b2bd6f58cd75b24fb05b2d70489252"
+        },
+        {
+          "name": "changed signature",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:0641b8ae15a9629b47d5735740f47a74593be035881e531eb30d043e81422454"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc3986",
+      "validatorRef": "uri-templates",
+      "validatorVersion": "0.2.0",
+      "validatorKind": "rfc3986-uri-parse",
+      "validatorIntegrity": "sha256:c4a27b2e7f491d4c4f5fec42cac38daa9da69518733aa78d396f86b0a58aedb7",
+      "lockIntegrity": "sha512-EWkjYEN0L6KOfEoOH6Wj4ghQqU7eBZMJqRHQnxQAq+dSEzRPClkWjf8557HkWQXF6BrAUoLSAyy9i3RVTliaNg==",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Parse and round-trip each absolute authorization endpoint",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:5cb2e23a3c5bde9f24563c9fc327aa144ad702bf7ed879be6f2ec354b95c5210"
+        },
+        {
+          "name": "relative endpoint",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:ef1989091f5205368f28db2f7d3be61ccdedf45878bb1d91d3b3c8205783da82"
+        },
+        {
+          "name": "fragment",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:b719d6430fe44e511420bb9ed80903fc16ba5596eedfa684d799b345ea8db62d"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "iso.11179",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-iso-11179",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/uor-patterns-model.json",
+      "artifactKappa": "blake3:27e17c1962b884a9832a5642401c1609b7983d52829022f7c7e2be30a5181fb3",
+      "scope": "Pattern registry identifiers, role collection URIs and uniqueness",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:4ce09956aa56453df7a9b8c3828d74839a8607d3379bc3816dcc64764144b885"
+        },
+        {
+          "name": "duplicate ID",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:dfc065538e055a1ac7d1569aaab109baf983ad4561a1bdb2c038e8b07ae94c0c"
+        },
+        {
+          "name": "missing rule",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:eedbf7fe1c12e8b39f0a7057d066227d101864d9326f56ef9b80cd65e11307a6"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "iso.19450",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-iso-19450",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/console-ui-model.json",
+      "artifactKappa": "blake3:8605a0b56d3d29edf26ebd452ecdbe533310ddd221d28e1013a636d84204c0b0",
+      "scope": "OPL object and process endpoints for all built-in Prisms",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:01a61b7b2974b242b337350492953a9f41de62babecf369dbc3bddfe2799aeb5"
+        },
+        {
+          "name": "dangling link",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:9d563206c90d79c8ea50a396010b0c2a3a978c46b6698b4b37f1f1206286f965"
+        },
+        {
+          "name": "empty process set",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:aaaba4f8ff2efc69882e092ae34ef11c1177fff999545f10c9bc3d3027ca3d58"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "omg.uml-2.5",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-omg-uml-2-5",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/console-ui-model.json",
+      "artifactKappa": "blake3:8605a0b56d3d29edf26ebd452ecdbe533310ddd221d28e1013a636d84204c0b0",
+      "scope": "Deterministic UML transitions, valid endpoints and reachability",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:aedd60da2b627d1374938b4829697243f70c61a34c0d58ada95cd7241fd42b34"
+        },
+        {
+          "name": "undefined initial",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:137056db51934773e9b4e93f60efc36dfa0011ef2b022c116a39b132fad169d0"
+        },
+        {
+          "name": "conflicting edge",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:a8f2b58830c0cffcdcf48de2317ff2026e71eefdace0313a3917fb0f089ef327"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "openid.oidc-core-1.0",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-openid-oidc-core-1-0",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/edge-translator-shim.js",
+      "artifactKappa": "blake3:2a11ca8c4b28b5197b27ef9e36b912ac49b745b1a692689374fa93e740d182e3",
+      "scope": "Configured Testnet issuer with disposable signing keys. Discovery, consent, PKCE, single-use exchange, two signed ID tokens and UserInfo",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:4431aeece54240b94d696a8772ced1e0745522dd1ab544191bfdf384e69d8302"
+        },
+        {
+          "name": "missing issuer",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:5afc3673f795be5d16eee0265caaade8ad03fa2f11dae9b5c95946b3b439b144"
+        },
+        {
+          "name": "absent signing algorithm",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:33954f56d0ff321cbdd789f587c3cd74749fa22a26ff2d351d7fdc2d1ad806dc"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.webauthn-2",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-w3c-webauthn-2",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/manager-app.js",
+      "artifactKappa": "blake3:448764ef7e66c00a07d261c35341ba7779d65016de838935e94d9cc54a760f46",
+      "scope": "Chromium virtual CTAP2 local registration and ES256 assertions before and after reload",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:56167a850af3442801e4be8cec1b4efc30bd00f520f30a8aae7d8d7c3d002a9e"
+        },
+        {
+          "name": "replayed assertion",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:d04ed722d50e0b8b2665eeaafb67eecd158e021302186a7a42863fbc084a06c5"
+        },
+        {
+          "name": "invalid signature",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:6692488f1c444d43e06b0f9540cf769b91ca234876e711c65ac3292069e56fa0"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.wai-aria-1.2",
+      "validatorRef": "html-validate",
+      "validatorVersion": "11.29.0",
+      "validatorKind": "html-validate-recommended-aria",
+      "validatorIntegrity": "sha256:3afa6ec5bf2abbe0839199be0e63ceaabb22d165faa8ffc28091fafda9996893",
+      "lockIntegrity": "sha512-5rSDIABzf72W8MmfMdZJy/B4PjVFJHESH7IzrWc42tHbo9P7VibNXHDH7i1cWlAXkepHG8hLIx0Qn4NPcU5eEQ==",
+      "artifactPath": "/index.html",
+      "artifactKappa": "blake3:16322f28d1fbcf851b63b69faa3b1ec253e5885877111ea0cf1978d45843d6da",
+      "scope": "Recommended HTML rules and ARIA label semantics",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:a0c6e06d2dc3326a9cb4f7705179a72e4dbb04c992b8cccb7089e3b739173f2f"
+        },
+        {
+          "name": "misplaced label",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:ab0a02d674de9a94eb488432f7c70a79158261a2dc871d93f9d6fa5aaed29ebd"
+        },
+        {
+          "name": "duplicate attribute",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:03e8d978b646f02a7e6126e5e45e423c99f6e75bac27db83ac58789a7a211357"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "asd.ste100",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-asd-ste100",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/mcp-snapshot.json",
+      "artifactKappa": "blake3:d76dcd40a11934eddc5ec684976ea8353864ea88013797bd24572ad4cad19234",
+      "scope": "Prism controlled wording, unique ADR identifiers and claim prefixes under the reviewed vocabulary",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:09efd0230ff35febe585273e2a8a61b24d438de6b28a618f1e557c7ac5768c5f"
+        },
+        {
+          "name": "empty instruction",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:456a8a3afacde521b6970ac32b2f2ed8a037f43a97d372de0c77ae49e9d859a8"
+        },
+        {
+          "name": "missing claim",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e2969f8fab26b8f52be065128770f54af1e1c41255c3ccfbcc89c18740fc5e34"
+        },
+        {
+          "name": "prohibited term",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:0ff4cf3aa81b6afd5fcdbc87dc2ee2247c2c57025fbb868614a07e38545b8592"
+        },
+        {
+          "name": "open list",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e3812631ad51702cd8120a786c76766ffd47a49b76046e3803162951c78e56b8"
+        },
+        {
+          "name": "empty claim body",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:2848ee2c6ab057b9ab1b68f36f2ef281b4e67e5267b2cbe2cdc630626bc69500"
+        },
+        {
+          "name": "unknown keyword",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:001932759fa7d90795c96ee622f8ab1d10d9aedc38dc3264c5ff7ad691b55abf"
+        },
+        {
+          "name": "edited vocabulary",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:44f1a29065274d5fab64b282daed7f00557f1d4c22ea464d6191665b364e3377"
+        },
+        {
+          "name": "duplicate identifier",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:0029524b7630145da3e058e649edfd0a66e684178a33e1c5cef680546087dc60"
+        },
+        {
+          "name": "short statement",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:c5db6e334039cffe58ab781d400dcace23b852f7dd7014eed414deda113e387f"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "mcp.2025-11-25",
+      "validatorRef": "@modelcontextprotocol/sdk",
+      "validatorVersion": "1.32.2",
+      "validatorKind": "mcp-sdk-client-streamable-http-e2e",
+      "validatorIntegrity": "sha256:7a8d6f79ee52e2bf7cfe23f2d79f7e3c0ab6a3912a340ec345d6ff014534d59d",
+      "lockIntegrity": "sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==",
+      "artifactPath": "/mcp-manifest.json",
+      "artifactKappa": "blake3:e85b1d6536e6ffd691007f37f34dcfda49fc703413f9e659e20adf54748ef2bb",
+      "scope": "SDK initialization, tools, resources, prompts, template discovery and model readback",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:986927c8502d5ce6a18413db19d52e58e116a1028b3af0f13aed628f51086789"
+        },
+        {
+          "name": "missing tool",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:f4efd8bb131ae314fa05f603715162f6634e5946f0038eb869ab8172d2700507"
+        },
+        {
+          "name": "unexpected version",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:bb683c54767707ecc8bcf0b9c83c3a5e4760076945608d0418096e923fd41655"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "slsa.v1",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-slsa-v1",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/edge-kernel-manifest.json",
+      "artifactKappa": "blake3:5915bcb58eed549ccda6674367cc2202a8541715ec4f7f54fa3542c8d0326ba4",
+      "scope": "Unsigned isolated rebuild provenance, parameters, input closure and all three outputs. No builder trust assertion.",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:fcf55cd69ec983bff1abdabce1447a623c582bc28f43e2afad720fe750114e27"
+        },
+        {
+          "name": "substituted subject",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:7cf43312f69af2cf279b2816edf6958ac43c4c570d584aecf88480a27c961078"
+        },
+        {
+          "name": "omitted dependency",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:2438f0afe6969698b4e7fe9a1b995d7cf9a68894d55194bdee30d613d56515a8"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "semver.2.0.0",
+      "validatorRef": "semver",
+      "validatorVersion": "7.8.6",
+      "validatorKind": "semver-2.0.0-valid-gt",
+      "validatorIntegrity": "sha256:0a3f93689bb0be4e2fcdabc585da62ae24695f1abefc6974d68968c8918af381",
+      "lockIntegrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "artifactPath": "/artifacts/uor-kernel-bundle-manifest.json",
+      "artifactKappa": "blake3:9db3cf2f758562dd1832dbffaa834ba73f4c09710c3e2933cbf1a3f7c755993a",
+      "scope": "Minor release and kernel metadata agree across the candidate",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:60ea31bc5733912ed2d8db26c51859b02ea61c1f4f95175f05bce0e80432e96e"
+        },
+        {
+          "name": "invalid SemVer",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:c552adef12d74a3dc9e9f1c791c571da40810213d08bd73c04d735cdc436ff0e"
+        },
+        {
+          "name": "stale version",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:944e830613a0a7cfed4eac88f782678ba832d5c1ff792e1944fa24e3d883e2ef"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.appmanifest",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-w3c-appmanifest",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/manifest.webmanifest",
+      "artifactKappa": "blake3:8d8efed72596fa68fb0df5880bca4b74ccd62f2204b3320572c647ba7c399c91",
+      "scope": "Launch URL, same-origin scope and available icon resources",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:8d8efed72596fa68fb0df5880bca4b74ccd62f2204b3320572c647ba7c399c91"
+        },
+        {
+          "name": "remote launch",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:f2a9c84cac4c46f6ac327173b1043bdb3c14781a9f147fd09e94a5f8b08c8474"
+        },
+        {
+          "name": "missing icon",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:ac0acc8b97bf5c324fad406910341740d6ace6fa876468b674f5447874f06c39"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.service-workers",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-w3c-service-workers",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/sw.js",
+      "artifactKappa": "blake3:70469394205375f661cbb57355f40d5c17c9c28919cff9c00851a87ad30c73d3",
+      "scope": "Lifecycle registration and cache exclusions for private and dynamic endpoints",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:681ebf70a044a6344948d9d7a60672980b76325169552fb18b747220100a8f1a"
+        },
+        {
+          "name": "missing fetch",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:bdcc554c09a27f45a49ca31b4dad60e25f9a772bb8ddd66acc7495d4731f193e"
+        },
+        {
+          "name": "cached MCP",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:38b6fa9bc9fc14366d849b100b5864735964a0c758a0cb68ca67e444a885efbe"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.dtcg-1.0",
+      "validatorRef": "css-tree",
+      "validatorVersion": "3.2.1",
+      "validatorKind": "css-tree-parser-dtcg",
+      "validatorIntegrity": "sha256:bd734f2de92e7a254bd05970fa83b30f8be9ed73e33577065a1529e59843cfd4",
+      "lockIntegrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
+      "artifactPath": "/brand-theme.css",
+      "artifactKappa": "blake3:9f2649335627ccfb9254ca6394140180ad89c85b96098bccbde6a304a15a06f9",
+      "scope": "Typed light and dark palette tokens and CSS projections",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:983b2b1aa14bd638152a67e9ac76558bf49659ba2453c32ad3761f6859bccbf4"
+        },
+        {
+          "name": "invalid type",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:edfe3688e4fa77dc447a9b0a6040b5ec49ecc7411d00074a69a38df2ef67ea5a"
+        },
+        {
+          "name": "invalid color",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:ae7a50f529f6af8857cc2087187afcec31c7aa978bb9a5109b343086d83f86b7"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.wcag-2.2",
+      "validatorRef": "culori",
+      "validatorVersion": "4.0.2",
+      "validatorKind": "culori-wcag22-contrast",
+      "validatorIntegrity": "sha256:1cfe84e326d4aae05edb018d34304a376eacab18b29d591aea39bea34b2fda04",
+      "lockIntegrity": "sha512-1+BhOB8ahCn4O0cep0Sh2l9KCOfOdY+BXJnKMHFFzDEouSr/el18QwXEMRlOj9UY5nCeA8UN3a/82rUWRBeyBw==",
+      "artifactPath": "/brand-theme.css",
+      "artifactKappa": "blake3:9f2649335627ccfb9254ca6394140180ad89c85b96098bccbde6a304a15a06f9",
+      "scope": "All declared text pairs at AA normal text contrast",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:65dff16611d7e018988dda471eba45bb8f6a57e958d1a3fdb17a5e982ff4706f"
+        },
+        {
+          "name": "equal ink and canvas",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:500fba8615eea31f72518f6f0742062a73e0f40a29b591816bd11a2f9e0e02b6"
+        },
+        {
+          "name": "missing pair",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:d656be3daf39ad99beff98a5b9ab03cbc2e4608e63dc27770f1662d9344a4809"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "iso.9241-110",
+      "validatorRef": "html-validate",
+      "validatorVersion": "11.29.0",
+      "validatorKind": "html-validate-dialogue-ergonomics",
+      "validatorIntegrity": "sha256:3afa6ec5bf2abbe0839199be0e63ceaabb22d165faa8ffc28091fafda9996893",
+      "lockIntegrity": "sha512-5rSDIABzf72W8MmfMdZJy/B4PjVFJHESH7IzrWc42tHbo9P7VibNXHDH7i1cWlAXkepHG8hLIx0Qn4NPcU5eEQ==",
+      "artifactPath": "/index.html",
+      "artifactKappa": "blake3:16322f28d1fbcf851b63b69faa3b1ec253e5885877111ea0cf1978d45843d6da",
+      "scope": "Keyboard navigation landmarks, unique IDs and explicit button roles",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:a0c6e06d2dc3326a9cb4f7705179a72e4dbb04c992b8cccb7089e3b739173f2f"
+        },
+        {
+          "name": "broken skip target",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e09c19681c7caceb1964944f9e3cb765e7886ea6ae97d63dd74ee788d932bf30"
+        },
+        {
+          "name": "unannounced status",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:5c7c9cff429087c1aef70d0f33b3589b3d026d14b374f08ed6dee0d81717f27f"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.activitystreams-2.0",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-w3c-activitystreams-2-0",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/catalog/uor-foundation.json",
+      "artifactKappa": "blake3:d5ad6b75de9677bb387605255f13036db0d3213a1baabebd2985b76231508944",
+      "scope": "Collection membership and declared total",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:d5ad6b75de9677bb387605255f13036db0d3213a1baabebd2985b76231508944"
+        },
+        {
+          "name": "wrong population",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:69cb9e885e02f3398ecc526b60f30dbdd71b9a2e226fa08f95fa2bee0fbf90da"
+        },
+        {
+          "name": "duplicate member",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:2dbdf168ec6cf93b3f25cda32fda81cba48c12deac84939c0e4c46fd05f6c6cf"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "schema.org",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-schema-org",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/catalog/uor-foundation.json",
+      "artifactKappa": "blake3:d5ad6b75de9677bb387605255f13036db0d3213a1baabebd2985b76231508944",
+      "scope": "Catalog type expansion, application metadata and resource identifiers",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:8793f8550847a1348ad935b17cb10ba120252a1f2ed91766185d79844b23712f"
+        },
+        {
+          "name": "missing type",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:2da71f10ee33ee51439db845a590cba60b04e0f48cea6e153bb708220a3e2373"
+        },
+        {
+          "name": "empty application name",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:0555c85197db0f336aa97a5d711db60f6eeed3c3876f8fb174a7e22eb2ca6993"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.media-session",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-w3c-media-session",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/catalog/uor-foundation.json",
+      "artifactKappa": "blake3:d5ad6b75de9677bb387605255f13036db0d3213a1baabebd2985b76231508944",
+      "scope": "Catalog recording, Chromium playback, Media Session metadata and notification pause",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:6e1920951008b6cb20708249a7193d734aa5e25805c5caa70d71c36e16f72a66"
+        },
+        {
+          "name": "absent media",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:d53d18c23212ea7b6300594bb89bce60218f6eff2b9d628b8cc42d3e79bbd5ab"
+        },
+        {
+          "name": "wrong title",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:6f10fefdf3d30443143ef99f861fd4a9267a333b70ad93335c0345d2a93fa29d"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "material.m3-adaptive",
+      "validatorRef": "css-tree",
+      "validatorVersion": "3.2.1",
+      "validatorKind": "css-tree-m3-breakpoints",
+      "validatorIntegrity": "sha256:bd734f2de92e7a254bd05970fa83b30f8be9ed73e33577065a1529e59843cfd4",
+      "lockIntegrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
+      "artifactPath": "/brand-theme.css",
+      "artifactKappa": "blake3:9f2649335627ccfb9254ca6394140180ad89c85b96098bccbde6a304a15a06f9",
+      "scope": "CSS parser and responsive layout breakpoints",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:79fcd05449f1840daa28df2eb7580aa2f1610cd5ae88eeca444d2be6206114a9"
+        },
+        {
+          "name": "empty stylesheet",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:1286f4d583fcffb2849e654c9ec78d95c03e83bf73d6b4c18b21df1dda49c7fa"
+        },
+        {
+          "name": "no media rule",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:6b12d7de7eb34b2f1b76460f1ca3a3c52d8a6d01519a21e6152a68d4bc513d66"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc9728",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-ietf-rfc9728",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Served protected resource, authorization server and token transport",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:2b755c5860a4e64f545dd0265b5785bc39b7530ae7ff59917bc3a07e55459b62"
+        },
+        {
+          "name": "wrong resource",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:daa4f8ecb6d60cfe40f7eb151b4e75554b0dfb7e72c5463018ca4f625c7dc855"
+        },
+        {
+          "name": "missing server",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:8cd076f0d5b49be961bc1339a401f3df4a06b6bd1dcfc37f8adc1ff281c879fd"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc8414",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-ietf-rfc8414",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Served authorization server endpoints, grant types and discovery parity",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:bcdf21f46bfabaaf876871692b55812935de4cd4041c4d02d81482c125f1b090"
+        },
+        {
+          "name": "missing issuer",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:fba30cf41e4fd97bd19bb1aae71e78a2bd9af6df93ba23db2c30e854bd521685"
+        },
+        {
+          "name": "unsupported response type",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:7e36b32b4df102fae663120f0fdcbbaf6ab821bd3fb1a7a792407f93ded710f1"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc9110",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-ietf-rfc9110",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/runtime-capabilities.json",
+      "artifactKappa": "blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1",
+      "scope": "Discovery GET responses and content negotiation",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:5a43f233e5eab4f208eb8ede74e7f3e8f1feca9f6fcf30c5575ac0f6182b5e5d"
+        },
+        {
+          "name": "failed response",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:8cf57b9cb81baf6751ba5102ad072e8139b845dc7be77f5931117643049e10fc"
+        },
+        {
+          "name": "HTML response",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e5b4867450ef2d917828954ec138fb36fc8931ace9ddf5134549ce4f70899a52"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "graphql.oct2021",
+      "validatorRef": "graphql",
+      "validatorVersion": "17.1.0",
+      "validatorKind": "graphql-oct2021-parser",
+      "validatorIntegrity": "sha256:595321c520cc5e879a280b3e2f1fe1ec04c6e0aba389be3b5e3d4def6d625c86",
+      "lockIntegrity": "sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==",
+      "artifactPath": "/mcp-manifest.json",
+      "artifactKappa": "blake3:e85b1d6536e6ffd691007f37f34dcfda49fc703413f9e659e20adf54748ef2bb",
+      "scope": "Parse selected read and mutation operations and compare served workspace revision",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:afb024869e0efaa4bddd48bfb9c730f29324e1e99542e281bdcbfecd43c17520"
+        },
+        {
+          "name": "parse failure",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:49caab1c7792816c00541a878533cb6b344758dbf90b2bea938f31c93d9a3e9d"
+        },
+        {
+          "name": "absent field",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:886216a4b27e14539c31904e148cdc18d2c50ed30bedd7914b8310ca4936f56b"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "opentelemetry.otel-1.0",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-opentelemetry-otel-1-0",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/admission-observer-model.json",
+      "artifactKappa": "blake3:0b2a240ae561913f7dc9401fb741b2d64d56cba866d18cfe199a2174e7b29bea",
+      "scope": "Observer mapping for every published Prism and matching kernel revision",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:0b2a240ae561913f7dc9401fb741b2d64d56cba866d18cfe199a2174e7b29bea"
+        },
+        {
+          "name": "missing scope",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:a027c976ec28c504822f6a39aa59520da05322f3d3d62faf1dea321da59e9fae"
+        },
+        {
+          "name": "duplicate observer",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:934f469b0565573aee3097e9370be3b24f1456be064820a8bdf27e8e416f12a1"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "cloudevents.1.0",
+      "validatorRef": "cloudevents",
+      "validatorVersion": "10.0.0",
+      "validatorKind": "cloudevents-1.0-sdk-validate",
+      "validatorIntegrity": "sha256:01b126b3e9fb9ae7e5de11620234f95bb756a34620dc290e7491f10b68d5038c",
+      "lockIntegrity": "sha512-uyzC+PpMMRawbouHO+3mlisr3QfEDObmo2pN4oTTF6dZncZgpIzdasZx0tRBFI1dMsqCLZZXMtz8cUuvYqHdbw==",
+      "artifactPath": "/artifacts/admission-observer-model.json",
+      "artifactKappa": "blake3:0b2a240ae561913f7dc9401fb741b2d64d56cba866d18cfe199a2174e7b29bea",
+      "scope": "Validate Testnet output using the CloudEvents SDK and observer contract",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:8f2ca02886ad47de56dd8e15c3f7bd7d040f500c88bbe841e88ec1d8a7379f55"
+        },
+        {
+          "name": "missing source",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:a8e3842a117a705f2ee5b9c2532d47432b87ae04e5ea629640636de6ef9af719"
+        },
+        {
+          "name": "wrong event class",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:8e86ee27d32fa66590ef4fce7f3aab72ce6d0a959b9c14c67f2ed31d3470172a"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc6570",
+      "validatorRef": "uri-templates",
+      "validatorVersion": "0.2.0",
+      "validatorKind": "rfc6570-template-parse",
+      "validatorIntegrity": "sha256:c4a27b2e7f491d4c4f5fec42cac38daa9da69518733aa78d396f86b0a58aedb7",
+      "lockIntegrity": "sha512-EWkjYEN0L6KOfEoOH6Wj4ghQqU7eBZMJqRHQnxQAq+dSEzRPClkWjf8557HkWQXF6BrAUoLSAyy9i3RVTliaNg==",
+      "artifactPath": "/mcp-manifest.json",
+      "artifactKappa": "blake3:e85b1d6536e6ffd691007f37f34dcfda49fc703413f9e659e20adf54748ef2bb",
+      "scope": "Parameter expansion and round-trip of all resource templates",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:96516e74f10619a289031886257e25dc03dff874654ca61a00c5daa6c0ed2845"
+        },
+        {
+          "name": "empty template",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:d822486e419697c9ce948e1e74227a0c7b0cb60cb7f7499de47d92abbb70d708"
+        },
+        {
+          "name": "unparameterized template",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:ab491a8581a602e05199dafeb421f5921711ea9c73bd76937fd0a673d144601e"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "wasi.p2",
+      "validatorRef": "wasm-tools",
+      "validatorVersion": "1.258.0",
+      "validatorKind": "wasm-tools-validate-simd",
+      "validatorIntegrity": "sha256:ea93fb629a38fa65d7ee6e288dcdd550f6692c7ecfb5b245cce99e8942ebee02",
+      "artifactPath": "/artifacts/prism-machine.wasm",
+      "artifactKappa": "blake3:0ad9966d04f3f715a5d01720b66ddd9483c222fe0ebf2121aa135d7507cc626c",
+      "scope": "WASI CLI 0.2.0 command, WIT interface, embedded kernel identity, SIMD validation and Wasmtime execution",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:0ad9966d04f3f715a5d01720b66ddd9483c222fe0ebf2121aa135d7507cc626c"
+        },
+        {
+          "name": "bare core in place of component",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:98a48aeef7df7b08579b1523e6909d1ad20d4a8107b3da8d2ded01545efbe4aa"
+        },
+        {
+          "name": "altered command bound",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e2c686f7b0769ec3ca3b716bec609cfae19f8a81e7533bd6658b7c4a467f7719"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.oauth-cimd",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-ietf-oauth-cimd",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Client metadata identifier, registered redirects and authorization flow",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:0be123c43141a6a6b2b0de10dd1b7c279d3017b81ca88aaa11f303a5196f80ca"
+        },
+        {
+          "name": "identifier mismatch",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:839352cd84db110f257de7765b95a421cd4795f4dfc63a4b17abfe9ba9a9d522"
+        },
+        {
+          "name": "fragment redirect",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:4812aa00fe027a0671b4f412302f207ba07cbbadb1d66f99fae8824dc66ed25b"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc8707",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-ietf-rfc8707",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Canonical resource indicators on served metadata",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:65da7fb549e539277877d62b0c8cedeeb5b540817a7f463c987b127c19f43a4c"
+        },
+        {
+          "name": "resource fragment",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:3a4e7607b29ecd50129d0e7670ff551ecb5765a76ff40bcfb3175c7c01c0f033"
+        },
+        {
+          "name": "missing indicator",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:a7cd25268c6125404bba6789d4aaa5948f8149127f8f96dfd5335417635678b7"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "json-schema.draft-07",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-json-schema-draft-07",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/mcp-manifest.json",
+      "artifactKappa": "blake3:e85b1d6536e6ffd691007f37f34dcfda49fc703413f9e659e20adf54748ef2bb",
+      "scope": "Compile every tool schema with Ajv",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:de85199b58f1587af5b01130ccae8c942be1cf32927dc86bde38a02db5ed6a2a"
+        },
+        {
+          "name": "invalid property type",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:4bb20c264a7501ba464fc1bac4d8aa1014ca577abcb4b4b7382cf1bb58d8ecbd"
+        },
+        {
+          "name": "missing items shape",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:4f9f7d7fda0b0d4736c177e6809389d4a5aeadbbe164de2bf757d92ebcc7805d"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc7636",
+      "validatorRef": "node:crypto",
+      "validatorVersion": "22.23.2",
+      "validatorKind": "pkce-s256-challenge-verify",
+      "validatorIntegrity": "sha256:3517c2df0b2f8cd7f422b4b8450ef81c6889f08eb03e281d6de9079b15e6a327",
+      "artifactPath": "/artifacts/oauth-protocol-model.json",
+      "artifactKappa": "blake3:7b19e255121f36a4e843b655cd1634e8920b34aab22cb79aa032de4705770fb3",
+      "scope": "Authorization metadata S256 only and independent S256 reference vector",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:43252dae88fe9425fb712e249da421f272f09f170c0e782390833fc75d4e2692"
+        },
+        {
+          "name": "unsupported method",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:2e08decb7a8999551d1f5bfdc337c6f17449cde59fd679a9d1c65b688e3bd054"
+        },
+        {
+          "name": "wrong verifier",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:e6a2a70cd1e3f245e35dcf66f09fea728abb2fa4d67860639d5eb14dd1a430a3"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "in-toto.v1",
+      "validatorRef": "ajv",
+      "validatorVersion": "8.20.0",
+      "validatorKind": "ajv-draft07-in-toto-v1",
+      "validatorIntegrity": "sha256:1f9033ee5a6515e7d76938b7072941862d1ed228a6879cc7fe10cdeb75107989",
+      "lockIntegrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+      "artifactPath": "/artifacts/prism-workspace-source.json",
+      "artifactKappa": "blake3:8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07",
+      "scope": "Independent DSSE, in-toto subject tag, admission identity and UORC frame check on the first signed source chunk using a disposable Testnet key",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:664501087b7abb64a11b0efeb6a52fad58e96409016073d3b9928d4d1bc3d4d4"
+        },
+        {
+          "name": "different operator",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:c7cc3fec8392eae6db92b561701afc41d7f3347c9b36fb2b90664f60b92a9c54"
+        },
+        {
+          "name": "modified signature",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:af8f98f443aa25b40aadf221edf3133bfe6e1f7faa82e0dcac29108e2b685bbd"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "ietf.rfc7517",
+      "validatorRef": "jose",
+      "validatorVersion": "6.3.1",
+      "validatorKind": "jose-jwkset-and-jws-verify",
+      "validatorIntegrity": "sha256:e964685b9096f885465aa6af16054c968077fd119916285e8e766eb1dd093763",
+      "lockIntegrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==",
+      "artifactPath": "/.well-known/jwks.json",
+      "artifactKappa": "blake3:a2c56f5b481edc7939fdc7ea4f344cdf73897b0e85150114921221f76aa76835",
+      "scope": "Unique public JWKs with Ed25519 round-trip through jose",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:a2c56f5b481edc7939fdc7ea4f344cdf73897b0e85150114921221f76aa76835"
+        },
+        {
+          "name": "duplicate key identifier",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:8f701adaf71e8e35a7b32980e30aa0a4e8366f85f05b3c6032b8fccbf2337c54"
+        },
+        {
+          "name": "invalid public key",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:1e394990942a1eebed2dd69ffc2a1d018574cda5a2054b63631f901ff4b1e5dd"
+        }
+      ],
+      "status": "profile-passed"
+    },
+    {
+      "standardId": "w3c.wasm-core-1.0",
+      "validatorRef": "uor.prism-in-kernel-verifier",
+      "validatorVersion": "7.9.0",
+      "validatorKind": "w3c-wasm-portable-no-sign-ext",
+      "validatorIntegrity": "sha256:e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "artifactPath": "/prism-edge-kernel.wasm",
+      "artifactKappa": "blake3:98a48aeef7df7b08579b1523e6909d1ad20d4a8107b3da8d2ded01545efbe4aa",
+      "scope": "Portable instruction subset, independent parser acceptance and native validation",
+      "tests": [
+        {
+          "name": "candidate",
+          "expected": true,
+          "accepted": true,
+          "passed": true,
+          "dataDigest": "blake3:98a48aeef7df7b08579b1523e6909d1ad20d4a8107b3da8d2ded01545efbe4aa"
+        },
+        {
+          "name": "missing magic header",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:a8eecb3befd5183f153f821d131bc899fb375d9a2eae0add68b671224c6901ef"
+        },
+        {
+          "name": "truncated module",
+          "expected": false,
+          "accepted": false,
+          "passed": true,
+          "dataDigest": "blake3:94f3e09a53948bc9129b45a2fd826b6d61a5c1505daf96969010323ec67cc7a2"
+        }
+      ],
+      "status": "profile-passed"
+    }
+  ],
+  "engines": [
+    {
+      "engine": "native",
+      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+      "catalog": "blake3:1985ee341e26c577053f7488d2344f4d57ab1746c1f99ce2dfa9117814b1946d",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:0a1cb9ddeec74d321008a91ec61a473cf3e4df3d9f7c2235bcb04466b48e4e15",
+      "positive": 36,
+      "negative": 79
+    },
+    {
+      "engine": "portable",
+      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+      "catalog": "blake3:1985ee341e26c577053f7488d2344f4d57ab1746c1f99ce2dfa9117814b1946d",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:0a1cb9ddeec74d321008a91ec61a473cf3e4df3d9f7c2235bcb04466b48e4e15",
+      "positive": 36,
+      "negative": 79
+    }
+  ],
+  "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c"
+}
