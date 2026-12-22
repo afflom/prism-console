@@ -38,6 +38,8 @@ The [model](../../build/dispatch-model/models/studio-types.json) names the exclu
 
 The rebuilt bundle is 8,972 bytes larger than the seed's build and 20,508 under the limit.
 
+How the source reaches the bundle: `installStudioTypes` reads the seed's runtime library, and for each section cuts the text between two fixed markers out of the `src/` file and puts it in place of the same span in the library's controller parts. It then sets the library digest in the workspace source and calls the seed's own compiler (`rebuild_workspace`), which emits `/manager-app.js` and `/index.html`. The test never reads `src/`: it cuts the sections it runs out of the emitted `/manager-app.js`, runs that file whole in the stand-in page, and serves it to Chromium. The mutation check alters the emitted file. For example the line in `src/row-runtime.js` that puts back the drawn value after a refused entry occurs once in the emitted controller and not in the seed's; removing it there is mutation M18, which the test catches.
+
 ## Acceptance items
 
 **1. Load a mixed batch and edit a nested value in the middle operation.** The batch has three operations. The middle one holds strings, a boolean, an integer, a fraction, an array, a null, and a record nested two levels with its own array. The form lists 17 fields for it. The test changes `limits › window › seconds` from 30 to 45. The diff between the original and resulting arrays is one row:
@@ -82,6 +84,18 @@ Invalidation in the controller, run whole in a stand-in page in Node and again i
 | Edit the field after the review, before preparation (Node only) | `Graph review required.`; nothing prepared or submitted |
 | Edit the field after preparation, before signing | `Graph changed. Review it again.`; nothing submitted, no ledger write |
 | Verify & Submit with no edit in between | one submission; the signed statement's operations equal the list shown plus the Testnet signal |
+
+## Where each item is checked
+
+Scope of every row: local fixture, generated kernel run in Node, disposable Ed25519 key, fixture publisher directory, simulated ledger. Browser rows used the installed Chromium 159 with requests routed to that kernel.
+
+| Item | Rows of the final runs |
+|---|---|
+| 1 | `tests/studio-types.mjs`: "Every top-level field and every nested leaf has its own field", "1. Load the mixed batch and change one nested value", "Each type keeps its type". Record: `original`, `result`, `diff`, `types`. Browser: steps 1 to 4, record `diff`. Mutations M10 to M12, M15. |
+| 2 | `tests/studio-types.mjs`: "Preview", "Private save, then reload", "Signing preparation on the reloaded batch", "2. Sign and submit the prepared statement". Record: `stages`, `statement`, `candidate`. Browser: "Enter on Evaluate", final "click Verify & Submit", record `signedStatement`. |
+| 3, local refusal | `tests/studio-types.mjs`: "3a. Local refusals", "A refused entry leaves no partly typed value", "A field rendered before a raw edit". Record: `localRefusals`. Browser: the three refused entries. Mutations M1 to M9, M18. |
+| 3, server refusal | `tests/studio-types.mjs`: "3b. The server refuses invalid operations". Record: `serverRefusals`, `serverTypeCheck`. |
+| 3, invalidation | `tests/studio-types.mjs`: "3c. A later edit", and the controller section's "edit after review" and "edit after preparation". Record: `invalidation`, `controller`. Browser: "click Verify & Submit, field edited after preparation". Mutations M16, M17. |
 
 ## Limits
 
