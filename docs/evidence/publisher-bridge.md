@@ -209,3 +209,41 @@ Use the generated Testnet image above. Set LIFECYCLE_MODEL to the absolute build
 ```sh
 CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2100 tests/publisher-lifecycle.mjs --testnet "$LIFECYCLE_MODEL"
 ```
+
+## Unsigned installation request for the Foundation operator
+
+[Review the request](publisher-installation-request.json) with SHA-256 `60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44`. It is a proposed offline handoff. No provisioning API or hosted installation is asserted. From build/dispatch-model run `node tests/publisher-installation.mjs` to reconstruct it from the pinned Testnet bytes and recovered 1.51.0 archive. Compare the generated build/publisher-installation-request.json byte for byte with this file. It binds the ordered SCM reference list, kernel, workspace source, inventory and generated translator.
+
+The Foundation operator should review the dedicated slot and [binding requirements](#publisher-bindings) privately. Install the generated entry point as the worker with the requested bindings only in that isolated slot. Leave stable unchanged. Confirm the installed image and entry point independently through publisher configuration. Test interruption and restoration against the recovery pins on the isolated slot with public writes disabled. Retain the recovery report privately. Restore and recheck the requested Testnet before reporting it installed.
+
+### Checking a returned receipt
+
+The proposed receipt is [canonical JSON](../../build/dispatch-model/verifier/canonical.mjs) in UTF-8 with no trailing newline. The operator confirms that all requested bindings are installed by attesting to the exact request digest. Use these fields only.
+
+| Field | Required value |
+| --- | --- |
+| type | prism.testnet.installation-receipt.v1 |
+| publisher | uor://uor.foundation |
+| scope | isolated-testnet |
+| status | installed |
+| requestSha256 | SHA-256 of the exact request file |
+| imageSha256, entryPointSha256 | Installed image and active worker entry point digests from the request |
+| ledgerSha256 | Publisher-pinned private ledger identity |
+| slotSha256 | Digest of the publisher's unique isolated slot identifier |
+| recoveryReportSha256 | Digest of the operator's recovery report |
+
+Obtain the **current receipt digest** from an authenticated Foundation operator channel independent of the worker. Check the intended slot, current installation and recovery report with that operator. Never use a digest computed solely from a downloaded receipt or supplied by the worker as the trust source. Keep the receipt and private values outside the checkout. Run locally
+
+```sh
+node tests/publisher-installation.mjs "$RECEIPT_PATH" "$AUTHENTICATED_RECEIPT_SHA256"
+```
+
+The [verifier](../../build/dispatch-model/verifier/publisher-installation.mjs) checks the authenticated bytes and compares the receipt to the independently reconstructed request. It cannot authenticate the operator, establish freshness or inspect the recovery exercise by itself. A local test with a simulated receipt rejected 16 changes. No simulated receipt was saved.
+
+| Consumer | Compare with verifier output |
+| --- | --- |
+| #15 private revision report installationSha256 and #17 manager bundle | imageSha256, beginning 5195b768 |
+| #27 browser and machine environment.ledger.installationSha256, #31 and #34 independent review | receiptSha256, supplied in the returned ledger object |
+| #17 and #46 before and after reconnect, #27 both interfaces | Same authenticated receipt and slot, plus x-prism-ledger matching ledger.ledgerSha256 on each session |
+
+Use observePublisherLedger with the verified ledger and response headers. Stop if the slot or authenticated receipt changes between sessions. Keep the account and privilege checks separate from installation verification. The receipt does not grant maintainer rights.

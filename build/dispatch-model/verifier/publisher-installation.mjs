@@ -1,0 +1,49 @@
+// Offline only. The expected receipt digest must come from the Foundation
+// operator via an authenticated channel independent of the slot under test.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+import {images} from './publisher-images.mjs';
+import {parent,recoverParent} from './publisher-parent.mjs';
+import {bundleReferences} from './publisher-head.mjs';
+import {verifyStagingClosure} from './publisher-rehearsal.mjs';
+import {publisherLedger} from './publisher-ledger.mjs';
+
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const entry='/artifacts/edge-translator-shim.js';
+export function installationRequest(bytes){
+ const imageSha256=images.testnet[1];
+ const {inventoryDigest}=verifyStagingClosure({bundleBytes:bytes,expectedBundleSha256:imageSha256,
+   expectedAssetCount:42,expectedParentRevision:parent.revision});
+ const image=JSON.parse(bytes),archive=recoverParent(),previous=JSON.parse(archive);
+ const parts=bundleReferences(bytes);
+ return {
+   type:'prism.testnet.installation-request.v1',unsigned:true,publisher:'uor://uor.foundation',
+   scope:'isolated-testnet',changeStable:false,imageSha256,imageBytes:bytes.length,
+   kernelSha256:image.manifest.sha256,sourceBlake3:image.manifest.sourceBlake3,
+   inventoryDigest,partCount:parts.length,orderedReferencesSha256:sha(canonical(parts)),
+   entryPoint:entry,entryPointSha256:sha(image.assets[entry].bodyText),
+   bindings:{PRISM_DIRECTORY:'isolated directory',PRISM_OPENID:'durable isolated grant store',
+     PRISM_WORKSPACE_LEDGER:'private service binding',PRISM_LEDGER_ID:'pinned ledger SHA-256'},
+   recovery:{...parent,imageSha256:sha(archive),
+     entryPointSha256:sha(Buffer.from(previous.assets[entry].bodyBase64,'base64'))}
+ };
+}
+
+export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
+ assert.match(trustedReceiptSha256,/^[a-f0-9]{64}$/);
+ assert.ok(sha(receiptBytes)===trustedReceiptSha256,'Unauthenticated receipt bytes');
+ const request=installationRequest(bytes);
+ const {ledgerSha256,slotSha256,recoveryReportSha256}=JSON.parse(receiptBytes);
+ const {publisher,imageSha256,entryPointSha256}=request;
+ const ids=[ledgerSha256,slotSha256,recoveryReportSha256];
+ for(const id of ids)assert.ok(typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)&&!/^0+$/.test(id));
+ assert.equal(new Set([...ids,imageSha256,trustedReceiptSha256]).size,5);
+ const expected={type:'prism.testnet.installation-receipt.v1',publisher,
+   requestSha256:sha(canonical(request)),scope:request.scope,status:'installed',
+   imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
+ assert.ok(Buffer.from(canonical(expected)).equals(receiptBytes),'Receipt differs from requested installation');
+ const ledger=publisherLedger({kind:'publisher-testnet',publisher,
+   installationSha256:trustedReceiptSha256,ledgerSha256});
+ return {imageSha256,receiptSha256:trustedReceiptSha256,slotSha256,recoveryReportSha256,ledger};
+}
