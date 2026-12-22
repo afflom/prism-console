@@ -1,0 +1,152 @@
+// Local review of publisher readbacks. The caller supplies the trusted
+// directory and results of independent release and rehearsal verification.
+import assert from 'node:assert/strict';
+import {createHash,createPublicKey,verify} from 'node:crypto';
+import {blake3} from '@noble/hashes/blake3';
+import {partitionLengths} from './browser-release.mjs';
+import {stagedBytes} from './uorc.mjs';
+import {reviewCandidate,reviewDecision} from './release-statements.mjs';
+import {canonical} from './canonical.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const b3=x=>'blake3:'+Buffer.from(blake3(x)).toString('hex');
+const namespace='uor://uor/containers';
+const kernelPath='/kernel/uor-kernel-bundle.json';
+const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#';
+function open(envelope,directory){
+ const {publicKeyRaw,payloadBase64,payloadType,signatureBase64}=envelope;
+ assert.equal(directory.publisher,'uor://uor.foundation');
+ const matches=directory.issuedCertificates.map(x=>x.certificate).filter(c=>c.publicKey.raw===publicKeyRaw);
+ assert.equal(matches.length,1);
+ const [cert]=matches;
+ assert.ok(cert.subject&&cert.role==='maintainer'&&cert.revoked===false&&cert.issuer===directory.publisher);
+ assert.equal(payloadType,'application/vnd.in-toto+json');
+ const payload=Buffer.from(payloadBase64,'base64');
+ const message=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
+ const key=createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:publicKeyRaw}});
+ assert.equal(key.export({format:'jwk'}).x,publicKeyRaw);
+ assert.ok(verify(null,message,key,Buffer.from(signatureBase64,'base64')),'Invalid signature');
+ const statement=JSON.parse(payload);
+ assert.ok(Buffer.from(JSON.stringify(statement)).equals(payload),'Ambiguous statement');
+ return {statement,actor:cert.subject};
+}
+export function* stageInputs(raw){
+ const bundle=JSON.parse(raw);
+ assert.ok(Buffer.from(JSON.stringify(bundle)).equals(raw));
+ for(const [path,asset] of [...Object.entries(bundle.assets),[kernelPath,{bodyText:raw.toString(),contentType:'application/json'}]]){
+   const binary=typeof asset.bodyText!=='string';
+   const bytes=binary?Buffer.from(asset.bodyBase64,'base64'):Buffer.from(asset.bodyText);
+   const parts=partitionLengths(path,bytes,38000,binary);
+   let offset=0;
+   for(const [i,size] of parts.entries()){
+     const [part]=stagedBytes(path,asset.contentType,bytes.subarray(offset,offset+size),38000,i,parts.length).chunks;
+     yield part;
+     offset+=size;
+   }
+   assert.equal(offset,bytes.length);
+ }
+}
+export function inventory(raw,receipts,directory){
+ const [first,...chunks]=receipts;
+ assert.ok(first&&chunks.length,'Graph-only proposal');
+ const seen=new Set();
+ function receipt(row){
+   assert.match(row.artifactUuid,/^[a-f0-9]{80}$/);
+   assert.ok(!seen.has(row.artifactUuid),'Repeated receipt');
+   seen.add(row.artifactUuid);
+   return open(row.envelope,directory).statement;
+ }
+ const ledger=[],kernelChunks=[];
+ for(const part of stageInputs(raw)){
+   const row=chunks[ledger.length];
+   assert.ok(row,'Missing staged part');
+   receipt(row);
+   assert.ok(row.envelope.payloadBase64===part.payloadBase64,'Wrong staged bytes');
+   const {path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=part;
+   ledger.push({kind:'chunk',artifactUuid:row.artifactUuid,label:path,path,blake3,tagSha256,emissionReceipt,admissionSealSha256});
+   if(path===kernelPath)kernelChunks.push({tagSha256,blake3});
+ }
+ assert.equal(ledger.length,chunks.length);
+ const head=receipt(first),p=head.predicate;
+ const wasm=Buffer.from(JSON.parse(raw).wasmBase64,'base64');
+ const tagSha256=sha(scope+'uor-edge-kernel-head-v1');
+ assert.equal(head._type,'https://in-toto.io/Statement/v1');
+ assert.equal(head.predicateType,'https://uor.foundation/predicates/staged-edge-kernel-head/v1');
+ assert.equal(p.type,'uor.edge.kernel-head.v1');
+ assert.deepEqual(head.subject,[{name:namespace,digest:{sha256:tagSha256}},
+   {name:namespace+'/edge-kernel-head/'+sha(wasm),digest:{sha256:p.blobTagSha256}}]);
+ const rtKappa=b3(Buffer.from('uor://uor/prisms/admission-controller@7.9.0'));
+ const emissionTagSha256=sha(['uor-emission-v1',b3(wasm),'application/json',b3(wasm),'prepareKernelHead'].join(':'));
+ assert.equal(p.rtKappa,rtKappa);
+ assert.equal(p.emissionReceipt.emissionTagSha256,emissionTagSha256);
+ assert.equal(p.admissionSealSha256,sha(['uor-admitted-stage-v1','kernel-head.json',b3(wasm),tagSha256,emissionTagSha256,rtKappa].join(':')));
+ for(const [key,value] of Object.entries({version:'1.52.0',kernelSha256:sha(wasm),kernelBlake3:b3(wasm),
+   kernelBundleBlake3:b3(raw),bytes:wasm.length,kernelChunks,requiredChunkTags:kernelChunks.map(x=>x.tagSha256),
+   blobTagSha256:sha(scope+'uor-edge-kernel-blob-v1:'+sha(wasm))}))assert.deepEqual(p[key],value,key);
+ assert.ok(p.emissionReceipt&&p.admissionSealSha256);
+ return [{kind:'kernel-head',artifactUuid:first.artifactUuid,label:'kernel-head.json',path:'kernel-head.json',
+   sha256:p.kernelSha256,blake3:p.kernelBlake3,tagSha256,emissionReceipt:p.emissionReceipt,admissionSealSha256:p.admissionSealSha256},...ledger];
+}
+
+// Use only independent review results and fresh publisher state as inputs.
+// No authority is derived from a draft's operations or its success telemetry.
+export function prepareStable({raw,receipts,directory,review,rehearsal,live,rollback,operations,summary}){
+ assert.equal(live.version,'1.51.0');
+ const bundle=JSON.parse(raw);
+ const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.equal(source.version,'1.52.0');
+ assert.equal(source.parentRevision,live.revision,'Stale parent');
+ assert.ok(review?.signatureVerified===true&&review.finalAdmission?.allPassed===true,'Missing admitted review');
+ assert.deepEqual(review.finalAdmission.contradictions,[]);
+ assert.deepEqual(review.capabilities.failed,[]);
+ assert.deepEqual(review.finalAdmission.evaluations.map(x=>x.rank),[27,28,29,30,31,32,33,34,38,39,40,41,42]);
+ assert.ok(review.finalAdmission.evaluations.every(x=>x.admissible===true));
+ assert.equal(review.finalBundleSha256,sha(raw));
+ assert.equal(rehearsal?.finalBundleSha256,sha(raw),'Missing matching rehearsal');
+ assert.equal(rehearsal.parentRevision,live.revision);
+ assert.equal(rehearsal.restoredBundleSha256,live.bundleSha256);
+ assert.ok(rollback?.length&&sha(rollback)===live.bundleSha256,'Missing rollback bytes');
+ const stagedArtifacts=inventory(raw,receipts,directory);
+ assert.equal(rehearsal.inventorySha256,sha(canonical(stagedArtifacts)));
+ assert.equal(rehearsal.kernelSha256,stagedArtifacts[0].sha256);
+ assert.ok(operations.length&&summary);
+ const concern=operations.find(x=>x.op==='upsert_concern'&&x.payload?.id==='minor-v1520-contributor-runtime');
+ for(const [field,value] of Object.entries({targetVersion:source.version,parentRevision:live.revision,
+   kernelSha256:stagedArtifacts[0].sha256,bundleSha256:sha(raw),bundleBlake3:b3(raw),bundleBytes:raw.length,
+   reviewSubjectBlake3:review.reviewSubjectBlake3}))assert.equal(concern?.payload[field],value,field);
+ return {expectedRevision:live.revision,operations,summary,targetVersion:source.version,stagedArtifacts};
+}
+export function reviewQueue(request,directory,{candidateUuid,candidate,approvals,promotion},required){
+ assert.ok(Number.isSafeInteger(required)&&required>0);
+ assert.match(candidateUuid,/^[a-f0-9]{80}$/);
+ assert.ok(request.stagedArtifacts?.length>1,'Graph-only proposal');
+ const {statement,actor}=open(candidate,directory);
+ const {expectedRevision,operations,summary,targetVersion,stagedArtifacts}=request;
+ const release=reviewCandidate(statement,namespace,expectedRevision,operations,summary,targetVersion,stagedArtifacts);
+ const voters=new Set([actor]);
+ for(const approval of approvals){
+   const vote=open(approval,directory);
+   assert.ok(!voters.has(vote.actor),'Approval must be distinct');
+   voters.add(vote.actor);
+   reviewDecision(vote.statement,'approval',namespace,candidateUuid,release,expectedRevision);
+ }
+ assert.ok(voters.size-1>=required,'Insufficient approvals');
+ if(promotion)reviewDecision(open(promotion,directory).statement,'promotion',namespace,candidateUuid,release,expectedRevision);
+ return {...release,approved:voters.size-1,promotionVerified:!!promotion};
+}
+export function compareStable(raw,release,browser,mcp){
+ assert.equal(release.promotionVerified,true);
+ assert.ok(browser.session&&mcp.session&&browser.session!==mcp.session);
+ const bundle=JSON.parse(raw);
+ for(const view of [browser,mcp]){
+   assert.equal(view.version,release.targetVersion);
+   assert.equal(view.revision,release.candidateRevision);
+   assert.equal(view.kernelSha256,sha(Buffer.from(bundle.wasmBase64,'base64')));
+   assert.equal(view.bundleSha256,sha(raw));
+   assert.deepEqual(Object.keys(view.assets).sort(),Object.keys(bundle.assets).sort());
+   for(const [path,item] of Object.entries(bundle.assets)){
+     const bytes=Buffer.from(item.bodyText??item.bodyBase64,item.bodyText===undefined?'base64':'utf8');
+     assert.ok(bytes.equals(view.assets[path]),path);
+   }
+ }
+ return Object.keys(bundle.assets).length;
+}
