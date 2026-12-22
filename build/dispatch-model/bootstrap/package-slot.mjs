@@ -12,7 +12,7 @@ const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
 const bytes=readFileSync('build/publisher-testnet.json');
 const request=Buffer.from(canonical(installationRequest(bytes)));
-assert.equal(sha(request),'60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44');
+assert.equal(sha(request),'5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594');
 const files={
  'publisher-testnet.json':bytes,'publisher-installation-request.json':request,
  'storage.mjs':readFileSync('publisher/storage.mjs'),'slot.mjs':readFileSync('publisher/slot.mjs'),

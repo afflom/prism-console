@@ -4,8 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {openStorage} from './storage.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-const imageSha256='5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b';
-const requestSha256='60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44';
+const imageSha256='f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
+const requestSha256='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
 const read=name=>readFileSync(new URL(name,import.meta.url));
 const check=ok=>{if(!ok)throw Error('Testnet installation mismatch')};
 export async function openSlot({origin,database,ledgerSha256,directory,openid}){

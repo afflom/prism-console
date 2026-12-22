@@ -52,7 +52,7 @@ export async function slotProbe(path,tmp,origin,raw){
  const root=resolve(path);
  const read=name=>readFileSync(join(root,name));
  const manifest=read('SHA256SUMS'),manifestSha256=sha(manifest);
- assert.equal(manifestSha256,'4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd');
+ assert.equal(manifestSha256,'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
  for(const line of manifest.toString().trim().split('\n')){
    const [pin,name]=line.split('  ');
    assert.equal(sha(read(name)),pin);

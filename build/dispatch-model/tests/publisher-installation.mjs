@@ -14,7 +14,7 @@ if(receipt){
  const request=installationRequest(raw);
  const requestSha256=sha(canonical(request));
  assert.equal(request.partCount,220);
- assert.equal(request.entryPointSha256,'5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826');
+ assert.equal(request.entryPointSha256,'2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611');
  writeFileSync('build/publisher-installation-request.json',canonical(request));
  // Disposable observation only. No test receipt is saved or promoted.
  const sample={type:'prism.publisher.installation.v1',publisher:request.publisher,
