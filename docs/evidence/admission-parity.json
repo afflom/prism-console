@@ -1,7 +1,7 @@
 {
  "type": "prism.admission-parity.v1",
- "bundleSha256": "f683c27581f242f6338c7b9a4e9649d2db7bd955f0ec82fbd923b7fc289b6827",
- "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+ "bundleSha256": "6beafd32608485fec0b917b1d966e6395f832ffa8676d5e681bfcdf0d1188064",
+ "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
  "scope": "fixture ledger, disposable Ed25519 keys, external fetch disabled",
  "engines": [
   {
@@ -57,7 +57,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -170,7 +170,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -289,7 +289,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -402,7 +402,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -535,7 +535,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -606,13 +606,15 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
       },
       "approval": false,
       "promotion": false,
-      "approvalOffered": true,
+      "approvalOffered": false,
       "approvalRefusal": "Inadmissible",
       "kernelWrites": 0,
       "writeKinds": [],
@@ -645,7 +647,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -786,7 +788,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -899,7 +901,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1018,7 +1020,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1131,7 +1133,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1264,7 +1266,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1335,13 +1337,15 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
       },
       "approval": false,
       "promotion": false,
-      "approvalOffered": true,
+      "approvalOffered": false,
       "approvalRefusal": "Inadmissible",
       "kernelWrites": 0,
       "writeKinds": [],
@@ -1374,7 +1378,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1466,9 +1470,9 @@
  "review": {
   "type": "prism.admission-parity-review.v1",
   "recordConsistent": true,
-  "bundleSha256": "f683c27581f242f6338c7b9a4e9649d2db7bd955f0ec82fbd923b7fc289b6827",
+  "bundleSha256": "6beafd32608485fec0b917b1d966e6395f832ffa8676d5e681bfcdf0d1188064",
   "evaluator": {
-   "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+   "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
    "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
    "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
    "admissionKernelVersion": "7.9.0",
@@ -1479,66 +1483,13 @@
     "met": true
    },
    "2": {
-    "met": false
+    "met": true
    },
    "3": {
     "met": true
    }
   },
-  "open": [
-   {
-    "item": 2,
-    "engine": "native",
-    "case": "altered-witness",
-    "boundary": "store/readBack",
-    "expected": [
-     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
-    ],
-    "actual": []
-   },
-   {
-    "item": 2,
-    "engine": "native",
-    "case": "altered-witness",
-    "boundary": "store/readBack verdict",
-    "expected": "rejected",
-    "actual": "admissible"
-   },
-   {
-    "item": 2,
-    "engine": "native",
-    "case": "altered-witness",
-    "boundary": "store/approval statement",
-    "expected": "not offered",
-    "actual": "offered"
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "altered-witness",
-    "boundary": "store/readBack",
-    "expected": [
-     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
-    ],
-    "actual": []
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "altered-witness",
-    "boundary": "store/readBack verdict",
-    "expected": "rejected",
-    "actual": "admissible"
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "altered-witness",
-    "boundary": "store/approval statement",
-    "expected": "not offered",
-    "actual": "offered"
-   }
-  ],
+  "open": [],
   "notes": {
    "draftLedgerWrites": 1,
    "draftWriteKinds": [
@@ -1654,8 +1605,10 @@
      "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
     ],
     "submissionWrites": 0,
-    "storeCodes": [],
-    "storeAdmissible": true,
+    "storeCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
     "storeKernelWrites": 0,
     "storeApplied": false
    },
@@ -1780,8 +1733,10 @@
      "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
     ],
     "submissionWrites": 0,
-    "storeCodes": [],
-    "storeAdmissible": true,
+    "storeCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
     "storeKernelWrites": 0,
     "storeApplied": false
    },

@@ -32,17 +32,53 @@ wrapper.observers={evaluate:{...preview.observers.evaluate}};
 wrapper.context=[...wrapper.context,'ruleTable'];
 rules[name].output={$let:[
   ['verdict',rules[name].output],
-  // The Testnet witness is checked against the rule table, which this flow
-  // loads only for admission requests. Without the table the witness cannot
-  // be verified here, so the other rules are evaluated on the batch as given.
-  ['loaded',{$equal:[{$type:get({$context:'ruleTable'},'kappa')},'text']}],
-  ['audited',{$branch:[input('loaded'),input('changes'),{$filter:{from:input('changes'),as:'entry',where:{$not:{$all:[
-    {$equal:[get(input('entry'),'op'),'record_otel_signal']},
-    {$any:[{$equal:[get(input('entry'),'prism'),'testnet']},{$equal:[get(input('entry'),'payload','prism'),'testnet']}]}]}}}}]}],
-  ['audit',{$observe:['evaluate',input('audited'),[],{$context:'ruleTable'},false]}],
+  ['audit',{$observe:['evaluate',input('changes'),[],{$context:'ruleTable'},false]}],
   ['problems',{$flatMap:{from:[get(input('verdict'),'contradictions'),input('audit')],as:'group',where:true,select:input('group')}}],
   {$with:[input('verdict'),{contradictions:input('problems'),admissible:{$not:{$atLeast:[{$length:input('problems')},1]}}}]}
 ]};
+
+// The Testnet witness in a logged candidate is checked against the rule
+// table. Admission requests load that table; a plain ledger read did not, so
+// the ledger flow now loads it once the directory is ready, before any
+// reader runs.
+{
+  const digest=rule=>host.blake3Hex(Buffer.from(canonical(rule)));
+  const table={op:'fetch_cid',path:'/artifacts/uorc-rule-table-v1.json'};
+  assert.deepEqual(rules['admission.ruleTable'].output,table);
+  const ready={$observe:['authorize']},phase=31;
+  let sites=0;
+  for(const service of ['ledger.index','ledger.entries','ledger.replay','ledger.resume']){
+    const link=port(service);
+    assert.deepEqual(link.layouts,[digest(rules[service])],service);
+    (function defer(node){
+      if(!node||typeof node!=='object')return;
+      for(const [key,value] of Object.entries(node)){
+        if(JSON.stringify(value)===JSON.stringify(ready)){node[key]={$transition:[{continueAt:phase},table]};sites++;}
+        else defer(value);
+      }
+    })(rules[service]);
+    link.changes={...link.changes,continueAt:['byte',691324]};
+  }
+  assert.ok(sites>=4,String(sites));
+  const resume=port('ledger.resume'),machine=rules['ledger.resume'];
+  assert.deepEqual(resume.changes.continueAt,['byte',691324]);
+  let last=0;
+  (function extend(node){
+    if(!node||typeof node!=='object')return;
+    const arms=node.$branch;
+    if(Array.isArray(arms)&&JSON.stringify(arms[0])===JSON.stringify({$equal:[input('phase'),30]})){
+      assert.equal(arms[2].$observe[0],'error');
+      arms[2]={$branch:[{$equal:[input('phase'),phase]},
+        {$transition:[{ruleTable:{$when:[{$equal:[{$integer:get(input('response'),'ok')},1]},{$observe:['parse',get(input('response'),'bodyText')]}]}},ready]},
+        arms[2]]};
+      last++;return;
+    }
+    Object.values(node).forEach(extend);
+  })(machine);
+  assert.equal(last,1);
+  resume.changes={...resume.changes,ruleTable:['handle',1462440]};
+  for(const service of ['ledger.index','ledger.entries','ledger.replay','ledger.resume'])port(service).layouts=[digest(rules[service])];
+}
 
 // Signed submission: one refusal, built where the pattern verdict is known,
 // listing pattern issues then audit issues as the preview does. The earlier

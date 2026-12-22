@@ -1,11 +1,11 @@
 # Admission parity evidence (PR #19)
 
-Work branch: `migration/admission-parity`. Base revision: `77ce93b` (main).
+Work branch: `migration/admission-parity`. Base revision: `4b7d5a9` (main).
 
 | | Bundle SHA-256 | Kernel SHA-256 |
 |---|---|---|
 | Before: contributor build `build/handoff-files-child.json` | `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd` | `e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c` |
-| After: `build/admission-parity.json` | `f683c27581f242f6338c7b9a4e9649d2db7bd955f0ec82fbd923b7fc289b6827` | `b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f` |
+| After: `build/admission-parity.json` | `6beafd32608485fec0b917b1d966e6395f832ffa8676d5e681bfcdf0d1188064` | `21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff` |
 
 Environment: Node.js 22.21.0, Windows, LF checkout, external fetch disabled. Fixture run with an
 in-memory ledger and disposable Ed25519 keys made by the test. Not a publisher run; no publisher
@@ -20,7 +20,7 @@ node --max-old-space-size=1900 first-build.mjs
 cd build/dispatch-model
 npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 node --max-old-space-size=1900 bootstrap/admission-parity.mjs
-node --max-old-space-size=1900 tests/admission-parity.mjs --bundle build/admission-parity.json --evidence admission-parity.json
+node --max-old-space-size=1900 tests/admission-parity.mjs --bundle build/admission-parity.json --require-parity --evidence admission-parity.json
 node tests/admission-parity-mutations.mjs build/admission-parity.json admission-parity.json
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/admission-parity.json
 ```
@@ -31,8 +31,8 @@ record. With `--require-parity` the test fails while any difference is open.
 ## Change under review
 
 [bootstrap/admission-parity.mjs](../../build/dispatch-model/bootstrap/admission-parity.mjs)
-installs two rule changes on the contributor seed and rebuilds with the installed compiler. No
-rule is restated; both changes call the audit evaluator (`admission.evaluate`) that preview and
+installs three rule changes on the contributor seed and rebuilds with the installed compiler. No
+rule is restated; the first two call the audit evaluator (`admission.evaluate`) that preview and
 preparation already use.
 
 1. Ledger replay. `admission.deltaEvaluation`, the wrapper through which `ledger.proposal`,
@@ -42,6 +42,10 @@ preparation already use.
 2. Signed submission. `admission.proof` answered with the first audit issue alone, before the
    pattern verdict was known. That early refusal is removed; `ledger.admit` now joins pattern and
    audit issues and refuses once with the full list. Nothing is written before that verdict.
+3. Rule table on ledger reads. The Testnet witness in a candidate is verified against the rule
+   table. Admission requests loaded that table; a plain ledger read did not. The ledger flow
+   (`ledger.index`, `ledger.entries`, `ledger.replay`, `ledger.resume`) now loads it once the
+   directory is ready, so the replay verifies the witness on reads as well.
 
 ## Method
 
@@ -77,7 +81,7 @@ issue no signable payload for a rejected case; they write nothing.
 | unknown pattern, `implemented=false` (`6d77b3810bf1…`) | PATTERN, PARTIAL | PATTERN, PARTIAL, 0 writes | rejected: PATTERN, PARTIAL; approval refused, 0 writes, 1.52.0 |
 | unknown pattern (`baf957be2be1…`) | PATTERN | PATTERN, 0 writes | rejected: PATTERN; approval refused, 0 writes, 1.52.0 |
 | known pattern, `implemented=false` (`8b5baadc231f…`) | PARTIAL | PARTIAL, 0 writes | rejected: PARTIAL; approval refused, 0 writes, 1.52.0 |
-| valid change with altered Testnet witness (`43fe368b8bbe…`) | WITNESS | WITNESS, 0 writes | **listed as admissible, approval statement offered**; signed approval refused (`Inadmissible`), 0 writes, 1.52.0 |
+| valid change with altered Testnet witness (`43fe368b8bbe…`) | WITNESS | WITNESS, 0 writes | rejected: WITNESS; approval refused, 0 writes, 1.52.0 |
 | valid control (`b9f270148a3f…`) | none | admitted, 1 write (candidate) | admissible; approved, promoted, 2 writes, 1.52.0 → 1.53.0 |
 
 ## Before, same cases
@@ -92,7 +96,8 @@ issue no signable payload for a rejected case; they write nothing.
 | valid control | admitted | approved, promoted, 1.52.0 → 1.53.0 |
 
 Before, the replay evaluator omitted the audit rules; now the same evaluator runs at every
-boundary. The verifier counts 40 differences before and 6 after (3 per engine, one case).
+boundary. The verifier counts 40 differences before and none after; the after run passes with
+`--require-parity`.
 
 ## Acceptance 1 — the three inputs are rejected; creation stays separate
 
@@ -106,21 +111,15 @@ boundary. The verifier counts 40 differences before and 6 after (3 per engine, o
 
 ## Acceptance 2 — same reason codes from the same evaluator
 
-For the four rule cases every boundary returns the same full code list in the same order, and no
-signable payload is issued. A diagnostic draft is stored but not signable:
+For all five rejected cases every boundary returns the same full code list in the same order:
+three preview surfaces, two preparation surfaces, signed submission and the ledger replay. No
+signable payload is issued for a rejected case. A diagnostic draft is stored but not signable:
 `releaseSigningPayloads` and `prepareReleaseApprovalStatement` answer 404 `No candidate` for it.
-
-One difference remains, in the added witness case. The Testnet witness is verified against the
-rule table, which the kernel loads for admission requests (preview, preparation, submission,
-approval, promotion) but not for a read of the proposal list. On a read, the replay therefore
-evaluates every rule except the witness check: a logged candidate whose only defect is a failing
-witness is listed as admissible and offered an approval statement. Signing that approval is
-refused, so nothing is written. Closing this needs the rule table in the read flow.
 
 ## Acceptance 3 — failures leave ledger and active state untouched
 
 For every rejected case, at every boundary including replay: no kernel write, no proposal created
-by the kernel, workspace still 1.52.0, revision `daafc388…5e8f`. The valid control is admitted,
+by the kernel, no approval statement offered, workspace still 1.52.0, revision `daafc388…5e8f`. The valid control is admitted,
 approved, promoted and applied (1.53.0). The verifier reports no open difference for this item.
 
 The diagnostic draft path writes one ledger record, of kind
