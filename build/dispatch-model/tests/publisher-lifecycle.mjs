@@ -7,6 +7,7 @@ import {join,resolve} from 'node:path';
 import {chromium} from 'playwright';
 import {fixtureDirectory} from './runtime.mjs';
 import {previewPolicy} from './browser-draft.mjs';
+import {slotProbe} from './slot-probe.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
 import {publisherResolver,origin} from './publisher-resolver.mjs';
 import {imageFile,images,pinnedImage} from '../verifier/publisher-images.mjs';
@@ -25,10 +26,17 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 let binding,send,credentials;
 const sessions=[],errors=[];
 const directory={publisherDirectory:fixtureDirectory()};
+const probe=process.argv.includes('--slot')?await slotProbe(
+  process.argv[process.argv.indexOf('--slot')+1],dir,origin,raw):null;
 async function restart(){
-  binding?.close();
-  binding=fixtureBinding(dir,'lifecycle',directory.publisherDirectory,counts);
-  send=await resolver.open('native');
+  await binding?.close();
+  if(probe){
+    binding={...probe.connection(),env:{PRISM_DIRECTORY:directory.publisherDirectory,PRISM_LEDGER_ID:probe.ledgerSha256}};
+    send=binding.send;
+  }else{
+    binding=fixtureBinding(dir,'lifecycle',directory.publisherDirectory,counts);
+    send=await resolver.open('native');
+  }
   credentials=undefined;
 }
 async function execute(url,init){
@@ -79,8 +87,8 @@ try{
   assert.deepEqual(errors,[]);
   assert.equal(escaped,0);
   assert.deepEqual(resolver.unknown,[]);
-  writeFileSync('build/publisher-testnet-lifecycle.json',JSON.stringify({
+  writeFileSync(probe?'build/slot-lifecycle.json':'build/publisher-testnet-lifecycle.json',JSON.stringify({
     scope:'Local generated translator with disposable resolver and SQLite ledger',publisherVerified:false,
-    ...resolver.summary,counts,sessions,...report
+    ...resolver.summary,...(probe?{package:probe.evidence,ledgerWrites:probe.writes()}:{counts}),sessions,...report
   },null,2)+'\n');
-}finally{await browser.close();binding?.close();rmSync(dir,{recursive:true,force:true})}
+}finally{await browser.close();await binding?.close();rmSync(dir,{recursive:true,force:true})}

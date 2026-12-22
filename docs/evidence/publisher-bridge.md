@@ -346,3 +346,13 @@ node --expose-gc --max-old-space-size=2400 tests/publisher-worker.mjs --testnet 
 - [Recovery](slot-recovery-report.json) tried a fresh package worker at each of five resolver states. Only the complete, selected Testnet started. The parent, staged child, incomplete child and restored parent each produced the expected installation mismatch. The archived 1.51 translator served the original manifest before selection, during interruption and after rollback.
 
 These observations use isolated local storage and disposable keys. The hosted environment, live directory, operator receipt and hosted recovery remain open.
+
+### Named lifecycle through the package
+
+Point LIFECYCLE at the absolute build/dispatch-model directory from #17 at 3806df1 and use the package above. The lifecycle-model flag selects the extended browser timeout. The initial 60-second wait expired during concurrent compiler tests.
+
+```sh
+CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2400 tests/publisher-lifecycle.mjs --testnet "$LIFECYCLE" --slot build/slot --lifecycle-model
+```
+
+[The packaged replay](slot-lifecycle.json) opened three fresh worker threads for the initial page, the disposable browser directory and the reconnect. All 202 observed MCP responses identified the same private ledger. The two authenticated sessions reproduced the same source and checkpoint and each refused nine altered observations. Fourteen entries persisted in SQLite. Ten accepted transitions covered provision, start, upgrade, rollback, stop, retirement and replacement. A rejected start left the retired head intact. Seven browser executions matched direct MCP readbacks across three distinct bundles, including the unchanged peer. The resolver, account and storage were local fixtures. This result supplies no publisher installation receipt.
