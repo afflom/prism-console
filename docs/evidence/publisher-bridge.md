@@ -259,3 +259,23 @@ From the #38 build/dispatch-model directory with BRIDGE set to the absolute path
 ```sh
 node --max-old-space-size=2300 tests/stable-release.mjs "$BRIDGE/build/publisher-combined-view.json" build/handoff-files-child.json --view --parent-intake "$BRIDGE/tests/parent-intake.mjs"
 ```
+
+## First-upgrade staging with the installed controller
+
+The [parent staging test](../../build/dispatch-model/tests/parent-staging.mjs) uses the archived kernel and translator with a disposable certificate directory. The archived GraphQL prepareKernelHead operation selects 1.51.0 even when passed 1.52.0. The archived MCP assemble_kernel_bundle operation preserves 1.52.0 and the exact ordered references. The test uses that head and calls the archived prism_encode_uorc_stage for each part from #38. It compares the bytes, tag, part position and count, verifies each 7.8.0 seal and checks the posted DSSE signatures against the disposable key.
+
+| Development image | Ordered bundle parts | Verified fixture writes | Refused |
+| --- | ---: | ---: | ---: |
+| [dc37ea01](parent-staging-dc37ea01.json) | 220 | 393 | 3 |
+| [5195b768](parent-staging-5195b768.json) | 220 | 393 | 3 |
+
+Both refused runtime-capabilities.json, standards-conformance-witness.json and capability-conformance-transcript.json. Each refusal produced zero writes. The 393 verified entries include the kernel head. The synthetic ledger is discarded. The proposal queue remained empty. No partial inventory was submitted for approval.
+
+Set RELEASE to the absolute build/dispatch-model directory of #38 at c63aaef. After generating both development bundles, run
+
+```sh
+node --max-old-space-size=2900 tests/parent-staging.mjs "$RELEASE/verifier/stable-release.mjs" --view
+node --max-old-space-size=2900 tests/parent-staging.mjs "$RELEASE/verifier/stable-release.mjs" --testnet
+```
+
+The separate #34 test passes its two-document distribution in memory. No installation request or release policy changed. The 7.9.0 verifier still requires 7.9.0 receipts. Accepting the parent's receipts for an actual upgrade would require a reviewed version-specific verification path and complete release evidence.
