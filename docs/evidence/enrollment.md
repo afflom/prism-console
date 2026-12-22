@@ -69,3 +69,26 @@ persisted progress: `accountCreated: true`, `profileConfigured: false`, `identit
 
 Limits: fixture-ledger and local Chromium evidence only. Hosted publisher account-record durability
 depends on #9 and the publisher-backed run in #35–#38.
+
+## Runner for the hosted J-30 run
+
+The hosted run has not happened. No authorized Testnet installation exists yet; it depends on the publisher bridge (#35). What is added here is the runner for that run, so it can start as soon as #35 confirms an installation.
+
+[`tests/enrollment-hosted.mjs`](../../build/dispatch-model/tests/enrollment-hosted.mjs) drives J-30 over the network with no request interception:
+
+```sh
+cd build/dispatch-model
+node tests/enrollment-hosted.mjs --origin https://<testnet origin> --installation <identity.json> --candidate <sha256> --write <report.json>
+```
+
+- `identity.json` is the installation identity from the verified receipt, in the shape #27, #34 and #35 agreed on: `kind` `publisher-testnet`, `publisher`, `installationSha256`, `ledgerSha256`. The operator supplies it; the runner does not take it from the worker.
+- Every `/mcp` and `/graphql` response, from Node and from the page, must carry that ledger in `x-prism-ledger`. The run stops on the first one that does not.
+- It enrolls two accounts with fresh random handles and disposable keys on that ledger: one through MCP and one through the onboarding page in Chromium.
+- It records the duplicate-handle outcome (a second key, twice), verified and skipped steps, a readback in a separate session, and the same browser profile reopened in a new browser process.
+- The report holds handles, key fingerprints, ledger positions and outcomes. Keys and bearers stay in the process, and `checkHostedReport` refuses a report that holds one.
+
+`node tests/enrollment-hosted.mjs --self-test` runs the same journey against a local HTTP server that serves the contributor child `197b975a…82cd` on the fixture ledger, and replaces the worker before each readback. It passed here with Node 22.24.0 and Chromium 159.0.8154.112: 39 responses checked, 2 worker restarts, no page error. [Self-test record](enrollment-runner.json).
+
+The self-test is a fixture run. Its report is scoped `fixture-self-test` and is refused as hosted evidence. Also refused: a fixture or missing installation identity, a missing candidate digest, a response from another ledger, a credential in the report and a single duplicate outcome.
+
+Stated limits: the runner has not met a real installation. It assumes the installed worker sends `x-prism-ledger` and that the page is served from the origin given. The accounts it creates on the Testnet ledger stay there.

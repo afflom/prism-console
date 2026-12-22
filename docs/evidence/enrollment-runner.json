@@ -1,0 +1,117 @@
+{
+  "type": "prism.enrollment.hosted.v1",
+  "scope": "fixture-self-test",
+  "note": "Local HTTP server on the fixture ledger. This exercises the runner and is not a publisher Testnet observation.",
+  "environment": {
+    "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+    "workerRestarts": 2,
+    "responsesChecked": 39,
+    "responsesOffLedger": 0
+  },
+  "api": {
+    "handle": "j30-h-3b11fc17",
+    "keyFingerprint": "sha256:f5c4d35c69fd917896f5c5f744cfa19f1416c6fd6bc7c17fbec70927f7cf79b5",
+    "duplicateKeyFingerprint": "sha256:855b4379e4b4310fa6419b6b448f7ef90a384dfc44f2ba93b1ae00b25b74c1fa",
+    "ledgerIndex": 4456000000,
+    "enrollment": {
+      "flags": {
+        "accountCreated": true,
+        "profileConfigured": false,
+        "identitiesLinked": false,
+        "assistantsConnected": false
+      },
+      "verifiedSteps": 1,
+      "completedSteps": 1,
+      "skippedSteps": [],
+      "state": "IdentityBound"
+    },
+    "duplicateOutcomes": [
+      "HANDLE_ALREADY_CLAIMED",
+      "HANDLE_ALREADY_CLAIMED"
+    ],
+    "originalBindingPreserved": true,
+    "assistantOnly": {
+      "flags": {
+        "accountCreated": true,
+        "profileConfigured": false,
+        "identitiesLinked": false,
+        "assistantsConnected": true
+      },
+      "verifiedSteps": 2,
+      "completedSteps": 2,
+      "skippedSteps": [],
+      "state": "IdentityBound"
+    },
+    "afterSkipProfileAndIdentities": {
+      "flags": {
+        "accountCreated": true,
+        "profileConfigured": false,
+        "identitiesLinked": false,
+        "assistantsConnected": true
+      },
+      "verifiedSteps": 2,
+      "completedSteps": 4,
+      "skippedSteps": [
+        "profile",
+        "identities"
+      ],
+      "state": "WorkspaceReady"
+    },
+    "durableReadback": {
+      "session": "separate",
+      "progress": {
+        "flags": {
+          "accountCreated": true,
+          "profileConfigured": false,
+          "identitiesLinked": false,
+          "assistantsConnected": true
+        },
+        "verifiedSteps": 2,
+        "completedSteps": 4,
+        "skippedSteps": [
+          "profile",
+          "identities"
+        ],
+        "state": "WorkspaceReady"
+      },
+      "handleStillClaimed": true
+    }
+  },
+  "browser": {
+    "handle": "j30-w-6febf88e",
+    "keyFingerprint": "sha256:a16315995c8d67e4b9415b18efc37612ee50655221b4af486591933d67710061",
+    "progress": {
+      "flags": {
+        "accountCreated": true,
+        "profileConfigured": false,
+        "identitiesLinked": false,
+        "assistantsConnected": false
+      },
+      "verifiedSteps": 1,
+      "completedSteps": 3,
+      "skippedSteps": [
+        "profile",
+        "identities"
+      ],
+      "state": "IdentitiesLinked"
+    },
+    "progressPill": {
+      "beforeFinish": "Setup 3/4",
+      "afterRestart": "Setup 3/4"
+    },
+    "freshSessionReadback": {
+      "browserProcess": "new",
+      "signedInAs": "j30-w-6febf88e"
+    },
+    "pageErrors": []
+  },
+  "refusals": {
+    "hostedClaimOnSelfTest": true,
+    "fixtureIdentity": true,
+    "missingIdentity": true,
+    "missingCandidate": true,
+    "otherLedgerHeader": true,
+    "credentialInReport": true,
+    "singleDuplicateOutcome": true
+  }
+}
