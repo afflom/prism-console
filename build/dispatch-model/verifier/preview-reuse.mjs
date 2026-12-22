@@ -57,7 +57,7 @@ function collectServiceRefs(node, knownServices, out = new Set()) {
  * - lexicon, SIMD vectors, and UML state machines
  * - all emitted asset projections (source.projections)
  */
-export function buildDependencyClosure(source, library) {
+export function buildDependencyClosure(source, library, previous = null) {
   assert.ok(source && typeof source === 'object', 'Expected prism-workspace-source object');
   assert.ok(library?.kernel?.functions, 'Expected prism-runtime-library kernel.functions');
 
@@ -168,8 +168,26 @@ export function buildDependencyClosure(source, library) {
     return [...seen].sort();
   };
 
+  // Reuse the previous closure only when the entire edge set is unchanged.
+  // A changed definition invalidates its own digest and every reverse dependent.
+  const sameEdges = previous?.size === nodes.size && [...nodes].every(([id, node]) =>
+    canonical(previous.get(id)?.directDeps) === canonical(node.directDeps));
+  const dirty = new Set();
+  if (sameEdges) {
+    for (const [id, node] of nodes) {
+      const old = previous.get(id);
+      if (old.selfDigest !== node.selfDigest) {
+        dirty.add(id);
+        for (const dependent of old.reverseDependents) dirty.add(dependent);
+      }
+    }
+  }
   const closure = new Map();
   for (const node of nodes.values()) {
+    if (sameEdges && !dirty.has(node.id)) {
+      closure.set(node.id, previous.get(node.id));
+      continue;
+    }
     const transitiveDeps = walkClosure(node.id, id => nodes.get(id)?.directDeps ?? []);
     const reverseDependents = walkClosure(node.id, id => [...(reverseDirect.get(id) ?? [])]);
     const closureDigest = b3({
@@ -294,268 +312,124 @@ async function instantiateKernel(entry, imports) {
   return script.slice(0, idx) + replacement + script.slice(idx + marker.length);
 }
 
-/**
- * Measure Wasm host-import calls around an async compile callback using
- * either an instrumented host module (native + portable) or a temporary
- * globalThis.WebAssembly.instantiate proxy (native).
- */
-export function measureKernelWork(host) {
-  if (typeof host?.resetWorkCounter === 'function' && typeof host?.getWorkCounter === 'function') {
-    host.resetWorkCounter();
-    return {
-      host,
-      snapshot() {
-        return host.getWorkCounter();
-      }
-    };
-  }
-  const counts = {};
-  let totalCalls = 0;
-  const origInstantiate = globalThis.WebAssembly.instantiate;
-  const wrappedInstantiate = function (mod, imports, ...rest) {
-    if (imports?.uor_host) {
-      const proxyHost = {};
-      for (const [k, v] of Object.entries(imports.uor_host)) {
-        proxyHost[k] = typeof v === 'function'
-          ? (...fnArgs) => {
-              totalCalls++;
-              counts[k] = (counts[k] ?? 0) + 1;
-              return v(...fnArgs);
-            }
-          : v;
-      }
-      imports = { ...imports, uor_host: proxyHost };
-    }
-    return origInstantiate.call(globalThis.WebAssembly, mod, imports, ...rest);
-  };
-  globalThis.WebAssembly.instantiate = wrappedInstantiate;
-  return {
-    host,
-    snapshot() {
-      globalThis.WebAssembly.instantiate = origInstantiate;
-      return { totalCalls, byImport: { ...counts } };
-    }
-  };
-}
-
-/**
- * Owner-partitioned verified preview reuse cache.
- * Each owner gets an isolated Map partition; lookups double-check owner,
- * authorityDigest, compilerKernelSha256, libraryBlake3, and closureDigest.
- */
+// Keep the output and its dependency index private. Each owner retains only
+// the most recent successful request, so stale revisions cannot accumulate.
+const stores = new WeakMap();
 export function createPreviewReuseCache() {
-  const partitions = new Map();
-  const getPartition = owner => {
-    let part = partitions.get(owner);
-    if (!part) {
-      part = new Map();
-      partitions.set(owner, part);
+  const records = new Map(), pending = new Map();
+  const cache = Object.freeze({
+    partitionStats: owner => ({ owner, entries: records.has(owner) ? 1 : 0 }),
+    owners: () => [...records.keys()].sort(),
+    totalEntries: () => records.size,
+    clear(owner) {
+      pending.delete(owner);
+      return records.delete(owner);
     }
-    return part;
-  };
-  return {
-    get(owner, key, expected) {
-      const part = partitions.get(owner);
-      if (!part) return null;
-      const entry = part.get(key);
-      if (!entry) return null;
-      if (
-        entry.owner !== expected.owner ||
-        entry.authorityDigest !== expected.authorityDigest ||
-        entry.compilerKernelSha256 !== expected.compilerKernelSha256 ||
-        entry.libraryBlake3 !== expected.libraryBlake3 ||
-        entry.closureDigest !== expected.closureDigest ||
-        entry.view !== expected.view
-      ) {
-        return null;
-      }
-      return entry;
-    },
-    set(owner, key, entry) {
-      assert.equal(entry.owner, owner, 'Cache partition owner mismatch');
-      getPartition(owner).set(key, Object.freeze({ ...entry }));
-    },
-    partitionStats(owner) {
-      const part = partitions.get(owner);
-      return {
-        owner,
-        entries: part ? part.size : 0
-      };
-    },
-    owners() {
-      return [...partitions.keys()].sort();
-    },
-    totalEntries() {
-      let n = 0;
-      for (const part of partitions.values()) n += part.size;
-      return n;
-    }
-  };
+  });
+  stores.set(cache, {records, pending});
+  return cache;
 }
 
-/**
- * Apply lightweight preview-only model edits to a cloned source object so
- * dependency closure invalidation reflects exact changed units without
- * mutating the caller's bundle.
- */
-export function applyPreviewEdits(source, edits = []) {
-  const next = structuredClone(source);
+// Only the route projection has a reviewed dependency mapping here. The
+// kernel remains the authority for performing edits and validating targets.
+function projectRoute(source, edits) {
   for (const edit of edits) {
-    if (!edit || typeof edit !== 'object') continue;
-    if (edit.op === 'setTitle') {
-      const ui = next.models['/artifacts/console-ui-model.json'];
-      if (ui) ui.title = edit.value;
-    } else if (edit.op === 'setControlLabel') {
-      const ui = next.models['/artifacts/console-ui-model.json'];
-      if (ui?.dynamicControls?.[edit.control]) {
-        ui.dynamicControls[edit.control].label = edit.value;
-      }
-    } else if (edit.op === 'setPartBytes') {
-      if (next.graph?.transport) next.graph.transport.partBytes = edit.value;
-    } else if (edit.op === 'setServiceRule') {
-      if (next.runtime?.services && Object.hasOwn(next.runtime.services, edit.service)) {
-        next.runtime.services[edit.service] = edit.rule;
-      }
-    } else if (edit.op === 'defineProjection' && edit.value?.contract === 'factor.record.v1') {
-      const name = 'compiler.record.' + edit.value.name;
-      next.runtime.services[name] = {
-        action: 'return',
-        inputs: ['record'],
-        output: { contract: edit.value.contract, source: edit.value.source, columns: edit.value.columns }
-      };
-    } else if (edit.op === 'setModelValue' && Object.hasOwn(next.models, edit.path)) {
-      next.models[edit.path] = structuredClone(edit.value);
-    }
+    if (edit?.op !== 'setRoute') return false;
+    const binding = source.models['/artifacts/console-ui-model.json'].interactions
+      .find(row => row.target === edit.control && row.operation === 'navigate');
+    if (!binding) return false;
+    binding.parameters.route = edit.value;
   }
-  return next;
+  return true;
 }
 
-/**
- * Evaluate a preview or cold release build.
- * - Release views ('bundle', 'handoff', 'component', 'receipt', 'artifact')
- *   and reuseEnabled=false ALWAYS bypass the cache and invoke the real compiler.
- * - Preview views ('graph', 'edit') with reuseEnabled=true look up each unit
- *   in the owner-bound partition by full closure + authority + compiler key.
- */
+function verifyPreview(result, view, manifest, edits) {
+  assert.ok(result.graph && typeof result.graph === 'object', 'Missing preview graph');
+  assert.match(result.sourceBlake3, /^blake3:[0-9a-f]{64}$/);
+  if (view === 'graph') {
+    assert.equal(result.sourceBlake3, manifest.sourceBlake3);
+    return;
+  }
+  assert.equal(result.baseSource, manifest.sourceBlake3);
+  assert.equal(result.releaseReady, false);
+  assert.deepEqual(result.checkpoint.operations, edits);
+  assert.equal(result.checkpoint.resultSource, result.sourceBlake3);
+  assert.equal(result.checkpointBlake3, b3(result.checkpoint));
+}
+
 export async function evaluatePreview({
-  bundle,
-  sourceOverride = null,
-  edits = [],
-  authority,
-  view = 'edit',
-  cache = null,
-  reuseEnabled = true,
-  host = null,
-  portable = false,
-  previousBundle = null,
-  runCompile = null
+  bundle, sourceOverride = null, edits = [], authority, view = 'edit',
+  cache = null, reuseEnabled = true, host = null, portable = false, runCompile
 }) {
-  assert.ok(bundle?.manifest?.sha256, 'Expected candidate bundle with manifest.sha256');
+  const start = performance.now();
+  assert.equal(sourceOverride, null, 'Supply compiler edits instead of an uncompiled source override');
+  assert.equal(typeof runCompile, 'function', 'A compiler is required');
+  const { owner } = authority;
   const authorityDigest = computeAuthorityDigest(authority);
-  const owner = authority.owner;
-  const compilerKernelSha256 = bundle.manifest.sha256;
+  const compilerKernelSha256 = sha256(Buffer.from(bundle.wasmBase64, 'base64'));
+  assert.equal(compilerKernelSha256, bundle.manifest.sha256, 'Kernel digest mismatch');
   const libraryText = bundle.assets['/artifacts/prism-runtime-library.json'].bodyText;
-  const library = JSON.parse(libraryText);
+  const sourceText = bundle.assets['/artifacts/prism-workspace-source.json'].bodyText;
   const libraryBlake3 = b3(libraryText);
-  const baseSource = sourceOverride ?? JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
-  const activeSource = edits.length ? applyPreviewEdits(baseSource, edits) : baseSource;
-  const sourceBlake3 = b3(activeSource);
-
-  const isReleaseView = RELEASE_VIEWS.has(view);
-  const effectiveReuse = Boolean(reuseEnabled && cache && !isReleaseView);
-  const graph = buildDependencyClosure(activeSource, library);
-
-  const startMs = performance.now();
-  let reusedUnits = 0;
-  let recomputedUnits = 0;
-  let cacheHits = 0;
-  let cacheMisses = 0;
-  const recomputedIds = [];
-  const reusedIds = [];
-  const unitKeys = [];
-
-  for (const [nodeId, node] of graph.nodes.entries()) {
-    const key = computeReuseKey({
-      owner,
-      authorityDigest,
-      compilerKernelSha256,
-      libraryBlake3,
-      nodeId,
-      closureDigest: node.closureDigest,
-      view
-    });
-    unitKeys.push(key);
-    const expected = { owner, authorityDigest, compilerKernelSha256, libraryBlake3, closureDigest: node.closureDigest, view };
-    if (effectiveReuse) {
-      const hit = cache.get(owner, key, expected);
-      if (hit) {
-        reusedUnits++;
-        cacheHits++;
-        reusedIds.push(nodeId);
-        continue;
-      }
-    }
-    cacheMisses++;
-    recomputedUnits++;
-    recomputedIds.push(nodeId);
-    if (effectiveReuse) {
-      // Lowering digest binds this unit's result to its exact closure & owner.
-      cache.set(owner, key, {
-        ...expected,
-        nodeId,
-        outputDigest: b3({ key, selfDigest: node.selfDigest, kind: node.kind })
+  const source = JSON.parse(sourceText);
+  const operations = structuredClone(edits);
+  const mapped = (view === 'graph' && !operations.length) ||
+    (view === 'edit' && operations.length > 0 && projectRoute(source, operations));
+  const {records, pending} = stores.get(cache) ?? {};
+  const enabled = Boolean(records && reuseEnabled && mapped);
+  const binding = b3({
+    type: 'prism.preview.request.v2', owner, authorityDigest, compilerKernelSha256,
+    libraryBlake3, bundleSha256: sha256(JSON.stringify(bundle)), view, portable
+  });
+  const prior = enabled && records.get(owner);
+  const compatible = prior && prior.binding === binding && prior.compiler === runCompile && prior.host === host;
+  const previous = compatible ? prior.nodes : null;
+  const graph = buildDependencyClosure(source, JSON.parse(libraryText), previous);
+  const reusedIds = [], recomputedIds = [];
+  for (const [id, node] of graph.nodes) {
+    (previous?.get(id) === node ? reusedIds : recomputedIds).push(id);
+  }
+  const reuseKeyDigest = b3({ binding, operations, closure: [...graph.nodes.values()].map(n => n.closureDigest) });
+  const hit = Boolean(compatible && prior.key === reuseKeyDigest);
+  let compileResult, hostImportCalls = 0;
+  if (hit) {
+    compileResult = structuredClone(prior.result);
+  } else {
+    const ticket = Symbol();
+    if (enabled) pending.set(owner, ticket);
+    try {
+      host?.resetWorkCounter?.();
+      compileResult = await runCompile({
+        host, bundle, edits: structuredClone(operations), view, portable, cold: true
       });
+      hostImportCalls = host?.getWorkCounter?.().totalCalls ?? null;
+      assert.ok(compileResult && !compileResult.isError && compileResult.generated !== false &&
+        !compileResult.error && !compileResult.code, 'Compilation did not succeed');
+      if (enabled) {
+        verifyPreview(compileResult, view, bundle.manifest, operations);
+        assert.equal(computeAuthorityDigest(authority), authorityDigest, 'Authority changed during compilation');
+        assert.equal(authority.owner, owner);
+        // A newer request or a workspace clear supersedes an in-flight write.
+        if (pending.get(owner) === ticket) {
+          records.set(owner, {
+            binding, key: reuseKeyDigest, compiler: runCompile, host,
+            nodes: structuredClone(graph.nodes), result: structuredClone(compileResult)
+          });
+        }
+      }
+    } finally {
+      if (enabled && pending.get(owner) === ticket) pending.delete(owner);
     }
   }
-
-  let compileResult = null;
-  let hostImportCalls = 0;
-  let bundleSha256 = null;
-  let bundleBytes = null;
-
-  const shouldInvokeKernel = !effectiveReuse || recomputedUnits > 0;
-  if (runCompile && shouldInvokeKernel) {
-    const meter = host ? measureKernelWork(host) : null;
-    compileResult = await runCompile({
-      host: meter ? meter.host : host,
-      bundle,
-      edits,
-      view,
-      portable,
-      cold: !effectiveReuse
-    });
-    if (meter) hostImportCalls = meter.snapshot().totalCalls;
-    if (compileResult?.bundle) {
-      const raw = Buffer.from(JSON.stringify(compileResult.bundle));
-      bundleBytes = raw.length;
-      bundleSha256 = sha256(raw);
-    }
-  }
-
-  const durationMs = Math.round((performance.now() - startMs) * 100) / 100;
+  const raw = compileResult.bundle && Buffer.from(JSON.stringify(compileResult.bundle));
   return {
-    view,
-    reuseEnabled: effectiveReuse,
-    forcedCold: isReleaseView,
-    owner,
-    authorityDigest,
-    compilerKernelSha256,
-    libraryBlake3,
-    sourceBlake3,
-    reuseKeyDigest: b3(unitKeys),
-    totalUnits: graph.totalUnits,
-    unitCounts: graph.counts,
-    reusedUnits,
-    recomputedUnits,
-    cacheHits,
-    cacheMisses,
-    recomputedIds,
-    reusedIds,
-    hostImportCalls,
-    durationMs,
-    bundleSha256,
-    bundleBytes,
-    compileResult,
-    graph
+    view, reuseEnabled: enabled, forcedCold: !enabled, owner, authorityDigest,
+    compilerKernelSha256, libraryBlake3, sourceBlake3: compileResult.sourceBlake3,
+    reuseKeyDigest, totalUnits: graph.totalUnits, unitCounts: graph.counts,
+    reusedUnits: reusedIds.length, recomputedUnits: recomputedIds.length,
+    cacheHits: Number(hit), cacheMisses: Number(!hit), recomputedIds, reusedIds,
+    hostImportCalls, durationMs: Math.round((performance.now() - start) * 100) / 100,
+    bundleSha256: raw ? sha256(raw) : null, bundleBytes: raw?.length ?? null,
+    compileResult, graph
   };
 }
