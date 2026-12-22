@@ -24,7 +24,7 @@ verifier: [verifier/machine-journeys.mjs](../../build/dispatch-model/verifier/ma
 node --max-old-space-size=1900 first-build.mjs
 cd build/dispatch-model
 npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-CHROMIUM=/path/to/chrome npm run test:machine-journeys
+CHROMIUM=/path/to/chrome node --max-old-space-size=1900 tests/machine-journeys.mjs
 node verifier/machine-journeys.mjs
 ```
 
@@ -256,3 +256,15 @@ path works; it is not part of the verifier.
   checks shape, internal consistency and engine agreement only.
 - "Reviewed" here means equal to the list in `verifier/policy.json`. No person reviewed this run.
 - #15, #18, #19, #24 and #26 were not in the baseline the runs used, so nothing they change is exercised.
+
+## Independent Linux review
+
+On Node 22.23.2, the candidate and policy yielded the same 49 IDs and steps as the record. All 49 pairs of recorded engine digests agree. I independently replayed 12 IDs per engine with the following command from `build/dispatch-model`.
+
+```sh
+node --max-old-space-size=1750 tests/machine-journeys.mjs --only MJ-01,MJ-04,MJ-05,MJ-11,MJ-12,MJ-15,MJ-16,MJ-17,MJ-18,MJ-38,MJ-39,MJ-42 --shared --sweep --part linux-review
+```
+
+All 24 fresh outcomes matched the recorded digests. The 36 comparisons reproduced the recorded statuses and differences. The client refused a stale response. Removing an ID or dropping a step failed inventory review. The remaining 37 IDs per engine rely on the original team run. Keep this separate run out of the six parts above when joining evidence.
+
+The browser and machine runners use direct Node commands to preserve the independently pinned dependency manifest. This review covers the replay harness. The three differences above still need checking on the integrated release image.
