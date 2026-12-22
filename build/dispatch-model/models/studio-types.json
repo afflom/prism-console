@@ -10,5 +10,11 @@
   },
   "select": {
     "replace": ["empty", "uneditedTemplate"]
+  },
+  "types": {
+    "upsert_concern": [
+      {"field": "count", "type": "number"},
+      {"field": "sampled", "type": "boolean"}
+    ]
   }
 }

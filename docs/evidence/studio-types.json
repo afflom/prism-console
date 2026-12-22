@@ -1,10 +1,10 @@
 {
   "environment": "local fixture, disposable Ed25519 key, simulated ledger",
-  "node": "v22.21.0",
+  "node": "v22.24.0",
   "seedSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
-  "bundleSha256": "0dee25f0382e40c0df42949c761bfd516285e18762b586efa47210c5fb6073d7",
-  "controllerSha256": "092fd7852d0a697245ef1afbeff92780152377b89c1d8554455d158992c32bbd",
-  "kernelSha256": "2cff674af973991a3aa13d5b32f2aab71ed516469af2816bfec8535396bc4e55",
+  "bundleSha256": "c9dc1abf6660730e326f63f807b8b5ac3ce997eb2d8c77b6a5c51b6d20f79b27",
+  "controllerSha256": "a62c7ae1f9b30d3e7dbb492c864f301ac7a68c24533deee73d155a9c03573406",
+  "kernelSha256": "9f9ca91e4d6c895ba70a0adb3b879821a46ba348b0622876dcb95564750579df",
   "original": [
     {
       "op": "upsert_concern",
@@ -146,136 +146,176 @@
     "[\"payload\",\"limits\",\"steps\",1]": "number",
     "[\"payload\",\"limits\",\"steps\",2]": "number"
   },
+  "lastAccepted": [
+    {
+      "field": "count",
+      "typed": [
+        "9",
+        "900719925474099"
+      ],
+      "refused": "9007199254740993",
+      "reason": "Enter a whole number that fits without rounding. The list keeps 900719925474099.",
+      "listHolds": 900719925474099
+    },
+    {
+      "field": "sampled",
+      "typed": [
+        "false"
+      ],
+      "refused": "falsey",
+      "reason": "Boolean value required (true or false). The list keeps false.",
+      "listHolds": false
+    },
+    {
+      "field": "limits › window › seconds",
+      "typed": [
+        "4",
+        "45"
+      ],
+      "refused": "45x",
+      "reason": "Finite numeric value required. The list keeps 45.",
+      "listHolds": 45
+    },
+    {
+      "field": "limits › window › seconds",
+      "typed": [
+        "45"
+      ],
+      "refused": "",
+      "reason": "Finite numeric value required. The list keeps 45.",
+      "listHolds": 45
+    }
+  ],
   "localRefusals": [
     {
       "field": "sampled",
       "entered": "yes",
-      "refused": "Boolean value required (true or false)."
+      "refused": "Boolean value required (true or false). The list keeps true."
     },
     {
       "field": "sampled",
       "entered": "1",
-      "refused": "Boolean value required (true or false)."
+      "refused": "Boolean value required (true or false). The list keeps true."
     },
     {
       "field": "sampled",
       "entered": "TRUE",
-      "refused": "Boolean value required (true or false)."
+      "refused": "Boolean value required (true or false). The list keeps true."
     },
     {
       "field": "sampled",
       "entered": "",
-      "refused": "Boolean value required (true or false)."
+      "refused": "Boolean value required (true or false). The list keeps true."
     },
     {
       "field": "limits › enabled",
       "entered": "0",
-      "refused": "Boolean value required (true or false)."
+      "refused": "Boolean value required (true or false). The list keeps false."
     },
     {
       "field": "count",
       "entered": "",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "abc",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "0x10",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": " 3",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "3 ",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "1e999",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "01",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": ".5",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "count",
       "entered": "Infinity",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 3."
     },
     {
       "field": "limits › window › seconds",
       "entered": "thirty",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 30."
     },
     {
       "field": "limits › steps › 1",
       "entered": "\"2\"",
-      "refused": "Finite numeric value required."
+      "refused": "Finite numeric value required. The list keeps 2."
     },
     {
       "field": "count",
       "entered": "9007199254740993",
-      "refused": "Enter a whole number that fits without rounding."
+      "refused": "Enter a whole number that fits without rounding. The list keeps 3."
     },
     {
       "field": "parent",
       "entered": "x",
-      "refused": "This field is null. Change its type in the raw JSON."
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
     },
     {
       "field": "parent",
       "entered": "0",
-      "refused": "This field is null. Change its type in the raw JSON."
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
     },
     {
       "field": "parent",
       "entered": "false",
-      "refused": "This field is null. Change its type in the raw JSON."
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
     },
     {
       "field": "parent",
       "entered": "{}",
-      "refused": "This field is null. Change its type in the raw JSON."
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
     },
     {
       "field": "spec › limits",
       "entered": "[]",
-      "refused": "Keep the type of every existing nested value."
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
     },
     {
       "field": "spec › limits",
       "entered": "7",
-      "refused": "Keep the type of every existing nested value."
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
     },
     {
       "field": "spec › limits",
       "entered": "\"x\"",
-      "refused": "Keep the type of every existing nested value."
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
     },
     {
       "field": "spec › limits",
       "entered": "null",
-      "refused": "Keep the type of every existing nested value."
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
     },
     {
       "field": "spec › limits",
       "entered": "{\"depth\":",
-      "refused": "Unexpected end of JSON input"
+      "refused": "Unexpected end of JSON input The list keeps {}."
     },
     {
       "field": "count",
@@ -316,8 +356,112 @@
     "earlierSignatureOnNewStatement": "{\"jsonrpc\":\"2.0\",\"id\":10,\"error\":{\"code\":-32001,\"message\":\"Bad DSSE sig\"}}"
   },
   "serverTypeCheck": {
-    "case": "count and sampled sent as text",
-    "admissible": true
+    "declared": {
+      "upsert_concern": [
+        {
+          "field": "count",
+          "type": "number"
+        },
+        {
+          "field": "sampled",
+          "type": "boolean"
+        }
+      ]
+    },
+    "code": "OPERATION_FIELD_TYPE_FORBIDDEN",
+    "refused": [
+      {
+        "case": "count sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count and sampled sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as a boolean",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as a number",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as a list",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as text at the top level",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as text at the top level",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      }
+    ],
+    "controls": [
+      {
+        "case": "count 3 and sampled true",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "count 0.5 and sampled false",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "count -7 and sampled false at the top level",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "neither field",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "text in the same field names of an operation without declared types",
+        "admissible": true,
+        "prepared": true
+      }
+    ]
   },
   "serverRefusals": [
     {
@@ -433,5 +577,5 @@
     "operationsKappa": "blake3:f56cddbae3cbede35fae74dddc06b245ed1ef655b952e8bb04dbb6a74892fab6"
   },
   "ledgerWrites": 3,
-  "checks": 95
+  "checks": 110
 }

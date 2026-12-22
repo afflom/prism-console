@@ -104,22 +104,19 @@ function updateStudioValue(row,raw){
     return node[key];
   },root);
   const record=parent(operation);
-  // The form writes on every keystroke. A refused entry puts back the value
-  // the field was drawn with, so no partly typed value stays in the list.
-  const write=value=>{
-    record[last]=value;
-    parent(row.operation)[last]=structuredClone(value);
-    input.value=JSON.stringify(list,null,2);
-  };
+  // The form writes on every keystroke. A refused entry writes nothing: the
+  // list keeps the last accepted entry, and the refusal names that value.
   let next;
   try{
     next=row.parse(raw,Object.hasOwn(record,last)?record[last]:original);
     if(unsafe(next))throw Error('Enter a whole number that fits without rounding.');
   }catch(error){
-    if(Object.hasOwn(record,last)&&!sameRecord(record[last],original))write(structuredClone(original));
+    if(Object.hasOwn(record,last))error.message+=' The list keeps '+JSON.stringify(record[last])+'.';
     throw error;
   }
-  write(next);
+  record[last]=next;
+  parent(row.operation)[last]=structuredClone(next);
+  input.value=JSON.stringify(list,null,2);
   if(el('studio-output')?.textContent.startsWith('Field type error:'))txt('studio-output','');
 }
 async function runPrivateRow(uri,status){

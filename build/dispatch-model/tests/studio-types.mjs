@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {mixedBatch,reviewEdit,reviewStage,reviewStatement,semanticDiff,typeMap} from '../verifier/studio-types.mjs';
-import {installStudioTypes} from '../bootstrap/studio-types.mjs';
+import {installStudioTypes,typeFailure} from '../bootstrap/studio-types.mjs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
@@ -58,8 +58,12 @@ const fieldRows=new Function('config','opObj','pl','state',cut(manager,'const st
 const last='return [...batch,next];';
 const chooseTemplate=new Function('sub','v','own','OP_TEMPLATES','state','el','sameRecord','config',cut(manager,'const op=sub(v.template);',last)+last);
 
-// The vocabulary rows the schema supplies today: names only, no types.
-const vocabulary=[{op:'upsert_concern',required:['prism','payload']},{op:'upsert_adr',required:['id','pattern','ste100Statement','lexleanClaim']},
+// The vocabulary rows the form reads. The generated manifest carries the
+// declared field types of the model on the same entry.
+const published=JSON.parse(bundle.assets['/mcp-manifest.json'].bodyText).graphqlSchema.operationVocabulary;
+assert.deepEqual(published.filter(row=>row?.fieldTypes).map(row=>[row.op,row.fieldTypes]),Object.entries(model.types));
+checks++;
+const vocabulary=[{op:'upsert_concern',required:['prism','payload'],fieldTypes:model.types.upsert_concern},{op:'upsert_adr',required:['id','pattern','ste100Statement','lexleanClaim']},
  {op:'upsert_resource',required:['uri','kind','spec']},{op:'archive_resource',required:['uri']}];
 const schema={lastSchema:{operationVocabulary:vocabulary}};
 // One render of the form for the operation at `index`: every field shares one snapshot.
@@ -172,17 +176,31 @@ for(const text of ['x','0','false','{}'])refuse('parent',text,/This field is nul
 for(const text of ['[]','7','"x"','null'])refuse('spec'+sep+'limits',text,/Keep the type/,null,resource,0);
 refuse('spec'+sep+'limits','{"depth":',SyntaxError,null,resource,0);
 
-// The form writes on every keystroke. A refused entry leaves no partly typed value behind.
-for(const [field,typed,refusedText] of [['count',['9','900719925474099'],'9007199254740993'],['sampled',['false'],'falsey'],[seconds,['4','45'],'45x']]){
- const fresh=box(original),rows=render(fresh,1);
+// The form writes on every keystroke. A refused entry keeps the last accepted
+// entry, names it in the refusal, and a later valid entry still writes.
+const kept=[];
+for(const [field,typed,refusedText,next] of [['count',['9','900719925474099'],'9007199254740993','4'],['sampled',['false'],'falsey','true'],
+  [seconds,['4','45'],'45x','46'],[seconds,['45'],'','46']]){
+ const fresh=box(original),rows=render(fresh,1),path=rows[field].path;
  for(const text of typed)updateStudioValue(rows[field],text);
- assert.equal(semanticDiff(original,JSON.parse(fresh.value)).length,1);
+ const accepted=JSON.parse(fresh.value),value=path.reduce((node,key)=>node[key],accepted[1]);
+ assert.deepEqual(semanticDiff(original,accepted).map(row=>row.path),[[1,...path]]);
+ let reason;
+ assert.throws(()=>updateStudioValue(rows[field],refusedText),error=>{reason=error.message;return true});
+ // Nothing moved: the list still holds the last accepted entry, not the drawn value.
+ assert.equal(fresh.value,JSON.stringify(accepted,null,2));
+ assert.notDeepEqual(value,path.reduce((node,key)=>node[key],original[1]));
+ assert.ok(reason.endsWith(' The list keeps '+JSON.stringify(value)+'.'),reason);
+ // A second refusal changes nothing either, and the next valid entry writes over the kept one.
  assert.throws(()=>updateStudioValue(rows[field],refusedText));
- reviewStage(original,JSON.parse(fresh.value),'refused after typing');
- updateStudioValue(rows[field],typed[0]);
- assert.equal(semanticDiff(original,JSON.parse(fresh.value)).length,1);
+ assert.equal(fresh.value,JSON.stringify(accepted,null,2));
+ updateStudioValue(rows[field],next);
+ const [row]=semanticDiff(accepted,JSON.parse(fresh.value));
+ assert.deepEqual([row.path,row.before,JSON.stringify(row.after)],[[1,...path],value,next]);
+ kept.push({field,typed,refused:refusedText,reason,listHolds:value});
  checks++;
 }
+report.lastAccepted=kept;
 // A whole number that cannot round-trip anywhere in the batch stops every edit.
 const large=box(original);
 large.value=large.value.replace('"First operation"','"First operation",\n      "serial": 9007199254740993');
@@ -331,9 +349,49 @@ for(const [name,edit] of Object.entries(invalid)){
  checks++;
 }
 assert.equal(capturedPosts.length,afterSave,'a refusal wrote to the ledger');
-// What the server does not check today: a field of the wrong type.
-const mistyped=structuredClone(result);mistyped[1].payload.count='3';mistyped[1].payload.sampled='true';
-report.serverTypeCheck={case:'count and sampled sent as text',admissible:(await evaluate(mistyped)).admissible};
+// The server enforces the declared field types: the same two fields the editor
+// guards are refused as any other type, at preview and before preparation.
+const typeCases={
+  'count sent as text':b=>{b[1].payload.count='3'},
+  'sampled sent as text':b=>{b[1].payload.sampled='true'},
+  'count and sampled sent as text':b=>{b[1].payload.count='3';b[1].payload.sampled='true'},
+  'count sent as a boolean':b=>{b[1].payload.count=true},
+  'sampled sent as a number':b=>{b[1].payload.sampled=1},
+  'count sent as a list':b=>{b[1].payload.count=[3]},
+  'count sent as text at the top level':b=>{b[1].count='3'},
+  'sampled sent as text at the top level':b=>{b[1].sampled='false'},
+};
+const typeRefusals=[];
+for(const [name,edit] of Object.entries(typeCases)){
+ const bad=structuredClone(result);edit(bad);
+ const verdict=await evaluate(bad);
+ assert.equal(verdict.admissible,false,name);
+ assert.deepEqual(verdict.contradictions.map(c=>c.code),[typeFailure.code],name);
+ const attempt=await prepare(await witnessed(bad),revision,'Mistyped batch');
+ assert.ok(attempt.isError||!attempt.content?.data?.prepareGraphDeltaStatement?.paeBase64,name+' prepared '+attempt.text);
+ typeRefusals.push({case:name,admissible:false,preview:verdict.contradictions.map(c=>c.code),prepared:false});
+ checks++;
+}
+// Controls: the declared types are admitted and can be prepared, in the payload
+// and at the top level; an undeclared operation keeps text in fields of the same name.
+const typeControls=[];
+for(const [name,edit] of Object.entries({
+  'count 3 and sampled true':b=>{},
+  'count 0.5 and sampled false':b=>{b[1].payload.count=0.5;b[1].payload.sampled=false},
+  'count -7 and sampled false at the top level':b=>{b[1].count=-7;b[1].sampled=false},
+  'neither field':b=>{delete b[1].payload.count;delete b[1].payload.sampled},
+  'text in the same field names of an operation without declared types':b=>{b[2].payload.count='3';b[2].payload.sampled='true'},
+})){
+ const good=structuredClone(result);edit(good);
+ const verdict=await evaluate(good);
+ assert.equal(verdict.admissible,true,name+' '+JSON.stringify(verdict.contradictions));
+ const attempt=await prepare(await witnessed(good),revision,'Typed control');
+ assert.ok(attempt.content?.data?.prepareGraphDeltaStatement?.paeBase64,name+' '+attempt.text);
+ typeControls.push({case:name,admissible:true,prepared:true});
+ checks++;
+}
+assert.equal(capturedPosts.length,afterSave,'a type refusal or control wrote to the ledger');
+report.serverTypeCheck={declared:model.types,code:typeFailure.code,refused:typeRefusals,controls:typeControls};
 report.serverRefusals=server;
 
 // 2. Sign and submit the prepared statement; compare the signed statement.
@@ -405,12 +463,13 @@ checks+=2;
  await type(seconds,'45');
  assert.deepEqual(shown(),result);
  const kept=text.value;
- // A refused entry puts back the value the field was drawn with (30); typing 45 again writes it.
+ // A refused entry keeps the last accepted entry (45), not the value the field was drawn with (30).
  await type(seconds,'thirty');
- assert.match(out.textContent,/^Field type error: Finite numeric value required/);
- assert.deepEqual(shown(),original);
+ assert.equal(out.textContent,'Field type error: Finite numeric value required. The list keeps 45.');
+ assert.equal(text.value,kept);
  await type(seconds,'45');
  assert.equal(text.value,kept);
+ assert.equal(out.textContent,'');
  await type('sampled','yes');
  assert.match(out.textContent,/^Field type error: Boolean value required/);
  assert.equal(text.value,kept);
