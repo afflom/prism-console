@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {reviewSession} from './review-session.mjs';
+import './fixtures.mjs';
+import {reviewWorkspaceRevision} from '../verifier/workspace-revision.mjs';
+import edits from '../models/compiler-service.json' with {type:'json'};
+const bytes=readFileSync('build/handoff-files-seed.json');
+const pin='41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d';
+assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
+const parent=JSON.parse(bytes),expectedSource=parent.manifest.sourceBlake3;
+const user=reviewSession(parent);
+const reference=await user.session(async(draft,compile)=>{
+  const preview=await compile({action:'rebuild_workspace',context:{view:'edit',expectedSource,edits}});
+  assert.deepEqual(preview.checkpoint.operations,edits);
+  const saved=await draft({action:'save_revision',edits,expectedSource,expectedCheckpoint:preview.checkpointBlake3});
+  return saved.reference;
+});
+console.log('Saved private checkpoint');
+const {raw,report,lineage}=await user.session((draft,compile)=>reviewWorkspaceRevision(draft,compile,pin,reference));
+assert.deepEqual(lineage.operations,edits);
+assert.equal(report.releaseReady,false);
+writeFileSync('build/compiler-service-child.json',raw);
+console.log('Reopened and independently rebuilt',report.bundleSha256);
