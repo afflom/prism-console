@@ -37,3 +37,19 @@ After the contributor build, use the [#35 image recipe](https://github.com/afflo
 node tests/stable-release.mjs build/combined-handoff.json build/handoff-files-child.json
 node tests/stable-release.mjs build/publisher-combined-view.json build/handoff-files-child.json
 ```
+
+## Compact inventory and first receiver
+
+[The independent comparison](../../build/dispatch-model/verifier/stable-release.mjs) takes the full rows from pre-signing review, fresh publisher directory and ledger readbacks, and the exact bytes of /artifacts/release-inventory.json. The canonical document commits to the kernel, bundle and SHA-256 of all ordered full rows, including the head. Its ordered artifactUuids are checked before fetching any receipts. The verifier re-encodes the document, authenticates every chunk and rebuilds all full rows. The candidate must include the head, every inventory chunk, nine control assets and bundle part zero in that order. The signed candidate commits to these inline rows. Promotion comparison still uses the full digest.
+
+On both 1497af91 and dc37ea01 the synthetic inventory had 396 entries and occupied 437,459 bytes. The document was 33,190 bytes and fit one part. The 12-row candidate statement was 15,994 bytes and its JSON envelope 21,563 bytes. These measurements use the rehearsal operations and disposable signatures. Repeat with actual operations and service framing before any signing request. A larger encoding test also reassembled a multipart document.
+
+The tests reject swapped, missing, repeated and substituted UUIDs, a stale kernel or bundle, a digest over IDs alone, added fields, a missing or wrong inventory chunk, an altered signature, a different receipt returned for the last UUID, a re-signed candidate with the wrong inline duplicate and the previous full candidate.
+
+The stable 1.51.0 receiver computes the [seal with controller 7.8.0](../../work/uor_admission_v2.v1510.rs#L3428-L3456). The dc37ea01 proposal uses 7.9.0. The archived receiver rejected it at Rank 36 before any staged receipt lookup. Its embedded directory excludes the disposable identity. With only that directory replaced, a maintainer authenticated and read an empty queue before and after the same refusal. These are offline negative controls. No compatible first-upgrade receiver has been established.
+
+With a separate checkout of #35 at BRIDGE pointing to its build/dispatch-model directory, run
+
+```sh
+node --max-old-space-size=2300 tests/stable-release.mjs "$BRIDGE/build/publisher-combined-view.json" build/handoff-files-child.json --view --parent-intake "$BRIDGE/tests/parent-intake.mjs"
+```

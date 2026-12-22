@@ -156,3 +156,55 @@ try{
  assert.throws(()=>verifyRecovery(raw,parent,{...live,...closure},entries),/Tampered/);
  console.log('Offline rollback verified',sha(parent));
 }finally{rmSync(slotDir,{force:true,recursive:true})}
+
+// Compact transport rehearsal. Use the same candidate data and full
+// authenticated ledger as above, changing only the inline references.
+import {inventoryTransport,compactRows,reviewCompactQueue} from '../verifier/stable-release.mjs';
+const {bytes,parts}=inventoryTransport(raw,stagedArtifacts);
+const indexChunks=parts.map(part=>({artifactUuid:uuid(part.payloadBase64),
+ envelope:signed(Buffer.from(part.payloadBase64,'base64'))}));
+const lookup=new Map([...receipts,...indexChunks].map(r=>[r.artifactUuid,r]));
+const chunkIds=indexChunks.map(r=>r.artifactUuid);
+const transport={bytes,chunkIds,lookup};
+const compact=compactRows(raw,stagedArtifacts,directory,transport);
+function compactQueue(rows){
+ const c={...core,stagedArtifacts:rows};
+ const releaseKappa=b3(canonical(c)),candidateUuid=uuid(releaseKappa);
+ return {candidateUuid,candidate:statement('release-candidate','/release/'+releaseKappa,{...c,releaseKappa},0),
+  approvals:[statement('release-approval','/approval/'+candidateUuid,
+   {type:'uor.release.approval.v1',candidateUuid,releaseKappa,targetVersion,candidateRevision,decision:'approved'},1)]};
+}
+const cq=compactQueue(compact);
+const compactResult=reviewCompactQueue(raw,request,directory,transport,cq,1);
+assert.equal(compactResult.inventorySha256,release.inventorySha256);
+assert.notEqual(compactResult.releaseKappa,release.releaseKappa);
+const payload=Buffer.from(cq.candidate.payloadBase64,'base64').length;
+const envelope=Buffer.byteLength(JSON.stringify(cq.candidate));
+console.log({full:Buffer.byteLength(canonical(stagedArtifacts)),inventory:bytes.length,parts:parts.length,inline:compact.length,payload,envelope});
+assert.ok(payload<=87039&&envelope<=98304);
+for(const row of indexChunks)assert.ok(Buffer.byteLength(JSON.stringify(row.envelope))<=98304);
+const doc=JSON.parse(bytes),ids=doc.artifactUuids;
+function reject(change,reason){
+ assert.throws(()=>compactRows(raw,stagedArtifacts,directory,{...transport,...change}),reason);
+}
+for(const artifactUuids of [ids.slice(1),ids.with(2,ids[1]),ids.with(1,ids[2]).with(2,ids[1]),ids.with(-1,uuid('same bytes'))])
+ reject({bytes:Buffer.from(canonical({...doc,artifactUuids}))},/Inventory UUID order/);
+for(const change of [{kernelSha256:sha('old')},{kernelBundleBlake3:b3('old')},{extra:true},{inventorySha256:sha(canonical(ids))}])
+ reject({bytes:Buffer.from(canonical({...doc,...change}))},/Inventory document mismatch/);
+reject({chunkIds:[]},/Inventory chunk count/);
+reject({chunkIds:[ids[1],...chunkIds.slice(1)]},/Wrong inventory chunk/);
+reject({lookup:new Map(lookup).set(ids.at(-1),{...receipts.at(-1),artifactUuid:uuid('same bytes')})},/Wrong ledger receipt/);
+const bad=structuredClone(indexChunks[0]);
+bad.envelope.signatureBase64=Buffer.alloc(64).toString('base64');
+reject({lookup:new Map(lookup).set(chunkIds[0],bad)},/Invalid signature/);
+assert.throws(()=>reviewCompactQueue(raw,request,directory,transport,
+ compactQueue(compact.with(-1,{...compact.at(-1),artifactUuid:ids.at(-1)})),1),assert.AssertionError);
+assert.throws(()=>reviewCompactQueue(raw,request,directory,transport,queue,1),assert.AssertionError);
+const large=inventoryTransport(raw,stagedArtifacts.concat(stagedArtifacts));
+assert.ok(large.parts.length>1);
+assert.ok(Buffer.concat(large.parts.map(p=>Buffer.from(p.uorcChunkBase64,'base64').subarray(-32-p.rawBytes,-32))).equals(large.bytes));
+const bridge=process.argv.indexOf('--parent-intake');
+if(bridge>=0){
+ const {parentIntake}=await import(process.argv[bridge+1]);
+ await parentIntake(raw,directory,authorization,cq.candidate);
+}

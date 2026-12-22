@@ -178,3 +178,67 @@ export function verifyRecovery(raw,rollback,live,entries){
  assert.ok(entries.at(-1).action==='rollback'&&entries.at(-1).status==='committed'&&matches(entries.at(-1),prior));
  return history.headDigest;
 }
+
+// Transport for an already reviewed inventory. The artifact itself is
+// committed by the inline candidate and never included in its own digest.
+const inventoryPath='/artifacts/release-inventory.json';
+const inlineAssets=['standards-catalog','standards-conformance-witness','runtime-capabilities',
+ 'prism-media-projections','oauth-protocol-model','capability-conformance-transcript',
+ 'admission-observer-model','emission-policy','flow-control-model'].map(x=>'/artifacts/'+x+'.json');
+export function inventoryTransport(raw,rows){
+ const bytes=Buffer.from(canonical({type:'uor.release.staged-inventory.v1',
+   kernelSha256:JSON.parse(raw).manifest.sha256,kernelBundleBlake3:b3(raw),
+   inventorySha256:sha(canonical(rows)),artifactUuids:rows.map(r=>r.artifactUuid)}));
+ const lengths=partitionLengths(inventoryPath,bytes,38000,false);
+ let offset=0;
+ const parts=lengths.map((size,i)=>{
+   const chunk=bytes.subarray(offset,offset+size);
+   offset+=size;
+   return stagedBytes(inventoryPath,'application/json',chunk,38000,i,lengths.length).chunks[0];
+ });
+ assert.equal(offset,bytes.length);
+ return {bytes,parts};
+}
+
+// Pass a fresh authenticated ledger index, independently pinned full rows
+// from prepareStable and the exact inventory bytes read from the publisher.
+// Re-encoding avoids trusting chunk metadata or a parser's key ordering.
+export function compactRows(raw,expected,directory,{bytes,chunkIds,lookup}){
+ const {artifactUuids}=JSON.parse(bytes);
+ assert.deepEqual(artifactUuids,expected.map(r=>r.artifactUuid),'Inventory UUID order');
+ const seen=new Set();
+ function get(id){
+   assert.match(id,/^[a-f0-9]{80}$/);
+   assert.ok(!seen.has(id),'Repeated inventory UUID');
+   seen.add(id);
+   const row=lookup.get(id);
+   assert.equal(row?.artifactUuid,id,'Wrong ledger receipt');
+   return row;
+ }
+ const transport=inventoryTransport(raw,expected);
+ assert.ok(transport.bytes.equals(bytes),'Inventory document mismatch');
+ assert.equal(chunkIds.length,transport.parts.length,'Inventory chunk count');
+ const chunks=transport.parts.map((part,i)=>{
+   const row=get(chunkIds[i]);
+   const {statement}=open(row.envelope,directory);
+   assert.ok(row.envelope.payloadBase64===part.payloadBase64,'Wrong inventory chunk');
+   const {path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=part;
+   return {kind:'chunk',predicateSha256:sha(canonical(statement.predicate)),artifactUuid:row.artifactUuid,
+     label:path,path,blake3,tagSha256,emissionReceipt,admissionSealSha256};
+ });
+ const rows=inventory(raw,artifactUuids.map(get),directory);
+ assert.deepEqual(rows,expected,'Reviewed inventory differs');
+ const inline=inlineAssets.map(path=>{
+   const selected=rows.filter(row=>row.path===path);
+   assert.equal(selected.length,1,path);
+   return selected[0];
+ });
+ const first=rows.find(row=>row.path===kernelPath);
+ assert.ok(first);
+ return [rows[0],...chunks,...inline,first];
+}
+export function reviewCompactQueue(raw,request,directory,transport,queue,required){
+ const stagedArtifacts=compactRows(raw,request.stagedArtifacts,directory,transport);
+ const result=reviewQueue({...request,stagedArtifacts},directory,queue,required);
+ return {...result,inventorySha256:sha(canonical(request.stagedArtifacts))};
+}
