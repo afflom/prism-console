@@ -1,0 +1,121 @@
+// Replay independently reviewed redacted browser records. The receipt pin
+// and the review index pin are supplied outside the browser and its reports.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+import {checkInventory,compareOutcomes} from './browser-inventory-review.mjs';
+import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
+const policy=JSON.parse(readFileSync(new URL('./policy.json',import.meta.url)));
+export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+function digest(value){
+ assert.ok(typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)&&!/^0+$/.test(value));
+ return value;
+}
+function open(bytes,pin){
+ assert.ok(Buffer.isBuffer(bytes)&&sha(bytes)===digest(pin));
+ const value=JSON.parse(bytes);
+ assert.ok(bytes.equals(Buffer.from(canonical(value))));
+ return value;
+}
+function same(a,b){assert.ok(canonical(a)===canonical(b))}
+function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
+function verifyFacts(id,f,subject,load,reviewStage){
+ switch(id){
+ case 'J-24-race-free-causal-consistency-and-preview':
+   same(f,{previewStatus:200,dhtFallback:false,channel:'isolated-testnet',promoted:subject.imageSha256,
+     served:subject.imageSha256,write:digest(f.write),causalRead:f.write,stableChanged:false});
+   break;
+ case 'J-28-multi-account-oidc-and-chatgpt-mcp-auth':
+   distinct(f.first,f.second);
+   same(f,{client:'ChatGPT',provider:'live',first:f.first,second:f.second,
+     bearerSubjects:[f.first,f.second],summariesDrift:0});
+   break;
+ case 'J-29-zero-host-web-agent-release-handoff': {
+   const receipts=open(load(digest(f.staging)),f.staging);
+   const rows=reviewStage(receipts);
+   assert.ok(rows.length>1&&rows[0].kind==='kernel-head');
+   same(f,{staging:f.staging,head:rows[0].predicateSha256,parts:rows.length-1,
+     rebuilt:subject.imageSha256,source:'browser',agent:'web',graphSubmitted:true});
+   break;
+ }
+ case 'J-32-onboarding-oidc-link-and-verify':
+   same(f,{provider:'Google',tokenSource:'live',issuerVerified:true,audienceVerified:true,
+     subjectVerified:true,nonceVerified:true,unprovedEmailIsContactOnly:true,
+     linkedSession:digest(f.linkedSession),revokedSession:f.linkedSession,afterUnlink:401});
+   break;
+ case 'J-33-onboarding-assistant-connect':
+   distinct(f.owner,f.agent,f.other);
+   same(f,{owner:f.owner,agent:f.agent,other:f.other,delegation:digest(f.delegation),
+     reconnectedDelegation:f.delegation,revokedDelegation:f.delegation,ownerAllowed:true,
+     crossUserDenied:true,revokedDenied:true,assistant:'live'});
+   break;
+ default: same(f,{});
+ }
+}
+
+export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,load,reviewStage}){
+ const ledger=publisherLedger(installation.ledger);
+ const imageSha256=sha(bytes);
+ assert.equal(installation.imageSha256,imageSha256);
+ assert.equal(installation.receiptSha256,ledger.installationSha256);
+ const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger};
+ const graph=JSON.parse(JSON.parse(bytes).assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
+ checkInventory(graph,policy.browser);
+ const index=open(indexBytes,reviewPin);
+ same(index.subject,subject);
+ assert.equal(index.type,'prism.browser.review.v1');
+ assert.equal(typeof index.engine,"string");
+ assert.match(index.engine,/^Chromium \d+(\.\d+){3}$/);
+ assert.ok(Array.isArray(index.rows));
+ const rows=new Map(index.rows.map(r=>[r.id,r]));
+ assert.equal(rows.size,index.rows.length);
+ for(const id of rows.keys())assert.ok(policy.browser.includes(id));
+ const outcomes=graph.map(({id,steps,postcondition})=>{
+   const result={id,postcondition,steps:steps.map(control=>({control,observed:false})),
+     status:'incomplete',sessionPassed:false};
+   const review=rows.get(id);
+   if(!review)return {...result,reason:'Missing independent review'};
+   try{
+     const receipt=digest(review.receipt);
+     const record=open(load(receipt),receipt);
+     same(record.subject,subject);
+     assert.equal(record.id,id);
+     assert.equal(record.type,'prism.browser.observation.v1');
+     assert.equal(record.postcondition,postcondition);
+     const {session,readback}=record;
+     distinct(session.id,readback.id);
+     for(const run of [session,readback]){
+       assert.equal(run.clean,true);
+       assert.ok(Array.isArray(run.ledgerHeaders)&&run.ledgerHeaders.length>0);
+       for(const value of run.ledgerHeaders)
+         observePublisherLedger(ledger,new Headers({'x-prism-ledger':digest(value)}));
+       const proof=open(load(digest(run.trace)),run.trace);
+       const observed=proof.observed;
+       assert.ok(observed&&typeof observed==='object'&&!Array.isArray(observed)&&Object.keys(observed).length);
+       same(proof,{id,subject,session:run.id,postcondition,observed});
+       same(observed.facts??{},record.facts);
+       assert.equal(sha(canonical({id,postcondition,observed})),digest(review.expectedOutcome));
+       assert.equal(run.passed,true);
+     }
+     same(record.steps.map(step=>step.control),steps);
+     distinct(session.trace,readback.trace,...record.steps.map(s=>s.trace));
+     for(const step of record.steps){
+       const proof=open(load(step.trace),step.trace);
+       same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
+       assert.equal(step.observed,true);
+     }
+     verifyFacts(id,record.facts,subject,load,reviewStage);
+     return {...result,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
+   }catch{
+     // A private receipt or a provider error can contain personal information.
+     return {...result,reason:'Receipt, action or clean-session verification failed'};
+   }
+ });
+ compareOutcomes(graph,outcomes);
+ const observed=outcomes.filter(r=>r.status==='observed').map(r=>r.id);
+ const incomplete=outcomes.filter(r=>r.status!=='observed').map(r=>r.id);
+ return {bundleSha256:imageSha256,environment:{engine:index.engine,ledger,slotSha256:subject.slotSha256},
+   reviewSha256:reviewPin,expected:policy.browser,baseline:policy.browser.slice(0,28),additional:policy.browser.slice(28),
+   observed,incomplete,sessionPassed:observed,outcomes,releaseReady:incomplete.length===0};
+}

@@ -1,0 +1,135 @@
+// Disconnected controls only. Never persist a positive publisher report.
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {blake3} from '@noble/hashes/blake3';
+import {canonical} from '../verifier/canonical.mjs';
+import {sha,reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
+import {fixtureDirectory,boot,loadHost} from './runtime.mjs';
+const [bridge,stable]=process.argv.slice(2);
+const {verifyInstallation,installationRequest}=await import(resolve(bridge,'verifier/publisher-installation.mjs'));
+const {inventory,stageInputs}=await import(resolve(stable,'verifier/stable-release.mjs'));
+const raw=readFileSync(resolve(bridge,'build/publisher-testnet.json'));
+const request=installationRequest(raw);
+const ledgerSha256=sha('fixture');
+const receipt=Buffer.from(canonical({type:'prism.publisher.installation.v1',publisher:request.publisher,
+ scope:request.scope,status:'installed',requestSha256:sha(canonical(request)),bundleSha256:sha(raw),
+ entryPointSha256:request.entryPointSha256,ledgerSha256,slotSha256:sha('slot'),recoveryReportSha256:sha('report')}));
+const installation=verifyInstallation(raw,receipt,sha(receipt));
+const {imageSha256,slotSha256,ledger}=installation;
+const subject={imageSha256,slotSha256,ledger};
+const b3=x=>'blake3:'+Buffer.from(blake3(x)).toString('hex');
+const uuid=x=>'3f28651b144fe93c'+sha(x);
+const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
+// #38's offline stage preparation with a disposable directory.
+const keys=[0,1,2].map(()=>generateKeyPairSync('ed25519'));
+const certs=keys.map(({publicKey},i)=>({subject:'uor://fixture'+i,role:'maintainer',publicKey:{raw:publicKey.export({format:'jwk'}).x}}));
+const directory=fixtureDirectory(...certs);
+function signed(data,i=0){
+ const payload=Buffer.from(data),payloadType='application/vnd.in-toto+json';
+ const pae=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
+ return {payloadType,payloadBase64:payload.toString('base64'),publicKeyRaw:certs[i].publicKey.raw,
+   signatureBase64:sign(null,pae,keys[i].privateKey).toString('base64')};
+}
+const receipts=[],kc=[],paths=['kernel-head.json'];
+for(const part of stageInputs(raw)){
+ paths.push(part.path);
+ receipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
+ if(part.path==='/kernel/uor-kernel-bundle.json')kc.push({blake3:part.blake3,tagSha256:part.tagSha256});
+}
+const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const decoded=await host.decodeKernelBundle(bundle,null,sha(wasm),0,new Set(),'fixture');
+const run=await boot(host,decoded.wasmBytes,decoded.assets,false,directory);
+const claim='uor1.'+Buffer.from(JSON.stringify({sub:certs[0].subject,publicKeyRaw:certs[0].publicKey.raw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+const authorization='Bearer '+claim+'.'+sign(null,Buffer.from(claim),keys[0].privateKey).toString('base64url');
+const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt)}';
+const variables={ks:sha(wasm),kb:b3(wasm),kbb:b3(raw),b:wasm.length,kc,rt:kc.map(x=>x.tagSha256),
+ bt:sha('bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#uor-edge-kernel-blob-v1:'+sha(wasm))};
+const result=await run({query,variables},'execute_graphql','tools/call',{authorization});
+assert.ok(!result.isError,JSON.stringify(result.structuredContent).slice(0,140));
+const head=result.structuredContent.data.prepareKernelHead;
+receipts.unshift({artifactUuid:uuid(head.payloadBase64),envelope:signed(Buffer.from(head.payloadBase64,'base64'))});
+const files=new Map();
+function save(record){
+ const bytes=Buffer.from(canonical(record)),hash=sha(bytes);
+ files.set(hash,bytes);
+ return hash;
+}
+const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
+const facts={
+ 'J-24':{previewStatus:200,dhtFallback:false,channel:'isolated-testnet',promoted:imageSha256,
+   served:imageSha256,write:sha('write'),causalRead:sha('write'),stableChanged:false},
+ 'J-28-multi':{client:'ChatGPT',provider:'live',first:sha('one'),second:sha('two'),
+   bearerSubjects:[sha('one'),sha('two')],summariesDrift:0},
+ 'J-29':{staging:save(receipts),head:sha(canonical(JSON.parse(Buffer.from(head.payloadBase64,'base64')).predicate)),
+   parts:receipts.length-1,rebuilt:imageSha256,source:'browser',agent:'web',graphSubmitted:true},
+ 'J-32':{provider:'Google',tokenSource:'live',issuerVerified:true,audienceVerified:true,subjectVerified:true,
+   nonceVerified:true,unprovedEmailIsContactOnly:true,linkedSession:sha('link'),revokedSession:sha('link'),afterUnlink:401},
+ 'J-33':{owner:sha('owner'),agent:sha('agent'),other:sha('other'),delegation:sha('grant'),
+   reconnectedDelegation:sha('grant'),revokedDelegation:sha('grant'),ownerAllowed:true,crossUserDenied:true,
+   revokedDenied:true,assistant:'live'}
+};
+function row({id,steps,postcondition},detail={}){
+ const observed={result:sha(id),facts:detail};
+ function session(label){
+   const key=sha(id+label);
+   return {id:key,clean:true,ledgerHeaders:[ledgerSha256],passed:true,
+     trace:save({id,subject,session:key,postcondition,observed})};
+ }
+ const first=session('initial');
+ const record={type:'prism.browser.observation.v1',subject,id,postcondition,facts:detail,
+   session:first,readback:session('cold'),steps:steps.map(control=>({control,observed:true,
+     trace:save({id,subject,session:first.id,control,observed:true,evidence:sha(id+control)})}))};
+ return {id,expectedOutcome:sha(canonical({id,postcondition,observed})),receipt:save(record)};
+}
+const rows=graph.map(g=>row(g,facts[Object.keys(facts).find(k=>g.id.startsWith(k))]));
+const index={type:'prism.browser.review.v1',subject,engine:'Chromium 1.2.3.4',rows};
+function review(input,overrides={}){
+ const indexBytes=Buffer.from(canonical(input));
+ return reviewHostedBrowser({bytes:raw,installation,indexBytes,reviewPin:sha(indexBytes),
+  load:key=>files.get(key),reviewStage:r=>inventory(raw,r,directory),...overrides});
+}
+const full=review(index);
+assert.deepEqual(full.incomplete,[]);
+assert.equal(full.observed.length,37);
+assert.ok(full.releaseReady);
+assert.equal(review({...index,rows:[]}).incomplete.length,37);
+const truncated=rows.filter(r=>!Object.keys(facts).some(k=>r.id.startsWith(k)));
+assert.equal(review({...index,rows:truncated}).observed.length,32);
+let refused=0;
+for(const test of [
+ ()=>review(index,{reviewPin:sha('other')}),
+ ()=>review(index,{installation:{...installation,imageSha256:sha('other')}}),
+ ()=>review(index,{installation:{...installation,slotSha256:sha('other')}}),
+ ()=>review(index,{installation:{...installation,receiptSha256:sha('other')}}),
+ ()=>review({...index,rows:[...rows,rows[0]]}),
+ ()=>review({...index,rows:[{...rows[0],id:'unknown'}]}),
+ ()=>review({...index,subject:{...subject,ledger:'fixture'}})
+]){assert.throws(test);refused++}
+function incomplete(r){
+ const report=review({...index,rows:[r]});
+ assert.deepEqual(report.observed,[]);
+ assert.equal(report.releaseReady,false);
+ refused++;
+}
+for(const change of [
+ r=>r.readback.id=r.session.id,r=>r.readback.trace=r.session.trace,r=>r.session.clean=false,
+ r=>r.readback.passed=false,r=>r.session.ledgerHeaders=[],r=>r.readback.ledgerHeaders.push(sha('other')),
+ r=>r.steps.pop(),r=>r.steps[0].observed=false,r=>r.steps[0].trace=sha('missing'),
+ r=>r.subject.imageSha256=sha('another'),r=>r.subject.slotSha256=sha('another'),
+ r=>r.postcondition='always succeeds',r=>r.id=rows[1].id
+]){
+ const record=JSON.parse(files.get(rows[0].receipt));
+ change(record);incomplete({...rows[0],receipt:save(record)});
+}
+incomplete({...rows[0],expectedOutcome:sha('another')});
+incomplete({...rows[0],receipt:rows[1].receipt});
+for(const [key,patch] of [
+ ['J-24',{channel:'stable'}],['J-24',{causalRead:sha('other')}],['J-24',{dhtFallback:true}],
+ ['J-28-multi',{client:'simulated'}],['J-28-multi',{second:sha('one')}],
+ ['J-29',{staging:save(receipts.slice(0,-1))}],['J-29',{head:sha('other')}],
+ ['J-32',{tokenSource:'fixture'}],['J-32',{afterUnlink:200}],['J-32',{nonceVerified:false}],
+ ['J-33',{reconnectedDelegation:sha('other')}],['J-33',{crossUserDenied:false}],['J-33',{revokedDenied:false}]
+])incomplete(row(graph.find(g=>g.id.startsWith(key)),{...facts[key],...patch}));
+console.log({scope:'Synthetic controls only',stagedParts:receipts.length-1,refused});

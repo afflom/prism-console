@@ -102,3 +102,42 @@ node tests/paired-journeys.mjs
 The combined machine review now emits `environment.ledger` as `fixture` alongside its fixture scope. Rechecking the five local parts yielded the same 49 IDs and 669 requests. The only change from the archived machine summary is this explicit fixture label. The archived report stays byte-identical for the #34 historical comparison.
 
 For a hosted run, verify the publisher installation receipt independently. Use [observePublisherLedger](../../build/dispatch-model/verifier/publisher-ledger.mjs) with its redacted identity and each session's own MCP response headers. Both the browser and machine summaries must carry the observed identity in `environment.ledger`, with the publisher, installation receipt digest and ledger digest matching #34. Machine scope must be `publisher-testnet`. The combined fixture runner cannot set that scope. The paired test rejects missing or changed headers and a browser-only identity paired with the fixture machine report.
+
+## Hosted replay for the isolated publisher
+
+[The hosted reviewer](../../build/dispatch-model/verifier/hosted-browser.mjs) is separate from the fixture inventory. It consumes actual browser records after independent review. It does not log in, perform promotion, attest provider activity or convert the 32 fixture observations into hosted results. Start with an empty index for the verified slot. Every missing, failed or mismatched row stays incomplete. All 37 independent results are required to pass this browser check. The machine review, publisher approval and release gates still apply.
+
+Use the build/dispatch-model directories from [#35 at 5c2ec1b](https://github.com/afflom/prism-console/blob/5c2ec1b/docs/evidence/publisher-bridge.md#checking-a-returned-receipt) and [#38 at 731d6f1](https://github.com/afflom/prism-console/blob/731d6f1/build/dispatch-model/verifier/stable-release.mjs). Keep the evidence folder outside the checkout. The Foundation operator supplies the current installation receipt digest and trusted directory independently of the browser. The reviewer checks the original traces, identity, outcomes and external receipts, then provides the current review index digest independently. Never obtain either pin from the submitted folder. The checks bind those attestations to exact bytes. They cannot establish the independence of the sources.
+
+From build/dispatch-model, with PRISM_RECEIPT_PIN, PRISM_BROWSER_REVIEW_PIN and PRISM_TRUSTED_DIRECTORY (private directory **file** path) supplied separately, run
+
+```sh
+node tests/browser-hosted.mjs "$BRIDGE_MODEL" "$STABLE_MODEL" "$PRIVATE_EVIDENCE"
+```
+
+The command reads installation.json and review.json. Other files are addressed by lowercase SHA-256 of their [canonical JSON](../../build/dispatch-model/verifier/canonical.mjs) bytes, named DIGEST.json with no newline in the file. It writes a new build/browser-hosted-DIGEST.json using the review index digest, refuses overwrite and exits nonzero on incomplete coverage. Only the redacted summary is for review. Keep provider identifiers, session tokens, signatures and private directory contents out of GitHub.
+
+### Reviewer input contract
+
+- The subject contains imageSha256, slotSha256 and ledger from #35's verified result. ledger.installationSha256 is the authenticated receipt digest. The image is 5195b768. Review all records against this one subject.
+- review.json contains type prism.browser.review.v1, subject, engine (Chromium and its four-part version), and rows. Each row contains id, receipt (observation file digest) and expectedOutcome. Independently derive expectedOutcome from canonical `{id,postcondition,observed}` using the reviewed graph and expected redacted outcome. Do not copy a pass flag from the application.
+- Each prism.browser.observation.v1 record contains type, subject, id, postcondition, session, readback, steps and facts. Start separate clean sessions for the action and the readback. Each contains a distinct hashed id, clean and passed booleans, ledgerHeaders collected from the relevant worker responses, and trace. The trace file contains `{id,subject,session,postcondition,observed}` with session set to that session digest. Both observed objects must match the independent expectation. Include the same facts within observed for the five cases below.
+- Steps are in exact graph order. Each contains control, observed and trace. Its trace file contains `{id,subject,session,control,observed,evidence}` with the initial session digest, observed true and evidence set to the digest of the underlying action evidence checked by the reviewer. No trace may substitute for another step or clean session.
+- The [disconnected controls](../../build/dispatch-model/tests/browser-hosted-review.mjs) show exact field names. Use empty facts for other rows. For these five journeys obtain the following additional observations.
+
+| Journey | Independent evidence |
+| --- | --- |
+| J-24, #17 | HTTP 200 preview without DHT fallback, isolated promotion, matching write and causal read digests, installed image readback and unchanged stable |
+| J-28 multi-account, #12 | Live ChatGPT authorization for two distinct linked account fingerprints, corresponding bearer subjects and no summary drift |
+| J-29, #30 | Web agent and browser rebuild, graph submission and the digest of the file containing the signed head followed by every ordered part receipt. #38 checks the full inventory against the trusted directory and installed bytes. Include the head predicate digest and part count. |
+| J-32, #12 | Live Google issuer, audience, subject and nonce checks, contact-only unproved email and HTTP 401 on the same session after unlink |
+| J-33, delegation | Distinct owner, assistant and other user fingerprints, same grant at reconnect and revocation, permitted owner action and denials across users and after revocation |
+
+### Offline regression evidence
+
+```sh
+node --max-old-space-size=2400 tests/browser-hosted-review.mjs "$BRIDGE_MODEL" "$STABLE_MODEL"
+PRISM_REVIEW_IMAGE=combined-handoff CHROMIUM=/usr/bin/chromium node tests/browser-inventory-review.mjs --diagnostic
+```
+
+The synthetic run used disposable signatures for 395 parts plus the head. It exercised empty, 32-row and complete inputs in memory and refused 35 alterations. No simulated hosted report was saved. The separate diagnostic still reports the original five gaps. No hosted journey is credited by these tests.
