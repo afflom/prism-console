@@ -19,6 +19,7 @@ import {
   historicalReconciliation,
   assertRedacted,
 } from '../verifier/testnet-verdict.mjs';
+import {testnetSuite} from '../verifier/testnet-witness.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const raw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
@@ -73,9 +74,17 @@ const managerScript=bundle.assets['/manager-app.js'].bodyText;
 assert.ok(managerScript.includes('"definitions":"'+definitions+'"'),
   'manager-app testnetReview policy definitions mismatch '+definitions);
 const historical=historicalReconciliation(expectedCases);
-assert.equal(historical.reconciled,true);
-assert.deepEqual(historical.addedIn44,Array.from({length:15},(_,i)=>'D-'+(i+30)));
-assert.deepEqual(historical.addedIn52,Array.from({length:8},(_,i)=>'D-'+(i+45)));
+assert.equal(historical.reconciledPopulationCounts,true);
+assert.equal(historical.publicObservationSeparate,true);
+assert.equal(historical.historicalCounts[0].reportedDefects,29);
+assert.equal(historical.historicalCounts[0].caseIds,null);
+assert.equal(historical.historicalCounts[1].reportedDefects,44);
+assert.equal(historical.historicalCounts[1].caseIds,null);
+assert.equal(historical.currentFixtureSuite.caseIds.length,52);
+assert.equal(historical.arithmetic.from29to44.delta,15);
+assert.equal(historical.arithmetic.from44to52.delta,8);
+assert.equal(historical.arithmetic.from29to44.addedCaseIds,null);
+assert.equal(historical.arithmetic.from44to52.addedCaseIds,null);
 
 const goodOps=[{
   op:'upsert_concern',prism:'otel',
@@ -101,21 +110,17 @@ for(const [i,row] of observedRows.entries()){
   assert.equal(row.caseKappa,expectedCases[i].caseKappa);
   assert.equal(row.caught,true);
 }
-const suiteRevision=goodReport.batteryRevision;
+const suite=testnetSuite(bundle);
+assert.deepEqual(suite.review(goodOps,goodReport),{accepted:true,problems:[]});
+const suiteRevision=suite.batteryRevision;
 const verdictInput={expectedCases,observedResults:observedRows,suiteRevision,expectedSuiteRevision:suiteRevision,
   operationsAdmissible:goodReport.userAdmissible,userOperationsEvaluated:goodReport.userOperationsEvaluated,
   contradictions:goodReport.userContradictions};
-const verdicts={};
-for(const runKind of ['qualification','hosted','development']){
-  const verdict=assertVerdict(deriveTestnetVerdict({...verdictInput,runKind}),{green:true});
-  assert.equal(verdict.suiteRevision,suiteRevision);
-  assert.deepEqual(verdict.caseIds,expectedCases.map(row=>row.id));
-  assert.equal(verdict.expectedCount,52);
-  assert.equal(verdict.observedCount,52);
-  verdicts[runKind]=verdict;
-}
-for(const runKind of ['hosted','development'])assert.deepEqual(
-  {...verdicts[runKind],runKind:'qualification'},verdicts.qualification);
+const development=assertVerdict(deriveTestnetVerdict({...verdictInput,runKind:'development'}),{green:true});
+assert.equal(development.suiteRevision,suiteRevision);
+assert.deepEqual(development.caseIds,expectedCases.map(row=>row.id));
+assert.equal(development.expectedCount,52);
+assert.equal(development.observedCount,52);
 
 // Empty operations report is green for the 52 defects, but the unified verdict
 // requires an observed admissible user change.
@@ -133,11 +138,7 @@ const strictUserGate=assertVerdict(deriveTestnetVerdict({
 // Negative cases on the complete verdict derivation.
 const negativeCases={};
 const checkNegative=(label,override,reason,check)=>{
-  const rows=override.observedResults??observedRows;
-  const input={...verdictInput,runKind:'development',
-    sure:undefined,
-    ...override};
-  delete input.sure;
+  const input={...verdictInput,runKind:'development',...override};
   const verdict=assertVerdict(deriveTestnetVerdict(input),{green:false,reason});
   if(check)check(verdict);
   negativeCases[label]={
@@ -153,6 +154,11 @@ const checkNegative=(label,override,reason,check)=>{
     unobserved:verdict.unobserved,
   };
 };
+checkNegative('missing case digest',{observedResults:observedRows.map((r,i)=>i?r:{...r,caseKappa:undefined})},'stale');
+checkNegative('missing binding',{expectedSuiteRevision:undefined},'stale');
+checkNegative('malformed contradictions',{contradictions:null},'contradictions');
+checkNegative('extra malformed row',{observedResults:[...observedRows,null]},'inventory-order');
+checkNegative('claimed pass without observation',{observedResults:observedRows.map((r,i)=>i?r:{...r,observed:false})},'unobserved');
 checkNegative('missing',{observedResults:observedRows.filter(row=>row.id!=='D-17')},'missing',
   verdict=>assert.deepEqual(verdict.missing,['D-17']));
 checkNegative('duplicate',{observedResults:[...observedRows,observedRows[4]]},'duplicate',
@@ -181,8 +187,8 @@ const scriptStart=managerScript.indexOf('function summarizeJourneys(');
 const scriptEnd=managerScript.indexOf('// Read the queue anew',scriptStart);
 assert.ok(scriptStart>=0&&scriptEnd>scriptStart);
 const summarizerSource=managerScript.slice(scriptStart,scriptEnd);
-const browserPath=['/usr/bin/google-chrome','/usr/bin/chromium-browser','/snap/bin/chromium']
-  .find(candidate=>fs.existsSync(candidate))??chromium.executablePath();
+const browserPath=process.env.CHROMIUM_PATH||(['/usr/bin/google-chrome','/usr/bin/chromium-browser','/snap/bin/chromium']
+  .find(candidate=>fs.existsSync(candidate))??chromium.executablePath());
 const browser=await chromium.launch({headless:true,executablePath:browserPath,args:['--no-sandbox']});
 let browserResult;
 try{
@@ -190,8 +196,8 @@ try{
   await page.setContent('<html><body></body></html>');
   await page.addScriptTag({content:'const config={consoleVersion:"verdict-review"};\n'+summarizerSource+
     '\n;window.summarizeJourneys=summarizeJourneys;'});
-  const model={userJourneys:verdicts.development.caseIds.map(id=>({id})),modelKappa:suiteRevision};
-  const goodRows=model.userJourneys.map(row=>({id:row.id,pass:true}));
+  const model={userJourneys:development.caseIds.map(id=>({id})),modelKappa:suiteRevision};
+  const goodRows=observedRows.map(row=>({id:row.id,pass:row.caught}));
   const callBrowser=(rows)=>page.evaluate(({model,rows})=>window.summarizeJourneys(
     model,rows,{source:'source',bundleBlake3:'bundle'}),{model,rows});
   const green=await callBrowser(goodRows);
@@ -250,8 +256,8 @@ const telemetryPayload={
   closureGates:goodReport.closureGates,
   operationsKappa:goodReport.operationsKappa,
 };
-assert.equal(goodReport.cloudEvent.data.allPassed,verdicts.development.allPassed);
-assert.equal(goodReport.cloudEvent.data.batteryRevision,verdicts.development.suiteRevision);
+assert.equal(goodReport.cloudEvent.data.allPassed,development.allPassed);
+assert.equal(goodReport.cloudEvent.data.batteryRevision,development.suiteRevision);
 assert.equal(goodReport.cloudEvent.data.plantedDefectsCaught,52);
 assert.equal(goodReport.cloudEvent.data.plantedDefectsTotal,52);
 assert.equal(goodReport.cloudEvent.id,'uor-testnet-'+goodReport.specVersion+'-'+goodReport.batteryRevision.slice(7,23));
@@ -383,6 +389,8 @@ const portableReport=await ensure200(call('/mcp','POST',{},{
 },portableKernel),'portable verify');
 assert.deepEqual(portableReport,goodReport);
 
+const snapshot=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
+const qualificationRecord=snapshot.admissionController.qualification;
 const report={
   type:'prism.testnet-verdict.review.v1',
   bundleSha256:crypto.createHash('sha256').update(raw).digest('hex'),
@@ -398,14 +406,37 @@ const report={
     ruleTableRankCount:goodReport.ruleTableRankCount,
     closureGates:goodReport.closureGates,
   },
-  runs:Object.fromEntries(['qualification','hosted','development'].map(kind=>[kind,{
-    runKind:kind,
-    suiteRevision:verdicts[kind].suiteRevision,
-    caseIds:verdicts[kind].caseIds,
-    expectedCount:verdicts[kind].expectedCount,
-    observedCount:verdicts[kind].observedCount,
-    allPassed:verdicts[kind].allPassed,
-  }])),
+  runs:{
+    development:{
+      environment:'isolated fixture child handoff-files-child.json, 1.52.0 / kernel 7.9.0',
+      runKind:'development',
+      suiteRevision:development.suiteRevision,
+      caseIdsPublished:true,
+      caseIds:development.caseIds,
+      expectedCount:development.expectedCount,
+      observedCount:development.observedCount,
+      allPassed:development.allPassed,
+    },
+    qualification:{
+      environment:'archived 1.51.0 qualification summary; current snapshot qualification record kept separate',
+      runKind:'qualification',
+      suiteRevisionPublished:false,
+      suiteRevision:null,
+      caseIdsPublished:false,
+      caseIds:null,
+      reportedDefects:29,
+      currentSnapshotQualification:qualificationRecord,
+    },
+    hosted:{
+      environment:'public/hosted summary observation kept separate from the fixture execution',
+      runKind:'hosted',
+      suiteRevisionPublished:false,
+      suiteRevision:null,
+      caseIdsPublished:false,
+      caseIds:null,
+      reportedDefects:44,
+    },
+  },
   historicalReconciliation:historical,
   strictUserChangeGate:{
     emptyOperationsServerAllPassed:emptyReport.allPassed,
@@ -426,15 +457,15 @@ const report={
     submittedCandidateUuid:submittedReceipt.candidateUuid,
     submittedStatus:submittedReceipt.status,
     queuedOperations:queued.operations.length,
-    telemetryMatchesVerdict:queued.operations.at(-1).payload.batteryRevision===verdicts.development.suiteRevision,
+    telemetryMatchesVerdict:queued.operations.at(-1).payload.batteryRevision===development.suiteRevision,
   },
   telemetryConsumer:{
     cloudEventId:goodReport.cloudEvent.id,
     source:goodReport.cloudEvent.source,
     type:goodReport.cloudEvent.type,
     data:goodReport.cloudEvent.data,
-    matchesVerdict:goodReport.cloudEvent.data.allPassed===verdicts.development.allPassed&&
-      goodReport.cloudEvent.data.batteryRevision===verdicts.development.suiteRevision,
+    matchesVerdict:goodReport.cloudEvent.data.allPassed===development.allPassed&&
+      goodReport.cloudEvent.data.batteryRevision===development.suiteRevision,
   },
   misleadingTelemetry:{
     failingUserChange:{
@@ -457,8 +488,8 @@ const report={
     },
   },
   limits:[
-    'Historical 29 and 44 populations are reconciled from the archived audit and BOOTSTRAP summaries as ordered prefix subsets of the current 52 named cases D-1..D-52; the archived summaries did not publish case kappas.',
-    'The browser consumer is the bundle manager-app summarizeJourneys function evaluated in a local Chromium page over the derived 52-case inventory; the full 37-journey app self-test is exercised by the separate suite.',
+    'Historical 29 and 44 populations are reconciled only by reported counts and arithmetic deltas (+15, +8); archived and public summary observations publish no case IDs or per-case results, so no historical case IDs are inferred. The current fixture suite publishes 52 IDs and kappas.',
+    'The browser consumer is the bundle manager-app summarizeJourneys function evaluated in a local Chromium page over the derived 52-case inventory; the full 37-journey app self-test is exercised by the separate suite. Public/hosted observations are separate from the Chromium fixture.',
     'Runtime, browser and ledger are fixtures; no hosted publisher admission or activation is claimed.',
   ],
 };

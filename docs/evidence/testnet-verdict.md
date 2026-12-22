@@ -22,7 +22,8 @@ staging passes 86 native and 86 portable checks.
 
 ## Acceptance 1 — suite revision, case IDs and historical 29/44/52 reconciliation
 
-Current fixture report: `uor.testnet.hoare-witness.v2`, suite revision
+Current fixture report from the isolated child (`handoff-files-child.json`, 1.52.0 / kernel 7.9.0):
+`uor.testnet.hoare-witness.v2`, suite revision
 `blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec`, definitions kappa
 `blake3:72296643481d848cc5f5d5839675b2678cfbf0d05e788eac223367ef6a40d0fb` (also matching the
 manager-app `testnetReview.policy.definitions` value), rule-table kappa
@@ -30,16 +31,23 @@ manager-app `testnetReview.policy.definitions` value), rule-table kappa
 gates, 52 caught of 52. The 52 named case IDs are `D-1` through `D-52` (including the dynamically
 tested `D-dynamic-rule-table` extension row with `tested: 0, caught: 0`).
 
-| Run | Suite revision reported | Case IDs | Count | Historical reconciliation |
+| Run / observation | Environment | Suite revision | Case IDs | Reported defect population |
 |---|---|---|---|---|
-| qualification | `blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec` | `D-1`..`D-52` | 52 | Archived 1.51.0 snapshot qualification summary reported 29 (`D-1`..`D-29`); +15 (`D-30`..`D-44`) = 44; +8 (`D-45`..`D-52`) = 52 |
-| hosted | `blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec` | `D-1`..`D-52` | 52 | Archived hosted 7.8.0 Testnet summary reported 44 (`D-1`..`D-44`); +8 (`D-45`..`D-52`) = 52 |
-| development | `blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec` | `D-1`..`D-52` | 52 | Current inventory; 52/52 caught |
+| development (fixture execution) | isolated child 1.52.0 / 7.9.0, native and portable | `blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec` | `D-1`..`D-52` published with case kappas | 52 caught of 52 |
+| qualification (archived summary) | 1.51.0 archived snapshot summary | not published in archived summary | not published | 29 |
+| hosted/public (summary observation) | public/hosted endpoint summary, kept separate from the fixture execution | not published in summary observation | not published; summary exposes no per-case results | 44 |
 
-Reconciliation rule: 29 (`D-1`..`D-29`) + 15 (`D-30`..`D-44`) = 44, and 44 + 8 (`D-45`..`D-52`) =
-52. The archived 29/44 summaries did not publish individual case kappas, so their populations are
-reconciled as ordered prefix subsets of the current 52 named cases; the current report publishes
-the full case list and kappas.
+Historical reconciliation is therefore **count-only** and does not invent case IDs: the archived
+qualification summary reports 29 defects, the archived/public summary reports 44 (the 7.8.0 source
+confirms 44 definitions), and the current fixture suite reports 52 with explicit IDs and kappas.
+The arithmetic deltas are 15 (29 -> 44) and 8 (44 -> 52); added-case ID lists are not recoverable from
+the archived or public summary observations, so they are recorded as unavailable rather than mapped
+onto current IDs. The current snapshot qualification record (`plantedDefectsTested: 52`,
+`plantedDefectsCaught: 52`, `closureGates: 22`) is reported separately from both historical counts.
+
+See the [public observation and independent witness checks](testnet-witness.md) for the live
+comparison, definition labels from the 7.8.0 source and the emitted browser graph guard. Set
+`CHROMIUM_PATH` to select a local Chromium executable for this review.
 
 ## Acceptance 2 — anomaly and user-change rejection
 
@@ -92,5 +100,5 @@ Misleading telemetry refusal:
 - The browser check evaluates the bundle's `summarizeJourneys` function in a local Chromium page over
   the derived 52-case verdict inventory; the full 37-journey app self-test is covered by the
   separate journey suite.
-- Historical 29/44 case IDs are prefix reconciliation from the archived summaries, not recovered
-  historical kappa records.
+- Historical 29/44 populations are reconciled by reported counts only; their case IDs, kappas and
+  suite revisions were not published in the archived/public summary observations and are not inferred.
