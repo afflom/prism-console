@@ -1,0 +1,75 @@
+// Check the installed source, including literal data, against the pre-pass
+// distribution without invoking the name selector to reconstruct it.
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {compactScope} from '../bootstrap/compact-scopes.mjs';
+import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {sourcePath,loadHost} from './runtime.mjs';
+import {canonical} from '../verifier/canonical.mjs';
+const scopePath='build/compact-scopes.json',scopePin='c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc';
+const ref=$input=>({$input}),key='readerName';
+const loop=(as,select,from=[])=>({$map:{from,as,where:true,select}});
+const plan=(bindings,value)=>({bindings,checks:[],value});
+const local=value=>({$let:[[key,1],value]});
+const excluded=[
+ loop(key,[ref(key),key]),loop(key,[ref(key),ref(key+'.current')]),
+ loop(key,ref(key),ref(key)),loop(key,local(ref(key))),
+ [loop(key,ref(key)),ref(key)],loop(key,[ref(key),{$data:ref(key)}]),
+ {$data:loop(key,ref(key))},plan([[key,ref(key)]],ref(key)),
+ plan([[key,1]],{[key]:ref(key)}),plan([[key,1]],loop(key,ref(key))),
+ {$reduce:{as:key,initial:0,from:[],where:true,select:ref(key)}}
+];
+for(const output of excluded){
+ const before=JSON.stringify(output);
+ assert.deepEqual(compactScope({output}),{});
+ assert.equal(JSON.stringify(output),before);
+}
+const example={inputs:['q0','q1.current'],output:plan([[key,1]],loop('sampleItem',[ref(key),ref('sampleItem')]))};
+assert.deepEqual(compactScope(example),{q2:key,q3:'sampleItem'});
+assert.deepEqual(example.output,plan([['q2',1]],loop('q3',[ref('q2'),ref('q3')])));
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const raw=readFileSync('build/account-inventory.json'),output=readFileSync(scopePath);
+assert.equal(sha(raw),'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+assert.equal(sha(output),scopePin);
+const base=JSON.parse(raw),child=JSON.parse(output);
+const reverse=JSON.parse(readFileSync('build/compact-scopes-map.json'));
+const edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
+const host=await loadHost(base.assets[edge].bodyText);
+const read=(b,path)=>JSON.parse(b.assets[path].bodyText);
+const [before,after]=[base,child].map(b=>read(b,sourcePath));
+const [original,changed]=[base,child].map(b=>read(b,library));
+const digest=x=>host.blake3Hex(Buffer.from(canonical(x)));
+let count=0;
+for(const [name,table] of Object.entries(reverse)){
+ const service=after.runtime.services[name];
+ const fn=changed.kernel.functions.find(f=>f.service===name);
+ assert.equal(fn.derive,'projection');
+ assert.deepEqual(fn.layouts,[digest(service)]);
+ const found=new Set();
+ const restored=JSON.stringify(service,(_,v)=>{
+   if(typeof v!=='string'||!Object.hasOwn(table,v))return v;
+   found.add(v);
+   return table[v];
+ });
+ assert.equal(found.size,Object.keys(table).length);
+ count+=found.size;
+ assert.ok(restored===JSON.stringify(before.runtime.services[name]),name);
+ after.runtime.services[name]=JSON.parse(restored);
+ fn.layouts=[digest(after.runtime.services[name])];
+}
+assert.ok(JSON.stringify(changed)===JSON.stringify(original));
+after.library='blake3:'+host.blake3Hex(Buffer.from(JSON.stringify(changed)));
+assert.ok(JSON.stringify(after)===JSON.stringify(before));
+assert.ok(base.wasmBase64===child.wasmBase64);
+assert.deepEqual(Object.keys(child.assets),Object.keys(base.assets));
+const differences=Object.keys(base.assets).filter(k=>JSON.stringify(base.assets[k])!==JSON.stringify(child.assets[k]));
+assert.deepEqual(differences.sort(),[sourcePath,library,'/sw.js','/artifacts/edge-kernel-manifest.json',
+ '/artifacts/uor-kernel-bundle-manifest.json','/artifacts/prism-app-bundle-manifest.json'].sort());
+const review=runtimeReview(child);
+assert.deepEqual(review.decisions,runtimeReview(base).decisions);
+const report={inputSha256:sha(raw),outputSha256:sha(output),kernelSha256:child.manifest.sha256,
+ names:count,services:Object.keys(reverse).length,excludedCases:excluded.length,bytes:output.length,
+ saved:raw.length-output.length,remaining:8388608-output.length,changedAssets:differences,counts:review.decisions.counts};
+writeFileSync('build/scopes-review.json',JSON.stringify(report,null,2)+'\n');
+console.log(report);

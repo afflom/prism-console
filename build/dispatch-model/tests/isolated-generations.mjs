@@ -1,3 +1,4 @@
+import {scoped,scopePath,scopePin} from './scope-image.mjs';
 // The outer process provides only a distribution, the two edit requests
 // and a small transport harness. No compiler code is imported from disk
 // by the generation process. Compare with the separately run #36 cases.
@@ -8,8 +9,8 @@ import assert from 'node:assert/strict';
 import {replaceWidth,reviseWidth,asset} from './chunk-policy-inputs.mjs';
 const expected=JSON.parse(readFileSync('../../docs/evidence/expanded-lineage.json'));
 const view=process.argv.includes('--publisher-view');
-const pin=view?'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703':expected.generations[0].bundleSha256;
-const raw=readFileSync(view?'build/publisher-combined-view.json':'build/runtime-expanded.json');
+const pin=scoped?scopePin:view?'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703':expected.generations[0].bundleSha256;
+const raw=readFileSync(scoped?scopePath:view?'build/publisher-combined-view.json':'build/runtime-expanded.json');
 assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
 const model=JSON.parse(JSON.parse(raw).assets[asset].bodyText);
 const records=JSON.parse(readFileSync('models/compiler-release-lineage.json'));
@@ -72,9 +73,9 @@ for(const engine of ['native','portable']){
  assert.equal(new Set(run.generations.map(g=>g.bundleSha256)).size,3);
  assert.deepEqual(run.parentRefusals,expected.parentRefusals);
  assert.deepEqual(run.generations.map(g=>g.widths),expected.generations.map(g=>g.widths));
- if(!view)assert.deepEqual(run.generations,expected.generations);
+ if(!view&&!scoped)assert.deepEqual(run.generations,expected.generations);
  if(runs.length)assert.deepEqual(run,runs[0]);
  runs.push(run);
  console.log(engine,run.generations.map(g=>g.bundleSha256));
 }
-writeFileSync('build/'+(view?'publisher-view':'expanded')+'-isolated-generations.json',JSON.stringify({engines:['native','portable'],...runs[0]},null,2)+'\n');
+writeFileSync('build/'+(scoped?'scopes':view?'publisher-view':'expanded')+'-isolated-generations.json',JSON.stringify({engines:['native','portable'],...runs[0]},null,2)+'\n');

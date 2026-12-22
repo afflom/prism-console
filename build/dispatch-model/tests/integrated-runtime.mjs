@@ -1,3 +1,4 @@
+import {scoped,scopePath,scopePin} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -7,14 +8,18 @@ import {reviewCompileTargets} from '../verifier/compile-targets.mjs';
 import {equivalent} from '../bootstrap/compact-edge.mjs';
 
 const expanded=process.argv.includes('--expanded');
-const raw=readFileSync(expanded?'build/runtime-expanded.json':'build/runtime-integration.json','utf8');
+const raw=readFileSync(scoped?scopePath:expanded?'build/runtime-expanded.json':'build/runtime-integration.json','utf8');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
+assert.equal(sha(raw),scoped?scopePin:expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 const bundle=JSON.parse(raw);
 const base=JSON.parse(readFileSync('build/handoff-files-child.json'));
 const edge='/artifacts/edge-translator-shim.js';
 const program=bundle.assets[edge].bodyText;
-if(expanded){
+if(scoped){
+ const parent=readFileSync('build/account-inventory.json');
+ assert.equal(sha(parent),'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+ assert.ok(JSON.parse(parent).assets[edge].bodyText===program);
+}else if(expanded){
  const {apply,routeEdits}=await import('../bootstrap/cross-os-identity.mjs');
  equivalent(apply(base.assets[edge].bodyText,routeEdits),program);
 }else equivalent(base.assets[edge].bodyText,program);
@@ -44,5 +49,5 @@ for(const portable of [false,true]){
  console.log(portable?'portable':'native',report.outputs,models.length);
 }
 assert.deepEqual(results[0],results[1]);
-writeFileSync(expanded?'build/expanded-generation.json':'build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
+writeFileSync(scoped?'build/scopes-generation.json':expanded?'build/expanded-generation.json':'build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
  engines:['native','portable'],...results[0]},null,2)+'\n');

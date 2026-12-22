@@ -19,7 +19,9 @@ const priorBundle=JSON.parse(raw);
 const priorSha=sha(raw);
 const integrated=[
   '112e79422730247bc2d3423731bb68b0a76f81c74f4f4d2471535600b939ca61',
-  'a764bfebbaf8b14bf7e9476b65a6ce25e1dc66f198c83d09f81272c95b99dcd7'
+  'a764bfebbaf8b14bf7e9476b65a6ce25e1dc66f198c83d09f81272c95b99dcd7',
+  'c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc',
+  '5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d'
 ].includes(priorSha);
 const host=await loadHost(priorBundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(priorBundle,null,priorBundle.manifest.sha256,0,new Set(),'test');

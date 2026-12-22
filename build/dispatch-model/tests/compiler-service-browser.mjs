@@ -1,5 +1,6 @@
+import {scoped,scopePath,scopePin} from './scope-image.mjs';
 const expanded=process.argv.includes('--expanded');
-const integrated=expanded||process.argv.includes('--runtime-integration');
+const integrated=scoped||expanded||process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,9 +10,9 @@ import './fixtures.mjs';
 import {previewPolicy} from './browser-draft.mjs';
 import edits from '../models/compiler-service.json' with {type:'json'};
 
-const seed=readFileSync(expanded?'build/runtime-expanded.json':integrated?'build/runtime-integration.json':'build/handoff-files-seed.json');
+const seed=readFileSync(scoped?scopePath:expanded?'build/runtime-expanded.json':integrated?'build/runtime-integration.json':'build/handoff-files-seed.json');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(seed),expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':integrated?'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b':'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
+assert.equal(sha(seed),scoped?scopePin:expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':integrated?'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b':'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
 const base=JSON.parse(seed);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
@@ -20,9 +21,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
   const page=await browser.newPage({serviceWorkers:'block'});
   const errors=[],history=[];
-  const bindings=process.argv.includes('--bindings');
+  const direct=process.argv.includes('--direct');
+  if(direct)assert.ok(scoped);
+  const bindings=direct||process.argv.includes('--bindings');
   let candidate,graphReply;
-  const sent=[];
+  const sent=[],models=new Map();
   if(bindings)assert.ok(integrated);
   page.setDefaultTimeout(120000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -37,10 +40,14 @@ try{
         return route.fulfill({json:{jsonrpc:'2.0',id:rpc.id,result:{isError:true,structuredContent:{code:'BINDING_CAPTURED'}}}});
       }
       if(context?.view==='graph'&&graphReply)return route.fulfill({json:{...graphReply,id:rpc.id}});
+      // Reuse identical read-only model requests within this clean page.
+      const key=direct&&context?.view==='model'?JSON.stringify(context):null;
+      if(key&&models.has(key))return route.fulfill({json:{...models.get(key),id:rpc.id}});
       const request=new Request(url,{method:r.method(),body:r.postData()??undefined,headers:r.headers()});
       const response=await host.runKernelRequest(kernel,null,request,url);
       const body=await response.text();
       if(context?.view==='graph')graphReply=JSON.parse(body);
+      if(key&&response.status===200)models.set(key,JSON.parse(body));
       const result=JSON.parse(body).result?.structuredContent;
       if(result?.bundle&&result.generated){
         assert.equal(result.releaseReady,false);
@@ -55,7 +62,31 @@ try{
   const {open,go}=await previewPolicy(page,kernel,true);
   const field=id=>page.locator('#workspace-'+id);
   const output=async()=>JSON.parse(await page.locator('#comp-output').textContent());
-  if(bindings){
+  if(direct){
+    const {fields}=JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText).graph.authoring;
+    const controls=Object.entries(fields).filter(([,spec])=>spec.edit);
+    const attempts=[];
+    for(const [control,spec] of controls){
+      console.log(control);
+      await field('target').selectOption(control);
+      const value=({setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+        setRoute:'#testnet'})[spec.edit.op]??(spec.type==='integer'?2:'Observation');
+      await field('value').fill(String(value));
+      await field('preview').click();
+      await page.waitForFunction(()=>document.getElementById('workspace-status').textContent.includes('BINDING_CAPTURED'));
+      assert.equal(sent.length,history.length+1);
+      const ctx=sent.at(-1);
+      const edit={op:'submitForm',control,value:{text:String(value),selected:[],path:[],state:''}};
+      assert.equal(ctx.expectedSource,base.manifest.sourceBlake3);
+      assert.deepEqual(ctx.edits,[edit]);
+      history.push(control);
+      attempts.push(edit);
+    }
+    assert.deepEqual(errors,[]);
+    writeFileSync('build/scopes-fields.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),
+      controls:history,edits:attempts,requestsSha256:sha(JSON.stringify(sent)),
+      scope:'Chromium direct edit requests intercepted before compilation'},null,2)+'\n');
+  }else if(bindings){
     // Exercise the actual DOM and request builder. Stop at the edit boundary.
     const declarations=JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText).graph.authoring.forms;
     const checkControls=rows=>assert.deepEqual(rows.map(ctx=>ctx.edits[0].control),Object.keys(declarations));
@@ -85,7 +116,7 @@ try{
     assert.deepEqual(errors,[]);
     checkControls(sent);
     assert.throws(()=>checkControls(sent.filter(ctx=>ctx.edits[0].control!=='factorRecord')),assert.AssertionError);
-    writeFileSync(expanded?'build/expanded-bindings.json':'build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
+    writeFileSync(scoped?'build/scopes-bindings.json':expanded?'build/expanded-bindings.json':'build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
       requestsSha256:sha(JSON.stringify(sent)),scope:'Chromium submitForm requests intercepted before compilation'},null,2)+'\n');
   }else{
     const forms=[

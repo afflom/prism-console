@@ -1,3 +1,4 @@
+import {scopePin} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -21,6 +22,8 @@ const frozen=JSON.parse(readFileSync('../../docs/evidence/runtime-interface.v1.j
 assert.equal(review.interfaceSha256,frozen.interfaceSha256);
 assert.deepEqual(review.interface.imports,frozen.imports);
 assert.deepEqual(review.interface.exports,frozen.exports);
+const scoped=sha(raw)===scopePin;
+const directFields=Object.entries(source.graph.authoring.fields).filter(([,field])=>field.edit);
 const {modelKappa:prior,...declared}=source.models[capsPath];
 const targets=review.decisions.modelTargets.filter(x=>x.library+x.mixed>0);
 function controls(html){
@@ -34,12 +37,14 @@ function controls(html){
   walk(parse(html));
   const required=Object.keys(source.graph.authoring.forms);
   for(const key of required)assert.ok(values.has(key),'Unbound editor form '+key);
+  if(scoped)for(const [key] of directFields)assert.ok(values.has(key),'Unbound direct edit '+key);
   return {required:required.length,options:values.size};
 }
 verifyViews(bundle);
 const html=body('/index.html');
 const graphical=controls(html);
 assert.throws(()=>controls(html.replace('value="factorRecord"','value="missing"')),/Unbound editor form factorRecord/);
+if(scoped)assert.throws(()=>controls(html.replace('value="setAccountReads"','value="missing"')),/Unbound direct edit/);
 function declaration(fields){
   const modelKappa='blake3:'+Buffer.from(blake3(Buffer.from(canonical(fields)))).toString('hex');
   return {...fields,modelKappa};
@@ -55,13 +60,13 @@ assert.equal(review.callbacks.totals.libraryAndMixed,
 // The contributor child has no integrated run. The development image has
 // independent observations for both engines and the Chromium request boundary.
 const expanded=sha(raw)==='89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236';
-const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(expanded?'expanded-':'runtime-')+name+'.json'));
+const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(scoped?'scopes-':expanded?'expanded-':'runtime-')+name+'.json'));
 const generation=record('generation');
 const integrated=sha(raw)===generation.sha256;
 function observations(bindings,isolation){
   assert.equal(bindings.bundleSha256,sha(raw));
   assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
-  assert.equal(bindings.requestsSha256,expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.equal(bindings.requestsSha256,scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
   assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
   for(const row of isolation){
     assert.equal(row.sha256,sha(raw));
@@ -80,7 +85,7 @@ function observations(bindings,isolation){
   assert.equal(lineage.generations[0].kernelSha256,bundle.manifest.sha256);
   assert.equal(new Set(lineage.generations.map(g=>g.bundleSha256)).size,3);
   const result={submitted:bindings.controls.length,rebuilt:isolation.length};
-  if(expanded){
+  if(expanded||scoped){
     function checkRestricted(row){
       assert.deepEqual(row.engines,lineage.engines);
       assert.deepEqual(row.generations,lineage.generations);
@@ -100,6 +105,29 @@ function observations(bindings,isolation){
   }
   return result;
 }
+function directObservations(record){
+  assert.equal(record.bundleSha256,scopePin);
+  assert.equal(record.requestsSha256,'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
+  assert.deepEqual(record.controls,directFields.map(([name])=>name));
+  assert.equal(record.edits.length,directFields.length);
+  for(const [index,[name,field]] of directFields.entries()){
+    const value=({setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+      setRoute:'#testnet'})[field.edit.op]??(field.type==='integer'?2:'Observation');
+    assert.deepEqual(record.edits[index],{op:'submitForm',control:name,
+      value:{text:String(value),selected:[],path:[],state:''}},name);
+  }
+  return record.controls.length;
+}
+if(scoped){
+  assert.ok(integrated);
+  const observed=record('fields');
+  graphical.directSubmitted=directObservations(observed);
+  graphical.directRequired=directFields.length;
+  assert.throws(()=>directObservations({...observed,controls:observed.controls.slice(1)}),assert.AssertionError);
+  const altered=structuredClone(observed);
+  altered.edits[0].op='other';
+  assert.throws(()=>directObservations(altered),assert.AssertionError);
+}
 if(integrated){
   const bindings=record('bindings'),isolation=record('isolation');
   Object.assign(graphical,observations(bindings,isolation));
@@ -110,7 +138,7 @@ if(integrated){
 }else assert.equal(sha(raw),'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
 const caps=declaration({...declared,
   inPrismRuntimeComplete:!blockers&&graphical.rebuilt===2,
-  graphicalAuthoringOnly:!blockers&&graphical.submitted===graphical.required});
+  graphicalAuthoringOnly:!blockers&&graphical.submitted===graphical.required&&(!scoped||graphical.directSubmitted===graphical.directRequired)});
 assert.equal(JSON.stringify(caps),body(capsPath),'Unsubstantiated capabilities declaration');
 const host=await loadHost(body('/artifacts/edge-translator-shim.js'));
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');

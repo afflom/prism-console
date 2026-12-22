@@ -306,3 +306,47 @@ node --expose-gc tests/stage.mjs --bundle build/signing-inventory-native.json
 ```
 
 With release inventory enforcement in place, both compilers generated the identical 8,379,568-byte child `865033603c2e45112ee2b5f27f8447b49dc34265fdceb1bb88c768aebefb9a2a` for the 65,536-byte signing limit. Both accepted the two valid controls and refused the nine invalid edits. The child passed 86 independent checks on each engine.
+
+### Account observation and evidence capacity
+
+On the account-observation composition, compact local names in two steps.
+First shorten unambiguous projection references in 198 services, retaining
+the standards and excluded service layouts. Then rename 422 controller
+locals in 120 functions. Check the reconstructed projections and controller
+AST against the originals, including scope and inference counterexamples.
+The two steps save 13,034 and 18,310 bytes. The resulting 8,353,822-byte
+bundle is `5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d`.
+The two pending evidence bodies can use 35,199 escaped bytes together.
+The 5,664-byte margin uses the historical size estimate only.
+
+Start with draft-signing.json from 165c9ef. Use absolute dispatch-model
+directories for ADMISSION (this checkout) and JOURNEYS (#27 at 8f641c0).
+Run from ADMISSION with CHROMIUM set to the installed Chromium executable.
+
+```sh
+(cd "$JOURNEYS" && node --max-old-space-size=2400 bootstrap/account-observation.mjs "$ADMISSION/build/draft-signing.json")
+node --max-old-space-size=2400 bootstrap/staging-inventory.mjs --bundle "$JOURNEYS/build/account-observation.json" --out build/account-inventory.json
+node --max-old-space-size=2400 bootstrap/compact-scopes.mjs
+node tests/compact-scopes.mjs
+node --max-old-space-size=2400 bootstrap/compact-browser.mjs
+node tests/compact-browser.mjs
+node --expose-gc tests/stage.mjs --bundle build/compact-browser.json
+node --max-old-space-size=2500 tests/staging-inventory.mjs --bundle build/compact-browser.json --evidence build/scopes-inventory-review.json
+(cd "$JOURNEYS" && node tests/account-readback.mjs "$ADMISSION/build/compact-browser.json" "$ADMISSION/build/scopes-account.json")
+node --max-old-space-size=2350 tests/compiler-service-browser.mjs --scopes --bindings
+node --max-old-space-size=2350 tests/compiler-service-browser.mjs --scopes --direct
+node --max-old-space-size=2350 tests/integrated-runtime.mjs --scopes
+node tests/runtime-isolation.mjs --scopes
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/runtime-lineage.mjs build/generation-check.mjs --scopes
+node tests/isolated-generations.mjs --scopes
+node tests/runtime-admission.mjs build/compact-browser.json
+```
+
+The last command reads the checked-in scopes reports. Compare regenerated
+reports before evaluating admission. Both engines passed 86 staging checks.
+Chromium submitted 158 bindings and 25 direct edits. Generation and isolation
+passed. The runtime declaration hash remains
+`a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
+All 22 open targets remain, including 166 generic callbacks among 663.
+The publisher still refuses runtime.accepted. No release acceptance is claimed.
