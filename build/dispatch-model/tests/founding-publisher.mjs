@@ -1,0 +1,85 @@
+// In-memory contract tests only. No publisher observation is produced.
+import assert from 'node:assert/strict';
+import {generateKeyPairSync, sign} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {canonical} from '../verifier/canonical.mjs';
+import {sha256Hex as sha, keyFingerprint, subjectDigest as subjectHash} from '../verifier/foundation-membership.mjs';
+import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess} from '../verifier/founding-access.mjs';
+const fixture = JSON.parse(readFileSync('../../docs/evidence/founding-access.json'));
+assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
+const pack = x => Buffer.from(canonical(x));
+const {privateKey, publicKey} = generateKeyPairSync('ed25519');
+const stewardKey = publicKey.export({format:'jwk'}).x;
+const bundleSha256 = '5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b';
+const kernelSha256 = 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822';
+const ledgerSha256 = sha('ledger'), slotSha256 = sha('slot');
+const installationBytes = pack({
+  type:'prism.publisher.installation.v1', publisher:'uor://uor.foundation',
+  requestSha256:'60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44',
+  scope:'isolated-testnet', status:'installed', bundleSha256,
+  entryPointSha256:'5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826',
+  ledgerSha256, slotSha256, recoveryReportSha256:sha('recovery'),
+});
+const installationSha256 = sha(installationBytes);
+const header = {installationSha256, ledgerSha256, slotSha256, bundleSha256, kernelSha256};
+const handle = 'synthetic-user';
+const report = JSON.parse(JSON.stringify(fixture.report).replaceAll(fixture.report.freshAccount.subjectDigest, subjectHash('uor://' + handle)));
+Object.assign(report, {bundleSha256, kernelSha256, scope:'isolated-publisher-testnet',
+  installation:{...header, hostedInstallation:true}});
+const {subjectDigest, keyFingerprint:fp} = report.freshAccount;
+const {directoryApproval:approval, governedRights:{r1}} = report;
+r1.approvedBy.via = r1.console.engine = 'Chromium publisher Testnet';
+const read = role => ({...header, role, subjectDigest, keyFingerprint:fp, sessionSha256:sha(role)});
+approval.before = read('member');
+approval.after = read('maintainer');
+const {digest, signatureVerified, ...prior} = approval.receipt;
+const receipt = {...prior, installationSha256, bundleSha256, scope:report.scope, approverKeyFingerprint:keyFingerprint(stewardKey)};
+const payload = pack(receipt);
+const signature = sign(null, payload, privateKey).toString('base64url');
+approval.receipt = {...receipt, signatureVerified, digest:{sha256:sha(payload),blake3:blake3Hex(payload),
+  certificateFingerprint:receipt.certificateFingerprint}};
+const enrollment = {type:'prism.enrollment.hosted.v1', scope:'publisher-testnet',
+  environment:{candidateSha256:bundleSha256, responsesChecked:5, responsesOffLedger:0,
+    ledger:{kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256,ledgerSha256}},
+  api:{handle,keyFingerprint:fp},browser:[]};
+function verify(value, input={}, pins={}) {
+  const reportBytes = pack(value);
+  return reviewPublisherAccess({installationBytes, reportBytes, signature, ...input},
+    {installationSha256, reportSha256:sha(reportBytes), sequence:1, stewardKey, enrollment, ...pins});
+}
+assert.deepEqual(verify(report), fixture.summary);
+assert.throws(()=>reviewFoundingAccess(report));
+assert.throws(()=>verify(fixture.report));
+assert.throws(()=>verify(report, {signature:Buffer.alloc(64).toString('base64url')}), /Invalid steward signature/);
+assert.throws(()=>verify(report, {}, {installationSha256:sha('wrong')}));
+assert.throws(()=>verify(report, {}, {reportSha256:sha('wrong')}));
+assert.throws(()=>verify(report, {}, {sequence:2}));
+assert.throws(()=>verify(report, {}, {stewardKey:generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}).x}));
+for (const mutate of [
+  r=>r.api.handle='different',
+  r=>r.api.keyFingerprint='sha256:'+sha('other'),
+  r=>r.browser.push(r.api),
+  r=>r.environment.ledger.ledgerSha256=sha('unrelated'),
+  r=>r.environment.responsesOffLedger=1,
+]) {
+  const changed = structuredClone(enrollment);
+  mutate(changed);
+  assert.throws(()=>verify(report, {}, {enrollment:changed}), assert.AssertionError);
+}
+for (const mutate of [
+  r=>r.installation.hostedInstallation=false,
+  r=>r.directoryApproval.before.slotSha256=sha('wrong'),
+  r=>r.directoryApproval.after.ledgerSha256=sha('wrong'),
+  r=>r.directoryApproval.after.keyFingerprint='sha256:'+sha('wrong'),
+  r=>r.directoryApproval.after.sessionSha256=r.directoryApproval.before.sessionSha256,
+  r=>r.directoryApproval.receipt.digest.sha256=sha('wrong'),
+  r=>r.directoryApproval.coldReadback.native.role='member',
+  r=>r.freshAccount.initialPermissions.isMaintainer=true,
+  r=>r.governedRights.r1.console.engine='Chromium local hosted console',
+  r=>r.delegatedAgent.ownerStillHasAuthority.isMaintainer=false,
+]) {
+  const altered = structuredClone(report);
+  mutate(altered);
+  assert.throws(()=>verify(altered), assert.AssertionError);
+}
+console.log('Disposable publisher contract and fixture isolation passed');

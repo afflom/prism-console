@@ -147,13 +147,19 @@ function assertRefused(attempt, {statuses, code, ledgerWrites = true}) {
 }
 
 export function reviewFoundingAccess(report) {
+  return reviewAccess(report, false);
+}
+
+function reviewAccess(report, hosted) {
+  const browser = hosted ? 'Chromium publisher Testnet' : 'Chromium local hosted console';
   assert.equal(report?.type, 'prism.founding-access.review.v1');
   assert.match(report.bundleSha256, /^[a-f0-9]{64}$/);
   assert.equal(report.bundleSha256, report.installation?.bundleSha256);
   assert.equal(isSha256(report.kernelSha256), true);
   assert.equal(report.kernelSha256, report.installation?.kernelSha256);
-  assert.equal(report.installation?.hostedInstallation, false);
-  assert.match(report.scope, /Isolated fixture publisher directory/);
+  assert.equal(report.installation?.hostedInstallation, hosted);
+  if (hosted) assert.equal(report.scope, 'isolated-publisher-testnet');
+  else assert.match(report.scope, /Isolated fixture publisher directory/);
   assert.ok(Array.isArray(report.limits) && report.limits.length >= 3);
   const process = report.supportedProcess;
   assert.equal(process.directoryBinding, SUPPORTED_PROCESS.directoryBinding);
@@ -208,7 +214,7 @@ export function reviewFoundingAccess(report) {
   assert.equal(wrong.isMaintainer, false);
   const receipt = approval.receipt;
   assert.equal(receipt.type, DIRECTORY_APPROVAL_TYPE);
-  assert.equal(receipt.scope, 'isolated-fixture-publisher-directory');
+  assert.equal(receipt.scope, hosted ? 'isolated-publisher-testnet' : 'isolated-fixture-publisher-directory');
   assert.equal(receipt.action, 'add-maintainer-certificate');
   assert.equal(receipt.approvedBy, FOUNDING_HUMAN_STEWARD);
   assert.equal(isSubject(receipt.subjectDigest), true);
@@ -241,11 +247,11 @@ export function reviewFoundingAccess(report) {
   assert.equal(isBlake3(r1.releaseKappa), true);
   assert.equal(r1.approvedBy?.subjectDigest, fresh.subjectDigest);
   assert.equal(r1.approvedBy?.role, 'maintainer');
-  assert.equal(r1.approvedBy?.via, 'Chromium local hosted console');
+  assert.equal(r1.approvedBy?.via, browser);
   assert.match(r1.approvalUuid, /^3f28651b144fe93c[0-9a-f]{16,}$/);
   assert.match(r1.promotionUuid, /^3f28651b144fe93c[0-9a-f]{16,}$/);
   const console = r1.console;
-  assert.equal(console.engine, 'Chromium local hosted console');
+  assert.equal(console.engine, browser);
   assert.equal(console.previewHeaderMatched, true);
   assert.equal(console.queueBefore, 'quorum=0/1');
   assert.match(console.signStatus, /Promoted v1\.53\.0/);
@@ -416,4 +422,70 @@ export function reviewFoundingAccess(report) {
     agentContributionBytes: contrib.bytes,
     refusedActions: 5,
   };
+}
+
+// The installation and observation pins come from independently authenticated
+// operator and reviewer channels. Never obtain them from the slot under test.
+// The approval is signed separately by the steward. No private key is needed.
+export function reviewPublisherAccess({installationBytes, reportBytes, signature}, trust) {
+  const {installationSha256, reportSha256, stewardKey, sequence} = trust;
+  assert.equal(sha256Hex(installationBytes), installationSha256, 'Installation pin mismatch');
+  assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
+  assert.ok(Number.isSafeInteger(sequence) && sequence > 0);
+  const bundleSha256 = '5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b';
+  const kernelSha256 = 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822';
+  const {slotSha256, ledgerSha256, recoveryReportSha256} = JSON.parse(installationBytes);
+  const installation = {
+    type: 'prism.publisher.installation.v1', publisher: ORGANIZATION_STEWARD,
+    requestSha256: '60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44',
+    scope: 'isolated-testnet', status: 'installed', bundleSha256,
+    entryPointSha256: '5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826',
+    slotSha256, ledgerSha256, recoveryReportSha256,
+  };
+  assert.ok(Buffer.from(canonical(installation)).equals(installationBytes), 'Wrong installation');
+  const report = JSON.parse(reportBytes);
+  assert.ok(Buffer.from(canonical(report)).equals(reportBytes), 'Noncanonical report');
+  assert.equal(report.version, '1.52.0');
+  assert.equal(report.kernelVersion, '7.9.0');
+  // Use the independently checked #10 run. Do not publish its handles.
+  const {enrollment} = trust;
+  assert.equal(enrollment.type, 'prism.enrollment.hosted.v1');
+  assert.equal(enrollment.scope, 'publisher-testnet');
+  assert.deepEqual(enrollment.environment.ledger, {kind: 'publisher-testnet',
+    publisher: ORGANIZATION_STEWARD, installationSha256, ledgerSha256});
+  assert.equal(enrollment.environment.candidateSha256, bundleSha256);
+  assert.ok(Number.isSafeInteger(enrollment.environment.responsesChecked) && enrollment.environment.responsesChecked > 0);
+  assert.equal(enrollment.environment.responsesOffLedger, 0);
+  const accounts = [enrollment.api, ...enrollment.browser];
+  const matches = accounts.filter(row => row.keyFingerprint === report.freshAccount.keyFingerprint);
+  assert.equal(matches.length, 1, 'No unique enrolled key');
+  assert.ok(typeof matches[0].handle === 'string' && matches[0].handle);
+  assert.equal(subjectDigest('uor://' + matches[0].handle), report.freshAccount.subjectDigest);
+  const header = {installationSha256, slotSha256, ledgerSha256, bundleSha256, kernelSha256};
+  assert.deepEqual(report.installation, {...header, hostedInstallation: true});
+  const {before, after} = report.directoryApproval;
+  const ids = [installationSha256, bundleSha256, slotSha256, ledgerSha256, recoveryReportSha256,
+    reportSha256, before.sessionSha256, after.sessionSha256];
+  for (const id of ids) assert.ok(isSha256(id) && typeof id === 'string' && !/^0+$/.test(id));
+  assert.equal(new Set(ids).size, ids.length, 'Reused installation or session ID');
+  for (const [session, role] of [[before, 'member'], [after, 'maintainer']]) {
+    assert.deepEqual(session, {...header, sessionSha256: session.sessionSha256, role,
+      subjectDigest: report.freshAccount.subjectDigest, keyFingerprint: report.freshAccount.keyFingerprint});
+  }
+  const {digest, signatureVerified, ...approval} = report.directoryApproval.receipt;
+  assert.equal(signatureVerified, true);
+  assert.equal(approval.publisher, ORGANIZATION_STEWARD);
+  assert.equal(approval.installationSha256, installationSha256);
+  assert.equal(approval.sequence, sequence);
+  assert.equal(approval.approverKeyFingerprint, keyFingerprint(stewardKey));
+  assert.notEqual(approval.publicKeyFingerprint, approval.approverKeyFingerprint);
+  const payload = Buffer.from(canonical(approval));
+  assert.deepEqual(digest, {sha256: sha256Hex(payload), blake3: blake3Hex(payload),
+    certificateFingerprint: approval.certificateFingerprint});
+  const key = crypto.createPublicKey({key: {kty: 'OKP', crv: 'Ed25519', x: stewardKey}, format: 'jwk'});
+  assert.equal(key.export({format: 'jwk'}).x, stewardKey);
+  const sig = Buffer.from(signature, 'base64url');
+  assert.equal(sig.toString('base64url'), signature);
+  assert.ok(crypto.verify(null, payload, key, sig), 'Invalid steward signature');
+  return reviewAccess(report, true);
 }

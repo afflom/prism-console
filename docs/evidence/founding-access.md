@@ -169,3 +169,11 @@ agent generated its own disposable key and received the owner's grant:
   certificates.
 - Only redacted fixtures and digests are recorded; raw directory contents, credentials, private
   references and personal information are not in the report.
+
+## Publisher handoff verification
+
+The separate [publisher verifier](../../build/dispatch-model/verifier/founding-access.mjs) accepts canonical installation and observation bytes plus the detached steward signature. Supply the #35 operator receipt digest, the independent reviewer's observation digest, the steward's trusted Ed25519 public key, expected approval sequence and the private #10 enrollment report after checkHostedReport succeeds. Obtain these independently of the worker. Keep the enrollment handles and all signing material out of public evidence.
+
+The verifier matches the #35 request 60d67de0 and image 5195b768. It checks both the subject digest and the key fingerprint against one enrollment on the same ledger. Before and after observations must identify different sessions on the same slot, bundle, kernel and ledger. The steward signs the canonical approval fields including installationSha256 and sequence, excluding digest and signatureVerified. The verifier authenticates this signature and rechecks the original permission, governance, console and delegation assertions. A trusted reviewer still needs to observe the workflow and independently authenticate the report digest.
+
+Run `node tests/founding-publisher.mjs` from build/dispatch-model. The disposable contract test checks both review paths and refuses 22 cross-scope, identity, authority, signature and session alterations. It produces no hosted evidence. The publisher installation, fresh enrollment and steward approval are still outstanding.
