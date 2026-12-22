@@ -118,8 +118,8 @@ else{
    }
    assert.deepEqual(errors,[]);
    await page.close();
-   const {counts,modelTargets}=runtimeReview(bundle).decisions;
-   return {sha256:sha(bytes),counts,group:modelTargets.find(t=>t.entry==='verifyEmissionBeforeRender'),results,tamperedBodyRefused:true,malformedSealsRefused:invalid.length};
+   const {counts,modelTargets,generic}=runtimeReview(bundle).decisions;
+   return {sha256:sha(bytes),counts,group:[...modelTargets,...generic].find(t=>t.entry==='verifyEmissionBeforeRender'),results,tamperedBodyRefused:true,malformedSealsRefused:invalid.length};
  }
  try{
    const edited=await check(child,2),editor=await check(raw,4);

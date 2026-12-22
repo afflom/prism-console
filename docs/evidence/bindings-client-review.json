@@ -15,10 +15,10 @@
   "editor": {
     "sha256": "31568950c4b9064ef18a3c6075862179392e89dfe54464770d1bc1c8d8999243",
     "counts": {
-      "modelTargets": 24,
-      "generic": 16,
-      "modelTargetCallbacks": 682,
-      "genericCallbacks": 147
+      "modelTargets": 23,
+      "generic": 17,
+      "modelTargetCallbacks": 679,
+      "genericCallbacks": 150
     },
     "group": {
       "path": "/manager-app.js",
@@ -26,8 +26,7 @@
       "role": "surface emission and flow",
       "library": 3,
       "mixed": 0,
-      "moveTo": "emission and flow models (#24, #26)",
-      "note": "surface emission and flow verification"
+      "category": "generic-interpreter"
     },
     "results": {
       "policy": 4,
@@ -44,10 +43,10 @@
   "edited": {
     "sha256": "b6c8f56164a4bc65b4a9d211973c53263ac8c111505d937d1e1d17a5bfa0d8a3",
     "counts": {
-      "modelTargets": 24,
-      "generic": 16,
-      "modelTargetCallbacks": 682,
-      "genericCallbacks": 147
+      "modelTargets": 23,
+      "generic": 17,
+      "modelTargetCallbacks": 679,
+      "genericCallbacks": 150
     },
     "group": {
       "path": "/manager-app.js",
@@ -55,8 +54,7 @@
       "role": "surface emission and flow",
       "library": 3,
       "mixed": 0,
-      "moveTo": "emission and flow models (#24, #26)",
-      "note": "surface emission and flow verification"
+      "category": "generic-interpreter"
     },
     "results": {
       "policy": 2,

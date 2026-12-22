@@ -223,7 +223,7 @@ The [trace](surface-client-trace.json) covers the five public bindings and three
 
 The [binding inventory](bindings-inventory.json) compares 43806878, development editor 31568950 and edited child b6c8f561. The compiler projects the five public browser exports from [plan and parameter bindings](../../build/dispatch-model/models/surface-bindings.json). Only fixed public identifiers enter the JavaScript template. The compiler quotes model data as JSON. The bootstrap first derives the kernel and uses that new kernel to project the controller. The intermediate controller from the previous compiler cannot interpret the new marker and is never served.
 
-The [independent reconstruction](../../build/dispatch-model/verifier/surface-bindings.mjs) checks every model slot, projection branch and emitted export. Substituting a literal copy of today's exports, removing or reordering bindings, repeating or omitting a projection, and inserting a fixed credit override failed review on both images. The five exports are now model-derived. The inventory counts the three interpreter helpers as application code pending review, for 682 application callbacks, 147 generic callbacks and 24 open responsibilities. Neither rank was marked accepted.
+The [independent reconstruction](../../build/dispatch-model/verifier/surface-bindings.mjs) checks every model slot, projection branch and emitted export. Substituting a literal copy of today's exports, removing or reordering bindings, repeating or omitting a projection, and inserting a fixed credit override failed review on both images. The five exports are now model-derived. Following [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7970169510), the verifier checks the syntax trees of the three generic helpers. Changes that force a credit limit or bypass a seal fail review. The revised count is 679 application callbacks, 150 generic callbacks and 23 open responsibilities. Neither rank was marked accepted.
 
 In the running editor, select **Default surface format** and preview `image/svg+xml`. The compiler also accepts `text/html; charset=utf-8` and `text/markdown; charset=utf-8`. [Chromium and MCP results](bindings-client-review.json) show HTML with four credits before editing and SVG with two credits after applying the format and flow policy edits. Native and portable compilers produced identical bytes. Both rejected unsupported JSON and JavaScript formats, a control override and markup. Both images passed all 86 stage checks per engine. The bootstrap is still needed to add a public operation or change the set of permitted formats. The editor cannot weaken receipt checks.
 
@@ -240,4 +240,24 @@ node --expose-gc tests/stage.mjs --bundle build/bindings-native.json
 node tests/surface-bindings-review.mjs
 node --max-old-space-size=2100 tests/surface-readers.mjs
 CHROMIUM=/usr/bin/chromium node --max-old-space-size=2400 tests/surface-client.mjs --bindings --browser --testnet-console
+```
+
+## Combining the editor with #45
+
+The unmodified staging generator exceeded the workspace limit on 31568950. Shortening 624 local names in 187 services saved 19,145 bytes. The [compactor](../../build/dispatch-model/bootstrap/compact-locals.mjs) checks that reversing the substitutions restores the original JSON. The kernel stayed identical. Both the compact editor (49033c87) and the [integrated image](runtime-staging-inventory.json) (112e7942, 8,379,802 bytes) rebuilt byte for byte from a cold start and passed 86 stage checks each on each engine.
+
+Both engines passed the resumable write checks and 13 staging cases on isolated ledgers. The full 398-entry inventory exceeds the release submission limit. The receiver rejects it before operation validation. The smaller control reaches operation validation, rejects the empty operation without writing and reaches ready_to_sign with valid operations. Neither test promotes the candidate. The integrated image leaves 8,806 bytes and does not replace the #35 installation request.
+
+```sh
+node tests/compact-locals.mjs
+node --max-old-space-size=2300 bootstrap/compact-integration.mjs
+node --max-old-space-size=2300 bootstrap/staging-inventory.mjs --bundle build/compact-integration.json --out build/integration-45.json
+for image in build/compact-integration.json build/integration-45.json
+do
+  node --expose-gc tests/stage.mjs --bundle "$image"
+  node --max-old-space-size=2400 tests/compact-rebuild.mjs "$image"
+  node --max-old-space-size=2400 tests/compact-rebuild.mjs "$image" --portable
+done
+node --max-old-space-size=2500 tests/staging-inventory.mjs --bundle build/integration-45.json --evidence build/integration-45-review.json
+node --max-old-space-size=2200 tests/surface-bindings-review.mjs --integrated
 ```

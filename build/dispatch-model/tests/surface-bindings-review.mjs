@@ -7,7 +7,7 @@ import {reviewAdapters} from '../verifier/adapters.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {traceOperations} from '../verifier/browser-operations.mjs';
 const report=[];
-for(const name of ['surface-client','surface-bindings','bindings-native']){
+for(const name of ['surface-client','surface-bindings','bindings-native',...(process.argv.includes('--integrated')?['compact-integration','integration-45']:[])]){
  const bundle=JSON.parse(readFileSync('build/'+name+'.json'));
  const doc=p=>JSON.parse(bundle.assets['/artifacts/'+p+'.json'].bodyText);
  const source=doc('prism-workspace-source'),{drivers}=doc('prism-runtime-library');
@@ -20,6 +20,9 @@ for(const name of ['surface-client','surface-bindings','bindings-native']){
    continue;
  }
  assert.equal(group.model,5);
+ assert.equal(group.classification.category,'generic-interpreter');
+ assert.equal(decisions.modelTargets.some(r=>r.entry===group.entry),false);
+ record.helpers=group.callbacks.map(({name,sha256})=>({name,sha256}));
  const module=reviewAdapters(bundle).scripts['/manager-app.js'];
  assert.equal(module.functionOrigins.surfaceBindings,5);
  const exports=parse(surfaceParts(source,drivers)[0],{sourceType:'module',ecmaVersion:'latest'}).body.map(f=>({origin:'surfaceBindings',scope:f.declaration.id.name}));
@@ -47,7 +50,23 @@ for(const name of ['surface-client','surface-bindings','bindings-native']){
  reject((_,plan,lib)=>lib.controller.splice(lib.controller.indexOf(marker),1));
  code.bodyText=code.bodyText.replace(program,program.replace('args[2]','4'));
  assert.throws(()=>reviewAdapters(bundle),/Mismatch in surfaceBindings/);
- record.refused=6;
+ code.bodyText=code.bodyText.replace(program.replace('args[2]','4'),program);
+ const library=bundle.assets['/artifacts/prism-runtime-library.json'];
+ const originalLibrary=library.bodyText,originalCode=code.bodyText;
+ for(const [from,to] of [
+   ['return value;', 'return value??4;'],
+   ['if(graphValue(value,path)!==expected)', 'if(false)'],
+   ['values.input=input;', 'input.initialCredits=4;values.input=input;']
+ ]){
+   const lib=JSON.parse(originalLibrary),parts=lib.drivers.controller;
+   const before=parts.at(-2),changed=before.replace(from,to);
+   assert.notEqual(changed,before);
+   parts[parts.length-2]=changed;
+   library.bodyText=JSON.stringify(lib);
+   code.bodyText=originalCode.replace(before,()=>changed);
+   assert.throws(()=>runtimeReview(bundle),/Unreviewed surface helper/);
+ }
+ record.refused=9;
 }
 writeFileSync('build/bindings-inventory.json',JSON.stringify(report,null,2)+'\n');
 console.log(report);

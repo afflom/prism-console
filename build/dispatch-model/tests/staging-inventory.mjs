@@ -17,6 +17,7 @@ const raw=fs.readFileSync(bundlePath);
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const priorBundle=JSON.parse(raw);
 const priorSha=sha(raw);
+const integrated=priorSha==='112e79422730247bc2d3423731bb68b0a76f81c74f4f4d2471535600b939ca61';
 const host=await loadHost(priorBundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(priorBundle,null,priorBundle.manifest.sha256,0,new Set(),'test');
 const b3=bytes=>'blake3:'+host.blake3Hex(Buffer.from(bytes));
@@ -485,9 +486,15 @@ async function runEngine(portable){
     const {res}=await submitInv(fullInventory,badOps);
     const err=errorOf(res);
     assert.equal(res.body.data?.submitGraphDelta?.admitted,undefined,'Control B unexpectedly admitted');
-    assert.equal(err.code,'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN',`Control B wrong code: ${JSON.stringify(err)}`);
+    // The parity build checks the combined pattern and operation verdict
+    // in ledger.admit, after release.submit enforces the payload limit.
+    if(integrated){
+      assert.equal(res.body.error.code,-32602);
+      assert.equal(err.message,'Payload >= 85 KB');
+      err.code='PAYLOAD_EXCEEDS_85KB_CAP';
+    }else assert.equal(err.code,'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN',`Control B wrong code: ${JSON.stringify(err)}`);
     await checkUnchanged('control-b-valid-inventory-bad-op',w0,r0);
-    cases.push({case:'control-valid-inventory-unrelated-admission-failure',expectedParts:fullInventory.length,observedParts:fullInventory.length,
+    cases.push({case:integrated?'control-oversize-with-bad-operation':'control-valid-inventory-unrelated-admission-failure',expectedParts:fullInventory.length,observedParts:fullInventory.length,
       accepted:false,refusalCode:err.code,reason:err.message,ledgerWrites:w.writes()-w0,activeBefore:r0,activeAfter:(await w.state()).revision});
   }
 
@@ -502,7 +509,7 @@ async function runEngine(portable){
     assert.match(errMsg,/Payload >= 85 KB/);
     assert.doesNotMatch(errMsg,/INCOMPLETE_RELEASE_ARTIFACT_CLOSURE/);
     await checkUnchanged('control-a1-full-399-reaches-85kb-cap',w0,r0);
-    cases.push({case:'control-full-399-passes-inventory-audit-hits-rekor-85kb-cap',expectedParts:fullInventory.length,observedParts:fullInventory.length,
+    cases.push({case:'control-full-'+fullInventory.length+'-passes-inventory-audit-hits-rekor-85kb-cap',expectedParts:fullInventory.length,observedParts:fullInventory.length,
       accepted:false,refusalCode:'PAYLOAD_EXCEEDS_85KB_CAP',reason:errMsg,ledgerWrites:w.writes()-w0,activeBefore:r0,activeAfter:(await w.state()).revision});
   }
 
@@ -577,6 +584,19 @@ async function runEngine(portable){
       {r:cStart.revision,s:'PR #45 compact matching control',o:cOps},asAuthor)).body.data?.prepareGraphDeltaStatement?.statement;
     assert.ok(cTpl,'compact template failed');
     const w0=cw.writes(),r0=(await cw.state()).revision;
+    if(integrated){
+      // Exercise the invalid operation with the same complete compact
+      // inventory used by the successful control, below the envelope cap.
+      const bad=buildCandidateStatement(cTpl,[{op:'upsert_concern',prism:'console-ui'}],cInv);
+      const denied=await cw.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:signStatement(bad,author)},asAuthor);
+      const err=errorOf(denied);
+      assert.notEqual(denied.body.data?.submitGraphDelta?.admitted,true);
+      assert.ok(JSON.stringify(denied.body).includes('EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'),JSON.stringify(denied.body).slice(0,550));
+      assert.equal(cw.writes(),w0);
+      assert.equal((await cw.state()).revision,r0);
+      cases.push({case:'control-valid-inventory-unrelated-admission-failure',expectedParts:cInv.length,observedParts:cInv.length,
+        accepted:false,refusalCode:'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN',reason:err.message,ledgerWrites:0,activeBefore:r0,activeAfter:r0});
+    }
     const cStmt=buildCandidateStatement(cTpl,cOps,cInv);
     const cSubRes=await cw.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:signStatement(cStmt,author)},asAuthor);
     const sub=cSubRes.body.data?.submitGraphDelta;

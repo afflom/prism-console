@@ -45,3 +45,25 @@ export function surfaceParts(source,drivers){
  assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},{$input:'piece'}]});
  return [text];
 }
+
+// Independently reviewed in #8 at ad9e3f5. These hashes cover the exact
+// declaration bytes, including signatures, separately from projected exports.
+const reviewed=[
+ ['graphValue','d1ee412f54715c2c4fe99ceb141c329958a84f415440bcebc06c8a06333f314f'],
+ ['checkGraphValue','fbc1b61819c4692c764fcf480c4b24d5208dadf81853cb31c2d2f8fe1401ad2a'],
+ ['invokeGraphPlan','fcd79d273cfe326f00f3f17655b239594d1301b04fca1dad5e92454582dc32f3']
+];
+export function reviewSurfaceHelpers(row,text,tree){
+ assert.equal(row.model,5);
+ assert.equal(row.mixed,0);
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),reviewed,'Unreviewed surface helper');
+ const start=tree.body.findIndex(n=>n.declaration?.id?.name==='verifyEmissionBeforeRender');
+ assert.ok(start>=0);
+ const suffix=tree.body.slice(start+5);
+ assert.equal(suffix.length,5);
+ assert.deepEqual(suffix.slice(0,3).map(n=>n.id?.name),reviewed.map(([name])=>name));
+ assert.equal(text.slice(suffix[3].start),
+   'window.uorEmissionClient={emitSurfaceViaGraphQL,verifyEmissionBeforeRender};\n'+
+   'window.uorFlowClient={getFlowControlModel,createFlowRun,advanceFlowRun};\n');
+ return {category:'generic-interpreter',moveTo:null,note:'Reviewed path lookup, value checking and plan execution'};
+}

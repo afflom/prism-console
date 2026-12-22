@@ -1,4 +1,4 @@
-import {surfaceParts} from './surface-bindings.mjs';
+import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 // Versioned development runtime interface and callback inventory for a bundle.
 // This is deliberately independent of any claim that the publisher has admitted
 // the distribution. It records the exact interface bytes and the remaining
@@ -153,6 +153,11 @@ export function classifyCallbacks(bundle){
      });
    }
    assert.equal(index,markers.length,path);
+   if(path==='/manager-app.js'&&rows.at(-1).entry==='verifyEmissionBeforeRender'&&
+      JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).configuration.surfaceClient?.bindings){
+     const row=rows.at(-1);
+     row.classification=reviewSurfaceHelpers(row,text,tree);
+   }
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];
      assert.equal(row.library,expected.library,path+' '+row.entry+' library callbacks');
