@@ -21,7 +21,7 @@ const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
 
-export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false){
+export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false,checkSlot){
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pinnedImage,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
@@ -140,14 +140,19 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
    const baseline=image(archive,previous,parent.version);
    baseline.add();baseline.select(1);
    assert.ok((await start(live)).manifest.equals(parentManifest));
+   await checkSlot?.('parent');
    child.add();child.select(2,'staged-edge-kernel-head');
    assert.ok((await start(live)).manifest.equals(parentManifest));
+   await checkSlot?.('staged');
    withheld=child.last;child.select(3);
    assert.ok((await start(live)).manifest.equals(parentManifest));
+   await checkSlot?.('missing');
    withheld=undefined;
+   await checkSlot?.('active');
    rollback=async()=>{
      baseline.select(4);
      assert.ok((await start(live)).manifest.equals(parentManifest));
+     await checkSlot?.('restored');
      assert.deepEqual(unknown,[]);
      assert.equal(directoryReads,1);
      return {legacyDirectoryReads:directoryReads,stagedRetainsParent:true,missingChunkRetainsParent:true,restoredParent:true};

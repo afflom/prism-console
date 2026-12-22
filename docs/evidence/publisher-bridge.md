@@ -325,3 +325,24 @@ export default {fetch: request => slot.fetch(request)};
 6. For a failed image installation, withdraw the isolated route. Use the operator's governed signed resolver rollback to the saved predecessor and its matching original translator. Verify recovery-1.51.0.json against the recovery digest in the request and repeat the [archived recovery](#running-publisher-and-cold-recovery) checks. The Testnet adapter deliberately rejects a different image. Do not serve the archived public translator as a private ledger worker. Reopen the isolated slot only after independently verifying its bindings again.
 
 Only the operator can authenticate the actual installation receipt and recovery observation. The local package never emits either.
+
+### Replaying the packaged entry on fresh workers
+
+Use the same package as above. Set CHROMIUM to the path of a local Chromium executable. Run these from build/dispatch-model.
+
+```sh
+for check in editor selection recovery
+do
+  node --expose-gc --max-old-space-size=2400 tests/publisher-worker.mjs --testnet --slot build/slot --publisher-$check || exit 1
+done
+node --expose-gc --max-old-space-size=2400 tests/publisher-worker.mjs --testnet --slot build/slot
+```
+
+[The harness](../../build/dispatch-model/tests/slot-probe.mjs) pins the manifest, checks each packaged file and compares the installed image with the requested input before importing code. Each [worker thread](../../build/dispatch-model/tests/slot-server.mjs) imports only the package and Node built-ins. An offline resolver supplies signed fixture records. The harness checks the ledger header on every external MCP response and counts durable entries directly in the local database. The package performs its own startup probe, excluded from the external header count.
+
+- [Chromium](slot-editor-report.json) enrolled a disposable browser key. Reopening with the resulting directory allowed a publisher-title preview with zero ledger writes.
+- [Revision and rebuild](slot-worker-report.json) discovered 33 tools. Two separate native workers opened the same sealed revision and regenerated all 8,355,062 bytes. Only the original save created an entry. The earlier translator comparison covers the portable engine.
+- [Selection](slot-selection-report.json) saved two different revisions, provisioned alpha and beta and started both. A fresh worker checked both heads and selected bundles and executed both without adding to the six stored entries.
+- [Recovery](slot-recovery-report.json) tried a fresh package worker at each of five resolver states. Only the complete, selected Testnet started. The parent, staged child, incomplete child and restored parent each produced the expected installation mismatch. The archived 1.51 translator served the original manifest before selection, during interruption and after rollback.
+
+These observations use isolated local storage and disposable keys. The hosted environment, live directory, operator receipt and hosted recovery remain open.

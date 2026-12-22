@@ -11,7 +11,7 @@ import {digest} from '../verifier/lowering.mjs';
 import {verifySession} from '../verifier/publisher-session.mjs';
 import {grantStorage} from './grant-store.mjs';
 import {publisherResolver,origin} from './publisher-resolver.mjs';
-import {pinnedImage,imageFile,reportPrefix} from '../verifier/publisher-images.mjs';
+import {pinnedImage,imageFile,reportPrefix as prefix} from '../verifier/publisher-images.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const raw=fs.readFileSync(imageFile);
 const bundle=JSON.parse(raw);
@@ -28,7 +28,7 @@ import {fixtureBinding} from './rehearsal-ledger.mjs';
 const isolated=process.argv.includes('--testnet');
 const counts={probes:0,reads:0,writes:0};
 let escaped=0,connection;
-const writesSeen=()=>isolated?counts.writes:capturedPosts.length;
+const writesSeen=()=>probe?probe.writes():isolated?counts.writes:capturedPosts.length;
 // Recovery starts only the archived translator. It uses the old public
 // index to resolve the previous kernel and look up the disposable account.
 // Keep these reads local. The generated translator gets no such fallback.
@@ -43,15 +43,36 @@ async function isolatedFallback(url,init){
  escaped++;
  throw Error('Workspace binding bypassed');
 }
-const fixture=await publisherResolver(raw,isolated?isolatedFallback:globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
 const draft=randomBytes(32).toString('base64url');
 const bearer=()=>{
  const data='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return 'Bearer '+data+'.'+sign(null,Buffer.from(data),privateKey).toString('base64url');
 };
 const {storage,tmp}=grantStorage();
+const packaged=process.argv.includes('--slot');
+if(packaged)assert.ok(isolated&&!compatibility&&!process.argv.includes('--smoke'));
+const probe=packaged?await (await import('./slot-probe.mjs')).slotProbe(
+ process.argv[process.argv.indexOf('--slot')+1],tmp,origin,raw):null;
+const reportPrefix=packaged?'build/slot-':prefix;
+const detail=probe?{package:probe.evidence}:{};
 const env={PRISM_DIRECTORY:directory,PRISM_OPENID:{publisher:directory.publisher,storage}};
+async function checkSlot(state){
+ const cold=probe.connection();
+ const access=async()=>{
+   try{
+     const response=await cold.send('/mcp-manifest.json',{},env);
+     assert.equal(response.status,200);
+     assert.equal(await response.text(),bundle.assets['/mcp-manifest.json'].bodyText);
+   }finally{await cold.close()}
+ };
+ if(state==='active')await access();
+ else await assert.rejects(access(),/Testnet installation mismatch/);
+ (probe.evidence.resolverStates??=[]).push({state,accepted:state==='active'});
+}
+const fixture=await publisherResolver(raw,isolated?isolatedFallback:globalThis.fetch,recovery,
+ compatibility?directory.issuedCertificates:undefined,false,probe&&recovery?checkSlot:undefined);
 const report={...fixture.summary,scope:'Offline signed resolver records, disposable directory, SQLite grants and simulated ledger',engines:[],hostedInstallationVerified:false};
+if(probe)Object.assign(report,detail,{scope:'Offline packaged Testnet with disposable directory and persistent SQLite'});
 const expectedSource=bundle.manifest.sourceBlake3;
 async function checkEditor(send,bindings){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
@@ -145,13 +166,13 @@ try{
    report.parentEntry={discoveredTools:tools.length,directoryRecognized,...await fixture.rollback()};
    console.log('1.51 translator',report.parentEntry);
  }
- const engines=recovery?[]:compatibility?['parent','native']:selection?['native','native']:graphical?['native']:['native','portable'];
+ const engines=recovery?[]:compatibility?['parent','native']:selection||packaged&&!graphical?['native','native']:graphical?['native']:['native','portable'];
  for(const engine of engines){
-   const worker=await fixture.open(engine);
    if(isolated){
-     connection?.close();
-     connection=fixtureBinding(tmp,'workspace',directory,counts);
+     await connection?.close();
+     connection=probe?probe.connection():fixtureBinding(tmp,'workspace',directory,counts);
    }
+   const worker=probe?connection.send:await fixture.open(engine);
    const bindings={...env,...connection?.env};
    const send=(path,init={})=>worker(path,init,bindings);
    for(const path of ['/','/mcp-manifest.json','/manager-app.js','/artifacts/prism-workspace-source.json','/artifacts/edge-translator-shim.js']){
@@ -263,21 +284,21 @@ try{
  }
  assert.deepEqual(fixture.unknown,[]);
  assert.equal(escaped,0);
- if(isolated)report.workspaceBinding=counts;
+ if(isolated&&!probe)report.workspaceBinding=counts;
  if(recovery){
    assert.equal(writesSeen(),0);
-   fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,...isolated?{legacyIndexReads}:{},hostedInstallationVerified:false},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...detail,...fixture.summary,...report.parentEntry,...isolated?{legacyIndexReads}:{},hostedInstallationVerified:false},null,2)+'\n');
  }else if(compatibility){
    assert.equal(writesSeen(),0);
    fs.writeFileSync(reportPrefix+'compatibility-report.json',JSON.stringify({...report,ledgerWrites:0},null,2)+'\n');
  }else if(selection){
-   fs.writeFileSync(reportPrefix+'selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
+   fs.writeFileSync(reportPrefix+'selection-report.json',JSON.stringify({...detail,bundleSha256:pinnedImage,
      selected:report.selected,ledgerWrites:writesSeen(),hostedInstallationVerified:false},null,2)+'\n');
  }else if(graphical){
    assert.equal(writesSeen(),0);
-   fs.writeFileSync(reportPrefix+'editor-report.json',JSON.stringify({bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'editor-report.json',JSON.stringify({...detail,bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
  }else if(!process.argv.includes('--smoke')){
    assert.equal(writesSeen(),1);
    fs.writeFileSync(reportPrefix+'worker-report.json',JSON.stringify({...report,ledgerWrites:writesSeen()},null,2)+'\n');
  }
-}finally{connection?.close();fs.rmSync(tmp,{recursive:true,force:true})}
+}finally{await connection?.close();fs.rmSync(tmp,{recursive:true,force:true})}

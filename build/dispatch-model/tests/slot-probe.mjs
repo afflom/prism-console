@@ -1,0 +1,93 @@
+// Only load the pinned package after verifying its full manifest.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash,randomBytes} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {Worker,MessageChannel} from 'node:worker_threads';
+function launch(entry,options){
+ const {port1,port2}=new MessageChannel();
+ const worker=new Worker(new URL('./slot-server.mjs',import.meta.url),{
+   workerData:{entry,options,requests:port2},transferList:[port2]});
+ let serial=0,failure;
+ const pending=new Map();
+ function fail(error){
+   failure=error;
+   for(const {reject} of pending.values())reject(error);
+   pending.clear();
+ }
+ worker.on('error',fail);
+ worker.on('message',async({id,url,method,body})=>{
+   try{
+     const response=await fetch(url,{method,body});
+     worker.postMessage({id,status:response.status,headers:Object.fromEntries(response.headers),
+       body:response.body?new Uint8Array(await response.arrayBuffer()):null});
+   }catch(error){fail(error);await worker.terminate()}
+ });
+ const exited=new Promise(resolve=>worker.on('exit',code=>{
+   if(code||pending.size)fail(failure??Error('Unexpected slot exit'));
+   port1.close();
+   resolve();
+ }));
+ port1.on('message',({seq,status,headers,body})=>{
+   pending.get(seq).resolve(new Response(body,{status,headers}));
+   pending.delete(seq);
+ });
+ return {async close(){
+   port1.postMessage({});
+   await exited;
+   if(failure)throw failure;
+ },fetch(url,init){
+   return new Promise((resolve,reject)=>{
+     if(failure)return reject(failure);
+     const seq=++serial;
+     pending.set(seq,{resolve,reject});
+     port1.postMessage({seq,url:url.href,init});
+   });
+ }};
+}
+const sha=b=>createHash('sha256').update(b).digest('hex');
+export async function slotProbe(path,tmp,origin,raw){
+ const root=resolve(path);
+ const read=name=>readFileSync(join(root,name));
+ const manifest=read('SHA256SUMS'),manifestSha256=sha(manifest);
+ assert.equal(manifestSha256,'4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd');
+ for(const line of manifest.toString().trim().split('\n')){
+   const [pin,name]=line.split('  ');
+   assert.equal(sha(read(name)),pin);
+ }
+ assert.ok(read('publisher-testnet.json').equals(raw));
+ const entry=pathToFileURL(join(root,'slot.mjs')).href;
+ const {initialize}=await import(pathToFileURL(join(root,'storage.mjs')));
+ const database=join(tmp,'slot.sqlite'),ledgerSha256=sha(randomBytes(32));
+ initialize(database,ledgerSha256);
+ const evidence={manifestSha256,slotOpens:0,ledgerHeaders:0};
+ return {evidence,ledgerSha256,writes(){
+   const db=new DatabaseSync(database,{readOnly:true});
+   try{return db.prepare('SELECT COUNT(*) AS n FROM entries').get().n}
+   finally{db.close()}
+ },connection(){
+   let slot,active;
+   return {close:async()=>{await (await slot)?.close()},async send(path,init,{PRISM_DIRECTORY:directory}){
+     // The editor enrolls a disposable browser key after initial page load.
+     // Reopen with that directory because openSlot snapshots it on startup.
+     if(directory!==active){
+       active=directory;
+       const previous=slot;
+       slot=(async()=>{
+         await (await previous)?.close();
+         evidence.slotOpens++;
+         return launch(entry,{database,ledgerSha256,origin,directory});
+       })();
+     }
+     const url=new URL(path,origin);
+     const response=await (await slot).fetch(url,init);
+     if(url.pathname==='/mcp'){
+       assert.equal(response.headers.get('x-prism-ledger'),ledgerSha256);
+       evidence.ledgerHeaders++;
+     }
+     return response;
+   }};
+ }};
+}
