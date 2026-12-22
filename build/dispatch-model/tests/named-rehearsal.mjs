@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import './fixtures.mjs';
 import {previewPolicy} from './browser-draft.mjs';
+import {checkNamedSession} from './named-session.mjs';
 import {exerciseLifecycle} from './named-lifecycle.mjs';
 
 import {fork} from 'node:child_process';
@@ -15,6 +16,8 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'prism-lifecycle-'));
 const directory=join(dir,'directory.json');
 const workers=[];
+const sessionsOnly=process.argv.includes('--sessions-only');
+const image=process.argv.includes('--combined')?'build/combined-handoff.json':'build/handoff-files-child.json';
 let worker,endpoint;
 async function stop(){
   if(!worker)return;
@@ -25,14 +28,15 @@ async function stop(){
 }
 async function restart(){
   await stop();
-  worker=fork('tests/publisher-rehearsal-worker.mjs',['build/handoff-files-child.json',join(dir,'grants.sqlite'),
+  worker=fork('tests/publisher-rehearsal-worker.mjs',[image,join(dir,'grants.sqlite'),
     join(dir,'ledger.sqlite'),directory,'native']);
   const [info]=await Promise.race([once(worker,'message'),once(worker,'exit').then(()=>{throw Error('Worker exited')})]);
   assert.equal(info.bundleSha256,createHash('sha256').update(bytes).digest('hex'));
   workers.push(info.pid);
   endpoint='http://127.0.0.1:'+info.port;
 }
-const bytes=readFileSync('build/handoff-files-child.json');
+const bytes=readFileSync(image);
+if(process.argv.includes('--combined'))assert.equal(createHash('sha256').update(bytes).digest('hex'),'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b');
 const doc=JSON.parse(bytes);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
@@ -75,9 +79,25 @@ try{
     if(error||result.isError)throw Error(error?.message??result.structuredContent.code);
     return result.structuredContent;
   }
-  const report=await exerciseLifecycle({page,open:async()=>{await restart();await open()},go,rpc,expectedSource:doc.manifest.sourceBlake3,prefix:'trial'});
+  const sessions=[];
+  const confirm=async()=>{
+    await page.locator('#workspace-net-name').fill('trial-alpha');
+    await go('net-refresh',/named Testnets/);
+    sessions.push(await checkNamedSession({rpc,subject:'uor://afflom',expectedSource:doc.manifest.sourceBlake3}));
+  };
+  const reopen=async()=>{
+    credentials=undefined;
+    await restart();
+    await open();
+    await confirm();
+  };
+  await confirm();
+  let report={};
+  if(sessionsOnly)await reopen();
+  else report=await exerciseLifecycle({page,open:reopen,go,rpc,expectedSource:doc.manifest.sourceBlake3,prefix:'trial'});
+  assert.deepEqual(sessions[0],sessions[1]);
   assert.deepEqual(errors,[]);
   assert.equal(new Set(workers).size,2);
-  writeFileSync('build/named-rehearsal.json',JSON.stringify({scope:'Local cold publisher workers, SQLite fixture ledger',workers:workers.length,publisherVerified:false,
+  writeFileSync(sessionsOnly?'build/named-sessions.json':'build/named-rehearsal.json',JSON.stringify({sessions,scope:'Local cold publisher workers, SQLite fixture ledger',workers:workers.length,publisherVerified:false,
     manager:createHash('sha256').update(bytes).digest('hex'),chromium:browser.version(),...report},null,2)+'\n');
 }finally{await browser.close();await stop();rmSync(dir,{recursive:true,force:true})}
