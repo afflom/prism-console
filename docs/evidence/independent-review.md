@@ -105,23 +105,26 @@ Setup writes disposable credentials and full references to ignored files under `
 
 **This check has run on synthetic inputs only.** No publisher receipt or reviewer certificate exists yet, and no publisher was contacted.
 
-[The check](../../build/dispatch-model/verifier/publisher-review.mjs) ties one release to the reviewer certificate and the observed installation. The operator supplies four inputs, verified over an independent authenticated channel and never taken from the record:
+[The check](../../build/dispatch-model/verifier/publisher-review.mjs) ties one release to the reviewer certificate and the observed installation. The operator supplies five inputs, verified over an independent authenticated channel and never taken from the record:
 
 - the installation identity, in the format shared with #27, #34 and #35
 - the installation receipt
 - the publisher directory
 - the reviewer's subject
+- the reviewer command's output for this release, from a separate check of the signed reports
 
 It then requires that:
 
 - the receipt matches the digest in the identity, and names the reviewed release and the same ledger
 - the installation's entry point is the translator in that release
-- the directory has exactly one unrevoked certificate for the reviewer, issued by the publisher, and its key signed the observations
+- the directory has exactly one unrevoked certificate for the reviewer, issued by the publisher with a role the directory permits, and its key signed the observations
+- the record's standards and capability results equal the separately checked ones
 - all six reviewer sessions observed that ledger, and the second generation started from the reviewed release
 - the standards report is fresh
+- every capability check passes, or only `runtime.accepted` fails and stays visible
 - the certified reviewer signed one statement over the release, certificate, receipt, ledger and full review record
 
-Because of that signature, a matching replacement of the certificate or the installation is also refused. The [test](../../build/dispatch-model/tests/publisher-review.mjs) accepts one consistent set and refuses 33 changed ones, each for its expected reason. It uses made-up keys, a made-up receipt and the committed fixture record relabeled in memory.
+Because of that signature, a matching replacement of the certificate or the installation is also refused. The [test](../../build/dispatch-model/tests/publisher-review.mjs) accepts two consistent sets, one with `runtime.accepted` failing and one with every check passing. It refuses 42 changed sets, each for its expected reason. It uses made-up keys, a made-up receipt and the committed fixture record relabeled in memory.
 
 ```sh
 node --test tests/publisher-review.mjs
@@ -130,14 +133,16 @@ node --test tests/publisher-review.mjs
 For the hosted run, wrap each session's transport with `observeSession` and add the results to the record. The review stages do not do this yet. Then prepare the statement, have the reviewer sign it, add the envelope to the record as `publisher.envelope`, and verify it:
 
 ```sh
-node verifier/independent-review.mjs prepare <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject>
+node verifier/independent-review.mjs prepare <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject> <trusted-revision-review>
 ```
 
 ```sh
-node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject>
+node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject> <trusted-revision-review>
 ```
 
-**The receipt format is a proposal.** #35 lists what the receipt must bind but has not fixed its fields. The check expects JSON with `type` (`prism.publisher.installation.v1`), `publisher`, `bundleSha256`, `entryPointSha256` and `ledgerSha256`, and allows more fields. The operator must confirm that the receipt is authentic. The check only compares its digest.
+**A passing check is not release admission.** The result always says `releaseReady: false`.
+
+**Receipt format:** #35 has agreed to use the receipt type and `bundleSha256` field below. No publisher has issued one yet. The check expects JSON with `type` (`prism.publisher.installation.v1`), `publisher`, `bundleSha256`, `entryPointSha256` and `ledgerSha256`, and allows more fields. The operator must confirm that the receipt is authentic. The check only compares its digest.
 
 ## What the hosted review still needs
 

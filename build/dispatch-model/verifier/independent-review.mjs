@@ -63,7 +63,9 @@ export function reviewIndependentReview(record,trusted){
  assert.equal(reopened.signatureVerified,true);assert.match(reopened.reviewerSpkiSha256,hex);
  assert.equal(reopened.scope,'detached-observations');assert.equal(reopened.releaseReady,false);
  assert.deepEqual(reopened.standards,{profiles:36,positive:36,negative:79});
- assert.deepEqual(reopened.capabilities.failed,['runtime.accepted']);
+ // A publisher release may have fixed this one failure. The publisher check then
+ // compares the result with observations that the operator checked separately.
+ if(environment!=='publisher'||reopened.capabilities.failed.length)assert.deepEqual(reopened.capabilities.failed,['runtime.accepted']);
  // A recorded standards inventory must never read as a fresh observation.
  assert.ok(['recorded','observed'].includes(origin.standards));
  assert.equal(origin.freshStandardsObservation,origin.standards==='observed');
@@ -79,9 +81,9 @@ export function reviewIndependentReview(record,trusted){
  return {generations:2,assetsCompared:84,refusals:refusals.length,freshStandardsObservation:origin.freshStandardsObservation,environment,...publisher?{publisher}:{}};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const [mode,recordFile,identityFile,receiptFile,directoryFile,reviewer,...rest]=process.argv.slice(2);
- assert.ok(['prepare','verify'].includes(mode)&&reviewer&&!rest.length,'Usage: independent-review.mjs prepare|verify RECORD TRUSTED_IDENTITY TRUSTED_RECEIPT TRUSTED_DIRECTORY REVIEWER_SUBJECT');
+ const [mode,recordFile,identityFile,receiptFile,directoryFile,reviewer,reviewFile,...rest]=process.argv.slice(2);
+ assert.ok(['prepare','verify'].includes(mode)&&reviewFile&&!rest.length,'Usage: independent-review.mjs prepare|verify RECORD TRUSTED_IDENTITY TRUSTED_RECEIPT TRUSTED_DIRECTORY REVIEWER_SUBJECT TRUSTED_REVISION_REVIEW');
  const read=file=>JSON.parse(readFileSync(file)),record=read(recordFile);
- const trusted={installation:read(identityFile),receipt:readFileSync(receiptFile),directory:read(directoryFile),reviewer};
+ const trusted={installation:read(identityFile),receipt:readFileSync(receiptFile),directory:read(directoryFile),reviewer,observations:read(reviewFile).evidence};
  console.log(JSON.stringify(mode==='prepare'?preparePublisherReview(record,trusted):reviewIndependentReview(record,trusted),null,2));
 }

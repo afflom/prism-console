@@ -13,7 +13,7 @@ const digest=letter=>letter.repeat(64),ledgerSha256=digest('b');
 const spki=x=>sha(createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x}}).export({type:'spki',format:'der'}));
 const [one,two]=fixture.generations,entryPointSha256=new Map(one.assets).get('/artifacts/edge-translator-shim.js');
 function certify(key,change={}){
- return {type:'prism.publisher.directory.v1',publisher,issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'reviewer',subject:reviewerSubject,publicKey:{raw:key.x},...change}}]};
+ return {type:'prism.publisher.directory.v1',publisher,issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'maintainer',subject:reviewerSubject,publicKey:{raw:key.x},...change}}]};
 }
 function install(change={}){
  const receipt=Buffer.from(JSON.stringify({type:receiptType,publisher,bundleSha256:one.bundleSha256,entryPointSha256,ledgerSha256,recovery:'redacted',...change}));
@@ -30,11 +30,21 @@ const {review:_,...unsigned}=structuredClone(fixture);
 Object.assign(unsigned,{environment:'publisher',scope:'Synthetic publisher inputs'});
 unsigned.evidence.origin={standards:'observed',freshStandardsObservation:true};signer(unsigned,key);
 unsigned.publisher={sessions:['lineage','deposit','prepare','save','reopen','successor'].map(step=>({step,installation:step==='successor'?two.installation:one.installation,ledgerSha256,responses:1}))};
+trusted.observations=structuredClone(unsigned.evidence.reopened);
 const signed=structuredClone(unsigned);seal(signed,trusted,key);
 
 test('accepts one release, certificate and installation',()=>{
  const {publisher:result}=reviewIndependentReview(signed,trusted);
  assert.deepEqual([result.bundleSha256,result.ledgerSha256,result.reviewer,result.signatureVerified],[one.bundleSha256,ledgerSha256,reviewerSubject,true]);
+});
+test('accepts a release that passes every capability check',()=>{
+ const r=structuredClone(unsigned),pass=o=>Object.assign(o.capabilities,{passed:11,failed:[]});
+ pass(r.evidence.reopened);const t={...trusted,observations:structuredClone(r.evidence.reopened)};seal(r,t,key);
+ const {publisher:result}=reviewIndependentReview(r,t);
+ assert.deepEqual([result.capabilitiesFailed,result.releaseReady],[[],false]);
+ assert.deepEqual(reviewIndependentReview(signed,trusted).publisher.capabilitiesFailed,['runtime.accepted']);
+ // The original fixture keeps its known failure.
+ const f=structuredClone(fixture);pass(f.evidence.reopened);assert.throws(()=>reviewIndependentReview(f),/runtime.accepted/);
 });
 const session=(step,change)=>r=>Object.assign(r.publisher.sessions.find(s=>s.step===step),change);
 const other=install({recovery:'another'}),changed=/differs from the supplied artifacts/;
@@ -42,8 +52,9 @@ const other=install({recovery:'another'}),changed=/differs from the supplied art
 const cases={
  // The certificate changes.
  'certificate for another key':[/another reviewer/,,t=>{t.directory=certify(stranger)}],
- 'certificate and signer both replaced':[/differs from trusted key/,r=>signer(r,stranger),t=>{t.directory=certify(stranger)}],
- 'certificate reissued with another role':[changed,,t=>{t.directory=certify(key,{role:'maintainer'})}],
+ 'certificate and signer both replaced':[/differs from trusted key/,r=>signer(r,stranger),t=>{t.directory=certify(stranger);t.observations.reviewerSpkiSha256=spki(stranger.x)}],
+ 'certificate reissued with another role':[changed,,t=>{t.directory=certify(key,{role:'contributor'})}],
+ 'certificate with a role the directory does not permit':[/does not permit this role/,,t=>{t.directory=certify(key,{role:'reviewer'})}],
  'certificate revoked':[/revoked/,,t=>{t.directory=certify(key,{revoked:true})}],
  'certificate without a revocation state':[/revoked/,,t=>{t.directory=certify(key,{revoked:undefined})}],
  'certificate from another issuer':[/Another issuer/,,t=>{t.directory=certify(key,{issuer:'uor://other'})}],
@@ -70,7 +81,15 @@ const cases={
  'session missing':[/no installation observation/,r=>r.publisher.sessions.pop()],
  // The release or the record changes.
  'another release signed for':[/covers another distribution/,r=>{r.evidence.reopened.bundleSha256=two.bundleSha256}],
- 'another review subject':[changed,r=>{r.evidence.reopened.reviewSubjectBlake3='blake3:'+digest('c')}],
+ 'another review subject':[/checked observations: reviewSubjectBlake3/,r=>{r.evidence.reopened.reviewSubjectBlake3='blake3:'+digest('c')}],
+ 'review subject replaced everywhere':[changed,...['evidence','observations'].map(()=>x=>{(x.evidence?.reopened??x.observations).reviewSubjectBlake3='blake3:'+digest('c')})],
+ 'failed capability hidden':[/checked observations: capabilities/,r=>{Object.assign(r.evidence.reopened.capabilities,{passed:11,failed:[]})}],
+ 'capability fixed only in the trusted observations':[/checked observations: capabilities/,,t=>{Object.assign(t.observations.capabilities,{passed:11,failed:[]})}],
+ 'capability result replaced everywhere':[changed,...[0,1].map(()=>x=>{Object.assign((x.evidence?.reopened??x.observations).capabilities,{passed:11,failed:[]})})],
+ 'another capability failure':[/strictly/,...[0,1].map(()=>x=>{(x.evidence?.reopened??x.observations).capabilities.failed=['prism.initialize']})],
+ 'capability counts that disagree':[/counts disagree/,...[0,1].map(()=>x=>{(x.evidence?.reopened??x.observations).capabilities.failed=[]})],
+ 'observations for another release':[/checked observations: bundleSha256/,,t=>{t.observations.bundleSha256=two.bundleSha256}],
+ 'observations absent':[/checked observations: scope/,,t=>{delete t.observations}],
  'record edited after signing':[changed,r=>{r.node='v0.0.0'}],
  'recorded standards':[/fresh standards run/,r=>{r.evidence.origin=structuredClone(fixture.evidence.origin)}],
  // The signature or the trusted inputs are missing.

@@ -2,7 +2,9 @@
 // statement over the release, the reviewer certificate, the installation receipt
 // and the whole review record, so replacing any of them needs a new signature.
 // `trusted` holds what the operator verified over an independent authenticated
-// channel: {installation, receipt, directory, reviewer}. The record can never
+// channel: {installation, receipt, directory, reviewer, observations}. The last
+// is the evidence that workspace-revision.mjs reported for this release when the
+// operator checked the signed reports again. The record can never
 // supply it. A receipt digest or a worker header alone establishes nothing.
 import assert from 'node:assert/strict';
 import {createHash,createPublicKey} from 'node:crypto';
@@ -23,6 +25,7 @@ export function reviewerCertificate(directory,subject){
  const [certificate]=rows,raw=certificate.publicKey?.raw;
  assert.equal(certificate.issuer,directory.publisher,'Another issuer certified the reviewer');
  assert.equal(certificate.revoked,false,'Reviewer certificate is revoked');
+ assert.ok(['maintainer','contributor'].includes(certificate.role),'The directory does not permit this role');
  assert.match(String(raw),/^[A-Za-z0-9_-]{43}$/,'Reviewer certificate has no Ed25519 key');
  const publicKey=createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:raw}});
  return {subject,certificateSha256:sha(canonical(certificate)),keySha256:sha(raw),spkiSha256:sha(publicKey.export({type:'spki',format:'der'})),publicKey};
@@ -62,6 +65,12 @@ export function publisherStatement(record,trusted){
  assert.equal(installed.entryPointSha256,new Map(one.assets).get('/artifacts/edge-translator-shim.js'),'The installation runs another entry point');
  assert.equal(one.bundleSha256,release);assert.equal(two.installation,release,'The second generation started from another installation');
  assert.deepEqual([signer.subject,signer.key,reopened.reviewerSpkiSha256],[reviewer.subject,'sha256:'+reviewer.keySha256,reviewer.spkiSha256],'The signed observations come from another reviewer');
+ // A failed check must stay visible, and a pass must have been checked again.
+ const observed=['scope','bundleSha256','reviewSubjectBlake3','standards','capabilities','signatureVerified','reviewerSpkiSha256','releaseReady'];
+ for(const field of observed)assert.deepEqual(reopened[field],trusted.observations?.[field],'The record differs from the checked observations: '+field);
+ const {checks,passed,failed,engines,transports}=reopened.capabilities;
+ assert.ok(checks>0&&passed+failed.length===checks,'The capability counts disagree');
+ assert.deepEqual([engines,transports],[['native','portable'],['MCP','GraphQL']]);
  assert.deepEqual(publisher?.sessions?.map(s=>s.step),sessionSteps,'A review session has no installation observation');
  for(const {step,installation,ledgerSha256,responses} of publisher.sessions){
   assert.equal(installation,step==='successor'?release:one.installation,'Session used another installation: '+step);
@@ -69,9 +78,9 @@ export function publisherStatement(record,trusted){
   assert.ok(Number.isInteger(responses)&&responses>0,'Session observed no response: '+step);
  }
  // Cover everything in the record except this signature and the derived verdict.
- const {review:_,publisher:{envelope,...observed},...rest}=record;
+ const {review:_,publisher:{envelope,...sessions},...rest}=record;
  return {reviewer,installed,statement:{_type:'https://in-toto.io/Statement/v1',
-  subject:[{name:'reviewed-bundle.json',digest:{sha256:release}},{name:'independent-review.json',digest:{sha256:sha(canonical({...rest,publisher:observed}))}}],
+  subject:[{name:'reviewed-bundle.json',digest:{sha256:release}},{name:'independent-review.json',digest:{sha256:sha(canonical({...rest,publisher:sessions}))}}],
   predicateType:'https://uor.foundation/predicates/prism-publisher-review/v1',
   predicate:{publisher:trusted.directory.publisher,reviewSubjectBlake3:reopened.reviewSubjectBlake3,
    reviewer:{subject:reviewer.subject,certificateSha256:reviewer.certificateSha256},installation:installed}}};
@@ -84,5 +93,6 @@ export function checkPublisherReview(record,trusted){
  const {reviewer,installed,statement}=publisherStatement(record,trusted);
  assert.ok(record.publisher.envelope,'The publisher review is not signed');
  authenticateReview(record.publisher.envelope,statement,reviewer.publicKey);
- return {...installed,reviewer:reviewer.subject,certificateSha256:reviewer.certificateSha256,signatureVerified:true};
+ return {...installed,reviewer:reviewer.subject,certificateSha256:reviewer.certificateSha256,signatureVerified:true,
+  capabilitiesFailed:record.evidence.reopened.capabilities.failed,releaseReady:false};
 }
