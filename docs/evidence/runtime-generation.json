@@ -1,10 +1,10 @@
 {
-  "sha256": "d2feca7faffd0dca2202db3284b0ee281319bcaffd9bc6758dee73bcde0dce69",
+  "sha256": "5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b",
   "capacity": {
-    "bundleBytes": 8357819,
+    "bundleBytes": 8358284,
     "maximumBundleBytes": 8388607,
     "pendingBodiesEscapedBytes": 414,
-    "availableForBothBodiesBytes": 31202,
+    "availableForBothBodiesBytes": 30737,
     "profiles": 36,
     "minimumStandardsRowsBytes": 7872,
     "minimumShortfallBytes": 0
@@ -14,7 +14,7 @@
     "portable"
   ],
   "outputs": 42,
-  "subject": "blake3:a5a4136a31cf485e80359c0932ba1a061479e657795ab6d61ec49264efa2d593",
+  "subject": "blake3:98cb83fb76cbd9917ab39e41be822514b173cb420bb3a72bf2ca9f2ad2229981",
   "targets": {
     "prism-shell": "3059870167de2cc2b80fbff508eb4d8a484b304edacd8d25ed9089f3557cead9",
     "prism-browser": "42c7b911fc1cb22bf223456d5471ca323f91588aec99e432de1ff1d7117759c0",

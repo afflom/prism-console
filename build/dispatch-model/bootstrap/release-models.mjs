@@ -134,6 +134,10 @@ const integrated=process.argv.includes('--runtime-integration');
 if(integrated){
  const {compactEdge}=await import('./compact-edge.mjs');
  lib.drivers.edgeHost=compactEdge(lib.drivers.edgeHost);
+ // The pager is created after initial binding. Give both navigation actions
+ // the same traceability as the existing sign button in the SCM panel.
+ const pager="button.type='button';button.textContent=label;";
+ replace(pager,pager+"\nbindButtonData(button,'PageProposals->SelectedPage','Queue->Queue','uor://uor.foundation/prisms/scm','uor://uor/patterns/validated/artifact-closure-verification','releaseProposals','J-10-install-scm-stakeholder-app','maintainer');");
 }
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});

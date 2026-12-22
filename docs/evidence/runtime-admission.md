@@ -32,7 +32,7 @@ The first run compares the observation to the saved live responses. The final co
 
 ## Integrated runtime after #4
 
-[Integrated report](runtime-integrated.json) and [generation results](runtime-generation.json) cover d2feca7faffd0dca2202db3284b0ee281319bcaffd9bc6758dee73bcde0dce69. This combines #2, #4, #19 and #29. The bootstrap compacts edge driver fragments and rejects a changed syntax tree before or after substitution of the generated sections. The compiled distribution occupies 8,357,819 bytes and permits 31,202 escaped bytes for both evidence bodies.
+[Integrated report](runtime-integrated.json) and [generation results](runtime-generation.json) cover 5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b. This combines #2, #4, #19 and #29. The bootstrap compacts edge driver fragments and rejects a changed syntax tree before or after substitution of the generated sections. The compiled distribution occupies 8,358,284 bytes and permits 30,737 escaped bytes for both evidence bodies.
 
 The [callback comparison](runtime-delta.json) accounts for all 40 groups. Across the 757 original and 802 integrated library and mixed callbacks, 725 syntax trees matched by name, origin and enclosing group, including all 147 generic callbacks. Repeated anonymous functions are counted once per occurrence. Ten application groups changed. The count of callbacks within the 24 application groups is now 655. Group membership establishes a review obligation. It does not imply each nested operation needs a separate model.
 
@@ -48,3 +48,5 @@ node tests/integrated-runtime.mjs
 node tests/release-models.mjs --runtime-integration
 node --expose-gc tests/stage.mjs --bundle build/runtime-integration.json
 ```
+
+The first integration exposed two unbound pagination buttons in the signed-in #27 diagnostic. The subsequent integration binds the page controls to the queue operation and J-10 in the SCM panel. All digests and counts above refer to this revised integration or the explicitly named original contributor child.

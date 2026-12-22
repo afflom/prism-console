@@ -8,7 +8,7 @@ import {equivalent} from '../bootstrap/compact-edge.mjs';
 
 const raw=readFileSync('build/runtime-integration.json','utf8');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),'d2feca7faffd0dca2202db3284b0ee281319bcaffd9bc6758dee73bcde0dce69');
+assert.equal(sha(raw),'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 const bundle=JSON.parse(raw);
 const base=JSON.parse(readFileSync('build/handoff-files-child.json'));
 const edge='/artifacts/edge-translator-shim.js';

@@ -39,7 +39,7 @@ function inventory(file,pin){
  return groups;
 }
 const base=inventory('handoff-files-child','197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
-const combined=inventory('runtime-integration','d2feca7faffd0dca2202db3284b0ee281319bcaffd9bc6758dee73bcde0dce69');
+const combined=inventory('runtime-integration','5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 assert.deepEqual([...base.keys()],[...combined.keys()]);
 const report=[];
 for(const [entry,{classification,rows}] of combined){
