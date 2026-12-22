@@ -26,3 +26,17 @@ The [second report](browser-integrated.json) covers the same 37 IDs on SHA-256 5
 Two new page buttons initially had no action bindings. The signed-in run exposed this through J-13 and J-17. Both passed after the fix. The [#29 queue checks](collaborative-scm.md) informed the new rebase scenario. A draft on an unknown parent stays private. For the successful path the test supplied an unrelated promoted ancestor through the fixture history reader and required confirmation naming both revisions. The browser submitted the graph operations and dismissed the draft. A separate attempt to submit the full image stopped before staging. All ten suites completed, 36 signed-in cases passed, and the strict review still returned 1 with the same five gaps. The final run rejected 137 altered observations and all seven inventory and postcondition mutations.
 
 After memory pressure interrupted concurrent runs, affected suites were repeated in fresh processes. The runner now invalidates a suite's earlier receipt before a retry, propagates suite failures and rejects unknown suite and image names.
+
+## Same-image machine replay
+
+The [integrated machine record](machine-integrated.json) comes from the #28 runner on the same 5d284546… bytes. Its independent verifier accepted 49 IDs on both engines across 649 requests and 99 sessions. It rejected 24 altered reports. Across 36 shared actions, 10 outcomes differed between direct GraphQL and MCP. Directory agent account reads returned 401 versus 200 and parameterized admission returned 502 versus 200. These match [the original discrepancies](machine-journeys.md). They remain open.
+
+Together the two inventories contain 85 unique IDs. MJ-38 appears in both with the same three steps. The paired review checks redacted summaries after the separate raw checks. It rejects a substituted build, an omitted journey, a changed shared step, engine disagreement, a hidden browser gap and an omitted discrepancy.
+
+```sh
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=1900 tests/machine-journeys.mjs --bundle build/runtime-integration.json
+node verifier/machine-journeys.mjs
+PRISM_REVIEW_IMAGE=runtime-integration node tests/paired-journeys.mjs
+```
+
+New non-baseline runs write the summary to build/machine-evidence.json. The last command checks the published summary pair. Run without PRISM_REVIEW_IMAGE for the original pair. No hosted run is claimed.

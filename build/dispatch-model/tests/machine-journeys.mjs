@@ -584,7 +584,9 @@ if(!report.partial){
  const verdict=review(report,bytes,policy);
  const refused=negatives(report,bytes,policy);
  const evidence=summarize(report,verdict,refused);
- fs.writeFileSync(new URL('../../../docs/evidence/machine-journeys.json',import.meta.url),JSON.stringify(evidence,null,1)+'\n');
+ const destination=bundleSha256==='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd'
+   ?new URL('../../../docs/evidence/machine-journeys.json',import.meta.url):'build/machine-evidence.json';
+ fs.writeFileSync(destination,JSON.stringify(evidence,null,1)+'\n');
  console.log('Independent review accepted',verdict.ids.length,'journey IDs on',verdict.engines.join(' and '),'and refused',refused.length,'altered reports');
 }
 process.exit(0);
