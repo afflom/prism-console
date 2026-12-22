@@ -4,13 +4,13 @@
       "authenticated": true,
       "source": "blake3:79ff343c435c0eb808762cf69f186b368d204f0d27c8ae28d8d27d48fbf950c9",
       "checkpointBlake3": "blake3:f6fd81531f83f280fe5ac2860ecaecc77bc5139472d09d5d12a53aab8c6ba439",
-      "refused": 6
+      "refused": 9
     },
     {
       "authenticated": true,
       "source": "blake3:79ff343c435c0eb808762cf69f186b368d204f0d27c8ae28d8d27d48fbf950c9",
       "checkpointBlake3": "blake3:f6fd81531f83f280fe5ac2860ecaecc77bc5139472d09d5d12a53aab8c6ba439",
-      "refused": 6
+      "refused": 9
     }
   ],
   "scope": "Local cold publisher workers, SQLite fixture ledger",
