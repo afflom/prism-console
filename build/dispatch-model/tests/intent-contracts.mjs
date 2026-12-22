@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 import {loadHost,boot,fixtureDirectory} from './runtime.mjs';
 import {installBrowserDecisions,uiPath} from '../bootstrap/browser-decisions.mjs';
 import {installIntentContracts,readContracts,settleOnlyFlag} from '../bootstrap/intent-contracts.mjs';
-import {reviewIntentContracts,journeyVerdicts,checkIntentDigests,compareObservation,intentCoverage} from '../verifier/intent-contracts.mjs';
+import {reviewIntentContracts,journeyVerdicts,checkIntentDigests,compareObservation,intentCoverage,readingCovers} from '../verifier/intent-contracts.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const raw=fs.readFileSync('build/handoff-files-seed.json');
@@ -109,6 +109,25 @@ for(const item of contracts.observations){
  if(item.row)assert.ok(item.locator,item.row);
  else assert.ok(contract.graphical.some(entry=>entry.startsWith(item.control+'.')),item.control);
  assert.ok(item.expect.every(entry=>contracts.observationChecks.includes(entry[0])),named(item));
+ // A placeholder mapping names a declared target of this contract and a target this observation reads.
+ for(const [declared,target] of Object.entries(item.covers??{})){
+  assert.ok(contract.expect.some(entry=>entry[1]===declared),named(item)+' '+declared);
+  assert.ok(item.expect.some(entry=>entry[1]===target),named(item)+' '+target);
+ }
+}
+// A reading covers only the declared expectation with the same target. Two text
+// targets and one reading leave the other target missing; so does a reading of
+// another attribute, and a placeholder without an explicit mapping.
+{
+ const sample={notDriven:{},rowActions:{},actions:{sample:{family:'read',expect:[['text','first-out','a'],['text','second-out','b'],
+  ['attribute','first-out','aria-busy','false'],['text','{output}','c'],['route','{route}']]}}};
+ const missing=observation=>intentCoverage(sample,[{action:'sample',...observation}])[0].missing.map(entry=>entry.slice(0,2).join(' '));
+ assert.deepEqual(missing({declared:[['textIncludes','first-out','a']]}),['text second-out','attribute first-out','text {output}','route {route}']);
+ assert.deepEqual(missing({declared:[['text','second-out','b'],['attribute','first-out','aria-label','x'],['route','home']]}),
+  ['text first-out','attribute first-out','text {output}']);
+ assert.deepEqual(missing({declared:[['text','third-out','c'],['attribute','first-out','aria-busy','false']],covers:{'{output}':'third-out'}}),
+  ['text first-out','text second-out','route {route}']);
+ assert.ok(!readingCovers(['count','#first-out li',1],['text','first-out','a']));
 }
 for(const name of Object.keys(contracts.notDriven)){
  assert.ok(contracts.actions[name]||contracts.rowActions[name],name);
@@ -287,7 +306,7 @@ try{
   const flag=item.row?settleOnlyFlag.row(item.row):settleOnlyFlag.action(item.action);
   const idle=await drive(inert,item,flag);
   observations.push({...(item.row?{row:item.row}:{action:item.action}),family:contractOf(item).family,
-   control:item.control??item.locator,input:item.input,declared:item.expect,before:before.map(clip),observed:observed.map(clip),
+   control:item.control??item.locator,input:item.input,declared:item.expect,...(item.covers?{covers:item.covers}:{}),before:before.map(clip),observed:observed.map(clip),
    pass:rejected.length===0,changedByOperation:compareObservation(item.expect,before).length>0,
    wrongDeclarationRefused:compareObservation(falsify(item.expect),observed).length>0,pageErrors:errors,
    settleOnly:{observed:idle.observed.map(clip),refused:idle.rejected.length>0,

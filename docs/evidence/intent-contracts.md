@@ -105,7 +105,7 @@ Each of the 45 observations was repeated on that candidate with its own operatio
 
 ### Coverage record
 
-The run record's `coverage` has one row per contract: whether a browser drove it, the declared expectations, those no reading of the same kind covers yet (`missing`), whether the settle-only reading was refused, and for ten of the contracts that were not driven, the reason.
+The run record's `coverage` has one row per contract: whether a browser drove it, the declared expectations, those no reading covers yet (`missing`), whether the settle-only reading was refused, and for ten of the contracts that were not driven, the reason.
 
 | | Driven | Checked by declaration and digest only |
 |---|---|---|
@@ -124,7 +124,9 @@ For the 41 that are not driven, every declared expectation is listed as missing.
 | row `onboardingUnlink`, `accountUnlink` | need an identity linked through a real issuer |
 | row `unlock` | needs a second device key in the vault |
 
-For 23 of the 45 driven contracts a declared expectation is still listed as missing. Most are declared as in-memory state, which the page cannot read directly; the observation reads what that state draws or stores instead, and the settle-only run shows the reading depends on the operation. The rest are notifications, a receipt and a few attributes.
+A reading covers a declared expectation only when it reads the same target, and for an attribute the same attribute. The route, the focused control, the opened file chooser and the clipboard have one target each. Where a declaration names its target by a placeholder, six observations map it explicitly in `covers`, for example `{output}` to `set-agent-out`. A regression with two text targets and one reading leaves the unread target missing.
+
+For 24 of the 45 driven contracts a declared expectation is still listed as missing. Most are declared as in-memory state, which the page cannot read directly; the observation reads what that state draws or stores instead, and the settle-only run shows the reading depends on the operation. The rest are unread targets such as `testnet-summary` and the `Installed` text on the install control, notifications, a receipt and a few attributes.
 
 Stated limits: 33 actions and 8 row actions were not driven, and a settling no-op in one of them would not be caught here. The settle-only candidate is a test double selected by a page flag, not a separate build per operation. Testnet was not run on it. Only one machine control was exercised.
 

@@ -476,6 +476,9 @@
           "Step 4 of 4"
         ]
       ],
+      "covers": {
+        "onb-tab-{step}": "onb-tab-4"
+      },
       "before": [
         "false",
         "Step 1 of 4"
@@ -660,6 +663,9 @@
           "true"
         ]
       ],
+      "covers": {
+        "{panel}": "noti-shade"
+      },
       "before": [
         true,
         "false"
@@ -801,6 +807,9 @@
           "false"
         ]
       ],
+      "covers": {
+        "{target}": "exp-cat-apps"
+      },
       "before": [
         "false",
         "true"
@@ -908,6 +917,9 @@
           "Copied MCP Server URL: "
         ]
       ],
+      "covers": {
+        "{output}": "set-agent-out"
+      },
       "before": [
         {
           "clipboard": "",
@@ -1037,11 +1049,14 @@
           "Connected uor://afflom/agents/my-helper"
         ]
       ],
+      "covers": {
+        "{output}": "set-agent-out"
+      },
       "before": [
         ""
       ],
       "observed": [
-        "Connected uor://afflom/agents/my-helper (hv86-U5gyg5L…). Downloaded key bundle."
+        "Connected uor://afflom/agents/my-helper (W05VqTm7cn-g…). Downloaded key bundle."
       ],
       "pass": true,
       "changedByOperation": true,
@@ -1326,6 +1341,9 @@
           "\"contacts\":[\"mailto:ada@example.org\"]"
         ]
       ],
+      "covers": {
+        "{source}": "prof-contact-input"
+      },
       "before": [
         "mailto:ada@example.org",
         "",
@@ -2041,7 +2059,7 @@
       ],
       "before": [
         1,
-        "my-helperWriQSR0oBRgx…MemberRevoke"
+        "my-helperfnjuwwq-2_8Y…MemberRevoke"
       ],
       "observed": [
         0,
@@ -2054,7 +2072,7 @@
       "settleOnly": {
         "observed": [
           1,
-          "my-helper33cXxjptyP1V…MemberRevoke"
+          "my-helper9zK3g750Ab1F…MemberRevoke"
         ],
         "refused": true,
         "pageErrors": []
@@ -3483,7 +3501,13 @@
           "uor.testnet.attestation.v1 report"
         ]
       ],
-      "missing": [],
+      "missing": [
+        [
+          "text",
+          "testnet-summary",
+          "{passed}/{total} PASS or FAIL"
+        ]
+      ],
       "settleOnlyRefused": true,
       "reason": null
     },
@@ -3828,6 +3852,11 @@
           "state",
           "installedPrisms",
           "contains {item.uri}"
+        ],
+        [
+          "text",
+          "{control}",
+          "Installed"
         ]
       ],
       "settleOnlyRefused": true,

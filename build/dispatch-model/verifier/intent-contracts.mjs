@@ -181,18 +181,29 @@ export function compareObservation(expect,observed){
  return rejected;
 }
 
-// Which declared expectations a set of browser checks reads. A check reads a
-// declared entry of the same kind; state, notification, receipt and download
-// entries have no page reading here and stay missing until one is added.
+// Which declared expectations a set of browser checks reads. A reading covers a
+// declared entry only when it is of a matching kind and reads the same target, and
+// for an attribute the same attribute. The route, the focused control, the opened
+// file chooser and the clipboard each have one target in a page, so the kind alone
+// decides. Where a declaration names its target by a placeholder such as {control},
+// the observation maps that declared target to the target it read in `covers`.
+// State, notification, receipt and download entries have no page reading here.
 const reads={route:['route'],text:['text'],textIncludes:['text'],count:['text'],value:['value'],valueIncludes:['value'],
  attribute:['attribute'],attributeIncludes:['attribute'],hidden:['hidden'],focus:['focus'],stored:['stored'],storedIncludes:['stored'],
  chooser:['chooser'],clipboardEqualsText:['clipboard','text']};
+const single=['route','focus','chooser','clipboard'];
+export function readingCovers(reading,entry,covers={}){
+ if(!(reads[reading[0]]??[]).includes(entry[0]))return false;
+ if(single.includes(entry[0]))return true;
+ if(reading[1]!==entry[1]&&covers[entry[1]]!==reading[1])return false;
+ return entry[0]!=='attribute'||reading[2]===entry[2];
+}
 export function intentCoverage(contracts,observations){
  const row=(kind,name,contract)=>{
   const own=observations.filter(item=>(kind==='action'?item.action:item.row)===name);
-  const read=new Set(own.flatMap(item=>item.declared.flatMap(entry=>reads[entry[0]])));
+  const read=entry=>own.some(item=>item.declared.some(reading=>readingCovers(reading,entry,item.covers)));
   return {kind,name,family:contract.family,driven:own.length>0,declared:contract.expect,
-   missing:contract.expect.filter(entry=>!read.has(entry[0])),
+   missing:contract.expect.filter(entry=>!read(entry)),
    settleOnlyRefused:own.some(item=>item.settleOnly)?own.every(item=>!item.settleOnly||item.settleOnly.refused):null,
    reason:own.length?null:contracts.notDriven[name]??null};
  };
