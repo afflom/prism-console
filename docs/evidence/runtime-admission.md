@@ -266,7 +266,7 @@ node --max-old-space-size=2200 tests/surface-bindings-review.mjs --integrated
 
 Starting with 49033c87, the [compiler change](../../build/dispatch-model/bootstrap/draft-signing.mjs) makes the signing request operation, destination and size limit explicit in the [source model](../../build/dispatch-model/models/draft-signing.json). Only the frame limit is editable. In the workspace editor select **Maximum signed draft frame** and enter 65536. Chromium 156.0.8078.79 previewed that integer edit. The compiler permits whole numbers from 65536 through 98304 inclusive. The ledger destination, operation and signing algorithm remain fixed. The model names the existing logical destination. It does not provision the isolated service or change the requested #35 image.
 
-[The local review](draft-signing-review.json) checked a maximum-size signature on both 66341217 and the edited 87fc017c. It rejected five invalid requests, four invalid destinations or bodies and nine altered projections per image. Native and portable compilers emitted the same edited bytes. Each image passed 86 stage checks on each engine. The original and updated native compilers agreed on six prior valid edits and 16 invalid cases. The adapter inventory recognizes the generated entry point. After [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7971101171), the two inventories check the exact frame helper and decoder hashes. Altering the bound, decoder or destination guard in both the library and emitted module failed review. The updated counts are 677 application callbacks, 152 generic callbacks and 22 open responsibilities. Neither runtime nor graphical authoring is marked complete.
+[The local review](draft-signing-review.json) checked a maximum-size signature on both 66341217 and the edited 87fc017c. It rejected five invalid requests, four invalid destinations or bodies and nine altered projections per image. Native and portable compilers emitted the same edited bytes. Each image passed 86 stage checks on each engine. The original and updated native compilers agreed on six prior valid edits and 16 invalid cases. The adapter inventory recognizes the generated entry point. After [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7971101171), the two inventories check the exact frame helper and decoder hashes. Altering the bound, decoder or destination guard in both the library and emitted module failed review. These two helpers reduced the initial application count to 677 before the site review below. Neither runtime nor graphical authoring is marked complete.
 
 ```sh
 node --max-old-space-size=2400 bootstrap/draft-signing.mjs
@@ -279,10 +279,30 @@ node --expose-gc tests/stage.mjs --bundle build/draft-signing.json
 node --expose-gc tests/stage.mjs --bundle build/draft-signing-native.json
 ```
 
-### Candidate browser primitives under independent review
+### Reviewed browser primitives
 
-Run `node tests/host-candidates.mjs` after the signing comparison. The [candidate list](host-candidates.json) gives the exact callback source and SHA-256 for nine distinct bodies at fourteen sites. Both inventories locate the same bodies in the editor and its child. The test changes one recorded digest at a time in each inventory to ensure every occurrence is required.
+Run `node tests/host-candidates.mjs` after building the staging integration below. The [candidate list](host-candidates.json) gives the exact callback source and SHA-256 for nine distinct bodies at fourteen sites. Both inventories locate the same bodies in the editor, its child and the staging integration. The test changes one recorded digest at a time in each inventory to ensure every occurrence is required.
 
 The two consent screens each include a base64url encoder and a request-to-Promise adapter with three nested callbacks. The generated consent dialog also serializes UTF-8 JSON and signs a supplied message using a supplied key. Two display helpers escape HTML. The request helper retains numeric zero while the bootstrap helper displays an empty string for zero. The test preserves this distinction. Neither escape helper is a general URL or script sanitizer.
 
-These checks cover primitive behavior with disposable data. They leave the caller's key choice, authorization, payload, redirection, error handling and rendering decisions open. All fourteen sites remain in the application inventory pending independent review.
+These checks cover primitive behavior with disposable data. They leave the caller's key choice, authorization, payload, redirection, error handling and rendering decisions open. After [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7971404404), both inventories [check each occurrence](../../build/dispatch-model/verifier/host-sites.mjs) within the named top-level function. They reject changes to the request adapter, signer, either escaper or the enclosing consent function even when the library and emitted script agree. The raw inventory keeps the original callback groups. Decision totals now count 166 generic and 663 application callbacks. All 22 application responsibilities remain open.
+
+### Signing editor with release inventory checks
+
+Applying the #45 transform after the signing change produced a764bfeb, 8,382,743 bytes with 5,865 bytes remaining. Both cold engines reproduced it and passed 86 independent checks each. The [disconnected submission rehearsal](signing-inventory-review.json) passed 13 cases and resumable upload on each engine. The 399-row full inventory still exceeded the submission limit. The small control rejected an invalid operation and reached ready_to_sign with valid operations. No activation occurred.
+
+```sh
+node --max-old-space-size=2400 bootstrap/staging-inventory.mjs --bundle build/draft-signing.json --out build/signing-inventory.json
+node --expose-gc tests/stage.mjs --bundle build/signing-inventory.json
+node --max-old-space-size=2500 tests/staging-inventory.mjs --bundle build/signing-inventory.json --evidence build/signing-inventory-review.json
+node tests/host-candidates.mjs
+for engine in native portable
+do
+  node --max-old-space-size=2400 tests/compact-rebuild.mjs build/signing-inventory.json --$engine
+  node --max-old-space-size=2400 tests/draft-signing.mjs --inventory --$engine
+done
+cmp build/signing-inventory-native.json build/signing-inventory-portable.json
+node --expose-gc tests/stage.mjs --bundle build/signing-inventory-native.json
+```
+
+With release inventory enforcement in place, both compilers generated the identical 8,379,568-byte child `865033603c2e45112ee2b5f27f8447b49dc34265fdceb1bb88c768aebefb9a2a` for the 65,536-byte signing limit. Both accepted the two valid controls and refused the nine invalid edits. The child passed 86 independent checks on each engine.

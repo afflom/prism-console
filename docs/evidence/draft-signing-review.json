@@ -11,9 +11,9 @@
     "invalidProjections": 9,
     "counts": {
       "modelTargets": 22,
-      "generic": 18,
-      "modelTargetCallbacks": 677,
-      "genericCallbacks": 152
+      "generic": 22,
+      "modelTargetCallbacks": 663,
+      "genericCallbacks": 166
     },
     "group": {
       "entry": "signDraftContent",
@@ -59,9 +59,9 @@
     "invalidProjections": 9,
     "counts": {
       "modelTargets": 22,
-      "generic": 18,
-      "modelTargetCallbacks": 677,
-      "genericCallbacks": 152
+      "generic": 22,
+      "modelTargetCallbacks": 663,
+      "genericCallbacks": 166
     },
     "group": {
       "entry": "signDraftContent",

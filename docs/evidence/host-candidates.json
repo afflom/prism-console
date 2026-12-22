@@ -4,19 +4,31 @@
       "sha256": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
       "counts": {
         "modelTargets": 22,
-        "generic": 18,
-        "modelTargetCallbacks": 677,
-        "genericCallbacks": 152
-      }
+        "generic": 22,
+        "modelTargetCallbacks": 663,
+        "genericCallbacks": 166
+      },
+      "pairedChangesRefused": 5
     },
     {
       "sha256": "87fc017c7d38d556682ab13a4d2c44fb20458299dc78cf7a95e3853fee2065a2",
       "counts": {
         "modelTargets": 22,
-        "generic": 18,
-        "modelTargetCallbacks": 677,
-        "genericCallbacks": 152
-      }
+        "generic": 22,
+        "modelTargetCallbacks": 663,
+        "genericCallbacks": 166
+      },
+      "pairedChangesRefused": 5
+    },
+    {
+      "sha256": "a764bfebbaf8b14bf7e9476b65a6ce25e1dc66f198c83d09f81272c95b99dcd7",
+      "counts": {
+        "modelTargets": 22,
+        "generic": 22,
+        "modelTargetCallbacks": 663,
+        "genericCallbacks": 166
+      },
+      "pairedChangesRefused": 5
     }
   ],
   "candidates": [
@@ -84,7 +96,7 @@
       "count": 1
     }
   ],
-  "classified": false,
+  "classified": true,
   "checks": [
     "base64url",
     "UTF-8 JSON",

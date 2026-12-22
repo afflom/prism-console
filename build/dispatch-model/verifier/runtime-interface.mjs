@@ -1,3 +1,4 @@
+import {reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 // Versioned development runtime interface and callback inventory for a bundle.
@@ -159,7 +160,7 @@ export function classifyCallbacks(bundle){
      const row=rows.at(-1);
      row.classification=reviewSurfaceHelpers(row,text,tree);
    }
-   if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning)reviewSigningHelpers(rows,tree);
+   if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];
      assert.equal(row.library,expected.library,path+' '+row.entry+' library callbacks');
@@ -304,9 +305,9 @@ export function runtimeReview(bundle){
  const iface=runtimeInterface(bundle);
  const callbacks=classifyCallbacks(bundle);
  const closure=reachableServices(bundle,['compiler.programStep','compiler.emitAction','compiler.publish']);
- const targetRows=callbacks.modules.flatMap(module=>module.rows.filter(row=>row.classification.category==='model-target')
+ const targetRows=callbacks.modules.flatMap(module=>decisionRows(module.rows).filter(row=>row.classification.category==='model-target')
    .map(row=>({path:module.path,entry:row.entry,role:row.role,library:row.library,mixed:row.mixed,moveTo:row.classification.moveTo,note:row.classification.note})));
- const genericRows=callbacks.modules.flatMap(module=>module.rows.filter(row=>row.classification.category!=='model-target')
+ const genericRows=callbacks.modules.flatMap(module=>decisionRows(module.rows).filter(row=>row.classification.category!=='model-target')
    .map(row=>({path:module.path,entry:row.entry,role:row.role,library:row.library,mixed:row.mixed,category:row.classification.category})));
  const reachableInherited=iface.boundary.inherited.filter(row=>closure.some(entry=>entry.services.some(service=>service.slot===row.slot)));
  return {

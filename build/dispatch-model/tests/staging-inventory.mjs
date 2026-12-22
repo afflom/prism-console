@@ -17,7 +17,10 @@ const raw=fs.readFileSync(bundlePath);
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const priorBundle=JSON.parse(raw);
 const priorSha=sha(raw);
-const integrated=priorSha==='112e79422730247bc2d3423731bb68b0a76f81c74f4f4d2471535600b939ca61';
+const integrated=[
+  '112e79422730247bc2d3423731bb68b0a76f81c74f4f4d2471535600b939ca61',
+  'a764bfebbaf8b14bf7e9476b65a6ce25e1dc66f198c83d09f81272c95b99dcd7'
+].includes(priorSha);
 const host=await loadHost(priorBundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(priorBundle,null,priorBundle.manifest.sha256,0,new Set(),'test');
 const b3=bytes=>'blake3:'+host.blake3Hex(Buffer.from(bytes));
