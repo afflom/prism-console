@@ -30,7 +30,7 @@ The **Prism task acceptance** status links to that comment. The check verifies t
 
 A valid verification comment on a ready task enables native auto-merge. When both required checks pass and GitHub reports no blockers, auto-merge squashes the task into `main` and GitHub deletes its branch. This does not sign or publish a Prism release.
 
-The 40 original migration tasks and two follow-ups use the branches below. For unrelated PRs from forks, a repository writer can post `/accept FULL_COMMIT_ID` after review to satisfy the task status. Those PRs are outside automatic enrollment.
+The 40 original migration tasks and three follow-ups use the branches below. For unrelated PRs from forks, a repository writer can post `/accept FULL_COMMIT_ID` after review to satisfy the task status. Those PRs are outside automatic enrollment.
 
 The **Inputs** column identifies results needed for integration. Work can start before those results arrive. A dash means the task has no prerequisite PR. The [bootstrap decision](BOOTSTRAP.md#remaining-work-and-release-decision) defines the release checks. Preview performance can ship independently.
 
@@ -115,6 +115,7 @@ The **Inputs** column identifies results needed for integration. Work can start 
 |---|---|---|---|
 | [#45](../../pull/45) | Enforce complete, ordered release inventories in Prism admission | `migration/staging-inventory` | [#19](../../pull/19), [#30](../../pull/30), [#38](../../pull/38) |
 | [#46](../../pull/46) | Verify a new account gains effective Foundation maintainer access | `migration/founding-access` | [#10](../../pull/10), [#13](../../pull/13), [#14](../../pull/14), [#29](../../pull/29), [#35](../../pull/35) |
+| [#48](../../pull/48) | Admit full-size Prism releases through a compact staged inventory | `migration/compact-inventory` | [#45](../../pull/45), [#30](../../pull/30), [#38](../../pull/38) |
 
 ## Release and cutover
 
