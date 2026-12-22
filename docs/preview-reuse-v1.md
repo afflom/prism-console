@@ -1,91 +1,39 @@
-# Verified Preview Reuse (`prism.preview-reuse.v1`)
+# Editor preview reuse
 
-This document records the dependency-closure and owner-bound preview reuse
-engine implemented for PR #7 (`migration/preview-reuse`). All measurements were
-collected in a local fixture harness with disposable Ed25519 keys and external
-`fetch` disabled. No real credentials or private account records were used.
+The contributor verifier keeps the last successful preview per workspace owner in memory. A repeated request returns a copy of the compiler output, including the edited graph and checkpoint. Closing a workspace can clear the partition even while compilation is running. The hosted editor still needs to adopt this path.
 
-## Architecture
+## Reproduce
 
-- **Dependency-closure graph (`build/dispatch-model/verifier/preview-reuse.mjs`)**:
-  Indexes every compilable unit into a cycle-safe directed graph covering all
-  `772` units of `handoff-files-child.json` (`24` source models, `3` derived
-  compiler sections, `736` runtime/compiler services, and `9` emitted asset
-  projections). Computes each unit's `directDeps`, `transitiveDeps`,
-  `reverseDependents`, and BLAKE3 `closureDigest`.
-- **Owner- and authority-bound reuse keys**:
-  Every cache entry is keyed by `blake3(canonical({ type, owner,
-  authorityDigest, compilerKernelSha256, libraryBlake3, nodeId, closureDigest,
-  view }))` inside an owner-partitioned cache (`Map<owner, Map<key, entry>>`).
-  Every lookup re-checks `owner`, `authorityDigest`, `compilerKernelSha256`,
-  `libraryBlake3`, `closureDigest`, and `view`. Revoked authorities fail closed
-  with `REVOKED_AUTHORITY_CACHE_FORBIDDEN` before cache lookup.
-- **Cold release guarantee**:
-  Release views (`bundle`, `handoff`, `component`, `receipt`, `artifact`) and
-  `reuseEnabled: false` always bypass the cache (`cacheHits === 0`,
-  `forcedCold === true`) and execute the full compiler kernel.
-- **Kernel work instrumentation (`instrumentHostScript` / `measureKernelWork`)**:
-  Wraps `instantiateKernel` in memory only (without mutating the bundle or Wasm
-  bytes) to count exact `uor_host` import calls across both Native and Portable
-  Wasm engines.
-
-## Work Measurements (`handoff-files-child.json`)
-
-| Scenario | Total units | Reused | Recomputed | `uor_host` import calls | Duration (ms) |
-|---|---:|---:|---:|---:|---:|
-| Cold preview (`view: 'graph'`, `uor://alice`) | 772 | 0 | 772 | 115,536,525 | 20,365.99 |
-| Unchanged preview (warm cache, `uor://alice`) | 772 | 772 | 0 | 0 | 20.76 |
-| Single nested edit (`setControlLabel` on `console-ui-model.json`) | 772 | 746 | 26 | 115,536,525 | 20,519.97 |
-| Repeated single nested edit (warm cache) | 772 | 772 | 0 | 0 | 19.81 |
-
-**Observed compiler boundary**: `compiler.lower` (slot 778) currently lowers
-`compiler.servicePrograms`, `compiler.lexicon`, `compiler.vectorPrograms`,
-`interactions`, and `compiler.machineProgram` unconditionally before
-`compiler.inspect` (slot 779) selects `view`. The preview reuse engine skips
-redundant kernel invocations completely on unchanged previews (0 calls vs
-115,536,525 calls, ~981x faster) and restricts closure invalidation on a single
-nested UI edit to 26 of 772 units (746 reused). Avoiding the remaining
-115,536,525 `uor_host` calls on a *dirty* edit requires splitting
-`compiler.lower` inside a future compiler revision.
-
-## Invalidation & Account Isolation
-
-| Case | Reused | Recomputed | Expected & observed |
-|---|---:|---:|---|
-| Rule change (`compiler.record.BuildLineage`) | 763 | 9 | Target + all 8 transitive reverse dependents invalidated |
-| Kernel change (`handoff-files-seed.json` vs `child`) | 0 | 772 | 100% invalidated |
-| Model change (`setTitle` on `console-ui-model.json`) | 746 | 26 | Model, `section:machines`, and dependents invalidated |
-| Authority role change (`contributor` -> `operator`) | 0 | 772 | 100% invalidated |
-| Authority key rotation (new Ed25519 key) | 0 | 772 | 100% invalidated |
-| Publisher directory digest change | 0 | 772 | 100% invalidated |
-| Revoked authority | — | — | Refused (`REVOKED_AUTHORITY_CACHE_FORBIDDEN`) |
-| Cross-account reopen (`uor://bob` with `uor://alice` warm at 3,921 entries) | 0 | 772 | Zero reuse from Alice; Alice partition untouched at 3,921; Bob repeat reused 772/772 (772 entries) |
-
-Key-binding assertions verified that changing any of `owner`,
-`authorityDigest`, `compilerKernelSha256`, `libraryBlake3`, `closureDigest`, or
-`view` yields a distinct BLAKE3 reuse key.
-
-## Cold Release Builds (Preview Reuse Disabled)
-
-Even with both `uor://alice` and `uor://bob` preview caches warm and
-`reuseEnabled: true` passed to `evaluatePreview`, `view: 'bundle'` forced cold
-compilation (`forcedCold: true`, `cacheHits: 0`) on both engines:
-
-| Profile | Engine | Bytes | SHA-256 | `uor_host` calls | Duration (ms) |
-|---|---|---:|---|---:|---:|
-| Baseline (`handoff-files-child.json`) | Native | 8,359,128 | `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd` | 120,319,802 | 24,877.39 |
-| Baseline (`handoff-files-child.json`) | Portable | 8,359,128 | `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd` | 120,319,802 | 63,269.98 |
-| Lineage (`compiler-release-lineage.json`) | Native | 8,361,062 | `00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e` | 120,367,882 | 22,706.41 |
-| Lineage (`compiler-release-lineage.json`) | Portable | 8,361,062 | `00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e` | 120,367,882 | 68,172.83 |
-
-The baseline cold release build also passed independent reconstruction via
-`reviewWorkspaceObservation` (`verifier/workspace-observation.mjs`).
-
-## Reproduction
+Run the [contributor build](../README.md#reproduce-the-contributor-build) and install the locked verifier dependencies. In `build/dispatch-model`, run
 
 ```sh
-node --max-old-space-size=1900 first-build.mjs
-cd build/dispatch-model
-node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/handoff-files-child.json
-node --expose-gc --max-old-space-size=1900 tests/preview-reuse.mjs
+node --test tests/preview-cache.mjs
+node --max-old-space-size=1900 tests/preview-reuse.mjs
 ```
+
+The first command runs the cache regression tests in CI. The second uses the actual compiler and disposable keys with external fetch disabled. It also builds two complete release fixtures on both engines.
+
+## What is reused
+
+The cache binds the full input bundle, kernel bytes, runtime library, ordered edits, engine, view, compiler callback, host, owner, role, public key and directory revision. The caller must supply the current authenticated authority on every request. Revocation is checked before lookup. The cache is process-local and does not persist credentials.
+
+Only an unedited graph or a mapped navigation edit is eligible. Unknown operations, transport edits, release views and explicitly disabled reuse invoke the compiler every time. Supply actual operations through `edits`. A separate source override cannot be compiled by this API and is rejected.
+
+A hit returns a copy of the previous result. A miss runs the full kernel. For a route edit, the dependency index retains closure records for unchanged units and recomputes the changed model and its reverse dependents. Changes to graph edges trigger a full index rebuild. The compiler receives the ordered edits and the verifier checks the base source, resulting source, operations and checkpoint digest before committing the result. A throw, refusal or invalid checkpoint cannot populate the cache.
+
+## Measurement
+
+The fixture starts with the `home-open-explorer-btn` route set to `explorer` and edits that route to `testnet`. The test compares the entire repeated result against a fresh uncached compilation. It reopens the same model under another owner and measures the first and second request separately.
+
+| Request | Closure records retained | Closure records calculated | Kernel host calls |
+| --- | ---: | ---: | ---: |
+| Initial preview | 0 | 772 | 115,425,798 |
+| Same request | 772 | 0 | 0 |
+| Route changed to Testnet | 746 | 26 | 115,425,888 |
+| Same Testnet request | 772 | 0 | 0 |
+| Independent cold comparison | 0 | 772 | 115,425,888 |
+| New owner | 0 | 772 | 115,425,888 |
+
+The edited source digest was `blake3:ee03e5712441f0aa6d67e8b0c42f9545506af7b6247a283c1587a70414dab0d7`. The 746 retained records save dependency calculations. Partial Wasm lowering for edited previews remains future work.
+
+The cold release checks compare native and portable bundles with the pinned baseline and lineage digests in the contributor build. The baseline also passes through the independent workspace verifier. This fixture makes no publisher admission claim.

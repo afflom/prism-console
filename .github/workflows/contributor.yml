@@ -26,4 +26,6 @@ jobs:
       - working-directory: build/dispatch-model
         run: npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - working-directory: build/dispatch-model
+        run: node --test tests/preview-cache.mjs
+      - working-directory: build/dispatch-model
         run: node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/handoff-files-child.json
