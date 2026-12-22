@@ -1,0 +1,70 @@
+{
+  "bundle": "205bccb9e6cbc38425898f9fb941e44a3a0dcb15a1a590c53ebf149814294de3",
+  "kernel": "2cff674af973991a3aa13d5b32f2aab71ed516469af2816bfec8535396bc4e55",
+  "scope": "Authenticated fixture ledger, native writer and portable reader",
+  "runnableCheckpoints": false,
+  "executions": [],
+  "availableCommands": {
+    "Provisioned": [
+      "retire",
+      "start",
+      "upgrade"
+    ],
+    "Stopped": [
+      "retire",
+      "start",
+      "upgrade"
+    ],
+    "Running": [
+      "stop",
+      "upgrade"
+    ],
+    "Running with history": [
+      "rollback",
+      "stop",
+      "upgrade"
+    ],
+    "Retired": [],
+    "Provisioned with history": [
+      "retire",
+      "rollback",
+      "start",
+      "upgrade"
+    ]
+  },
+  "ledgerWrites": 85,
+  "finalStates": {
+    "alpha": "Retired",
+    "beta": "Running"
+  },
+  "staleAndTerminalEventsRejected": 2,
+  "otherOwnerIsolated": true,
+  "shuffledReadback": true,
+  "orderedReceipts": [
+    "2162a7eec3441dc4",
+    "70ab234eacc1ff64",
+    "2beeed3118cf3fe7"
+  ],
+  "winner": "upgrade",
+  "rejected": "stop",
+  "otherNameReadable": true,
+  "coldReceiptRetry": true,
+  "concurrentWriters": 2,
+  "otherOwnerRole": "contributor",
+  "unrelatedPrivateEntries": 65,
+  "malformedOrPublicWritesRefused": 5,
+  "rollbackDepthChecked": 2,
+  "runSelectionOnBothEngines": true,
+  "staleHeadRefused": true,
+  "ownerMismatchRefused": true,
+  "readOnlySelection": true,
+  "rollbackSelectionVerified": true,
+  "staleEmptyIndexRefused": true,
+  "staleUpgradeIndexRefused": true,
+  "convergenceVerified": true,
+  "rejectedReceiptVisible": true,
+  "unrelatedReceiptRefused": true,
+  "foreignReceiptRefused": true,
+  "missingIndexRefused": true,
+  "missingRecordRefused": true
+}

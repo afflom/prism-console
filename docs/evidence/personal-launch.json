@@ -1,0 +1,247 @@
+{
+  "journey": "J-28",
+  "bundle": "02609e9989e34602637ec9f8bf01b370f85ae1d22a3c50fe251b4072b5c4cc67",
+  "chromium": "156.0.8078.79",
+  "results": [
+    {
+      "path": "dock",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "dock",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "dock",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "dock",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "dock",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "dock",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "home",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "home",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "home",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "home",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "home",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "home",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "drawer",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "drawer",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "drawer",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "drawer",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "drawer",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "drawer",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "scm",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "scm",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "scm",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "scm",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "scm",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "scm",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "reader",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "reader",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "reader",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "reader",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "reader",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "reader",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "appTab",
+      "test": "body",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "appTab",
+      "test": "target",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "appTab",
+      "test": "model",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "appTab",
+      "test": "type",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "appTab",
+      "test": "module",
+      "frames": 0,
+      "executions": 0
+    },
+    {
+      "path": "appTab",
+      "test": "valid",
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    }
+  ]
+}
