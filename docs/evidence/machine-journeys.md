@@ -1,7 +1,10 @@
 # Machine journey replay through fresh MCP sessions (PR #28)
 
-Work branch: `migration/machine-journeys`, merged with `main` at `7b45344`. #19 (admission-parity) and
-#24 (intent-contracts) were not in that baseline; #13 and #16 were. Candidate:
+Work branch: `migration/machine-journeys`. The runs used the branch merged with `main` at `7b45344`.
+Of the declared inputs, #13 and #16 were in that baseline; #15, #18, #19 and #26 were not, and #24 is
+not merged. The branch was merged with `main` at `21a861e` afterwards and the runs were not repeated:
+that merge changes none of `first-build.mjs`, the seed, `tests/runtime.mjs`, `tests/fixtures.mjs` or
+`verifier/policy.json`, so the candidate bytes below are the same. Candidate:
 `build/dispatch-model/build/handoff-files-child.json`, SHA-256
 `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd`, kernel SHA-256
 `e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c`, version 1.52.0.
@@ -163,17 +166,29 @@ for the action where one exists. Native and portable gave the same result in eve
 | `userAccount` | equal, 401 `-32001` | **differs**: page 401, MCP 200 | **differs**: page 401, MCP 200 | none |
 | `evaluateGraphDelta(operations)` | **differs**: page 502, MCP 200 | **differs**: page 502, MCP 200 | **differs**: page 502, MCP 200 | none |
 
-Four actions agree for every subject. Two differ, and the differences are recorded as observed, not
-explained and not approved:
+Item 2 asks for a comparison. The comparison found 4 of 6 shared actions agreeing for every subject
+and engine, and two that differ, named under the next heading.
 
-- `userAccount` for a directory agent: the direct route answers 401, `execute_graphql` answers 200.
+## Differences for the maintainer to judge
+
+These are outcomes this fixture run observed. They are recorded, not explained and not approved.
+
+- `resources/list` publishes `uor://prism/prisms/mcp-gmi`. `resources/read` with that URI, anonymous,
+  answers HTTP 404, JSON-RPC error `-32002` `Resource not found`, on both engines. The other 21 listed
+  resources answer 200.
+- `{ userAccount }` as a directory agent (`uor://afflom/agents/antigravity` or `uor://bob`, bearer
+  header): POST `/graphql` from the page answers 401 `-32001`; `tools/call execute_graphql` with the
+  same document answers 200 with an account record (`found: false`). Anonymous gets 401 on both.
   The merged MJ-38 evidence (#16) states the same difference.
-- `evaluateGraphDelta` with an `operations` variable: the direct route answers 502
-  `Resource unavailable from public DHT substrates` with no outbound request; `execute_graphql`
-  answers 200 with an admissible verdict. A Node request to `/graphql` gives the same 502, so the
-  browser is not the cause. Whether the hosted edge behaves the same is not established here.
+- `query($o:JSON!){evaluateGraphDelta(operations:$o)}` with one `upsert_concern` operation, any
+  subject: POST `/graphql` answers 502 `{"error":"Resource unavailable from public DHT substrates"}`
+  with no outbound request; `tools/call execute_graphql` with the same document answers 200 with
+  `admissible: true`. A Node request to `/graphql` gives the same 502, so the browser is not the
+  cause. `{ evaluateGraphDelta }` without arguments answers 200 on `/graphql`. Whether the hosted
+  edge behaves the same is not established here.
 
-The verifier lists exactly these two and refuses any other difference, or either of them changing.
+The verifier lists exactly the two shared-action differences and refuses any other, or either of
+them changing. It accepts a listed resource answering 404 only with code `-32002`.
 
 ## Acceptance 3: refusals
 
@@ -240,4 +255,4 @@ path works; it is not part of the verifier.
   (resource bodies other than the operating context, the compiled machine and component digests) it
   checks shape, internal consistency and engine agreement only.
 - "Reviewed" here means equal to the list in `verifier/policy.json`. No person reviewed this run.
-- #19 and #24 were not merged into the baseline, so nothing they change is exercised.
+- #15, #18, #19, #24 and #26 were not in the baseline the runs used, so nothing they change is exercised.
