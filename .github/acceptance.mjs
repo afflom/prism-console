@@ -49,6 +49,19 @@ function pages(path) {
   }
 }
 
+// GitHub refuses to queue drafts. Arm native auto-merge while the required
+// acceptance status is still pending. Never call a direct merge endpoint.
+export function arm(pr, run = execFileSync) {
+  if (pr.auto_merge) return
+  if (pr.draft || pr.state !== 'open' || pr.base.ref !== 'main' ||
+      pr.head.repo?.full_name !== pr.base.repo.full_name ||
+      tasks[pr.number]?.branch !== pr.head.ref || tasks[pr.number]?.seed === pr.head.sha)
+    throw new Error('Unexpected auto-merge target')
+  run('gh', ['api', 'graphql',
+    '-f', 'query=mutation($id:ID!, $sha:GitObjectID!) {enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH,expectedHeadOid:$sha}){pullRequest{number}}}',
+    '-f', 'id=' + pr.node_id, '-f', 'sha=' + pr.head.sha])
+}
+
 function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH))
   if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
@@ -71,12 +84,11 @@ function main() {
     api('statuses/' + sha, '-f', 'context=' + context, '-f', 'state=' + state,
       '-f', 'description=' + description, '-f', 'target_url=' + url)
   }
-  if (!task) {
-    if (event.comment || Object.values(tasks).some(t => t.branch === pr.head.ref)) return
+  const outsideTasks = () => {
+    if (Object.values(tasks).some(t => t.branch === pr.head.ref)) return
     // Commit statuses are shared by all PRs pointing to the same revision.
     if (pages('pulls?state=open').some(p => tasks[p.number] && p.head.sha === sha)) return
     post('success', 'Outside the migration task list')
-    return
   }
   if (event.comment) {
     if (process.env.GITHUB_RUN_ATTEMPT !== '1') return
@@ -88,6 +100,10 @@ function main() {
       console.log('Ignoring verification for a different commit')
       return
     }
+    if (!task) {
+      if (pr.head.repo?.full_name !== repo) outsideTasks()
+      return
+    }
     const path = 'docs/acceptance/' + task.branch.slice('migration/'.length) + '.md'
     const seedText = Buffer.from(api('contents/' + path + '?ref=' + task.seed).content, 'base64').toString()
     const files = pages('pulls/' + number + '/files')
@@ -96,8 +112,10 @@ function main() {
     if (latest.head.sha !== sha || latest.body !== pr.body || latest.draft !== pr.draft ||
         latest.state !== 'open' || latest.base.ref !== 'main') return
     if (reason) return post('pending', reason)
+    arm(latest)
     return post('success', 'Three scenarios verified by ' + event.sender.login, event.comment.html_url)
   }
+  if (!task) return outsideTasks()
   if (event.action === 'edited' && !event.changes?.body && !event.changes?.base) return
   if (event.pull_request.head.sha === sha)
     post('pending', pr.draft ? 'Draft' : 'Awaiting /accept with current SHA and evidence for all three scenarios')
