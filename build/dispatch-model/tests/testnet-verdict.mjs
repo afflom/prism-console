@@ -2,7 +2,8 @@ import {operations as ops} from './testnet-input.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {boot,loadHost} from './runtime.mjs';
+import {compareHost} from './testnet-client.mjs';
+import {boot,loadHost,fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {testnetSuite} from '../verifier/testnet-witness.mjs';
 import {emittedGraphCheck} from './protocol-review.mjs';
@@ -21,6 +22,26 @@ for(const aggregate of [archive,hosted])assert.equal(review(ops,aggregate).accep
 
 const h=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const d=await h.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
+// Exercise the public comparison client against a fresh candidate handler.
+// Its output is distinct from the observation of the public deployment.
+const kernel={compiled:await h.compileKernel(d.wasmBytes),assets:d.assets,
+  publisherDirectory:fixtureDirectory(),chunkManifest:new Map(),trustedKeys:new Set()};
+const candidateHandler=await compareHost(suite,(url,init)=>
+  h.runKernelRequest(kernel,null,new Request(url,init),new URL(url)));
+assert.equal(candidateHandler.accepted,true);
+assert.deepEqual(candidateHandler.observedIds,suite.ids);
+assert.equal(candidateHandler.batteryRevision,suite.batteryRevision);
+const old=await compareHost(suite,async()=>Response.json({jsonrpc:'2.0',id:1,result:{structuredContent:hosted}}));
+assert.equal(old.accepted,false);
+assert.equal(old.observedIds,null);
+assert.equal(old.batteryRevision,null);
+
+// Resolve the qualification snapshot's inventorySource via its own invocation.
+const qualify=await boot(h,d.wasmBytes,d.assets);
+const qualified=(await qualify({operations:ops},'prism_verify_testnet')).structuredContent;
+assert.deepEqual(review(ops,qualified),{accepted:true,problems:[]});
+const qualification={revision:qualified.batteryRevision,
+  observedIds:qualified.plantedDefectInventory.slice(0,-1).map(row=>row.id)};
 const outcomes=[];
 let native;
 for(const portable of [false,true]){
@@ -91,7 +112,7 @@ for(const portable of [false,true]){
       scm:rejected.admissible,event:bad.cloudEvent.data.allPassed}});
 }
 assert.equal(capturedPosts.length,0);
-console.log(JSON.stringify({...history,
+console.log(JSON.stringify({...history,qualification,candidateHandler,
  development:{imageSha256:sha(bytes),revision:suite.definitions,batteryRevision:suite.batteryRevision,
    observedIds:native.plantedDefectInventory.slice(0,-1).map(row=>row.id),
    added:suite.ids.slice(44),operationsKappa:native.operationsKappa},outcomes},null,2));
