@@ -1,0 +1,42 @@
+// Check exact, pinned migration images without treating a bootstrap as an
+// independent reproduction from a publisher workspace.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {assembleComponent} from '../verifier/component.mjs';
+import {identify} from '../verifier/subject.mjs';
+import {measureEvidenceCapacity} from '../verifier/evidence-capacity.mjs';
+import {checkTranscript,projectWitness} from '../verifier/release-evidence.mjs';
+import {runAdmission} from '../verifier/evidence-review.mjs';
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const read=name=>readFileSync('build/'+name+'.json');
+const pins={
+ 'combined-handoff':'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
+ 'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'
+};
+const image=process.argv[2];
+assert.ok(Object.hasOwn(pins,image));
+const raw=read(image),candidate=JSON.parse(raw);
+assert.equal(sha(raw),pins[image]);
+const doc=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
+const component=assembleComponent(doc('prism-runtime-library').kernel,doc('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
+const identified=identify(raw.toString(),component);
+assert.equal(identified.reviewSubject.kernelSha256,candidate.manifest.sha256);
+const context={candidate,identified,catalog:doc('standards-catalog')};
+const previous=JSON.parse(readFileSync('../../docs/evidence/standards-report.json'));
+assert.throws(()=>projectWitness(context,previous),/another review subject/);
+const capacity=measureEvidenceCapacity(candidate);
+const admission=await runAdmission(candidate,identified.reviewSubject);
+assert.deepEqual(admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),[28,30,32]);
+const review=JSON.parse(read(image+'-capability-transcript-report'));
+const body=read(image+'-capability-conformance-transcript').toString();
+const capability=checkTranscript(context,raw,review.report,body);
+assert.deepEqual(capability.failed,['runtime.accepted']);
+assert.equal(capability.allChecksPassed,false);
+const original=JSON.parse(read('capability-transcript-report'));
+assert.throws(()=>checkTranscript(context,raw,original.report,body),/another bundle/);
+const result={scope:'Local migration image with pending evidence. No publisher attestation or independent workspace reconstruction.',
+ image,sha256:sha(raw),identified,capacity,admission,capability,checks:review.candidate.checkCount,
+ refused:review.rejected.length,previousReportsRejected:['standards','capabilities'],releaseReady:false};
+writeFileSync('build/'+image+'-review.json',JSON.stringify(result,null,2)+'\n');
+console.log(image,capability);

@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from './canonical.mjs';
 import {authenticateReview,reviewEvidence,statementFor} from './evidence-review.mjs';
-import {compareAttachment} from './evidence-binding.mjs';
+import {compareAttachment,compareStandardsObservation,witnessPolicy} from './evidence-binding.mjs';
 import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const hash=value=>sha(canonical(value));
@@ -71,8 +71,11 @@ export async function verifySubmission(context,raw,trust,{files,final,envelope})
 // The reviewer reproduces it before accepting even one byte of the projection.
 import {generateStandardsWitness,verifyStandardsDependencyClosure} from './standards-witness.mjs';
 export function projectWitness(context,report){
+ assert.equal(report.reviewSubjectBlake3,context.identified.reviewSubjectBlake3,'Standards observations belong to another review subject');
+ assert.equal(report.parent,context.identified.reviewSubject.parentRevision,'Standards parent differs');
  const binding={reviewed:context.identified,reviewedBundleSha256:context.assembly.reviewedChild};
  const {witness,witnessText}=generateStandardsWitness({bundle:context.candidate,report,binding});
+ compareStandardsObservation(witness,context.catalog,binding,report,witnessPolicy(context.candidate.assets));
  const {kernelSha256,sourceBlake3}=context.identified.reviewSubject;
  verifyStandardsDependencyClosure({witness,report,catalog:context.catalog,kernelSha256,sourceBlake3});
  const {dependencyClosure,...retained}=witness;

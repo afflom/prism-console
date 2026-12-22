@@ -42,3 +42,25 @@ With the #27 checkout at that commit in PR27 and its image rebuilt, run
 node tests/release-journeys.mjs "$PR27/build/dispatch-model/build/combined-handoff.json" "$PR27/docs/evidence/browser-combined.json" "$PR27/docs/evidence/machine-combined.json"
 node tests/release-evidence.mjs --recorded-standards
 ```
+
+## Capability replay on migration builds
+
+| Reviewed image | Both bodies, escaped bytes | Fresh transcript | Remaining for a witness |
+| --- | ---: | ---: | ---: |
+| [#27 combined SCM](combined-handoff-review.json) | 45,077 | 8,592 | 36,485 |
+| [#35 running publisher](publisher-combined-view-review.json) | 38,433 | 8,592 | 29,841 |
+
+Both local runs reassembled the outer component, checked the kernel digest and derived a separate subject. Each ran 11 checks on both engines, covered 35 advertised capabilities, rejected 21 mutations and caught 52 planted defects per engine. Rank 27 passed. The transcript still reports a failed runtime.accepted check. Ranks 28, 30 and 32 refused both pending distributions.
+
+The remaining space is a ceiling. Neither run produced a fresh standards witness. The independent workspace assembler requires an authenticated base and ordered edits. The pinned bootstrap generations tested here do not establish that provenance. Both runs refused the contributor child's standards and capability reports. The original child still accepts its own observations for projection and rejects a substituted portable engine digest. No release artifacts were signed or submitted.
+
+Rebuild the [two pinned inputs](https://github.com/afflom/prism-console/blob/b5efc8c/docs/evidence/publisher-bridge.md#running-publisher-and-cold-recovery) and place them under build/dispatch-model/build using the names below. From build/dispatch-model after the contributor build run
+
+```sh
+node tests/capability-transcript-review.mjs
+for image in combined-handoff publisher-combined-view
+do
+  node tests/capability-transcript-review.mjs "$image" || exit 1
+  node tests/release-image-review.mjs "$image" || exit 1
+done
+```

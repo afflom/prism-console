@@ -82,6 +82,9 @@ if(mode!=='--diagnostic'){
  const recorded=read('../../docs/evidence/standards-report');
  assert.equal(sha(recorded),'50a861fe8bac2ca4759eb8db7d2addfc52cb6d7d36d22a18b16d5f835ec5e461');
  const known=projectWitness(context,JSON.parse(recorded));
+ const foreign=JSON.parse(recorded);
+ foreign.engines[1].bundleSha256="0".repeat(64);
+ assert.throws(()=>projectWitness(context,foreign),assert.AssertionError);
  assert.equal(known.measurement.fullSha256,'de1eef572b190ad3ed37812e6e8b75055f5521bdaf9b5f430c445dc645849d78');
  assert.equal(known.measurement.projectedSha256,'edd7069053553fe0cee8ee99c8a9378fd11a1cdc222736c20ea456926c6447fb');
  const bytes=mode==='--fresh'?read(probe+'standards-report'):recorded;

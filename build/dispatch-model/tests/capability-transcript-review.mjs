@@ -18,9 +18,17 @@ import {
   verifyCapabilityTranscript,reviewHostedObservation,rank27Contradictions,
 } from '../verifier/capability-transcript.mjs';
 
-const raw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
+const subjects={
+ 'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
+ 'combined-handoff':'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
+ 'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'
+};
+const image=process.argv[2]??'handoff-files-child';
+assert.ok(Object.hasOwn(subjects,image)&&process.argv.length<=3,'Unknown capability review image');
+const prefix=image==='handoff-files-child'?'':image+'-';
+const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
 const bundle=JSON.parse(raw);
-assert.equal(sha256(raw),'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
+assert.equal(sha256(raw),subjects[image]);
 const definitions=extractProtocolChecks(bundle);
 const advertised=deriveAdvertisedCapabilities(bundle);
 const subject=capabilitySubject(bundle,raw);
@@ -845,15 +853,15 @@ const result={
     transcriptDigest:completedVerification.digest,allChecksPassed:completedVerification.allChecksPassed},
   transcript:{digest:candidateVerification.digest,canonicalDigest:candidateVerification.canonicalDigest,
     allChecksPassed:candidateVerification.allChecksPassed,
-    file:'build/capability-conformance-transcript.json'},
+    file:'build/'+prefix+'capability-conformance-transcript.json'},
   rank27:{engine:'native+portable',assembled:auditNative.assembled,admissionPassed:auditNative.admissionPassed,
     contradictions:auditNative.contradictions,rank27Contradictions:auditNative.rank27},
   hosted:{review:hostedReview,recordedScmContradiction:recordedRank27,
     capturedObservation:'docs/evidence/capability-hosted-observation.json'},
   rejected,
 };
-fs.writeFileSync(new URL('../build/capability-conformance-transcript.json',import.meta.url),candidateText);
-fs.writeFileSync(new URL('../build/capability-transcript-report.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
+fs.writeFileSync(new URL('../build/'+prefix+'capability-conformance-transcript.json',import.meta.url),candidateText);
+fs.writeFileSync(new URL('../build/'+prefix+'capability-transcript-report.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
 console.log('Capability transcript review passed: 11 checks on both engines, '+
   Object.values(advertisedInventory).reduce((total,count)=>total+count,0)+' advertised capabilities, '+
   rejected.length+' mutations refused, Rank 27 transcript '+candidateVerification.digest.blake3.slice(0,23)+'…');
