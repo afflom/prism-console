@@ -88,3 +88,27 @@ assert.equal(compareStable(raw,release,view,other),42);
 other.assets['/index.html'][0]^=1;
 assert.throws(()=>compareStable(raw,release,view,other),/index.html/);
 console.log('Fixture queue and 42 assets checked, candidate blocked, no publisher writes');
+
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createIsolatedSlotManager,reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
+import {verifyRecovery} from '../verifier/stable-release.mjs';
+const slotDir=mkdtempSync(join(tmpdir(),'prism-recovery-'));
+try{
+ const slot=createIsolatedSlotManager({slotDir,auditLogPath:join(slotDir,'history')});
+ const parent=reconstructParent151();
+ const {closure}=slot.initialize(parent,live.version);
+ const next={bundleBytes:raw,expectedActiveSha256:sha(parent),expectedBundleSha256:sha(raw),
+   expectedKernelSha256:sha(wasm),expectedParentRevision:live.revision,expectedAssetCount:42,slotName:'review',version:targetVersion};
+ slot.simulateInterruptedWrite({...next,label:'interrupt'});
+ slot.stageAndActivate(next);
+ slot.rollback({targetBundleBytes:parent,expectedActiveSha256:sha(raw),expectedTargetSha256:sha(parent),
+   expectedTargetKernelSha256:closure.kernelSha256,slotName:'review',version:live.version});
+ assert.ok(readFileSync(slot.activePath).equals(parent));
+ const entries=slot.readAuditLog();
+ verifyRecovery(raw,parent,{...live,...closure},entries);
+ entries[1].status='committed';
+ assert.throws(()=>verifyRecovery(raw,parent,{...live,...closure},entries),/Tampered/);
+ console.log('Offline rollback verified',sha(parent));
+}finally{rmSync(slotDir,{force:true,recursive:true})}

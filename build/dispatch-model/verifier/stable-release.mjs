@@ -105,6 +105,12 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
  assert.equal(rehearsal.parentRevision,live.revision);
  assert.equal(rehearsal.restoredBundleSha256,live.bundleSha256);
  assert.ok(rollback?.length&&sha(rollback)===live.bundleSha256,'Missing rollback bytes');
+ assert.equal(verifyRecovery(raw,rollback,live,rehearsal.auditEntries),rehearsal.auditHeadDigest);
+ for(const path of source.graph.handoff.evidence){
+   const evidence=JSON.parse(bundle.assets[path].bodyText);
+   assert.notEqual(evidence.type,'uor.verification-pending.v1');
+   assert.equal(evidence.kernelSha256,bundle.manifest.sha256);
+ }
  const stagedArtifacts=inventory(raw,receipts,directory);
  assert.equal(rehearsal.inventorySha256,sha(canonical(stagedArtifacts)));
  assert.equal(rehearsal.kernelSha256,stagedArtifacts[0].sha256);
@@ -149,4 +155,21 @@ export function compareStable(raw,release,browser,mcp){
    }
  }
  return Object.keys(bundle.assets).length;
+}
+
+import {verifyAuditHistory,verifyStagingClosure} from './publisher-rehearsal.mjs';
+export function verifyRecovery(raw,rollback,live,entries){
+ const history=verifyAuditHistory(entries);
+ assert.ok(history.restoredToInitial&&history.interruptedCount>0,'Incomplete recovery');
+ const prior=verifyStagingClosure({bundleBytes:rollback,expectedBundleSha256:live.bundleSha256,expectedKernelSha256:live.kernelSha256});
+ const next=verifyStagingClosure({bundleBytes:raw,expectedParentRevision:live.revision});
+ const matches=(entry,snapshot)=>entry.afterBundleSha256===snapshot.bundleSha256&&entry.afterKernelSha256===snapshot.kernelSha256;
+ assert.ok(matches(entries[0],prior));
+ for(let i=1;i<entries.length;i++){
+   assert.equal(entries[i].beforeBundleSha256,entries[i-1].afterBundleSha256);
+   assert.equal(entries[i].beforeKernelSha256,entries[i-1].afterKernelSha256);
+ }
+ assert.ok(entries.some(e=>e.action==='activate'&&e.status==='committed'&&matches(e,next)));
+ assert.ok(entries.at(-1).action==='rollback'&&entries.at(-1).status==='committed'&&matches(entries.at(-1),prior));
+ return history.headDigest;
 }
