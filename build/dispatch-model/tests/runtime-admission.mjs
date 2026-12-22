@@ -79,7 +79,26 @@ function observations(bindings,isolation){
   assert.equal(lineage.generations[0].bundleSha256,sha(raw));
   assert.equal(lineage.generations[0].kernelSha256,bundle.manifest.sha256);
   assert.equal(new Set(lineage.generations.map(g=>g.bundleSha256)).size,3);
-  return {submitted:bindings.controls.length,rebuilt:isolation.length};
+  const result={submitted:bindings.controls.length,rebuilt:isolation.length};
+  if(expanded){
+    function checkRestricted(row){
+      assert.deepEqual(row.engines,lineage.engines);
+      assert.deepEqual(row.generations,lineage.generations);
+      assert.deepEqual(row.parentRefusals,lineage.parentRefusals);
+      assert.deepEqual(row.denied,isolation[0].denied);
+      assert.equal(row.sourceReadsRefused,3);
+      assert.equal(row.subprocessRefused,true);
+      assert.equal(row.fetchAttempts,0);
+    }
+    const restricted=record('isolated-generations');
+    checkRestricted(restricted);
+    assert.throws(()=>checkRestricted({...restricted,fetchAttempts:1}),assert.AssertionError);
+    const swapped=structuredClone(restricted);
+    swapped.generations[2].bundleSha256=swapped.generations[1].bundleSha256;
+    assert.throws(()=>checkRestricted(swapped),assert.AssertionError);
+    result.isolatedSuccessors=restricted.generations.length-1;
+  }
+  return result;
 }
 if(integrated){
   const bindings=record('bindings'),isolation=record('isolation');

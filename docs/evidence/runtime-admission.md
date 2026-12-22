@@ -139,3 +139,19 @@ node --max-old-space-size=1900 bootstrap/edge-display.mjs
 node --expose-gc tests/stage.mjs --bundle build/edge-display.json
 node tests/edge-display.mjs
 ```
+
+## Two edits with workstation access denied
+
+The [expanded build](expanded-isolated-generations.json) and [running publisher build](publisher-view-isolated-generations.json) each ran in separate native and portable processes with an empty environment and working directory set to the filesystem root. The outer test supplied the transport harness, pinned distribution and two edit requests. Node denied filesystem reads and writes, subprocesses, workers, native addons and WASI. The harness refused external fetches and counted attempts. Neither engine attempted one.
+
+Each parent refused all three attempts to apply the dependent edits early. After the first change, the child ran its own compiler to generate the second successor. Each generation exercised chunk planning and execution on 46,010 UTF-8 bytes. The workspace default moved from 46,000 to 32,768 to 24,576 bytes. The other asset and explicit limits followed the previously reviewed policy. Both engines agreed on all three distributions per build. The expanded run matched #36's separate engine test, including the refusal codes and all 24 width observations.
+
+The expanded admission test rejects a reported fetch attempt or a copied first-generation digest in the second generation. The test uses prepared edit requests. It does not prove graphical coverage, publisher installation or independent review of application callbacks.
+
+Use the expanded image from the earlier recipe and the [running publisher build](https://github.com/afflom/prism-console/blob/b5efc8c/docs/evidence/publisher-bridge.md#running-publisher-and-cold-recovery) as build/publisher-combined-view.json. Run from build/dispatch-model with Node 24.
+
+```sh
+node tests/isolated-generations.mjs
+node tests/isolated-generations.mjs --publisher-view
+node tests/runtime-admission.mjs build/runtime-expanded.json
+```

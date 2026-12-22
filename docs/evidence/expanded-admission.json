@@ -363,7 +363,8 @@
     "required": 158,
     "options": 984,
     "submitted": 158,
-    "rebuilt": 2
+    "rebuilt": 2,
+    "isolatedSuccessors": 2
   },
   "engines": [
     {
