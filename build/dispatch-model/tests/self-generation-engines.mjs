@@ -1,0 +1,49 @@
+// Repeat both generations on one engine, then compare what each generation
+// executes. No ledger or saved bundle is involved, so the digests are
+// independent of the journey.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {boot,loadHost} from './runtime.mjs';
+import {asset,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
+import records from '../models/compiler-release-lineage.json' with {type:'json'};
+const engine=process.argv[2];
+assert.ok(['native','portable'].includes(engine),'Choose native or portable');
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const bytes=readFileSync('build/handoff-files-child.json');
+const host=await loadHost(JSON.parse(bytes).assets['/artifacts/edge-translator-shim.js'].bodyText);
+async function machine(bundle){
+ const {wasmBytes,assets}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
+ const call=await boot(host,wasmBytes,assets,engine==='portable');
+ return {call,rebuild:(view,edits)=>call({action:'rebuild_workspace',context:{view,expectedSource:bundle.manifest.sourceBlake3,...edits?{edits}:{}}})};
+}
+const generate=async({rebuild},edits)=>{
+ const {isError,structuredContent:r}=await rebuild('bundle',edits);
+ assert.ok(!isError,r.code);assert.equal(r.releaseReady,false);
+ return r.bundle;
+};
+const parent=await machine(JSON.parse(bytes));
+const model=JSON.parse(JSON.parse(bytes).assets['/artifacts/prism-workspace-source.json'].bodyText);
+const first=[records[0],replaceWidth(model.runtime.services['compiler.chunks'])],second=[records[1],reviseWidth];
+const parentRefusals=[];
+for(const edits of [[second[0]],[second[1]],second]){
+ const {isError,structuredContent}=await parent.rebuild('bundle',edits);
+ assert.ok(isError);parentRefusals.push(structuredContent.code);
+}
+const child=await generate(parent,first),running=await machine(child);
+const grandchild=await generate(running,second);
+const contentText='Ω'.repeat(23005),generations=[];
+for(const [generation,machineAt,raw] of [['parent',parent,bytes],['first',running,JSON.stringify(child)],['second',await machine(grandchild),JSON.stringify(grandchild)]]){
+ const widths=[];
+ for(const [path,maxChunkBytes] of [[asset],['/index.html'],[asset,1024],[asset,60001]]){
+   for(const action of ['chunk_plan','chunk']){
+     const {structuredContent:r}=await machineAt.call({action,path,contentText,...maxChunkBytes?{maxChunkBytes}:{}});
+     assert.equal(r.chunkCount,Math.ceil(46010/r.maxChunkBytes));
+     assert.equal(r.chunks.reduce((n,c)=>n+c.bytes,0),46010);
+     widths.push({action,path,requested:maxChunkBytes??null,used:r.maxChunkBytes,chunks:r.chunkCount});
+   }
+ }
+ generations.push({generation,bundleSha256:sha(raw),kernelSha256:JSON.parse(raw).manifest.sha256,widths});
+}
+writeFileSync('build/self-generation-'+engine+'.json',JSON.stringify({engine,parentRefusals,generations},null,2)+'\n');
+console.log(engine,generations.map(g=>g.bundleSha256));

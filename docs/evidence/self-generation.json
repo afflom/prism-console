@@ -1,0 +1,680 @@
+{
+  "type": "prism.self-generation.review.v1",
+  "journey": {
+    "type": "prism.self-generation.journey.v1",
+    "environment": "fixture",
+    "root": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+    "manager": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+    "node": "v24.19.0",
+    "browser": "Chrome 159.0.8154.108",
+    "scope": "Disposable account, keys and in-memory ledger. No publisher was contacted.",
+    "identities": {
+      "account": "sha256:4d420b45798c0fce3aca17500dfe0eeea6708732dc9f8243b13498e90fc4cbc6",
+      "agent": "sha256:854ef91f1a63d390ab6b6e9dc11093dab91c0a66025d3a8bf7403384ecb571c8",
+      "reviewer": "sha256:b99c12de43ff94f06fefe4d342472fc0d8158c6a23f737391055926b788d288b",
+      "role": {
+        "uri": "uor://generation-owner/agents/compiler",
+        "owner": "uor://generation-owner",
+        "role": "contributor",
+        "isDelegatedAgent": true
+      },
+      "again": {
+        "uri": "uor://generation-owner/agents/compiler",
+        "owner": "uor://generation-owner",
+        "role": "contributor",
+        "isDelegatedAgent": true
+      }
+    },
+    "agent": {
+      "processes": 3,
+      "readableFiles": [
+        "tests/self-generation-agent.mjs",
+        "tests/chunk-policy-inputs.mjs",
+        "node_modules",
+        "package.json"
+      ],
+      "requests": 23,
+      "ownerKeySeen": false,
+      "trustedPinsSeen": false
+    },
+    "first": {
+      "reference": "edit-ec7ca0a150d",
+      "edits": [
+        {
+          "op": "defineProjection",
+          "name": "CompilerIdentity",
+          "source": "compiler.record.BuildLineage",
+          "sha256": "feeab66f2400097037e89a05cc7dc6337f24e2f74b3b1b2083c16e1f96e803cb"
+        },
+        {
+          "op": "setProjection",
+          "service": "compiler.chunks",
+          "sha256": "957eca5cd0be6fb826f0a273bb029ae30fa097047d760049ce6a7c0290edf477"
+        }
+      ],
+      "sealed": true,
+      "checkpointBlake3": "blake3:ec7ca0a150d6ff4b422274c1da8faf4c3ef558074d917a6413bfbf77b32066e4",
+      "parent": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+      "bundleSha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+      "reopened": {
+        "bundle": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0",
+        "kernel": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4"
+      }
+    },
+    "second": {
+      "reference": "edit-a6ddee6834f",
+      "edits": [
+        {
+          "op": "defineProjection",
+          "name": "KernelIdentity",
+          "source": "compiler.record.CompilerIdentity",
+          "sha256": "fc4653c46bd306853bab8937bfdf84deb4602edd4cf23f9daf873dd604ffc2c0"
+        },
+        {
+          "op": "setProjection",
+          "service": "compiler.chunks",
+          "path": [
+            "$branch",
+            1,
+            "$let",
+            1,
+            1,
+            "$let",
+            0,
+            1,
+            "artifacts",
+            "/artifacts/prism-workspace-source.json"
+          ],
+          "value": 24576,
+          "sha256": "8c2bd034cd0f45a07a4cd263e0b2d7b8d940a18bd68b870a425648faf1e3e0ee"
+        }
+      ],
+      "parentRefusals": [
+        "STALE_PROJECTION_TARGET",
+        "INVALID_PROJECTION_PATH",
+        "STALE_PROJECTION_TARGET"
+      ],
+      "builtOn": {
+        "head": "b203e4058fd4854c",
+        "instance": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0",
+        "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4"
+      },
+      "successor": {
+        "bundleBlake3": "blake3:4d7cd7d66f44feb30898273b2bba3d867dddf868eeaad40ad3344243c2e280d9",
+        "sourceBlake3": "blake3:456da2df26be05458b9ab9e1cbc4be8a05f7d224b069659070e6451bb073a64e",
+        "baseSource": "blake3:7c821c859d0f4a5cf093e313b6e7a9be0e2a4744bc9121696b9b64dcfd0095fc",
+        "kernelSha256": "759586b3b2bd9c73aafeef575df5b6a90bc0fb2fd5a50f3cec24a4a57af3eeec"
+      },
+      "staleHead": "TESTNET_HEAD_CHANGED",
+      "upgraded": {
+        "head": "40d501f5c2c25f7e",
+        "instance": "blake3:4d7cd7d66f44feb30898273b2bba3d867dddf868eeaad40ad3344243c2e280d9",
+        "kernelSha256": "759586b3b2bd9c73aafeef575df5b6a90bc0fb2fd5a50f3cec24a4a57af3eeec",
+        "startup": "Active",
+        "releaseReady": false
+      },
+      "recovered": {
+        "head": "9f5cdc74304b6551",
+        "instance": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0",
+        "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+        "startup": "Active",
+        "releaseReady": false
+      }
+    },
+    "testnet": {
+      "name": "self-generation",
+      "started": {
+        "head": "b203e4058fd4854c",
+        "state": "Running",
+        "instance": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0"
+      },
+      "readback": {
+        "head": "9f5cdc74304b6551",
+        "state": "Running",
+        "instance": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0"
+      },
+      "graphicalRun": {
+        "head": "9f5cdc74304b6551",
+        "instance": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0",
+        "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+        "startup": "Active"
+      }
+    },
+    "ledgerEntries": 69,
+    "releaseReady": false
+  },
+  "reviews": [
+    {
+      "generation": "first",
+      "trustedRoot": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+      "installation": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+      "reviewerKey": "sha256:b99c12de43ff94f06fefe4d342472fc0d8158c6a23f737391055926b788d288b",
+      "assembler": {
+        "tool": "wasm-tools",
+        "version": "1.258.0",
+        "target": "wasm32-wasip1",
+        "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5"
+      },
+      "bundleSha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+      "returnedSha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+      "bundleBlake3": "blake3:97145559e69383056151c1c1cb0e5cccee39cfcdb96c222c5e2663cd3f4b0dd0",
+      "bundleBytes": 8360798,
+      "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+      "functions": 831,
+      "assets": 42,
+      "ancestorOperations": 4,
+      "operations": 2,
+      "recordBindings": [
+        {
+          "source": "compiler.record.BuildLineage",
+          "columns": [
+            "sourceBlake3",
+            "kernelSha256"
+          ],
+          "previousLayout": "93c5036037b3447a3d143516107f2d4967007d258d32879d0ded3288dd28bb5a",
+          "callerLayout": "0a5a5153342a3deb3f565963d6a976b2a5169764e6ca08d50a43ce03980cc072",
+          "newDependency": "compiler.record.CompilerIdentity",
+          "dependencyLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08"
+        }
+      ],
+      "reads": 63,
+      "ledgerWrites": 0,
+      "workingDirectoryFiles": 0,
+      "admissionPassed": false,
+      "releaseReady": false
+    },
+    {
+      "generation": "second",
+      "trustedRoot": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+      "installation": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+      "reviewerKey": "sha256:b99c12de43ff94f06fefe4d342472fc0d8158c6a23f737391055926b788d288b",
+      "assembler": {
+        "tool": "wasm-tools",
+        "version": "1.258.0",
+        "target": "wasm32-wasip1",
+        "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5"
+      },
+      "bundleSha256": "9f61ff2f441860b5807e33e6590bf6808da2caad46e9f25b92b9ae65773a0c07",
+      "returnedSha256": "9f61ff2f441860b5807e33e6590bf6808da2caad46e9f25b92b9ae65773a0c07",
+      "bundleBlake3": "blake3:4d7cd7d66f44feb30898273b2bba3d867dddf868eeaad40ad3344243c2e280d9",
+      "bundleBytes": 8361700,
+      "kernelSha256": "759586b3b2bd9c73aafeef575df5b6a90bc0fb2fd5a50f3cec24a4a57af3eeec",
+      "functions": 832,
+      "assets": 42,
+      "ancestorOperations": 4,
+      "operations": 4,
+      "recordBindings": [
+        {
+          "source": "compiler.record.BuildLineage",
+          "columns": [
+            "sourceBlake3",
+            "kernelSha256"
+          ],
+          "previousLayout": "93c5036037b3447a3d143516107f2d4967007d258d32879d0ded3288dd28bb5a",
+          "callerLayout": "0a5a5153342a3deb3f565963d6a976b2a5169764e6ca08d50a43ce03980cc072",
+          "newDependency": "compiler.record.CompilerIdentity",
+          "dependencyLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08"
+        },
+        {
+          "source": "compiler.record.CompilerIdentity",
+          "columns": [
+            "kernelSha256"
+          ],
+          "previousLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08",
+          "callerLayout": "67232926dfcac158b55f15d4eed99ceb561e94db1839b7591a250cde620cdc80",
+          "newDependency": "compiler.record.KernelIdentity",
+          "dependencyLayout": "53864c459f875d369f2c1bcf58af381b570dc47da8c5ae5eb109202a35c7d86b"
+        }
+      ],
+      "reads": 68,
+      "ledgerWrites": 0,
+      "workingDirectoryFiles": 0,
+      "admissionPassed": false,
+      "testnet": {
+        "name": "self-generation",
+        "head": "9f5cdc74304b6551",
+        "compiler": {
+          "sha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+          "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+          "sourceBlake3": "blake3:7c821c859d0f4a5cf093e313b6e7a9be0e2a4744bc9121696b9b64dcfd0095fc"
+        },
+        "successorEdits": 2
+      },
+      "releaseReady": false
+    }
+  ],
+  "engines": [
+    {
+      "engine": "native",
+      "parentRefusals": [
+        "STALE_PROJECTION_TARGET",
+        "INVALID_PROJECTION_PATH",
+        "STALE_PROJECTION_TARGET"
+      ],
+      "generations": [
+        {
+          "generation": "parent",
+          "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+          "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        },
+        {
+          "generation": "first",
+          "bundleSha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+          "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 32768,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 32768,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        },
+        {
+          "generation": "second",
+          "bundleSha256": "9f61ff2f441860b5807e33e6590bf6808da2caad46e9f25b92b9ae65773a0c07",
+          "kernelSha256": "759586b3b2bd9c73aafeef575df5b6a90bc0fb2fd5a50f3cec24a4a57af3eeec",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 24576,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 24576,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "portable",
+      "parentRefusals": [
+        "STALE_PROJECTION_TARGET",
+        "INVALID_PROJECTION_PATH",
+        "STALE_PROJECTION_TARGET"
+      ],
+      "generations": [
+        {
+          "generation": "parent",
+          "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+          "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        },
+        {
+          "generation": "first",
+          "bundleSha256": "eb11f17a947e5ce853978505580c1e799e8ff93f2971dc2d76273bf1fa846914",
+          "kernelSha256": "731564872ca6f720634156902dd4c55889df623b4821a10f79bc8a5d5fdc65b4",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 32768,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 32768,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        },
+        {
+          "generation": "second",
+          "bundleSha256": "9f61ff2f441860b5807e33e6590bf6808da2caad46e9f25b92b9ae65773a0c07",
+          "kernelSha256": "759586b3b2bd9c73aafeef575df5b6a90bc0fb2fd5a50f3cec24a4a57af3eeec",
+          "widths": [
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 24576,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": null,
+              "used": 24576,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk",
+              "path": "/index.html",
+              "requested": null,
+              "used": 46000,
+              "chunks": 2
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 1024,
+              "used": 1024,
+              "chunks": 45
+            },
+            {
+              "action": "chunk_plan",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            },
+            {
+              "action": "chunk",
+              "path": "/artifacts/prism-workspace-source.json",
+              "requested": 60001,
+              "used": 60000,
+              "chunks": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "generations": 2,
+    "engines": 2,
+    "defaultWidths": [
+      46000,
+      32768,
+      24576
+    ],
+    "environment": "fixture",
+    "mutationsCaught": [
+      "reviewer shares the agent key",
+      "agent acts as maintainer",
+      "agent reads model files",
+      "agent receives a trusted pin",
+      "unsealed checkpoint",
+      "reopened bytes differ",
+      "second edit ignores the first",
+      "parent accepted the change",
+      "manager compiled the successor",
+      "stale head accepted",
+      "rollback kept the new kernel",
+      "graphical readback at an old head",
+      "first rebuild differs",
+      "returned successor differs",
+      "reviewer used another root",
+      "reviewer wrote to the ledger",
+      "review of another compiler",
+      "missing second review",
+      "missing engine",
+      "engines disagree",
+      "behaviour unchanged",
+      "claimed release"
+    ]
+  }
+}
