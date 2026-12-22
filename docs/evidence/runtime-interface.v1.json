@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "adrReference": "uor://uor/adrs/adr-0057-pure-kappa-total-stack-and-oauth-cimd-closure",
   "adrSummary": {
-    "title": "ADR 0057 frozen evaluator and total-stack closure",
-    "rule": "Only the sealed interpreter, the sealed writer and assembly actions, the fixed 31-import/18-export host interface and the digest-pinned wasm-tools 1.258.0 assembler may execute model-defined compiler behavior. No draft, model rule or inherited JavaScript callback may supply arbitrary instructions or replace the verifier."
+    "rule": "ADR 0057 requires total-stack closure and frozen-evaluator asset synthesis. It does not enumerate these implementation pins.",
+    "recordKappa": "blake3:7f45efb013922a965a1274015c836c44e43f608d4b9c0724e9a65d72f5210eda"
   },
-  "interfaceSha256": "fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a",
+  "publisherApproval": "unconfirmed",
+  "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507",
   "interpreter": {
     "service": "compiler.expandPlan",
     "action": "expandPlan",
@@ -334,68 +335,80 @@
     }
   ],
   "memory": {
-    "pages": 242,
-    "bytes": 15859712,
+    "pages": 269,
+    "bytes": 17629184,
     "globals": [
       65536,
       1048576,
-      2097152
+      2097152,
+      0
     ],
+    "dataSegmentCount": 5680,
+    "dataSectionSha256": "a1ada95394b80317deeb78381e80a1b91a690d59224506e8f858e7cb0671369e",
+    "linearMemorySha256": "0bac2e4cb3265a0529447e8c444ec962aa238c3d15acd2c60c46609cc41056e9",
     "cellCount": 148,
     "cellTypeCounts": {
       "byte": 20,
       "word": 128
     },
     "contextCellsSha256": "31cdf3e9dcd6429d78f1266fd2c51ee1bcb04d1b6e54c39ede514f91c0318f99",
-    "dataSegments": [
-      {
-        "offset": 81711,
-        "bytes": 1829,
-        "sha256": "5a0421d8dd030ebf60ad8ad0958a832101e062934c69ed9d3ff8054976a4f00b"
-      },
-      {
-        "offset": 1048576,
-        "bytes": 881,
-        "sha256": "dc2ec40c8887896d1e71827c2f477c84d39af4f78c451ed687400c3c2db75224"
-      },
-      {
-        "offset": 1049584,
-        "bytes": 14748,
-        "sha256": "6dc7e0e59d318482f5882b8531e73b3b0ec29feeede6d58b3d0865197690e901"
-      },
-      {
-        "offset": 1064375,
-        "bytes": 17211,
-        "sha256": "d4c47109f0f90c455fdbfd4ceaa1d97e530fe329b6e846f3ca2f9759be53e0f7"
-      },
-      {
-        "offset": 1087972,
-        "bytes": 37677,
-        "sha256": "14db525d7de225a9ba51e40368a1d45c7f2caa564ef3e120af7f0ba51cbe67eb"
-      },
-      {
-        "offset": 1125776,
-        "bytes": 8571,
-        "sha256": "405e9ec7923fe90860bf80bc4123118f03da875586f657009c539d8cee9676b1"
-      },
-      {
-        "offset": 1134413,
-        "bytes": 62,
-        "sha256": "ab6453d75a90e754c047c1371e31f18fda05a2588a82a2aecc27f3cb2e70814b"
-      },
-      {
-        "offset": 1134476,
-        "bytes": 4,
-        "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e"
-      },
-      {
-        "offset": 2097152,
-        "bytes": 64792,
-        "sha256": "20d6c5bcfb182c1db4366a068b5853a17d01ee34e55badea1e8b3c82e1761967"
-      }
-    ],
-    "dataSha256": "9e65f5bad7009494f8af3f7b651d2b798997ed432d0879e5ac1490ebf7375f3f",
-    "linearMemorySha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c"
+    "template": {
+      "pages": 242,
+      "globals": [
+        65536,
+        1048576,
+        2097152
+      ],
+      "dataSegments": [
+        {
+          "offset": 81711,
+          "bytes": 1829,
+          "sha256": "5a0421d8dd030ebf60ad8ad0958a832101e062934c69ed9d3ff8054976a4f00b"
+        },
+        {
+          "offset": 1048576,
+          "bytes": 881,
+          "sha256": "dc2ec40c8887896d1e71827c2f477c84d39af4f78c451ed687400c3c2db75224"
+        },
+        {
+          "offset": 1049584,
+          "bytes": 14748,
+          "sha256": "6dc7e0e59d318482f5882b8531e73b3b0ec29feeede6d58b3d0865197690e901"
+        },
+        {
+          "offset": 1064375,
+          "bytes": 17211,
+          "sha256": "d4c47109f0f90c455fdbfd4ceaa1d97e530fe329b6e846f3ca2f9759be53e0f7"
+        },
+        {
+          "offset": 1087972,
+          "bytes": 37677,
+          "sha256": "14db525d7de225a9ba51e40368a1d45c7f2caa564ef3e120af7f0ba51cbe67eb"
+        },
+        {
+          "offset": 1125776,
+          "bytes": 8571,
+          "sha256": "405e9ec7923fe90860bf80bc4123118f03da875586f657009c539d8cee9676b1"
+        },
+        {
+          "offset": 1134413,
+          "bytes": 62,
+          "sha256": "ab6453d75a90e754c047c1371e31f18fda05a2588a82a2aecc27f3cb2e70814b"
+        },
+        {
+          "offset": 1134476,
+          "bytes": 4,
+          "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e"
+        },
+        {
+          "offset": 2097152,
+          "bytes": 64792,
+          "sha256": "20d6c5bcfb182c1db4366a068b5853a17d01ee34e55badea1e8b3c82e1761967"
+        }
+      ],
+      "dataSha256": "9e65f5bad7009494f8af3f7b651d2b798997ed432d0879e5ac1490ebf7375f3f",
+      "interfaceSha256": "fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a"
+    }
   },
   "imports": [
     {
@@ -826,7 +839,7 @@
       "index": 0,
       "name": "memory",
       "kind": "memory",
-      "pages": 242
+      "pages": 269
     },
     {
       "index": 1,
@@ -1117,7 +1130,7 @@
     },
     "scope": "Fixed host drivers may read DOM/config, use browser storage/caches, fetch according to the served policy, sign with WebCrypto, run the frozen Wasm assembler and render displays. Kernel imports must remain pure and must not perform network, storage or time effects other than the declared now_sec import."
   },
-  "acceptedImplementations": [
+  "proposedImplementations": [
     {
       "kind": "interpreter",
       "id": "compiler.expandPlan",
@@ -1254,10 +1267,10 @@
       "id": "uor_host",
       "imports": 31,
       "exports": 18,
-      "interfaceSha256": "fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a"
+      "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507"
     }
   ],
-  "unacceptedImplementations": {
+  "outsideProposedBoundary": {
     "javascriptLibraryOrMixedFunctions": 757,
     "nonSealedActions": [
       "account.publish",
@@ -1316,7 +1329,7 @@
       "request.route"
     ],
     "inheritedWasmFunctions": [],
-    "note": "These JavaScript callbacks and non-sealed model rules are not accepted as part of the frozen ADR 0057 interpreter; application decisions among them remain migration targets."
+    "note": "These JavaScript callbacks and non-sealed model rules are outside the proposed frozen interpreter; application decisions among them remain migration targets."
   },
   "publisherDeclaration": {
     "inPrismRuntimeComplete": false,

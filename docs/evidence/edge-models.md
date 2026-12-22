@@ -23,8 +23,8 @@ revision through MCP, serves it over HTTP, and compares against the independent 
 
 ## Acceptance 1 — edge decision inventory against the host interface
 
-- Approved host interface: **31 imports, 18 exports**, 242 memory pages, interface SHA-256
-  `fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a`. Host imports remain pure;
+- Emitted host interface: **31 imports, 18 exports**, 269 memory pages, interface SHA-256
+  `528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507`. Host imports remain pure;
   no network, storage or DOM calls are permitted from kernel code.
 - Edge module `/artifacts/edge-translator-shim.js` (SHA-256
   `c03fe71e49ee801c95d60dedfdb28c1537e7a7228a68ac4b803d4a214ddaf821`): **191 library or mixed
@@ -81,8 +81,10 @@ in the served HTTP bytes, the MCP responses, and the MCP model readback.
 
 ## Acceptance 3 — refusal before effects and independent adapter derivation
 
-Malformed and unauthorized requests against the isolated kernel fail without external fetch
-(`externalFetches === 0`):
+For each refusal the harness checks external fetches, cache set/delete/clear calls,
+transactional puts/deletes, draft signing and WebCrypto signing. It instruments call sites in a
+disposable copy of the edge module. A deliberate cache write must trip the probe before any
+refusal case runs. All eight cases returned the expected status without a recorded attempt.
 
 | Request | Status | JSON-RPC / boundary code |
 |---|---:|---|
