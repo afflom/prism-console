@@ -1,3 +1,4 @@
+import {parse} from 'acorn';
 import {candidatePath} from './candidate-path.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -8,6 +9,18 @@ import {parseWat,printWat} from '../verifier/wat.mjs';
 const fileArg=process.argv.indexOf('--bundle');
 const bytes=fs.readFileSync(fileArg<0?candidatePath('child'):process.argv[fileArg+1]);
 const bundle=JSON.parse(bytes);
+// Frame checks do not execute the browser modules. Refuse malformed
+// JavaScript before instantiating any part of the distribution.
+function checkModules(assets){
+ for(const path of ['/manager-app.js','/artifacts/edge-translator-shim.js','/sw.js']){
+   assert.equal(typeof assets[path]?.bodyText,'string',path);
+   parse(assets[path].bodyText,{ecmaVersion:'latest',sourceType:'module'});
+ }
+}
+checkModules(bundle.assets);
+assert.throws(()=>checkModules({...bundle.assets,'/manager-app.js':{
+ bodyText:'for(const [image,initials]ofconfig.display.account.avatars){}'
+}}),SyntaxError);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {createHostEnv,instantiateKernel};');
 const kernel=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).kernel;
 const wat=printWat(Buffer.from(bundle.wasmBase64,'base64'),18<<20);

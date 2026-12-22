@@ -155,3 +155,20 @@ node tests/isolated-generations.mjs
 node tests/isolated-generations.mjs --publisher-view
 node tests/runtime-admission.mjs build/runtime-expanded.json
 ```
+
+## Account drawer and settings
+
+Starting with [#35's running publisher](https://github.com/afflom/prism-console/blob/b5efc8c/docs/evidence/publisher-bridge.md#running-publisher-and-cold-recovery), the [account display model](../../build/dispatch-model/models/account-display.json) now supplies the four role labels, avatar targets, switches, theme and presence choices, contrast and motion indicators and text size control. The adapter still reads session state and applies the model to the DOM. These labels confer no authority. This experiment adds no graphical editor for the display model.
+
+The [Chromium comparison](account-display-review.json) ran six emitted declarations against each generated document with synthetic state. All 31 elements matched across 48 cases, including locked, unissued and issued sessions. A markup-like label change affected only the intended button and appeared as literal text. The application callback count dropped from 685 to 684 with all 24 groups still open. The generic count remained 147. These observations apply to the separate 4d739dc4 build. This was a rendering test, with no provider calls, enrollment or publisher writes.
+
+An initial generation joined the loop keyword to its expression. The existing frame checks passed that malformed script. Stage now parses the manager, edge and worker modules and includes the malformed loop as a negative control. Both engines passed the 86 frame, statement and model checks on the corrected image and its parent. The protocol and record checks used here include #35 at b5efc8c.
+
+With build/publisher-combined-view.json from the preceding recipe, run
+
+```sh
+node --max-old-space-size=2100 bootstrap/account-display.mjs
+node --expose-gc tests/stage.mjs --bundle build/publisher-combined-view.json
+node --expose-gc tests/stage.mjs --bundle build/account-display.json
+CHROMIUM=/usr/bin/chromium node tests/account-display.mjs
+```
