@@ -43,6 +43,9 @@ receipts.unshift({artifactUuid:uuid(head.payloadBase64),envelope:signed(Buffer.f
 assert.throws(()=>inventory(raw,draft.stagedArtifacts||[],directory),/Graph-only/);
 assert.throws(()=>inventory(raw,receipts.slice(0,2),directory),/Missing staged part/);
 const stagedArtifacts=inventory(raw,receipts,directory);
+const changed=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
+changed.predicate.kernelBundleBlake3=b3('different');
+assert.throws(()=>inventory(raw,[{...receipts[0],envelope:signed(JSON.stringify(changed))},...receipts.slice(1)],directory),/kernelBundleBlake3/);
 const live={version:'1.51.0',revision:draft.expectedRevision};
 assert.throws(()=>prepareStable({raw,live:{...live,revision:'other'}}),/Stale parent/);
 assert.throws(()=>prepareStable({raw,live,receipts,directory}),/Missing admitted review/);
@@ -68,6 +71,9 @@ const vote=i=>statement('release-approval','/approval/'+candidateUuid,
 const promotion=statement('channel-promotion','/promotion/'+candidateUuid,
  {type:'uor.channel.promotion.v1',...common,channel:'stable',predecessorRevision:expectedRevision,targetRevision:candidateRevision},2);
 const queue={candidateUuid,candidate,approvals:[vote(1)],promotion};
+const altered=structuredClone(request);
+altered.stagedArtifacts[1].predicateSha256=sha('different');
+assert.throws(()=>reviewQueue(altered,directory,queue,1),assert.AssertionError);
 const check=(approvals,minimum=2)=>reviewQueue(request,directory,{...queue,approvals},minimum);
 assert.throws(()=>check([vote(0)]),/distinct/);
 assert.throws(()=>check([vote(1),vote(1)]),/distinct/);

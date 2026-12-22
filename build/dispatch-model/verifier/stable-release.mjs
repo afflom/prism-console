@@ -59,10 +59,10 @@ export function inventory(raw,receipts,directory){
  for(const part of stageInputs(raw)){
    const row=chunks[ledger.length];
    assert.ok(row,'Missing staged part');
-   receipt(row);
+   const statement=receipt(row);
    assert.ok(row.envelope.payloadBase64===part.payloadBase64,'Wrong staged bytes');
    const {path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=part;
-   ledger.push({kind:'chunk',artifactUuid:row.artifactUuid,label:path,path,blake3,tagSha256,emissionReceipt,admissionSealSha256});
+   ledger.push({kind:'chunk',predicateSha256:sha(canonical(statement.predicate)),artifactUuid:row.artifactUuid,label:path,path,blake3,tagSha256,emissionReceipt,admissionSealSha256});
    if(path===kernelPath)kernelChunks.push({tagSha256,blake3});
  }
  assert.equal(ledger.length,chunks.length);
@@ -83,7 +83,7 @@ export function inventory(raw,receipts,directory){
    kernelBundleBlake3:b3(raw),bytes:wasm.length,kernelChunks,requiredChunkTags:kernelChunks.map(x=>x.tagSha256),
    blobTagSha256:sha(scope+'uor-edge-kernel-blob-v1:'+sha(wasm))}))assert.deepEqual(p[key],value,key);
  assert.ok(p.emissionReceipt&&p.admissionSealSha256);
- return [{kind:'kernel-head',artifactUuid:first.artifactUuid,label:'kernel-head.json',path:'kernel-head.json',
+ return [{kind:'kernel-head',predicateSha256:sha(canonical(p)),artifactUuid:first.artifactUuid,label:'kernel-head.json',path:'kernel-head.json',
    sha256:p.kernelSha256,blake3:p.kernelBlake3,tagSha256,emissionReceipt:p.emissionReceipt,admissionSealSha256:p.admissionSealSha256},...ledger];
 }
 
