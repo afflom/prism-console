@@ -8,8 +8,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pull-requests: read
+  # Native auto-merge needs write access. No code from the PR runs here.
+  contents: write
+  pull-requests: write
   statuses: write
 
 jobs:

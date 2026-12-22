@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { evaluate } from './acceptance.mjs'
+import { arm, evaluate } from './acceptance.mjs'
 
 function fixture() {
   const repo = { full_name: 'example/project' }
@@ -17,6 +17,25 @@ function fixture() {
 
 test('accepts the checked original list and three results for this commit', () => {
   assert.equal(evaluate(fixture()), null)
+})
+test('queues only a ready, tracked task at the expected revision', () => {
+  const { pr } = fixture()
+  Object.assign(pr, { number: 1, node_id: 'node1', state: 'open' })
+  pr.base.ref = 'main'
+  pr.head.ref = 'migration/runtime-boundary'
+  const calls = []
+  const record = (...args) => calls.push(args)
+  arm(pr, record)
+  const [bin, args] = calls[0]
+  assert.equal(bin, 'gh')
+  assert.match(args[3], /enablePullRequestAutoMerge.*expectedHeadOid:\$sha/)
+  assert.deepEqual(args.slice(-4), ['-f', 'id=node1', '-f', 'sha=' + pr.head.sha])
+  arm({ ...pr, auto_merge: {} }, record)
+  for (const change of [{ draft: true }, { state: 'closed' }, { number: 41 },
+    { base: { ref: 'other' } }, { head: { ...pr.head, repo: null } }]) {
+    assert.throws(() => arm({ ...pr, ...change }, record), /Unexpected auto-merge target/)
+  }
+  assert.equal(calls.length, 1)
 })
 for (const [name, change] of Object.entries({
   draft: f => { f.pr.draft = true },

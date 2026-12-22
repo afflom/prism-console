@@ -28,7 +28,7 @@ GitHub checks the contributor build and staging regressions. Someone with reposi
 
 The **Prism task acceptance** status links to that comment. The check verifies the original checklist, a change outside the starter documents, the commit ID, reviewer access and the presence of all three results. The reviewer is responsible for their accuracy. Pushes, edits to the PR description and returning to draft require fresh verification. A writer can comment `/hold` while a merge is pending.
 
-When both required checks pass and GitHub reports no blockers, auto-merge squashes the task into `main` and GitHub deletes its branch. This does not sign or publish a Prism release.
+GitHub keeps drafts out of the merge queue. A valid verification comment on a ready task enables native auto-merge automatically. When both required checks pass and GitHub reports no blockers, auto-merge squashes the task into `main` and GitHub deletes its branch. This does not sign or publish a Prism release.
 
 The **Inputs** column identifies results needed for integration. Work can start before those results arrive. A dash means the task has no prerequisite PR. The [bootstrap decision](BOOTSTRAP.md#remaining-work-and-release-decision) defines the release checks. Preview performance can ship independently.
 

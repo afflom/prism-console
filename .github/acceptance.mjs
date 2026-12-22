@@ -49,6 +49,19 @@ function pages(path) {
   }
 }
 
+// GitHub refuses to queue drafts. Arm native auto-merge while the required
+// acceptance status is still pending. Never call a direct merge endpoint.
+export function arm(pr, run = execFileSync) {
+  if (pr.auto_merge) return
+  if (pr.draft || pr.state !== 'open' || pr.base.ref !== 'main' ||
+      pr.head.repo?.full_name !== pr.base.repo.full_name ||
+      tasks[pr.number]?.branch !== pr.head.ref || tasks[pr.number]?.seed === pr.head.sha)
+    throw new Error('Unexpected auto-merge target')
+  run('gh', ['api', 'graphql',
+    '-f', 'query=mutation($id:ID!, $sha:GitObjectID!) {enablePullRequestAutoMerge(input:{pullRequestId:$id,mergeMethod:SQUASH,expectedHeadOid:$sha}){pullRequest{number}}}',
+    '-f', 'id=' + pr.node_id, '-f', 'sha=' + pr.head.sha])
+}
+
 function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH))
   if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
@@ -96,6 +109,7 @@ function main() {
     if (latest.head.sha !== sha || latest.body !== pr.body || latest.draft !== pr.draft ||
         latest.state !== 'open' || latest.base.ref !== 'main') return
     if (reason) return post('pending', reason)
+    arm(latest)
     return post('success', 'Three scenarios verified by ' + event.sender.login, event.comment.html_url)
   }
   if (event.action === 'edited' && !event.changes?.body && !event.changes?.base) return
