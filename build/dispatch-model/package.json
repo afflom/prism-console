@@ -3,8 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:browser-models": "node tests/browser-decisions.mjs --route",
-    "test:studio-types": "node --expose-gc --max-old-space-size=1900 tests/studio-types.mjs",
     "build": "node bootstrap/rebuild.mjs",
     "test": "sh tests/check.sh",
     "verify": "npm test && node verifier/release.mjs",
