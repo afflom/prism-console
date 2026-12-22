@@ -48,8 +48,9 @@ export function reviewAdmissionParity(raw,record){
     if(row.submission.admitted)differ(1,engine,row.case,'submission/submitGraphDelta','rejected','admitted');
     if(row.submission.writes!==0||row.submission.proposals!==0||!same(row.submission.state,row.entryState.before))
      differ(3,engine,row.case,'submission/submitGraphDelta','no write, no proposal, same revision',{writes:row.submission.writes,proposals:row.submission.proposals});
-    if(row.store.readBack?.admissible!==false)differ(3,engine,row.case,'store/readBack','rejected','admissible');
-    if(row.store.approvalOffered||row.store.approval)differ(3,engine,row.case,'store/approval','no approval statement','approval accepted');
+    if(row.store.readBack?.admissible!==false)differ(2,engine,row.case,'store/readBack verdict','rejected','admissible');
+    if(row.store.approvalOffered)differ(2,engine,row.case,'store/approval statement','not offered','offered');
+    if(row.store.approval)differ(3,engine,row.case,'store/approval','refused','accepted');
     if(row.store.kernelWrites!==0)differ(3,engine,row.case,'store/ledger','no kernel write',{writes:row.store.kernelWrites,kinds:row.store.writeKinds});
     if(row.store.applied||row.store.promotion)differ(3,engine,row.case,'store/apply','active revision unchanged',row.store.state.after);
    }else{

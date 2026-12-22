@@ -82,7 +82,12 @@ async function world(portable){
 
 const witnessFields=['allPassed','userAdmissible','userContradictions','orphans','plantedDefectsCaught','plantedDefectsTotal','ruleTableRankCount',
  'closureGates','operationsKappa','batteryRevision','ruleTableKappa','specVersion','admissionKernelVersion'];
-const witnessFor=async(w,operations)=>{
+const withWitness=async(w,item)=>{
+ if(!item.witness)return item.operations;
+ const honest=await witnessFor(w,item.operations);
+ return [...item.operations,{...honest,payload:{...honest.payload,plantedDefectsCaught:honest.payload.plantedDefectsCaught-1,allPassed:false}}];
+};
+async function witnessFor(w,operations){
  const report=(await w.call('prism_verify_testnet',{operations})).body;
  return {op:'record_otel_signal',prism:'otel',payload:{prism:'testnet',severity:'INFO',...Object.fromEntries(witnessFields.map(name=>[name,report[name]]))}};
 };
@@ -111,23 +116,26 @@ const cases=[
  {name:'unknown-pattern-not-implemented',expect:'reject',operations:[{op:'upsert_concern',prism:'console-ui',payload:{id:'parity-b1',pattern:'pat.nonexistent-pattern',implemented:false,summary:'Check changed data'}}]},
  {name:'unknown-pattern',expect:'reject',operations:[{op:'upsert_concern',prism:'console-ui',payload:{id:'parity-b2',pattern:'pat.nonexistent-pattern',summary:'Check changed data'}}]},
  {name:'known-pattern-not-implemented',expect:'reject',operations:[{op:'upsert_concern',prism:'console-ui',payload:{id:'parity-b3',pattern:'pat.independent-verifier-evidence-closure',implemented:false,summary:'Check changed data'}}]},
+ {name:'altered-witness',expect:'reject',witness:'altered',operations:control},
  {name:'valid-control',expect:'admit',operations:control}
 ];
 
 async function runCase(portable,item){
- const row={case:item.name,expect:item.expect,inputSha256:sha(canonical(item.operations)),operations:item.operations};
+ const row={case:item.name,expect:item.expect};
  // Preview and preparation, one ledger.
  const w=await world(portable);
+ const operations=await withWitness(w,item);
+ row.inputSha256=sha(canonical(operations));row.operations=operations;
  const start=await w.state();
- const verdict=(await w.gql('query($o:JSON!){evaluateGraphDelta(operations:$o)}',{o:item.operations})).body.data.evaluateGraphDelta;
- const testnet=(await w.call('prism_verify_testnet',{operations:item.operations})).body;
- const mutate=(await w.call('prism_mutate',{operations:item.operations},asProposer)).body;
+ const verdict=(await w.gql('query($o:JSON!){evaluateGraphDelta(operations:$o)}',{o:operations})).body.data.evaluateGraphDelta;
+ const testnet=(await w.call('prism_verify_testnet',{operations:operations})).body;
+ const mutate=(await w.call('prism_mutate',{operations:operations},asProposer)).body;
  row.evaluator={kernelSha256:verdict.kernelSha256,ruleTableKappa:testnet.ruleTableKappa,batteryRevision:testnet.batteryRevision,
    admissionKernelVersion:testnet.admissionKernelVersion,specVersion:testnet.specVersion};
  row.preview={evaluateGraphDelta:{admissible:verdict.admissible,codes:codes(verdict.contradictions)},
    prism_verify_testnet:{admissible:testnet.userAdmissible,codes:codes(testnet.userContradictions)},
    prism_mutate:{admissible:mutate.admissible!==false&&!mutate.contradictions?.length,codes:codes(mutate.contradictions)}};
- const full=item.expect==='admit'?[...item.operations,await witnessFor(w,item.operations)]:item.operations;
+ const full=item.expect==='admit'?[...operations,await witnessFor(w,operations)]:operations;
  const prepared=(await prepare(w,full,start.revision)).body;
  const statement=prepared.data?.prepareGraphDeltaStatement;
  const tool=(await w.call('prism_prepare_release_delta',{operations:full,summary:'Admission parity'},asProposer)).body;
@@ -142,7 +150,7 @@ async function runCase(portable,item){
  const controlOps=[...control,await witnessFor(w,control)];
  const template=(await prepare(w,controlOps,start.revision)).body.data.prepareGraphDeltaStatement.statement;
  assert.equal(JSON.stringify(statementFor(template,controlOps)),JSON.stringify(template),'hand-built statement equals the prepared one');
- const candidate=statement?.statement??statementFor(template,item.operations);
+ const candidate=statement?.statement??statementFor(template,operations);
  row.statementSha256=sha(JSON.stringify(candidate));
 
  // Signed submission, a fresh ledger.
@@ -165,6 +173,7 @@ async function runCase(portable,item){
  if(store.approvalOffered){
   const signed=(await r.gql('mutation($p:String!,$d:JSON!){submitReleaseSignature(proposal:$p,dsseEnvelope:$d)}',{p:uuid,d:signPrepared(approvalStatement,approver)},asApprover)).body;
   store.approval=signed.data?.submitReleaseSignature?.approved===true;
+  if(!store.approval)store.approvalRefusal=signed.errors?.[0]?.message??signed.error?.message??null;
   const promotion=(await r.gql('mutation($p:String!){preparePromotionStatement(proposal:$p)}',{p:uuid},asApprover)).body.data?.preparePromotionStatement;
   if(promotion?.paeBase64){
    const deployed=(await r.gql('mutation($p:String!,$d:JSON!){deployApprovedRelease(proposal:$p,dsseEnvelope:$d)}',{p:uuid,d:signPrepared(promotion,approver)},asApprover)).body;
@@ -212,9 +221,10 @@ assert.deepEqual(comparable({...engines[1],engine:'native'}),comparable(engines[
 
 const record={type:'prism.admission-parity.v1',bundleSha256:sha(raw),kernelSha256:bundle.manifest.sha256,
  scope:'fixture ledger, disposable Ed25519 keys, external fetch disabled',engines};
+const out=option('--evidence');
+if(out)fs.writeFileSync(out,JSON.stringify(record,null,1)+'\n');
 const review=reviewAdmissionParity(raw,record);
 record.review=review;
-const out=option('--evidence');
 if(out)fs.writeFileSync(out,JSON.stringify(record,null,1)+'\n');
 console.log(JSON.stringify(review,null,1));
 assert.equal(review.recordConsistent,true);

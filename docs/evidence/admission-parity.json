@@ -1,7 +1,7 @@
 {
  "type": "prism.admission-parity.v1",
- "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
- "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+ "bundleSha256": "f683c27581f242f6338c7b9a4e9649d2db7bd955f0ec82fbd923b7fc289b6827",
+ "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
  "scope": "fixture ledger, disposable Ed25519 keys, external fetch disabled",
  "engines": [
   {
@@ -57,7 +57,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -128,29 +128,29 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
       },
-      "approval": true,
-      "promotion": true,
-      "approvalOffered": true,
-      "kernelWrites": 2,
-      "writeKinds": [
-       "https://uor.foundation/predicates/release-approval/v1",
-       "https://uor.foundation/predicates/channel-promotion/v1"
-      ],
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
       "state": {
        "before": {
         "version": "1.52.0",
         "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        },
        "after": {
-        "version": "1.53.0",
-        "revision": "881386e3d5dc7d5f47bb878ccd2fc8861f3425f82a9f6acb480b7a1600216305"
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        }
       },
-      "applied": true
+      "applied": false
      }
     },
     {
@@ -170,7 +170,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -234,6 +234,7 @@
      "submission": {
       "admitted": false,
       "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN",
        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
       ],
       "writes": 0,
@@ -249,7 +250,8 @@
        "status": "rejected",
        "admissible": false,
        "codes": [
-        "UNVALIDATED_PATTERN_FORBIDDEN"
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
        ]
       },
       "approval": false,
@@ -287,7 +289,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -400,7 +402,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -471,29 +473,160 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
       },
-      "approval": true,
-      "promotion": true,
-      "approvalOffered": true,
-      "kernelWrites": 2,
-      "writeKinds": [
-       "https://uor.foundation/predicates/release-approval/v1",
-       "https://uor.foundation/predicates/channel-promotion/v1"
-      ],
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
       "state": {
        "before": {
         "version": "1.52.0",
         "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        },
        "after": {
-        "version": "1.53.0",
-        "revision": "3e13025ba0a80f9b841d9ae8bc72c430a0dbb55a5d3655fff653d848ae0be65a"
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        }
       },
-      "applied": true
+      "applied": false
+     }
+    },
+    {
+     "case": "altered-witness",
+     "expect": "reject",
+     "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      },
+      {
+       "op": "record_otel_signal",
+       "prism": "otel",
+       "payload": {
+        "prism": "testnet",
+        "severity": "INFO",
+        "allPassed": false,
+        "userAdmissible": true,
+        "userContradictions": [],
+        "orphans": 0,
+        "plantedDefectsCaught": 51,
+        "plantedDefectsTotal": 52,
+        "ruleTableRankCount": 42,
+        "closureGates": 22,
+        "operationsKappa": "blake3:18fee7d6a378c839bfd73e7f5ca7903500f31ce8bb3a8ff3afadaf0ea1746ecd",
+        "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+        "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+        "specVersion": "1.52.0",
+        "admissionKernelVersion": "7.9.0"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "22d4c2c55727263a002855e9757c95b4c0443e75a489d015af9ae9876e51b103",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "ready_to_sign",
+       "admissible": true,
+       "codes": []
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": true,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
      }
     },
     {
@@ -512,7 +645,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -653,7 +786,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -724,29 +857,29 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
       },
-      "approval": true,
-      "promotion": true,
-      "approvalOffered": true,
-      "kernelWrites": 2,
-      "writeKinds": [
-       "https://uor.foundation/predicates/release-approval/v1",
-       "https://uor.foundation/predicates/channel-promotion/v1"
-      ],
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
       "state": {
        "before": {
         "version": "1.52.0",
         "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        },
        "after": {
-        "version": "1.53.0",
-        "revision": "881386e3d5dc7d5f47bb878ccd2fc8861f3425f82a9f6acb480b7a1600216305"
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        }
       },
-      "applied": true
+      "applied": false
      }
     },
     {
@@ -766,7 +899,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -830,6 +963,7 @@
      "submission": {
       "admitted": false,
       "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN",
        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
       ],
       "writes": 0,
@@ -845,7 +979,8 @@
        "status": "rejected",
        "admissible": false,
        "codes": [
-        "UNVALIDATED_PATTERN_FORBIDDEN"
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
        ]
       },
       "approval": false,
@@ -883,7 +1018,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -996,7 +1131,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1067,29 +1202,160 @@
      },
      "store": {
       "readBack": {
-       "status": "ready_to_sign",
-       "admissible": true,
-       "codes": []
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
       },
-      "approval": true,
-      "promotion": true,
-      "approvalOffered": true,
-      "kernelWrites": 2,
-      "writeKinds": [
-       "https://uor.foundation/predicates/release-approval/v1",
-       "https://uor.foundation/predicates/channel-promotion/v1"
-      ],
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
       "state": {
        "before": {
         "version": "1.52.0",
         "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        },
        "after": {
-        "version": "1.53.0",
-        "revision": "3e13025ba0a80f9b841d9ae8bc72c430a0dbb55a5d3655fff653d848ae0be65a"
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
        }
       },
-      "applied": true
+      "applied": false
+     }
+    },
+    {
+     "case": "altered-witness",
+     "expect": "reject",
+     "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      },
+      {
+       "op": "record_otel_signal",
+       "prism": "otel",
+       "payload": {
+        "prism": "testnet",
+        "severity": "INFO",
+        "allPassed": false,
+        "userAdmissible": true,
+        "userContradictions": [],
+        "orphans": 0,
+        "plantedDefectsCaught": 51,
+        "plantedDefectsTotal": 52,
+        "ruleTableRankCount": 42,
+        "closureGates": 22,
+        "operationsKappa": "blake3:18fee7d6a378c839bfd73e7f5ca7903500f31ce8bb3a8ff3afadaf0ea1746ecd",
+        "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+        "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+        "specVersion": "1.52.0",
+        "admissionKernelVersion": "7.9.0"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "22d4c2c55727263a002855e9757c95b4c0443e75a489d015af9ae9876e51b103",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "ready_to_sign",
+       "admissible": true,
+       "codes": []
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": true,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
      }
     },
     {
@@ -1108,7 +1374,7 @@
       }
      ],
      "evaluator": {
-      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
       "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
       "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
       "admissionKernelVersion": "7.9.0",
@@ -1200,9 +1466,9 @@
  "review": {
   "type": "prism.admission-parity-review.v1",
   "recordConsistent": true,
-  "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "bundleSha256": "f683c27581f242f6338c7b9a4e9649d2db7bd955f0ec82fbd923b7fc289b6827",
   "evaluator": {
-   "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+   "kernelSha256": "b91a7a9cf3d91e71edeca258fa3d891d2e5f3429c6a5a819d304810231ec910f",
    "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
    "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
    "admissionKernelVersion": "7.9.0",
@@ -1216,265 +1482,61 @@
     "met": false
    },
    "3": {
-    "met": false
+    "met": true
    }
   },
   "open": [
    {
     "item": 2,
     "engine": "native",
-    "case": "empty-console-concern",
+    "case": "altered-witness",
     "boundary": "store/readBack",
     "expected": [
-     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
     ],
     "actual": []
    },
    {
-    "item": 3,
+    "item": 2,
     "engine": "native",
-    "case": "empty-console-concern",
-    "boundary": "store/readBack",
+    "case": "altered-witness",
+    "boundary": "store/readBack verdict",
     "expected": "rejected",
     "actual": "admissible"
    },
    {
-    "item": 3,
+    "item": 2,
     "engine": "native",
-    "case": "empty-console-concern",
-    "boundary": "store/approval",
-    "expected": "no approval statement",
-    "actual": "approval accepted"
-   },
-   {
-    "item": 3,
-    "engine": "native",
-    "case": "empty-console-concern",
-    "boundary": "store/ledger",
-    "expected": "no kernel write",
-    "actual": {
-     "writes": 2,
-     "kinds": [
-      "https://uor.foundation/predicates/release-approval/v1",
-      "https://uor.foundation/predicates/channel-promotion/v1"
-     ]
-    }
-   },
-   {
-    "item": 3,
-    "engine": "native",
-    "case": "empty-console-concern",
-    "boundary": "store/apply",
-    "expected": "active revision unchanged",
-    "actual": {
-     "version": "1.53.0",
-     "revision": "881386e3d5dc7d5f47bb878ccd2fc8861f3425f82a9f6acb480b7a1600216305"
-    }
+    "case": "altered-witness",
+    "boundary": "store/approval statement",
+    "expected": "not offered",
+    "actual": "offered"
    },
    {
     "item": 2,
-    "engine": "native",
-    "case": "unknown-pattern-not-implemented",
-    "boundary": "submission/submitGraphDelta",
-    "expected": [
-     "UNVALIDATED_PATTERN_FORBIDDEN",
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ],
-    "actual": [
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ]
-   },
-   {
-    "item": 2,
-    "engine": "native",
-    "case": "unknown-pattern-not-implemented",
+    "engine": "portable",
+    "case": "altered-witness",
     "boundary": "store/readBack",
     "expected": [
-     "UNVALIDATED_PATTERN_FORBIDDEN",
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ],
-    "actual": [
-     "UNVALIDATED_PATTERN_FORBIDDEN"
-    ]
-   },
-   {
-    "item": 2,
-    "engine": "native",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/readBack",
-    "expected": [
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
     ],
     "actual": []
    },
    {
-    "item": 3,
-    "engine": "native",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/readBack",
+    "item": 2,
+    "engine": "portable",
+    "case": "altered-witness",
+    "boundary": "store/readBack verdict",
     "expected": "rejected",
     "actual": "admissible"
    },
    {
-    "item": 3,
-    "engine": "native",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/approval",
-    "expected": "no approval statement",
-    "actual": "approval accepted"
-   },
-   {
-    "item": 3,
-    "engine": "native",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/ledger",
-    "expected": "no kernel write",
-    "actual": {
-     "writes": 2,
-     "kinds": [
-      "https://uor.foundation/predicates/release-approval/v1",
-      "https://uor.foundation/predicates/channel-promotion/v1"
-     ]
-    }
-   },
-   {
-    "item": 3,
-    "engine": "native",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/apply",
-    "expected": "active revision unchanged",
-    "actual": {
-     "version": "1.53.0",
-     "revision": "3e13025ba0a80f9b841d9ae8bc72c430a0dbb55a5d3655fff653d848ae0be65a"
-    }
-   },
-   {
     "item": 2,
     "engine": "portable",
-    "case": "empty-console-concern",
-    "boundary": "store/readBack",
-    "expected": [
-     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
-    ],
-    "actual": []
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "empty-console-concern",
-    "boundary": "store/readBack",
-    "expected": "rejected",
-    "actual": "admissible"
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "empty-console-concern",
-    "boundary": "store/approval",
-    "expected": "no approval statement",
-    "actual": "approval accepted"
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "empty-console-concern",
-    "boundary": "store/ledger",
-    "expected": "no kernel write",
-    "actual": {
-     "writes": 2,
-     "kinds": [
-      "https://uor.foundation/predicates/release-approval/v1",
-      "https://uor.foundation/predicates/channel-promotion/v1"
-     ]
-    }
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "empty-console-concern",
-    "boundary": "store/apply",
-    "expected": "active revision unchanged",
-    "actual": {
-     "version": "1.53.0",
-     "revision": "881386e3d5dc7d5f47bb878ccd2fc8861f3425f82a9f6acb480b7a1600216305"
-    }
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "unknown-pattern-not-implemented",
-    "boundary": "submission/submitGraphDelta",
-    "expected": [
-     "UNVALIDATED_PATTERN_FORBIDDEN",
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ],
-    "actual": [
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ]
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "unknown-pattern-not-implemented",
-    "boundary": "store/readBack",
-    "expected": [
-     "UNVALIDATED_PATTERN_FORBIDDEN",
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ],
-    "actual": [
-     "UNVALIDATED_PATTERN_FORBIDDEN"
-    ]
-   },
-   {
-    "item": 2,
-    "engine": "portable",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/readBack",
-    "expected": [
-     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
-    ],
-    "actual": []
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/readBack",
-    "expected": "rejected",
-    "actual": "admissible"
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/approval",
-    "expected": "no approval statement",
-    "actual": "approval accepted"
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/ledger",
-    "expected": "no kernel write",
-    "actual": {
-     "writes": 2,
-     "kinds": [
-      "https://uor.foundation/predicates/release-approval/v1",
-      "https://uor.foundation/predicates/channel-promotion/v1"
-     ]
-    }
-   },
-   {
-    "item": 3,
-    "engine": "portable",
-    "case": "known-pattern-not-implemented",
-    "boundary": "store/apply",
-    "expected": "active revision unchanged",
-    "actual": {
-     "version": "1.53.0",
-     "revision": "3e13025ba0a80f9b841d9ae8bc72c430a0dbb55a5d3655fff653d848ae0be65a"
-    }
+    "case": "altered-witness",
+    "boundary": "store/approval statement",
+    "expected": "not offered",
+    "actual": "offered"
    }
   ],
   "notes": {
@@ -1500,10 +1562,12 @@
      "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
     ],
     "submissionWrites": 0,
-    "storeCodes": [],
-    "storeAdmissible": true,
-    "storeKernelWrites": 2,
-    "storeApplied": true
+    "storeCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
    },
    {
     "engine": "native",
@@ -1519,11 +1583,13 @@
     ],
     "signablePayload": false,
     "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "submissionWrites": 0,
     "storeCodes": [
-     "UNVALIDATED_PATTERN_FORBIDDEN"
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "storeAdmissible": false,
     "storeKernelWrites": 0,
@@ -1566,10 +1632,32 @@
      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "submissionWrites": 0,
+    "storeCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "altered-witness",
+    "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+    "previewCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
     "storeCodes": [],
     "storeAdmissible": true,
-    "storeKernelWrites": 2,
-    "storeApplied": true
+    "storeKernelWrites": 0,
+    "storeApplied": false
    },
    {
     "engine": "native",
@@ -1600,10 +1688,12 @@
      "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
     ],
     "submissionWrites": 0,
-    "storeCodes": [],
-    "storeAdmissible": true,
-    "storeKernelWrites": 2,
-    "storeApplied": true
+    "storeCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
    },
    {
     "engine": "portable",
@@ -1619,11 +1709,13 @@
     ],
     "signablePayload": false,
     "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "submissionWrites": 0,
     "storeCodes": [
-     "UNVALIDATED_PATTERN_FORBIDDEN"
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "storeAdmissible": false,
     "storeKernelWrites": 0,
@@ -1666,10 +1758,32 @@
      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
     ],
     "submissionWrites": 0,
+    "storeCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "altered-witness",
+    "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+    "previewCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
     "storeCodes": [],
     "storeAdmissible": true,
-    "storeKernelWrites": 2,
-    "storeApplied": true
+    "storeKernelWrites": 0,
+    "storeApplied": false
    },
    {
     "engine": "portable",
