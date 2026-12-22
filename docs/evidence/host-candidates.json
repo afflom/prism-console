@@ -1,0 +1,99 @@
+{
+  "images": [
+    {
+      "sha256": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+      "counts": {
+        "modelTargets": 22,
+        "generic": 18,
+        "modelTargetCallbacks": 677,
+        "genericCallbacks": 152
+      }
+    },
+    {
+      "sha256": "87fc017c7d38d556682ab13a4d2c44fb20458299dc78cf7a95e3853fee2065a2",
+      "counts": {
+        "modelTargets": 22,
+        "generic": 18,
+        "modelTargetCallbacks": 677,
+        "genericCallbacks": 152
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "entry": "ISSUER",
+      "name": "encode",
+      "source": "b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')",
+      "sha256": "bd612e651ea95e4c907eddcf74a036af0451dd3dadf399a2a6887f53b586363c",
+      "count": 2
+    },
+    {
+      "entry": "ISSUER",
+      "name": "read",
+      "source": "op=>new Promise((ok,fail)=>{op.onsuccess=()=>ok(op.result);op.onerror=()=>fail(op.error)})",
+      "sha256": "c25f39f4b40a9d2e027c23dab951e987972bbd01a772ab853cfef61f6674d076",
+      "count": 2
+    },
+    {
+      "entry": "ISSUER",
+      "name": "(anonymous)",
+      "source": "(ok,fail)=>{op.onsuccess=()=>ok(op.result);op.onerror=()=>fail(op.error)}",
+      "sha256": "a61e3a666fd754639103bde2ee4f83cc390d4ac0f7f287c920ae927a6d2561b8",
+      "count": 2
+    },
+    {
+      "entry": "ISSUER",
+      "name": "onsuccess",
+      "source": "()=>ok(op.result)",
+      "sha256": "945be0726c1db678f1302467fc358f5a49c869076ca2d40103fe09ffcaf49957",
+      "count": 2
+    },
+    {
+      "entry": "ISSUER",
+      "name": "onerror",
+      "source": "()=>fail(op.error)",
+      "sha256": "723cabe7f7df37cfbed6b0830a116f8e915d9a9615393cdfc2169c623e56f768",
+      "count": 2
+    },
+    {
+      "entry": "ISSUER",
+      "name": "bytes",
+      "source": "value=>encoder.encode(JSON.stringify(value))",
+      "sha256": "d1b4fe4e8eeb46a9b3710e415ca263c13896a234872d257508dff047a919500e",
+      "count": 1
+    },
+    {
+      "entry": "ISSUER",
+      "name": "sign",
+      "source": "async(key,message)=>encode(await crypto.subtle.sign('Ed25519',key,encoder.encode(message)))",
+      "sha256": "ae301c14e07048bd9f2d44bb4a44c35444dd6cc1a93a734c400cc5cdd52cbb7f",
+      "count": 1
+    },
+    {
+      "entry": "runKernelRequest",
+      "name": "esc",
+      "source": "s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')",
+      "sha256": "9a96eb4b123d695990f5d9aefc0fd1ee4fb0d2fbbfde4ea25919e8f56bb3e12c",
+      "count": 1
+    },
+    {
+      "entry": "renderBootstrapAnchorHtml",
+      "name": "esc",
+      "source": "(s)=>String(s||\"\").replace(/&/g,\"&amp;\").replace(/</g,\"&lt;\").replace(/>/g,\"&gt;\").replace(/\"/g,\"&quot;\")",
+      "sha256": "cc293fa9244218718646088fa82eb2d82afbd13701ff4a67ebafff04fd1d189f",
+      "count": 1
+    }
+  ],
+  "classified": false,
+  "checks": [
+    "base64url",
+    "UTF-8 JSON",
+    "Ed25519",
+    "changed message",
+    "request success",
+    "request failure",
+    "HTML escaping",
+    "null and zero handling",
+    "digest change in each inventory"
+  ]
+}

@@ -278,3 +278,11 @@ node --max-old-space-size=2100 tests/surface-readers.mjs --signing
 node --expose-gc tests/stage.mjs --bundle build/draft-signing.json
 node --expose-gc tests/stage.mjs --bundle build/draft-signing-native.json
 ```
+
+### Candidate browser primitives under independent review
+
+Run `node tests/host-candidates.mjs` after the signing comparison. The [candidate list](host-candidates.json) gives the exact callback source and SHA-256 for nine distinct bodies at fourteen sites. Both inventories locate the same bodies in the editor and its child. The test changes one recorded digest at a time in each inventory to ensure every occurrence is required.
+
+The two consent screens each include a base64url encoder and a request-to-Promise adapter with three nested callbacks. The generated consent dialog also serializes UTF-8 JSON and signs a supplied message using a supplied key. Two display helpers escape HTML. The request helper retains numeric zero while the bootstrap helper displays an empty string for zero. The test preserves this distinction. Neither escape helper is a general URL or script sanitizer.
+
+These checks cover primitive behavior with disposable data. They leave the caller's key choice, authorization, payload, redirection, error handling and rendering decisions open. All fourteen sites remain in the application inventory pending independent review.
