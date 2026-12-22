@@ -55,6 +55,29 @@ async function observe(name,change=false){
  return {rows,sha256:sha(raw),counts:runtimeReview(bundle).decisions.counts};
 }
 try{
+ if(process.argv.includes('--labels')){
+   const parent=await observe('account-display'),before=await observe('account-labels');
+   const after=await observe('account-labels-native');
+   const graphical=JSON.parse(readFileSync('build/account-labels-browser.json'));
+   assert.equal(graphical.image,before.sha256);
+   assert.deepEqual(before.rows,parent.rows);
+   assert.ok(readFileSync('build/account-labels-native.json').equals(readFileSync('build/account-labels-portable.json')));
+   const changes=new Map(account.switches.map(([, ,id,label],i)=>[id,[label,graphical.edits[i].value]]));
+   for(const [i,row] of before.rows.entries())for(const [j,[html,value]] of row.entries()){
+     const change=changes.get(ids[j]);
+     let expected=html;
+     if(change){
+       const [from,to]=change.map(x=>x.replaceAll('&','&amp;'));
+       expected=html.replace(from,to);
+       assert.notEqual(expected,html);
+     }
+     assert.deepEqual(after.rows[i][j],[expected,value]);
+   }
+   const report={scope:'Offline account editor and synthetic rendering',...graphical,
+    nativeAndPortable:after.sha256,states:before.rows.length,ids,changed:[...changes.keys()]};
+   writeFileSync('build/account-labels-review.json',JSON.stringify(report,null,2)+'\n');
+   console.log(report);
+ }else{
  const base=await observe('publisher-combined-view'),next=await observe('account-display');
  assert.equal(base.sha256,'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703');
  assert.equal(next.sha256,'4d739dc40a6b704d4cc558471c05401a86ba19aac89bbdf47c43335af5a8b8ea');
@@ -69,4 +92,5 @@ try{
   changedOnly:'set-dnd-btn',before:base.counts,after:next.counts};
  writeFileSync('build/account-display-review.json',JSON.stringify(report,null,2)+'\n');
  console.log(report);
+ }
 }finally{await browser.close()}

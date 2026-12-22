@@ -172,3 +172,21 @@ node --expose-gc tests/stage.mjs --bundle build/publisher-combined-view.json
 node --expose-gc tests/stage.mjs --bundle build/account-display.json
 CHROMIUM=/usr/bin/chromium node tests/account-display.mjs
 ```
+
+## Editing account notification labels
+
+The [account editor extension](../../build/dispatch-model/bootstrap/account-labels.mjs) builds on 4d739dc4. It gives each of the four switches a fixed text operation in the graphical editor, MCP schema and edit decision model. The model maps each operation to a specific display key. Callers cannot choose a property path. The labels affect button text only. Roles, account authority and notification preferences remain unchanged.
+
+The [offline comparison](account-labels-review.json) covers four individual Chromium previews and one combined MCP rebuild on each engine. Both produced the same bytes. The full source differed only at the four labels and the emitted UI included the independently recomputed model digest. Both engines refused empty text, markup, 98 bytes of UTF-8, an injected roles control and an unknown role-label operation. The editor image and edited child each passed 86 stage checks per engine. Across 48 synthetic states the unedited rendering matched the previous image. After editing, only the four intended buttons changed among 31 observed elements.
+
+This separate development image does not update the shared publisher build or establish runtime acceptance. The remaining application callbacks and publisher verdict are still open. After building account-display.json as above, run the following from build/dispatch-model. The testnet-console flag selects the longer browser timeout.
+
+```sh
+node --max-old-space-size=2100 bootstrap/account-labels.mjs
+node --expose-gc tests/stage.mjs --bundle build/account-labels.json
+node --expose-gc --max-old-space-size=2400 tests/account-labels.mjs
+node --expose-gc --max-old-space-size=2400 tests/account-labels.mjs --portable
+node --expose-gc tests/stage.mjs --bundle build/account-labels-native.json
+CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2400 tests/account-labels.mjs --browser --testnet-console
+CHROMIUM=/usr/bin/chromium node tests/account-display.mjs --labels
+```
