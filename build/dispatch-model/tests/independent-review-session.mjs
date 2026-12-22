@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {withWorkspaceSession} from '../verifier/workspace-evidence.mjs';
 import {observeSession} from '../verifier/publisher-review.mjs';
+import {reviewerConnection} from '../verifier/reviewer-connection.mjs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {runPackagedReview} from './packaged-review-process.mjs';
@@ -59,6 +60,13 @@ export async function worker(bundle,directory){
  };
  return {transport,assets:decoded.assets,session:(who,operation)=>withWorkspaceSession(url,bearer(who),who.draftKey,transport,operation)};
 }
+// The same reviewer calls over a connection to a separate installation. Its
+// origin and identity come from the operator, not from the fixture pins above.
+export function remote(installed,send){
+ const connection=reviewerConnection(installed,send);
+ return {url:connection.url,ledger:connection.identity,transport:connection.transport,
+  session:(who,operation)=>withWorkspaceSession(connection.url,bearer(who),who.draftKey,connection.transport,operation)};
+}
 export async function replay(posts){
  for(const body of posts){
    const response=await fetch('https://rekor.sigstore.dev/api/v1/log/entries',{method:'POST',body:JSON.stringify(body)});
@@ -84,15 +92,16 @@ export function readerPackage(){
 }
 const reads=['open_revision','get_artifact','list','run_testnet'];
 // Run one reviewer process. Writes are refused unless their prefix is allowed.
-// A named step also records the ledger that its responses came from.
+// A named step also records the ledger that its responses came from. A separate
+// installation keeps its own ledger, so there each accepted write counts as one.
 export async function reviewWith(reader,active,who,args,{writes=[],observe,input,step}={}){
- const before=capturedPosts.length,watch=step&&observeSession(step,ledger,active.transport);
- const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url,token:bearer(who),draftKey:who.draftKey,transport:watch?.transport??active.transport},args,
+ const before=capturedPosts.length,watch=step&&observeSession(step,active.ledger??ledger,active.transport);
+ const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url:active.url??url,token:bearer(who),draftKey:who.draftKey,transport:watch?.transport??active.transport},args,
    (tool,{action,draftId,visibility})=>assert.ok(tool==='prism_compile'?action==='rebuild_workspace':tool==='prism_workspace_draft'&&
      (reads.includes(action)||action==='put_artifact'&&visibility==='private'&&writes.some(prefix=>draftId.startsWith(prefix))),'Unexpected reviewer call '+action),
    observe,input);
  assert.deepEqual(fs.readdirSync(reader.cwd),[]);
  const trace={};
  for(const [,action] of calls)trace[action]=(trace[action]??0)+1;
- return {review,trace,ledgerWrites:capturedPosts.length-before,...watch?{session:watch.finish(review.installation)}:{}};
+ return {review,trace,ledgerWrites:active.url?trace.put_artifact??0:capturedPosts.length-before,...watch?{session:watch.finish(review.installation)}:{}};
 }

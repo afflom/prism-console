@@ -171,7 +171,35 @@ A full fixture run on 22 December 2026 (Windows, Node.js 24.19.0) checked every 
 
 The Linux run with fresh standards gave the same counts. Each run used new accounts and keys, and reproduced both generations and all 36 refusals. The report driver also refused a missing session, another ledger, another installation and a session without responses.
 
-Set `PRISM_REVIEW_LEDGER` to an authenticated identity file to expect a named ledger. The fixture worker then adds no header. With such a file, the reopen stage stopped with `Worker ledger differs from installation` and stored nothing. The stages still call an in-process worker, so a hosted run also needs a transport to the publisher installation.
+Set `PRISM_REVIEW_LEDGER` to an authenticated identity file to expect a named ledger. The fixture worker then adds no header. With such a file, the reopen stage stopped with `Worker ledger differs from installation` and stored nothing. The stages still call an in-process worker. [The connection below](#connection-to-a-separate-installation) replaces it for a hosted run.
+
+### Connection to a separate installation
+
+[The connection](../../build/dispatch-model/verifier/reviewer-connection.mjs) carries the reviewer's calls to one installation. **It has not contacted a publisher.** The operator supplies the reviewed origin and the installation identity. The fixture's address and release digests are not used.
+
+- It accepts one exact HTTPS origin and refuses the stable one.
+- It first asks for the public tool list. The access token and draft key are sent only after the expected ledger answers.
+- Every response must name that ledger. After another ledger or a redirect, it sends nothing more.
+
+`remote()` in the [session helper](../../build/dispatch-model/tests/independent-review-session.mjs) gives the reviewer process this connection. The caller must pass the network function, because the fixtures replace the global one.
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/reviewer-connection.mjs --review
+```
+
+The [test](../../build/dispatch-model/tests/reviewer-connection.mjs) uses a local HTTP server for the refusals. With `--review`, a complete reviewer process also recovered and rebuilt the first generation over the connection. It gave the expected `197b975a…` bundle, 184 checked responses and 60 writes, as in the lineage session above.
+
+The same connection also reached the packaged Testnet worker from #35, with package manifest `4f1e2280…`. Run this in a checkout that contains both #31 and #35, after [building the package](https://github.com/afflom/prism-console/blob/ab51200f/docs/evidence/publisher-bridge.md#build-and-test-without-credentials):
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/reviewer-connection.mjs --testnet --slot build/slot
+```
+
+A private revision was saved there and recovered by a new worker. All 248 responses named the package's ledger. A reviewer that expected another ledger sent no credentials.
+
+**The reviewer cannot approve that Testnet image yet.** The [distribution verifier](../../build/dispatch-model/verifier/form-release.mjs) lists the installations it can review, and `5195b768…` is not one of them. It recovers the revision and then refuses. The test expects this refusal, so it must change when the image is added.
+
+### Verify a publisher record
 
 For the hosted run, add the recorded sessions to the record as `publisher.sessions`. Then prepare the statement, have the reviewer sign it, add the envelope to the record as `publisher.envelope`, and verify it:
 
@@ -192,4 +220,6 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
 - a fresh standards run for the release installed there, made with the pinned tools
-- an authenticated installation receipt in the agreed format, and a transport that connects the review stages to that installation
+- support for the installed Testnet image in the distribution verifier
+- an authenticated installation receipt in the agreed format
+- review stages that take the operator's accounts and private references instead of the fixture's
