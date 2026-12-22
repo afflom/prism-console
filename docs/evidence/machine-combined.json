@@ -1,0 +1,2484 @@
+{
+ "type": "prism.machine-journeys.evidence.v1",
+ "scope": "Fixture run. One worker process per journey and engine, disposable Ed25519 identities, in-memory ledger fixture, no network, no publisher claim.",
+ "candidate": {
+  "path": "build/combined-handoff.json",
+  "sha256": "1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b",
+  "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
+  "version": "1.52.0"
+ },
+ "runId": "9ee7f633bf91db34",
+ "parts": [
+  {
+   "part": "native-9ee7f633bf91db34",
+   "observations": 48,
+   "comparisons": 0,
+   "sweep": 3
+  },
+  {
+   "part": "revisions-9ee7f633bf91db34",
+   "observations": 1,
+   "comparisons": 0,
+   "sweep": 0
+  },
+  {
+   "part": "reads-9ee7f633bf91db34",
+   "observations": 41,
+   "comparisons": 0,
+   "sweep": 0
+  },
+  {
+   "part": "heavy-9ee7f633bf91db34",
+   "observations": 6,
+   "comparisons": 0,
+   "sweep": 3
+  },
+  {
+   "part": "shared-9ee7f633bf91db34",
+   "observations": 2,
+   "comparisons": 36,
+   "sweep": 0
+  }
+ ],
+ "engines": {
+  "native": "WebAssembly in V8 13.6.233.17-node.63 (Node 24.22.3)",
+  "portable": "parseWasmPortable from /artifacts/edge-translator-shim.js sha256 f6b2369d28d4b46889823c68bed05d789aa2ffc56ad11eb00ff60f2e724241cd"
+ },
+ "browser": "156.0.8078.79",
+ "subjects": {
+  "anonymous": {
+   "subject": "anonymous",
+   "role": "anonymous",
+   "keySha256": null
+  },
+  "operator": {
+   "subject": "uor://afflom/agents/antigravity",
+   "role": "maintainer",
+   "keySha256": "386074af3b900d1f"
+  },
+  "owner": {
+   "subject": "uor://afflom",
+   "role": "maintainer",
+   "keySha256": "7970060da6247f64"
+  },
+  "foreign": {
+   "subject": "uor://bob",
+   "role": "contributor",
+   "keySha256": "cb02ccd214a7819c"
+  }
+ },
+ "inventory": {
+  "expected": [
+   "MJ-01",
+   "MJ-02",
+   "MJ-03",
+   "MJ-04",
+   "MJ-05",
+   "MJ-06",
+   "MJ-07",
+   "MJ-08",
+   "MJ-09",
+   "MJ-10",
+   "MJ-11",
+   "MJ-12",
+   "MJ-13",
+   "MJ-14",
+   "MJ-15",
+   "MJ-16",
+   "MJ-17",
+   "MJ-18",
+   "MJ-19",
+   "MJ-20",
+   "MJ-21",
+   "MJ-22",
+   "MJ-23",
+   "MJ-24",
+   "MJ-25",
+   "MJ-26",
+   "MJ-27",
+   "MJ-28",
+   "MJ-29",
+   "MJ-30",
+   "MJ-31",
+   "MJ-32",
+   "MJ-33",
+   "MJ-34",
+   "MJ-35",
+   "MJ-36",
+   "MJ-37",
+   "MJ-38",
+   "MJ-39",
+   "MJ-40",
+   "MJ-41",
+   "MJ-42",
+   "MJ-43",
+   "MJ-44",
+   "MJ-45",
+   "MJ-46",
+   "MJ-47",
+   "MJ-48",
+   "MJ-49"
+  ],
+  "sources": {
+   "manifest": 49,
+   "graph": 48,
+   "shared": 1
+  },
+  "reviewedBaseline": "verifier/policy.json machine",
+  "reviewedChanges": []
+ },
+ "totals": {
+  "journeys": 49,
+  "observations": 98,
+  "sessions": 103,
+  "requests": 669,
+  "coverage": {
+   "tools": 33,
+   "of": 33,
+   "resources": 22,
+   "prompts": 5,
+   "statuses": [
+    200,
+    202,
+    400,
+    401,
+    403,
+    404,
+    405,
+    502
+   ],
+   "refusals": 82
+  }
+ },
+ "journeys": [
+  {
+   "id": "MJ-01",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "compile.inspect",
+    "compile.digest"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "e4fefe5b59ed24702577c8630a0e4f52bbfff405fe1f26173226285d1f94e125",
+   "native": {
+    "session": 100002,
+    "process": 64055,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "e4fefe5b59ed24702577c8630a0e4f52bbfff405fe1f26173226285d1f94e125",
+    "ms": 69
+   },
+   "portable": {
+    "session": 300002,
+    "process": 64946,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "e4fefe5b59ed24702577c8630a0e4f52bbfff405fe1f26173226285d1f94e125",
+    "ms": 148
+   }
+  },
+  {
+   "id": "MJ-02",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "verify_testnet.valid",
+    "verify_testnet.empty"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "609a5e2817b930361db801b72051872f90cae856f7193ef8ebd77cc71c5edd89",
+   "native": {
+    "session": 100003,
+    "process": 64068,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "609a5e2817b930361db801b72051872f90cae856f7193ef8ebd77cc71c5edd89",
+    "ms": 1407
+   },
+   "portable": {
+    "session": 300003,
+    "process": 64967,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "609a5e2817b930361db801b72051872f90cae856f7193ef8ebd77cc71c5edd89",
+    "ms": 1693
+   }
+  },
+  {
+   "id": "MJ-03",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "reconcile_patch.accept",
+    "reconcile_patch.invalid",
+    "reconcile_patch.personal",
+    "reconcile_patch.contributor"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity",
+    "uor://bob"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "97b0682052a6c532625fe28f01339ecc403debe27e09db75485f01dc7b4135fc",
+   "native": {
+    "session": 100004,
+    "process": 64106,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "97b0682052a6c532625fe28f01339ecc403debe27e09db75485f01dc7b4135fc",
+    "ms": 405
+   },
+   "portable": {
+    "session": 300004,
+    "process": 65080,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "97b0682052a6c532625fe28f01339ecc403debe27e09db75485f01dc7b4135fc",
+    "ms": 740
+   }
+  },
+  {
+   "id": "MJ-04",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "agent_storage.list",
+    "agent_storage.foreign"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity",
+    "uor://bob"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "08fc712381ec257c42131bcdd2eed8258d69dad76b212e988eb7db3ab2df4028",
+   "native": {
+    "session": 100005,
+    "process": 64130,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "08fc712381ec257c42131bcdd2eed8258d69dad76b212e988eb7db3ab2df4028",
+    "ms": 154
+   },
+   "portable": {
+    "session": 300005,
+    "process": 65093,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "08fc712381ec257c42131bcdd2eed8258d69dad76b212e988eb7db3ab2df4028",
+    "ms": 213
+   }
+  },
+  {
+   "id": "MJ-05",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "agent_storage.put",
+    "agent_storage.delete"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "22377de61cc7e895ef38ef2179be7c3dfdad332f7f53617ed8ee206f6f2f3a5b",
+   "native": {
+    "session": 100006,
+    "process": 64142,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "22377de61cc7e895ef38ef2179be7c3dfdad332f7f53617ed8ee206f6f2f3a5b",
+    "ms": 888
+   },
+   "portable": {
+    "session": 300006,
+    "process": 65105,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "22377de61cc7e895ef38ef2179be7c3dfdad332f7f53617ed8ee206f6f2f3a5b",
+    "ms": 467
+   }
+  },
+  {
+   "id": "MJ-06",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "agent_message.inbox",
+    "agent_message.foreign"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity",
+    "uor://bob"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "dbf1e68cf668f085e79862c8d237026fec6e0ce599079755ff1479a2d155f4e9",
+   "native": {
+    "session": 100007,
+    "process": 64161,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "dbf1e68cf668f085e79862c8d237026fec6e0ce599079755ff1479a2d155f4e9",
+    "ms": 172
+   },
+   "portable": {
+    "session": 300007,
+    "process": 65130,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "dbf1e68cf668f085e79862c8d237026fec6e0ce599079755ff1479a2d155f4e9",
+    "ms": 339
+   }
+  },
+  {
+   "id": "MJ-07",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "agent_message.send",
+    "agent_message.invalid"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "680f9f55ac3e0d1e7e28abb31fcab05310e4687a2f682a029b70cbefd3963a06",
+   "native": {
+    "session": 100008,
+    "process": 64192,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "680f9f55ac3e0d1e7e28abb31fcab05310e4687a2f682a029b70cbefd3963a06",
+    "ms": 206
+   },
+   "portable": {
+    "session": 300008,
+    "process": 65152,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "680f9f55ac3e0d1e7e28abb31fcab05310e4687a2f682a029b70cbefd3963a06",
+    "ms": 439
+   }
+  },
+  {
+   "id": "MJ-08",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "run_app.bind",
+    "run_app.unknown"
+   ],
+   "subjects": [
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "5db8e19cf09619227a5ba3a8a9ab315af527810d7a1dcb4da85e0c14f59927fc",
+   "native": {
+    "session": 100009,
+    "process": 64207,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "5db8e19cf09619227a5ba3a8a9ab315af527810d7a1dcb4da85e0c14f59927fc",
+    "ms": 56
+   },
+   "portable": {
+    "session": 300009,
+    "process": 65175,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "5db8e19cf09619227a5ba3a8a9ab315af527810d7a1dcb4da85e0c14f59927fc",
+    "ms": 106
+   }
+  },
+  {
+   "id": "MJ-09",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "preview_revision",
+    "save_revision",
+    "open_revision",
+    "save_revision.child",
+    "open_revision.portable"
+   ],
+   "subjects": [
+    "anonymous",
+    "uor://afflom/agents/antigravity",
+    "uor://bob"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "702d34044826f88022b53bd0d472187695fa494195aaf240cb321c626e0c29d2",
+   "native": {
+    "session": 100010,
+    "process": 64219,
+    "restarts": [
+     "native",
+     "portable"
+    ],
+    "requests": 17,
+    "refusals": 8,
+    "ledgerWrites": 2,
+    "outcomeSha256": "702d34044826f88022b53bd0d472187695fa494195aaf240cb321c626e0c29d2",
+    "ms": 292404
+   },
+   "portable": {
+    "session": 200002,
+    "process": 64113,
+    "restarts": [
+     "portable",
+     "portable"
+    ],
+    "requests": 17,
+    "refusals": 8,
+    "ledgerWrites": 2,
+    "outcomeSha256": "702d34044826f88022b53bd0d472187695fa494195aaf240cb321c626e0c29d2",
+    "ms": 620806
+   }
+  },
+  {
+   "id": "MJ-10",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "build_revision.receipt",
+    "build_revision.artifact",
+    "build_revision.handoff"
+   ],
+   "subjects": [
+    "anonymous",
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "5bc2fe2fafc0c54c0bcd93cfe21b95d4707607b377367042a2787de3bae580b3",
+   "native": {
+    "session": 100011,
+    "process": 65814,
+    "restarts": [
+     "native"
+    ],
+    "requests": 6,
+    "refusals": 0,
+    "ledgerWrites": 1,
+    "outcomeSha256": "5bc2fe2fafc0c54c0bcd93cfe21b95d4707607b377367042a2787de3bae580b3",
+    "ms": 136665
+   },
+   "portable": {
+    "session": 300010,
+    "process": 65189,
+    "restarts": [
+     "portable"
+    ],
+    "requests": 6,
+    "refusals": 0,
+    "ledgerWrites": 1,
+    "outcomeSha256": "5bc2fe2fafc0c54c0bcd93cfe21b95d4707607b377367042a2787de3bae580b3",
+    "ms": 391841
+   }
+  },
+  {
+   "id": "MJ-11",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "identity.public",
+    "storage.denied",
+    "messages.denied"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "de3a72755de7712a40c1b3b624dde9458b7168ef4ba2eb66957126c2e721b745",
+   "native": {
+    "session": 100012,
+    "process": 66007,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "de3a72755de7712a40c1b3b624dde9458b7168ef4ba2eb66957126c2e721b745",
+    "ms": 88
+   },
+   "portable": {
+    "session": 300011,
+    "process": 66852,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "de3a72755de7712a40c1b3b624dde9458b7168ef4ba2eb66957126c2e721b745",
+    "ms": 79
+   }
+  },
+  {
+   "id": "MJ-12",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "workspace.head",
+    "namespace.head"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "6c9bbd74c9dbd01cfd51e809ebfe7a56a740274ab80d8169cac08bfa279c57ab",
+   "native": {
+    "session": 100013,
+    "process": 66019,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6c9bbd74c9dbd01cfd51e809ebfe7a56a740274ab80d8169cac08bfa279c57ab",
+    "ms": 128
+   },
+   "portable": {
+    "session": 300012,
+    "process": 66864,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6c9bbd74c9dbd01cfd51e809ebfe7a56a740274ab80d8169cac08bfa279c57ab",
+    "ms": 98
+   }
+  },
+  {
+   "id": "MJ-13",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "context.counts",
+    "containers.list"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "8e017e0148ffa45686a8b026884eee06895e94e4ecd5897a1d10584ebedf511b",
+   "native": {
+    "session": 100014,
+    "process": 66031,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "8e017e0148ffa45686a8b026884eee06895e94e4ecd5897a1d10584ebedf511b",
+    "ms": 1169
+   },
+   "portable": {
+    "session": 300013,
+    "process": 66878,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "8e017e0148ffa45686a8b026884eee06895e94e4ecd5897a1d10584ebedf511b",
+    "ms": 92
+   }
+  },
+  {
+   "id": "MJ-14",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "release.list",
+    "causal.absent"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "fa68f08f04eeb5fbaa8b923f9cb4f6e92b43a72098583f9f43132d796a4c15ec",
+   "native": {
+    "session": 100015,
+    "process": 66043,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "fa68f08f04eeb5fbaa8b923f9cb4f6e92b43a72098583f9f43132d796a4c15ec",
+    "ms": 116
+   },
+   "portable": {
+    "session": 300014,
+    "process": 66891,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "fa68f08f04eeb5fbaa8b923f9cb4f6e92b43a72098583f9f43132d796a4c15ec",
+    "ms": 116
+   }
+  },
+  {
+   "id": "MJ-15",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "initialize.supported",
+    "initialize.unknown"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "438fa07ba6a264500e21d3814d3df7f7859858735df170db60863a4706139c4a",
+   "native": {
+    "session": 100016,
+    "process": 66055,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "438fa07ba6a264500e21d3814d3df7f7859858735df170db60863a4706139c4a",
+    "ms": 43
+   },
+   "portable": {
+    "session": 300015,
+    "process": 66905,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "438fa07ba6a264500e21d3814d3df7f7859858735df170db60863a4706139c4a",
+    "ms": 37
+   }
+  },
+  {
+   "id": "MJ-16",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "tools.schemas",
+    "operations.items"
+   ],
+   "subjects": [
+    "anonymous",
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "c551464851e027f98dda2438102e07d80f841cc92a60db0fd791d2dcca546494",
+   "native": {
+    "session": 100017,
+    "process": 66067,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c551464851e027f98dda2438102e07d80f841cc92a60db0fd791d2dcca546494",
+    "ms": 279
+   },
+   "portable": {
+    "session": 300016,
+    "process": 66918,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c551464851e027f98dda2438102e07d80f841cc92a60db0fd791d2dcca546494",
+    "ms": 2131
+   }
+  },
+  {
+   "id": "MJ-17",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "tools.list",
+    "prompts.list",
+    "resources.list",
+    "templates.list",
+    "resources.read"
+   ],
+   "subjects": [
+    "anonymous",
+    "uor://afflom/agents/antigravity"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "6a9732bca02ccf68a62d1c630144eadee3ea9cf57c82dc8cecc5f6a16e131ce4",
+   "native": {
+    "session": 100018,
+    "process": 66079,
+    "restarts": [],
+    "requests": 36,
+    "refusals": 3,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6a9732bca02ccf68a62d1c630144eadee3ea9cf57c82dc8cecc5f6a16e131ce4",
+    "ms": 1909
+   },
+   "portable": {
+    "session": 300017,
+    "process": 66970,
+    "restarts": [],
+    "requests": 36,
+    "refusals": 3,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6a9732bca02ccf68a62d1c630144eadee3ea9cf57c82dc8cecc5f6a16e131ce4",
+    "ms": 2228
+   }
+  },
+  {
+   "id": "MJ-18",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "mcp.get",
+    "notifications.initialized",
+    "discovery.local"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "7d469ee503047a911c83b21f1947bc21d7f2b4941c51c3ff4fc2fb7b0a86c94c",
+   "native": {
+    "session": 100019,
+    "process": 66091,
+    "restarts": [],
+    "requests": 6,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "7d469ee503047a911c83b21f1947bc21d7f2b4941c51c3ff4fc2fb7b0a86c94c",
+    "ms": 93
+   },
+   "portable": {
+    "session": 300018,
+    "process": 67135,
+    "restarts": [],
+    "requests": 6,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "7d469ee503047a911c83b21f1947bc21d7f2b4941c51c3ff4fc2fb7b0a86c94c",
+    "ms": 167
+   }
+  },
+  {
+   "id": "MJ-19",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "oauth.metadata",
+    "oauth.documents"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "b24b3c6e24ade73affb9e053bc388c7ade714ec04a1c6c09a0d0983299879696",
+   "native": {
+    "session": 100020,
+    "process": 66103,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "b24b3c6e24ade73affb9e053bc388c7ade714ec04a1c6c09a0d0983299879696",
+    "ms": 40
+   },
+   "portable": {
+    "session": 300019,
+    "process": 67148,
+    "restarts": [],
+    "requests": 4,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "b24b3c6e24ade73affb9e053bc388c7ade714ec04a1c6c09a0d0983299879696",
+    "ms": 73
+   }
+  },
+  {
+   "id": "MJ-20",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "keys.project",
+    "keys.fetch"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "5b5b1ec613da964a7179bf833cdfc10f2035d83a44fd925f1a78d3c4e5b762b4",
+   "native": {
+    "session": 100021,
+    "process": 66115,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "5b5b1ec613da964a7179bf833cdfc10f2035d83a44fd925f1a78d3c4e5b762b4",
+    "ms": 34
+   },
+   "portable": {
+    "session": 300020,
+    "process": 67164,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "5b5b1ec613da964a7179bf833cdfc10f2035d83a44fd925f1a78d3c4e5b762b4",
+    "ms": 57
+   }
+  },
+  {
+   "id": "MJ-21",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "grant.empty",
+    "grant.private"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "ae604cbce334e4a7cc127a7b15d188b177809736e83f05c5190b16acab89c001",
+   "native": {
+    "session": 100022,
+    "process": 66127,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "ae604cbce334e4a7cc127a7b15d188b177809736e83f05c5190b16acab89c001",
+    "ms": 55
+   },
+   "portable": {
+    "session": 300021,
+    "process": 67194,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "ae604cbce334e4a7cc127a7b15d188b177809736e83f05c5190b16acab89c001",
+    "ms": 1071
+   }
+  },
+  {
+   "id": "MJ-22",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "revision.badReference",
+    "revision.noCredentials"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "b535dcda6da6e1d0641c0a598e243e0d0a58156f038773d7d01ffc1d2eb59a4c",
+   "native": {
+    "session": 100023,
+    "process": 66139,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "b535dcda6da6e1d0641c0a598e243e0d0a58156f038773d7d01ffc1d2eb59a4c",
+    "ms": 61
+   },
+   "portable": {
+    "session": 300022,
+    "process": 67210,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "b535dcda6da6e1d0641c0a598e243e0d0a58156f038773d7d01ffc1d2eb59a4c",
+    "ms": 40
+   }
+  },
+  {
+   "id": "MJ-23",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "compiler.inspect",
+    "compiler.graph"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "53aadc43a2510372ede28a8792dbdcccbc188cb099355003ab9a6b4308e08939",
+   "native": {
+    "session": 100024,
+    "process": 66151,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "53aadc43a2510372ede28a8792dbdcccbc188cb099355003ab9a6b4308e08939",
+    "ms": 27559
+   },
+   "portable": {
+    "session": 300023,
+    "process": 67223,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "53aadc43a2510372ede28a8792dbdcccbc188cb099355003ab9a6b4308e08939",
+    "ms": 72858
+   }
+  },
+  {
+   "id": "MJ-24",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "model.validate",
+    "model.bare"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "63f3b111002e655167d58ae1b29ec1af43dcff4e17cf48007af4f472c3d77ef4",
+   "native": {
+    "session": 100025,
+    "process": 66290,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "63f3b111002e655167d58ae1b29ec1af43dcff4e17cf48007af4f472c3d77ef4",
+    "ms": 61
+   },
+   "portable": {
+    "session": 300024,
+    "process": 67680,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "63f3b111002e655167d58ae1b29ec1af43dcff4e17cf48007af4f472c3d77ef4",
+    "ms": 465
+   }
+  },
+  {
+   "id": "MJ-25",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "model.invalid",
+    "model.delta"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "969e8696f6db264ee26482d9c9c4a770fe941896ce66b3773c68ea19dec2be6b",
+   "native": {
+    "session": 100026,
+    "process": 66302,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "969e8696f6db264ee26482d9c9c4a770fe941896ce66b3773c68ea19dec2be6b",
+    "ms": 140
+   },
+   "portable": {
+    "session": 300025,
+    "process": 67696,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "969e8696f6db264ee26482d9c9c4a770fe941896ce66b3773c68ea19dec2be6b",
+    "ms": 172
+   }
+  },
+  {
+   "id": "MJ-26",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "machine.compile",
+    "machine.execute"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "c287ed70233810fc0c24c51ba2ec1d4fd0a66821c7afef4f68b9a8f563ef4cb1",
+   "native": {
+    "session": 100027,
+    "process": 66314,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c287ed70233810fc0c24c51ba2ec1d4fd0a66821c7afef4f68b9a8f563ef4cb1",
+    "ms": 39
+   },
+   "portable": {
+    "session": 300026,
+    "process": 67708,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c287ed70233810fc0c24c51ba2ec1d4fd0a66821c7afef4f68b9a8f563ef4cb1",
+    "ms": 88
+   }
+  },
+  {
+   "id": "MJ-27",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "machine.fork",
+    "machine.compare"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "023dc4173c83f031f0e188af824fa99289163d8809166a173ff7e38d52df3a2f",
+   "native": {
+    "session": 100028,
+    "process": 66326,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "023dc4173c83f031f0e188af824fa99289163d8809166a173ff7e38d52df3a2f",
+    "ms": 38
+   },
+   "portable": {
+    "session": 300027,
+    "process": 67721,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "023dc4173c83f031f0e188af824fa99289163d8809166a173ff7e38d52df3a2f",
+    "ms": 124
+   }
+  },
+  {
+   "id": "MJ-28",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "media.html",
+    "media.unsupported"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "d8293695c90990685a17e2dcf1f17c42c582d10157d18526fae4d0d60dc474b0",
+   "native": {
+    "session": 100029,
+    "process": 66338,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d8293695c90990685a17e2dcf1f17c42c582d10157d18526fae4d0d60dc474b0",
+    "ms": 64
+   },
+   "portable": {
+    "session": 300028,
+    "process": 67733,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d8293695c90990685a17e2dcf1f17c42c582d10157d18526fae4d0d60dc474b0",
+    "ms": 61
+   }
+  },
+  {
+   "id": "MJ-29",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "surface.svg",
+    "surface.verify",
+    "surface.tamper"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "1708a43d2a4691534bf74030e4ce9bce705c5c8c906fb5f3868da9144815d11e",
+   "native": {
+    "session": 100030,
+    "process": 66350,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "1708a43d2a4691534bf74030e4ce9bce705c5c8c906fb5f3868da9144815d11e",
+    "ms": 43
+   },
+   "portable": {
+    "session": 300029,
+    "process": 67747,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "1708a43d2a4691534bf74030e4ce9bce705c5c8c906fb5f3868da9144815d11e",
+    "ms": 110
+   }
+  },
+  {
+   "id": "MJ-30",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "preview.media",
+    "preview.shell"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "bd4da7edfd5cf1ac9b6b159e1ca6c163dc307bcfb100c70c568a46da312d30e0",
+   "native": {
+    "session": 100031,
+    "process": 66362,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "bd4da7edfd5cf1ac9b6b159e1ca6c163dc307bcfb100c70c568a46da312d30e0",
+    "ms": 120
+   },
+   "portable": {
+    "session": 300030,
+    "process": 67764,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "bd4da7edfd5cf1ac9b6b159e1ca6c163dc307bcfb100c70c568a46da312d30e0",
+    "ms": 162
+   }
+  },
+  {
+   "id": "MJ-31",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "artifact.first",
+    "artifact.next",
+    "artifact.absent"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "facd8f6839f252b970e01adb5e58e9e8a1fa4fdebf8d2f3d862b2ca23a892449",
+   "native": {
+    "session": 100032,
+    "process": 66374,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "facd8f6839f252b970e01adb5e58e9e8a1fa4fdebf8d2f3d862b2ca23a892449",
+    "ms": 166
+   },
+   "portable": {
+    "session": 300031,
+    "process": 67778,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "facd8f6839f252b970e01adb5e58e9e8a1fa4fdebf8d2f3d862b2ca23a892449",
+    "ms": 131
+   }
+  },
+  {
+   "id": "MJ-32",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "digest.unicode",
+    "partition.unicode"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "d844c4e52d01453efbd15f82a92207288df6ae1b40863fd1f32e276ff1a82fe8",
+   "native": {
+    "session": 100033,
+    "process": 66386,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d844c4e52d01453efbd15f82a92207288df6ae1b40863fd1f32e276ff1a82fe8",
+    "ms": 13
+   },
+   "portable": {
+    "session": 300032,
+    "process": 67796,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d844c4e52d01453efbd15f82a92207288df6ae1b40863fd1f32e276ff1a82fe8",
+    "ms": 33
+   }
+  },
+  {
+   "id": "MJ-33",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "chunk.split",
+    "chunk.stage"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "0471a9d78aa21ec25be1b4ab6345ba14bf566ab73f2c547132089faca641e60c",
+   "native": {
+    "session": 100034,
+    "process": 66402,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "0471a9d78aa21ec25be1b4ab6345ba14bf566ab73f2c547132089faca641e60c",
+    "ms": 45
+   },
+   "portable": {
+    "session": 300033,
+    "process": 67809,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "0471a9d78aa21ec25be1b4ab6345ba14bf566ab73f2c547132089faca641e60c",
+    "ms": 101
+   }
+  },
+  {
+   "id": "MJ-34",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "bundle.invalid",
+    "bundle.role"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "ae27dbc76ebfeb2fefdad1e601a09361b96f8a8f7619986e8b66c7eab087a08d",
+   "native": {
+    "session": 100035,
+    "process": 66414,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "ae27dbc76ebfeb2fefdad1e601a09361b96f8a8f7619986e8b66c7eab087a08d",
+    "ms": 45
+   },
+   "portable": {
+    "session": 300034,
+    "process": 67825,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "ae27dbc76ebfeb2fefdad1e601a09361b96f8a8f7619986e8b66c7eab087a08d",
+    "ms": 43
+   }
+  },
+  {
+   "id": "MJ-35",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "closure.absent",
+    "closure.claim"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "92e97a8d738218f5e909dc1e571b56baf0dab1874b811621691dcce05809231d",
+   "native": {
+    "session": 100036,
+    "process": 66427,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "92e97a8d738218f5e909dc1e571b56baf0dab1874b811621691dcce05809231d",
+    "ms": 59
+   },
+   "portable": {
+    "session": 300035,
+    "process": 67838,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "92e97a8d738218f5e909dc1e571b56baf0dab1874b811621691dcce05809231d",
+    "ms": 50
+   }
+  },
+  {
+   "id": "MJ-36",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "rules.accept",
+    "rules.reject"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "c879b7224daa097e3381becbb12afc52f1d2ec258856c5aa01778d805ec9208e",
+   "native": {
+    "session": 100037,
+    "process": 66439,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c879b7224daa097e3381becbb12afc52f1d2ec258856c5aa01778d805ec9208e",
+    "ms": 42
+   },
+   "portable": {
+    "session": 300036,
+    "process": 67856,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "c879b7224daa097e3381becbb12afc52f1d2ec258856c5aa01778d805ec9208e",
+    "ms": 23
+   }
+  },
+  {
+   "id": "MJ-37",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "admission.empty",
+    "release.empty"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "a14231ac14bc8b1b4c6df356a69a8bf1e0270151896500b844133fd8fb9851ff",
+   "native": {
+    "session": 100038,
+    "process": 66452,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "a14231ac14bc8b1b4c6df356a69a8bf1e0270151896500b844133fd8fb9851ff",
+    "ms": 98
+   },
+   "portable": {
+    "session": 300037,
+    "process": 67873,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "a14231ac14bc8b1b4c6df356a69a8bf1e0270151896500b844133fd8fb9851ff",
+    "ms": 154
+   }
+  },
+  {
+   "id": "MJ-38",
+   "source": "userJourneys",
+   "steps": [
+    "/graphql",
+    "execute_graphql",
+    "prism_flow_run"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "2d0ec9059068808ed73a5bf02be78b2f8b4d2f684b9d8e1717b6e6d410028fb4",
+   "native": {
+    "session": 500002,
+    "process": 63919,
+    "restarts": [
+     "native"
+    ],
+    "requests": 8,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "2d0ec9059068808ed73a5bf02be78b2f8b4d2f684b9d8e1717b6e6d410028fb4",
+    "ms": 3598
+   },
+   "portable": {
+    "session": 500003,
+    "process": 63950,
+    "restarts": [
+     "portable"
+    ],
+    "requests": 8,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "2d0ec9059068808ed73a5bf02be78b2f8b4d2f684b9d8e1717b6e6d410028fb4",
+    "ms": 3582
+   }
+  },
+  {
+   "id": "MJ-39",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "flow.create",
+    "flow.inspect",
+    "flow.seal"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "2abc97cf6e8e3fb79daab8c0932b3856fa2d3db7548774b4b0478dba0918a77c",
+   "native": {
+    "session": 100039,
+    "process": 66464,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "2abc97cf6e8e3fb79daab8c0932b3856fa2d3db7548774b4b0478dba0918a77c",
+    "ms": 40
+   },
+   "portable": {
+    "session": 300038,
+    "process": 67891,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "2abc97cf6e8e3fb79daab8c0932b3856fa2d3db7548774b4b0478dba0918a77c",
+    "ms": 184
+   }
+  },
+  {
+   "id": "MJ-40",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "flow.noInput",
+    "flow.unsealed",
+    "flow.malformed"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "6b7e66b590dec221a59be19fa120759ed3d83a91f1440f3e913ffc3cd1b5cb2f",
+   "native": {
+    "session": 100040,
+    "process": 66477,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6b7e66b590dec221a59be19fa120759ed3d83a91f1440f3e913ffc3cd1b5cb2f",
+    "ms": 22
+   },
+   "portable": {
+    "session": 300039,
+    "process": 67917,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "6b7e66b590dec221a59be19fa120759ed3d83a91f1440f3e913ffc3cd1b5cb2f",
+    "ms": 30
+   }
+  },
+  {
+   "id": "MJ-41",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "flow.self",
+    "flow.dangling",
+    "flow.cycle"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "d3a64de80a8d38b9900d06313007aa187d81bde0067ae40b7f9ab0dfdd102f3a",
+   "native": {
+    "session": 100041,
+    "process": 66490,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 3,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d3a64de80a8d38b9900d06313007aa187d81bde0067ae40b7f9ab0dfdd102f3a",
+    "ms": 43
+   },
+   "portable": {
+    "session": 300040,
+    "process": 67929,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 3,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d3a64de80a8d38b9900d06313007aa187d81bde0067ae40b7f9ab0dfdd102f3a",
+    "ms": 29
+   }
+  },
+  {
+   "id": "MJ-42",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "flow.queue",
+    "flow.dispatch",
+    "flow.altered"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "0f83222f3f81bd2dbdb8a8359ca665fe3a470e5c42877678277edb88865b3e92",
+   "native": {
+    "session": 100042,
+    "process": 66503,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "0f83222f3f81bd2dbdb8a8359ca665fe3a470e5c42877678277edb88865b3e92",
+    "ms": 51
+   },
+   "portable": {
+    "session": 300041,
+    "process": 67941,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "0f83222f3f81bd2dbdb8a8359ca665fe3a470e5c42877678277edb88865b3e92",
+    "ms": 100
+   }
+  },
+  {
+   "id": "MJ-43",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "transition.run",
+    "transition.suite"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "817eb201c944805dbd2dcaa7d5e449b0750d64521a42f4ec6593340fc24cc0bc",
+   "native": {
+    "session": 100043,
+    "process": 66515,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "817eb201c944805dbd2dcaa7d5e449b0750d64521a42f4ec6593340fc24cc0bc",
+    "ms": 51368
+   },
+   "portable": {
+    "session": 400002,
+    "process": 64734,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "817eb201c944805dbd2dcaa7d5e449b0750d64521a42f4ec6593340fc24cc0bc",
+    "ms": 165889
+   }
+  },
+  {
+   "id": "MJ-44",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "edit.preview",
+    "edit.direct",
+    "edit.stale"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "f02594ed3ed8bc75e80f397fe2a9df7a3ecd82dc4a363cccee8c2c195e6e4936",
+   "native": {
+    "session": 100044,
+    "process": 66724,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "f02594ed3ed8bc75e80f397fe2a9df7a3ecd82dc4a363cccee8c2c195e6e4936",
+    "ms": 58699
+   },
+   "portable": {
+    "session": 400003,
+    "process": 65672,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 1,
+    "ledgerWrites": 0,
+    "outcomeSha256": "f02594ed3ed8bc75e80f397fe2a9df7a3ecd82dc4a363cccee8c2c195e6e4936",
+    "ms": 167405
+   }
+  },
+  {
+   "id": "MJ-45",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "edit.route",
+    "edit.handoff"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "3325b958eb92cdd7a1286b5ce1c6d9189adedbd0ba320e62847938bdf5238b53",
+   "native": {
+    "session": 100045,
+    "process": 67402,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "3325b958eb92cdd7a1286b5ce1c6d9189adedbd0ba320e62847938bdf5238b53",
+    "ms": 59635
+   },
+   "portable": {
+    "session": 400004,
+    "process": 65995,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "3325b958eb92cdd7a1286b5ce1c6d9189adedbd0ba320e62847938bdf5238b53",
+    "ms": 168527
+   }
+  },
+  {
+   "id": "MJ-46",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "projection.unknown",
+    "projection.denied"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "debc736bd15e1a08916b6167cf57b2c330234e82c9074c58121097b41a8bc22e",
+   "native": {
+    "session": 100046,
+    "process": 67898,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "debc736bd15e1a08916b6167cf57b2c330234e82c9074c58121097b41a8bc22e",
+    "ms": 4992
+   },
+   "portable": {
+    "session": 400005,
+    "process": 67477,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "debc736bd15e1a08916b6167cf57b2c330234e82c9074c58121097b41a8bc22e",
+    "ms": 12478
+   }
+  },
+  {
+   "id": "MJ-47",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "policy.minimum",
+    "policy.zero",
+    "policy.excess"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "d952ed320f31e2301aac3adf6933e5b8d856fa5d26967e642dab7b706905452d",
+   "native": {
+    "session": 100047,
+    "process": 67970,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d952ed320f31e2301aac3adf6933e5b8d856fa5d26967e642dab7b706905452d",
+    "ms": 22373
+   },
+   "portable": {
+    "session": 400006,
+    "process": 67558,
+    "restarts": [],
+    "requests": 3,
+    "refusals": 2,
+    "ledgerWrites": 0,
+    "outcomeSha256": "d952ed320f31e2301aac3adf6933e5b8d856fa5d26967e642dab7b706905452d",
+    "ms": 70113
+   }
+  },
+  {
+   "id": "MJ-48",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "standards.verify",
+    "standards.inventory"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "a7f76ce2be5b248a805b550c65428cd721c849fb75326229d47bc57593c1a8ec",
+   "native": {
+    "session": 100048,
+    "process": 68093,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "a7f76ce2be5b248a805b550c65428cd721c849fb75326229d47bc57593c1a8ec",
+    "ms": 321
+   },
+   "portable": {
+    "session": 300042,
+    "process": 67957,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "a7f76ce2be5b248a805b550c65428cd721c849fb75326229d47bc57593c1a8ec",
+    "ms": 1512
+   }
+  },
+  {
+   "id": "MJ-49",
+   "source": "workspaceGraph.machineContracts",
+   "steps": [
+    "rebuild.receipt",
+    "rebuild.component"
+   ],
+   "subjects": [
+    "anonymous"
+   ],
+   "enginesAgree": true,
+   "outcomeSha256": "10e59609f56358f4701fb8083546c0d32aa6a9af96329d950bb49cdfbd5a6bc6",
+   "native": {
+    "session": 100049,
+    "process": 68105,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "10e59609f56358f4701fb8083546c0d32aa6a9af96329d950bb49cdfbd5a6bc6",
+    "ms": 47876
+   },
+   "portable": {
+    "session": 400007,
+    "process": 68162,
+    "restarts": [],
+    "requests": 2,
+    "refusals": 0,
+    "ledgerWrites": 0,
+    "outcomeSha256": "10e59609f56358f4701fb8083546c0d32aa6a9af96329d950bb49cdfbd5a6bc6",
+    "ms": 125942
+   }
+  }
+ ],
+ "recordedDifferences": [
+  {
+   "action": "account",
+   "subjects": [
+    "operator",
+    "foreign"
+   ],
+   "browser": 401,
+   "mcp": 200
+  },
+  {
+   "action": "admission",
+   "subjects": [
+    "anonymous",
+    "operator",
+    "foreign"
+   ],
+   "browser": 502,
+   "mcp": 200
+  }
+ ],
+ "sharedActions": [
+  {
+   "action": "identity",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "bb9f60c892bc3da3abb7fd9572e157a77d6a5d74c28c1be6c35cb4aefe30e4d5",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "5bfda0e2d1f12d2ef188818d778a244b4557fc71337d15ef15ec24c0f11956ae",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 401,
+   "mcpStatus": 401,
+   "code": -32001,
+   "sha256": "3dcc812ece0c7aead9b18e7079380fc2cb4c8515977a3ad4e6d8c1ae9d07b1e4",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "native",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  },
+  {
+   "action": "identity",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "3222010612847a52a1e1a3a1ef7f7a114e1c8d5df0cf92e7603385ea4bbd45d3",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "48deda21a5e060ae4c3f153847a970e95558263806eaba5cb30218383ede8b81",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 401,
+   "mcpStatus": 200,
+   "code": -32001,
+   "sha256": "70706f2ec5a1df8c2ff33f36bcb298429f064276c285729395dba61b55b4de73",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "native",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  },
+  {
+   "action": "identity",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "aa5203112a30c58ac507f10960d60d8ae24bb8332c6f16c22eb3976a0e448223",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "f8c00252622ac5d1b45d017caed984d99cc5ee6983e90b76df39afe5d23cc330",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 401,
+   "mcpStatus": 200,
+   "code": -32001,
+   "sha256": "70706f2ec5a1df8c2ff33f36bcb298429f064276c285729395dba61b55b4de73",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "native",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  },
+  {
+   "action": "identity",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "bb9f60c892bc3da3abb7fd9572e157a77d6a5d74c28c1be6c35cb4aefe30e4d5",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "5bfda0e2d1f12d2ef188818d778a244b4557fc71337d15ef15ec24c0f11956ae",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 401,
+   "mcpStatus": 401,
+   "code": -32001,
+   "sha256": "3dcc812ece0c7aead9b18e7079380fc2cb4c8515977a3ad4e6d8c1ae9d07b1e4",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "portable",
+   "subject": "anonymous",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  },
+  {
+   "action": "identity",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "3222010612847a52a1e1a3a1ef7f7a114e1c8d5df0cf92e7603385ea4bbd45d3",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "48deda21a5e060ae4c3f153847a970e95558263806eaba5cb30218383ede8b81",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 401,
+   "mcpStatus": 200,
+   "code": -32001,
+   "sha256": "70706f2ec5a1df8c2ff33f36bcb298429f064276c285729395dba61b55b4de73",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "portable",
+   "subject": "uor://afflom/agents/antigravity",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  },
+  {
+   "action": "identity",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "aa5203112a30c58ac507f10960d60d8ae24bb8332c6f16c22eb3976a0e448223",
+   "equal": true,
+   "tool": {
+    "name": "who_am_i",
+    "equal": true
+   }
+  },
+  {
+   "action": "workspace",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "e04f213d55f2821250e948e7eb3ad70b71e1a4b52a8b8e3b6103b56511bfe9d2",
+   "equal": true,
+   "tool": null
+  },
+  {
+   "action": "resource",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "f8c00252622ac5d1b45d017caed984d99cc5ee6983e90b76df39afe5d23cc330",
+   "equal": true,
+   "tool": {
+    "name": "resolve_resource",
+    "equal": true
+   }
+  },
+  {
+   "action": "account",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 401,
+   "mcpStatus": 200,
+   "code": -32001,
+   "sha256": "70706f2ec5a1df8c2ff33f36bcb298429f064276c285729395dba61b55b4de73",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "admission",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 502,
+   "mcpStatus": 200,
+   "code": "Resource unavailable from public DHT substrates",
+   "sha256": "dde586689bdf6b50cc191fadb45805d5025d3b07eb935719b6c7715732d19d7f",
+   "equal": false,
+   "tool": null
+  },
+  {
+   "action": "flow.create",
+   "engine": "portable",
+   "subject": "uor://bob",
+   "browserStatus": 200,
+   "mcpStatus": 200,
+   "code": null,
+   "sha256": "734151e5ba00a94ed9d78d5440f7b10294b3583fe5ba1181b8d5aaf1531fe02d",
+   "equal": true,
+   "tool": {
+    "name": "prism_flow_run",
+    "equal": true
+   }
+  }
+ ],
+ "sweep": [
+  {
+   "tool": "get_namespace_identity",
+   "engine": "native",
+   "http": 200,
+   "error": false,
+   "sha256": "446a39af11f01f50423445104d5aba86ed922384ddb0f276d64e2109fac63f2f"
+  },
+  {
+   "tool": "get_specification",
+   "engine": "native",
+   "http": 200,
+   "error": false,
+   "sha256": "06d561a9bb8542f3d3db73c1fa58420a7313368ea516d8450ef0366ec2d977bf"
+  },
+  {
+   "tool": "prism_replay_vectors",
+   "engine": "native",
+   "http": 200,
+   "error": false,
+   "sha256": "a1e4a7fceb590c7ad5028798b39f531a79994fc103565721621673f399b9a191"
+  },
+  {
+   "tool": "get_namespace_identity",
+   "engine": "portable",
+   "http": 200,
+   "error": false,
+   "sha256": "446a39af11f01f50423445104d5aba86ed922384ddb0f276d64e2109fac63f2f"
+  },
+  {
+   "tool": "get_specification",
+   "engine": "portable",
+   "http": 200,
+   "error": false,
+   "sha256": "06d561a9bb8542f3d3db73c1fa58420a7313368ea516d8450ef0366ec2d977bf"
+  },
+  {
+   "tool": "prism_replay_vectors",
+   "engine": "portable",
+   "http": 200,
+   "error": false,
+   "sha256": "a1e4a7fceb590c7ad5028798b39f531a79994fc103565721621673f399b9a191"
+  }
+ ],
+ "live": {
+  "staleResponse": {
+   "request": 100276,
+   "answeredAs": 100275,
+   "refused": true
+  }
+ },
+ "negativeCases": [
+  {
+   "case": "unreviewed removal",
+   "planted": "MJ-17 removed from the manifest and both models; its observations removed too",
+   "refusedAs": "unreviewed-removal",
+   "detail": "MJ-17 is in the reviewed inventory and not in the candidate"
+  },
+  {
+   "case": "unreviewed addition",
+   "planted": "MJ-50 added to the candidate inventory without a review record",
+   "refusedAs": "unreviewed-addition",
+   "detail": "MJ-50 is in the candidate and not in the reviewed inventory"
+  },
+  {
+   "case": "unreviewed step change",
+   "planted": "MJ-31 loses its refusal step",
+   "refusedAs": "unreviewed-change",
+   "detail": "MJ-31 declares steps other than the reviewed ones"
+  },
+  {
+   "case": "manifest omits a declared journey",
+   "planted": "MJ-22 removed from the manifest only",
+   "refusedAs": "inventory-disagreement",
+   "detail": "manifest lists 48 IDs, the models declare 49"
+  },
+  {
+   "case": "omitted observation",
+   "planted": "MJ-23 portable row removed",
+   "refusedAs": "omission",
+   "detail": "MJ-23 has no observation on portable"
+  },
+  {
+   "case": "omitted journey",
+   "planted": "MJ-31 removed on both engines",
+   "refusedAs": "omission",
+   "detail": "MJ-31 has no observation on native"
+  },
+  {
+   "case": "omitted step",
+   "planted": "MJ-42 native without its last step",
+   "refusedAs": "omission",
+   "detail": "MJ-42 native does not record every declared step"
+  },
+  {
+   "case": "omitted shared action",
+   "planted": "one browser comparison removed",
+   "refusedAs": "omission",
+   "detail": "shared action portable uor://bob flow.create has no comparison"
+  },
+  {
+   "case": "stale response, wrong answer",
+   "planted": "MJ-12 native: a response echoes an earlier request number",
+   "refusedAs": "stale-response",
+   "detail": "request 100075 was answered as 100074 (MJ-12 native)"
+  },
+  {
+   "case": "stale response, earlier run",
+   "planted": "MJ-12 portable row carries another run ID",
+   "refusedAs": "stale-response",
+   "detail": "MJ-12 portable belongs to another run or other bytes"
+  },
+  {
+   "case": "stale response, other bytes",
+   "planted": "MJ-12 portable row is bound to another bundle digest",
+   "refusedAs": "stale-response",
+   "detail": "MJ-12 portable belongs to another run or other bytes"
+  },
+  {
+   "case": "duplicate observation",
+   "planted": "MJ-05 native row appended a second time",
+   "refusedAs": "duplicate-observation",
+   "detail": "MJ-05 native is recorded twice"
+  },
+  {
+   "case": "duplicate observation under another engine",
+   "planted": "MJ-05 portable evidence replaced by the native requests",
+   "refusedAs": "duplicate-observation",
+   "detail": "request 100026 is recorded twice (MJ-05 portable)"
+  },
+  {
+   "case": "one session for two journeys",
+   "planted": "MJ-06 native claims the session of MJ-05 native",
+   "refusedAs": "reused-session",
+   "detail": "MJ-06 native did not run in a session of its own"
+  },
+  {
+   "case": "altered effect",
+   "planted": "MJ-42 native: dispatched step changed, digest left as recorded",
+   "refusedAs": "altered-effect",
+   "detail": "MJ-42 native outcome differs from its recorded digest"
+  },
+  {
+   "case": "altered effect, digest recomputed",
+   "planted": "MJ-39 on both engines: flow credits raised and the digests recomputed",
+   "refusedAs": "altered-effect",
+   "detail": "MJ-39 native is not the outcome of these bytes: Expected values to be strictly equal:"
+  },
+  {
+   "case": "altered ledger effect",
+   "planted": "MJ-09 native reports one ledger write in place of two",
+   "refusedAs": "altered-effect",
+   "detail": "MJ-09 native recorded 1 ledger writes, the reviewed effect is 2"
+  },
+  {
+   "case": "altered refusal",
+   "planted": "MJ-09 portable: a refused save recorded as another code, digest recomputed",
+   "refusedAs": "altered-effect",
+   "detail": "MJ-09 portable is not the outcome of these bytes: Expected values to be strictly deep-equal:"
+  },
+  {
+   "case": "denied request recorded as allowed",
+   "planted": "MJ-04 native: the foreign read recorded as 200",
+   "refusedAs": "unexpected-call",
+   "detail": "MJ-04 native agent_storage.foreign sent prism_agent_storage:200"
+  },
+  {
+   "case": "engine divergence",
+   "planted": "MJ-16 portable: malformed-operation probe flipped, digest recomputed",
+   "refusedAs": "engine-divergence",
+   "detail": "MJ-16 differs between native and portable"
+  },
+  {
+   "case": "browser and MCP differ",
+   "planted": "first shared action: MCP digest changed",
+   "refusedAs": "browser-mcp-divergence",
+   "detail": "native anonymous identity"
+  },
+  {
+   "case": "unknown journey",
+   "planted": "a row for MJ-99",
+   "refusedAs": "unexpected-observation",
+   "detail": "MJ-99 native"
+  },
+  {
+   "case": "partial run",
+   "planted": "report marked partial",
+   "refusedAs": "omission",
+   "detail": "the report says it is partial"
+  },
+  {
+   "case": "reviewed removal",
+   "planted": "MJ-17 removed with a review record naming reviewer and reference",
+   "refusedAs": null,
+   "detail": "accepted, 48 IDs expected"
+  }
+ ]
+}

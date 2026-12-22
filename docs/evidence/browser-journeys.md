@@ -65,3 +65,34 @@ node --expose-gc tests/stage.mjs --bundle build/combined-handoff.json
 The 8,343,944-byte combined image passed 86 stage checks per engine. The [unsigned live response checks](combined-head-publisher.json) verified version 1.52.0 and the descriptor for all 217 bundle references against the stable 1.51.0 parent. The [isolated SCM run](combined-head-fixture.json) verified the generated manager's pre-signing logic and rejected eleven altered inputs with zero writes. These are separate checks. No chunks were staged and no head was signed.
 
 To reproduce the head checks use an isolated checkout of #35 at 15a71e4. In verifier/publisher-images.mjs point the scm entry to the combined file and digest in the table, using the name combined and copying the file to build/publisher-combined.json. In build/dispatch-model run `node tests/publisher-scm.mjs`. The online check `node --use-env-proxy tests/publisher-head.mjs --scm --live` sends the hashes and version for assembly, checks the parent before and after and saves a local unsigned response. Keep the full response out of public evidence.
+
+### Browser run on the corrected image
+
+The [combined report](browser-combined.json) passed all ten suite processes. J-26 recovered the private draft and checked submission and dismissal. J-29 reproduced the edited bytes and refused a corrupt part, then stopped before staging because independent verification was pending. The review counts 36 signed-in results and 32 independently observed fixture journeys. The same five hosted gaps remain. The strict command returns 1.
+
+The [standards comparison](handoff-standards.json) tests MJ-48 on three pinned images. The 89efdfd3… machine replay failed independent review with the additional UNCOMPILED_IMPERATIVE_ARTIFACT_FORBIDDEN finding on manager-app.js. Both corrected images eliminated that finding on both engines. All three images still have two missing witness findings and the runtime and graphical refusals. The original expectation for MJ-48 remains unchanged.
+
+```sh
+export PRISM_REVIEW_IMAGE=combined-handoff CHROMIUM=/usr/bin/chromium
+node tests/handoff-standards.mjs
+node tests/reviewed-browser.mjs
+node tests/browser-inventory-review.mjs --diagnostic
+node tests/browser-inventory-review.mjs
+```
+
+### Machine review of the same combined bytes
+
+The [combined machine summary](machine-combined.json) records 98 observations of 49 journeys, 669 requests in 103 sessions and all 33 tools. The independent review refused 24 altered reports. The browser and machine inventories share MJ-38, giving 85 unique IDs. The paired review refused six inconsistent summary pairs. Both previously reported direct GraphQL differences remain visible in the 36 shared-action observations. These results use disposable principals and local worker processes.
+
+Use a fresh build directory for the following run. The init command creates an exclusive run ID. The five parts use disjoint request and session ranges. The review command combines only observations with the matching run ID and candidate bytes, then writes the redacted summary to build/migration-combined-1497af91/machines.json. The paired check compares the published redacted reports.
+
+```sh
+export PRISM_REVIEW_IMAGE=combined-handoff CHROMIUM=/usr/bin/chromium
+node tests/combined-machines.mjs init
+for part in native revisions reads heavy shared
+do
+  node tests/combined-machines.mjs "$part" || exit 1
+done
+node tests/combined-machines.mjs review
+node tests/paired-journeys.mjs
+```

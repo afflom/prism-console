@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {inventory,reviewInventory,recordedDifferences} from '../verifier/machine-journeys.mjs';
 import {checkInventory,compareOutcomes} from '../verifier/browser-inventory-review.mjs';
-import {input,integrated,reviewedChild} from './migration-inputs.mjs';
+import {input,summaryName,reviewedChild} from './migration-inputs.mjs';
 
 const bytes=readFileSync(input);
 assert.equal(createHash('sha256').update(bytes).digest('hex'),reviewedChild);
@@ -14,7 +14,8 @@ const policy=JSON.parse(readFileSync('verifier/policy.json'));
 reviewInventory(found,policy);
 const graph=found.ui.userJourneys;
 checkInventory(graph,policy.browser);
-const report=key=>JSON.parse(readFileSync('../../docs/evidence/'+key+(integrated?'-integrated':'-journeys')+'.json'));
+assert.ok(summaryName,'No paired run for this image');
+const report=key=>JSON.parse(readFileSync('../../docs/evidence/'+key+'-'+summaryName+'.json'));
 const browser=report('browser'),machine=report('machine');
 function check(b,m){
  assert.equal(b.bundleSha256,reviewedChild);

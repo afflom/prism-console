@@ -10,7 +10,11 @@ const name=process.env.PRISM_REVIEW_IMAGE??'handoff-files-child';
 if(!Object.hasOwn(images,name))throw new Error('Unknown PRISM_REVIEW_IMAGE');
 const [directory,digest,source]=images[name];
 export const integrated=name!=='handoff-files-child';
-export const expanded=name==='runtime-expanded';
+export const summaryName={
+ 'handoff-files-child':'journeys',
+ 'runtime-integration':'integrated',
+ 'combined-handoff':'combined'
+}[name];
 export const input='build/'+name+'.json';
 export const output='build/'+directory;
 export const reviewedChild=digest;
