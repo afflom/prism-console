@@ -1,3 +1,4 @@
+import {signingParts} from './draft-signing.mjs';
 // Inventory edge routing, authorization and response decisions against the
 // emitted host interface. Pure inventory + observation harness; no candidate
 // receipt is trusted and no publisher admission is implied.
@@ -62,7 +63,7 @@ export function edgeCallbackInventory(bundle){
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
  const lib=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText);
  const parts=sections(source,lib.drivers);
- const ranges=[parts.host,parts.issuerBindings].map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
+ const ranges=[parts.host,parts.issuerBindings,...signingParts(source.runtime,lib.drivers)].map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
  const rows=[];let index=0,current=null;
  for(const statement of tree.body){

@@ -1,3 +1,4 @@
+import {marker as signingMarker,signingParts} from './draft-signing.mjs';
 import {expandDriverGroups} from './driver-instructions.mjs';
 import {edgeProtocol} from './protocol.mjs';
 import {recoveryBinding} from './recovery.mjs';
@@ -188,7 +189,12 @@ export function edgePieces(drivers,runtime,blocks){
    else{
      const fragments=host[i+1].split('@prism:issuerBindings@');
      assert.equal(fragments.length,2);
-     result.push(['library',fragments[0]],['driverModel',blocks.issuerBindings],['library',fragments[1]]);
+     result.push(['library',fragments[0]],['driverModel',blocks.issuerBindings]);
+     const [projection]=signingParts(runtime,drivers);
+     if(projection){
+       const [left,right]=fragments[1].split(signingMarker);
+       result.push(['library',left],['driverModel',projection],['library',right]);
+     }else result.push(['library',fragments[1]]);
    }
  }
  return result;

@@ -1,3 +1,4 @@
+import {signingParts} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 // Versioned development runtime interface and callback inventory for a bundle.
 // This is deliberately independent of any claim that the publisher has admitted
@@ -105,7 +106,7 @@ function modelRanges(bundle,path){
      .map(piece=>{const start=piece&&bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const startHost=bundle.assets[path].bodyText.indexOf(parts.host);
  const hostParts=[parts.host];
- return [parts.host,parts.issuerBindings].map(piece=>{const start=bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
+ return [parts.host,parts.issuerBindings,...signingParts(source.runtime,lib.drivers)].map(piece=>{const start=bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
 }
 
 function walkFunctions(node,parent,visit){

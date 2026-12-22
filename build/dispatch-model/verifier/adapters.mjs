@@ -51,7 +51,7 @@ export function reviewAdapters(bundle){
  const blocks=sections(source,drivers);
  const controller=projectController(source,drivers,ui,blocks);
  const host=edgePieces(drivers,runtime,blocks);
- assert.equal(host.length,11);
+ assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
  assert.equal(workerPrefix,'/* Source Model Kappa: '+ui.modelKappa+' */\n');
  const [header,bodyCode]=workerParts(ui.serviceWorker,bundle.manifest.sourceBlake3,blocks.worker);

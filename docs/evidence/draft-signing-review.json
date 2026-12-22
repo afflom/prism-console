@@ -1,0 +1,96 @@
+[
+  {
+    "image": "draft-signing",
+    "bundleSha256": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+    "kernelSha256": "400b6c505f645b7fe5fc7e2f2573a34130a49a45102d90921ea660bc9f1ae7c8",
+    "maxBytes": 98304,
+    "signatureVerified": true,
+    "invalidFrames": 5,
+    "invalidDestinations": 4,
+    "invalidProjections": 9,
+    "counts": {
+      "modelTargets": 23,
+      "generic": 17,
+      "modelTargetCallbacks": 679,
+      "genericCallbacks": 150
+    },
+    "group": {
+      "entry": "signDraftContent",
+      "role": "private draft signing",
+      "line": 80,
+      "classification": {
+        "category": "model-target",
+        "moveTo": "release statement models (#4, #29)",
+        "note": "private draft signing decisions"
+      },
+      "library": 2,
+      "mixed": 0,
+      "model": 1,
+      "callbacks": [
+        {
+          "name": "signFrame",
+          "kind": "library",
+          "line": 80,
+          "column": 2203,
+          "bytes": 1000,
+          "sha256": "e7fba3a8ca210ad3ee0d94eca1364d05ad1480223dc33eba90929a6f49dabe01"
+        },
+        {
+          "name": "(anonymous)",
+          "kind": "library",
+          "line": 81,
+          "column": 90,
+          "bytes": 17,
+          "sha256": "a184a07c48ec2ae6e4c14149d634dc85941a7b11e4ae1a0106c3f88fd29bef2b"
+        }
+      ]
+    }
+  },
+  {
+    "image": "draft-signing-native",
+    "bundleSha256": "87fc017c7d38d556682ab13a4d2c44fb20458299dc78cf7a95e3853fee2065a2",
+    "kernelSha256": "400b6c505f645b7fe5fc7e2f2573a34130a49a45102d90921ea660bc9f1ae7c8",
+    "maxBytes": 65536,
+    "signatureVerified": true,
+    "invalidFrames": 5,
+    "invalidDestinations": 4,
+    "invalidProjections": 9,
+    "counts": {
+      "modelTargets": 23,
+      "generic": 17,
+      "modelTargetCallbacks": 679,
+      "genericCallbacks": 150
+    },
+    "group": {
+      "entry": "signDraftContent",
+      "role": "private draft signing",
+      "line": 80,
+      "classification": {
+        "category": "model-target",
+        "moveTo": "release statement models (#4, #29)",
+        "note": "private draft signing decisions"
+      },
+      "library": 2,
+      "mixed": 0,
+      "model": 1,
+      "callbacks": [
+        {
+          "name": "signFrame",
+          "kind": "library",
+          "line": 80,
+          "column": 2203,
+          "bytes": 1000,
+          "sha256": "e7fba3a8ca210ad3ee0d94eca1364d05ad1480223dc33eba90929a6f49dabe01"
+        },
+        {
+          "name": "(anonymous)",
+          "kind": "library",
+          "line": 81,
+          "column": 90,
+          "bytes": 17,
+          "sha256": "a184a07c48ec2ae6e4c14149d634dc85941a7b11e4ae1a0106c3f88fd29bef2b"
+        }
+      ]
+    }
+  }
+]

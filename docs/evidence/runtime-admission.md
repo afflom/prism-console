@@ -261,3 +261,20 @@ done
 node --max-old-space-size=2500 tests/staging-inventory.mjs --bundle build/integration-45.json --evidence build/integration-45-review.json
 node --max-old-space-size=2200 tests/surface-bindings-review.mjs --integrated
 ```
+
+## Private draft signing policy
+
+Starting with 49033c87, the [compiler change](../../build/dispatch-model/bootstrap/draft-signing.mjs) makes the signing request operation, destination and size limit explicit in the [source model](../../build/dispatch-model/models/draft-signing.json). Only the frame limit is editable. In the workspace editor select **Maximum signed draft frame** and enter 65536. Chromium 156.0.8078.79 previewed that integer edit. The compiler permits whole numbers from 65536 through 98304 inclusive. The ledger destination, operation and signing algorithm remain fixed. The model names the existing logical destination. It does not provision the isolated service or change the requested #35 image.
+
+[The local review](draft-signing-review.json) checked a maximum-size signature on both 66341217 and the edited 87fc017c. It rejected five invalid requests, four invalid destinations or bodies and nine altered projections per image. Native and portable compilers emitted the same edited bytes. Each image passed 86 stage checks on each engine. The original and updated native compilers agreed on six prior valid edits and 16 invalid cases. The adapter inventory recognizes the generated entry point. The frame helper and its decoder remain in the 679 application callbacks pending independent review. Neither runtime nor graphical authoring is marked complete.
+
+```sh
+node --max-old-space-size=2400 bootstrap/draft-signing.mjs
+node --max-old-space-size=2400 tests/draft-signing.mjs
+node --max-old-space-size=2400 tests/draft-signing.mjs --portable
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2400 tests/draft-signing-browser.mjs --testnet-console
+node --max-old-space-size=2200 tests/draft-signing-review.mjs
+node --max-old-space-size=2100 tests/surface-readers.mjs --signing
+node --expose-gc tests/stage.mjs --bundle build/draft-signing.json
+node --expose-gc tests/stage.mjs --bundle build/draft-signing-native.json
+```
