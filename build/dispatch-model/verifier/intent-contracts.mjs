@@ -169,13 +169,44 @@ export function compareObservation(expect,observed){
   const [kind,a,b,c]=entry,got=observed[index];
   let ok=false;
   switch(kind){
-   case 'route':case 'focus':ok=got===a;break;
-   case 'text':case 'value':case 'hidden':case 'stored':ok=got===b;break;
-   case 'textIncludes':ok=typeof got==='string'&&got.includes(b);break;
+   case 'route':case 'focus':case 'chooser':ok=got===a;break;
+   case 'text':case 'value':case 'hidden':case 'stored':case 'count':ok=got===b;break;
+   case 'textIncludes':case 'valueIncludes':case 'storedIncludes':ok=typeof got==='string'&&got.includes(b);break;
    case 'attribute':ok=got===c;break;
+   case 'attributeIncludes':ok=typeof got==='string'&&got.includes(c);break;
    case 'clipboardEqualsText':ok=Boolean(got)&&typeof got.clipboard==='string'&&got.clipboard.length>0&&got.text===b+got.clipboard;break;
   }
   if(!ok)rejected.push(entry);
  });
  return rejected;
+}
+
+// Which declared expectations a set of browser checks reads. A reading covers a
+// declared entry only when it is of a matching kind and reads the same target, and
+// for an attribute the same attribute. The route, the focused control, the opened
+// file chooser and the clipboard each have one target in a page, so the kind alone
+// decides. Where a declaration names its target by a placeholder such as {control},
+// the observation maps that declared target to the target it read in `covers`.
+// State, notification, receipt and download entries have no page reading here.
+const reads={route:['route'],text:['text'],textIncludes:['text'],count:['text'],value:['value'],valueIncludes:['value'],
+ attribute:['attribute'],attributeIncludes:['attribute'],hidden:['hidden'],focus:['focus'],stored:['stored'],storedIncludes:['stored'],
+ chooser:['chooser'],clipboardEqualsText:['clipboard','text']};
+const single=['route','focus','chooser','clipboard'];
+export function readingCovers(reading,entry,covers={}){
+ if(!(reads[reading[0]]??[]).includes(entry[0]))return false;
+ if(single.includes(entry[0]))return true;
+ if(reading[1]!==entry[1]&&covers[entry[1]]!==reading[1])return false;
+ return entry[0]!=='attribute'||reading[2]===entry[2];
+}
+export function intentCoverage(contracts,observations){
+ const row=(kind,name,contract)=>{
+  const own=observations.filter(item=>(kind==='action'?item.action:item.row)===name);
+  const read=entry=>own.some(item=>item.declared.some(reading=>readingCovers(reading,entry,item.covers)));
+  return {kind,name,family:contract.family,driven:own.length>0,declared:contract.expect,
+   missing:contract.expect.filter(entry=>!read(entry)),
+   settleOnlyRefused:own.some(item=>item.settleOnly)?own.every(item=>!item.settleOnly||item.settleOnly.refused):null,
+   reason:own.length?null:contracts.notDriven[name]??null};
+ };
+ return [...Object.entries(contracts.actions).map(([name,contract])=>row('action',name,contract)),
+  ...Object.entries(contracts.rowActions).map(([name,contract])=>row('row',name,contract))];
 }

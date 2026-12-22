@@ -31,7 +31,7 @@ for(const kind of ['actions','rowActions']){
  const rejected=new Set(review(altered).filter(f=>f.code==='CONTRACT_INCOMPLETE').map(f=>f.action));
  assert.deepEqual([...rejected].sort(),names.sort());
  const direct=kind==='actions'?['filterDrawer']:['drawerApp'];
- const recorded=kind==='actions'?report.observations.filter(r=>r.pass&&r.wrongDeclarationRefused).map(r=>r.action):[];
+ const recorded=report.observations.filter(r=>r.pass&&r.wrongDeclarationRefused).map(r=>kind==='actions'?r.action:r.row).filter(Boolean);
  const observed=[...new Set([...direct,...recorded])].sort();
  coverage[kind]={total:names.length,settlementOnlyRejected:rejected.size,observed,unobserved:names.filter(name=>!observed.includes(name))};
 }
