@@ -161,7 +161,7 @@ node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --p
 
 ## Isolated workspace transport
 
-This is a separate **local Testnet image** built from dc37ea01. Its SHA-256 is `5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b`. It is not the candidate for stable. The installed translator must be the generated entry point. Serving it only as an asset leaves the previous public transport active.
+The historical 0bbdb0e checkout produced a separate **local Testnet image** built from dc37ea01. Its SHA-256 is `5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b`. It is not the candidate for stable. The installed translator must be the generated entry point. Serving it only as an asset leaves the previous public transport active.
 
 The running publisher build used fetchWithTimeout on a kernel fetch effect. Draft signing produced a public Rekor URL. A second read path in compareIsolated called execEffect without a kernel. Changing hostnames or installing a directory would leave these paths unchanged. The [installer](../../build/dispatch-model/bootstrap/testnet-ledger.mjs) now carries the binding into both paths and routes workspace Rekor operations through a [private service](../../build/dispatch-model/src/testnet-ledger.js). Without a kernel the isolated entry point refuses service instead of presenting the public anchor form. DNS, IPNS, delegation and signed kernel resolution retain their separate resolver reads.
 
@@ -210,9 +210,25 @@ Use the generated Testnet image above. Set LIFECYCLE_MODEL to the absolute build
 CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2100 tests/publisher-lifecycle.mjs --testnet "$LIFECYCLE_MODEL"
 ```
 
+## Private staged receipt reads
+
+The current offline image is `f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e`.
+Use the Testnet build commands above at this revision. Keep the prior
+5195b768 package and reports for comparison only. That translator blocked
+single receipt reads during countersign preparation. The new translator
+`2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611`
+maps only exact single-entry reads to a private batch of one. It returns
+404 on an empty batch and refuses malformed or mismatched results.
+The kernel, storage interface and stable service are unchanged.
+
+See [fresh evidence](f200541f/) for the SQLite isolation, parent staging,
+editor, rebuild, selection, recovery and countersign checks. Both native
+slot workers rebuilt 8,356,968 bytes. The archived controller still refuses
+three evidence assets. No operator installation is verified.
+
 ## Unsigned installation request for the Foundation operator
 
-[Review the request](publisher-installation-request.json) with SHA-256 `60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44`. It is a proposed offline handoff. No provisioning API or hosted installation is asserted. From build/dispatch-model run `node tests/publisher-installation.mjs` to reconstruct it from the pinned Testnet bytes and recovered 1.51.0 archive. Compare the generated build/publisher-installation-request.json byte for byte with this file. It binds the ordered SCM reference list, kernel, workspace source, inventory and generated translator.
+[Review the request](publisher-installation-request.json) with SHA-256 `5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594`. It is a proposed offline handoff. No provisioning API or hosted installation is asserted. From build/dispatch-model run `node tests/publisher-installation.mjs` to reconstruct it from the pinned Testnet bytes and recovered 1.51.0 archive. Compare the generated build/publisher-installation-request.json byte for byte with this file. It binds the ordered SCM reference list, kernel, workspace source, inventory and generated translator.
 
 The Foundation operator should review the dedicated slot and [binding requirements](#publisher-bindings) privately. Install the generated entry point as the worker with the requested bindings only in that isolated slot. Leave stable unchanged. Confirm the installed image and entry point independently through publisher configuration. Test interruption and restoration against the recovery pins on the isolated slot with public writes disabled. Retain the recovery report privately. Restore and recheck the requested Testnet before reporting it installed.
 
@@ -242,7 +258,7 @@ The [verifier](../../build/dispatch-model/verifier/publisher-installation.mjs) c
 
 | Consumer | Compare with verifier output |
 | --- | --- |
-| #15 private revision report installationSha256 and #17 manager bundle | imageSha256, beginning 5195b768 |
+| #15 private revision report installationSha256 and #17 manager bundle | imageSha256, beginning f200541f |
 | #27 browser and machine environment.ledger.installationSha256, #31 and #34 independent review | receiptSha256, supplied in the returned ledger object |
 | #17 and #46 before and after reconnect, #27 both interfaces | Same authenticated receipt and slot, plus x-prism-ledger matching ledger.ledgerSha256 on each session |
 
@@ -282,7 +298,7 @@ The separate #34 test passes its two-document distribution in memory. No install
 
 ## Single-slot installation and recovery
 
-[The slot entry](../../build/dispatch-model/publisher/slot.mjs) supplies the four requested bindings to the exact translator in 5195b768. [The storage adapter](../../build/dispatch-model/publisher/storage.mjs) implements the private ledger and grant transaction interface using a single local SQLite database per slot. It has no HTTP listener. Only the generated worker receives the private service object. This deployment option assumes a Foundation-managed Node 24 host with persistent local storage, one active worker process per database and a trusted HTTPS gateway supporting Web Request and Response objects. The operator still needs to confirm the hosting environment. An ephemeral filesystem or multiple replicas with independent copies would lose the shared ledger and spent-code guarantees.
+[The slot entry](../../build/dispatch-model/publisher/slot.mjs) supplies the four requested bindings to the exact translator in f200541f. [The storage adapter](../../build/dispatch-model/publisher/storage.mjs) implements the private ledger and grant transaction interface using a single local SQLite database per slot. It has no HTTP listener. Only the generated worker receives the private service object. This deployment option assumes a Foundation-managed Node 24 host with persistent local storage, one active worker process per database and a trusted HTTPS gateway supporting Web Request and Response objects. The operator still needs to confirm the hosting environment. An ephemeral filesystem or multiple replicas with independent copies would lose the shared ledger and spent-code guarantees.
 
 ### Build and test without credentials
 
@@ -292,15 +308,26 @@ From build/dispatch-model after the Testnet image build above, use a fresh packa
 node bootstrap/package-slot.mjs build/slot
 (cd build/slot && sha256sum SHA256SUMS && sha256sum -c SHA256SUMS)
 node tests/slot.mjs build/slot --testnet
+node tests/slot-countersign.mjs build/slot --testnet
+tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner -czf prism-testnet-f200541f.tar.gz -C build/slot .
 ```
 
-Compare the SHA-256 of SHA256SUMS to the independently reviewed value `4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd` before executing the package. Two builds matched. The unchanged installation request is `60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44`.
+Compare the SHA-256 of SHA256SUMS to the independently reviewed value `6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99` before executing the package. Two builds matched. The current installation request is `5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594`.
 
-[Cold observations](publisher-storage.json) used Node 24.22.3, temporary credentials and a signed resolver fixture. Each new isolate imported only the packaged modules and Node built-ins. The external harness supplied DNS and signed resolver reads and disposable account requests. The test stored a sealed draft, found its exact receipt after a cold start, rejected a damaged database and recovered that draft and a spent record after restoration. The ledger refused an incorrect pin, invalid signature and conflicting key ID. An identical concurrent append returned one record. Grant tests covered rollback, bounded expiry scans and concurrent redemption. These checks never contacted a publisher deployment.
+The archive digest is `cda15ab163f8ced6dfa0e2380383228a439530635ed07a1f558abdedd0390a30`.
+The [countersign test](f200541f/slot-countersign.json) stages a genesis header,
+reopens SQLite in another worker, submits a disposable proposal referencing
+that part and checks the returned statement and signing bytes. A separate
+single-tag synthetic head exercises the kernel's readHead checkpoint through
+signature coverage on both engines. Missing heads and unpinned parts fail.
+This checkpoint exercise stops before writing any approval. The full 220-tag
+case exceeds the 64-tag service limit and is tracked on #48.
+
+[Cold observations](f200541f/slot-review-report.json) used Node 24.22.3, temporary credentials and a signed resolver fixture. Each new isolate imported only the packaged modules and Node built-ins. The external harness supplied DNS and signed resolver reads and disposable account requests. The test stored a sealed draft, found its exact receipt after a cold start, rejected a damaged database and recovered that draft and a spent record after restoration. The ledger refused an incorrect pin, invalid signature and conflicting key ID. An identical concurrent append returned one record. Grant tests covered rollback, bounded expiry scans and concurrent redemption. These checks never contacted a publisher deployment.
 
 ### Foundation operator procedure
 
-1. Verify the package as above. Place it read-only on the private host. Reserve a dedicated HTTPS origin and configure the isolated, signed DNS and kernel resolver to serve 5195b768 and its ordered parts. Retain the prior signed resolver configuration and recovery archive. Keep stable unchanged. The adapter verifies the resolved manifest and translator before serving requests. The operator must independently verify the active image and resolver records. Do not trust the first responding host.
+1. Verify the package as above. Place it read-only on the private host. Reserve a dedicated HTTPS origin and configure the isolated, signed DNS and kernel resolver to serve f200541f and its ordered parts. Retain the prior signed resolver configuration and recovery archive. Keep stable unchanged. The adapter verifies the resolved manifest and translator before serving requests. The operator must independently verify the active image and resolver records. Do not trust the first responding host.
 2. Use a private persistent directory owned by the service account with mode 0700. Supply the authenticated ledger identifier as a nonzero lowercase SHA-256 hex string. On first provisioning only, run the following from the package directory with the database path and ledger identifier supplied privately. Initialization is exclusive. Startup never creates a missing database.
 
 ```sh
@@ -339,6 +366,8 @@ node --expose-gc --max-old-space-size=2400 tests/publisher-worker.mjs --testnet 
 ```
 
 [The harness](../../build/dispatch-model/tests/slot-probe.mjs) pins the manifest, checks each packaged file and compares the installed image with the requested input before importing code. Each [worker thread](../../build/dispatch-model/tests/slot-server.mjs) imports only the package and Node built-ins. An offline resolver supplies signed fixture records. The harness checks the ledger header on every external MCP response and counts durable entries directly in the local database. The package performs its own startup probe, excluded from the external header count.
+
+Historical observations for 5195b768 follow. See [current reports](f200541f/) for f200541f.
 
 - [Chromium](slot-editor-report.json) enrolled a disposable browser key. Reopening with the resulting directory allowed a publisher-title preview with zero ledger writes.
 - [Revision and rebuild](slot-worker-report.json) discovered 33 tools. Two separate native workers opened the same sealed revision and regenerated all 8,355,062 bytes. Only the original save created an entry. The earlier translator comparison covers the portable engine.
