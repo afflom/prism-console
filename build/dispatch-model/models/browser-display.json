@@ -1,0 +1,229 @@
+{
+  "installed": [
+    {
+      "id": "prism-account",
+      "name": "Prism Account",
+      "uri": "uor://prism/prisms/account",
+      "route": "#account",
+      "pinned": false,
+      "builtIn": true
+    },
+    {
+      "id": "prism-browser",
+      "name": "Prism Browser",
+      "uri": "uor://prism/prisms/browser",
+      "route": "#browser",
+      "pinned": true,
+      "builtIn": true
+    },
+    {
+      "id": "prism-explorer",
+      "name": "Prism Explorer",
+      "uri": "uor://prism/prisms/explorer",
+      "route": "#explorer",
+      "pinned": true,
+      "builtIn": true
+    },
+    {
+      "id": "prism-profile",
+      "name": "Prism Profile",
+      "uri": "uor://prism/prisms/profile",
+      "route": "#profile",
+      "pinned": false,
+      "builtIn": true,
+      "group": "core"
+    },
+    {
+      "id": "prism-settings",
+      "name": "Prism Settings",
+      "uri": "uor://prism/prisms/settings",
+      "route": "#settings",
+      "pinned": false,
+      "builtIn": true,
+      "group": "core"
+    },
+    {
+      "id": "prism-compiler",
+      "name": "In-Prism Compiler",
+      "uri": "uor://prism/prisms/compiler",
+      "route": "#compiler",
+      "pinned": false,
+      "builtIn": true
+    },
+    {
+      "id": "prism-studio",
+      "name": "Graph Delta Studio",
+      "uri": "uor://prism/prisms/compiler#studio",
+      "route": "#studio",
+      "pinned": false,
+      "builtIn": true
+    },
+    {
+      "id": "prism-testnet",
+      "name": "In-Prism Testnet",
+      "uri": "uor://prism/prisms/testnet",
+      "route": "#testnet",
+      "pinned": false,
+      "builtIn": true
+    }
+  ],
+  "selected": "prism-explorer",
+  "homeExclude": [
+    "prism-profile",
+    "prism-account",
+    "prism-settings"
+  ],
+  "dockExclude": [
+    "prism-home",
+    "prism-browser",
+    "prism-explorer",
+    "prism-profile",
+    "prism-account",
+    "prism-settings"
+  ],
+  "greeting": [
+    {
+      "until": 12,
+      "text": "Good morning"
+    },
+    {
+      "until": 18,
+      "text": "Good afternoon"
+    },
+    {
+      "until": 24,
+      "text": "Good evening"
+    }
+  ],
+  "streams": {
+    "applications": [
+      "PrismApp",
+      "PrismApplication",
+      "SoftwareApplication",
+      "WebApplication",
+      "Application"
+    ],
+    "audio": [
+      "AudioObject",
+      "MusicRecording"
+    ],
+    "video": [
+      "VideoObject"
+    ],
+    "image": [
+      "ImageObject"
+    ],
+    "defaultType": "Article",
+    "appKind": "prism",
+    "appCategory": "Apps",
+    "mediaCategory": "Media",
+    "defaultCategory": "Reading"
+  },
+  "reader": {
+    "collections": [
+      "items",
+      "orderedItems",
+      "entries"
+    ],
+    "skip": [
+      "kind",
+      "@type",
+      "title",
+      "name",
+      "summary",
+      "description",
+      "items",
+      "orderedItems",
+      "entries",
+      "validatedPatterns",
+      "adrs"
+    ],
+    "limit": 24,
+    "applicationKind": "Prism",
+    "tabs": {
+      "app": "app",
+      "source": "source",
+      "links": "links",
+      "default": "reader"
+    }
+  },
+  "studio": {
+    "templates": {
+      "upsert_concern": {
+        "op": "upsert_concern",
+        "prism": "console-ui",
+        "payload": {
+          "id": "schema-driven-check",
+          "pattern": "pat.schema-generated-forms",
+          "summary": "Verified declarative concern submitted from In-Prism Schema Studio"
+        }
+      },
+      "record_otel_signal": {
+        "op": "record_otel_signal",
+        "prism": "otel",
+        "payload": {
+          "id": "studio-otel-check",
+          "severity": "INFO",
+          "status": "reconciled",
+          "standard": "opentelemetry.otel-1.0"
+        }
+      },
+      "upsert_adr": {
+        "op": "upsert_adr",
+        "payload": {
+          "id": "adr-0022-sample-ste100",
+          "pattern": "pat.schema-generated-forms",
+          "ste100Statement": "Declare schema-projected mutations with zero imperative code.",
+          "lexleanClaim": "theorem schema_op_valid : admissible_op(studio_op)"
+        }
+      },
+      "upsert_organization": {
+        "op": "upsert_organization",
+        "uri": "uor://example-org",
+        "name": "example-org",
+        "title": "Example Organization"
+      },
+      "upsert_resource": {
+        "op": "upsert_resource",
+        "uri": "uor://prism/prisms/user",
+        "kind": "PrismUserContract",
+        "spec": {
+          "standard": "uor://uor/prisms/namespace-identity"
+        }
+      },
+      "create_prism": {
+        "op": "create_prism",
+        "prism": "sample-prism",
+        "uri": "uor://prism/prisms/sample-prism",
+        "facets": {
+          "desiredState": {
+            "inSpec": true
+          }
+        }
+      }
+    },
+    "empty": {
+      "op": "upsert_concern",
+      "prism": "console-ui",
+      "payload": {
+        "id": "studio-op",
+        "summary": ""
+      }
+    },
+    "defaults": {
+      "prism": "console-ui",
+      "payload": {
+        "id": "studio-op",
+        "pattern": "pat.schema-generated-forms",
+        "summary": "Declarative Prism operation"
+      }
+    }
+  },
+  "proposals": {
+    "visible": [
+      "ready_to_sign",
+      "approved_ready_to_promote"
+    ],
+    "rebase": "ready_to_sign"
+  }
+}
