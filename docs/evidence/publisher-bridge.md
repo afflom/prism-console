@@ -97,3 +97,9 @@ done
 ## Remaining publisher checks
 
 Keep #35 open for the admitted distribution, a publisher-recognized isolated Testnet identity and installation receipts. Verify the actual translator in use, authenticated directory and durable storage there. Repeat the editor, compiler, revision, named Testnet, interrupted activation and recovery checks against that installation. The local replay does not demonstrate a hosted change. Stable was unchanged.
+
+## Confirming the running translator
+
+A working compiler and a matching tool list alone cannot confirm that the workspace dispatcher runs. The [session check](../../build/dispatch-model/verifier/publisher-session.mjs) compares a compiler edit with a revision preview of the same operations. It requires the expected account and Testnet owner in both cases.
+
+The [paired observation](publisher-scm-compatibility-report.json) used the same SCM-corrected Wasm, public certificate and disposable maintainer in two fresh resolvers. The archived translator read the certificate from the IPNS fixture. The generated translator used the private directory binding. Both recognized the maintainer, listed 33 tools and computed the same checkpoint through `rebuild_workspace`. Only the generated translator reproduced that checkpoint through `preview_revision`. The archived translator returned `draftId required`. The test made no ledger writes. Run it with `node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --scm --publisher-compatibility`.

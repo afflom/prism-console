@@ -20,7 +20,7 @@ const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
 
-export async function publisherResolver(raw,fixtureLedger,recovery){
+export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates){
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pinnedImage,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
@@ -35,7 +35,9 @@ export async function publisherResolver(raw,fixtureLedger,recovery){
  const snapshot=bundle.assets['/mcp-snapshot.json'];
  const {proposalIpns}=JSON.parse(snapshot.bodyText??Buffer.from(snapshot.bodyBase64,'base64'));
  const directory=previous.assets['/proposals.json'];
- const proposals=directory.bodyText??Buffer.from(directory.bodyBase64,'base64');
+ const proposals=legacyCertificates?JSON.stringify({issuedCertificates:legacyCertificates}):
+   directory.bodyText??Buffer.from(directory.bodyBase64,'base64');
+ const readIpns=recovery||legacyCertificates;
  function record(tag,name,kind,predicate){
    const bytes=Buffer.from(JSON.stringify({_type:'https://in-toto.io/Statement/v1',
      subject:[{name,digest:{sha256:tag}}],predicateType:'https://uor.foundation/predicates/'+kind+'/v1',predicate}));
@@ -56,9 +58,9 @@ export async function publisherResolver(raw,fixtureLedger,recovery){
      if(name==='_dnslink.bridge.test')return Response.json({Answer:[]});
    }
    // The old entry point reads its certificate directory over IPNS. Serve
-   // only the pinned archive here, never the disposable private binding.
-   if(recovery&&u.href==='https://delegated-ipfs.dev/routing/v1/ipns/'+proposalIpns)return new Response(null,{status:404});
-   if(recovery&&u.href==='https://ipfs.filebase.io/ipns/'+proposalIpns+'/proposals.json'){
+   // only the selected fixture here, never a request header or private service.
+   if(readIpns&&u.href==='https://delegated-ipfs.dev/routing/v1/ipns/'+proposalIpns)return new Response(null,{status:404});
+   if(readIpns&&u.href==='https://ipfs.filebase.io/ipns/'+proposalIpns+'/proposals.json'){
      directoryReads++;
      return new Response(proposals,{headers:{'content-type':'application/json'}});
    }

@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import {previewPolicy} from './browser-draft.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
+import {verifySession} from '../verifier/publisher-session.mjs';
 import {grantStorage} from './grant-store.mjs';
 import {publisherResolver,origin} from './publisher-resolver.mjs';
 import {pinnedImage,imageFile,reportPrefix} from '../verifier/publisher-images.mjs';
@@ -16,12 +17,13 @@ const bundle=JSON.parse(raw);
 const graphical=process.argv.includes('--publisher-editor');
 const recovery=process.argv.includes('--publisher-recovery');
 const selection=process.argv.includes('--publisher-selection');
-assert.ok([graphical,recovery,selection].filter(Boolean).length<=1);
-const fixture=await publisherResolver(raw,globalThis.fetch,recovery);
+const compatibility=process.argv.includes('--publisher-compatibility');
+assert.ok([graphical,recovery,selection,compatibility].filter(Boolean).length<=1);
 const subject='uor://bridge-reviewer';
 const {publicKey,privateKey}=generateKeyPairSync('ed25519');
 const key=publicKey.export({format:'jwk'}).x;
 const directory=fixtureDirectory({subject,publicKey:{raw:key},role:'maintainer'});
+const fixture=await publisherResolver(raw,globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
 const draft=randomBytes(32).toString('base64url');
 const bearer=()=>{
  const data='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -113,7 +115,7 @@ try{
    report.parentEntry={discoveredTools:tools.length,directoryRecognized,...await fixture.rollback()};
    console.log('1.51 translator',report.parentEntry);
  }
- const engines=recovery?[]:selection?['native','native']:graphical?['native']:['native','portable'];
+ const engines=recovery?[]:compatibility?['parent','native']:selection?['native','native']:graphical?['native']:['native','portable'];
  for(const engine of engines){
    const worker=await fixture.open(engine);
    const bindings={...env};
@@ -144,6 +146,31 @@ try{
    await rpc('notifications/initialized',{},true);
    const {tools}=await rpc('tools/list',{});
    for(const name of ['prism_compile','prism_workspace_draft','who_am_i'])assert.ok(tools.some(t=>t.name===name),name);
+   if(compatibility){
+     const edits=[{op:'setTitle',value:'Publisher preview check'}];
+     const observed={entry:engine==='parent'?'archived':'generated',tools:tools.length};
+     const probe=()=>verifySession(async(name,args)=>{
+       const reply=await rpc('tools/call',{name,arguments:args??{}});
+       const value=reply.structuredContent;
+       if(engine==='parent'&&args?.action==='preview_revision')assert.equal(reply.isError,true);
+       else assert.ok(!reply.isError);
+       if(name==='who_am_i')observed.authenticated=value.authenticated;
+       if(args?.action==='rebuild_workspace')observed.checkpointBlake3=value.checkpointBlake3;
+       if(args?.action==='preview_revision')observed.preview=value.error??value.checkpointBlake3;
+       globalThis.gc?.();
+       return value;
+     },{subject,expectedSource,edits});
+     if(engine==='parent'){
+       await assert.rejects(probe,/Revision preview unavailable/);
+       assert.equal(observed.preview,'draftId required');
+     }else{
+       await probe();
+       assert.equal(observed.checkpointBlake3,report.engines[0].checkpointBlake3);
+     }
+     report.engines.push(observed);
+     console.log(observed);
+     continue;
+   }
    const who=await call('who_am_i');
    assert.equal(who.authenticated,true);assert.equal(who.uri,subject);
    const manager=(action,args)=>call('prism_workspace_draft',{action,...args});
@@ -185,6 +212,9 @@ try{
  if(recovery){
    assert.equal(capturedPosts.length,0);
    fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
+ }else if(compatibility){
+   assert.equal(capturedPosts.length,0);
+   fs.writeFileSync(reportPrefix+'compatibility-report.json',JSON.stringify({...report,ledgerWrites:0},null,2)+'\n');
  }else if(selection){
    fs.writeFileSync(reportPrefix+'selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
      selected:report.selected,ledgerWrites:capturedPosts.length,hostedInstallationVerified:false},null,2)+'\n');
