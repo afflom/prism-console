@@ -1,3 +1,4 @@
+import {probeEffects} from './edge-effect-probes.mjs';
 // Review the model-derived edge routing, authorization and response policy for
 // the current development distribution. Fixture run only: no publisher claim.
 import assert from 'node:assert/strict';
@@ -22,14 +23,15 @@ const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0
 const expectedSource=bundle.manifest.sourceBlake3;
 const kernel=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).kernel;
 
-// 1. Inventory edge decisions against the approved host interface.
+// 1. Inventory edge decisions against the emitted host interface.
 const inventory=edgeInventory(bundle);
 assert.equal(inventory.type,'prism.edge.decision-inventory.v1');
-assert.equal(inventory.bundleSha256,bundle.manifest.sha256);
-assert.equal(inventory.hostInterface.interfaceSha256,'fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a');
+assert.equal(inventory.bundleSha256,sha(childBytes));
+assert.equal(inventory.kernelSha256,bundle.manifest.sha256);
+assert.equal(inventory.hostInterface.interfaceSha256,'528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507');
 assert.equal(inventory.hostInterface.imports,31);
 assert.equal(inventory.hostInterface.exports,18);
-assert.equal(inventory.hostInterface.memoryPages,242);
+assert.equal(inventory.hostInterface.memoryPages,269);
 assert.deepEqual(inventory.hostInterface.allowedDriverEffects,
   ['dom','window-navigator','local-storage','indexed-db','cache-storage','fetch','webcrypto','webassembly','worker','event-stream','timers','history-hash-routing','clipboard']);
 assert.deepEqual({dom:inventory.hostInterface.edgeDriverEffects.dom,fetch:inventory.hostInterface.edgeDriverEffects.fetch,
@@ -77,6 +79,7 @@ for(const portable of [false,true]){
   const instance=await host.instantiateKernel(portable?{parsed:host.parseWasmPortable(injected)}:await host.compileKernel(injected),env.imports);
   env.attach(instance);
   const memory=instance.exports.memory,store=x=>env.alloc(x),get=x=>env.get(x),lookup=name=>instance.exports[name];
+  assert.equal(memory.buffer.byteLength,inventory.hostInterface.memoryPages*65536);
   const gatewayChecks=inspectGateway(memory,store,get,lookup);
   const responseChecks=inspectResponses(memory,store,get,lookup);
   const gateway=summarizeGateway(memory,store,get,lookup);
@@ -101,6 +104,9 @@ assert.deepEqual({...engineReports[1],engine:'native'},engineReports[0]);
 
 // 3. Prove malformed and unauthorized requests fail before effects.
 const kernelEntry={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes),chunkManifest:new Map(),trustedKeys:new Set()};
+const guarded=await loadHost(probeEffects(bundle.assets[edgeModule].bodyText));
+await assert.rejects(guarded.execEffect({op:'cache_set',key:'probe',value:1},null),/Unexpected write: DATA_CACHE.set/);
+assert.deepEqual(guarded.writeAttempts.splice(0),['DATA_CACHE.set']);
 let externalFetches=0;
 const priorFetch=globalThis.fetch;
 globalThis.fetch=async()=>{externalFetches++;throw Error('External fetch forbidden in edge review')};
@@ -110,7 +116,7 @@ try{
     const url=new URL('https://prism.uor.foundation'+path);
     const headers=body||rawBody?{'content-type':'application/json'}:{};
     const request=new Request(url,{method,headers,body:rawBody??(body?JSON.stringify(body):undefined)});
-    const response=await host.runKernelRequest(kernelEntry,null,request,url);
+    const response=await guarded.runKernelRequest(kernelEntry,null,request,url);
     const text=await response.text();
     let data=null;try{data=JSON.parse(text)}catch{}
     return {status:response.status,data,text};
@@ -126,6 +132,8 @@ try{
     ['malformed subscribe','POST','/mcp',{jsonrpc:'2.0',id:13,method:'resources/subscribe',params:{}},null,400,-32602]
   ]){
     const result=await send(method,path,body,rawBody);
+    assert.deepEqual(guarded.writeAttempts,[],label+' caused a write or signing attempt');
+    assert.equal(externalFetches,0,label+' caused a network request');
     assert.equal(result.status,status,label);
     assert.equal(result.data?.error?.code,code,label);
     failureReports.push({label,status,code});

@@ -1,10 +1,10 @@
 // Inventory edge routing, authorization and response decisions against the
-// approved host interface. Pure inventory + observation harness; no candidate
+// emitted host interface. Pure inventory + observation harness; no candidate
 // receipt is trusted and no publisher admission is implied.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
-import {boundary} from './runtime-boundary.mjs';
+import {emittedBoundary} from './emitted-boundary.mjs';
 import {reviewAdapters} from './adapters.mjs';
 import {sections} from './driver-ports.mjs';
 import {examples as gatewayExamples} from './gateway.mjs';
@@ -58,7 +58,7 @@ function functionName(node,parent){
  return '(anonymous)';
 }
 export function edgeCallbackInventory(bundle){
- const bnd=boundary(bundle),text=bundle.assets[edgeModule].bodyText;
+ const bnd=emittedBoundary(bundle),text=bundle.assets[edgeModule].bodyText;
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
  const lib=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText);
  const parts=sections(source,lib.drivers);
@@ -101,7 +101,7 @@ export function edgeCallbackInventory(bundle){
 }
 
 export function edgeInventory(bundle){
- const iface=boundary(bundle);
+ const iface=emittedBoundary(bundle);
  const callbacks=edgeCallbackInventory(bundle);
  const adapters=reviewAdapters(bundle);
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
@@ -126,9 +126,9 @@ export function edgeInventory(bundle){
    hasAppArgs:!!context.appArgs,hasDelta:!!context.delta,hasIncoming:!!context.incoming,
    responseFixture:context.responseFixture===true}));
  return {type:'prism.edge.decision-inventory.v1',
-   bundleSha256:sha(Buffer.from(bundle.wasmBase64,'base64')),
+   bundleSha256:sha(JSON.stringify(bundle)),kernelSha256:sha(Buffer.from(bundle.wasmBase64,'base64')),
    hostInterface:{interfaceSha256:iface.interfaceSha256,imports:iface.abi.imports.length,exports:iface.abi.exports.length,
-     memoryPages:interfacePages(bundle),allowedDriverEffects:effectMatchers.map(([name])=>name),
+     memoryPages:iface.layout.pages,allowedDriverEffects:effectMatchers.map(([name])=>name),
      edgeDriverEffects:effects,pureImports:'uor_host imports are declared pure; no network, storage or DOM calls are permitted from kernel code.'},
    adapter:{path:edgeModule,sha256:adapters.scripts[edgeModule].sha256,bytes:adapters.scripts[edgeModule].bytes,
      sources:adapters.scripts[edgeModule].sources,functionOrigins:adapters.scripts[edgeModule].functionOrigins},
@@ -139,11 +139,7 @@ export function edgeInventory(bundle){
    decisions:{count:rows.length,byPrefix,pinned:rows.filter(row=>row.layoutPinned).length,
      editable:rows.filter(row=>!row.layoutPinned).map(row=>row.service),services:rows},
    examples:{gateway:{count:gatewayCases.length,cases:gatewayCases},response:{count:responseCases.length,cases:responseCases}},
-   scope:'Edge inventory against the approved host interface for the current development bundle. Kernel imports remain pure; JavaScript callbacks retain only transport, storage, display and crypto effects recorded here.'};
-}
-function interfacePages(bundle){
- const lib=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText);
- return lib.kernel.pages;
+   scope:'Edge inventory against the emitted host interface for the current development bundle. Kernel imports remain pure; JavaScript callbacks retain only transport, storage, display and crypto effects recorded here.'};
 }
 export function summarizeGateway(memory,store,get,lookup){
  const segment=new Uint8Array(memory.buffer,691268,124),prior=segment.slice(),d=new DataView(memory.buffer);

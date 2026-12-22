@@ -28,13 +28,24 @@ const review=runtimeReview(bundle);
 const iface=review.interface;
 assert.equal(iface.type,'prism.runtime.interface.v1');
 assert.equal(iface.interfaceSha256,review.boundary.interfaceSha256);
-assert.equal(review.boundary.interfaceSha256,'fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a');
+assert.equal(review.boundary.interfaceSha256,'528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507');
 assert.equal(iface.imports.length,31,'import recount');
 assert.equal(iface.exports.length,18,'export recount');
-assert.equal(iface.memory.pages,242);
-assert.deepEqual(iface.memory.globals,[65536,1048576,2097152]);
+assert.deepEqual(iface,JSON.parse(read('../../../docs/evidence/runtime-interface.v1.json')));
+assert.equal(iface.publisherApproval,'unconfirmed');
+assert.equal(iface.memory.pages,269);
+assert.equal(iface.exports.find(row=>row.name==='memory').pages,269);
+assert.equal(iface.memory.template.pages,242);
+assert.equal(iface.memory.dataSegmentCount,5680);
+const moduleBytes=new WebAssembly.Module(wasm);
+const stub=()=>{throw Error('Unexpected host call during initialization')};
+const imports=Object.fromEntries(WebAssembly.Module.imports(moduleBytes).map(row=>[row.name,stub]));
+const initial=new WebAssembly.Instance(moduleBytes,{uor_host:imports}).exports.memory.buffer;
+assert.equal(initial.byteLength,iface.memory.bytes);
+assert.equal(sha(Buffer.from(initial)),iface.memory.linearMemorySha256);
+assert.deepEqual(iface.memory.globals,[65536,1048576,2097152,0]);
 assert.equal(iface.memory.cellCount,148);
-assert.equal(iface.memory.dataSegments.length,9);
+assert.equal(iface.memory.template.dataSegments.length,9);
 assert.equal(review.boundary.generated,830);
 assert.equal(review.boundary.inherited.length,0,'no inherited Wasm function bodies remain');
 assert.equal(review.boundary.libraryOrMixed,757);
@@ -65,17 +76,17 @@ assert.equal(interpreter.passthrough,false);
 assert.equal(interpreter.vocabulary.length,42);
 assert.equal(interpreter.layout,'346cf3f85cdbb4a155f66d00acc26337244a2d0accf8203a48a55e2680af1b8c');
 assert.equal(interpreter.bodySha256,'3a77406c75c630957df91d529e4142fac0ce6af2b91f2cfd0cda7f8cccdd2c3e');
-const acceptedIds=iface.acceptedImplementations.map(row=>row.kind+':'+row.id);
+const proposedIds=iface.proposedImplementations.map(row=>row.kind+':'+row.id);
 for(const id of ['interpreter:compiler.expandPlan','sealed-action:compiler.assembleImage',
   'sealed-action:compiler.writeTypes','sealed-action:compiler.decimalHigh',
   'sealed-action:compiler.signedOperand','sealed-action:compiler.nextField','sealed-action:compiler.componentSection',
   'sealed-action:workspace.apply',
   'sealed-action:compiler.findOctet','sealed-action:compiler.validateText',
   'sealed-action:compiler.countOperand','sealed-action:compiler.hexOperand',
-  'independent-assembler:wasm-tools@1.258.0','host-interface:uor_host'])assert.ok(acceptedIds.includes(id),id);
+  'independent-assembler:wasm-tools@1.258.0','host-interface:uor_host'])assert.ok(proposedIds.includes(id),id);
 assert.equal(iface.writer.length,10);
 for(const row of iface.writer)assert.equal(row.sealed,true);
-const assemblerEntry=iface.acceptedImplementations.find(row=>row.kind==='independent-assembler');
+const assemblerEntry=iface.proposedImplementations.find(row=>row.kind==='independent-assembler');
 assert.equal(assemblerEntry.sha256,assemblerSha256);
 const gunzipped=gunzipSync(read('../verifier/toolchain/wasm-tools.wasm.gz'),{maxOutputLength:16110868});
 assert.equal(sha(gunzipped),assemblerSha256);
@@ -103,10 +114,8 @@ assert.equal(bundle.manifest.machineComponent.kernelSha256,sha(wasm));
 
 const changedImport=structuredClone(lib);
 changedImport.kernel.imports[0][0]='str_to_mem_changed';
-const changedImportInterface=runtimeInterface({...bundle,assets:{...bundle.assets,
-  '/artifacts/prism-runtime-library.json':{...bundle.assets['/artifacts/prism-runtime-library.json'],bodyText:JSON.stringify(changedImport)}}});
-assert.notEqual(changedImportInterface.interface.interfaceSha256,iface.interfaceSha256,'changed import changes interface digest');
-assert.notEqual(changedImportInterface.interface.imports[0].name,iface.imports[0].name);
+assert.throws(()=>runtimeInterface({...bundle,assets:{...bundle.assets,
+  '/artifacts/prism-runtime-library.json':{...bundle.assets['/artifacts/prism-runtime-library.json'],bodyText:JSON.stringify(changedImport)}}}),/Import mismatch/);
 const changedImportComponent=assembleComponent(changedImport.kernel,source,wasm);
 assert.notEqual(b3(changedImportComponent),bundle.manifest.machineComponent.blake3,'changed import changes component bytes');
 
@@ -125,7 +134,7 @@ const changedGlobals=structuredClone(lib);
 changedGlobals.kernel.globals[0]+=16;
 const changedGlobalsBundle={...bundle,assets:{...bundle.assets,
   '/artifacts/prism-runtime-library.json':{...bundle.assets['/artifacts/prism-runtime-library.json'],bodyText:JSON.stringify(changedGlobals)}}};
-assert.notEqual(runtimeInterface(changedGlobalsBundle).interface.memory.globals[0],iface.memory.globals[0]);
+assert.throws(()=>runtimeInterface(changedGlobalsBundle),/Global layout mismatch/);
 
 await assert.rejects(()=>loadFrozenAssembler(new Uint8Array([0,97,115,109,1,0,0,0])),
   /Unrecognized independent assembler/,'changed assembler binary is rejected');

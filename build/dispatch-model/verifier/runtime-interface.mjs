@@ -9,6 +9,7 @@ import {canonical} from './canonical.mjs';
 import {reviewAdapters} from './adapters.mjs';
 import {sections} from './driver-ports.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
+import {emittedBoundary} from './emitted-boundary.mjs';
 import {boundary,groups} from './runtime-boundary.mjs';
 import {assemblerSha256} from './portable-assembler.mjs';
 
@@ -190,7 +191,7 @@ function reachableServices(bundle,roots){
 }
 
 export function runtimeInterface(bundle){
- const bnd=boundary(bundle);
+ const bnd=emittedBoundary(bundle);
  const lib=readDoc(bundle,'prism-runtime-library');
  const source=readDoc(bundle,'prism-workspace-source');
  const caps=JSON.parse(bundle.assets['/artifacts/runtime-capabilities.json'].bodyText);
@@ -238,11 +239,11 @@ export function runtimeInterface(bundle){
  const cellTypes={};
  for(const [type] of Object.values(cells))cellTypes[type]=(cellTypes[type]??0)+1;
  const memory={
-   pages:k.pages,bytes:k.pages*65536,globals:[...k.globals],
+   ...bnd.layout,
    cellCount:Object.keys(cells).length,cellTypeCounts:cellTypes,
    contextCellsSha256:sha(canonical(cells)),
-   dataSegments:data,dataSha256:sha(canonical(k.data)),
-   linearMemorySha256:sha(Buffer.from(bundle.wasmBase64,'base64'))
+   template:{pages:k.pages,globals:k.globals,dataSegments:data,dataSha256:sha(canonical(k.data)),
+     interfaceSha256:bnd.templateInterfaceSha256}
  };
  const effectSummary={};
  for(const [path] of Object.entries(groups)){
@@ -264,19 +265,20 @@ export function runtimeInterface(bundle){
  ];
  const interfaceDoc={
    type:runtimeInterfaceType,version:'1.0.0',adrReference,
-   adrSummary:{title:'ADR 0057 frozen evaluator and total-stack closure',
-     rule:'Only the sealed interpreter, the sealed writer and assembly actions, the fixed 31-import/18-export host interface and the digest-pinned wasm-tools 1.258.0 assembler may execute model-defined compiler behavior. No draft, model rule or inherited JavaScript callback may supply arbitrary instructions or replace the verifier.'},
+   adrSummary:{rule:'ADR 0057 requires total-stack closure and frozen-evaluator asset synthesis. It does not enumerate these implementation pins.',
+     recordKappa:'blake3:7f45efb013922a965a1274015c836c44e43f608d4b9c0724e9a65d72f5210eda'},
+   publisherApproval:'unconfirmed',
    interfaceSha256:bnd.interfaceSha256,
    interpreter,writer,sealedActions:sealed,memory,
    imports:abi.imports.map((row,index)=>({index,module:row.module,name:row.name,signature:row.signature})),
    exports:abi.exports.map((row,index)=>({index,name:row.name,...('memoryPages' in row?{kind:'memory',pages:row.memoryPages}:{kind:'function',signature:row.signature})})),
    driverEffects,
-   acceptedImplementations:accepted,
-   unacceptedImplementations:{
+   proposedImplementations:accepted,
+   outsideProposedBoundary:{
      javascriptLibraryOrMixedFunctions:bnd.libraryOrMixed,
      nonSealedActions:Object.entries(actions).filter(([,a])=>!a.sealed).map(([tag,a])=>a.service??'compiler.'+tag).sort(),
      inheritedWasmFunctions:bnd.inherited.map(row=>({slot:row.slot,sha256:row.sha256})),
-     note:'These JavaScript callbacks and non-sealed model rules are not accepted as part of the frozen ADR 0057 interpreter; application decisions among them remain migration targets.'
+     note:'These JavaScript callbacks and non-sealed model rules are outside the proposed frozen interpreter; application decisions among them remain migration targets.'
    },
    publisherDeclaration:{
      inPrismRuntimeComplete:caps.inPrismRuntimeComplete===true,
