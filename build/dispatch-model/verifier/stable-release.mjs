@@ -137,10 +137,15 @@ export function reviewQueue(request,directory,{candidateUuid,candidate,approvals
  }
  assert.ok(voters.size-1>=required,'Insufficient approvals');
  if(promotion)reviewDecision(open(promotion,directory).statement,'promotion',namespace,candidateUuid,release,expectedRevision);
- return {...release,approved:voters.size-1,promotionVerified:!!promotion};
+ return {...release,inventorySha256:sha(canonical(stagedArtifacts)),approved:voters.size-1,promotionVerified:!!promotion};
 }
-export function compareStable(raw,release,browser,mcp){
+export function compareStable(raw,release,browser,mcp,staging){
  assert.equal(release.promotionVerified,true);
+ // Even two matching sessions may have followed a different installation.
+ // Reconstruct all signed part predicates and the head from the served bytes.
+ assert.ok(staging?.receipts&&staging.directory,'Missing promotion inventory');
+ const served=inventory(raw,staging.receipts,staging.directory);
+ assert.equal(sha(canonical(served)),release.inventorySha256,'Inventory differs from promoted candidate');
  assert.ok(browser.session&&mcp.session&&browser.session!==mcp.session);
  const bundle=JSON.parse(raw);
  for(const view of [browser,mcp]){

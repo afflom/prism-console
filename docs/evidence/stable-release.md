@@ -13,3 +13,9 @@ For a real review, supply prepareStable with the original bytes of the verified 
 The #30 integration records predicateSha256 over each complete canonical staged predicate, including the head. A re-signed head for a different distribution failed, as did an altered predicate digest in the proposed inventory.
 
 The integrated #37 check reconstructs the archived 1.51.0 parent (SHA-256 4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01). It executes an interrupted local activation, retries, rolls back and compares the restored file byte for byte. Changing the interruption status in the audit history is rejected.
+
+## Checking the installation against the promotion
+
+The queue verifier returns the SHA-256 digest of the canonical staged inventory after verifying the candidate and decisions. Pass the review result, two fresh observations and the authenticated staging records to `compareStable(raw, release, browser, mcp, {receipts, directory})`. The verifier reconstructs the staged parts from the distribution, checks the signed predicates and head again and compares the inventory digest with the promoted candidate. Keep the directory snapshot used to check the staging receipts available for that comparison.
+
+The offline run rejected two matching sessions that both reported a substituted index page and the corresponding new distribution digest. It also rejected a replacement receipt identifier with the original valid envelope, missing staging records, a reused session and an individual changed asset. The untouched fixture matched all 42 assets and the interrupted activation exercise restored the archived parent. These are local tests only. The publisher promotion and fresh live observations are outstanding.

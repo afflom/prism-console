@@ -84,9 +84,21 @@ const assets=Object.fromEntries(Object.entries(bundle.assets).map(([path,item])=
  Buffer.from(item.bodyText??item.bodyBase64,item.bodyText===undefined?'base64':'utf8')]));
 const view={session:'browser',version:targetVersion,revision:candidateRevision,kernelSha256:sha(wasm),bundleSha256:sha(raw),assets};
 const other=structuredClone({...view,session:'mcp'});
-assert.equal(compareStable(raw,release,view,other),42);
+const staging={receipts,directory};
+assert.equal(compareStable(raw,release,view,other,staging),42);
+assert.throws(()=>compareStable(raw,release,view,other),/Missing promotion inventory/);
+const swapped=receipts.map((r,i)=>i===1?{...r,artifactUuid:uuid('replacement')}:r);
+assert.throws(()=>compareStable(raw,release,view,other,{receipts:swapped,directory}),/Inventory differs/);
+// Both sessions serve identical altered HTML and agree on the new digest.
+const replaced=JSON.parse(raw);
+replaced.assets['/index.html'].bodyText+=' ';
+const different=Buffer.from(JSON.stringify(replaced));
+const substitute=session=>({...view,session,bundleSha256:sha(different),
+ assets:{...assets,'/index.html':Buffer.from(replaced.assets['/index.html'].bodyText)}});
+assert.throws(()=>compareStable(different,release,substitute('browser'),substitute('mcp'),staging),/Wrong staged bytes/);
+assert.throws(()=>compareStable(raw,release,view,view,staging),assert.AssertionError);
 other.assets['/index.html'][0]^=1;
-assert.throws(()=>compareStable(raw,release,view,other),/index.html/);
+assert.throws(()=>compareStable(raw,release,view,other,staging),/index.html/);
 console.log('Fixture queue and 42 assets checked, candidate blocked, no publisher writes');
 
 import {mkdtempSync,rmSync} from 'node:fs';
