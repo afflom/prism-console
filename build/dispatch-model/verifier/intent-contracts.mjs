@@ -104,7 +104,8 @@ export function reviewIntentContracts(ui,manifest,contracts){
   if(!row)continue;
   const guards=[...(row.consent?['trusted','enabled']:[]),...(row.exclusive?['notPending']:[])];
   const complete=contracts.families.includes(contract.family)&&text(contract.owner)&&Array.isArray(contract.expect)&&
-   contract.expect.length>0&&machineDeclared(contract);
+   contract.expect.length>0&&contract.expect.every(entry=>Array.isArray(entry)&&contracts.expectations.includes(entry[0]))&&
+   machineDeclared(contract);
   if(!complete)report('CONTRACT_INCOMPLETE',name,null,contract.journey);
   if(contract.event!==row.event||!same(contract.precondition,guards))report('ROW_GUARD_MISMATCH',name,null,contract.journey);
   if(!same(contract.effect,row.steps))report('EFFECT_MISMATCH',name,null,contract.journey,{declared:contract.effect,observed:row.steps});
@@ -169,13 +170,33 @@ export function compareObservation(expect,observed){
   const [kind,a,b,c]=entry,got=observed[index];
   let ok=false;
   switch(kind){
-   case 'route':case 'focus':ok=got===a;break;
-   case 'text':case 'value':case 'hidden':case 'stored':ok=got===b;break;
-   case 'textIncludes':ok=typeof got==='string'&&got.includes(b);break;
+   case 'route':case 'focus':case 'chooser':ok=got===a;break;
+   case 'text':case 'value':case 'hidden':case 'stored':case 'count':ok=got===b;break;
+   case 'textIncludes':case 'valueIncludes':case 'storedIncludes':ok=typeof got==='string'&&got.includes(b);break;
    case 'attribute':ok=got===c;break;
+   case 'attributeIncludes':ok=typeof got==='string'&&got.includes(c);break;
    case 'clipboardEqualsText':ok=Boolean(got)&&typeof got.clipboard==='string'&&got.clipboard.length>0&&got.text===b+got.clipboard;break;
   }
   if(!ok)rejected.push(entry);
  });
  return rejected;
+}
+
+// Which declared expectations a set of browser checks reads. A check reads a
+// declared entry of the same kind; state, notification, receipt and download
+// entries have no page reading here and stay missing until one is added.
+const reads={route:['route'],text:['text'],textIncludes:['text'],count:['text'],value:['value'],valueIncludes:['value'],
+ attribute:['attribute'],attributeIncludes:['attribute'],hidden:['hidden'],focus:['focus'],stored:['stored'],storedIncludes:['stored'],
+ chooser:['chooser'],clipboardEqualsText:['clipboard','text']};
+export function intentCoverage(contracts,observations){
+ const row=(kind,name,contract)=>{
+  const own=observations.filter(item=>(kind==='action'?item.action:item.row)===name);
+  const read=new Set(own.flatMap(item=>item.declared.flatMap(entry=>reads[entry[0]])));
+  return {kind,name,family:contract.family,driven:own.length>0,declared:contract.expect,
+   missing:contract.expect.filter(entry=>!read.has(entry[0])),
+   settleOnlyRefused:own.some(item=>item.settleOnly)?own.every(item=>!item.settleOnly||item.settleOnly.refused):null,
+   reason:own.length?null:contracts.notDriven[name]??null};
+ };
+ return [...Object.entries(contracts.actions).map(([name,contract])=>row('action',name,contract)),
+  ...Object.entries(contracts.rowActions).map(([name,contract])=>row('row',name,contract))];
 }

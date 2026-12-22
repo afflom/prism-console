@@ -1,6 +1,6 @@
 {
   "environment": "local fixture",
-  "node": "v22.21.0",
+  "node": "v22.24.0",
   "seedSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
   "candidate": {
     "sha256": "4efa05b3a4686674f337ac604a75839cb7e6abfa15d824739a13d39751f4772b",
@@ -366,6 +366,24 @@
       ]
     ]
   },
+  "settlementOnlyContracts": [
+    {
+      "contract": "filterDrawer",
+      "refused": "CONTRACT_INCOMPLETE"
+    },
+    {
+      "contract": "workspace",
+      "refused": "CONTRACT_INCOMPLETE"
+    },
+    {
+      "contract": "homeLink",
+      "refused": "CONTRACT_INCOMPLETE"
+    },
+    {
+      "contract": "revoke",
+      "refused": "CONTRACT_INCOMPLETE"
+    }
+  ],
   "machine": [
     {
       "action": "build",
@@ -380,7 +398,7 @@
       }
     }
   ],
-  "browser": "159.0.8154.108",
+  "browser": "159.0.8154.112",
   "observations": [
     {
       "action": "navigate",
@@ -393,12 +411,23 @@
           "explorer"
         ]
       ],
+      "before": [
+        "home"
+      ],
       "observed": [
         "explorer"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "home"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "finishOnboarding",
@@ -411,12 +440,23 @@
           "home"
         ]
       ],
+      "before": [
+        "onboarding"
+      ],
       "observed": [
         "home"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "onboarding"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "onboardingStep",
@@ -436,13 +476,26 @@
           "Step 4 of 4"
         ]
       ],
+      "before": [
+        "false",
+        "Step 1 of 4"
+      ],
       "observed": [
         "true",
         "Step 4 of 4"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "false",
+          "Step 1 of 4"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "openDrawer",
@@ -466,14 +519,29 @@
           "drawer-search-input"
         ]
       ],
+      "before": [
+        true,
+        "false",
+        ""
+      ],
       "observed": [
         false,
         "true",
         "drawer-search-input"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          true,
+          "false",
+          "dock-drawer-toggle"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "closeDrawer",
@@ -487,12 +555,23 @@
           true
         ]
       ],
+      "before": [
+        false
+      ],
       "observed": [
         true
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          false
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "showProfile",
@@ -512,13 +591,26 @@
           "true"
         ]
       ],
+      "before": [
+        true,
+        "false"
+      ],
       "observed": [
         false,
         "true"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          true,
+          "false"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "closeProfile",
@@ -532,12 +624,23 @@
           true
         ]
       ],
+      "before": [
+        false
+      ],
       "observed": [
         true
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          false
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "panel",
@@ -557,13 +660,26 @@
           "true"
         ]
       ],
+      "before": [
+        true,
+        "false"
+      ],
       "observed": [
         false,
         "true"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          true,
+          "false"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "theme",
@@ -583,13 +699,26 @@
           "dark"
         ]
       ],
+      "before": [
+        "light",
+        null
+      ],
       "observed": [
         "dark",
         "dark"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "light",
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "togglePreference",
@@ -604,12 +733,23 @@
           "high"
         ]
       ],
+      "before": [
+        "standard"
+      ],
       "observed": [
         "high"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "standard"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "fontScale",
@@ -624,12 +764,23 @@
           "large"
         ]
       ],
+      "before": [
+        null
+      ],
       "observed": [
         "large"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "category",
@@ -650,13 +801,26 @@
           "false"
         ]
       ],
+      "before": [
+        "false",
+        "true"
+      ],
       "observed": [
         "true",
         "false"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "false",
+          "true"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "accountIssuer",
@@ -674,13 +838,26 @@
           "acct-oidc-email"
         ]
       ],
+      "before": [
+        "https://accounts.google.com",
+        ""
+      ],
       "observed": [
         "https://github.com",
         "acct-oidc-email"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "https://accounts.google.com",
+          "acct-link-github-btn"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "openResource",
@@ -698,13 +875,26 @@
           "uor://uor/prisms/patterns"
         ]
       ],
+      "before": [
+        "home",
+        ""
+      ],
       "observed": [
         "browser",
         "uor://uor/prisms/patterns"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "home",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "copy",
@@ -718,6 +908,12 @@
           "Copied MCP Server URL: "
         ]
       ],
+      "before": [
+        {
+          "clipboard": "",
+          "text": ""
+        }
+      ],
       "observed": [
         {
           "clipboard": "https://prism.uor.foundation/mcp",
@@ -725,8 +921,19 @@
         }
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          {
+            "clipboard": "https://prism.uor.foundation/mcp",
+            "text": ""
+          }
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "build",
@@ -740,12 +947,23 @@
           "\"bundleBlake3\""
         ]
       ],
+      "before": [
+        "Ready to compile."
+      ],
       "observed": [
         "{\n  \"status\": \"Generated and checked in this browser. Independent release checks pending.\",\n  \"source\": \"blake3:b1ce0abeb532da8162fdf8dfd4e05604bd55dab268ed511b…"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "Ready to compile."
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "signIn",
@@ -759,12 +977,23 @@
           "Device key ready"
         ]
       ],
+      "before": [
+        "Guest"
+      ],
       "observed": [
         "Device key ready"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "Guest"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "editProfile",
@@ -773,17 +1002,28 @@
       "input": "type",
       "declared": [
         [
-          "value",
-          "prof-name-input",
+          "textIncludes",
+          "home-greeting",
           "Ada Lovelace"
         ]
       ],
+      "before": [
+        "Good evening, Guest"
+      ],
       "observed": [
-        "Ada Lovelace"
+        "Good evening, Ada Lovelace"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "Good evening, Guest"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "generateAssistant",
@@ -797,12 +1037,23 @@
           "Connected uor://afflom/agents/my-helper"
         ]
       ],
+      "before": [
+        ""
+      ],
       "observed": [
-        "Connected uor://afflom/agents/my-helper (tqK6h168VJzo…). Downloaded key bundle."
+        "Connected uor://afflom/agents/my-helper (eXd1Wezp2p3f…). Downloaded key bundle."
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     },
     {
       "action": "testnet",
@@ -816,18 +1067,1003 @@
           "uor.testnet.attestation.v1"
         ]
       ],
+      "before": [
+        ""
+      ],
       "observed": [
         "{\n  \"type\": \"uor.testnet.attestation.v1\",\n  \"version\": \"0.1.0\",\n  \"expectedJourneys\": 37,\n  \"executedJourneys\": 29,\n  \"modelKappa\": \"blake3:978ec1d187cedadd7f5b…"
       ],
       "pass": true,
+      "changedByOperation": true,
       "wrongDeclarationRefused": true,
-      "pageErrors": []
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "filterDrawer",
+      "family": "surface",
+      "control": "drawer-search-input",
+      "input": "fill",
+      "declared": [
+        [
+          "count",
+          "#drawer-core-grid strong",
+          1
+        ],
+        [
+          "textIncludes",
+          "drawer-core-grid",
+          "Prism Explorer"
+        ]
+      ],
+      "before": [
+        6,
+        "PRPrism Accountuor://prism/prisms/accountOpenPRPrism Browseruor://prism/prisms/browserOpen (Pinned)PRPrism Exploreruor://prism/prisms/explorerOpen (Pinned)PRPri…"
+      ],
+      "observed": [
+        1,
+        "PRPrism Exploreruor://prism/prisms/explorerOpen (Pinned)"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          6,
+          "PRPrism Accountuor://prism/prisms/accountOpenPRPrism Browseruor://prism/prisms/browserOpen (Pinned)PRPrism Exploreruor://prism/prisms/explorerOpen (Pinned)PRPri…"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "subscribe",
+      "family": "read",
+      "control": "exp-quick-uor-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "storedIncludes",
+          "uor.subscriptions.v1",
+          "\"sourceUri\":\"uor://uor.foundation\""
+        ],
+        [
+          "count",
+          "#explorer-items article",
+          8
+        ]
+      ],
+      "before": [
+        null,
+        0
+      ],
+      "observed": [
+        "[{\"streamTitle\":\"UOR Foundation Catalog & Dispatch\",\"sourceUri\":\"uor://uor.foundation\",\"entries\":[{\"id\":\"uor-scm\",\"type\":\"PrismApp\",\"category\":\"Apps\",\"name\":\"Re…",
+        8
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          null,
+          0
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "browseHistory",
+      "family": "read",
+      "control": "browser-back-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor/prisms/patterns"
+        ]
+      ],
+      "before": [
+        "browser",
+        "uor://uor/prisms/patterns/operator"
+      ],
+      "observed": [
+        "browser",
+        "uor://uor/prisms/patterns"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "browser",
+          "uor://uor/prisms/patterns/operator"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "bookmark",
+      "family": "preference",
+      "control": "browser-bookmark-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "storedIncludes",
+          "uor.places.v1",
+          "\"uri\":\"uor://uor/prisms/patterns/operator\""
+        ]
+      ],
+      "before": [
+        null
+      ],
+      "observed": [
+        "[{\"uri\":\"uor://uor/prisms/patterns/operator\",\"title\":\"uor://uor/prisms/patterns/operator\"},{\"title\":\"UOR Catalog\",\"uri\":\"uor://uor.foundation\"},{\"title\":\"Patter…"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "chooseFile",
+      "family": "surface",
+      "control": "prof-photo-upload-btn",
+      "input": "chooser",
+      "declared": [
+        [
+          "chooser",
+          "prof-photo-input"
+        ]
+      ],
+      "before": [
+        null
+      ],
+      "observed": [
+        "prof-photo-input"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "setAvatar",
+      "family": "profile",
+      "control": "prof-photo-input",
+      "input": "file",
+      "declared": [
+        [
+          "attributeIncludes",
+          "prof-avatar-img",
+          "src",
+          "data:image/webp"
+        ],
+        [
+          "hidden",
+          "prof-avatar-img",
+          false
+        ],
+        [
+          "storedIncludes",
+          "uor.profile.v1",
+          "\"avatarDataUrl\":\"data:image/webp"
+        ]
+      ],
+      "before": [
+        null,
+        true,
+        null
+      ],
+      "observed": [
+        "data:image/webp;base64,UklGRnQCAABXRUJQVlA4WAoAAAAwAAAAnwAAnwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…",
+        false,
+        "{\"displayName\":\"\",\"handle\":\"Guest\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"data:image/webp;base64,UklGRnQCAABXRUJQVlA4WAoAAAAwAAAAnwAAnwAASU…"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          null,
+          true,
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "extendProfile",
+      "family": "profile",
+      "control": "prof-contact-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "value",
+          "prof-contact-input",
+          ""
+        ],
+        [
+          "textIncludes",
+          "prof-contact-list",
+          "mailto:ada@example.org"
+        ],
+        [
+          "storedIncludes",
+          "uor.profile.v1",
+          "\"contacts\":[\"mailto:ada@example.org\"]"
+        ]
+      ],
+      "before": [
+        "mailto:ada@example.org",
+        "",
+        null
+      ],
+      "observed": [
+        "",
+        "mailto:ada@example.org ×",
+        "{\"displayName\":\"\",\"handle\":\"Guest\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"\",\"orgs\":[],\"contacts\":[\"mailto:ada@example.org\"],\"providers\":[]}"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "mailto:ada@example.org",
+          "",
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "enroll",
+      "family": "signed",
+      "control": "onb-create-account-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "text",
+          "noti-custody-text",
+          "Signed in as uor://adalovelace"
+        ],
+        [
+          "text",
+          "onb-progress-pill",
+          "Step 2 of 4"
+        ],
+        [
+          "storedIncludes",
+          "uor.profile.v1",
+          "\"handle\":\"adalovelace\""
+        ]
+      ],
+      "before": [
+        "Guest",
+        "Step 1 of 4",
+        null
+      ],
+      "observed": [
+        "Signed in as uor://adalovelace",
+        "Step 2 of 4",
+        "{\"displayName\":\"Ada\",\"handle\":\"adalovelace\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"\",\"orgs\":[],\"contacts\":[],\"providers\":[]}"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "Guest",
+          "Step 1 of 4",
+          null
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "action": "shortcuts",
+      "family": "surface",
+      "control": "@document",
+      "input": "press",
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          false
+        ],
+        [
+          "focus",
+          "drawer-search-input"
+        ]
+      ],
+      "before": [
+        true,
+        ""
+      ],
+      "observed": [
+        false,
+        "drawer-search-input"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          true,
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "homeLink",
+      "family": "read",
+      "control": {
+        "css": "#home-places-strip button",
+        "text": "ADRs"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor/adrs"
+        ]
+      ],
+      "before": [
+        "home",
+        ""
+      ],
+      "observed": [
+        "browser",
+        "uor://uor/adrs"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "home",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "homeApp",
+      "family": "navigation",
+      "control": {
+        "css": "#home-pinned-grid button",
+        "text": "Open Prism Explorer"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "explorer"
+        ]
+      ],
+      "before": [
+        "home"
+      ],
+      "observed": [
+        "explorer"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "home"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "favoritePin",
+      "family": "preference",
+      "control": {
+        "css": "#set-favorites-list button",
+        "text": "In-Prism Compiler"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "textIncludes",
+          "set-favorites-list",
+          "★ Pinned · In-Prism Compiler"
+        ],
+        [
+          "textIncludes",
+          "dock-pinned-slot",
+          "In-Prism Compiler"
+        ]
+      ],
+      "before": [
+        "☆ Pin · In-Prism Compiler☆ Pin · Graph Delta Studio☆ Pin · In-Prism Testnet",
+        ""
+      ],
+      "observed": [
+        "★ Pinned · In-Prism Compiler☆ Pin · Graph Delta Studio☆ Pin · In-Prism Testnet",
+        "In-Prism Compiler"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "☆ Pin · In-Prism Compiler☆ Pin · Graph Delta Studio☆ Pin · In-Prism Testnet",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "dockApp",
+      "family": "navigation",
+      "control": {
+        "css": "#dock-pinned-slot button",
+        "text": "In-Prism Compiler"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "compiler"
+        ]
+      ],
+      "before": [
+        "settings"
+      ],
+      "observed": [
+        "compiler"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "settings"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "drawerApp",
+      "family": "navigation",
+      "control": {
+        "css": "#drawer-core-grid > *",
+        "text": "Prism Explorer",
+        "then": "button"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          true
+        ],
+        [
+          "route",
+          "explorer"
+        ]
+      ],
+      "before": [
+        false,
+        "home"
+      ],
+      "observed": [
+        true,
+        "explorer"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          false,
+          "home"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "source",
+      "family": "read",
+      "control": {
+        "css": "#explorer-items button",
+        "text": "Inspect Stream"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor.foundation"
+        ]
+      ],
+      "before": [
+        "explorer",
+        ""
+      ],
+      "observed": [
+        "browser",
+        "uor://uor.foundation"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "explorer",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "unsubscribe",
+      "family": "preference",
+      "control": {
+        "css": "#explorer-items button",
+        "text": "Remove"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "stored",
+          "uor.subscriptions.v1",
+          "[]"
+        ],
+        [
+          "textIncludes",
+          "explorer-items",
+          "No catalogs or streams added yet"
+        ]
+      ],
+      "before": [
+        "[{\"streamTitle\":\"UOR Foundation Catalog & Dispatch\",\"sourceUri\":\"uor://uor.foundation\",\"entries\":[{\"id\":\"uor-scm\",\"type\":\"PrismApp\",\"category\":\"Apps\",\"name\":\"Re…",
+        "UOR Foundation Catalog & Dispatchuor://uor.foundation8 categorized entriesInspect StreamRemove"
+      ],
+      "observed": [
+        "[]",
+        "No catalogs or streams added yetAdd uor://uor.foundation or paste any typed content stream URI above."
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "[{\"streamTitle\":\"UOR Foundation Catalog & Dispatch\",\"sourceUri\":\"uor://uor.foundation\",\"entries\":[{\"id\":\"uor-scm\",\"type\":\"PrismApp\",\"category\":\"Apps\",\"name\":\"Re…",
+          "UOR Foundation Catalog & Dispatchuor://uor.foundation8 categorized entriesInspect StreamRemove"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "install",
+      "family": "preference",
+      "control": {
+        "css": "#explorer-items article",
+        "text": "Prism Field Notes",
+        "then": "button"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "textIncludes",
+          "drawer-apps-grid",
+          "Prism Field Notes"
+        ],
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor.foundation/prisms/field-notes"
+        ]
+      ],
+      "before": [
+        "",
+        "explorer",
+        ""
+      ],
+      "observed": [
+        "PRPrism Field Notesuor://uor.foundation/prisms/field-notesOpen",
+        "browser",
+        "uor://uor.foundation/prisms/field-notes"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "",
+          "explorer",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "entry",
+      "family": "read",
+      "control": {
+        "css": "#explorer-items article",
+        "text": "UOR Foundation Stratifies",
+        "then": "button"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor.foundation/resources/dispatch-v010"
+        ]
+      ],
+      "before": [
+        "explorer",
+        ""
+      ],
+      "observed": [
+        "browser",
+        "uor://uor.foundation/resources/dispatch-v010"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "explorer",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "inspect",
+      "family": "read",
+      "control": {
+        "css": "#explorer-items article",
+        "text": "Prism Field Notes",
+        "then": "button.uor-link"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor.foundation/prisms/field-notes"
+        ]
+      ],
+      "before": [
+        "explorer",
+        ""
+      ],
+      "observed": [
+        "browser",
+        "uor://uor.foundation/prisms/field-notes"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "explorer",
+          ""
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "link",
+      "family": "read",
+      "control": {
+        "css": "#browser-stage button.uor-link",
+        "nth": 1
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor/prisms/patterns/operator"
+        ]
+      ],
+      "before": [
+        "uor://uor/prisms/patterns"
+      ],
+      "observed": [
+        "uor://uor/prisms/patterns/operator"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "uor://uor/prisms/patterns"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "audio",
+      "family": "surface",
+      "control": {
+        "css": "#browser-stage audio"
+      },
+      "input": "dispatch",
+      "declared": [
+        [
+          "hidden",
+          "noti-media-slot",
+          false
+        ],
+        [
+          "text",
+          "noti-media-label",
+          "Playing: Briefing: Layered UOR Stratification"
+        ]
+      ],
+      "before": [
+        true,
+        "No active media"
+      ],
+      "observed": [
+        false,
+        "Playing: Briefing: Layered UOR Stratification"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          true,
+          "No active media"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "operation",
+      "family": "surface",
+      "control": {
+        "css": "#studio-schema-fields button",
+        "text": "#2 archive_resource"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "count",
+          "#studio-schema-fields button.pill-ok:nth-child(2)",
+          1
+        ],
+        [
+          "count",
+          "#studio-schema-fields button.pill-ok:nth-child(1)",
+          0
+        ]
+      ],
+      "before": [
+        0,
+        0
+      ],
+      "observed": [
+        1,
+        0
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          0,
+          1
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "typedField",
+      "family": "surface",
+      "control": {
+        "css": "#studio-schema-fields input",
+        "nth": 0
+      },
+      "input": "fill",
+      "declared": [
+        [
+          "valueIncludes",
+          "studio-payload-input",
+          "\"prism\": \"console-ui\""
+        ]
+      ],
+      "before": [
+        "[{\"op\":\"archive_resource\",\"uri\":\"uor://a\"},{\"op\":\"archive_resource\",\"uri\":\"uor://b\"}]"
+      ],
+      "observed": [
+        "[\n  {\n    \"op\": \"archive_resource\",\n    \"uri\": \"uor://a\",\n    \"prism\": \"console-ui\"\n  },\n  {\n    \"op\": \"archive_resource\",\n    \"uri\": \"uor://b\"\n  }\n]"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          "[{\"op\":\"archive_resource\",\"uri\":\"uor://a\"},{\"op\":\"archive_resource\",\"uri\":\"uor://b\"}]"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "profileRemove",
+      "family": "profile",
+      "control": {
+        "css": "#prof-contact-list button",
+        "text": "mailto:ada@example.org"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "count",
+          "#prof-contact-list button",
+          0
+        ],
+        [
+          "storedIncludes",
+          "uor.profile.v1",
+          "\"contacts\":[]"
+        ]
+      ],
+      "before": [
+        1,
+        "{\"displayName\":\"\",\"handle\":\"Guest\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"\",\"orgs\":[],\"contacts\":[\"mailto:ada@example.org\"],\"providers\":[]}"
+      ],
+      "observed": [
+        0,
+        "{\"displayName\":\"\",\"handle\":\"Guest\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"\",\"orgs\":[],\"contacts\":[],\"providers\":[]}"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          1,
+          "{\"displayName\":\"\",\"handle\":\"Guest\",\"bio\":\"\",\"link\":\"\",\"visibility\":\"everyone\",\"avatarDataUrl\":\"\",\"orgs\":[],\"contacts\":[\"mailto:ada@example.org\"],\"providers\":[]}"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
+    },
+    {
+      "row": "revoke",
+      "family": "signed",
+      "control": {
+        "css": "#acct-agents-list button",
+        "text": "Revoke"
+      },
+      "input": "pointer",
+      "declared": [
+        [
+          "count",
+          "#acct-agents-list button",
+          0
+        ],
+        [
+          "textIncludes",
+          "acct-agents-list",
+          "No connected assistants loaded"
+        ]
+      ],
+      "before": [
+        1,
+        "my-helperQ9wMySJFY9Gf…MemberRevoke"
+      ],
+      "observed": [
+        0,
+        "No connected assistants loaded"
+      ],
+      "pass": true,
+      "changedByOperation": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": [],
+      "settleOnly": {
+        "observed": [
+          1,
+          "my-helperhiBhb2VUp1cF…MemberRevoke"
+        ],
+        "refused": true,
+        "pageErrors": []
+      }
     }
   ],
   "familiesNotObserved": [],
   "actionsNotObserved": [
     "leaveDrawer",
-    "filterDrawer",
     "togglePin",
     "resolveAddress",
     "pausePlayback",
@@ -836,24 +2072,17 @@
     "resetPreferences",
     "refreshHealth",
     "clearOfflineCache",
-    "subscribe",
     "searchCatalog",
-    "browseHistory",
-    "bookmark",
     "changeTab",
     "openApp",
     "lock",
     "exportAccount",
-    "chooseFile",
-    "setAvatar",
     "removeAvatar",
     "checkInterop",
     "publishProfile",
-    "extendProfile",
     "enrollmentIssuer",
     "linkIdentity",
     "handleAvailable",
-    "enroll",
     "reopenAccount",
     "publishEnrollmentProfile",
     "skipStep",
@@ -865,9 +2094,2413 @@
     "submitDelta",
     "previewReconciliation",
     "routeChanged",
-    "shortcuts",
     "localPasskey",
     "testTemporaryAssistant"
+  ],
+  "rowActionsNotObserved": [
+    "drawerPin",
+    "video",
+    "reset",
+    "event",
+    "browserApp",
+    "onboardingUnlink",
+    "unlock",
+    "accountUnlink"
+  ],
+  "settleOnlyCandidate": {
+    "sha256": "8f4745f6b9ed5058c6ca45ee61188228a86e4bdcd5a191e139649e8e8d2e8f51",
+    "uiModel": "blake3:978ec1d187cedadd7f5bd6aac89b05933a0fb77e1c536f40d36d80066b6adb65",
+    "sealedDigests": 95,
+    "nodeVerifier": [],
+    "refused": 45,
+    "of": 45
+  },
+  "coverage": [
+    {
+      "kind": "action",
+      "name": "navigate",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "{route}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "leaveDrawer",
+      "family": "navigation",
+      "driven": false,
+      "declared": [
+        [
+          "route",
+          "{route}"
+        ]
+      ],
+      "missing": [
+        [
+          "route",
+          "{route}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "openDrawer",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          false
+        ],
+        [
+          "attribute",
+          "dock-drawer-toggle",
+          "aria-expanded",
+          "true"
+        ],
+        [
+          "focus",
+          "drawer-search-input"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "closeDrawer",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          true
+        ],
+        [
+          "attribute",
+          "dock-drawer-toggle",
+          "aria-expanded",
+          "false"
+        ]
+      ],
+      "missing": [
+        [
+          "attribute",
+          "dock-drawer-toggle",
+          "aria-expanded",
+          "false"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "filterDrawer",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "text",
+          "drawer-core-grid",
+          "installed Prisms whose name or uri contains {event.value}"
+        ],
+        [
+          "attribute",
+          "drawer-dev-details",
+          "open",
+          "true when a tool matches a filter"
+        ]
+      ],
+      "missing": [
+        [
+          "attribute",
+          "drawer-dev-details",
+          "open",
+          "true when a tool matches a filter"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "togglePin",
+      "family": "preference",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "installedPrisms[selected].pinned"
+        ],
+        [
+          "notification",
+          "system"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "installedPrisms[selected].pinned"
+        ],
+        [
+          "notification",
+          "system"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "resolveAddress",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{event.value}"
+        ]
+      ],
+      "missing": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{event.value}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "panel",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "{panel}",
+          "{mode}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "pausePlayback",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "hidden",
+          "{panel}",
+          "{mode}"
+        ]
+      ],
+      "missing": [
+        [
+          "hidden",
+          "{panel}",
+          "{mode}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "showProfile",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          false
+        ],
+        [
+          "attribute",
+          "noti-profile-btn",
+          "aria-expanded",
+          "true"
+        ],
+        [
+          "focus",
+          "pdrawer-close-btn"
+        ]
+      ],
+      "missing": [
+        [
+          "focus",
+          "pdrawer-close-btn"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "closeProfile",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          true
+        ],
+        [
+          "attribute",
+          "noti-profile-btn",
+          "aria-expanded",
+          "false"
+        ]
+      ],
+      "missing": [
+        [
+          "attribute",
+          "noti-profile-btn",
+          "aria-expanded",
+          "false"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "dismissBackdrop",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          true
+        ]
+      ],
+      "missing": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          true
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "copy",
+      "family": "clipboard",
+      "driven": true,
+      "declared": [
+        [
+          "clipboard",
+          "{source}"
+        ],
+        [
+          "text",
+          "{output}",
+          "Copied {description}: {source}"
+        ],
+        [
+          "notification",
+          "clipboard"
+        ]
+      ],
+      "missing": [
+        [
+          "notification",
+          "clipboard"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "presence",
+      "family": "preference",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "presence",
+          "{presence}"
+        ],
+        [
+          "stored",
+          "uor.prefs.v1"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "presence",
+          "{presence}"
+        ],
+        [
+          "stored",
+          "uor.prefs.v1"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "theme",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "attribute",
+          "@root",
+          "data-theme",
+          "{theme}"
+        ],
+        [
+          "stored",
+          "uor.theme",
+          "{theme}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "togglePreference",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "{name}",
+          "other of {values}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "{name}",
+          "other of {values}"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "fontScale",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "attribute",
+          "@root",
+          "data-font-scale",
+          "{event.value}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "resetPreferences",
+      "family": "preference",
+      "driven": false,
+      "declared": [
+        [
+          "stored",
+          "uor.prefs.v1",
+          null
+        ],
+        [
+          "state",
+          "contrast",
+          "standard"
+        ],
+        [
+          "state",
+          "motion",
+          "standard"
+        ],
+        [
+          "state",
+          "dnd",
+          false
+        ],
+        [
+          "state",
+          "muteStreams",
+          false
+        ],
+        [
+          "notification",
+          "system"
+        ]
+      ],
+      "missing": [
+        [
+          "stored",
+          "uor.prefs.v1",
+          null
+        ],
+        [
+          "state",
+          "contrast",
+          "standard"
+        ],
+        [
+          "state",
+          "motion",
+          "standard"
+        ],
+        [
+          "state",
+          "dnd",
+          false
+        ],
+        [
+          "state",
+          "muteStreams",
+          false
+        ],
+        [
+          "notification",
+          "system"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "refreshHealth",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "clearOfflineCache",
+      "family": "preference",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "subscribe",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "subscriptions[0].sourceUri",
+          "{uri}"
+        ],
+        [
+          "stored",
+          "uor.subscriptions.v1",
+          "stream {uri} first"
+        ],
+        [
+          "notification",
+          "stream"
+        ],
+        [
+          "text",
+          "explorer-items",
+          "entries of every subscribed stream"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "subscriptions[0].sourceUri",
+          "{uri}"
+        ],
+        [
+          "notification",
+          "stream"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "category",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "explorerCategory",
+          "{category}"
+        ],
+        [
+          "attribute",
+          "{target}",
+          "aria-pressed",
+          "true"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "explorerCategory",
+          "{category}"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "searchCatalog",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "explorerSearch",
+          "{event.value}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "explorerSearch",
+          "{event.value}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "openResource",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "browseHistory",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "browser.cursor",
+          "cursor moved by {delta} when that entry exists"
+        ],
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "the history entry at the new cursor, or the current uri when {delta} is 0"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "browser.cursor",
+          "cursor moved by {delta} when that entry exists"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "bookmark",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "places",
+          "current uri added first, or removed when already saved"
+        ],
+        [
+          "stored",
+          "uor.places.v1"
+        ],
+        [
+          "text",
+          "home-places-count",
+          "{places} saved"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "places",
+          "current uri added first, or removed when already saved"
+        ],
+        [
+          "text",
+          "home-places-count",
+          "{places} saved"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "changeTab",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "browserTab",
+          "{tab}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "browserTab",
+          "{tab}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "openApp",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "browserTab",
+          "app"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "browserTab",
+          "app"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "signIn",
+      "family": "custody",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "lock",
+      "family": "custody",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "sessionLocked",
+          true
+        ],
+        [
+          "stored",
+          "uor.activeCustodyPub.v1",
+          null
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "sessionLocked",
+          true
+        ],
+        [
+          "stored",
+          "uor.activeCustodyPub.v1",
+          null
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "exportAccount",
+      "family": "custody",
+      "driven": false,
+      "declared": [
+        [
+          "download",
+          "prism-account-export.json"
+        ],
+        [
+          "text",
+          "acct-export-status"
+        ]
+      ],
+      "missing": [
+        [
+          "download",
+          "prism-account-export.json"
+        ],
+        [
+          "text",
+          "acct-export-status"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "chooseFile",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "chooser",
+          "{file}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "setAvatar",
+      "family": "profile",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "profile.avatarDataUrl",
+          "160 by 160 image/webp data URL of {event.file}"
+        ],
+        [
+          "stored",
+          "uor.profile.v1"
+        ],
+        [
+          "attribute",
+          "prof-avatar-img",
+          "src",
+          "{avatarDataUrl}"
+        ],
+        [
+          "hidden",
+          "prof-avatar-img",
+          false
+        ],
+        [
+          "notification",
+          "profile"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "profile.avatarDataUrl",
+          "160 by 160 image/webp data URL of {event.file}"
+        ],
+        [
+          "notification",
+          "profile"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "removeAvatar",
+      "family": "profile",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "avatarDataUrl",
+          ""
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "avatarDataUrl",
+          ""
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "checkInterop",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "prof-interop-out",
+          "identity comparison report as JSON, naming uor://uor/prisms/namespace-identity"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "prof-interop-out",
+          "identity comparison report as JSON, naming uor://uor/prisms/namespace-identity"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "The comparison button could not be activated in the fixture page."
+    },
+    {
+      "kind": "action",
+      "name": "editProfile",
+      "family": "profile",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "profile",
+          "displayName, handle, bio, link and visibility as entered"
+        ],
+        [
+          "value",
+          "{field}",
+          "profile value written back"
+        ],
+        [
+          "text",
+          "home-greeting",
+          "{displayName} on the next home render"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "profile",
+          "displayName, handle, bio, link and visibility as entered"
+        ],
+        [
+          "value",
+          "{field}",
+          "profile value written back"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "publishProfile",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "notification",
+          "profile"
+        ],
+        [
+          "notification",
+          "profile"
+        ]
+      ],
+      "missing": [
+        [
+          "notification",
+          "profile"
+        ],
+        [
+          "notification",
+          "profile"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "extendProfile",
+      "family": "profile",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "profile.{list}",
+          "includes {value}"
+        ],
+        [
+          "value",
+          "{source}",
+          ""
+        ],
+        [
+          "stored",
+          "uor.profile.v1"
+        ],
+        [
+          "text",
+          "prof-org-list or prof-contact-list",
+          "{value} ×"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "profile.{list}",
+          "includes {value}"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "accountIssuer",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "value",
+          "acct-oidc-provider"
+        ],
+        [
+          "focus",
+          "acct-oidc-email"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "enrollmentIssuer",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "selectedOidcProvider",
+          "{issuer}"
+        ],
+        [
+          "focus",
+          "onb-oidc-email-input"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "selectedOidcProvider",
+          "{issuer}"
+        ],
+        [
+          "focus",
+          "onb-oidc-email-input"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "linkIdentity",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "handleAvailable",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "onb-handle-status",
+          "availability of the entered handle"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "onb-handle-status",
+          "availability of the entered handle"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "enroll",
+      "family": "signed",
+      "driven": true,
+      "declared": [
+        [
+          "receipt",
+          "enrollment"
+        ],
+        [
+          "state",
+          "userAccount",
+          "account registered for the entered handle"
+        ],
+        [
+          "stored",
+          "uor.profile.v1",
+          "handle and display name as enrolled"
+        ],
+        [
+          "text",
+          "noti-custody-text",
+          "Signed in as uor://{handle}"
+        ],
+        [
+          "text",
+          "onb-progress-pill",
+          "Step 2 of 4"
+        ]
+      ],
+      "missing": [
+        [
+          "receipt",
+          "enrollment"
+        ],
+        [
+          "state",
+          "userAccount",
+          "account registered for the entered handle"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "reopenAccount",
+      "family": "custody",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "notification",
+          "custody"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "onboardingStep",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "attribute",
+          "onb-tab-{step}",
+          "aria-selected",
+          "true"
+        ],
+        [
+          "text",
+          "onb-progress-pill",
+          "Step {step} of 4"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "publishEnrollmentProfile",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "skipStep",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "route",
+          "home"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "route",
+          "home"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "finishOnboarding",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "home"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "generateAssistant",
+      "family": "signed",
+      "driven": true,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "registerAssistant",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "delegate",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "receipt",
+          "delegation"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "receipt",
+          "delegation"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "build",
+      "family": "build",
+      "driven": true,
+      "declared": [
+        [
+          "text",
+          "comp-output",
+          "report with source, bundleBlake3, uorKernelBundle, prismAppBundle"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "workspace",
+      "family": "build",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "workspace-status",
+          "outcome of {action}"
+        ],
+        [
+          "state",
+          "editor",
+          "draft, preview or selection changed by {action}"
+        ],
+        [
+          "receipt",
+          "draft, when {action} saves or hands off"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "workspace-status",
+          "outcome of {action}"
+        ],
+        [
+          "state",
+          "editor",
+          "draft, preview or selection changed by {action}"
+        ],
+        [
+          "receipt",
+          "draft, when {action} saves or hands off"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Each workspace action needs a private draft or a compile; none was driven here."
+    },
+    {
+      "kind": "action",
+      "name": "selectOperation",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "value",
+          "studio-payload-input"
+        ]
+      ],
+      "missing": [
+        [
+          "value",
+          "studio-payload-input"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "evaluate",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "submitDelta",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "receipt",
+          "delta"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "receipt",
+          "delta"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "testnet",
+      "family": "verification",
+      "driven": true,
+      "declared": [
+        [
+          "text",
+          "testnet-summary",
+          "{passed}/{total} PASS or FAIL"
+        ],
+        [
+          "text",
+          "testnet-output",
+          "uor.testnet.attestation.v1 report"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "previewReconciliation",
+      "family": "verification",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "routeChanged",
+      "family": "navigation",
+      "driven": false,
+      "declared": [
+        [
+          "attribute",
+          "@body",
+          "data-prism-surface",
+          "{route}"
+        ]
+      ],
+      "missing": [
+        [
+          "attribute",
+          "@body",
+          "data-prism-surface",
+          "{route}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "shortcuts",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          false,
+          "on Ctrl or Meta with K"
+        ],
+        [
+          "focus",
+          "drawer-search-input",
+          "on Ctrl or Meta with K"
+        ],
+        [
+          "hidden",
+          "prism-app-drawer",
+          true,
+          "on Escape"
+        ],
+        [
+          "hidden",
+          "prism-profile-drawer",
+          true,
+          "on Escape"
+        ],
+        [
+          "focus",
+          "first or last control of the open drawer, on Tab at its edge"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "localPasskey",
+      "family": "custody",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "action",
+      "name": "testTemporaryAssistant",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "missing": [
+        [
+          "text",
+          "{output}"
+        ],
+        [
+          "text",
+          "{output}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "homeLink",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "homeApp",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "{app.route}, or browser with the app stage of {app.uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "dockApp",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "{app.route}, or browser with the app stage of {app.uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "drawerApp",
+      "family": "navigation",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "selectedDrawerId",
+          "{app.id}"
+        ],
+        [
+          "hidden",
+          "prism-app-drawer",
+          true
+        ],
+        [
+          "route",
+          "{app.route}, or browser with the app stage of {app.uri}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "selectedDrawerId",
+          "{app.id}"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "drawerPin",
+      "family": "preference",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "app.pinned",
+          "toggled"
+        ],
+        [
+          "stored",
+          "uor.personalPins.v1",
+          "uris of pinned personal Prisms"
+        ],
+        [
+          "text",
+          "{control}",
+          "Pinned or Pin"
+        ],
+        [
+          "text",
+          "dock-pinned-slot",
+          "{app.name} while pinned"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "app.pinned",
+          "toggled"
+        ],
+        [
+          "stored",
+          "uor.personalPins.v1",
+          "uris of pinned personal Prisms"
+        ],
+        [
+          "text",
+          "{control}",
+          "Pinned or Pin"
+        ],
+        [
+          "text",
+          "dock-pinned-slot",
+          "{app.name} while pinned"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs a published personal Prism, which needs a signed-in account with a personal namespace."
+    },
+    {
+      "kind": "row",
+      "name": "audio",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "hidden",
+          "noti-media-slot",
+          false
+        ],
+        [
+          "text",
+          "noti-media-label",
+          "Playing: {item.name}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "video",
+      "family": "surface",
+      "driven": false,
+      "declared": [
+        [
+          "hidden",
+          "noti-media-slot",
+          false
+        ],
+        [
+          "text",
+          "noti-media-label",
+          "Playing: {item.name}"
+        ]
+      ],
+      "missing": [
+        [
+          "hidden",
+          "noti-media-slot",
+          false
+        ],
+        [
+          "text",
+          "noti-media-label",
+          "Playing: {item.name}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "The fixture catalog has no video entry."
+    },
+    {
+      "kind": "row",
+      "name": "source",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "unsubscribe",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "subscriptions",
+          "without {source}"
+        ],
+        [
+          "stored",
+          "uor.subscriptions.v1",
+          "without {source}"
+        ],
+        [
+          "text",
+          "explorer-items",
+          "remaining streams, or the empty notice"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "subscriptions",
+          "without {source}"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "install",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "installedPrisms",
+          "includes {item.uri}"
+        ],
+        [
+          "notification",
+          "stream"
+        ],
+        [
+          "text",
+          "drawer-apps-grid or drawer-dev-grid",
+          "{item.name}"
+        ],
+        [
+          "text",
+          "{control}",
+          "Installed"
+        ],
+        [
+          "route",
+          "{item.route}, or browser with {item.uri}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "installedPrisms",
+          "includes {item.uri}"
+        ],
+        [
+          "notification",
+          "stream"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "entry",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{item.uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "inspect",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "link",
+      "family": "read",
+      "driven": true,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [
+        [
+          "route",
+          "browser"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "reset",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "browser.appStage.currentState",
+          "the reset state"
+        ],
+        [
+          "text",
+          "browser-stage",
+          "Reset -> {stateName}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "browser.appStage.currentState",
+          "the reset state"
+        ],
+        [
+          "text",
+          "browser-stage",
+          "Reset -> {stateName}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs a personal app on the app stage."
+    },
+    {
+      "kind": "row",
+      "name": "event",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "state",
+          "browser.appStage.currentState",
+          "next state for {name}"
+        ],
+        [
+          "text",
+          "browser-stage",
+          "{previous} --[{name}]--> {next}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "browser.appStage.currentState",
+          "next state for {name}"
+        ],
+        [
+          "text",
+          "browser-stage",
+          "{previous} --[{name}]--> {next}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs a personal app on the app stage."
+    },
+    {
+      "kind": "row",
+      "name": "browserApp",
+      "family": "read",
+      "driven": false,
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "state",
+          "browserTab",
+          "app"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "missing": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "state",
+          "browserTab",
+          "app"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "{uri}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs a resource that carries a personal app."
+    },
+    {
+      "kind": "row",
+      "name": "operation",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "_studioIdx",
+          "{index}"
+        ],
+        [
+          "attribute",
+          "{control}",
+          "class",
+          "pill pill-ok"
+        ],
+        [
+          "text",
+          "studio-schema-fields",
+          "fields of operation {index}"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "_studioIdx",
+          "{index}"
+        ],
+        [
+          "attribute",
+          "{control}",
+          "class",
+          "pill pill-ok"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "typedField",
+      "family": "surface",
+      "driven": true,
+      "declared": [
+        [
+          "value",
+          "studio-payload-input",
+          "operation list with the field set to the entered value"
+        ]
+      ],
+      "missing": [],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "onboardingUnlink",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "receipt",
+          "account update"
+        ],
+        [
+          "state",
+          "userAccount.linkedIdentities",
+          "without {link}"
+        ],
+        [
+          "value",
+          "onb-oidc-idtoken-input",
+          ""
+        ]
+      ],
+      "missing": [
+        [
+          "receipt",
+          "account update"
+        ],
+        [
+          "state",
+          "userAccount.linkedIdentities",
+          "without {link}"
+        ],
+        [
+          "value",
+          "onb-oidc-idtoken-input",
+          ""
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs an identity linked through a real issuer."
+    },
+    {
+      "kind": "row",
+      "name": "profileRemove",
+      "family": "profile",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "profile list",
+          "without the removed item"
+        ],
+        [
+          "stored",
+          "uor.profile.v1"
+        ],
+        [
+          "text",
+          "prof-org-list or prof-contact-list",
+          "without the removed item"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "profile list",
+          "without the removed item"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "unlock",
+      "family": "custody",
+      "driven": false,
+      "declared": [
+        [
+          "stored",
+          "custody active-key-id",
+          "{key.publicKeyRaw}"
+        ],
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "text",
+          "noti-custody-text",
+          "identity of {key}"
+        ]
+      ],
+      "missing": [
+        [
+          "stored",
+          "custody active-key-id",
+          "{key.publicKeyRaw}"
+        ],
+        [
+          "state",
+          "sessionLocked",
+          false
+        ],
+        [
+          "text",
+          "noti-custody-text",
+          "identity of {key}"
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs a second device key in the vault."
+    },
+    {
+      "kind": "row",
+      "name": "accountUnlink",
+      "family": "signed",
+      "driven": false,
+      "declared": [
+        [
+          "receipt",
+          "account update"
+        ],
+        [
+          "state",
+          "userAccount.linkedIdentities",
+          "without {link}"
+        ],
+        [
+          "value",
+          "acct-oidc-idtoken-input",
+          ""
+        ]
+      ],
+      "missing": [
+        [
+          "receipt",
+          "account update"
+        ],
+        [
+          "state",
+          "userAccount.linkedIdentities",
+          "without {link}"
+        ],
+        [
+          "value",
+          "acct-oidc-idtoken-input",
+          ""
+        ]
+      ],
+      "settleOnlyRefused": null,
+      "reason": "Needs an identity linked through a real issuer."
+    },
+    {
+      "kind": "row",
+      "name": "revoke",
+      "family": "signed",
+      "driven": true,
+      "declared": [
+        [
+          "receipt",
+          "revocation, or account update for an account assistant"
+        ],
+        [
+          "notification",
+          "account"
+        ],
+        [
+          "text",
+          "acct-agents-list",
+          "without {agent.agentAlias}"
+        ]
+      ],
+      "missing": [
+        [
+          "receipt",
+          "revocation, or account update for an account assistant"
+        ],
+        [
+          "notification",
+          "account"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    },
+    {
+      "kind": "row",
+      "name": "favoritePin",
+      "family": "preference",
+      "driven": true,
+      "declared": [
+        [
+          "state",
+          "app.pinned",
+          "toggled"
+        ],
+        [
+          "text",
+          "{control}",
+          "★ Pinned · {app.name} or ☆ Pin · {app.name}"
+        ],
+        [
+          "text",
+          "dock-pinned-slot",
+          "{app.name} while pinned"
+        ],
+        [
+          "text",
+          "home-pinned-grid",
+          "Open {app.name} while pinned"
+        ]
+      ],
+      "missing": [
+        [
+          "state",
+          "app.pinned",
+          "toggled"
+        ]
+      ],
+      "settleOnlyRefused": true,
+      "reason": null
+    }
   ],
   "testnet": {
     "candidate": {
