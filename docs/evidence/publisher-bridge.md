@@ -279,3 +279,49 @@ node --max-old-space-size=2900 tests/parent-staging.mjs "$RELEASE/verifier/stabl
 ```
 
 The separate #34 test passes its two-document distribution in memory. No installation request or release policy changed. The 7.9.0 verifier still requires 7.9.0 receipts. Accepting the parent's receipts for an actual upgrade would require a reviewed version-specific verification path and complete release evidence.
+
+## Single-slot installation and recovery
+
+[The slot entry](../../build/dispatch-model/publisher/slot.mjs) supplies the four requested bindings to the exact translator in 5195b768. [The storage adapter](../../build/dispatch-model/publisher/storage.mjs) implements the private ledger and grant transaction interface using a single local SQLite database per slot. It has no HTTP listener. Only the generated worker receives the private service object. This deployment option assumes a Foundation-managed Node 24 host with persistent local storage, one active worker process per database and a trusted HTTPS gateway supporting Web Request and Response objects. The operator still needs to confirm the hosting environment. An ephemeral filesystem or multiple replicas with independent copies would lose the shared ledger and spent-code guarantees.
+
+### Build and test without credentials
+
+From build/dispatch-model after the Testnet image build above, use a fresh package directory. The [packager](../../build/dispatch-model/bootstrap/package-slot.mjs) checks the request digest and includes the unmodified image, canonical installation request, two adapter modules and the restored parent archive.
+
+```sh
+node bootstrap/package-slot.mjs build/slot
+(cd build/slot && sha256sum SHA256SUMS && sha256sum -c SHA256SUMS)
+node tests/slot.mjs build/slot --testnet
+```
+
+Compare the SHA-256 of SHA256SUMS to the independently reviewed value `4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd` before executing the package. Two builds matched. The unchanged installation request is `60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44`.
+
+[Cold observations](publisher-storage.json) used Node 24.22.3, temporary credentials and a signed resolver fixture. Each new isolate imported only the packaged modules and Node built-ins. The external harness supplied DNS and signed resolver reads and disposable account requests. The test stored a sealed draft, found its exact receipt after a cold start, rejected a damaged database and recovered that draft and a spent record after restoration. The ledger refused an incorrect pin, invalid signature and conflicting key ID. An identical concurrent append returned one record. Grant tests covered rollback, bounded expiry scans and concurrent redemption. These checks never contacted a publisher deployment.
+
+### Foundation operator procedure
+
+1. Verify the package as above. Place it read-only on the private host. Reserve a dedicated HTTPS origin and configure the isolated, signed DNS and kernel resolver to serve 5195b768 and its ordered parts. Retain the prior signed resolver configuration and recovery archive. Keep stable unchanged. The adapter verifies the resolved manifest and translator before serving requests. The operator must independently verify the active image and resolver records. Do not trust the first responding host.
+2. Use a private persistent directory owned by the service account with mode 0700. Supply the authenticated ledger identifier as a nonzero lowercase SHA-256 hex string. On first provisioning only, run the following from the package directory with the database path and ledger identifier supplied privately. Initialization is exclusive. Startup never creates a missing database.
+
+```sh
+node --input-type=module -e 'import {initialize} from "./storage.mjs"; initialize(process.env.PRISM_DATABASE,process.env.PRISM_LEDGER_ID)'
+```
+
+3. In the trusted gateway, pass a fixed origin, the database path, the same ledger identifier and the operator-issued private directory object. None may come from client headers. The entry checks the pinned bytes, database identity, resolver responses, discovery and ledger header before returning. Mount only the returned fetch function. There is no dependency on the build checkout, npm packages or a local installer after provisioning.
+
+```js
+import {openSlot} from './slot.mjs';
+const slot = await openSlot({
+  origin: configuredOrigin,
+  database: process.env.PRISM_DATABASE,
+  ledgerSha256: process.env.PRISM_LEDGER_ID,
+  directory: privatePublisherDirectory
+});
+export default {fetch: request => slot.fetch(request)};
+```
+
+4. Verify a fresh browser and MCP session on that origin, the authenticated directory, observed ledger header and private revision readback. Keep raw identifiers, directory data, private keys and database files off GitHub. The supplied grant store implements the issuer transaction interface. The reviewed issuer discovery points at stable. The adapter refuses isolated issuer discovery, JWKS and OAuth identity routes with HTTP 503. Do not redirect those requests to stable. A separately reviewed issuer origin, clients and keys are required for hosted issuer flows.
+5. For recovery, drain requests, call `await slot.close()` and stop the process. Preserve a verified offline snapshot of the closed SQLite database on protected storage. Keep grants and ledger together. Never restore stale spent-code state into service. Reconcile changes since backup and invalidate outstanding grants before reopening after data loss. On storage damage, quarantine the damaged file, restore the verified snapshot to a private file with mode 0600, verify its independently recorded digest and ledger identity and repeat step 3. Check the last committed private receipt and spent records before re-enabling traffic. If checks fail, keep the slot offline.
+6. For a failed image installation, withdraw the isolated route. Use the operator's governed signed resolver rollback to the saved predecessor and its matching original translator. Verify recovery-1.51.0.json against the recovery digest in the request and repeat the [archived recovery](#running-publisher-and-cold-recovery) checks. The Testnet adapter deliberately rejects a different image. Do not serve the archived public translator as a private ledger worker. Reopen the isolated slot only after independently verifying its bindings again.
+
+Only the operator can authenticate the actual installation receipt and recovery observation. The local package never emits either.
