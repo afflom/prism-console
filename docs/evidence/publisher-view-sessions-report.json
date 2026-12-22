@@ -1,0 +1,21 @@
+{
+  "sessions": [
+    {
+      "authenticated": true,
+      "source": "blake3:f287dab636d8fee3506cf3122231f155f663cc5f1b3a37d030ca754abf514bbb",
+      "checkpointBlake3": "blake3:bdbe3486b12741f1bd7c040e7e0844ad2cf2d4047a3d9392d5e8033eed61ea7c",
+      "refused": 6
+    },
+    {
+      "authenticated": true,
+      "source": "blake3:f287dab636d8fee3506cf3122231f155f663cc5f1b3a37d030ca754abf514bbb",
+      "checkpointBlake3": "blake3:bdbe3486b12741f1bd7c040e7e0844ad2cf2d4047a3d9392d5e8033eed61ea7c",
+      "refused": 6
+    }
+  ],
+  "scope": "Local cold publisher workers, SQLite fixture ledger",
+  "workers": 2,
+  "publisherVerified": false,
+  "manager": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+  "chromium": "151.0.7922.34"
+}

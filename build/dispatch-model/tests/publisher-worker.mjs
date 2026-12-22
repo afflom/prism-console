@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import {previewPolicy} from './browser-draft.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
+import {digest} from '../verifier/lowering.mjs';
 import {verifySession} from '../verifier/publisher-session.mjs';
 import {grantStorage} from './grant-store.mjs';
 import {publisherResolver,origin} from './publisher-resolver.mjs';
@@ -159,9 +160,11 @@ try{
    if(compatibility){
      const edits=[{op:'setTitle',value:'Publisher preview check'}];
      const observed={entry:engine==='parent'?'archived':'generated',tools:tools.length};
+     const responses=new Map();
      const probe=()=>verifySession(async(name,args)=>{
        const reply=await rpc('tools/call',{name,arguments:args??{}});
        const value=reply.structuredContent;
+       responses.set(args?.action??name,value);
        if(engine==='parent'&&args?.action==='preview_revision')assert.equal(reply.isError,true);
        else assert.ok(!reply.isError);
        if(name==='who_am_i')observed.authenticated=value.authenticated;
@@ -175,6 +178,23 @@ try{
        assert.equal(observed.preview,'draftId required');
      }else{
        await probe();
+       // Replay the same replies with internally consistent but stale source,
+       // shared incorrect digest, or a preview body that diverges from its ID.
+       const reject=async(change,reason)=>assert.rejects(verifySession(async(name,args)=>{
+         const key=args?.action??name;
+         const copy=structuredClone(responses.get(key));
+         if(copy.checkpoint)change(copy,key);
+         return copy;
+       },{subject,expectedSource,edits}),reason);
+       await reject(reply=>{
+         reply.checkpoint.baseSource='blake3:'+'0'.repeat(64);
+         reply.checkpointBlake3='blake3:'+digest(reply.checkpoint);
+       },/different workspace/);
+       await reject(reply=>{reply.checkpointBlake3='blake3:'+'0'.repeat(64)},/Invalid compiler checkpoint digest/);
+       await reject((reply,key)=>{
+         if(key==='preview_revision')reply.checkpoint.resultSource=expectedSource;
+       },/checkpoint bodies disagree/);
+       observed.checkpointRefusals=3;
        assert.equal(observed.checkpointBlake3,report.engines[0].checkpointBlake3);
      }
      report.engines.push(observed);
