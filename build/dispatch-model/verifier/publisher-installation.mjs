@@ -39,9 +39,9 @@ export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
  const ids=[ledgerSha256,slotSha256,recoveryReportSha256];
  for(const id of ids)assert.ok(typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)&&!/^0+$/.test(id));
  assert.equal(new Set([...ids,imageSha256,trustedReceiptSha256]).size,5);
- const expected={type:'prism.testnet.installation-receipt.v1',publisher,
+ const expected={type:'prism.publisher.installation.v1',publisher,
    requestSha256:sha(canonical(request)),scope:request.scope,status:'installed',
-   imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
+   bundleSha256:imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
  assert.ok(Buffer.from(canonical(expected)).equals(receiptBytes),'Receipt differs from requested installation');
  const ledger=publisherLedger({kind:'publisher-testnet',publisher,
    installationSha256:trustedReceiptSha256,ledgerSha256});

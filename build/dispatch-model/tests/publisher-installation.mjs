@@ -17,21 +17,30 @@ if(receipt){
  assert.equal(request.entryPointSha256,'5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826');
  writeFileSync('build/publisher-installation-request.json',canonical(request));
  // Disposable observation only. No test receipt is saved or promoted.
- const sample={type:'prism.testnet.installation-receipt.v1',publisher:request.publisher,
-   scope:'isolated-testnet',status:'installed',requestSha256,imageSha256:request.imageSha256,
+ const sample={type:'prism.publisher.installation.v1',publisher:request.publisher,
+   scope:'isolated-testnet',status:'installed',requestSha256,bundleSha256:request.imageSha256,
    entryPointSha256:request.entryPointSha256,ledgerSha256:sha('private'),
    slotSha256:sha('slot'),recoveryReportSha256:sha('recovery')};
  const bytes=Buffer.from(canonical(sample)),pin=sha(bytes);
  const result=verifyInstallation(raw,bytes,pin);
  assert.equal(result.ledger.installationSha256,pin);
  assert.equal(result.imageSha256,sha(raw));
+ if(process.env.PRISM_REVIEW_VERIFIER){
+   const {installationReceipt}=await import(process.env.PRISM_REVIEW_VERIFIER);
+   assert.deepEqual(installationReceipt(result.ledger,bytes),{
+     installationSha256:pin,ledgerSha256:sample.ledgerSha256,
+     bundleSha256:result.imageSha256,entryPointSha256:request.entryPointSha256
+   });
+   assert.throws(()=>installationReceipt(result.ledger,Buffer.from(canonical({...sample,bundleSha256:sha('other')}))));
+   console.log('Shared receipt accepted by independent review and altered bytes refused');
+ }
  const observe=id=>observePublisherLedger(result.ledger,new Headers({'x-prism-ledger':id}));
  assert.deepEqual(observe(sample.ledgerSha256),result.ledger);
  assert.throws(()=>observe(sha('different')));
  assert.throws(()=>verifyInstallation(raw,bytes,request.imageSha256));
  assert.throws(()=>verifyInstallation(Buffer.from('{}'),bytes,pin));
  const altered=[
-   {publisher:'other'},{scope:'stable'},{status:'staged'},{imageSha256:request.recovery.imageSha256},
+   {publisher:'other'},{scope:'stable'},{status:'staged'},{bundleSha256:request.recovery.imageSha256},
    {entryPointSha256:request.recovery.entryPointSha256},{requestSha256:sha('other')},
    {slotSha256:undefined},{ledgerSha256:sample.slotSha256},{ledgerSha256:request.imageSha256},
    {recoveryReportSha256:'0'.repeat(64)},{bindingValue:'unexpected'},{type:'other'}

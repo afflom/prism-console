@@ -222,12 +222,12 @@ The proposed receipt is [canonical JSON](../../build/dispatch-model/verifier/can
 
 | Field | Required value |
 | --- | --- |
-| type | prism.testnet.installation-receipt.v1 |
+| type | prism.publisher.installation.v1 |
 | publisher | uor://uor.foundation |
 | scope | isolated-testnet |
 | status | installed |
 | requestSha256 | SHA-256 of the exact request file |
-| imageSha256, entryPointSha256 | Installed image and active worker entry point digests from the request |
+| bundleSha256, entryPointSha256 | Installed image (request imageSha256) and active worker entry point digests from the request |
 | ledgerSha256 | Publisher-pinned private ledger identity |
 | slotSha256 | Digest of the publisher's unique isolated slot identifier |
 | recoveryReportSha256 | Digest of the operator's recovery report |
@@ -247,3 +247,5 @@ The [verifier](../../build/dispatch-model/verifier/publisher-installation.mjs) c
 | #17 and #46 before and after reconnect, #27 both interfaces | Same authenticated receipt and slot, plus x-prism-ledger matching ledger.ledgerSha256 on each session |
 
 Use observePublisherLedger with the verified ledger and response headers. Stop if the slot or authenticated receipt changes between sessions. Keep the account and privilege checks separate from installation verification. The receipt does not grant maintainer rights.
+
+The receipt uses [#31 at ac8b3c24](https://github.com/afflom/prism-console/blob/ac8b3c24/build/dispatch-model/verifier/publisher-review.mjs)'s type and bundleSha256 field. The request and the local summary use imageSha256 for those same bundle bytes. With PRISM_REVIEW_VERIFIER set to the absolute path of that checkout's verifier/publisher-review.mjs, running the offline test accepted identical simulated receipt bytes through both verifiers. Independent review refused a swapped bundle and #35 refused all 16 altered cases. The unsigned request remained byte-identical.
