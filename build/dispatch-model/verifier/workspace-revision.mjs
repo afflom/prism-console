@@ -1,3 +1,4 @@
+import {serviceAuthority} from './compiler-service.mjs';
 import {independentAssembler,withPrivateAssembler} from './wat.mjs';
 import {openCompilerLineage,saveCompilerLineage} from './workspace-lineage.mjs';
 // Read a private revision by immutable receipt. The installation digest is
@@ -40,7 +41,7 @@ async function openCheckpoint(draft,expectedSource,parentRevision,reference,id=c
  return {checkpoint,checkpointBlake3};
 }
 
-export async function reviewWorkspaceRevision(draft,compile,trustedRoot,reference,selection,lineageReference){
+export async function reviewWorkspaceRevision(draft,compile,trustedRoot,reference,selection,lineageReference,policy){
  assert.match(trustedRoot,/^[0-9a-f]{64}$/);
  const id=checkpointId(reference);
  const rebuild=context=>compile({action:'rebuild_workspace',context:{view:'bundle',...context}});
@@ -49,7 +50,7 @@ export async function reviewWorkspaceRevision(draft,compile,trustedRoot,referenc
  const active=distributionBytes(installed.bundle);
  const installation=createHash('sha256').update(active).digest('hex');
  let ancestry={base:active,operations:[]};
- if(lineageReference)ancestry=await openCompilerLineage(draft,trustedRoot,lineageReference,active);
+ if(lineageReference)ancestry=await openCompilerLineage(draft,trustedRoot,lineageReference,active,policy);
  else assert.equal(installation,trustedRoot,'Workspace installation differs from reviewer pin');
  const {base}=ancestry;
  const model=JSON.parse(installed.bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
@@ -159,7 +160,18 @@ export async function revisionEvidence(draft,{raw,context},args){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [installation,reference,...args]=process.argv.slice(2);
  assert.ok(installation&&reference,
-  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
+  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--service-keys AUTHOR_PEM REVIEWER_PEM [--signature FILE]] [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
+ let policy,signature;
+ if(args[0]==='--service-keys'){
+   const [,author,reviewer]=args.splice(0,3);
+   const key=file=>{
+     const pem=readFileSync(file,'utf8');
+     assert.ok(pem.startsWith('-----BEGIN PUBLIC KEY-----'),'Trusted public PEM required');
+     return createPublicKey(pem);
+   };
+   policy={authorKey:key(author),reviewerKey:key(reviewer)};
+   if(args[0]==='--signature')signature=readFileSync(args.splice(0,2)[1]);
+ }
  let lineageReference;
  if(args[0]==='--lineage'){
    [,lineageReference]=args.splice(0,2);
@@ -182,14 +194,21 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  assert.ok(token&&draftKey,'An authenticated Prism session and private draft key are required');
  const result=await withWorkspaceSession(url,token,draftKey,globalThis.fetch.bind(globalThis),async(draft,compile)=>{
    const review=async()=>{
-     const revision=await reviewWorkspaceRevision(draft,compile,installation,reference,selection,lineageReference);
+     const revision=await reviewWorkspaceRevision(draft,compile,installation,reference,selection,lineageReference,policy);
+     if(args[0]==='--service-statement'){
+       assert.equal(args.length,1);
+       const authority=serviceAuthority({...policy,parentSha256:installation});
+       const {base,operations}=revision.lineage;
+       return authority.statement(base,operations,revision.raw);
+     }
      if(args[0]==='--save-lineage'){
        assert.equal(args.length,1,'Save lineage separately from evidence');
-       revision.report.savedLineage=await saveCompilerLineage(draft,revision);
+       revision.report.savedLineage=await saveCompilerLineage(draft,revision,policy,signature);
      }else if(args.length)revision.report.evidence=await revisionEvidence(draft,revision,args);
      return revision.report;
    };
    return assemblerReference?withPrivateAssembler(draft,assemblerReference,review):review();
  });
- console.log(JSON.stringify(result,null,2));
+ if(args[0]==='--service-statement')process.stdout.write(canonical(result));
+ else console.log(JSON.stringify(result,null,2));
 }

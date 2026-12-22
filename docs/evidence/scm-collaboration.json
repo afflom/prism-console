@@ -1,0 +1,57 @@
+{
+  "journey": "J-26",
+  "bundle": "5c374e8f934e49634822f008b2332e38c266cd36f980685567815a6d9476c430",
+  "chromium": "156.0.8078.79",
+  "history": [
+    {
+      "draft": "4971c9f360cd65",
+      "proposal": "d7f678af663ee7",
+      "log": 4456000001,
+      "author": "983729cc",
+      "readBeforeDismiss": true
+    },
+    {
+      "draft": "afcd0535eb43c7",
+      "proposal": "3fe2276fba6010",
+      "log": 4456000004,
+      "author": "42581f75",
+      "readBeforeDismiss": true
+    },
+    {
+      "draft": "f2beb061daafe1",
+      "proposal": "6df037d54f5d92",
+      "log": 4456000007,
+      "author": "983729cc",
+      "readBeforeDismiss": true
+    },
+    {
+      "draft": "ba4a6b89d2ae0e",
+      "proposal": "17572464be683a",
+      "log": 4456000010,
+      "author": "983729cc",
+      "readBeforeDismiss": true
+    },
+    {
+      "draft": "7b1b7c84aeafaf",
+      "proposal": "428ec8c2a570a5",
+      "log": 4456000014,
+      "author": "983729cc",
+      "readBeforeDismiss": true
+    }
+  ],
+  "series": [
+    1,
+    1,
+    2
+  ],
+  "reproduced": true,
+  "cleanRebase": true,
+  "conflictRefused": true,
+  "resolutionSubmitted": true,
+  "alteredSigningBytesRefused": true,
+  "missingReadbackRetained": true,
+  "distinctApprovalCheck": true,
+  "blockerRefused": true,
+  "pagesChecked": 2,
+  "refreshAfterInsert": true
+}
