@@ -50,3 +50,18 @@ node --expose-gc tests/stage.mjs --bundle build/runtime-integration.json
 ```
 
 The first integration exposed two unbound pagination buttons in the signed-in #27 diagnostic. The subsequent integration binds the page controls to the queue operation and J-10 in the SCM panel. All digests and counts above refer to this revised integration or the explicitly named original contributor child.
+
+## Two generations and restricted rebuilds
+
+The [lineage](runtime-lineage.json) uses #36's pinned compiler change. The integrated parent uses a 46,000-byte chunk policy. The first child changes it to 32,768. The second child requires the first change and emits 24,576. Both engines produced identical child and grandchild bytes and rejected all three invalid parent paths. This local replay does not recover the lineage from a hosted Testnet.
+
+Reproduce from build/dispatch-model after generating the integration. The wrapper verifies the test source hash and installs disposable inputs under build.
+
+```sh
+git fetch origin pull/36/head
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/runtime-lineage.mjs build/generation-check.mjs
+node tests/runtime-isolation.mjs
+```
+
+In the [restricted runs](runtime-isolation.json), the outer test passed only the pinned image over standard input and the small runtime harness as code. Each inner process had an empty environment and Node's permission model denied filesystem access, child processes, workers, native addons and WASI. Both engines refused three planted reads and a subprocess launch, then recreated all 8,358,284 bytes in memory. The harness replaces fetch with a throwing function. This measures the installed rebuild path. It does not remove the bootstrap's layout assumptions or establish that all application decisions are editable.
