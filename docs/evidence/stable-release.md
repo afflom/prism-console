@@ -53,3 +53,15 @@ With a separate checkout of #35 at BRIDGE pointing to its build/dispatch-model d
 ```sh
 node --max-old-space-size=2300 tests/stable-release.mjs "$BRIDGE/build/publisher-combined-view.json" build/handoff-files-child.json --view --parent-intake "$BRIDGE/tests/parent-intake.mjs"
 ```
+
+## Independent first-upgrade readback
+
+The [archived readback](parent-readback.json) retrieved the 393 accepted fixture records by UUID after staging dc37ea01 through the 1.51.0 worker. The verifier reconstructs the expected 7.8.0 emission receipts, seals and full ordered kernel head from the reviewed bytes. It checks each signature against the supplied directory. The digest of the accepted rows matched [#35's independently captured staging digest](https://github.com/afflom/prism-console/blob/741542f/docs/evidence/parent-staging-dc37ea01.json). Positions 97, 174 and 175 were missing. No full inventory digest was issued.
+
+The ordinary 7.9 verifier rejected the older records. Substitution, duplication and an invalid signature failed the archived comparison. A separate complete synthetic control exercised the full digest and rejected a signed 7.9 chunk mixed into the older inventory and a head for 1.51.0. No synthetic row filled a missing observation. The first-upgrade review is diagnostic and does not change prepareStable or authorize submission.
+
+From build/dispatch-model after generating the dc37ea01 image in #35 at 741542f, set BRIDGE to that checkout's absolute build/dispatch-model directory and run
+
+```sh
+node --max-old-space-size=2400 tests/parent-readback.mjs "$BRIDGE" --view
+```

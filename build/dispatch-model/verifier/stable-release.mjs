@@ -242,3 +242,68 @@ export function reviewCompactQueue(raw,request,directory,transport,queue,require
  const result=reviewQueue({...request,stagedArtifacts},directory,queue,required);
  return {...result,inventorySha256:sha(canonical(request.stagedArtifacts))};
 }
+
+// Archived 1.51.0 staging is a distinct issuer contract. Rebuild each
+// signed statement from candidate bytes, never from the offered receipts.
+// No automatic downgrade in inventory(), prepareStable() or queue review.
+export function* parentStatements(raw){
+ const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
+ const kernelSha256=sha(wasm),kernelBlake3=b3(wasm);
+ assert.equal(bundle.manifest.sha256,kernelSha256);
+ const rtKappa=b3(Buffer.from('uor://uor/prisms/admission-controller@7.8.0'));
+ function emission(outputBlake3,mediaType,graphqlOp,target){
+   return {type:'uor.emission-receipt.v1',origin:'graphql-api',
+     emittedVia:'https://prism.uor.foundation/mcp#execute_graphql',admissionKernelVersion:'7.8.0',specVersion:'1.51.0',
+     graphqlOp,mediaType,sourceModelKappa:outputBlake3,outputBlake3,target,
+     emissionTagSha256:sha(['uor-emission-v1',outputBlake3,mediaType,outputBlake3,graphqlOp].join(':'))};
+ }
+ const seal=(path,digest,tag,receipt)=>sha(['uor-admitted-stage-v1',path,digest,tag,receipt.emissionTagSha256,rtKappa].join(':'));
+ const kernelChunks=[];
+ for(const part of stageInputs(raw)){
+   const {path,blake3,contentType,tagSha256}=part;
+   const statement=JSON.parse(Buffer.from(part.payloadBase64,'base64'));
+   const emissionReceipt=emission(blake3,contentType,'encodeUorcStage',path);
+   const admissionSealSha256=seal(path,blake3,tagSha256,emissionReceipt);
+   Object.assign(statement.predicate,{emissionReceipt,rtKappa,admissionSealSha256});
+   if(path===kernelPath)kernelChunks.push({tagSha256,blake3});
+   yield {path,statement,tagSha256,blake3,emissionReceipt,admissionSealSha256};
+ }
+ const path='kernel-head.json',tagSha256=sha(scope+'uor-edge-kernel-head-v1');
+ const blobTagSha256=sha(scope+'uor-edge-kernel-blob-v1:'+kernelSha256);
+ const emissionReceipt=emission(kernelBlake3,'application/json','prepareKernelHead',namespace+'/'+path);
+ const admissionSealSha256=seal(path,kernelBlake3,tagSha256,emissionReceipt);
+ const statement={_type:'https://in-toto.io/Statement/v1',subject:[{name:namespace,digest:{sha256:tagSha256}},
+   {name:namespace+'/edge-kernel-head/'+kernelSha256,digest:{sha256:blobTagSha256}}],
+   predicateType:'https://uor.foundation/predicates/staged-edge-kernel-head/v1',
+   predicate:{type:'uor.edge.kernel-head.v1',version:'1.52.0',kernelSha256,kernelBlake3,blobTagSha256,
+     kernelBundleBlake3:b3(raw),kernelChunks,modelKappa:bundle.manifest.modelKappa||kernelBlake3,
+     compressionModelKappa:bundle.manifest.compressionModelKappa||kernelBlake3,abi:'uor.wasm-host.abi.v2',
+     bytes:wasm.length,requiredChunkTags:kernelChunks.map(c=>c.tagSha256),emissionReceipt,rtKappa,admissionSealSha256}};
+ yield {path,statement,tagSha256,blake3:kernelBlake3,sha256:kernelSha256,emissionReceipt,admissionSealSha256};
+}
+
+// A missing position may be inspected for diagnostics, never used to build a
+// signing request. Preserve its index instead of shifting subsequent records.
+export function parentReadback(raw,receipts,directory){
+ const seen=new Set(),missing=[],rows=[];
+ let next=1;
+ for(const expected of parentStatements(raw)){
+   const {statement,path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=expected;
+   const head=path==='kernel-head.json',position=head?0:next++;
+   const row=receipts[position];
+   if(!row){
+     missing.push({position,path});
+     continue;
+   }
+   const {artifactUuid,envelope}=row;
+   assert.match(artifactUuid,/^[a-f0-9]{80}$/);
+   assert.ok(!seen.has(artifactUuid),'Duplicate parent receipt');
+   seen.add(artifactUuid);
+   const observed=open(envelope,directory).statement;
+   assert.ok(canonical(observed)===canonical(statement),'Parent statement mismatch at '+position+' '+path);
+   rows[position]={kind:head?'kernel-head':'chunk',predicateSha256:sha(canonical(statement.predicate)),
+     artifactUuid,label:path,path,...(head?{sha256:expected.sha256}:{}),blake3,tagSha256,emissionReceipt,admissionSealSha256};
+ }
+ assert.equal(receipts.length,next,'Incorrect parent receipt count');
+ return {verified:seen.size,missing,acceptedRowsSha256:sha(canonical(rows.filter(Boolean))),inventorySha256:missing.length?null:sha(canonical(rows))};
+}
