@@ -39,7 +39,7 @@ Native and portable engines each repeated the chain without the ledger and produ
 
 The agent upgraded the Testnet to the second revision, was refused when it used the old head, and rolled back. MCP and a reloaded browser session then ran the first child's exact bundle and kernel at the same head.
 
-The [verifier](../../build/dispatch-model/verifier/self-generation.mjs) checks these conditions across all five records. It refused 22 altered copies.
+The [verifier](../../build/dispatch-model/verifier/self-generation.mjs) checks these conditions across all five records. It refused 23 altered copies, including this record relabeled as a publisher run.
 
 ## Reproduce
 
@@ -60,6 +60,21 @@ node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/self-g
 
 The journey writes disposable reviewer credentials to the ignored file `build/self-generation-session.json`.
 
+## Why this record cannot pass as a hosted run
+
+`reviewSelfGeneration` accepts only a fixture record. A publisher run must pass `reviewHostedSelfGeneration` in the same verifier, which takes the operator's separately verified inputs and refuses a record that carries its own. It reuses the certificate, receipt and signature checks from #31 and requires that:
+
+- the authenticated installation receipt names this manager, its entry point and one ledger
+- the agent, the browser and both reviewer sessions each observed that ledger on that installation
+- both rebuilt digests match the journey and both engines
+- the certified reviewer is the one who rebuilt them, and signed the whole record
+
+The [test](../../build/dispatch-model/tests/self-generation-publisher.mjs) uses a made-up key, certificate, receipt and ledger, and contacts no publisher. It refuses the relabeled fixture and 25 other altered cases. Raw receipts stay outside the record, which holds only observed digests.
+
+```sh
+node --test tests/self-generation-publisher.mjs
+```
+
 ## What the hosted run still needs
 
 `node tests/self-generation-hosted.mjs` sends anonymous, read-only discovery requests to the public endpoint. On 22 December 2026 at 19:28 UTC, version 1.51.0 did not offer `rebuild_workspace`, `save_revision`, `open_revision` or `run_testnet`. The hosted run needs:
@@ -67,5 +82,6 @@ The journey writes disposable reviewer credentials to the ignored file `build/se
 - an isolated publisher installation with those operations and private storage, from #35
 - the hosted named Testnet lifecycle from #17 and the reviewer workflow from #31
 - an account owner to enroll and delegate the agent and reviewer keys
+- a publisher-issued certificate for the reviewer key, and a hosted version of the journey that records the ledger each session observed
 
 The agent script connects straight to the endpoint when its configuration has no `loopback` value. That path has not been exercised. Both children still fail release admission, as their parent does, and nothing here was signed, staged or activated.

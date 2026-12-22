@@ -28,6 +28,7 @@ for(const [name,change] of Object.entries({
  'missing engine':r=>{r.engines.pop()},
  'engines disagree':r=>{r.engines[1].generations[2].widths[0].used=32768},
  'behaviour unchanged':r=>{for(const e of r.engines)e.generations[1].widths[0].used=46000},
+ 'fixture relabeled as a publisher run':r=>{r.journey.environment='publisher'},
  'claimed release':r=>{r.journey.releaseReady=true}
 })){
  const copy=structuredClone(record);change(copy);

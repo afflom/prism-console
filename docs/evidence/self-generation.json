@@ -674,6 +674,7 @@
       "missing engine",
       "engines disagree",
       "behaviour unchanged",
+      "fixture relabeled as a publisher run",
       "claimed release"
     ]
   }

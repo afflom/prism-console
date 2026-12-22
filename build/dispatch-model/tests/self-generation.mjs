@@ -14,6 +14,7 @@ import {chromium} from 'playwright';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {replayPosts} from './self-generation-lineage.mjs';
+import {fixtureScope} from '../verifier/self-generation.mjs';
 
 const origin='https://prism.uor.foundation',endpoint=origin+'/mcp',name='self-generation';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -185,7 +186,7 @@ try{
  const traffic=seen.join('\n'),view=({reference,identity,edits,...rest})=>({reference:reference.slice(0,16),edits:edits.map(brief),...rest});
  const heads=({head,...rest})=>({head:short(head),...rest});
  const report={type:'prism.self-generation.journey.v1',environment:'fixture',root,manager,node:process.version,browser:'Chrome '+version,
-   scope:'Disposable account, keys and in-memory ledger. No publisher was contacted.',
+   scope:fixtureScope,
    identities:{account:fingerprint(owner.raw),agent:fingerprint(publicKeyRaw),reviewer:fingerprint(reviewer.raw),role:first.identity,again:second.identity},
    agent:{processes:3,readableFiles:agentFiles,requests:seen.length,ownerKeySeen:traffic.includes(owner.jwk.d)||traffic.includes(owner.raw),
      trustedPinsSeen:[root,manager].some(pin=>traffic.includes(pin))},

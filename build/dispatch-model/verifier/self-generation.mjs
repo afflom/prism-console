@@ -1,10 +1,17 @@
 // Judge a two-generation run from its separate records. Each condition is
 // stated here, so a missing, weakened or mismatched observation is refused.
+// A fixture record can only pass reviewSelfGeneration. A hosted record needs
+// reviewHostedSelfGeneration, because its environment label proves nothing.
 import assert from 'node:assert/strict';
-const hex=/^[a-f0-9]{64}$/;
-export function reviewSelfGeneration({journey,reviews,engines}){
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+import {authenticateReview,payloadType,signingBytes} from './evidence-review.mjs';
+import {installationReceipt,reviewerCertificate} from './publisher-review.mjs';
+const hex=/^[a-f0-9]{64}$/,sha=text=>createHash('sha256').update(text).digest('hex');
+export const fixtureScope='Disposable account, keys and in-memory ledger. No publisher was contacted.';
+export const hostedSessions=['agent','browser','first-review','second-review'];
+function reviewGenerations({journey,reviews,engines}){
  assert.equal(journey.type,'prism.self-generation.journey.v1');assert.equal(journey.releaseReady,false);
- assert.ok(['fixture','publisher'].includes(journey.environment));
  const {root,manager,identities:who,agent,first,second,testnet}=journey;
  for(const pin of [root,manager,first.bundleSha256])assert.match(pin,hex);
  assert.equal(new Set([who.account,who.agent,who.reviewer]).size,3,'Each party needs its own key');
@@ -58,5 +65,51 @@ export function reviewSelfGeneration({journey,reviews,engines}){
  assert.deepEqual(a.generations.slice(1).map(g=>g.kernelSha256),[one.kernelSha256,two.kernelSha256]);
  const used=g=>g.widths.map(w=>w.used),widths=a.generations.map(used);
  assert.deepEqual(widths,[46000,32768,revised.value].map(n=>[n,n,46000,46000,1024,1024,60000,60000]));
- return {generations:2,engines:2,defaultWidths:widths.map(w=>w[0]),environment:journey.environment};
+ return {generations:2,engines:2,defaultWidths:widths.map(w=>w[0])};
+}
+export function reviewSelfGeneration(record){
+ assert.equal(record.journey.environment,'fixture','Only the hosted review can accept a publisher run');
+ assert.equal(record.journey.scope,fixtureScope);assert.equal(record.publisher,undefined,'A fixture run has no publisher evidence');
+ return {...reviewGenerations(record),environment:'fixture'};
+}
+
+// `trusted` holds what the operator verified over an independent authenticated
+// channel: {installation, receipt, entryPointSha256, directory, reviewer}. The
+// entry point digest is read from the manager distribution. The record can never
+// supply these. The certified reviewer signs the whole record, so relabeling a
+// fixture or writing in a ledger digest is not enough.
+function hostedStatement(record,trusted){
+ assert.ok(trusted,'A hosted review needs independently trusted inputs');
+ const {journey,publisher}=record,generations=reviewGenerations(record);
+ assert.equal(journey.environment,'publisher','A fixture run is not a hosted run');
+ assert.notEqual(journey.scope,fixtureScope,'The run used the fixture ledger');
+ const installed=installationReceipt(trusted.installation,trusted.receipt);
+ assert.equal(installed.bundleSha256,journey.manager,'The installation runs another manager');
+ assert.equal(installed.entryPointSha256,trusted.entryPointSha256,'The installation runs another entry point');
+ const reviewer=reviewerCertificate(trusted.directory,trusted.reviewer);
+ assert.equal(journey.identities.reviewer,'sha256:'+reviewer.keySha256,'Another reviewer rebuilt the generations');
+ // Every party must have observed the installed ledger on its own responses.
+ assert.deepEqual(publisher?.sessions?.map(s=>s.step),hostedSessions,'A session has no installation observation');
+ for(const {step,installation,ledgerSha256,responses} of publisher.sessions){
+   assert.equal(installation,journey.manager,'Session used another installation: '+step);
+   assert.equal(ledgerSha256,installed.ledgerSha256,'Session used another ledger: '+step);
+   assert.ok(Number.isInteger(responses)&&responses>0,'Session observed no response: '+step);
+ }
+ // Cover everything except this signature and the derived verdict.
+ const {review:_,publisher:{envelope,...sessions},...rest}=record;
+ return {generations,installed,reviewer,statement:{_type:'https://in-toto.io/Statement/v1',
+   subject:[...record.reviews.map(r=>({name:r.generation+'-generation.json',digest:{sha256:r.bundleSha256}})),
+     {name:'self-generation.json',digest:{sha256:sha(canonical({...rest,publisher:sessions}))}}],
+   predicateType:'https://uor.foundation/predicates/prism-hosted-self-generation/v1',
+   predicate:{publisher:trusted.directory.publisher,reviewer:{subject:reviewer.subject,certificateSha256:reviewer.certificateSha256},installation:installed}}};
+}
+export function prepareHostedSelfGeneration(record,trusted){
+ const payload=Buffer.from(canonical(hostedStatement(record,trusted).statement));
+ return {payloadType,payloadBase64:payload.toString('base64'),dssePaeBase64:signingBytes(payload).toString('base64')};
+}
+export function reviewHostedSelfGeneration(record,trusted){
+ const {generations,installed,reviewer,statement}=hostedStatement(record,trusted);
+ assert.ok(record.publisher.envelope,'The hosted run is not signed');
+ authenticateReview(record.publisher.envelope,statement,reviewer.publicKey);
+ return {...generations,environment:'publisher',...installed,reviewer:reviewer.subject,signatureVerified:true,releaseReady:false};
 }
