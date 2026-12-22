@@ -2,7 +2,7 @@
  "type": "prism.independent-review.v1",
  "environment": "fixture",
  "scope": "Disposable accounts, keys and in-memory ledger. No publisher was contacted.",
- "node": "v24.19.0",
+ "node": "v22.23.2",
  "generations": [
   {
    "trustedRoot": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
@@ -196,7 +196,7 @@
    ],
    "assembler": {
     "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
-    "reference": "assembler-d026a5725b9ce9@a63cccc38be002b4",
+    "reference": "assembler-d026a5725b9ce9@eb55248cddb2b155",
     "packagedCopy": false
    },
    "workingDirectoryFiles": 0,
@@ -209,12 +209,12 @@
    "ledgerWrites": 60,
    "admissionPassed": false,
    "releaseReady": false,
-   "reference": "edit-f6c845751e6f24e2046@9b0f244cf94aa0d1",
+   "reference": "edit-f6c845751e6f24e2046@d75dfeb47259e8c4",
    "savedLineage": {
     "root": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
-    "rootReference": "origin-41a1919f6ec65e4c5@53248143f2f8d428",
+    "rootReference": "origin-41a1919f6ec65e4c5@0335e202f76bec01",
     "installation": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
-    "reference": "lineage-2d5293aaa93f857a@92d2e076b1b7ab91",
+    "reference": "lineage-41ab23de8735e185@8a335e6f141cf2ed",
     "operations": 4
    }
   },
@@ -410,7 +410,7 @@
    ],
    "assembler": {
     "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
-    "reference": "assembler-d026a5725b9ce9@a63cccc38be002b4",
+    "reference": "assembler-d026a5725b9ce9@eb55248cddb2b155",
     "packagedCopy": false
    },
    "workingDirectoryFiles": 0,
@@ -424,12 +424,12 @@
    "ledgerWrites": 0,
    "admissionPassed": false,
    "releaseReady": false,
-   "reference": "edit-f1610eb59df0c6bd3e9@9e6386b3565c445c",
-   "lineageReference": "lineage-2d5293aaa93f857a@92d2e076b1b7ab91",
+   "reference": "edit-f1610eb59df0c6bd3e9@8f8bfba699361510",
+   "lineageReference": "lineage-41ab23de8735e185@8a335e6f141cf2ed",
    "testnet": {
     "name": "independent-review",
-    "head": "b12025e3c61f9bf4",
-    "reference": "edit-e1f581b67d0414a889f@2e3957bde2a4328f",
+    "head": "8711aacb482dddc3",
+    "reference": "edit-e1f581b67d0414a889f@0b72c4a2ddacbae6",
     "instance": "blake3:5a3c33a1bb6e943a6917e5d933430b93d3b0b1fbf512da039576666a1f889154",
     "compiler": {
      "sha256": "b2d27239ece340fa2c3eaeddeeb70f1b56e07654ef59d929ebd3bf11fcd8af68",
@@ -438,7 +438,7 @@
     },
     "successorEdits": 1,
     "reconfirmed": {
-     "head": "b12025e3c61f9bf4",
+     "head": "8711aacb482dddc3",
      "state": "Running",
      "instance": "blake3:5a3c33a1bb6e943a6917e5d933430b93d3b0b1fbf512da039576666a1f889154"
     }
@@ -447,36 +447,11 @@
  ],
  "evidence": {
   "origin": {
-   "standards": "recorded",
-   "freshStandardsObservation": false,
-   "recorded": {
-    "source": "PR #34 docs/evidence/standards-report.json at 4814ea8",
-    "sha256": "50a861fe8bac2ca4759eb8db7d2addfc52cb6d7d36d22a18b16d5f835ec5e461",
-    "rowsUnchanged": 33,
-    "rowsCheckedHere": [
-     "openid.oidc-core-1.0",
-     "slsa.v1",
-     "w3c.webauthn-2"
-    ]
-   },
-   "measuredHere": [
-    "capability-report",
-    "issuer-report",
-    "passkey-report",
-    "reproduction-provenance"
-   ],
-   "node": "v24.19.0",
-   "platform": "win32",
-   "files": {
-    "standards-report": "8b9f505c91c3c8142e54f50ba6325f6cff6ea39577f166bb664ef11fdf3a85e3",
-    "capability-report": "c076dfe398d0db40cfc5ad09a875c6a7fc00f0072da22782d3946f1e4e33267c",
-    "issuer-report": "79a30fdf86eef44f11cc23168c1bfc471072fc4a74f29c719c7104c51a0e2ac2",
-    "passkey-report": "389713a177c65ffd0d36ef68e8d2e55027dcdcf3310c23888ca0c5561559df84",
-    "reproduction-provenance": "d6d9408dabc02270c891da517fea7e5f8517a4091aa820445498438619762b7a"
-   }
+   "standards": "observed",
+   "freshStandardsObservation": true
   },
-  "observations": "observations-cbedacd2146@579e9ed41c7c84c6",
-  "review": "review-76d7c852393894fec@b4870260a07c14da",
+  "observations": "observations-cedbf5a5beb@566852c245e4beab",
+  "review": "review-8fbe8fe5830a525f8@e3dcb7f70096fc7d",
   "steps": [
    {
     "step": "deposit",
@@ -519,9 +494,9 @@
   ],
   "signer": {
    "subject": "uor://independent-reviewer",
-   "key": "sha256:a1791ec371bda645e3410378612bd76535b0f9bc94ed4e3e698eb3855b2b3813",
-   "accessKey": "sha256:a8781090d6dad00ebfcadbdfcb4f80339d3bca5e5377efa9ac2a543c2f4467c2",
-   "ownerKey": "sha256:f9f437894d5ee7f90b1d1d0f340c0be27332e0a060f6750e2fad04991ffe88c9"
+   "key": "sha256:8fd9793a7421b86adce7d2bb8df059718a9455de6a6be86747e71e10611928c9",
+   "accessKey": "sha256:6ea6b1044a3f0525fc86195010279543cfcfcc5f359a270c779478222ba01058",
+   "ownerKey": "sha256:ed93f38dfb2fc822858af7ffdd9168d00120dce95c1a61b893f58b5f8ee9f2fd"
   },
   "reopened": {
    "scope": "detached-observations",
@@ -549,7 +524,7 @@
     ]
    },
    "signatureVerified": true,
-   "reviewerSpkiSha256": "73d44caf573291d0885f6373b80b5918d4113c63b00b8eb74714dde72ae2ce08",
+   "reviewerSpkiSha256": "35498020fdd3ac45b23d900d4fce0bde3ae772a78acd7379da7f3a3650358d18",
    "admissionPassed": false,
    "releaseReady": false
   }
@@ -776,7 +751,7 @@
   "generations": 2,
   "assetsCompared": 84,
   "refusals": 36,
-  "freshStandardsObservation": false,
+  "freshStandardsObservation": true,
   "environment": "fixture",
   "mutationsCaught": {
    "recorded": [

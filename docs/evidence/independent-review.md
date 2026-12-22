@@ -1,8 +1,8 @@
 # Independent review from private references (PR #31)
 
-**This is a fixture run. The hosted review is still open.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 24.19.0 on Windows. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
+**This is a fixture run. The hosted review is still open.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 22.23.2 on Linux. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
 
-**The standards report was not measured afresh.** The pinned observer needs Linux, Node.js 22.23.2 and one specific build of wasm-tools 1.258.0, which this computer does not have. The official wasm-tools release has a different digest and does not satisfy the pin. See [where the reports came from](#where-the-reports-came-from).
+**The standards report was measured afresh.** The pinned observer passed all 36 profiles, with none failed or unverified. See [where the reports came from](#where-the-reports-came-from).
 
 ## 1. Recovery and rebuild
 
@@ -34,13 +34,19 @@ The signature covers detached observations. It keeps the failed `runtime.accepte
 
 ### Where the reports came from
 
-| Report | Source |
-| --- | --- |
-| Capability, issuer, passkey | Measured on this computer with `factor-probes.mjs` |
-| Rebuild provenance | Produced on this computer |
-| Standards | Recorded by PR #34 for the same bundle: 33 rows unchanged, 3 rows checked again here against the local reports |
+One `factor-probes.mjs` run on this computer measured all of them: capability, issuer, passkey, rebuild provenance and standards. The record marks this `freshStandardsObservation: true`. The review sets that value only when the observer has left its archive of inputs and no note says that the reports were prepared another way.
 
-The three rows are OpenID Connect, WebAuthn and SLSA. The combined report tests signing, storage and recovery. It is not standards evidence. The record marks it `freshStandardsObservation: false`, and the verifier refuses a record that calls it fresh.
+The observer accepted these pinned executables by SHA-256:
+
+| Tool | SHA-256 |
+| --- | --- |
+| Node.js 22.23.2 | `3517c2df0b2f8cd7f422b4b8450ef81c6889f08eb03e281d6de9079b15e6a327` |
+| wasm-tools 1.258.0 | `ea93fb629a38fa65d7ee6e288dcdd550f6692c7ecfb5b245cce99e8942ebee02` |
+| Wasmtime 48.0.1 | `cd6d245db24e65c4b7f2dbdff87834716621145d6cd4fcb63d82e51784154e28` |
+
+The official wasm-tools and Wasmtime releases have different digests. [Both can be built from source](#build-the-pinned-tools).
+
+The `afflom` integrator ran the same review separately and [posted its record](https://github.com/afflom/prism-console/pull/31#issuecomment-7971364099). It differs from this one only in values that depend on each run's disposable keys, such as shortened references and the Testnet head. An earlier run on Windows used a recorded standards report. It reproduced the same two generations and refusals.
 
 ## 3. Refusals
 
@@ -53,23 +59,21 @@ All 36 cases were refused without a ledger write. They called the reviewer packa
 | Substituted assembler | 4 | A complete sealed archive of a different module, a part altered in transit |
 | Another account | 12 | Every kind of reference opened by another account, with and without the owner's draft key |
 
-The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. The report driver altered the record in 27 ways for each origin of the standards report, recorded and observed, and the verifier refused all 54 copies. The driver also confirms that each alteration changes its input. The observed origin is synthetic here and only tests the verifier.
+The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. The report driver altered the record in 27 ways for each origin of the standards report, recorded and observed, and the verifier refused all 54 copies. The driver also confirms that each alteration changes its input. The recorded origin is synthetic here and only tests the verifier.
 
 The verifier refuses the publisher label unless the operator separately supplies trusted publisher inputs. Nothing in a record can prove a publisher installation. See [the publisher check](#publisher-check).
-
-These judging checks ran again on Linux with Node.js 22.23.2 on 22 December 2026, against the observations saved by the Windows run. The observations did not change.
 
 ## Reproduce
 
 Run from `build/dispatch-model` after the [contributor build and dependency installation](../../README.md#reproduce-the-contributor-build). Use a checkout with LF line endings, because the reports bind the package files by digest.
 
-On a computer with the pinned Linux tools, including the wasm-tools executable with SHA-256 `ea93fb629a38fa65d7ee6e288dcdd550f6692c7ecfb5b245cce99e8942ebee02`, make a fresh set of reports. The driver accepts this path, but it has not been run here.
+With the three pinned executables first on `PATH`, and the Chromium that the locked Playwright expects, make a fresh set of reports:
 
 ```sh
 node tests/factor-probes.mjs --workspace build/handoff-files-seed.json build/handoff-files-child.json --edits models/witness-catalog-authority.json --edits models/handoff-release-files.json issuer navigation onboarding transactions capability-replay factor-observe
 ```
 
-Elsewhere, run the same command with only `issuer onboarding capability-replay`. Then supply a recorded standards report:
+Without the pinned tools, run the same command with only `issuer onboarding capability-replay`. Then supply a recorded standards report. The record then says `freshStandardsObservation: false`:
 
 ```sh
 node tests/independent-review-observations.mjs <recorded-standards-report.json> "<its source>" --edits models/witness-catalog-authority.json --edits models/handoff-release-files.json
@@ -100,6 +104,26 @@ node tests/independent-review-report.mjs build/independent-review-report.json --
 ```
 
 Setup writes disposable credentials and full references to ignored files under `build/`.
+
+### Build the pinned tools
+
+Both source builds matched their pins with this setup:
+
+- Rust 1.97.1 for `x86_64-unknown-linux-gnu`, without the `rust-src` component
+- Debian 12 with GCC 12.2.0-14+deb12u1
+- `CARGO_HOME=/usr/local/cargo` and `RUSTUP_HOME=/usr/local/rustup`
+
+```sh
+cargo install wasm-tools --version 1.258.0 --locked
+```
+
+Cargo normally builds in a temporary directory with a random name, and Wasmtime embeds that name. Use the name found in the pinned file:
+
+```sh
+cargo install wasmtime-cli --version 48.0.1 --locked --target-dir /tmp/cargo-installsaV8mX
+```
+
+Compare each digest with its pin before use. Never change a pin to fit a build.
 
 ## Publisher check
 
@@ -145,7 +169,7 @@ A full fixture run on 22 December 2026 (Windows, Node.js 24.19.0) checked every 
 | reopen | 133 |
 | successor | 189 |
 
-That run used new accounts and keys and again recorded standards. It reproduced both generations and all 36 refusals. The report driver also refused a missing session, another ledger, another installation and a session without responses.
+The Linux run with fresh standards gave the same counts. Each run used new accounts and keys, and reproduced both generations and all 36 refusals. The report driver also refused a missing session, another ledger, another installation and a session without responses.
 
 Set `PRISM_REVIEW_LEDGER` to an authenticated identity file to expect a named ledger. The fixture worker then adds no header. With such a file, the reopen stage stopped with `Worker ledger differs from installation` and stored nothing. The stages still call an in-process worker, so a hosted run also needs a transport to the publisher installation.
 
@@ -167,5 +191,5 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
-- a fresh standards run with the pinned Linux tools, carried through the signing and refusal stages
+- a fresh standards run for the release installed there, made with the pinned tools
 - an authenticated installation receipt in the agreed format, and a transport that connects the review stages to that installation

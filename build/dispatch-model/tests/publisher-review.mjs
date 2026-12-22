@@ -91,7 +91,7 @@ const cases={
  'observations for another release':[/checked observations: bundleSha256/,,t=>{t.observations.bundleSha256=two.bundleSha256}],
  'observations absent':[/checked observations: scope/,,t=>{delete t.observations}],
  'record edited after signing':[changed,r=>{r.node='v0.0.0'}],
- 'recorded standards':[/fresh standards run/,r=>{r.evidence.origin=structuredClone(fixture.evidence.origin)}],
+ 'recorded standards':[/fresh standards run/,r=>{r.evidence.origin={standards:'recorded',freshStandardsObservation:false,recorded:{source:'synthetic',sha256:'0'.repeat(64)}}}],
  // The signature or the trusted inputs are missing.
  'signature missing':[/not signed/,r=>{delete r.publisher.envelope}],
  'signature altered':[/Invalid review signature/,r=>{const e=r.publisher.envelope,b=Buffer.from(e.signatureBase64,'base64');b[0]^=1;e.signatureBase64=b.toString('base64')}],
