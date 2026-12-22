@@ -73,9 +73,17 @@ const managerScript=bundle.assets['/manager-app.js'].bodyText;
 assert.ok(managerScript.includes('"definitions":"'+definitions+'"'),
   'manager-app testnetReview policy definitions mismatch '+definitions);
 const historical=historicalReconciliation(expectedCases);
-assert.equal(historical.reconciled,true);
-assert.deepEqual(historical.addedIn44,Array.from({length:15},(_,i)=>'D-'+(i+30)));
-assert.deepEqual(historical.addedIn52,Array.from({length:8},(_,i)=>'D-'+(i+45)));
+assert.equal(historical.reconciledPopulationCounts,true);
+assert.equal(historical.publicObservationSeparate,true);
+assert.equal(historical.historicalCounts[0].reportedDefects,29);
+assert.equal(historical.historicalCounts[0].caseIds,null);
+assert.equal(historical.historicalCounts[1].reportedDefects,44);
+assert.equal(historical.historicalCounts[1].caseIds,null);
+assert.equal(historical.currentFixtureSuite.caseIds.length,52);
+assert.equal(historical.arithmetic.from29to44.delta,15);
+assert.equal(historical.arithmetic.from44to52.delta,8);
+assert.equal(historical.arithmetic.from29to44.addedCaseIds,null);
+assert.equal(historical.arithmetic.from44to52.addedCaseIds,null);
 
 const goodOps=[{
   op:'upsert_concern',prism:'otel',
@@ -383,6 +391,8 @@ const portableReport=await ensure200(call('/mcp','POST',{},{
 },portableKernel),'portable verify');
 assert.deepEqual(portableReport,goodReport);
 
+const snapshot=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
+const qualificationRecord=snapshot.admissionController.qualification;
 const report={
   type:'prism.testnet-verdict.review.v1',
   bundleSha256:crypto.createHash('sha256').update(raw).digest('hex'),
@@ -398,14 +408,37 @@ const report={
     ruleTableRankCount:goodReport.ruleTableRankCount,
     closureGates:goodReport.closureGates,
   },
-  runs:Object.fromEntries(['qualification','hosted','development'].map(kind=>[kind,{
-    runKind:kind,
-    suiteRevision:verdicts[kind].suiteRevision,
-    caseIds:verdicts[kind].caseIds,
-    expectedCount:verdicts[kind].expectedCount,
-    observedCount:verdicts[kind].observedCount,
-    allPassed:verdicts[kind].allPassed,
-  }])),
+  runs:{
+    development:{
+      environment:'isolated fixture child handoff-files-child.json, 1.52.0 / kernel 7.9.0',
+      runKind:'development',
+      suiteRevision:verdicts.development.suiteRevision,
+      caseIdsPublished:true,
+      caseIds:verdicts.development.caseIds,
+      expectedCount:verdicts.development.expectedCount,
+      observedCount:verdicts.development.observedCount,
+      allPassed:verdicts.development.allPassed,
+    },
+    qualification:{
+      environment:'archived 1.51.0 qualification summary; current snapshot qualification record kept separate',
+      runKind:'qualification',
+      suiteRevisionPublished:false,
+      suiteRevision:null,
+      caseIdsPublished:false,
+      caseIds:null,
+      reportedDefects:29,
+      currentSnapshotQualification:qualificationRecord,
+    },
+    hosted:{
+      environment:'public/hosted summary observation kept separate from the fixture execution',
+      runKind:'hosted',
+      suiteRevisionPublished:false,
+      suiteRevision:null,
+      caseIdsPublished:false,
+      caseIds:null,
+      reportedDefects:44,
+    },
+  },
   historicalReconciliation:historical,
   strictUserChangeGate:{
     emptyOperationsServerAllPassed:emptyReport.allPassed,
@@ -457,8 +490,8 @@ const report={
     },
   },
   limits:[
-    'Historical 29 and 44 populations are reconciled from the archived audit and BOOTSTRAP summaries as ordered prefix subsets of the current 52 named cases D-1..D-52; the archived summaries did not publish case kappas.',
-    'The browser consumer is the bundle manager-app summarizeJourneys function evaluated in a local Chromium page over the derived 52-case inventory; the full 37-journey app self-test is exercised by the separate suite.',
+    'Historical 29 and 44 populations are reconciled only by reported counts and arithmetic deltas (+15, +8); archived and public summary observations publish no case IDs or per-case results, so no historical case IDs are inferred. The current fixture suite publishes 52 IDs and kappas.',
+    'The browser consumer is the bundle manager-app summarizeJourneys function evaluated in a local Chromium page over the derived 52-case inventory; the full 37-journey app self-test is exercised by the separate suite. Public/hosted observations are separate from the Chromium fixture.',
     'Runtime, browser and ledger are fixtures; no hosted publisher admission or activation is claimed.',
   ],
 };

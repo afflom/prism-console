@@ -117,33 +117,27 @@ export function historicalReconciliation(currentInventory) {
   assert.equal(currentInventory.length, 52);
   const ids = currentInventory.map(row => row.id);
   assert.deepEqual(ids, Array.from({length: 52}, (_, index) => 'D-' + (index + 1)));
-  const qualificationIds = ids.slice(0, 29);
-  const hostedIds = ids.slice(0, 44);
-  const developmentIds = ids.slice(0, 52);
-  const addedHosted = hostedIds.filter(id => !qualificationIds.includes(id));
-  const addedDevelopment = developmentIds.filter(id => !hostedIds.includes(id));
-  assert.equal(qualificationIds.length, 29);
-  assert.equal(hostedIds.length, 44);
-  assert.equal(developmentIds.length, 52);
-  assert.equal(addedHosted.length, 15);
-  assert.equal(addedDevelopment.length, 8);
-  assert.ok(qualificationIds.every(id => hostedIds.includes(id)));
-  assert.ok(hostedIds.every(id => developmentIds.includes(id)));
   return {
-    runs: [
-      {runKind: 'qualification', revision: '1.51.0-snapshot-qualification-summary', reportedDefects: 29,
-        source: 'docs/Prism-Console-Audit-1.51.0.md: snapshot reports 29 qualification defects',
-        caseIds: qualificationIds},
-      {runKind: 'hosted', revision: '1.51.0-stable-kernel-7.8.0-hosted-testnet', reportedDefects: 44,
-        source: 'BOOTSTRAP.md: connected Testnet caught 44 of 44 defects on installed kernel 7.8.0',
-        caseIds: hostedIds},
-      {runKind: 'development', revision: 'current-handoff-files-child-7.9.0', reportedDefects: 52,
-        source: 'current testnet.inventory / prism_verify_testnet', caseIds: developmentIds},
+    historicalCounts: [
+      {runKind: 'qualification', reportedDefects: 29, suiteRevision: null, caseIds: null,
+        source: 'docs/Prism-Console-Audit-1.51.0.md: archived snapshot summary reported 29 qualification defects'},
+      {runKind: 'hosted', reportedDefects: 44, suiteRevision: null, caseIds: null,
+        source: 'BOOTSTRAP.md: archived hosted 7.8.0 Testnet summary reported 44 of 44 defects; public endpoint observation also reports 44 without per-case results'},
     ],
-    addedIn44: addedHosted,
-    addedIn52: addedDevelopment,
-    reconciled: true,
-    rule: 'Historical counts reconcile as ordered prefix populations: 29 (D-1..D-29) + 15 = 44 (D-1..D-44); 44 + 8 = 52 (D-1..D-52).',
+    currentFixtureSuite: {
+      runKind: 'development',
+      reportedDefects: 52,
+      caseIdsPublished: true,
+      caseIds: ids,
+      definitionsKappa: definitionsKappa(currentInventory),
+    },
+    arithmetic: {
+      from29to44: {delta: 15, addedCaseIds: null},
+      from44to52: {delta: 8, addedCaseIds: null},
+    },
+    reconciledPopulationCounts: true,
+    historicalCaseIdMapping: 'unavailable in archived and public summary observations; no historical case IDs are inferred',
+    publicObservationSeparate: true,
   };
 }
 
