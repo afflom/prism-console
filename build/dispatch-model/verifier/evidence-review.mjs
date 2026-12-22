@@ -49,13 +49,14 @@ export const observationFiles={standards:'standards-report.json',capabilities:'c
 export function readObservationFiles(directory){
  return Object.fromEntries(Object.entries(observationFiles).map(([key,file])=>[key,readFileSync(join(directory,file))]));
 }
-function statementFor(context,raw,files,final){
+export function statementFor(context,raw,files,final,binding){
  assert.deepEqual(Object.keys(files).sort(),Object.keys(observationFiles).sort(),'Unexpected observation files');
  const {reviewSubject:s,reviewSubjectBlake3}=context.identified;
  assert.equal(sha(raw),context.assembly.reviewedChild);
  const subject=[resource('reviewed-bundle.json',raw),...Object.entries(observationFiles).map(([key,file])=>resource(file,files[key]))];
  const predicate={publisher:s.publisher,target:s.target,parentRevision:s.parentRevision,reviewSubjectBlake3,
    reviewedAdmission:context.admission,scope:final?'attached-evidence':'detached-observations'};
+ if(binding)predicate.releaseBinding=binding;
  if(final){
    assert.ok(final.length<8388608,'Final distribution exceeds the size limit');
    const bundle=JSON.parse(text(final));
@@ -70,7 +71,7 @@ function statementFor(context,raw,files,final){
    predicateType:'https://uor.foundation/predicates/prism-evidence-review/v1',predicate};
 }
 // Prism's DSSE envelope fields are also used by its graphical release tools.
-function authenticateReview(envelope,expected,publicKey){
+export function authenticateReview(envelope,expected,publicKey){
  assert.equal(publicKey.type,'public','Expected an independently provisioned public key');
  assert.equal(publicKey.asymmetricKeyType,'ed25519');
  assert.equal(envelope.payloadType,payloadType);
@@ -85,7 +86,7 @@ function authenticateReview(envelope,expected,publicKey){
  return sha(publicKey.export({type:'spki',format:'der'}));
 }
 export async function reviewEvidence(context,raw,files,final,authentication){
- const statement=statementFor(context,raw,files,final);
+ const statement=statementFor(context,raw,files,final,authentication?.binding);
  const signer=authentication&&authenticateReview(authentication.envelope,statement,authentication.publicKey);
  const binding={reviewed:context.identified,reviewedBundleSha256:context.assembly.reviewedChild};
  const {standards:report,capabilities:vectors,issuance,proof,provenance}=Object.fromEntries(

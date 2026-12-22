@@ -211,7 +211,7 @@ export function checkAttachmentSubjects(binding,final,independentStandards,indep
      assert.equal(document.catalogKappa,catalog.kappa);
      assert.equal(document.failedChecks,0);
      assert.equal(document.dualVmVerified,true);
-     assert.equal(document.handRolledValidators,0);
+     assert.equal(document.handRolledValidators,false);
      compareStandardsObservation(document,catalog,binding,independentStandards,witnessPolicy(assets));
    }else compareCapabilityObservation(document,binding,independentCapabilities);
  }

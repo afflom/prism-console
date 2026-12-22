@@ -1,0 +1,149 @@
+{
+  "scope": "development child, disposable directory and signed negative submissions only",
+  "reviewedSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "identified": {
+    "reviewSubject": {
+      "type": "prism.release.subject.v1",
+      "publisher": "uor://uor.foundation",
+      "target": "uor://uor/containers",
+      "evidence": [
+        "/artifacts/standards-conformance-witness.json",
+        "/artifacts/capability-conformance-transcript.json"
+      ],
+      "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "version": "1.52.0",
+      "sourceBlake3": "blake3:8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07",
+      "libraryBlake3": "blake3:eb1ceb84232a6b8879e25a15e902ee7087c1fab6508ba98864a6684c6568de82",
+      "bundleBlake3": "blake3:4d260f0b2481b7929c4c73f00758269c15d8a2937c623ce8cf5628e0a0b28d6e",
+      "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+      "componentBlake3": "blake3:0ad9966d04f3f715a5d01720b66ddd9483c222fe0ebf2121aa135d7507cc626c",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "modelKappa": "blake3:959440e66431f9805986c88b46016494fb3c9cbab41c2e16feef51ffbf495432",
+      "catalogBlake3": "blake3:aef981811d3466305edd20634284eb0c878cb715c6463956b5ff4ff81dc20453",
+      "outputsBlake3": "blake3:65d8bcf6f390c3f80318be31b7a59c743bc5d5baf1bea94e66b2ae5362ae0b7a"
+    },
+    "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c"
+  },
+  "measurement": null,
+  "signedTelemetryRefusals": [
+    "plantedDefectsCaught",
+    "plantedDefectsTotal",
+    "ruleTableRankCount",
+    "closureGates",
+    "batteryRevision",
+    "ruleTableKappa",
+    "operationsKappa",
+    "admissionKernelVersion",
+    "specVersion",
+    "userContradictions",
+    "orphans",
+    "duplicate"
+  ],
+  "capacity": {
+    "bundleBytes": 8359128,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 29893,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "evaluations": [
+      {
+        "rank": 27,
+        "admissible": true
+      },
+      {
+        "rank": 28,
+        "admissible": false
+      },
+      {
+        "rank": 29,
+        "admissible": true
+      },
+      {
+        "rank": 30,
+        "admissible": false
+      },
+      {
+        "rank": 31,
+        "admissible": true
+      },
+      {
+        "rank": 32,
+        "admissible": false
+      },
+      {
+        "rank": 33,
+        "admissible": true
+      },
+      {
+        "rank": 34,
+        "admissible": true
+      },
+      {
+        "rank": 38,
+        "admissible": true
+      },
+      {
+        "rank": 39,
+        "admissible": true
+      },
+      {
+        "rank": 40,
+        "admissible": true
+      },
+      {
+        "rank": 41,
+        "admissible": true
+      },
+      {
+        "rank": 42,
+        "admissible": true
+      }
+    ],
+    "allPassed": false,
+    "verifiedCount": 0,
+    "catalogCount": 36,
+    "contradictions": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "plantedDefectsCaught": 52
+  },
+  "refused": [
+    "pending",
+    "missing transcript",
+    "failed",
+    "stale",
+    "contradictory",
+    "revoked",
+    "directory changed",
+    "different final bytes",
+    "extra change"
+  ],
+  "releaseReady": false
+}

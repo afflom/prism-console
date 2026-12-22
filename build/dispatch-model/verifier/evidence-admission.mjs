@@ -22,7 +22,19 @@ async function runAdmission(bundle,subject){
    assert.equal(inventory.length,53);
    for(const id of expected)assert.equal(inventory.filter(row=>row.id===id&&row.caught===true).length,1,id);
    assert.ok(inventory.some(row=>row.id==='D-dynamic-rule-table'&&row.tested===0&&row.caught===0));
-   observed.push({allPassed:standards.allPassed,verifiedCount:standards.verifiedCount,catalogCount:standards.catalogCount,
+   const rules=JSON.parse(bundle.assets['/artifacts/uorc-rule-table-v1.json'].bodyText).ranks;
+   const evaluations=[];
+   for(const {rank,targetPath,ruleExpr} of rules){
+     if(!targetPath||!ruleExpr)continue;
+     const context=JSON.parse(bundle.assets[targetPath].bodyText);
+     const response=await run({action:'eval_rule',context,ruleExpr});
+     assert.ok(!response.isError);
+     const {admissible}=response.structuredContent;
+     assert.equal(typeof admissible,'boolean');
+     evaluations.push({rank,admissible});
+   }
+   for(const rank of [27,30,32])assert.equal(evaluations.filter(x=>x.rank===rank).length,1);
+   observed.push({evaluations,allPassed:standards.allPassed,verifiedCount:standards.verifiedCount,catalogCount:standards.catalogCount,
      contradictions:standards.contradictions,plantedDefectsCaught:battery.plantedDefectsCaught});
  }
  assert.deepEqual(observed[0],observed[1],'Prism engines disagree on release evidence');
