@@ -83,14 +83,43 @@ function rowEffect(action,row,control,event){
 }
 function updateStudioValue(row,raw){
   const {document:input,index,field,original}=row;
+  // A field names one value by its JSON path inside the operation.
+  const path=Array.isArray(row.path)?row.path:row.payload?['payload',field]:[field];
   const list=JSON.parse(input.value||'[]');
-  if(!Array.isArray(list)||!Object.hasOwn(list,index)||['__proto__','constructor','prototype'].includes(field))
+  if(!Array.isArray(list)||!Object.hasOwn(list,index)||!path.length||
+     path.some(key=>config.studio.fields.blockedNames.includes(key)))
     throw Error('Refresh the operation list.');
   const operation=list[index];
-  if(operation.op!==row.operation.op)throw Error('Operation changed. Reload its fields.');
-  const record=row.payload?(operation.payload??={}):operation;
-  record[field]=row.parse(raw,record[field]===undefined?original:record[field]);
-  input.value=JSON.stringify(list,null,2);
+  // Every field of one render shares row.operation. Compare the whole record,
+  // then apply the same write to both so later fields stay current.
+  if(!sameRecord(operation,row.operation))throw Error('Operation changed. Reload its fields.');
+  const unsafe=v=>typeof v==='number'?Number.isInteger(v)&&!Number.isSafeInteger(v):
+    v!==null&&typeof v==='object'&&Object.values(v).some(unsafe);
+  if(unsafe(list))throw Error('A whole number is too large to edit here without changing it.');
+  const last=path.at(-1);
+  const parent=root=>path.slice(0,-1).reduce((node,key)=>{
+    if(node===root&&key==='payload'&&!Object.hasOwn(node,key))node[key]={};
+    if(!Object.hasOwn(node,key)||node[key]===null||typeof node[key]!=='object')
+      throw Error('Operation changed. Reload its fields.');
+    return node[key];
+  },root);
+  const record=parent(operation);
+  // The form writes on every keystroke. A refused entry puts back the value
+  // the field was drawn with, so no partly typed value stays in the list.
+  const write=value=>{
+    record[last]=value;
+    parent(row.operation)[last]=structuredClone(value);
+    input.value=JSON.stringify(list,null,2);
+  };
+  let next;
+  try{
+    next=row.parse(raw,Object.hasOwn(record,last)?record[last]:original);
+    if(unsafe(next))throw Error('Enter a whole number that fits without rounding.');
+  }catch(error){
+    if(Object.hasOwn(record,last)&&!sameRecord(record[last],original))write(structuredClone(original));
+    throw error;
+  }
+  write(next);
   if(el('studio-output')?.textContent.startsWith('Field type error:'))txt('studio-output','');
 }
 async function runPrivateRow(uri,status){

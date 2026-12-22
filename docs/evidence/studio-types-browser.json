@@ -1,0 +1,70 @@
+{
+  "environment": "local fixture in Chromium 159.0.8154.108, disposable Ed25519 key, simulated ledger",
+  "bundleSha256": "0dee25f0382e40c0df42949c761bfd516285e18762b586efa47210c5fb6073d7",
+  "fields": [
+    "prism",
+    "id",
+    "pattern",
+    "summary",
+    "sampled",
+    "count",
+    "ratio",
+    "tags › 0",
+    "tags › 1",
+    "parent",
+    "limits › retries",
+    "limits › enabled",
+    "limits › window › seconds",
+    "limits › window › label",
+    "limits › steps › 0",
+    "limits › steps › 1",
+    "limits › steps › 2"
+  ],
+  "diff": [
+    {
+      "path": [
+        1,
+        "payload",
+        "limits",
+        "window",
+        "seconds"
+      ],
+      "before": 30,
+      "after": 45
+    }
+  ],
+  "steps": [
+    "click Advanced Raw JSON",
+    "fill the operation list",
+    "click operation #2",
+    "click the field, select all, type 45",
+    "type yes into sampled (refused)",
+    "type none into parent (refused)",
+    "type 9007199254740993 into count (refused)",
+    "choose archive_resource in the select",
+    "Enter on Evaluate",
+    "click Verify & Submit, field edited after preparation",
+    "click Verify & Submit"
+  ],
+  "editAfterPreparation": "Graph changed. Review it again.",
+  "submittedWhileEdited": 0,
+  "finalBatchDiff": [
+    {
+      "path": [
+        1,
+        "payload",
+        "limits",
+        "window",
+        "seconds"
+      ],
+      "before": 45,
+      "after": 60
+    }
+  ],
+  "signedStatement": {
+    "operationsEqualShownList": true,
+    "appendedSignal": "testnet",
+    "candidate": "3f28651b144fe93c5ccc29ae8beab72c49ba1d87d2957ff26fc2887d1fbaad8b7c22841ca3ab841c"
+  },
+  "pageErrors": 0
+}

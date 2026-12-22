@@ -1,0 +1,14 @@
+{
+  "fields": {
+    "exclude": ["op"],
+    "payload": "payload",
+    "separator": " › ",
+    "blockedNames": ["__proto__", "constructor", "prototype"]
+  },
+  "numbers": {
+    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+  },
+  "select": {
+    "replace": ["empty", "uneditedTemplate"]
+  }
+}
