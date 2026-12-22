@@ -16,7 +16,9 @@ function onlyReads(trace,writes){
  assert.ok(trace.get_artifact>0&&trace.rebuild_workspace>0&&trace.open_revision>0);
 }
 export function reviewIndependentReview({environment,generations,evidence,refusals}){
- assert.ok(['fixture','publisher'].includes(environment));
+ // A record cannot vouch for its own publisher. Accept that label only once the
+ // publisher's identity and installation evidence can be checked independently.
+ assert.equal(environment,'fixture','Nothing here establishes a publisher installation');
  assert.equal(generations.length,2);
  const [one,two]=generations;
  for(const g of generations){
@@ -57,8 +59,10 @@ export function reviewIndependentReview({environment,generations,evidence,refusa
  assert.deepEqual(reopened.standards,{profiles:36,positive:36,negative:79});
  assert.deepEqual(reopened.capabilities.failed,['runtime.accepted']);
  // A recorded standards inventory must never read as a fresh observation.
+ assert.ok(['recorded','observed'].includes(origin.standards));
  assert.equal(origin.freshStandardsObservation,origin.standards==='observed');
- if(environment==='publisher')assert.equal(origin.freshStandardsObservation,true,'A publisher review needs a fresh standards run');
+ if(origin.standards==='observed')assert.equal(origin.recorded,undefined,'An observed report names a recorded source');
+ else{assert.match(origin.recorded.sha256,hex);assert.ok(origin.recorded.source,'The recorded report has no source')}
 
  for(const [kind,cases] of Object.entries(expected))
    assert.deepEqual(refusals.filter(r=>r.kind===kind).map(r=>r.case).sort(),[...cases].sort(),kind);

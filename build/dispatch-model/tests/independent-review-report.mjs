@@ -1,13 +1,33 @@
 // Combine the review records. Then alter each kind of observation and confirm
-// that the verifier refuses it.
+// that the verifier refuses it. The alterations run against both origins of the
+// standards report. The origin that this record lacks is synthetic, is used only
+// for these checks and is never saved. With --record FILE, judge a saved record
+// again. Its observations stay as they were and only the review is replaced.
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {reviewIndependentReview} from '../verifier/independent-review.mjs';
 import {load} from './independent-review-session.mjs';
-const record={type:'prism.independent-review.v1',environment:'fixture',scope:'Disposable accounts, keys and in-memory ledger. No publisher was contacted.',node:process.version,
- generations:['lineage','successor'].map(load),evidence:load('evidence'),refusals:['build','distribution','assembler','evidence'].flatMap(group=>load('refusals-'+group))};
-const review=reviewIndependentReview(record),mutationsCaught=[],zero='0'.repeat(64);
-for(const [name,change] of Object.entries({
+const args=process.argv.slice(2),at=args.indexOf('--record'),saved=at<0?undefined:args.splice(at,2)[1];
+assert.ok(at<0||saved&&args[0],'Usage: independent-review-report.mjs [TARGET] or TARGET --record FILE');
+const collect=()=>({type:'prism.independent-review.v1',environment:'fixture',scope:'Disposable accounts, keys and in-memory ledger. No publisher was contacted.',node:process.version,
+ generations:['lineage','successor'].map(load),evidence:load('evidence'),refusals:['build','distribution','assembler','evidence'].flatMap(group=>load('refusals-'+group))});
+const {review:previous,...record}=saved?JSON.parse(readFileSync(saved)):collect();
+const review=reviewIndependentReview(record),mutationsCaught={},zero='0'.repeat(64);
+const recorded={source:'synthetic',sha256:zero},actual=record.evidence.origin;
+const origins={recorded:{standards:'recorded',freshStandardsObservation:false,recorded},observed:{standards:'observed',freshStandardsObservation:true},[actual.standards]:actual};
+const relabeled={
+ recorded:{
+  'recorded standards called fresh':r=>{r.evidence.origin.freshStandardsObservation=true},
+  'recorded standards called observed':r=>{Object.assign(r.evidence.origin,{standards:'observed',freshStandardsObservation:true})},
+  'recorded standards without a source':r=>{delete r.evidence.origin.recorded.source}
+ },
+ observed:{
+  'observed standards called recorded':r=>{r.evidence.origin.standards='recorded'},
+  'observed standards not called fresh':r=>{r.evidence.origin.freshStandardsObservation=false},
+  'observed standards from a recorded source':r=>{r.evidence.origin.recorded=recorded}
+ }
+};
+const alterations={
  'returned bytes differ':r=>{r.generations[0].returnedSha256=zero},
  'asset missing':r=>{r.generations[1].assets.pop()},
  'packaged assembler used':r=>{r.generations[1].assembler.packagedCopy=true},
@@ -27,16 +47,22 @@ for(const [name,change] of Object.entries({
  'signature not verified':r=>{r.evidence.reopened.signatureVerified=false},
  'signature covers another build':r=>{r.evidence.reopened.bundleSha256=zero},
  'failed capability hidden':r=>{r.evidence.reopened.capabilities.failed=[]},
- 'recorded standards called fresh':r=>{r.evidence.origin.freshStandardsObservation=true},
  'fixture called publisher':r=>{r.environment='publisher'},
  'refusal missing':r=>{r.refusals.pop()},
  'refusal renamed':r=>{r.refusals[0].kind='untrusted signer'},
  'refused input was written':r=>{r.refusals[0].ledgerWrites=1},
  'claimed release':r=>{r.evidence.reopened.releaseReady=true}
-})){
- const copy=structuredClone(record);change(copy);
- assert.throws(()=>reviewIndependentReview(copy),undefined,name);mutationsCaught.push(name);
+};
+for(const [kind,origin] of Object.entries(origins)){
+ const base=structuredClone(record);base.evidence.origin=structuredClone(origin);
+ assert.equal(reviewIndependentReview(base).freshStandardsObservation,kind==='observed');
+ mutationsCaught[kind]=[];
+ for(const [name,change] of Object.entries({...alterations,...relabeled[kind]})){
+  const copy=structuredClone(base);change(copy);
+  assert.notDeepStrictEqual(copy,base,'Nothing changed: '+name);
+  assert.throws(()=>reviewIndependentReview(copy),assert.AssertionError,name);mutationsCaught[kind].push(name);
+ }
 }
-const target=process.argv[2]??'build/independent-review-report.json';
+const target=args[0]??'build/independent-review-report.json';
 writeFileSync(target,JSON.stringify({...record,review:{...review,mutationsCaught}},null,1)+'\n');
-console.log('Reviewed two generations and',review.refusals,'refusals, then refused',mutationsCaught.length,'altered records.');
+console.log('Reviewed two generations and',review.refusals,'refusals, then refused',Object.entries(mutationsCaught).map(([kind,names])=>names.length+' altered records with '+kind+' standards').join(' and ')+'.');

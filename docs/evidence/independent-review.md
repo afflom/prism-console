@@ -2,7 +2,7 @@
 
 **This is a fixture run. The hosted review is still open.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 24.19.0 on Windows. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
 
-**The standards report was not measured afresh.** The pinned observer needs Linux builds of Node.js 22.23.2 and wasm-tools 1.258.0, which this computer does not have. See [where the reports came from](#where-the-reports-came-from).
+**The standards report was not measured afresh.** The pinned observer needs Linux, Node.js 22.23.2 and one specific build of wasm-tools 1.258.0, which this computer does not have. The official wasm-tools release has a different digest and does not satisfy the pin. See [where the reports came from](#where-the-reports-came-from).
 
 ## 1. Recovery and rebuild
 
@@ -40,7 +40,7 @@ The signature covers detached observations. It keeps the failed `runtime.accepte
 | Rebuild provenance | Produced on this computer |
 | Standards | Recorded by PR #34 for the same bundle: 33 rows unchanged, 3 rows checked again here against the local reports |
 
-The three rows are OpenID Connect, WebAuthn and SLSA. The combined report tests signing, storage and recovery. It is not standards evidence. The record marks it `freshStandardsObservation: false`, and the verifier refuses a publisher review that carries that mark.
+The three rows are OpenID Connect, WebAuthn and SLSA. The combined report tests signing, storage and recovery. It is not standards evidence. The record marks it `freshStandardsObservation: false`, and the verifier refuses a record that calls it fresh.
 
 ## 3. Refusals
 
@@ -53,13 +53,17 @@ All 36 cases were refused without a ledger write. They called the reviewer packa
 | Substituted assembler | 4 | A complete sealed archive of a different module, a part altered in transit |
 | Another account | 12 | Every kind of reference opened by another account, with and without the owner's draft key |
 
-The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. It refused 25 altered copies.
+The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. The report driver altered the record in 27 ways for each origin of the standards report, recorded and observed, and the verifier refused all 54 copies. The driver also confirms that each alteration changes its input. The observed origin is synthetic here and only tests the verifier.
+
+The verifier accepts fixture records only. It refuses the publisher label, because nothing in a record proves a publisher installation. That needs a separate check of the publisher's identity and evidence.
+
+These judging checks ran again on Linux with Node.js 22.23.2 on 22 December 2026, against the observations saved by the Windows run. The observations did not change.
 
 ## Reproduce
 
 Run from `build/dispatch-model` after the [contributor build and dependency installation](../../README.md#reproduce-the-contributor-build). Use a checkout with LF line endings, because the reports bind the package files by digest.
 
-On a computer with the pinned Linux tools, make a fresh set of reports. The driver accepts this path, but it has not been run here.
+On a computer with the pinned Linux tools, including the wasm-tools executable with SHA-256 `ea93fb629a38fa65d7ee6e288dcdd550f6692c7ecfb5b245cce99e8942ebee02`, make a fresh set of reports. The driver accepts this path, but it has not been run here.
 
 ```sh
 node tests/factor-probes.mjs --workspace build/handoff-files-seed.json build/handoff-files-child.json --edits models/witness-catalog-authority.json --edits models/handoff-release-files.json issuer navigation onboarding transactions capability-replay factor-observe
@@ -89,10 +93,17 @@ node --expose-gc --max-old-space-size=2400 tests/independent-review-refusals.mjs
 node tests/independent-review-report.mjs
 ```
 
+To judge the committed record again without repeating the review, run:
+
+```sh
+node tests/independent-review-report.mjs build/independent-review-report.json --record ../../docs/evidence/independent-review.json
+```
+
 Setup writes disposable credentials and full references to ignored files under `build/`.
 
 ## What the hosted review still needs
 
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
-- a fresh standards run with the pinned Linux tools
+- a fresh standards run with the pinned Linux tools, carried through the signing and refusal stages
+- a verifier check of the publisher's identity and installation evidence, before the publisher label can be accepted
