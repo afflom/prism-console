@@ -302,6 +302,10 @@ try{
  const handoff=suite.results.find(x=>x.id.startsWith('J-26-durable'));
  assert.equal(handoff?.pass,true,handoff?.detail);
  console.log('Combined diagnostic',suite.passed,suite.total,suite.missingJourneys,suite.results.filter(x=>!x.pass).map(x=>[x.id,x.detail,x.evidence?.steps?.length]));
+ if(process.argv.includes('--migration')){
+   const rows=suite.results.map(({id,pass})=>({id,pass}));
+   fs.writeFileSync('build/session-journeys.json',JSON.stringify({bundleSha256,rows,missing:suite.missingJourneys}));
+ }
  const diagnostic={review,blocked,handoff,readbacks,checks,delegation:suite.results.filter(x=>/^J-3[23]/.test(x.id)),worker:await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),failed:suite.results.filter(row=>!row.pass).map(row=>row.id),namespaceReads:calls.filter(([name])=>name?.includes('namespacePrisms')).length,
   replayed:calls.filter(([name])=>name==='prism_run_app').length,passed:suite.passed,total:suite.total,missing:suite.missingJourneys,allPassed:suite.allPassed};
  assert.deepEqual(errors,[]);

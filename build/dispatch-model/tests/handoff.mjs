@@ -14,7 +14,7 @@ const receipts=sealed||recovery||process.argv.includes('--receipts'),replay=rece
 const plans=[],resumed=[];
 let lost=false;
 const recoveryEdit=recovery?(await import('./recovery-inputs.mjs')).define:null;
-const path=handoffFiles?'build/handoff-files-seed.json':partRead?'build/handoff-part-read-seed.json':proposalReview?'build/proposal-review-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':recovery?'build/recovery-seed.json':receipts?'build/receipts-seed.json':replay?'build/replay-seed.json':'build/bundle.json';
+const path=process.argv.includes('--migration')?'build/bundle.json':handoffFiles?'build/handoff-files-seed.json':partRead?'build/handoff-part-read-seed.json':proposalReview?'build/proposal-review-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':recovery?'build/recovery-seed.json':receipts?'build/receipts-seed.json':replay?'build/replay-seed.json':'build/bundle.json';
 const doc=JSON.parse(fs.readFileSync(path,'utf8'));
 const replays=[];
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
