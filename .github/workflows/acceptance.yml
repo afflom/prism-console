@@ -1,0 +1,45 @@
+name: Migration acceptance
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, converted_to_draft, ready_for_review]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+
+permissions: {}
+concurrency: migration-review-${{ github.event.number || github.event.issue.number || 'inventory' }}
+
+jobs:
+  status:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: &trusted_steps
+      # This job writes a status. Only load the trusted base, never the PR.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: .github
+      - run: node .github/acceptance.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  decision:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '/accept ') || github.event.comment.body == '/hold')
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *trusted_steps
