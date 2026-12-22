@@ -1,0 +1,7 @@
+[
+  {"op":"defineEditCase","control":"defineOperator/add","value":"Arithmetic/Combine"},
+  {"op":"defineOperator","control":"add","value":"Combine"},
+  {"op":"defineInterface","control":"RevisionSize","value":{"destination":"preview_revision","fields":["draft.edits","draft.bytes"]}},
+  {"op":"defineProjection","control":"compose","value":{"name":"RevisionCost","operator":"Combine","inputs":["draft.edits","draft.bytes"],"mode":"derive","scope":"custom.RevisionSize"}},
+  {"op":"defineProjection","control":"compose","value":{"name":"NonemptyRevision","operator":"minimum","inputs":["RevisionCost","number.one"],"mode":"require","scope":"custom.RevisionSize"}}
+]
