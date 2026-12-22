@@ -4,12 +4,16 @@
 // Accounts, keys and the ledger are disposable. No publisher is contacted.
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
-import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {createHash,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
 import fs from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {parse} from 'acorn';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
-import {capturedPosts,delayIndex} from './fixtures.mjs';
+import * as fixtures from './fixtures.mjs';
+import {isolatedLedger} from './release-handoff-testnet.mjs';
 import {rebuildReviewSubject} from '../verifier/evidence-review.mjs';
 import {partitionLengths} from '../verifier/browser-release.mjs';
 import {canonical} from '../verifier/canonical.mjs';
@@ -18,13 +22,16 @@ import {matchReview} from '../verifier/subject.mjs';
 import {bundlePath,compareStaging,comparisonRefusals,evidenceRefused,headPath,partLimit,partRefusals,requireClosure,reviewReleaseHandoff,installations,
  stageLimit,stagePlan,stageRefusals,submissionRefusals,supersededRefusal,compareRows,rowRefusals} from '../verifier/release-handoff.mjs';
 
-const directory='build/',endpoint=new URL('https://prism.uor.foundation/mcp');
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');
 // The contributor build is the default installation. --release-models selects
 // the image from bootstrap/release-models.mjs, with the merged admission rules
-// and the signing review.
-const integrated=process.argv.includes('--release-models'),installation=integrated?'release-models':'handoff-files-child';
+// and the signing review. --testnet selects the isolated image from #35. It runs
+// through its own entry point, with a private ledger binding. The network runner
+// imports this file and uses that image.
+const direct=process.argv[1]===fileURLToPath(import.meta.url),isolated=!direct||process.argv.includes('--testnet'),integrated=isolated||process.argv.includes('--release-models');
+const installation=isolated?'publisher-testnet':integrated?'release-models':'handoff-files-child';
+const directory='build/',endpoint=new URL(isolated?'https://handoff.test/mcp':'https://prism.uor.foundation/mcp');
 const installedRaw=fs.readFileSync(directory+installation+'.json'),installed=JSON.parse(installedRaw);
 assert.equal(sha(installedRaw),installations[installation]);
 const uiPath='/artifacts/console-ui-model.json',sourcePath='/artifacts/prism-workspace-source.json';
@@ -37,8 +44,13 @@ const summary='Stage the rebuilt console and kernel';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const progress=(...text)=>console.log('['+Math.round(process.uptime())+'s]',...text);
 
-function identity(subject,role='maintainer'){
- const {publicKey,privateKey}=generateKeyPairSync('ed25519'),jwk=privateKey.export({format:'jwk'}),signature=b=>sign(null,b,privateKey);
+// The isolated run counts writes and delays reads on the private ledger only.
+const databases=isolated?fs.mkdtempSync(join(tmpdir(),'handoff-')):null,ledger=isolated?isolatedLedger(databases,endpoint.hostname,ledgerName):null;
+const {capturedPosts,delayIndex}=isolated?{capturedPosts:ledger.posts,delayIndex:ledger.delay}:fixtures;
+if(isolated)process.on('exit',()=>{ledger.close();fs.rmSync(databases,{recursive:true,force:true})});
+
+function identity(subject,role='maintainer',privateKey=generateKeyPairSync('ed25519').privateKey){
+ const publicKey=createPublicKey(privateKey),jwk=privateKey.export({format:'jwk'}),signature=b=>sign(null,b,privateKey);
  return {subject,role,raw:publicKey.export({format:'jwk'}).x,jwk,sign:signature,
    // The console derives the draft key from the account key, so nothing else
    // has to reach the machine that reviews the draft.
@@ -48,18 +60,10 @@ function identity(subject,role='maintainer'){
      return 'Bearer '+claim+'.'+signature(Buffer.from(claim)).toString('base64url');
    }};
 }
-// Each worker is a new module instance. Only the ledger survives a restart.
-let workers=0;
-async function coldWorker(members,portable){
- const host=await loadHost(installed.assets['/artifacts/edge-translator-shim.js'].bodyText+
-   '\nexport {resolveEdgeKernel,rekorFetchSortedEntries,verifyRekorEnvelope,uorcEdgeDecode};\n// worker '+ ++workers);
- const decoded=await host.decodeKernelBundle(installed,null,installed.manifest.sha256,0,new Set(),'fixture');
- const compiled=portable?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
- const kernel={...decoded,compiled,chunkManifest:new Map(),trustedKeys:new Set(),
-   publisherDirectory:fixtureDirectory(...members.map(({subject,role,raw})=>({subject,role,publicKey:{raw}})))};
- const fetch=async(input,init)=>{const request=new Request(input,init);return host.runKernelRequest(kernel,null,request,new URL(request.url))};
+// MCP calls over one transport: a worker in this process, or an installation.
+function client(fetch,url=endpoint){
  const request=async(actor,name,args)=>{
-   const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:actor.bearer(),'x-uor-draft-key':actor.draftKey},
+   const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json',authorization:actor.bearer(),'x-uor-draft-key':actor.draftKey},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})});
    const {result,error}=await response.json(),value=result?.structuredContent;
    if(error)return {refusal:error.message??String(error)};
@@ -69,8 +73,31 @@ async function coldWorker(members,portable){
      [value.code,value.errors?.[0]?.message,...(verdict.contradictions??[]).map(c=>c.code+': '+c.message)].filter(Boolean).join(' · '):undefined};
  };
  const call=async(...args)=>{const {value,refusal}=await request(...args);if(refusal)throw Error(refusal);return value};
- return {host,assets:decoded.assets,fetch,request,call,draft:actor=>args=>call(actor,'prism_workspace_draft',args),
+ return {fetch,request,call,draft:actor=>args=>call(actor,'prism_workspace_draft',args),
    gql:async(actor,query,variables)=>(await call(actor,'execute_graphql',{query,variables})).data};
+}
+// Each worker is a new module instance. Only the ledger survives a restart.
+let workers=0;
+async function coldWorker(members,portable){
+ const host=await loadHost(installed.assets['/artifacts/edge-translator-shim.js'].bodyText+
+   '\nexport {resolveEdgeKernel,rekorFetchSortedEntries,verifyRekorEnvelope,uorcEdgeDecode};\n// worker '+ ++workers);
+ const decoded=await host.decodeKernelBundle(installed,null,installed.manifest.sha256,0,new Set(),'fixture');
+ const publisherDirectory=fixtureDirectory(...members.map(({subject,role,raw})=>({subject,role,publicKey:{raw}})));
+ let fetch,entries=host.rekorFetchSortedEntries;
+ if(isolated){
+   const env=ledger.bind(publisherDirectory);entries=tag=>ledger.entries(tag);
+   // The entry point resolves the kernel itself. Static files carry no ledger.
+   fetch=async(input,init)=>{
+     const request=new Request(input,init),response=await host.default.fetch(request,env);
+     if(new URL(request.url).pathname==='/mcp'){assert.equal(response.headers.get('x-prism-ledger'),ledger.ledgerId);ledger.counts.responses++}
+     return response;
+   };
+ }else{
+   const compiled=portable?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
+   const kernel={...decoded,compiled,chunkManifest:new Map(),trustedKeys:new Set(),publisherDirectory};
+   fetch=async(input,init)=>{const request=new Request(input,init);return host.runKernelRequest(kernel,null,request,new URL(request.url))};
+ }
+ return {host,entries,assets:decoded.assets,...client(fetch)};
 }
 // Count ledger writes made by one attempt that must be refused.
 async function refused(name,attempt){
@@ -142,13 +169,85 @@ const resign=(actor,statement)=>{
 const statementOf=p=>JSON.parse(Buffer.from(p.payloadBase64,'base64'));
 const ledgerBytes=from=>capturedPosts.slice(from).reduce((n,p)=>n+Buffer.from(p.spec.content.envelope.payload,'base64').length*3/4,0);
 
+// Encode, sign and stage every part and the kernel head. The network runner
+// uses the same function.
+export async function stageRelease(current,author,expected,rows=[]){
+ const stageMutation='mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}';
+ const stage=async(actor,d)=>(await current().gql(actor,stageMutation,{d})).stageReleaseArtifact;
+ const encode=async(path,contentType,part,chunkIndex,chunkCount)=>{
+   const {chunks}=await current().call(author,'prism_encode_uorc_stage',{path,contentType,contentBase64:part.toString('base64'),chunkIndex,chunkCount,maxChunkBytes:stageLimit});
+   assert.equal(chunks.length,1);return chunks[0];
+ };
+ const refusedEvidence=[],listed=[];
+ for(const [path,parts] of expected.parts){
+   for(const [i,want] of parts.entries()){
+     const {part,...fields}=want,chunk=await encode(path,want.contentType,part,i,parts.length);
+     assert.deepEqual(chunk,fields,'Encoded part differs from the independent build '+path+' #'+i);
+     if(Object.hasOwn(evidenceRefused,path)){
+       const r=await refused(path,()=>stage(author,envelope(author,chunk)));
+       refusedEvidence.push({path,bytes:part.length,code:/\[([A-Z_]+)\]/.exec(r.reason)?.[1],reason:r.reason,ledgerWrites:r.ledgerWrites});break;
+     }
+     const {artifactUuid,rekorLogIndex}=await stage(author,envelope(author,chunk));
+     rows.push({path,chunkIndex:i,artifactUuid,logIndex:rekorLogIndex,tag:chunk.tagSha256});
+     listed.push({kind:'chunk',artifactUuid,label:path,path,blake3:chunk.blake3,tagSha256:chunk.tagSha256,emissionReceipt:chunk.emissionReceipt,admissionSealSha256:chunk.admissionSealSha256,
+       predicateSha256:sha(canonical(statementOf(chunk).predicate))});
+   }
+ }
+ const metas=expected.parts.get(bundlePath).map(({tagSha256,blake3})=>({tagSha256,blake3})),{predicate:head,subject:headSubject}=expected.head;
+ const prepareHead=async(changes={})=>(await current().gql(author,'mutation($kernelSha256:String!,$kernelBlake3:String!,$kernelBundleBlake3:String!,$bytes:Int!,$kernelChunks:JSON!,$requiredChunkTags:JSON!,$blobTagSha256:String!,$modelKappa:String!,$compressionModelKappa:String!){'+
+   'prepareKernelHead(kernelSha256:$kernelSha256,kernelBlake3:$kernelBlake3,kernelBundleBlake3:$kernelBundleBlake3,bytes:$bytes,kernelChunks:$kernelChunks,requiredChunkTags:$requiredChunkTags,blobTagSha256:$blobTagSha256,modelKappa:$modelKappa,compressionModelKappa:$compressionModelKappa)}',
+   {...Object.fromEntries(['kernelSha256','kernelBlake3','kernelBundleBlake3','bytes','blobTagSha256','modelKappa','compressionModelKappa'].map(k=>[k,head[k]])),
+     kernelChunks:metas,requiredChunkTags:metas.map(m=>m.tagSha256),...changes})).prepareKernelHead;
+ const prepared=await prepareHead();
+ assert.deepEqual(statementOf(prepared),expected.head,'Prepared kernel head differs from the independent build');
+ const headReceipt=await stage(author,envelope(author,prepared)),headTag=headSubject[0].digest.sha256;
+ const headRow={path:headPath,chunkIndex:0,artifactUuid:headReceipt.artifactUuid,logIndex:headReceipt.rekorLogIndex,tag:headTag};
+ const listedHead={kind:'kernel-head',artifactUuid:headRow.artifactUuid,label:headPath,path:headPath,sha256:head.kernelSha256,blake3:head.kernelBlake3,tagSha256:headTag,
+   emissionReceipt:head.emissionReceipt,admissionSealSha256:head.admissionSealSha256,predicateSha256:sha(canonical(statementOf(prepared).predicate))};
+ rows.push(headRow);
+ return {stage,prepareHead,metas,head,headRow,rows,listed,listedHead,refusedEvidence};
+}
+
+// Sign release records with activated predicates for the edge resolver. It reads
+// them from the public log, so the isolated run writes them there as well.
+async function activate(author,{parts,head}){
+ const publish=ledger?.publish??fetch,activated=type=>'https://uor.foundation/predicates/'+type+'/v1';
+ const post=async statement=>{
+   const {payloadBase64,signatureBase64}=resign(author,statement),b64=s=>Buffer.from(s).toString('base64');
+   const pem='-----BEGIN PUBLIC KEY-----\n'+Buffer.concat([Buffer.from('MCowBQYDK2VwAyEA','base64'),Buffer.from(author.raw,'base64url')]).toString('base64')+'\n-----END PUBLIC KEY-----\n';
+   await publish('https://rekor.sigstore.dev/api/v1/log/entries',{method:'POST',body:JSON.stringify({apiVersion:'0.0.2',kind:'intoto',spec:{content:{envelope:{
+     payloadType:'application/vnd.in-toto+json',payload:b64(payloadBase64),signatures:[{sig:b64(signatureBase64),publicKey:b64(pem)}]}}}})});
+ };
+ for(const p of parts.get(bundlePath))await post({...statementOf(p),predicateType:activated('uorc-chunk')});
+ await post({...head,predicateType:activated('edge-kernel-head')});
+}
+
 async function journey(portable){
  const author=identity('uor://release-author'),approver=identity('uor://release-approver'),other=identity('uor://unrelated-member','contributor');
  const archive=identity('uor://range-check'),members=[author,approver,other,archive];
  const restart=()=>coldWorker(members,portable);
  const out={engine:portable?'portable':'native'};
+ const prior=stagePlan(installedRaw),live=plan=>activate(author,plan);
+ const kernels={compiled:0,interpreted:0};
+ if(isolated){
+   // The entry point interprets a kernel that it cannot compile. Node also
+   // compiles its own small HTTP parser, which must still work.
+   const {compile}=WebAssembly;
+   WebAssembly.compile=async bytes=>{
+     if(bytes.length<1e5)return compile(bytes);
+     if(!portable){kernels.compiled++;return compile(bytes)}
+     kernels.interpreted++;throw Error('No compiler in this run');
+   };
+   ledger.trust(author.raw,approver.raw);await live(prior);
+ }
  const expectedSource=installed.manifest.sourceBlake3;
  let worker=await restart();
+ if(isolated)for(const [path,asset] of worker.assets){
+   const response=await worker.fetch(new URL(path,endpoint)),served=Buffer.from(await response.arrayBuffer());
+   // The kernel answers every /media/ path itself, and it has no such model.
+   if(path==='/media/layers.mp3')assert.equal(response.status,404);
+   else assert.ok(response.status===200&&served.equals(Buffer.from(asset.body)),'The entry point serves another '+path);
+ }
 
  // 1. Compile the plan and upload every part. The agent stops after the reply
  // to one write is lost, then continues from its receipts in a new worker.
@@ -299,18 +398,7 @@ async function journey(portable){
 
  // 3. Publish the installed release as the live edge release of the fixture
  // ledger. The production resolver must keep serving it from here on.
- const expected=stagePlan(raw),prior=stagePlan(installedRaw);
- const post=async statement=>{
-   const {payloadBase64,signatureBase64}=resign(author,statement),b64=s=>Buffer.from(s).toString('base64');
-   const pem='-----BEGIN PUBLIC KEY-----\n'+Buffer.concat([Buffer.from('MCowBQYDK2VwAyEA','base64'),Buffer.from(author.raw,'base64url')]).toString('base64')+'\n-----END PUBLIC KEY-----\n';
-   await fetch('https://rekor.sigstore.dev/api/v1/log/entries',{method:'POST',body:JSON.stringify({apiVersion:'0.0.2',kind:'intoto',spec:{content:{envelope:{
-     payloadType:'application/vnd.in-toto+json',payload:b64(payloadBase64),signatures:[{sig:b64(signatureBase64),publicKey:b64(pem)}]}}}})});
- };
- const live=async({parts,head})=>{
-   const activated=type=>'https://uor.foundation/predicates/'+type+'/v1';
-   for(const p of parts.get(bundlePath))await post({...statementOf(p),predicateType:activated('uorc-chunk')});
-   await post({...head,predicateType:activated('edge-kernel-head')});
- };
+ const expected=stagePlan(raw);
  const served=async()=>{
    const {host}=await restart();
    const kernel=await host.resolveEdgeKernel(ledgerName,async()=>{throw Error('No gateway in this fixture')},{authKeys:[author.raw,approver.raw]});
@@ -323,52 +411,21 @@ async function journey(portable){
    }
    throw Error('The edge resolved an unknown release');
  };
- await live(prior);
+ if(!isolated)await live(prior);
  const edge={before:await served()};
 
  // Stage the rebuilt release through MCP and keep only receipts. The records
  // are read back from the ledger by another worker.
  worker=await restart();
- const stageMutation='mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}';
- const stage=async(actor,d)=>(await worker.gql(actor,stageMutation,{d})).stageReleaseArtifact;
- const encode=async(path,contentType,part,chunkIndex,chunkCount)=>{
-   const {chunks}=await worker.call(author,'prism_encode_uorc_stage',{path,contentType,contentBase64:part.toString('base64'),chunkIndex,chunkCount,maxChunkBytes:stageLimit});
-   assert.equal(chunks.length,1);return chunks[0];
- };
- const staging=capturedPosts.length,rows=[],refusedEvidence=[],listed=[];
- for(const [path,parts] of expected.parts){
-   for(const [i,want] of parts.entries()){
-     const {part,...fields}=want,chunk=await encode(path,want.contentType,part,i,parts.length);
-     assert.deepEqual(chunk,fields,'Encoded part differs from the independent build '+path+' #'+i);
-     if(Object.hasOwn(evidenceRefused,path)){
-       const r=await refused(path,()=>stage(author,envelope(author,chunk)));
-       refusedEvidence.push({path,bytes:part.length,code:/\[([A-Z_]+)\]/.exec(r.reason)?.[1],reason:r.reason,ledgerWrites:r.ledgerWrites});break;
-     }
-     const {artifactUuid,rekorLogIndex}=await stage(author,envelope(author,chunk));
-     rows.push({path,chunkIndex:i,artifactUuid,logIndex:rekorLogIndex,tag:chunk.tagSha256});
-     listed.push({kind:'chunk',artifactUuid,label:path,path,blake3:chunk.blake3,tagSha256:chunk.tagSha256,emissionReceipt:chunk.emissionReceipt,admissionSealSha256:chunk.admissionSealSha256,
-       predicateSha256:sha(canonical(statementOf(chunk).predicate))});
-   }
- }
- const metas=expected.parts.get(bundlePath).map(({tagSha256,blake3})=>({tagSha256,blake3})),{predicate:head,subject:headSubject}=expected.head;
- const prepareHead=async(changes={})=>(await worker.gql(author,'mutation($kernelSha256:String!,$kernelBlake3:String!,$kernelBundleBlake3:String!,$bytes:Int!,$kernelChunks:JSON!,$requiredChunkTags:JSON!,$blobTagSha256:String!,$modelKappa:String!,$compressionModelKappa:String!){'+
-   'prepareKernelHead(kernelSha256:$kernelSha256,kernelBlake3:$kernelBlake3,kernelBundleBlake3:$kernelBundleBlake3,bytes:$bytes,kernelChunks:$kernelChunks,requiredChunkTags:$requiredChunkTags,blobTagSha256:$blobTagSha256,modelKappa:$modelKappa,compressionModelKappa:$compressionModelKappa)}',
-   {...Object.fromEntries(['kernelSha256','kernelBlake3','kernelBundleBlake3','bytes','blobTagSha256','modelKappa','compressionModelKappa'].map(k=>[k,head[k]])),
-     kernelChunks:metas,requiredChunkTags:metas.map(m=>m.tagSha256),...changes})).prepareKernelHead;
- const prepared=await prepareHead();
- assert.deepEqual(statementOf(prepared),expected.head,'Prepared kernel head differs from the independent build');
- const headReceipt=await stage(author,envelope(author,prepared)),headTag=headSubject[0].digest.sha256;
- const headRow={path:headPath,chunkIndex:0,artifactUuid:headReceipt.artifactUuid,logIndex:headReceipt.rekorLogIndex,tag:headTag};
- const listedHead={kind:'kernel-head',artifactUuid:headRow.artifactUuid,label:headPath,path:headPath,sha256:head.kernelSha256,blake3:head.kernelBlake3,tagSha256:headTag,
-   emissionReceipt:head.emissionReceipt,admissionSealSha256:head.admissionSealSha256,predicateSha256:sha(canonical(statementOf(prepared).predicate))};
- rows.push(headRow);
+ const staging=capturedPosts.length;
+ const {stage,prepareHead,metas,head,headRow,rows,listed,listedHead,refusedEvidence}=await stageRelease(()=>worker,author,expected);
  const stageWrites=capturedPosts.length-staging,stagedLedgerBytes=ledgerBytes(staging);
  progress(out.engine,'staged',stageWrites,'records');
 
  // Cold readback by tag. The edge verifies each signature before decoding.
  worker=await restart();
- const {host}=worker,fetchRecord=async row=>{
-   const entry=(await host.rekorFetchSortedEntries(row.tag)).find(e=>e.uuid===row.artifactUuid);
+ const {host,entries}=worker,fetchRecord=async row=>{
+   const entry=(await entries(row.tag)).find(e=>e.uuid===row.artifactUuid);
    assert.ok(entry,'Receipt is not indexed '+row.path);assert.equal(entry.val.logIndex,row.logIndex);
    return {...row,entry:entry.val};
  };
@@ -545,22 +602,25 @@ async function journey(portable){
  await live(expected);edge.control=await served();
  out.deployment={graphOnly:{stagedArtifacts:statementOf(graph).predicate.stagedArtifacts?.length??0,status:candidate.status,approved:approved.approved,promoted:deployed.promoted,channel:deployed.channel,
    workspaceBefore:start,workspaceAfter:after,closure:{verified:closed.verified,totalArtifacts:closed.totalArtifacts,reason:closed.reason}},supersededDraft:stale,edge};
+ if(isolated)out.transport={ledgerSha256:ledger.ledgerId,servedAssets:worker.assets.size-1,kernels,...ledger.counts};
  return {out,raw,bundle};
 }
+export {activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,summary,uiPath};
 const installedPartBytes=JSON.parse(installed.assets[sourcePath].bodyText).graph.handoff.chunkBytes;
 const engine=process.argv[process.argv.indexOf('--engine')+1];
-if(process.argv.includes('--engine')){
+if(direct&&process.argv.includes('--engine')){
  assert.ok(['native','portable'].includes(engine));
  const {out,raw,bundle}=await journey(engine==='portable');
  const bytes=a=>typeof a.bodyText==='string'?Buffer.byteLength(a.bodyText):Buffer.from(a.bodyBase64,'base64').length;
  const candidate={bundleSha256:sha(raw),bundleBytes:raw.length,kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,assetBytes:Object.values(bundle.assets).reduce((n,a)=>n+bytes(a),0)};
+ if(isolated)fs.writeFileSync(directory+'release-handoff-candidate-testnet.json',raw);
  progress(engine,'finished');
  if(process.send)process.send({out,candidate},()=>process.disconnect());
  else console.log(JSON.stringify(out,null,2));
-}else{
+}else if(direct){
  // Separate processes give each engine its own accounts and ledger.
  const run=name=>new Promise((resolve,reject)=>{
-   let result;const child=fork(process.argv[1],['--engine',name,...integrated?['--release-models']:[]],{execArgv:['--max-old-space-size=2500']});
+   let result;const child=fork(process.argv[1],['--engine',name,...isolated?['--testnet']:integrated?['--release-models']:[]],{execArgv:['--max-old-space-size=2500']});
    child.on('message',m=>{result=m});child.on('exit',code=>code===0&&result?resolve(result):reject(Error(name+' journey exited with '+code)));
  });
  const [native,portable]=await Promise.all([run('native'),run('portable')]);
@@ -607,7 +667,8 @@ if(process.argv.includes('--engine')){
    'blind edge check':r=>{r.deployment.edge.control=r.deployment.edge.before},
    'release readiness':(_,all)=>{all.releaseReady=true},
    'hosted claim':(_,all)=>{all.scope='Hosted publisher'},
-   'missing engine':(_,all)=>{all.results.pop()}
+   'missing engine':(_,all)=>{all.results.pop()},
+   ...isolated?{'other engine':r=>{r.transport.kernels={compiled:0,interpreted:1}},'public workspace call':r=>{r.transport.publicWorkspaceCalls=1},'missing binding':r=>{delete r.transport}}:{}
  };
  // The integrated run has no independent assembly to remove. Claiming one is
  // the matching false report.
@@ -617,7 +678,7 @@ if(process.argv.includes('--engine')){
    assert.throws(()=>reviewReleaseHandoff(copy),undefined,name);caught.push(name);
  }
  const output={...report,review:{...review,mutationsCaught:caught}};
- fs.writeFileSync(directory+(integrated?'release-handoff-integrated':'release-handoff')+'.json',JSON.stringify(output,null,2)+'\n');
+ fs.writeFileSync(directory+'release-handoff'+(isolated?'-testnet':integrated?'-integrated':'')+'.json',JSON.stringify(output,null,2)+'\n');
  if(process.argv.includes('--print'))console.log(JSON.stringify(output,null,2));
  console.log('J-29 private handoff, rebuild and staging comparison passed on',report.results.map(r=>r.engine).join(' and '),'engines.',caught.length,'altered reports rejected. Release remains on hold.');
 }

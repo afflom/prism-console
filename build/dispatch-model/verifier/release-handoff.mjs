@@ -10,9 +10,11 @@ import {canonical} from './canonical.mjs';
 import {stagedBytes} from './uorc.mjs';
 
 export const bundlePath='/kernel/uor-kernel-bundle.json',headPath='kernel-head.json';
-// The contributor build, and the image from bootstrap/release-models.mjs.
+// The contributor build, the image from bootstrap/release-models.mjs, and the
+// isolated Testnet image from #35.
 export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
- 'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c'};
+ 'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c',
+ 'publisher-testnet':'5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b'};
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -184,6 +186,7 @@ export function reviewReleaseHandoff(report){
  same(report.results.map(r=>r.engine),['native','portable'],'Both engines are required');
  for(const key of ['candidate','installed'])for(const field of ['bundleSha256','kernelSha256'])assert.match(report[key][field],/^[a-f0-9]{64}$/);
  assert.notEqual(report.candidate.kernelSha256,report.installed.kernelSha256,'The revision must rebuild the kernel');
+ const contributor=report.installation==='handoff-files-child';
  for(const r of report.results){
    const {upload,recovery,staging,submission,deployment}=r;
    // 1. Private upload through MCP.
@@ -193,8 +196,8 @@ export function reviewReleaseHandoff(report){
    for(const f of upload.files){positive(f.bytes,f.parts,f.largestPart);assert.ok(f.largestPart<=partLimit);assert.equal(f.receipts.length,f.parts)}
    assert.equal(new Set(upload.files.flatMap(f=>f.receipts)).size,upload.parts);
    // One 32,000-byte cut in the contributor plan falls inside a character. None
-   // does in the integrated plan, so there the wider uploads below cover it.
-   if(report.installation!=='release-models')assert.ok(upload.files.reduce((n,f)=>n+f.movedBoundaries,0)>0);
+   // does in the later images, so there the wider uploads below cover it.
+   if(contributor)assert.ok(upload.files.reduce((n,f)=>n+f.movedBoundaries,0)>0);
    assert.equal(upload.interrupted.confirmed+upload.interrupted.lostReceipts,upload.interrupted.ledgerWrites);assert.equal(upload.interrupted.lostReceipts,1);
    assert.equal(upload.resumed.recovered,upload.interrupted.ledgerWrites);assert.equal(upload.resumed.writesDuringRecovery,0);assert.equal(upload.resumed.slowIndexReads,1);
    assert.equal(upload.ledgerWrites,upload.parts+1,'One write for each part and one for the manifest');
@@ -214,7 +217,7 @@ export function reviewReleaseHandoff(report){
    assert.equal(recovery.parts,upload.parts);same(recovery.receipts,upload.files.flatMap(f=>f.receipts));
    assert.equal(recovery.bundleSha256,report.candidate.bundleSha256);assert.equal(recovery.kernelSha256,report.candidate.kernelSha256);
    // The independent assembler recognizes the contributor lineage only.
-   if(report.installation==='release-models')assert.equal(recovery.independentBuild,null,'Unsupported independent build');
+   if(!contributor)assert.equal(recovery.independentBuild,null,'Unsupported independent build');
    else{assert.equal(recovery.independentBuild.byteIdentical,true);assert.equal(recovery.independentBuild.bundleSha256,report.candidate.bundleSha256)}
    assert.equal(recovery.hold,'Independent verification pending. No assets were staged.');assert.equal(recovery.ledgerWrites,0);
    same(recovery.slowIndex,{missesRecoveredInRequest:1,consecutiveMissesBeforeRefusal:2,nextRequestRecovered:true});
@@ -236,6 +239,14 @@ export function reviewReleaseHandoff(report){
    // These pass the server today. They must stay visible until it refuses them.
    for(const gap of submission.serverGaps)assert.equal(gap.serverAccepted&&gap.comparisonRefused,true,gap.case);
    same(submission.serverGaps.map(g=>g.case),['kernel head without the last part','kernel head with exchanged parts','interface part from the installed revision','one of several controller parts']);
+   // The isolated image must keep all workspace traffic on its private binding.
+   if(report.installation!=='publisher-testnet')assert.equal(r.transport,undefined);
+   else{
+     const {ledgerSha256,servedAssets,kernels,probes,reads,writes,responses,publicWorkspaceCalls}=r.transport;
+     assert.match(ledgerSha256,/^[a-f0-9]{64}$/);assert.equal(servedAssets,report.candidate.assets-1);
+     assert.ok(kernels[r.engine==='native'?'compiled':'interpreted']>0);assert.equal(kernels[r.engine==='native'?'interpreted':'compiled'],0,'Wrong engine');
+     positive(probes,reads,writes,responses);assert.ok(probes>=responses);assert.equal(publicWorkspaceCalls,0,'Workspace traffic left the private binding');
+   }
    // A graph change can be approved and promoted. The served release stays put.
    const {graphOnly:g,edge}=deployment;
    assert.equal(g.stagedArtifacts,0);assert.equal(g.closure.verified,false);assert.equal(g.closure.totalArtifacts,0);
@@ -245,4 +256,61 @@ export function reviewReleaseHandoff(report){
    same(edge.control,{bundleSha256:report.candidate.bundleSha256,kernelSha256:report.candidate.kernelSha256},'The edge check cannot observe a deployment');
  }
  return {engines:report.results.length,items:3};
+}
+
+// Network mode. The installation receipt is trusted only through a digest that
+// the operator gives over a channel other than the installation under test.
+// The fields and the request digest are the ones published with #35.
+export const installationRequest='60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44';
+const stableHosts=['prism.uor.foundation','uor.foundation'],hex=/^[a-f0-9]{64}$/;
+export const networkFields=['origin','receipt','receiptSha256','ledgerSha256','identities','candidateSha256'];
+export function hostedInstallation(config,receiptBytes,image,rehearsal=false){
+ for(const field of networkFields)assert.ok(typeof config?.[field]==='string'&&config[field],'Missing '+field);
+ same(Object.keys(config).sort(),[...networkFields].sort(),'Unexpected configuration field');
+ const {origin,receiptSha256,ledgerSha256,candidateSha256}=config,url=new URL(origin);
+ assert.equal(url.origin,origin,'The origin must hold no path, account or default port');
+ assert.ok(!stableHosts.includes(url.hostname.replace(/\.+$/,'')),'The stable host is not a Testnet installation');
+ if(rehearsal)assert.ok(url.protocol==='http:'&&url.hostname==='127.0.0.1','A rehearsal stays on this machine');
+ else{
+   assert.equal(url.protocol,'https:','The installation is reached over https');
+   assert.ok(!/^localhost$|\.localhost$|^127\.|^\[/.test(url.hostname),'A hosted run needs a hosted installation');
+ }
+ for(const id of [receiptSha256,ledgerSha256,candidateSha256])assert.match(id,hex);
+ assert.equal(sha(receiptBytes),receiptSha256,'Unauthenticated receipt bytes');
+ const receipt=JSON.parse(receiptBytes),{slotSha256,recoveryReportSha256}=receipt,imageSha256=installations['publisher-testnet'];
+ assert.equal(sha(image),imageSha256);
+ assert.equal(receipt.ledgerSha256,ledgerSha256,'Receipt names another ledger');
+ const ids=[ledgerSha256,slotSha256,recoveryReportSha256];
+ for(const id of ids)assert.ok(typeof id==='string'&&hex.test(id)&&!/^0+$/.test(id),'Invalid receipt digest');
+ assert.equal(new Set([...ids,imageSha256,receiptSha256]).size,5,'Repeated receipt digest');
+ const expected={type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',requestSha256:installationRequest,scope:'isolated-testnet',status:'installed',
+   bundleSha256:imageSha256,entryPointSha256:sha(JSON.parse(image).assets['/artifacts/edge-translator-shim.js'].bodyText),ledgerSha256,slotSha256,recoveryReportSha256};
+ assert.ok(Buffer.from(canonical(expected)).equals(receiptBytes),'Receipt differs from the requested installation');
+ return {origin,imageSha256,receiptSha256,ledgerSha256,slotSha256};
+}
+export function requireLedger(ledgerSha256,headers){
+ assert.equal(headers.get('x-prism-ledger'),ledgerSha256,'Response from another ledger');
+}
+// No tool of the worker returned a staged record before submission. The operator
+// exports the records from the private ledger, in the ledger's reply format.
+export function exportedRecords({ledgerSha256,rows},exported){
+ assert.equal(exported.type,'prism.testnet.ledger-export.v1');
+ assert.equal(exported.ledgerSha256,ledgerSha256,'Export from another ledger');
+ const entries=new Map(exported.entries.flatMap(Object.entries));
+ return rows.map(row=>{
+   const entry=entries.get(row.artifactUuid);
+   assert.ok(entry,'Record is not in the export '+row.path+' #'+row.chunkIndex);assert.equal(entry.logIndex,row.logIndex,'Log index changed '+row.path);
+   return {...row,entry};
+ });
+}
+export function reviewNetworkHandoff(report,installation){
+ assert.equal(report.type,'prism.release-handoff.network.v1');
+ assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');
+ assert.equal(report.releaseReady,false);same(report.installation,installation,'Report names another installation');
+ positive(report.responses);assert.equal(report.recovery.bundleSha256,report.candidate.bundleSha256);
+ same(Object.fromEntries(report.staging.refusedEvidence.map(e=>[e.path,e.code])),evidenceRefused);
+ const {comparison:c,proposalRows}=report.staging;
+ assert.equal(c.heads,1);assert.equal(c.receipts,c.parts+1);assert.equal(proposalRows,c.receipts);
+ same([...c.absent].sort(),Object.keys(evidenceRefused).sort());assert.equal(c.complete,false);
+ assert.ok(!/Bearer |"d":|signatureBase64/.test(JSON.stringify(report)),'Report holds a credential');
 }

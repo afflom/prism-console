@@ -10,7 +10,8 @@ bytes, kernel `49ff4782f23b921191463a10e90b8243d63bf771568b6d4bc5712140e5e9babe`
 open.** See [Not covered](#not-covered).
 
 It uses isolated workers, disposable accounts and the in-memory ledger from
-`tests/fixtures.mjs`, on Node.js 22.24.0. No hosted publisher, hosted Prism or browser was used. The
+`tests/fixtures.mjs`, on Node.js 22.24.0. The [Testnet image](#the-testnet-image)
+uses a private SQLite ledger instead. No hosted publisher, hosted Prism or browser was used. The
 results are in [release-handoff.json](release-handoff.json).
 
 ## Reproduce
@@ -22,7 +23,14 @@ npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 node --max-old-space-size=2500 tests/release-handoff.mjs
 node --max-old-space-size=1900 bootstrap/release-models.mjs
 node --max-old-space-size=2500 tests/release-handoff.mjs --release-models
+node --max-old-space-size=2500 tests/release-handoff.mjs --testnet
+node --max-old-space-size=2500 tests/release-handoff-network.mjs --rehearse
 ```
+
+`--testnet` needs `build/publisher-testnet.json` from the
+[#35 recipe](https://github.com/afflom/prism-console/pull/35), with SHA-256
+`5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b`. It also saves
+the rebuilt candidate, which the last command needs.
 
 The native engine takes about 4 minutes and the portable engine about 20. Each
 runs in its own process with its own accounts and ledger. Add `--engine native`
@@ -154,6 +162,90 @@ bytes. Three things differ:
 - The release is 23 bytes under the 8,388,608-byte limit, so a longer page title
   or text would not fit.
 
+## The Testnet image
+
+`--testnet` repeats every step on `5195b768`, the image planned for the hosted
+Testnet. **This is still a fixture run.** Requests enter through the generated
+translator, as in the #35 tests. It resolves its kernel from signed fixture
+records and reaches the workspace ledger only through a private service binding
+on a SQLite file. Each cold worker opens the file again. The results are in
+[release-handoff-testnet.json](release-handoff-testnet.json).
+
+The rebuilt candidate is
+`f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd`, 8,358,122
+bytes, kernel `d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903`.
+Both engines stored 25 private parts, staged 392 parts and one kernel head, and
+read all 393 records back. All refusal cases ran, and all 1,613 `/mcp` responses
+on each engine carried the ledger digest. No workspace request reached the public
+ledger.
+
+The three evidence refusals, the seven submissions and
+[the four inputs](#accepted-by-the-service-refused-only-by-the-comparison) that
+only the comparison refuses gave the same outcome as on the image from #4,
+including the first two differences listed above. These points are specific to this
+image:
+
+- Cuts at 32,000 bytes do not fall inside a character here, as on the image from
+  #4. The wider uploads cover that case.
+- The staged records are read from the private ledger, not by the translator. Its
+  own ledger reader serves the public release records only.
+- Staging and promotion write to the private ledger, and the kernel comes from
+  the public one. The unchanged kernel after them shows that separation. It does
+  not test activation.
+- The translator answers `/media/layers.mp3` with 404 because the kernel handles
+  every `/media/` path. The image from #4 does the same. The other 41 files were
+  served as installed.
+- **A staged release cannot be countersigned on this image.** For a staged part
+  that the ledger holds, `prepareArtifactCountersignStatement` answers `Artifact
+  not found`. The kernel reads that record with `GET /api/v1/log/entries/{uuid}`,
+  and the private transport from #35 allows only its three POST paths. In a
+  separate native probe, serving that read through the existing
+  `/api/v1/log/entries/retrieve` path returned the statement, with no change to the
+  ledger service. The closure check for a staged kernel head uses the same read.
+  This probe is not part of the check.
+
+## Runner for the hosted run
+
+[`tests/release-handoff-network.mjs`](../../build/dispatch-model/tests/release-handoff-network.mjs)
+runs the upload, readback, rebuild, staging and comparison over HTTP. **It has not
+been run against a hosted installation.** It never submits, approves or promotes.
+
+```sh
+node tests/release-handoff-network.mjs --config "$CONFIG" --dry-run
+node --max-old-space-size=2500 tests/release-handoff-network.mjs --config "$CONFIG" --stage "$STAGED"
+node --max-old-space-size=2500 tests/release-handoff-network.mjs --config "$CONFIG" --compare "$STAGED" --records "$EXPORT"
+```
+
+Keep these files outside the checkout. The configuration has exactly these fields:
+
+| Field | Value |
+|---|---|
+| `origin` | HTTPS origin of the installation |
+| `receipt` | Path of the installation receipt from the Foundation operator |
+| `receiptSha256` | Receipt digest, obtained from the operator over a separate authenticated channel |
+| `ledgerSha256` | Private ledger digest |
+| `identities` | Path of `{author:{subject,jwk},other:{subject,jwk}}`. The installation must list `author` as a maintainer |
+| `candidateSha256` | Rebuilt candidate from the fixture run, `f36c20bb…ccfd` |
+
+The runner checks all of them before its first request. It refuses the stable
+host, and it stops at the first response without the expected `x-prism-ledger`.
+It then compares all 42 files with the pinned image before it writes. A hosted
+run stores about 419 records on the Testnet ledger. An interrupted run keeps the
+receipts of what it wrote. It does not resume.
+
+No worker tool we tried returns a staged record before submission. The operator
+must therefore export the 393 records by receipt, as
+`{type:"prism.testnet.ledger-export.v1",ledgerSha256,entries}`, where `entries` is
+the reply of `/api/v1/log/entries/retrieve`. The comparison checks each signature
+and byte. It relies on the operator that the export came from that ledger.
+
+The [local rehearsal](release-handoff-network.json) served the same worker from
+127.0.0.1 with a private SQLite ledger and a sample receipt. It used the native
+engine. It checked 946 responses, made 419 ledger writes and compared 393 records.
+It refused 29 altered inputs, including a wrong receipt digest, another or missing
+ledger header, the stable host, each missing field, a redirect, another image and
+an altered export. The review refuses this record as a hosted observation.
+
 ## Graph-only submission
 
 A second maintainer approved and promoted the same graph operations with no
@@ -174,10 +266,13 @@ The promoted version label therefore does not mean that a new kernel is served.
   release with a kernel, and activation through a Prism operation.
 - Approval or promotion of the two faulty candidates that the service accepted.
 - A publisher-backed Testnet, the hosted ledger, real index delays and real
-  duplicate handling by Rekor.
+  duplicate handling by Rekor. The runner above is ready for it, but needs the
+  authenticated receipt, the ledger digest, an admitted maintainer and the
+  operator's export.
+- The limits of a hosted worker, such as CPU time for the rebuild.
 - The browser. The console functions ran in Node.js.
-- An independent assembly of the image from #4. The assembler here recognizes
-  the contributor lineage only.
+- An independent assembly of the image from #4 or of the Testnet image. The
+  assembler here recognizes the contributor lineage only.
 - The reviewed bundle from
   [#8](https://github.com/afflom/prism-console/pull/8), and the 1.51.0 to 1.52.0
   step in [#38](https://github.com/afflom/prism-console/pull/38). Repeat this
@@ -186,4 +281,4 @@ The promoted version label therefore does not mean that a new kernel is served.
 ## Checks on this report
 
 The reviewer states each required condition separately from the run. It refused
-all 33 altered copies of the report.
+all 33 altered copies of the report, and all 36 for the Testnet image.
