@@ -20,6 +20,26 @@
       "value": "Assistant alerts"
     }
   ],
+  "counts": {
+    "parent": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    },
+    "editor": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    },
+    "edited": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    }
+  },
   "nativeAndPortable": "539b92d57178321f07a42edafd913b573d8c7828f057a8108ee0b1e05110aef2",
   "states": 48,
   "ids": [

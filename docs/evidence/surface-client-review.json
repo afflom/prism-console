@@ -1,0 +1,65 @@
+{
+  "scope": "Offline Chromium with local kernel and disposable identity",
+  "chromium": "156.0.8078.79",
+  "edits": [
+    {
+      "op": "setFlowPolicy",
+      "field": "initialCredits",
+      "value": 2
+    }
+  ],
+  "editor": {
+    "sha256": "71ef3e7bb550bb3f2682afe4d4f339e309061fdc78afeb17dc242405b3b011fe",
+    "counts": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 687,
+      "genericCallbacks": 147
+    },
+    "group": {
+      "path": "/manager-app.js",
+      "entry": "verifyEmissionBeforeRender",
+      "role": "surface emission and flow",
+      "library": 8,
+      "mixed": 0,
+      "moveTo": "emission and flow models (#24, #26)",
+      "note": "surface emission and flow verification"
+    },
+    "results": {
+      "policy": 4,
+      "credits": 4,
+      "explicit": 1,
+      "dispatched": 4,
+      "rendered": true,
+      "refused": 3
+    },
+    "tamperedBodyRefused": true
+  },
+  "edited": {
+    "sha256": "19bf6dc39c406a42cc5d05226dd2202d47bca6fd0f7c14bb880c7eaf7364c0ed",
+    "counts": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 687,
+      "genericCallbacks": 147
+    },
+    "group": {
+      "path": "/manager-app.js",
+      "entry": "verifyEmissionBeforeRender",
+      "role": "surface emission and flow",
+      "library": 8,
+      "mixed": 0,
+      "moveTo": "emission and flow models (#24, #26)",
+      "note": "surface emission and flow verification"
+    },
+    "results": {
+      "policy": 2,
+      "credits": 2,
+      "explicit": 1,
+      "dispatched": 2,
+      "rendered": true,
+      "refused": 3
+    },
+    "tamperedBodyRefused": true
+  }
+}

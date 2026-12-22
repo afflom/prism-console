@@ -74,7 +74,7 @@ try{
      assert.deepEqual(after.rows[i][j],[expected,value]);
    }
    const report={scope:'Offline account editor and synthetic rendering',...graphical,
-    nativeAndPortable:after.sha256,states:before.rows.length,ids,changed:[...changes.keys()]};
+    counts:{parent:parent.counts,editor:before.counts,edited:after.counts},nativeAndPortable:after.sha256,states:before.rows.length,ids,changed:[...changes.keys()]};
    writeFileSync('build/account-labels-review.json',JSON.stringify(report,null,2)+'\n');
    console.log(report);
  }else{
