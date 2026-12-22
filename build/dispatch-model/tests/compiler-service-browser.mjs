@@ -19,16 +19,27 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
   const page=await browser.newPage({serviceWorkers:'block'});
   const errors=[],history=[];
-  let candidate;
+  const bindings=process.argv.includes('--bindings');
+  let candidate,graphReply;
+  const sent=[];
+  if(bindings)assert.ok(integrated);
   page.setDefaultTimeout(120000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const r=route.request(),url=new URL(r.url());
     if(url.origin!=='https://prism.uor.foundation')return route.abort();
     if(url.pathname==='/mcp'){
+      const rpc=bindings?r.postDataJSON():null;
+      const context=bindings&&rpc.params?.name==='prism_compile'&&rpc.params.arguments.action==='rebuild_workspace'&&rpc.params.arguments.context;
+      if(context?.view==='edit'){
+        sent.push(context);
+        return route.fulfill({json:{jsonrpc:'2.0',id:rpc.id,result:{isError:true,structuredContent:{code:'BINDING_CAPTURED'}}}});
+      }
+      if(context?.view==='graph'&&graphReply)return route.fulfill({json:{...graphReply,id:rpc.id}});
       const request=new Request(url,{method:r.method(),body:r.postData()??undefined,headers:r.headers()});
       const response=await host.runKernelRequest(kernel,null,request,url);
       const body=await response.text();
+      if(context?.view==='graph')graphReply=JSON.parse(body);
       const result=JSON.parse(body).result?.structuredContent;
       if(result?.bundle&&result.generated){
         assert.equal(result.releaseReady,false);
@@ -43,33 +54,67 @@ try{
   const {open,go}=await previewPolicy(page,kernel,true);
   const field=id=>page.locator('#workspace-'+id);
   const output=async()=>JSON.parse(await page.locator('#comp-output').textContent());
-  const forms=[
-    ['defineCase/defineOperator/add','Arithmetic/Combine'],
-    ['case/Arithmetic/Combine','Combine'],
-    ['interface/preview_revision','RevisionSize',['draft.edits','draft.bytes']],
-    ['derive/Combine/custom.RevisionSize','RevisionCost','draft.edits','draft.bytes'],
-    ['require/minimum/custom.RevisionSize','NonemptyRevision','RevisionCost','number.one']
-  ];
-  for(const [control,text,first,second] of forms){
-    console.log('Authoring',control);
-    await field('target').selectOption(control);
-    if(first)await field('field').selectOption(first);
-    if(second)await field('next-state').selectOption(second);
-    await field('value').fill(text);
-    await go('preview',/^Previewed/);
-    const preview=await output();
-    assert.deepEqual(preview.operations,edits.slice(0,history.length+1));
-    const hash=sha(candidate);
-    await go('save',/^Saved private/);
-    const reference=await field('draft').inputValue();
-    candidate=null;
-    await open();
-    await field('draft').fill(reference);
-    await go('restore',/^Restored/);
-    assert.deepEqual(await output(),preview);
-    assert.equal(sha(candidate),hash);
-    history.push({control,hash});
+  if(bindings){
+    // Exercise the actual DOM and request builder. Stop at the edit boundary.
+    const declarations=JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText).graph.authoring.forms;
+    const checkControls=rows=>assert.deepEqual(rows.map(ctx=>ctx.edits[0].control),Object.keys(declarations));
+    for(const [control,spec] of Object.entries(declarations)){
+      console.log(control);
+      await field('target').selectOption(control);
+      const preset=await field('target').locator('option:checked').getAttribute('data-edit');
+      assert.deepEqual(preset?JSON.parse(preset):undefined,spec.preset,control);
+      let selected=[],state='';
+      if(spec.type==='record'){
+        await field('field').locator('option').first().waitFor({state:'attached'});
+        selected=await field('field').selectOption({index:0});
+        state=await field('next-state').inputValue();
+        assert.ok(selected[0]&&state);
+      }
+      const text=spec.preset?'':spec.type==='integer'?'1':'Probe';
+      if(text)await field('value').fill(text);
+      else assert.ok(await field('value').isHidden());
+      await field('preview').click();
+      await page.waitForFunction(()=>document.getElementById('workspace-status').textContent.includes('BINDING_CAPTURED'));
+      assert.equal(sent.length,history.length+1);
+      const ctx=sent.at(-1);
+      assert.equal(ctx.expectedSource,base.manifest.sourceBlake3);
+      assert.deepEqual(ctx.edits,[{op:'submitForm',control,value:{text,selected,path:[],state}}]);
+      history.push(control);
+    }
+    assert.deepEqual(errors,[]);
+    checkControls(sent);
+    assert.throws(()=>checkControls(sent.filter(ctx=>ctx.edits[0].control!=='factorRecord')),assert.AssertionError);
+    writeFileSync('build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
+      requestsSha256:sha(JSON.stringify(sent)),scope:'Chromium submitForm requests intercepted before compilation'},null,2)+'\n');
+  }else{
+    const forms=[
+      ['defineCase/defineOperator/add','Arithmetic/Combine'],
+      ['case/Arithmetic/Combine','Combine'],
+      ['interface/preview_revision','RevisionSize',['draft.edits','draft.bytes']],
+      ['derive/Combine/custom.RevisionSize','RevisionCost','draft.edits','draft.bytes'],
+      ['require/minimum/custom.RevisionSize','NonemptyRevision','RevisionCost','number.one']
+    ];
+    for(const [control,text,first,second] of forms){
+      console.log('Authoring',control);
+      await field('target').selectOption(control);
+      if(first)await field('field').selectOption(first);
+      if(second)await field('next-state').selectOption(second);
+      await field('value').fill(text);
+      await go('preview',/^Previewed/);
+      const preview=await output();
+      assert.deepEqual(preview.operations,edits.slice(0,history.length+1));
+      const hash=sha(candidate);
+      await go('save',/^Saved private/);
+      const reference=await field('draft').inputValue();
+      candidate=null;
+      await open();
+      await field('draft').fill(reference);
+      await go('restore',/^Restored/);
+      assert.deepEqual(await output(),preview);
+      assert.equal(sha(candidate),hash);
+      history.push({control,hash});
+    }
+    assert.deepEqual(errors,[]);
+    writeFileSync(integrated?'build/integrated-compiler-browser.json':'build/compiler-service-browser.json',JSON.stringify({browser:browser.version(),history},null,2)+'\n');
   }
-  assert.deepEqual(errors,[]);
-  writeFileSync(integrated?'build/integrated-compiler-browser.json':'build/compiler-service-browser.json',JSON.stringify({browser:browser.version(),history},null,2)+'\n');
 }finally{await browser.close()}

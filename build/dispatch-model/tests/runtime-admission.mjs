@@ -52,9 +52,45 @@ const blockers=inherited.length+targets.length;
 assert.ok(Number.isSafeInteger(blockers));
 assert.equal(review.callbacks.totals.libraryAndMixed,
   review.decisions.counts.genericCallbacks+review.decisions.counts.modelTargetCallbacks);
+// The contributor child has no integrated run. The development image has
+// independent observations for both engines and the Chromium request boundary.
+const record=name=>JSON.parse(readFileSync('../../docs/evidence/runtime-'+name+'.json'));
+const generation=record('generation');
+const integrated=sha(raw)===generation.sha256;
+function observations(bindings,isolation){
+  assert.equal(bindings.bundleSha256,sha(raw));
+  assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
+  assert.equal(bindings.requestsSha256,'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
+  for(const row of isolation){
+    assert.equal(row.sha256,sha(raw));
+    assert.equal(row.bytes,raw.length);
+    assert.deepEqual(row.denied,['fs.read','fs.write','child','worker','addons','wasi']);
+    assert.equal(row.sourceReadsRefused,3);
+    assert.equal(row.subprocessRefused,true);
+  }
+  assert.deepEqual(generation.engines,isolation.map(r=>r.engine));
+  assert.equal(generation.outputs,Object.keys(bundle.assets).length);
+  const models=read('/artifacts/console-ui-model.json').builtInPrisms;
+  assert.deepEqual(Object.keys(generation.targets),models.map(m=>m.prism));
+  const lineage=record('lineage');
+  assert.deepEqual(lineage.engines,generation.engines);
+  assert.equal(lineage.generations[0].bundleSha256,sha(raw));
+  assert.equal(lineage.generations[0].kernelSha256,bundle.manifest.sha256);
+  assert.equal(new Set(lineage.generations.map(g=>g.bundleSha256)).size,3);
+  return {submitted:bindings.controls.length,rebuilt:isolation.length};
+}
+if(integrated){
+  const bindings=record('bindings'),isolation=record('isolation');
+  Object.assign(graphical,observations(bindings,isolation));
+  assert.throws(()=>observations({...bindings,controls:bindings.controls.slice(1)},isolation),assert.AssertionError);
+  const hidden=structuredClone(isolation);
+  hidden[1].denied=hidden[1].denied.filter(p=>p!=='child');
+  assert.throws(()=>observations(bindings,hidden),assert.AssertionError);
+}else assert.equal(sha(raw),'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
 const caps=declaration({...declared,
-  inPrismRuntimeComplete:!blockers&&declared.inPrismRuntimeComplete,
-  graphicalAuthoringOnly:!blockers&&declared.graphicalAuthoringOnly});
+  inPrismRuntimeComplete:!blockers&&graphical.rebuilt===2,
+  graphicalAuthoringOnly:!blockers&&graphical.submitted===graphical.required});
 assert.equal(JSON.stringify(caps),body(capsPath),'Unsubstantiated capabilities declaration');
 const host=await loadHost(body('/artifacts/edge-translator-shim.js'));
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');

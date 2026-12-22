@@ -73,3 +73,15 @@ On the same integration, Chromium previewed, saved and restored each of five cum
 ```sh
 CHROMIUM=/usr/bin/chromium node --max-old-space-size=2100 tests/compiler-service-browser.mjs --runtime-integration --route
 ```
+
+## Form submissions
+
+[Chromium's request inventory](runtime-bindings.json) complements the static menu check. Two runs produced the same digest. For each of the 158 declared authoring forms the test selected the control, checked its preset or entered probe text, chose a record field where required, clicked Preview and matched the complete submitForm edit. It reused the unmodified graph response for the pinned image and intercepted the edit request before compilation. Probe inputs test transport and need not make a valid program. The five changes above went through actual compilation.
+
+```sh
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2100 tests/compiler-service-browser.mjs --runtime-integration --bindings
+cmp build/runtime-bindings.json ../../docs/evidence/runtime-bindings.json
+node tests/runtime-admission.mjs build/runtime-integration.json --require-acceptance
+```
+
+The admission check derives both completeness flags from the reviewed boundary, generation and request records. It refuses a missing control and a portable run with child-process access. The final command exits 1 while 24 application groups remain unresolved. The declaration has the same bytes as the one refused by the publisher.
