@@ -9,7 +9,7 @@
     }
   ],
   "editor": {
-    "sha256": "71ef3e7bb550bb3f2682afe4d4f339e309061fdc78afeb17dc242405b3b011fe",
+    "sha256": "4380687825fdcfb713dac3fc03105523613a3f4b9b68cb1111699878929a6aec",
     "counts": {
       "modelTargets": 24,
       "generic": 16,
@@ -33,10 +33,11 @@
       "rendered": true,
       "refused": 3
     },
-    "tamperedBodyRefused": true
+    "tamperedBodyRefused": true,
+    "malformedSealsRefused": 7
   },
   "edited": {
-    "sha256": "19bf6dc39c406a42cc5d05226dd2202d47bca6fd0f7c14bb880c7eaf7364c0ed",
+    "sha256": "a90457130df37f7aca7c5ec1d47ab3aec38e04fc5e5a806e89b4a5d0774f4414",
     "counts": {
       "modelTargets": 24,
       "generic": 16,
@@ -60,6 +61,7 @@
       "rendered": true,
       "refused": 3
     },
-    "tamperedBodyRefused": true
+    "tamperedBodyRefused": true,
+    "malformedSealsRefused": 7
   }
 }

@@ -6,7 +6,8 @@
       "error": "UNEMITTED_OR_INJECTED_ARTIFACT_FORBIDDEN: Surface did not originate from shared GraphQL API"
     },
     "seal": {
-      "required": ["verified"],
+      "equals": [["verified",true]],
+      "required": [],
       "error": "UNEMITTED_OR_INJECTED_ARTIFACT_FORBIDDEN: GraphQL emission seal mismatch"
     }
   },

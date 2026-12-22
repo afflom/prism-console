@@ -5,7 +5,7 @@ import {boot,loadHost,fixtureDirectory} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const raw=readFileSync('build/surface-client.json'),doc=JSON.parse(raw);
-assert.equal(sha(raw),'71ef3e7bb550bb3f2682afe4d4f339e309061fdc78afeb17dc242405b3b011fe');
+assert.equal(sha(raw),'4380687825fdcfb713dac3fc03105523613a3f4b9b68cb1111699878929a6aec');
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decode=b=>host.decodeKernelBundle(b,null,b.manifest.sha256,0,new Set(),'fixture');
 const edits=[{op:'setFlowPolicy',field:'initialCredits',value:2}];
@@ -39,7 +39,7 @@ else{
    const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
    const page=await browser.newPage({serviceWorkers:'block'});
    const errors=[];
-   let corrupt=false;
+   let corrupt;
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
      const req=route.request(),url=new URL(req.url());
@@ -49,7 +49,12 @@ else{
        let body=await response.text();
        if(corrupt&&url.pathname==='/mcp'){
          const reply=JSON.parse(body),surface=reply.result?.structuredContent?.data?.emitConsoleSurface;
-         if(surface){surface.bodyText+='changed';body=JSON.stringify(reply)}
+         if(corrupt==='body'&&surface){surface.bodyText+='changed';body=JSON.stringify(reply)}
+         const data=reply.result?.structuredContent?.data;
+         if(corrupt!=='body'&&data?.verifyEmissionReceipt){
+           data.verifyEmissionReceipt=corrupt.value;
+           body=JSON.stringify(reply);
+         }
        }
        return route.fulfill({status:response.status,contentType:'application/json',body});
      }
@@ -80,9 +85,13 @@ else{
    });
    console.log(results);
    assert.deepEqual(results,{policy:credits,credits,explicit:1,dispatched:credits,rendered:true,refused:3});
-   corrupt=true;
-   await assert.rejects(page.evaluate(()=>window.uorEmissionClient.emitSurfaceViaGraphQL('uor://prism/prisms/shell')),/seal mismatch/);
-   corrupt=false;
+   const invalid=[false,'false',1,{},null,undefined].map(verified=>({verified}));
+   invalid.push(null);
+   for(const fault of ['body',...invalid.map(value=>({value}))]){
+     corrupt=fault;
+     await assert.rejects(page.evaluate(()=>window.uorEmissionClient.emitSurfaceViaGraphQL('uor://prism/prisms/shell')),/seal mismatch/);
+   }
+   corrupt=undefined;
    if(credits===4){
      const {go}=await previewPolicy(page,kernel,true);
      await page.locator("#workspace-target").selectOption("setFlowPolicy/initialCredits");
@@ -95,7 +104,7 @@ else{
    assert.deepEqual(errors,[]);
    await page.close();
    const {counts,modelTargets}=runtimeReview(bundle).decisions;
-   return {sha256:sha(bytes),counts,group:modelTargets.find(t=>t.entry==='verifyEmissionBeforeRender'),results,tamperedBodyRefused:true};
+   return {sha256:sha(bytes),counts,group:modelTargets.find(t=>t.entry==='verifyEmissionBeforeRender'),results,tamperedBodyRefused:true,malformedSealsRefused:invalid.length};
  }
  try{
    const edited=await check(child,2),editor=await check(raw,4);

@@ -34,3 +34,27 @@ for(const file of ['surface-client','surface-native','surface-portable']){
  }
  console.log(file,'refused two unreviewed adapters and five altered plans');
 }
+
+// The five export bindings have no predicates after this change. Trace
+// declarations from the callback inventory and decisions from the AST.
+import {traceOperations} from '../verifier/browser-operations.mjs';
+import {inventory} from '../verifier/browser-inventory.mjs';
+import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
+import {writeFileSync} from 'node:fs';
+const reports=[];
+for(const file of ['surface-client','surface-native']){
+ const bundle=JSON.parse(readFileSync('build/'+file+'.json'));
+ const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ const group=classifyCallbacks(bundle).modules.flatMap(m=>m.rows).find(r=>r.entry==='verifyEmissionBeforeRender');
+ const declarations=group.callbacks.map(({name,sha256})=>({scope:name,origin:'library',sha256}));
+ assert.equal(declarations.length,8);
+ const names=new Set(declarations.map(r=>r.scope));
+ const decisions=inventory(bundle).filter(r=>names.has(r.scope.split('.')[0]));
+ assert.deepEqual([...new Set(decisions.map(r=>r.scope))].sort(),['checkGraphValue','graphValue','invokeGraphPlan']);
+ const records=traceOperations([...declarations,...decisions],source);
+ for(const r of records)assert.ok(r.inputs.includes('ui.configuration.surfaceClient'));
+ reports.push({file,functions:records.slice(0,8),decisions:records.length-8});
+ delete source.models[ui].configuration.surfaceClient;
+ assert.throws(()=>traceOperations(decisions,source),/Missing browser input ui.configuration.surfaceClient/);
+}
+writeFileSync('build/surface-client-trace.json',JSON.stringify(reports,null,2)+'\n');

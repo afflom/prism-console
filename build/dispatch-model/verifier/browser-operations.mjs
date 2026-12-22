@@ -31,17 +31,27 @@ for(const [operation,names,...inputs] of review){
     operations.set(name,{operation,inputs});
   }
 }
+const bindings='verifyEmissionBeforeRender emitSurfaceViaGraphQL getFlowControlModel createFlowRun advanceFlowRun'.split(' ');
+const helpers=['graphValue','checkGraphValue','invokeGraphPlan'];
 export function traceOperations(records,source){
   const ui=source.models['/artifacts/console-ui-model.json'];
   const inputs={...source.runtime.services,ui,graph:source.graph,models:source.models};
-  for(const {inputs:paths} of operations.values())for(const path of paths){
+  const active=new Map(operations);
+  if(ui.configuration.surfaceClient||records.some(r=>helpers.includes(r.scope.split('.')[0]))){
+    for(const name of bindings){
+      const previous=operations.get(name);
+      active.set(name,{...previous,inputs:[...previous.inputs,'ui.configuration.surfaceClient']});
+    }
+    for(const name of helpers)active.set(name,{operation:'Surface and flow plan interpreter',inputs:['ui.configuration.surfaceClient']});
+  }
+  for(const {inputs:paths} of active.values())for(const path of paths){
     if(Object.hasOwn(inputs,path))continue;
     const value=path.startsWith('models.')?source.models[path.slice(7)]:
       path.split('.').reduce((obj,k)=>obj?.[k],inputs);
     if(value===undefined)throw Error('Missing browser input '+path);
   }
   return records.map(record=>{
-    const entry=record.origin==='library'?operations.get(record.scope.split('.')[0]):
+    const entry=record.origin==='library'?active.get(record.scope.split('.')[0]):
       {operation:'Projected '+record.origin,inputs:['compiler.driverModule']};
     if(!entry)throw Error('Unreviewed browser operation '+record.scope);
     return {...record,...entry};
