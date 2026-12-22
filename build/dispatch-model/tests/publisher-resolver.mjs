@@ -69,6 +69,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
      reads++;
      if(u.pathname==='/api/v1/index/retrieve'){
        const {hash}=JSON.parse(init.body);
+       if(hash==="sha256:"+sha(ipns+"#uor-agent-delegations-v1"))return Response.json([]);
        if(hash===withheld)return Response.json([]);
        const ids=index.get(hash);
        if(ids)return Response.json(ids);

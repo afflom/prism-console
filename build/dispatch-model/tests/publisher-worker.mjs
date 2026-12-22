@@ -24,7 +24,12 @@ const subject='uor://bridge-reviewer';
 const {publicKey,privateKey}=generateKeyPairSync('ed25519');
 const key=publicKey.export({format:'jwk'}).x;
 const directory=fixtureDirectory({subject,publicKey:{raw:key},role:'maintainer'});
-const fixture=await publisherResolver(raw,globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
+import {fixtureBinding} from './rehearsal-ledger.mjs';
+const isolated=process.argv.includes('--testnet');
+const counts={probes:0,reads:0,writes:0};
+let escaped=0,connection;
+const writesSeen=()=>isolated?counts.writes:capturedPosts.length;
+const fixture=await publisherResolver(raw,isolated?async()=>{escaped++;throw Error('Workspace binding bypassed')}:globalThis.fetch,recovery,compatibility?directory.issuedCertificates:undefined);
 const draft=randomBytes(32).toString('base64url');
 const bearer=()=>{
  const data='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -48,7 +53,7 @@ async function checkEditor(send,bindings){
      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
    });
    const directoryBinding={set publisherDirectory(value){bindings.PRISM_DIRECTORY=value}};
-   const publisherTitle=process.argv.includes('--view');
+   const publisherTitle=isolated||process.argv.includes('--view');
    const controls=await previewPolicy(page,directoryBinding,publisherTitle,origin).catch(async error=>{
      console.error({errors,calls,status:(await page.locator('#workspace-status').textContent()).slice(0,140),
        selected:await page.locator('#workspace-target').inputValue(),value:await page.locator('#workspace-value').inputValue()});
@@ -87,7 +92,7 @@ async function checkSelection(manager,call,reopen,selected){
    assert.notEqual(selected.get('alpha').entry.instance,selected.get('beta').entry.instance);
    return;
  }
- const before=capturedPosts.length;
+ const before=writesSeen();
  const results=[];
  for(const [draftId,{entry,head,kernel}] of selected){
    const list=await manager('list',{kind:'testnet-instances',expectedRevision:head});
@@ -101,7 +106,7 @@ async function checkSelection(manager,call,reopen,selected){
    console.log('Executed',draftId);
    globalThis.gc?.();
  }
- assert.equal(capturedPosts.length,before);
+ assert.equal(writesSeen(),before);
  assert.equal(results.length,2);
  return results;
 }
@@ -129,7 +134,11 @@ try{
  const engines=recovery?[]:compatibility?['parent','native']:selection?['native','native']:graphical?['native']:['native','portable'];
  for(const engine of engines){
    const worker=await fixture.open(engine);
-   const bindings={...env};
+   if(isolated){
+     connection?.close();
+     connection=fixtureBinding(tmp,'workspace',directory,counts);
+   }
+   const bindings={...env,...connection?.env};
    const send=(path,init={})=>worker(path,init,bindings);
    for(const path of ['/','/mcp-manifest.json','/manager-app.js','/artifacts/prism-workspace-source.json','/artifacts/edge-translator-shim.js']){
      const r=await send(path);
@@ -217,14 +226,14 @@ try{
    }
    if(process.argv.includes('--smoke'))continue;
    const edits=[{op:'setTitle',value:'Isolated Testnet'}];
-   const before=capturedPosts.length;
+   const before=writesSeen();
    if(!revision){
      const preview=await manager('preview_revision',{expectedSource,edits});
      revision=await manager('save_revision',{expectedSource,edits,expectedCheckpoint:preview.checkpointBlake3});
      assert.equal(revision.sealed,true);
-     assert.equal(capturedPosts.length,before+1);
+     assert.equal(writesSeen(),before+1);
    }
-   const writes=capturedPosts.length;
+   const writes=writesSeen();
    const restored=await manager('open_revision',{expectedSource,reference:revision.reference});
    assert.equal(restored.checkpointBlake3,revision.checkpointBlake3);
    assert.deepEqual(restored.checkpoint.operations,edits);
@@ -233,26 +242,28 @@ try{
    const result=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle'}});
    const rebuilt=Buffer.from(JSON.stringify(result.bundle));
    assert.ok(rebuilt.equals(raw),'Regeneration changed the installed image');
-   assert.equal(capturedPosts.length,writes);
+   assert.equal(writesSeen(),writes);
    report.engines.push({engine,tools:tools.length,revisionReopened:true,rebuiltBytes:rebuilt.length,rebuiltSha256:sha(rebuilt)});
    console.log(engine,'reproduced',rebuilt.length,'bytes');
    globalThis.gc?.();
  }
  assert.deepEqual(fixture.unknown,[]);
+ assert.equal(escaped,0);
+ if(isolated)report.workspaceBinding=counts;
  if(recovery){
-   assert.equal(capturedPosts.length,0);
+   assert.equal(writesSeen(),0);
    fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
  }else if(compatibility){
-   assert.equal(capturedPosts.length,0);
+   assert.equal(writesSeen(),0);
    fs.writeFileSync(reportPrefix+'compatibility-report.json',JSON.stringify({...report,ledgerWrites:0},null,2)+'\n');
  }else if(selection){
    fs.writeFileSync(reportPrefix+'selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
-     selected:report.selected,ledgerWrites:capturedPosts.length,hostedInstallationVerified:false},null,2)+'\n');
+     selected:report.selected,ledgerWrites:writesSeen(),hostedInstallationVerified:false},null,2)+'\n');
  }else if(graphical){
-   assert.equal(capturedPosts.length,0);
+   assert.equal(writesSeen(),0);
    fs.writeFileSync(reportPrefix+'editor-report.json',JSON.stringify({bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
  }else if(!process.argv.includes('--smoke')){
-   assert.equal(capturedPosts.length,1);
-   fs.writeFileSync(reportPrefix+'worker-report.json',JSON.stringify({...report,ledgerWrites:capturedPosts.length},null,2)+'\n');
+   assert.equal(writesSeen(),1);
+   fs.writeFileSync(reportPrefix+'worker-report.json',JSON.stringify({...report,ledgerWrites:writesSeen()},null,2)+'\n');
  }
-}finally{fs.rmSync(tmp,{recursive:true,force:true})}
+}finally{connection?.close();fs.rmSync(tmp,{recursive:true,force:true})}

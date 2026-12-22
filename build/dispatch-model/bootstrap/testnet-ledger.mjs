@@ -1,0 +1,52 @@
+// Separate isolated Testnet image. Never substitute this translator for stable.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {parse} from 'acorn';
+import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
+import {images} from '../verifier/publisher-images.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
+const raw=readFileSync('build/publisher-combined-view.json');
+assert.equal(sha(raw),images.view[1]);
+const image=JSON.parse(raw),library='/artifacts/prism-runtime-library.json',edge='/artifacts/edge-translator-shim.js';
+const host=await loadHost(image.assets[edge].bodyText);
+const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
+const [source,lib]=[sourcePath,library].map(p=>JSON.parse(image.assets[p].bodyText));
+let code=lib.drivers.edgeHost[3];
+function replace(before,after){
+ assert.equal(code.split(before).length,2,before);
+ code=code.replace(before,()=>after);
+}
+const effect='async function execEffect(';
+replace(effect,readFileSync('src/testnet-ledger.js','utf8')+effect);
+replace('const r=await fetchWithTimeout(eff.url,init,15000);',`const destination=new URL(eff.url);
+const r=destination.hostname==='rekor.sigstore.dev'?await workspaceLedger(kernelOrAssets,eff.url,init):await fetchWithTimeout(eff.url,{...init,redirect:'error'},15000);`);
+replace('const value=await execEffect(eff,null);','const value=await execEffect(eff,null,kernel);');
+const entry='return await runKernelRequest({...kernel,publisherDirectory:';
+replace(entry,`const isolated={workspaceLedger:env?.PRISM_WORKSPACE_LEDGER,ledgerId:env?.PRISM_LEDGER_ID};
+try{
+ const probe=await workspaceLedger(isolated,'https://ledger.invalid/identity',{});
+ if(!probe.ok||(await probe.json()).ledgerSha256!==isolated.ledgerId)throw Error();
+}catch{return Response.json({error:'WORKSPACE_LEDGER_UNAVAILABLE'},{status:503})}
+const response=await runKernelRequest({...kernel,...isolated,publisherDirectory:`);
+replace('},cidForKernel,request,url);}catch(err)',`},cidForKernel,request,url);
+const headers=new Headers(response.headers);headers.set('x-prism-ledger',isolated.ledgerId);
+return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}catch(err)`);
+// The public bootstrap form posts directly to the public log. A cold
+// isolated installation must recover through the operator's signed resolver.
+replace('const man=kernel?.manifest;const isDynamic=',"if(!kernel)return Response.json({error:'TESTNET_NOT_INSTALLED'},{status:503});const man=kernel.manifest;const isDynamic=");
+lib.drivers.edgeHost[3]=code;
+source.library='blake3:'+host.blake3Hex(pack(lib));
+assets.set(sourcePath,{body:pack(source)});
+assets.set(library,{body:pack(lib)});
+const call=await boot(host,wasmBytes,assets);
+const r=await call({action:'rebuild_workspace',context:{view:'bundle'}});
+assert.ok(!r.isError,r.structuredContent.code);
+assert.equal(r.structuredContent.releaseReady,false);
+const child=r.structuredContent.bundle;
+assert.equal(child.wasmBase64,image.wasmBase64);
+parse(child.assets[edge].bodyText,{ecmaVersion:'latest',sourceType:'module'});
+const bytes=pack(child);
+assert.ok(bytes.length<8388608);
+writeFileSync('build/publisher-testnet.json',bytes);
+console.log(sha(bytes),bytes.length);

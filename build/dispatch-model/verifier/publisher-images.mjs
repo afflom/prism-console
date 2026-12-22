@@ -1,6 +1,7 @@
 // Keep the observations of each bootstrap generation separate.
 import assert from 'node:assert/strict';
 export const images={
+ testnet:['testnet','1234b0d8a19a6327980c3a46bb85b91d40397db13eb28e8f928ccd2e857c2d82'],
  integrated:['bridge-image','5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b'],
  expanded:['bridge-expanded','89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236'],
  combined:['combined-handoff','1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b'],

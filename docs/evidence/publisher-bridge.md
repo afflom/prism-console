@@ -158,3 +158,35 @@ do
 done
 node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --publisher-recovery
 ```
+
+## Isolated workspace transport
+
+This is a separate **local Testnet image** built from dc37ea01. Its SHA-256 is `1234b0d8a19a6327980c3a46bb85b91d40397db13eb28e8f928ccd2e857c2d82`. It is not the candidate for stable. The installed translator must be the generated entry point. Serving it only as an asset leaves the previous public transport active.
+
+The running publisher build used fetchWithTimeout on a kernel fetch effect. Draft signing produced a public Rekor URL. A second read path in compareIsolated called execEffect without a kernel. Changing hostnames or installing a directory would leave these paths unchanged. The [installer](../../build/dispatch-model/bootstrap/testnet-ledger.mjs) now carries the binding into both paths and routes workspace Rekor operations through a [private service](../../build/dispatch-model/src/testnet-ledger.js). Without a kernel the isolated entry point refuses service instead of presenting the public anchor form. DNS, IPNS, delegation and signed kernel resolution retain their separate resolver reads.
+
+### Publisher bindings
+
+Configure PRISM_DIRECTORY and durable PRISM_OPENID storage on the dedicated slot. PRISM_WORKSPACE_LEDGER is a private service binding with fetch(Request). PRISM_LEDGER_ID is the lowercase 64-character SHA-256 identifier from the authenticated installation. Never derive it from request headers. The service must check the x-prism-ledger pin before any write, persist only in its assigned namespace and echo the pin on responses. GET /identity returns a JSON object with ledgerSha256. The supported POST paths are /api/v1/index/retrieve, /api/v1/log/entries/retrieve and /api/v1/log/entries. The worker constructs binding requests with a non-routable origin and forwards no caller credentials. It rejects redirects and mismatches. A failed write does not retry on the public ledger.
+
+For #27 and #34 use [the shared comparison](../../build/dispatch-model/verifier/publisher-ledger.mjs) with the publisher-authenticated installation receipt digest, ledger digest and each session's observed x-prism-ledger header. A successful local probe cannot establish publisher authority. No authenticated installation receipt, hosted ledger or live recovery reference has been supplied.
+
+### Reproduction
+
+With build/publisher-combined-view.json from the running publisher recipe, run
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node --max-old-space-size=2100 bootstrap/testnet-ledger.mjs
+node --expose-gc tests/stage.mjs --bundle build/publisher-testnet.json
+node tests/testnet-ledger.mjs --testnet
+node --expose-gc --max-old-space-size=2100 tests/publisher-worker.mjs --testnet
+for check in publisher-editor publisher-selection publisher-recovery
+do
+  node --expose-gc --max-old-space-size=2100 tests/publisher-worker.mjs --testnet --"$check"
+done
+```
+
+The [two-ledger run](publisher-testnet-ledger.json) used one disposable account and draft identifier with different values. Two fresh translator instances reopened the two SQLite stores independently. The test refused a missing service, another ledger, an offline service, a mismatched identity body, a redirect and a disconnect at write time. The last case attempted the write once. No workspace calls reached the public transport. The resolver fixture handled the delegation index separately. Both engines passed 86 stage checks.
+
+The [worker run](publisher-testnet-worker-report.json) discovered 33 tools, reopened the same sealed revision and reproduced 8,354,386 bytes on each engine. [Chromium](publisher-testnet-editor-report.json) previewed the publisher title. The [selection test](publisher-testnet-selection-report.json) provisioned and started two distinct instances and executed each from a fresh worker. The [recovery exercise](publisher-testnet-recovery-report.json) retained the parent for an incomplete distribution and restored it after switching. All records are local observations with disposable credentials. The SQLite adapter implements the test transport only.
