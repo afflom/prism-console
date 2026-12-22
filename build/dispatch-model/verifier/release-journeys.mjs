@@ -1,5 +1,6 @@
 // Inputs are the reviewer's own reports after raw replay, never candidate
 // telemetry. Bind exact bytes, including environment and refusal details.
+import {checkJourneyLedgers} from './publisher-ledger.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -56,7 +57,5 @@ export function requireJourneys(candidate,digest,reports,signed,authenticatedLed
  assert.deepEqual(b.observed.toSorted(),policy.browser.toSorted());
  assert.deepEqual(b.sessionPassed.toSorted(),policy.browser.toSorted());
  assert.equal(b.releaseReady,true);
- assert.notEqual(b.environment.ledger,'fixture','Fixture ledger');
- assert.ok(typeof authenticatedLedger==='string'&&authenticatedLedger.trim(),'Missing authenticated ledger');
- assert.equal(b.environment.ledger,authenticatedLedger,'Wrong publisher ledger');
+ checkJourneyLedgers(b,m,authenticatedLedger);
 }

@@ -64,3 +64,9 @@ do
   node tests/release-image-review.mjs "$image" || exit 1
 done
 ```
+
+## Same installation for both journey reports
+
+The release check now requires the full redacted ledger identity in both `environment.ledger` fields and from the independent reviewer in `trust.authenticatedLedger`. The machine scope must also be `publisher-testnet`. The identity has exactly four fields. The kind is `publisher-testnet`, the publisher is `uor://uor.foundation`, installationSha256 identifies the verified installation receipt and ledgerSha256 identifies its ledger. Both digests use lowercase SHA-256 hex. The service binding's observed x-prism-ledger header must agree with the verified installation. Headers cannot establish publisher trust by themselves.
+
+The existing fixture reports remain diagnostic inputs. The release test refuses the original machine report even after a browser-only change and also when a fixture scope carries publisher-shaped metadata. Nineteen mutated pairs fail the synthetic control, including missing machine identity, substituted installation, mismatched ledger and two matching reports for the wrong ledger. No hosted reports have been supplied.
