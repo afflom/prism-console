@@ -72,6 +72,7 @@ export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,loa
  const rows=new Map(index.rows.map(r=>[r.id,r]));
  assert.equal(rows.size,index.rows.length);
  for(const id of rows.keys())assert.ok(policy.browser.includes(id));
+ const sessions=new Map();
  const outcomes=graph.map(({id,steps,postcondition})=>{
    const result={id,postcondition,steps:steps.map(control=>({control,observed:false})),
      status:'incomplete',sessionPassed:false};
@@ -115,12 +116,24 @@ export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,loa
        checkProviderRecovery(open(load(pin),pin),record,receipt);
        provider={providerRecoverySha256:pin};
      }
+     for(const run of [session,readback]){
+       if(!sessions.has(run.id))sessions.set(run.id,new Set());
+       sessions.get(run.id).add(id);
+     }
      return {...result,...provider,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
    }catch{
      // A private receipt or a provider error can contain personal information.
      return {...result,reason:'Receipt, action or clean-session verification failed'};
    }
  });
+ // No order preference. A reused context invalidates every affected
+ // journey, even with separately hashed traces for each control.
+ const conflicts=new Set();
+ for(const owners of sessions.values())if(owners.size>1)for(const id of owners)conflicts.add(id);
+ for(const [i,row] of outcomes.entries())if(conflicts.has(row.id)){
+   outcomes[i]={id:row.id,postcondition:row.postcondition,status:'incomplete',sessionPassed:false,
+     reason:'Browser session shared across journeys',steps:row.steps.map(({control})=>({control,observed:false}))};
+ }
  compareOutcomes(graph,outcomes);
  const observed=outcomes.filter(r=>r.status==='observed').map(r=>r.id);
  const incomplete=outcomes.filter(r=>r.status!=='observed').map(r=>r.id);

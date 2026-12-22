@@ -70,10 +70,10 @@ const facts={
    reconnectedDelegation:sha('grant'),revokedDelegation:sha('grant'),ownerAllowed:true,crossUserDenied:true,
    revokedDenied:true,assistant:'live'}
 };
-function row({id,steps,postcondition},detail={}){
+function row({id,steps,postcondition},detail={},sessions={}){
  const observed={result:sha(id),facts:detail};
  function session(label){
-   const key=sha(id+label);
+   const key=sessions[label]??sha(id+label);
    return {id:key,clean:true,ledgerHeaders:[ledgerSha256],passed:true,
      trace:save({id,subject,session:key,postcondition,observed})};
  }
@@ -98,6 +98,26 @@ assert.equal(review({...index,rows:[]}).incomplete.length,37);
 const truncated=rows.filter(r=>!Object.keys(facts).some(k=>r.id.startsWith(k)));
 assert.equal(review({...index,rows:truncated}).observed.length,32);
 let refused=0;
+// Pin fresh, internally consistent traces under a reused browser context.
+// Isolated verification must pass each one. Joint review rejects both.
+for(const left of ['initial','cold'])for(const right of ['initial','cold']){
+ const shared=sha('shared');
+ const first=row(graph[0],{}, {[left]:shared});
+ const second=row(graph[1],{}, {[right]:shared});
+ for(const item of [first,second]){
+   assert.deepEqual(review({...index,rows:[item]}).observed,[item.id]);
+ }
+ for(const pair of [[first,second],[second,first]]){
+   const combined=review({...index,rows:[...pair,rows[2]]});
+   assert.deepEqual(combined.observed,[rows[2].id]);
+   for(const outcome of combined.outcomes.slice(0,2)){
+     assert.equal(outcome.reason,'Browser session shared across journeys');
+     assert.ok(outcome.steps.every(step=>!step.observed));
+     assert.equal(outcome.sessionPassed,false);
+   }
+   refused++;
+ }
+}
 for(const test of [
  ()=>review(index,{reviewPin:sha('other')}),
  ()=>review(index,{installation:{...installation,imageSha256:sha('other')}}),

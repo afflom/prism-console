@@ -157,3 +157,9 @@ The five ordered events must show the following.
 Each observation carries the checked ledger header and its own evidence digest. A valid paired review adds providerRecoverySha256 to the redacted J-32 outcome. A submitted but inconsistent pair leaves the journey incomplete. Without this optional companion the J-32 result covers the original session only and cannot establish #12's separate-browser recovery or fresh-login criterion. The independent reviewer must verify the live provider proof and the server response. Comparing fingerprints cannot establish either on its own.
 
 The same disconnected test now refuses 59 alterations in total, including 24 provider changes. The provider cases include a stale proof, crossed sessions, an unrelated owner, a changed contact, a different ledger and a denial caused by expiration. No provider account or live installation participated.
+
+### Independent browser sessions
+
+Use a fresh browser context and unique opaque session digest for each action and each readback across the entire review. A complete 37-journey review needs 74 distinct contexts. The verifier checks for reuse among otherwise valid observations after checking each trace. It marks every affected journey incomplete and withholds its receipts and successful steps. This keeps the result independent of submission order. Unique digests alone cannot prove clean storage. The reviewer must check the actual context creation records.
+
+The synthetic replay refused 67 altered submissions, including eight paired cases with independently pinned traces. Each member passed alone. A shared context between two actions, two readbacks or either action and the other readback invalidated both members in both submission orders. An unrelated third observation retained credit. This adds no live coverage.
