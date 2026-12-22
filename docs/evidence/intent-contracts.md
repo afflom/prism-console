@@ -10,6 +10,7 @@ From the repository root with Node 22.21.0 or later and Chromium or Chrome insta
 cd build/dispatch-model
 npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=1900 tests/intent-contracts.mjs --write
+CHROMIUM=/usr/bin/chromium node tests/intent-effects.mjs --write
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/intent-contracts-candidate.json
 ```
 
@@ -59,7 +60,13 @@ Machine control: `prism_compile` (the operation behind `build`) rebuilt the cand
 
 A first run matched 17 of the 20 and stopped. The three misses were errors in how the test drove the page, not differences from a contract: `finishOnboarding` pressed Enter on a button in a hidden panel, `signIn` used a button inside a closed section, and `build` waited ten seconds for a button that is enabled later. The observations now open the last onboarding panel first, use the account page's sign-in button and wait up to a minute. The machine-control call was also changed to carry one model edit. The Testnet results below were the same in both runs.
 
-Stated limits: 42 of the 62 actions and all 24 row actions were not driven individually; their contracts are checked statically and by digest. One machine control was invoked. 12 actions and every row action declare only that the operation settles.
+### Detecting an action that returns without doing its work
+
+Twelve actions and 24 row actions previously required only that their handlers return. Each now names an expected state, output or receipt. The [additional browser checks](../../build/dispatch-model/tests/intent-effects.mjs) reject settlement alone for all 86 contracts, even if someone adds it back to the list of allowed names.
+
+Chromium opened the emitted drawer and filtered its six built-ins to Prism Explorer. The launch button closed the drawer and opened Explorer. Two in-memory changes left the declarations and bindings intact. Returning early from the filter left all six apps visible. Returning early during launch closed the drawer but left the route at home. The checks identified the failing action in each case.
+
+The [coverage record](intent-effects.json) combines these two observations with the earlier 20 on the same candidate digest. It lists 41 actions and 23 row actions with only static and digest checks. The browser samples cover every contract family. Only one machine control was exercised here. Run the additional checks after `--static` to reuse the existing full-run record on identical bytes.
 
 ## 3. A removed binding and a substituted effect
 

@@ -34,6 +34,8 @@ export function reviewIntentContracts(ui,manifest,contracts){
  const gaps={unrecordedControls:[],unknownMachineControls:[],rowActionsWithoutJourney:[],controlsOutsideJourneySteps:0};
 
  if(contracts.type!=='prism.intent-contracts.v1')report('CONTRACT_TYPE',null);
+ const postconditions=expect=>Array.isArray(expect)&&expect.length>0&&expect.every(entry=>
+   Array.isArray(entry)&&entry.length>=2&&text(entry[1])&&entry[0]!=='settled'&&contracts.expectations.includes(entry[0]));
  const declared=Object.keys(contracts.builtIns).sort(),expected=[...registry.values()].sort();
  if(!same(declared,expected))report('REGISTRY_MISMATCH',null,null,null,{declared,expected});
  for(const [prism,entry] of Object.entries(contracts.builtIns))
@@ -49,8 +51,7 @@ export function reviewIntentContracts(ui,manifest,contracts){
   if(!Object.hasOwn(flows,name)){report('ACTION_UNKNOWN',name);continue}
   const complete=contracts.families.includes(contract.family)&&list(contract.input)&&list(contract.precondition)&&
    list(contract.effect)&&contract.effect.length>0&&list(contract.failure)&&contract.failure.length>0&&
-   list(contract.graphical)&&contract.graphical.length>0&&Array.isArray(contract.expect)&&contract.expect.length>0&&
-   contract.expect.every(entry=>Array.isArray(entry)&&contracts.expectations.includes(entry[0]))&&machineDeclared(contract);
+   list(contract.graphical)&&contract.graphical.length>0&&postconditions(contract.expect)&&machineDeclared(contract);
   if(!complete)for(const journey of owners(name))report('CONTRACT_INCOMPLETE',name,null,journey);
 
   const actual=bound(name).map(key);
@@ -103,8 +104,7 @@ export function reviewIntentContracts(ui,manifest,contracts){
   const row=rows[name];
   if(!row)continue;
   const guards=[...(row.consent?['trusted','enabled']:[]),...(row.exclusive?['notPending']:[])];
-  const complete=contracts.families.includes(contract.family)&&text(contract.owner)&&Array.isArray(contract.expect)&&
-   contract.expect.length>0&&machineDeclared(contract);
+  const complete=contracts.families.includes(contract.family)&&text(contract.owner)&&postconditions(contract.expect)&&machineDeclared(contract);
   if(!complete)report('CONTRACT_INCOMPLETE',name,null,contract.journey);
   if(contract.event!==row.event||!same(contract.precondition,guards))report('ROW_GUARD_MISMATCH',name,null,contract.journey);
   if(!same(contract.effect,row.steps))report('EFFECT_MISMATCH',name,null,contract.journey,{declared:contract.effect,observed:row.steps});
