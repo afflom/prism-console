@@ -17,3 +17,5 @@ CHROMIUM=/usr/bin/chromium node tests/named-rehearsal.mjs --testnet-console
 ```
 
 The reusable exerciseLifecycle driver accepts a signed-in Playwright page, a function to reopen the editor, its action helper, an authenticated MCP caller, the source pin and a fresh prefix. It checks for existing names before writing. The fixture wrapper uses only local requests. A publisher run needs its own isolated endpoint and owner session.
+
+The rerun uses #37's loopback worker and disk-backed SQLite ledger. The browser enrolls an ephemeral test identity before the first worker starts. All lifecycle requests use the worker over HTTP. After upgrade, the driver clears session storage, stops the process, reloads the same manager bytes into a new process and reopens the editor. The second process reads the existing directory and ledger from disk. Both sessions matched the MCP caller on all seven artifact checks. The temporary grant and ledger databases are removed when the run ends. Local SQLite emulates the publisher ledger and cannot establish a Foundation installation.

@@ -7,6 +7,31 @@ import './fixtures.mjs';
 import {previewPolicy} from './browser-draft.mjs';
 import {exerciseLifecycle} from './named-lifecycle.mjs';
 
+import {fork} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'prism-lifecycle-'));
+const directory=join(dir,'directory.json');
+const workers=[];
+let worker,endpoint;
+async function stop(){
+  if(!worker)return;
+  const done=once(worker,'exit');
+  worker.send('stop');
+  await done;
+  worker=null;
+}
+async function restart(){
+  await stop();
+  worker=fork('tests/publisher-rehearsal-worker.mjs',['build/handoff-files-child.json',join(dir,'grants.sqlite'),
+    join(dir,'ledger.sqlite'),directory,'native']);
+  const [info]=await Promise.race([once(worker,'message'),once(worker,'exit').then(()=>{throw Error('Worker exited')})]);
+  assert.equal(info.bundleSha256,createHash('sha256').update(bytes).digest('hex'));
+  workers.push(info.pid);
+  endpoint='http://127.0.0.1:'+info.port;
+}
 const bytes=readFileSync('build/handoff-files-child.json');
 const doc=JSON.parse(bytes);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -19,7 +44,11 @@ try{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   let credentials;
-  const execute=(url,init)=>host.runKernelRequest(kernel,null,new Request(url,init),url);
+  const execute=async(url,init)=>{
+    if(!endpoint)return host.runKernelRequest(kernel,null,new Request(url,init),url);
+    const reply=await page.request.fetch(endpoint+url.pathname+url.search,{method:init.method,headers:init.headers,data:init.body??undefined,timeout:120000});
+    return new Response(await reply.body(),{status:reply.status()});
+  };
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==origin)return route.abort();
@@ -35,6 +64,9 @@ try{
     return route.fulfill({contentType:asset.contentType,body:Buffer.from(asset.body)});
   });
   const {go,open}=await previewPolicy(page,kernel,true);
+  writeFileSync(directory,JSON.stringify(kernel.publisherDirectory),{mode:0o600});
+  await restart();
+  await open();
   async function rpc(name,args){
     assert.ok(credentials);
     const response=await execute(new URL('/mcp',origin),{method:'POST',headers:credentials,
@@ -43,8 +75,9 @@ try{
     if(error||result.isError)throw Error(error?.message??result.structuredContent.code);
     return result.structuredContent;
   }
-  const report=await exerciseLifecycle({page,open,go,rpc,expectedSource:doc.manifest.sourceBlake3,prefix:'trial'});
+  const report=await exerciseLifecycle({page,open:async()=>{await restart();await open()},go,rpc,expectedSource:doc.manifest.sourceBlake3,prefix:'trial'});
   assert.deepEqual(errors,[]);
-  writeFileSync('build/named-rehearsal.json',JSON.stringify({scope:'Isolated ledger fixture',publisherVerified:false,
+  assert.equal(new Set(workers).size,2);
+  writeFileSync('build/named-rehearsal.json',JSON.stringify({scope:'Local cold publisher workers, SQLite fixture ledger',workers:workers.length,publisherVerified:false,
     manager:createHash('sha256').update(bytes).digest('hex'),chromium:browser.version(),...report},null,2)+'\n');
-}finally{await browser.close()}
+}finally{await browser.close();await stop();rmSync(dir,{recursive:true,force:true})}

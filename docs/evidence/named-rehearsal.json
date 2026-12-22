@@ -1,5 +1,6 @@
 {
-  "scope": "Isolated ledger fixture",
+  "scope": "Local cold publisher workers, SQLite fixture ledger",
+  "workers": 2,
   "publisherVerified": false,
   "manager": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
   "chromium": "156.0.8078.79",
@@ -8,77 +9,77 @@
       "name": "trial-alpha",
       "event": "provision",
       "state": "Provisioned",
-      "head": "e12f50443b5bc4b7",
+      "head": "8f4add72829e76bd",
       "selection": "blake3:08e17ef5a03156ffa41c78102c3335838cfecda31c97eacba53c594d364b3217"
     },
     {
       "name": "trial-alpha",
       "event": "start",
       "state": "Running",
-      "head": "752784c2d84472f3",
+      "head": "2e9d6feb053dd506",
       "selection": "blake3:08e17ef5a03156ffa41c78102c3335838cfecda31c97eacba53c594d364b3217"
     },
     {
       "name": "trial-beta",
       "event": "provision",
       "state": "Provisioned",
-      "head": "07af65036c811e85",
+      "head": "542cd6b4b53fd985",
       "selection": "blake3:87c931eee22fa2bcd71622aa13a95a39c3a92725499a268fbe108e664ee15b06"
     },
     {
       "name": "trial-beta",
       "event": "start",
       "state": "Running",
-      "head": "dee3409db4a19115",
+      "head": "2558fc46d52711d9",
       "selection": "blake3:87c931eee22fa2bcd71622aa13a95a39c3a92725499a268fbe108e664ee15b06"
     },
     {
       "name": "trial-alpha",
       "event": "upgrade",
       "state": "Running",
-      "head": "fadcbf9c367e7112",
+      "head": "82b71b24bd445215",
       "selection": "blake3:845789dd8c289a54c83e50b49815fcf15c6d4f9642408d3b6554d781a76b4027"
     },
     {
       "name": "trial-alpha",
       "event": "rollback",
       "state": "Running",
-      "head": "478ffe4eaab95c58",
+      "head": "432372681698762f",
       "selection": "blake3:08e17ef5a03156ffa41c78102c3335838cfecda31c97eacba53c594d364b3217"
     },
     {
       "name": "trial-alpha",
       "event": "stop",
       "state": "Stopped",
-      "head": "2315c94f730fc573",
+      "head": "39302ff777379e61",
       "selection": "blake3:08e17ef5a03156ffa41c78102c3335838cfecda31c97eacba53c594d364b3217"
     },
     {
       "name": "trial-alpha",
       "event": "retire",
       "state": "Retired",
-      "head": "3cc922f634cb5a40",
+      "head": "4c716261fa72229b",
       "selection": "blake3:08e17ef5a03156ffa41c78102c3335838cfecda31c97eacba53c594d364b3217"
     },
     {
       "name": "trial-replacement",
       "event": "provision",
       "state": "Provisioned",
-      "head": "856243ec5ef47d02",
+      "head": "c7a16be49d3b6fe7",
       "selection": "blake3:845789dd8c289a54c83e50b49815fcf15c6d4f9642408d3b6554d781a76b4027"
     },
     {
       "name": "trial-replacement",
       "event": "start",
       "state": "Running",
-      "head": "663c19f24aedc69f",
+      "head": "b19a8e872c903e0a",
       "selection": "blake3:845789dd8c289a54c83e50b49815fcf15c6d4f9642408d3b6554d781a76b4027"
     }
   ],
   "observations": [
     {
       "name": "trial-alpha",
-      "head": "752784c2d84472f3",
+      "head": "2e9d6feb053dd506",
       "nextState": "Active",
       "interfaces": [
         "browser",
@@ -92,7 +93,7 @@
     },
     {
       "name": "trial-beta",
-      "head": "dee3409db4a19115",
+      "head": "2558fc46d52711d9",
       "nextState": "OfflineReady",
       "interfaces": [
         "browser",
@@ -106,7 +107,7 @@
     },
     {
       "name": "trial-alpha",
-      "head": "fadcbf9c367e7112",
+      "head": "82b71b24bd445215",
       "nextState": "Active",
       "interfaces": [
         "browser",
@@ -120,7 +121,7 @@
     },
     {
       "name": "trial-beta",
-      "head": "dee3409db4a19115",
+      "head": "2558fc46d52711d9",
       "nextState": "OfflineReady",
       "interfaces": [
         "browser",
@@ -134,7 +135,7 @@
     },
     {
       "name": "trial-alpha",
-      "head": "478ffe4eaab95c58",
+      "head": "432372681698762f",
       "nextState": "Active",
       "interfaces": [
         "browser",
@@ -148,7 +149,7 @@
     },
     {
       "name": "trial-replacement",
-      "head": "663c19f24aedc69f",
+      "head": "b19a8e872c903e0a",
       "nextState": "Active",
       "interfaces": [
         "browser",
@@ -162,7 +163,7 @@
     },
     {
       "name": "trial-beta",
-      "head": "dee3409db4a19115",
+      "head": "2558fc46d52711d9",
       "nextState": "OfflineReady",
       "interfaces": [
         "browser",
