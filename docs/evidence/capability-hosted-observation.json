@@ -1,0 +1,389 @@
+{
+  "type": "prism.capability-hosted-observation.v1",
+  "observedAt": "2026-12-22T19:17:05.901Z",
+  "origin": "https://prism.uor.foundation",
+  "scope": "Read-only public endpoint observation; no credentials, writes, signatures or private data.",
+  "discovery": [
+    {
+      "path": "/.well-known/oauth-authorization-server",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 699,
+      "sha256": "3f784da3512c2f84080139606f65d8685fdb34dce22d6a600910319a2973a276",
+      "json": {
+        "issuer": "https://prism.uor.foundation",
+        "authorization_endpoint": "https://prism.uor.foundation/oauth/authorize",
+        "token_endpoint": "https://prism.uor.foundation/oauth/token",
+        "jwks_uri": "https://prism.uor.foundation/.well-known/jwks.json",
+        "client_id_metadata_document_supported": true,
+        "response_types_supported": [
+          "code"
+        ],
+        "grant_types_supported": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "code_challenge_methods_supported": [
+          "S256"
+        ],
+        "token_endpoint_auth_methods_supported": [
+          "none"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "resource_indicators_supported": true,
+        "mcp_protocol_version": "2025-11-25",
+        "cimd_spec": "draft-ietf-oauth-client-id-metadata-document",
+        "dcr_deprecated": true
+      }
+    },
+    {
+      "path": "/oauth-authorization-server.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 699,
+      "sha256": "3f784da3512c2f84080139606f65d8685fdb34dce22d6a600910319a2973a276",
+      "json": {
+        "issuer": "https://prism.uor.foundation",
+        "authorization_endpoint": "https://prism.uor.foundation/oauth/authorize",
+        "token_endpoint": "https://prism.uor.foundation/oauth/token",
+        "jwks_uri": "https://prism.uor.foundation/.well-known/jwks.json",
+        "client_id_metadata_document_supported": true,
+        "response_types_supported": [
+          "code"
+        ],
+        "grant_types_supported": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "code_challenge_methods_supported": [
+          "S256"
+        ],
+        "token_endpoint_auth_methods_supported": [
+          "none"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "resource_indicators_supported": true,
+        "mcp_protocol_version": "2025-11-25",
+        "cimd_spec": "draft-ietf-oauth-client-id-metadata-document",
+        "dcr_deprecated": true
+      }
+    },
+    {
+      "path": "/.well-known/openid-configuration",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 781,
+      "sha256": "ea9ebcb877db3896bd432c9fe11312888d4799bd4d7c9cfa2028bdb9d29f2bd8",
+      "json": {
+        "issuer": "https://prism.uor.foundation",
+        "authorization_endpoint": "https://prism.uor.foundation/oauth/authorize",
+        "token_endpoint": "https://prism.uor.foundation/oauth/token",
+        "jwks_uri": "https://prism.uor.foundation/.well-known/jwks.json",
+        "response_types_supported": [
+          "code"
+        ],
+        "subject_types_supported": [
+          "public"
+        ],
+        "id_token_signing_alg_values_supported": [
+          "EdDSA"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "grant_types_supported": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "code_challenge_methods_supported": [
+          "S256"
+        ],
+        "token_endpoint_auth_methods_supported": [
+          "none"
+        ],
+        "claims_supported": [
+          "sub",
+          "iss",
+          "aud",
+          "exp",
+          "iat",
+          "email",
+          "email_verified"
+        ],
+        "client_id_metadata_document_supported": true,
+        "resource_indicators_supported": true,
+        "mcp_protocol_version": "2025-11-25"
+      }
+    },
+    {
+      "path": "/.well-known/oauth-protected-resource",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 378,
+      "sha256": "91771d0933c16effb5e2f84e481d841972398fd04aa4a2b3c139a41ae989fe8d",
+      "json": {
+        "resource": "https://prism.uor.foundation/mcp",
+        "authorization_servers": [
+          "https://prism.uor.foundation"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "bearer_methods_supported": [
+          "header"
+        ],
+        "resource_documentation": "https://prism.uor.foundation/#mcp",
+        "client_id_metadata_document_supported": true,
+        "mcp_protocol_version": "2025-11-25",
+        "zero_state_shim": true
+      }
+    },
+    {
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 378,
+      "sha256": "91771d0933c16effb5e2f84e481d841972398fd04aa4a2b3c139a41ae989fe8d",
+      "json": {
+        "resource": "https://prism.uor.foundation/mcp",
+        "authorization_servers": [
+          "https://prism.uor.foundation"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "bearer_methods_supported": [
+          "header"
+        ],
+        "resource_documentation": "https://prism.uor.foundation/#mcp",
+        "client_id_metadata_document_supported": true,
+        "mcp_protocol_version": "2025-11-25",
+        "zero_state_shim": true
+      }
+    },
+    {
+      "path": "/oauth-protected-resource.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 378,
+      "sha256": "91771d0933c16effb5e2f84e481d841972398fd04aa4a2b3c139a41ae989fe8d",
+      "json": {
+        "resource": "https://prism.uor.foundation/mcp",
+        "authorization_servers": [
+          "https://prism.uor.foundation"
+        ],
+        "scopes_supported": [
+          "uor:read",
+          "uor:mutate",
+          "uor:publish",
+          "uor:admin"
+        ],
+        "bearer_methods_supported": [
+          "header"
+        ],
+        "resource_documentation": "https://prism.uor.foundation/#mcp",
+        "client_id_metadata_document_supported": true,
+        "mcp_protocol_version": "2025-11-25",
+        "zero_state_shim": true
+      }
+    },
+    {
+      "path": "/oauth/client-metadata.json",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 433,
+      "sha256": "e444dca273dbd511269e6c7c037b3f16c62fcc4398095b6edb54af34dafad929",
+      "json": {
+        "client_id": "https://prism.uor.foundation/oauth/client-metadata.json",
+        "client_name": "Prism Console (UOR Foundation)",
+        "client_uri": "https://prism.uor.foundation",
+        "redirect_uris": [
+          "https://prism.uor.foundation/oauth/callback",
+          "https://prism.uor.foundation/#account"
+        ],
+        "grant_types": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "response_types": [
+          "code"
+        ],
+        "token_endpoint_auth_method": "none",
+        "scope": "uor:read uor:mutate uor:publish uor:admin"
+      }
+    },
+    {
+      "path": "/.well-known/jwks.json",
+      "status": 200,
+      "contentType": "application/jwk-set+json",
+      "bytes": 518,
+      "sha256": "90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f",
+      "json": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "alg": "EdDSA",
+            "use": "sig",
+            "kid": "uor-ns-key-1",
+            "x": "mSOWuTWM520EuJ8HN3KtkAuq6MfLPKW6J6Invsj8zck"
+          },
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "alg": "EdDSA",
+            "use": "sig",
+            "kid": "uor-ns-key-2",
+            "x": "jXMBDxSF_P3ja-vFAaVhfJ9R-xuOx5TmGKjNQPbZ0Gc"
+          },
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "alg": "EdDSA",
+            "use": "sig",
+            "kid": "uor-ns-key-3",
+            "x": "TXoh_HeYiIR_hRRjs6X-qPkMteKpn7Hvi1U3KOeav7c"
+          },
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "alg": "EdDSA",
+            "use": "sig",
+            "kid": "uor-ns-key-4",
+            "x": "EOrLeon3W9K1x1HEHJkmk0Jg5urm8CPyGMkHpQkwUf0"
+          }
+        ]
+      }
+    }
+  ],
+  "mcp": {
+    "client": "official @modelcontextprotocol/sdk Client + StreamableHTTPClientTransport (read-only public calls)",
+    "initialize": {
+      "name": "uor/containers",
+      "version": "1.51.0"
+    },
+    "tools": {
+      "count": 29,
+      "names": [
+        "execute_graphql",
+        "who_am_i",
+        "resolve_resource",
+        "get_workspace",
+        "get_namespace_identity",
+        "list_release_proposals",
+        "list_containers",
+        "get_specification",
+        "resolve_namespace",
+        "prism_compile",
+        "prism_verify_testnet",
+        "prism_run_app",
+        "prism_verify_causal_state",
+        "prism_inspect_artifact",
+        "prism_issue_capability_grant",
+        "prism_encode_uorc_stage",
+        "prism_verify_standards",
+        "prism_replay_vectors",
+        "prism_verify_countersign_closure",
+        "prism_render_media",
+        "prism_model_graph",
+        "prism_workspace_draft",
+        "prism_assemble_bundle",
+        "prism_preview_candidate",
+        "prism_emit_surface",
+        "prism_verify_emission",
+        "prism_flow_run",
+        "prism_flow_verify",
+        "prism_prepare_release_delta"
+      ]
+    },
+    "resources": {
+      "count": 13,
+      "uris": [
+        "uor://uor/context/agent-operating-context",
+        "uor://uor/prisms/patterns",
+        "uor://uor/adrs",
+        "uor://prism/prisms/mcp-gmi",
+        "uor://uor/prisms/otel",
+        "uor://uor/standards/catalog",
+        "uor://uor/standards/conformance-witness",
+        "uor://uor/admission/observer-model",
+        "uor://uor/protocol/oauth-model",
+        "uor://uor/runtime/capabilities",
+        "uor://uor/runtime/media-projections",
+        "uor://uor/runtime/emission-policy",
+        "uor://uor/runtime/flow-control"
+      ]
+    },
+    "prompts": {
+      "count": 5,
+      "names": [
+        "prism-operating-context",
+        "prism-mutate-model",
+        "prism-reconcile-patch",
+        "prism-inspect-adr",
+        "prism-agent-pod"
+      ]
+    },
+    "readResource": {
+      "uri": "uor://uor/context/agent-operating-context",
+      "bytes": 6786,
+      "sha256": "c0d9871058c15b0597b2a2786ee5ed459f1ad674fc2e7c8a7952fcb005ee22d6",
+      "specVersion": "1.51.0",
+      "admissionKernelVersion": "7.8.0",
+      "ranks": 41,
+      "closureGates": 21
+    },
+    "replay": {
+      "summary": {
+        "type": "uor.capability-conformance-transcript.v1",
+        "specVersion": "1.51.0",
+        "admissionKernelVersion": "7.8.0",
+        "externalCimdFetched": true,
+        "replayedChecksPassed": 10,
+        "allPassed": true
+      }
+    },
+    "unknownTool": "Streamable HTTP error: Error POSTing to endpoint: {\"jsonrpc\":\"2.0\",\"id\":6,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"
+  },
+  "publisherRank27": {
+    "httpStatus": 200,
+    "assembled": true,
+    "admissionPassed": false,
+    "contradictions": [
+      {
+        "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN",
+        "message": "Protocol model, witness, or capability transcript failed bijection verification (Rank 27)",
+        "prism": "admission"
+      }
+    ],
+    "responseBytes": 14163,
+    "error": null
+  },
+  "publisherRank27Issued": {
+    "httpStatus": 200,
+    "assembled": true,
+    "admissionPassed": true,
+    "contradictions": [],
+    "responseBytes": 89721,
+    "error": null
+  }
+}

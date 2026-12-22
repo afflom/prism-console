@@ -8,12 +8,12 @@ import {previewFixture} from './preview.mjs';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const proposalReview=process.argv.includes('--proposal-review');
-const path=proposalReview?'build/proposal-review-seed.json':'build/bundle.json';
+const path=process.argv.includes("--collaborative-scm")?"build/collaborative-scm.json":proposalReview?'build/proposal-review-seed.json':'build/bundle.json';
 const doc=JSON.parse(fs.readFileSync(path,'utf8'));
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'test');
 const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM});
 try {
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1400,height:900}});
  const errors=[],events=[];

@@ -111,10 +111,26 @@ function installInteractions(bindings,flows) {
         if(own(v,'encode'))return JSON.stringify(sub(v.encode),null,2);
         if(own(v,'template')){
           const op=sub(v.template);
-          if(own(OP_TEMPLATES,op))return [OP_TEMPLATES[op]];
-          const descriptor=state.lastSchema?.operationVocabulary?.find(row=>row.op===op);
-          if(!descriptor)throw Error('Unknown graph operation');
-          return [{op,...Object.fromEntries((descriptor.required||[]).filter(k=>k!=='op').map(k=>[k,k==='payload'?{}:'']))}];
+          const described=name=>state.lastSchema?.operationVocabulary?.find(row=>row.op===name);
+          const template=name=>{
+            if(own(OP_TEMPLATES,name))return OP_TEMPLATES[name];
+            const descriptor=described(name);
+            if(!descriptor)throw Error('Unknown graph operation');
+            return {op:name,...Object.fromEntries((descriptor.required||[]).filter(k=>k!=='op').map(k=>[k,k==='payload'?{}:'']))};
+          };
+          const next=structuredClone(template(op));
+          // Choosing an operation type never discards work. Only an empty list
+          // or one unedited template is replaced; otherwise the template is added.
+          let batch;
+          try{batch=JSON.parse(el('studio-payload-input')?.value.trim()||'[]')}catch{batch=null}
+          if(!Array.isArray(batch))throw Error('Correct the operation list before adding an operation.');
+          const first=batch[0];
+          const unedited=batch.length===1&&first!==null&&typeof first==='object'&&typeof first.op==='string'&&
+            (own(OP_TEMPLATES,first.op)||described(first.op))&&sameRecord(first,template(first.op));
+          const replace=config.studio.select.replace;
+          if((!batch.length&&replace.includes('empty'))||(unedited&&replace.includes('uneditedTemplate'))){state._studioIdx=0;return [next];}
+          state._studioIdx=batch.length;
+          return [...batch,next];
         }
         return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,sub(x)]));
       };
