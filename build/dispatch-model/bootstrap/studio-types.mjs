@@ -41,6 +41,35 @@ export function installController(parts){
   }
   change(scope[0],scope[1]);
 }
+// The server half of the typed edit contract. Each vocabulary entry named in
+// the model declares its field types, and admission refuses an operation that
+// carries one of those fields, at the top level or in its payload, as another type.
+export const typeFailure={code:'OPERATION_FIELD_TYPE_FORBIDDEN',
+  message:'Operation field does not have the type declared by its operationVocabulary entry (Rank 42 / Gate 22)',prism:'admission'};
+const input=name=>({$input:name});
+// The kernel names every JSON number "integer", and reports a null as "absent":
+// a declared field may be left out or null, and is refused as any other type.
+const typed=holder=>{
+  const kind={$type:{$get:[holder,{$get:[input('declared'),'field']}]}},declared={$get:[input('declared'),'type']};
+  return {$any:[{$equal:[kind,'absent']},{$equal:[kind,declared]},{$all:[{$equal:[declared,'number']},{$equal:[kind,'integer']}]}]};
+};
+export const typeRule={require:{$any:[{$not:{$equal:[{$type:{$get:[input('schema'),'fieldTypes']}},'array']}},
+  {$every:{from:{$get:[input('schema'),'fieldTypes']},as:'declared',where:{$all:[typed(input('operation')),
+    {$any:[{$not:{$equal:[{$type:{$get:[input('operation'),'payload']}},'object']}},typed({$get:[input('operation'),'payload']})]}]}}}]},
+  failure:typeFailure};
+export function installFieldTypes(source,types){
+  const vocabulary=source.models['/mcp-manifest.json'].graphqlSchema.operationVocabulary;
+  for(const [op,fieldTypes] of Object.entries(types)){
+    const entry=vocabulary.find(row=>row?.op===op);
+    assert.ok(entry&&!Object.hasOwn(entry,'fieldTypes'),op);
+    entry.fieldTypes=structuredClone(fieldTypes);
+  }
+  // The rules that run once an operation has matched its vocabulary entry.
+  const known=source.runtime.services['admission.evaluate'].output[2].each.rules[1].rules[1].each.rules[1];
+  assert.deepEqual(known.when,{$present:input('schema')});
+  assert.equal(known.rules.length,1);
+  known.rules.push(structuredClone(typeRule));
+}
 export async function installStudioTypes(parent,host){
   const read=path=>JSON.parse(parent.assets[path].bodyText);
   const source=read(sourcePath),lib=read(library);
@@ -48,6 +77,7 @@ export async function installStudioTypes(parent,host){
   assert.ok(!Object.hasOwn(ui.configuration,'studio'));
   ui.configuration.studio=JSON.parse(file('../models/studio-types.json'));
   installController(lib.drivers.controller);
+  installFieldTypes(source,ui.configuration.studio.types);
   source.library='blake3:'+host.blake3Hex(pack(lib));
   const {assets}=await host.decodeKernelBundle(parent,null,parent.manifest.sha256,0,new Set(),'fixture');
   assets.set(sourcePath,{body:pack(source)});

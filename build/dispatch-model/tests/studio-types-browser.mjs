@@ -98,11 +98,21 @@ try{
  await keyIn('parent','none');
  await page.waitForFunction(()=>document.getElementById('studio-output').textContent.startsWith('Field type error: This field is null'));
  reviewStage(result,await shown(),'after refused null');
+ // Each keystroke is an entry. A refused one keeps the last accepted entry and names it.
+ await keyIn(seconds,'46e');
+ await page.waitForFunction(()=>document.getElementById('studio-output').textContent==='Field type error: Finite numeric value required. The list keeps 46.');
+ const keptSeconds=(await shown())[1].payload.limits.window.seconds;
+ assert.equal(keptSeconds,46);
+ await keyIn(seconds,'45');
+ await page.waitForFunction(()=>!document.getElementById('studio-output').textContent.startsWith('Field type error:'));
+ reviewStage(result,await shown(),'after the kept entry was replaced');
  await keyIn('count','9007199254740993');
- await page.waitForFunction(()=>document.getElementById('studio-output').textContent.includes('fits without rounding'));
- // Each keystroke is an entry. The refusal puts back the value the field was drawn with.
- reviewStage(result,await shown(),'after refused large number');
+ await page.waitForFunction(()=>document.getElementById('studio-output').textContent.includes('fits without rounding. The list keeps 900719925474099.'));
+ const keptCount=(await shown())[1].payload.count;
+ assert.equal(keptCount,900719925474099);
  assert.equal(await field('count').inputValue(),'9007199254740993');
+ await keyIn('count','3');
+ reviewStage(result,await shown(),'after the count was typed again');
 
  // Choosing an operation type by keyboard adds one operation and keeps the three.
  await by('studio-op-select').focus();
@@ -120,7 +130,20 @@ try{
  await page.waitForFunction(()=>document.getElementById('studio-output').textContent.includes('admissible'));
  assert.equal(JSON.parse(await out.textContent()).admissible,true);
 
- // 3. An edit after preparation: the prepared statement is not signed.
+ // 3. The server refuses a declared field sent as another type through the raw list.
+ const mistyped=structuredClone(result);mistyped[1].payload.count='3';mistyped[1].payload.sampled='true';
+ await box.fill(JSON.stringify(mistyped,null,2));
+ await by('studio-eval-btn').click();
+ await page.waitForFunction(()=>document.getElementById('studio-output').textContent.includes('OPERATION_FIELD_TYPE_FORBIDDEN'));
+ const serverVerdict=JSON.parse(await out.textContent());
+ assert.equal(serverVerdict.admissible,false);
+ assert.deepEqual(serverVerdict.contradictions.map(c=>c.code),['OPERATION_FIELD_TYPE_FORBIDDEN']);
+ await load(result);
+ await by('studio-eval-btn').click();
+ await page.waitForFunction(()=>!document.getElementById('studio-output').textContent.includes('OPERATION_FIELD_TYPE_FORBIDDEN')&&document.getElementById('studio-output').textContent.includes('admissible'));
+ assert.equal(JSON.parse(await out.textContent()).admissible,true);
+
+ // An edit after preparation: the prepared statement is not signed.
  const writes=capturedPosts.length;
  const submit=async()=>{
   const before=await out.textContent();
@@ -148,7 +171,8 @@ try{
   bundleSha256:(await import('node:crypto')).createHash('sha256').update(JSON.stringify(bundle)).digest('hex'),
   fields:labels,diff:[change],
   steps:['click Advanced Raw JSON','fill the operation list','click operation #2','click the field, select all, type 45','type yes into sampled (refused)','type none into parent (refused)',
-   'type 9007199254740993 into count (refused)','choose archive_resource in the select','Enter on Evaluate','click Verify & Submit, field edited after preparation','click Verify & Submit'],
+   'type 46e into the field (refused, 46 kept), type 45','type 9007199254740993 into count (refused, 900719925474099 kept), type 3','Evaluate the raw list with count and sampled as text (server refuses)','choose archive_resource in the select','Enter on Evaluate','click Verify & Submit, field edited after preparation','click Verify & Submit'],
+  lastAccepted:{seconds:keptSeconds,count:keptCount},serverTypeRefusal:serverVerdict.contradictions.map(c=>c.code),
   editAfterPreparation:'Graph changed. Review it again.',submittedWhileEdited:0,finalBatchDiff:semanticDiff(result,later),
   signedStatement:{operationsEqualShownList:true,appendedSignal:signal.payload.prism,candidate:answer.candidateUuid},pageErrors:errors.length};
  fs.writeFileSync(here('../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');

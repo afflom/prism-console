@@ -1,6 +1,6 @@
 {
-  "environment": "local fixture in Chromium 159.0.8154.108, disposable Ed25519 key, simulated ledger",
-  "bundleSha256": "0dee25f0382e40c0df42949c761bfd516285e18762b586efa47210c5fb6073d7",
+  "environment": "local fixture in Chromium 159.0.8154.112, disposable Ed25519 key, simulated ledger",
+  "bundleSha256": "c9dc1abf6660730e326f63f807b8b5ac3ce997eb2d8c77b6a5c51b6d20f79b27",
   "fields": [
     "prism",
     "id",
@@ -40,11 +40,20 @@
     "click the field, select all, type 45",
     "type yes into sampled (refused)",
     "type none into parent (refused)",
-    "type 9007199254740993 into count (refused)",
+    "type 46e into the field (refused, 46 kept), type 45",
+    "type 9007199254740993 into count (refused, 900719925474099 kept), type 3",
+    "Evaluate the raw list with count and sampled as text (server refuses)",
     "choose archive_resource in the select",
     "Enter on Evaluate",
     "click Verify & Submit, field edited after preparation",
     "click Verify & Submit"
+  ],
+  "lastAccepted": {
+    "seconds": 46,
+    "count": 900719925474099
+  },
+  "serverTypeRefusal": [
+    "OPERATION_FIELD_TYPE_FORBIDDEN"
   ],
   "editAfterPreparation": "Graph changed. Review it again.",
   "submittedWhileEdited": 0,

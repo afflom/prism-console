@@ -10,7 +10,7 @@ const mutations=[
  ['M1 guard compares only the operation name',"if(!sameRecord(operation,row.operation))throw","if(operation.op!==row.operation.op)throw"],
  ['M2 no refusal of an unsafe integer in the batch',"if(unsafe(list))throw Error('A whole number is too large to edit here without changing it.');",""],
  ['M3 no refusal of an unsafe entered integer',"if(unsafe(next))throw Error('Enter a whole number that fits without rounding.');",""],
- ['M4 write not mirrored into the render snapshot',"parent(row.operation)[last]=structuredClone(value);",""],
+ ['M4 write not mirrored into the render snapshot',"parent(row.operation)[last]=structuredClone(next);",""],
  ['M5 blocked path names allowed',"path.some(key=>config.studio.fields.blockedNames.includes(key))","false"],
  ['M6 loose number syntax',"if(!numberSyntax.test(rawStr)|| !Number.isFinite(n))","if(rawStr.trim()===''|| !Number.isFinite(n))"],
  ['M7 null field takes text',"throw Error('This field is null. Change its type in the raw JSON.');","return rawStr;"],
@@ -23,7 +23,8 @@ const mutations=[
  ['M14 template handed out without a copy',"const next=structuredClone(template(op));","const next=template(op);"],
  ['M15 field binding loses its path',"field:k,path:fieldPath,original","field:k,original"],
  ['M16 edit after preparation not checked',"if(p.kind==='delta')requireMatch(sameRecord(p.checked.input,get('operations')),'Graph changed. Review it again.');",""],
- ['M18 refused entry leaves the partly typed value',"if(Object.hasOwn(record,last)&&!sameRecord(record[last],original))write(structuredClone(original));",""],
+ ['M18 refused entry puts back the drawn value',"if(Object.hasOwn(record,last))error.message+=","if(Object.hasOwn(record,last)){record[last]=structuredClone(original);input.value=JSON.stringify(list,null,2)}error.message+="],
+ ['M19 refusal does not name the kept value',"error.message+=' The list keeps '+JSON.stringify(record[last])+'.';",";"],
  ['M17 edit after review not checked',"requireMatch(checked&&checked.signer===key&&sameRecord(checked.input,values.operations),'Graph review required.');","requireMatch(checked&&checked.signer===key,'Graph review required.');"],
 ];
 fs.mkdirSync(temp,{recursive:true});
