@@ -1,0 +1,1341 @@
+{
+  "type": "prism.runtime.interface.v1",
+  "version": "1.0.0",
+  "adrReference": "uor://uor/adrs/adr-0057-pure-kappa-total-stack-and-oauth-cimd-closure",
+  "adrSummary": {
+    "rule": "ADR 0057 requires total-stack closure and frozen-evaluator asset synthesis. It does not enumerate these implementation pins.",
+    "recordKappa": "blake3:7f45efb013922a965a1274015c836c44e43f608d4b9c0724e9a65d72f5210eda"
+  },
+  "publisherApproval": "unconfirmed",
+  "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507",
+  "interpreter": {
+    "service": "compiler.expandPlan",
+    "action": "expandPlan",
+    "slot": 455,
+    "type": 4,
+    "kinds": "ppvp",
+    "sealed": true,
+    "dictionaryEntries": 130,
+    "locals": [
+      "errorSize",
+      "reason",
+      "rows",
+      "index",
+      "row",
+      "offset",
+      "slot",
+      "width",
+      "pair",
+      "type",
+      "match",
+      "value",
+      "tag",
+      "kind",
+      "x",
+      "y",
+      "z",
+      "arity",
+      "argument",
+      "bindings",
+      "link"
+    ],
+    "vocabulary": [
+      "actionCall",
+      "atEnd",
+      "bind",
+      "chooseValue",
+      "cycle",
+      "difference",
+      "discard",
+      "distinct",
+      "empty",
+      "equal",
+      "guard",
+      "json_at",
+      "json_clone",
+      "json_del",
+      "json_from_i32",
+      "json_get",
+      "json_keys",
+      "json_new_obj",
+      "json_push",
+      "json_set",
+      "json_stringify",
+      "json_to_i32",
+      "json_type",
+      "leaveIf",
+      "literal",
+      "negative",
+      "outputSpan",
+      "parameter",
+      "read",
+      "repeat",
+      "result",
+      "scope",
+      "sequence",
+      "storeAt",
+      "str_concat",
+      "str_slice",
+      "sum",
+      "union",
+      "unit",
+      "val_eq",
+      "val_len",
+      "wordAt"
+    ],
+    "bodySha256": "3a77406c75c630957df91d529e4142fac0ce6af2b91f2cfd0cda7f8cccdd2c3e",
+    "layout": "346cf3f85cdbb4a155f66d00acc26337244a2d0accf8203a48a55e2680af1b8c",
+    "passthrough": false,
+    "closedVocabulary": true
+  },
+  "writer": [
+    {
+      "tag": "assembleImage",
+      "service": "compiler.assembleImage",
+      "kinds": "pvvvvvv",
+      "slot": 559,
+      "type": 12,
+      "action": "assembleImage",
+      "sealed": true,
+      "bodySha256": "827d774ad2def0c1b135c06e1891ce76e00e4e85b6340efce42e887d48e79d17",
+      "layout": "496085c86437ce05d588b781e127a882079eb4333032c8177fee6e10fa34e876"
+    },
+    {
+      "tag": "componentSection",
+      "service": "compiler.componentSection",
+      "kinds": "ppv",
+      "slot": 519,
+      "type": 5,
+      "action": "componentSection",
+      "sealed": true,
+      "bodySha256": "4ccd22a0191aad22f8ec968de0568e97936483158367b4b0b491f91630a19c3e",
+      "layout": "a764fa48146403896db3b80dca678b01feaf4a8aad692240c1ad2dcb485da6bc"
+    },
+    {
+      "tag": "countOperand",
+      "service": "compiler.countOperand",
+      "kinds": "ppi",
+      "slot": 533,
+      "type": 5,
+      "action": "countOperand",
+      "sealed": true,
+      "bodySha256": "d350d6351c85401c6de3b1b4cdb3be50b002965fb3e1769082190309b9306b4b",
+      "layout": "70e3fac168a34d56270cf65fa49abf3a2647c495f5ea4690c98ba8ecc92b3d3b"
+    },
+    {
+      "tag": "decimalHigh",
+      "service": "compiler.decimalHigh",
+      "kinds": "iii",
+      "slot": 594,
+      "type": 0,
+      "action": "decimalHigh",
+      "sealed": true,
+      "bodySha256": "186f05c7d484b45a58cfddafd72bce3f7ae5a5ce922c3cc6761032cff266c81a",
+      "layout": "e4b68034a5fc70ba7048064871f42e96703b1eba77737b8644c871d310e57709"
+    },
+    {
+      "tag": "findOctet",
+      "service": "compiler.findOctet",
+      "kinds": "pipi",
+      "slot": 495,
+      "type": 4,
+      "action": "findOctet",
+      "sealed": true,
+      "bodySha256": "1ee04e484c9a2c8038c731c1870a7e42c2f4819b144ebade494fb1e3c5880efe",
+      "layout": "dcded0b83292272843b4cab7caef13a72bcb62f7032fdf65c3c07b431ae42400"
+    },
+    {
+      "tag": "hexOperand",
+      "service": "compiler.hexOperand",
+      "kinds": "ppi",
+      "slot": 535,
+      "type": 5,
+      "action": "hexOperand",
+      "sealed": true,
+      "bodySha256": "e0b119e174dd66f616683a38f3a656324c75b0e0254662f6f318712872bc8662",
+      "layout": "867b51dda28e4e572f0bc82e42fbc141b2c8e1c0b01f4ba1a3bc9d336763750e"
+    },
+    {
+      "tag": "nextField",
+      "service": "compiler.nextField",
+      "kinds": "pp",
+      "slot": 532,
+      "type": 8,
+      "action": "nextField",
+      "sealed": true,
+      "bodySha256": "f5b39653f005ca5bf3d286e5458e0f5c2d8dee19e46fea7ce513dfe85c2568f4",
+      "layout": "e4b823bf13059b3a5bc9c9d9e29fa76a129dede95da03ba21548ccbcaf89349f"
+    },
+    {
+      "tag": "signedOperand",
+      "service": "compiler.signedOperand",
+      "kinds": "ppi",
+      "slot": 534,
+      "type": 5,
+      "action": "signedOperand",
+      "sealed": true,
+      "bodySha256": "be228d86e62278f6bc2100f94e0c95d83cdda2b20ddb0cb32c768f2edee9e64c",
+      "layout": "c2daddde28d6e47301eb3bc418945ad2ea6571203a31ee2385fe6dc23383a35f"
+    },
+    {
+      "tag": "validateText",
+      "service": "compiler.validateText",
+      "kinds": "ppi",
+      "slot": 501,
+      "type": 5,
+      "action": "validateText",
+      "sealed": true,
+      "bodySha256": "1080c69f288b4cc62aef0e9b36796bb14fed87cb679627303b81d3bab25fbf51",
+      "layout": "28ad01e3450fb34d762a0f74e981428eb8fe6f120b823d6bd87e925b0a6e94aa"
+    },
+    {
+      "tag": "writeTypes",
+      "service": "compiler.writeTypes",
+      "kinds": "ppvi",
+      "slot": 531,
+      "type": 4,
+      "action": "writeTypes",
+      "sealed": true,
+      "bodySha256": "d324a5aab9a111d4ac5bf3d08402cf06847e7721ce8eb06409cb2c8a74ea3e79",
+      "layout": "3dbca3f82cf0151217d06735b68be11ba114e6ec912c094e63447d078fd57c5d"
+    }
+  ],
+  "sealedActions": [
+    {
+      "tag": "assembleImage",
+      "service": "compiler.assembleImage",
+      "kinds": "pvvvvvv",
+      "slot": 559,
+      "type": 12,
+      "action": "assembleImage",
+      "sealed": true,
+      "bodySha256": "827d774ad2def0c1b135c06e1891ce76e00e4e85b6340efce42e887d48e79d17",
+      "layout": "496085c86437ce05d588b781e127a882079eb4333032c8177fee6e10fa34e876"
+    },
+    {
+      "tag": "componentSection",
+      "service": "compiler.componentSection",
+      "kinds": "ppv",
+      "slot": 519,
+      "type": 5,
+      "action": "componentSection",
+      "sealed": true,
+      "bodySha256": "4ccd22a0191aad22f8ec968de0568e97936483158367b4b0b491f91630a19c3e",
+      "layout": "a764fa48146403896db3b80dca678b01feaf4a8aad692240c1ad2dcb485da6bc"
+    },
+    {
+      "tag": "countOperand",
+      "service": "compiler.countOperand",
+      "kinds": "ppi",
+      "slot": 533,
+      "type": 5,
+      "action": "countOperand",
+      "sealed": true,
+      "bodySha256": "d350d6351c85401c6de3b1b4cdb3be50b002965fb3e1769082190309b9306b4b",
+      "layout": "70e3fac168a34d56270cf65fa49abf3a2647c495f5ea4690c98ba8ecc92b3d3b"
+    },
+    {
+      "tag": "decimalHigh",
+      "service": "compiler.decimalHigh",
+      "kinds": "iii",
+      "slot": 594,
+      "type": 0,
+      "action": "decimalHigh",
+      "sealed": true,
+      "bodySha256": "186f05c7d484b45a58cfddafd72bce3f7ae5a5ce922c3cc6761032cff266c81a",
+      "layout": "e4b68034a5fc70ba7048064871f42e96703b1eba77737b8644c871d310e57709"
+    },
+    {
+      "tag": "expandPlan",
+      "service": "compiler.expandPlan",
+      "kinds": "ppvp",
+      "slot": 455,
+      "type": 4,
+      "action": "expandPlan",
+      "sealed": true,
+      "bodySha256": "3a77406c75c630957df91d529e4142fac0ce6af2b91f2cfd0cda7f8cccdd2c3e",
+      "layout": "346cf3f85cdbb4a155f66d00acc26337244a2d0accf8203a48a55e2680af1b8c"
+    },
+    {
+      "tag": "findOctet",
+      "service": "compiler.findOctet",
+      "kinds": "pipi",
+      "slot": 495,
+      "type": 4,
+      "action": "findOctet",
+      "sealed": true,
+      "bodySha256": "1ee04e484c9a2c8038c731c1870a7e42c2f4819b144ebade494fb1e3c5880efe",
+      "layout": "dcded0b83292272843b4cab7caef13a72bcb62f7032fdf65c3c07b431ae42400"
+    },
+    {
+      "tag": "hexOperand",
+      "service": "compiler.hexOperand",
+      "kinds": "ppi",
+      "slot": 535,
+      "type": 5,
+      "action": "hexOperand",
+      "sealed": true,
+      "bodySha256": "e0b119e174dd66f616683a38f3a656324c75b0e0254662f6f318712872bc8662",
+      "layout": "867b51dda28e4e572f0bc82e42fbc141b2c8e1c0b01f4ba1a3bc9d336763750e"
+    },
+    {
+      "tag": "nextField",
+      "service": "compiler.nextField",
+      "kinds": "pp",
+      "slot": 532,
+      "type": 8,
+      "action": "nextField",
+      "sealed": true,
+      "bodySha256": "f5b39653f005ca5bf3d286e5458e0f5c2d8dee19e46fea7ce513dfe85c2568f4",
+      "layout": "e4b823bf13059b3a5bc9c9d9e29fa76a129dede95da03ba21548ccbcaf89349f"
+    },
+    {
+      "tag": "signedOperand",
+      "service": "compiler.signedOperand",
+      "kinds": "ppi",
+      "slot": 534,
+      "type": 5,
+      "action": "signedOperand",
+      "sealed": true,
+      "bodySha256": "be228d86e62278f6bc2100f94e0c95d83cdda2b20ddb0cb32c768f2edee9e64c",
+      "layout": "c2daddde28d6e47301eb3bc418945ad2ea6571203a31ee2385fe6dc23383a35f"
+    },
+    {
+      "tag": "validateText",
+      "service": "compiler.validateText",
+      "kinds": "ppi",
+      "slot": 501,
+      "type": 5,
+      "action": "validateText",
+      "sealed": true,
+      "bodySha256": "1080c69f288b4cc62aef0e9b36796bb14fed87cb679627303b81d3bab25fbf51",
+      "layout": "28ad01e3450fb34d762a0f74e981428eb8fe6f120b823d6bd87e925b0a6e94aa"
+    },
+    {
+      "tag": "writeTypes",
+      "service": "compiler.writeTypes",
+      "kinds": "ppvi",
+      "slot": 531,
+      "type": 4,
+      "action": "writeTypes",
+      "sealed": true,
+      "bodySha256": "d324a5aab9a111d4ac5bf3d08402cf06847e7721ce8eb06409cb2c8a74ea3e79",
+      "layout": "3dbca3f82cf0151217d06735b68be11ba114e6ec912c094e63447d078fd57c5d"
+    },
+    {
+      "tag": "apply",
+      "service": "workspace.apply",
+      "kinds": "vv",
+      "slot": 161,
+      "type": 8,
+      "action": "apply",
+      "sealed": true,
+      "bodySha256": "c9346011403c97b9323ef1eccb36b8df903ee1228c624a9e643b3f82e0c7a3c2",
+      "layout": "1bdf3c2f0de47b95764e9ea67a5502fd7de65348ea0d3786f65773fa7ee1a221"
+    }
+  ],
+  "memory": {
+    "pages": 269,
+    "bytes": 17629184,
+    "globals": [
+      65536,
+      1048576,
+      2097152,
+      0
+    ],
+    "dataSegmentCount": 5680,
+    "dataSectionSha256": "a1ada95394b80317deeb78381e80a1b91a690d59224506e8f858e7cb0671369e",
+    "linearMemorySha256": "0bac2e4cb3265a0529447e8c444ec962aa238c3d15acd2c60c46609cc41056e9",
+    "cellCount": 148,
+    "cellTypeCounts": {
+      "byte": 20,
+      "word": 128
+    },
+    "contextCellsSha256": "31cdf3e9dcd6429d78f1266fd2c51ee1bcb04d1b6e54c39ede514f91c0318f99",
+    "template": {
+      "pages": 242,
+      "globals": [
+        65536,
+        1048576,
+        2097152
+      ],
+      "dataSegments": [
+        {
+          "offset": 81711,
+          "bytes": 1829,
+          "sha256": "5a0421d8dd030ebf60ad8ad0958a832101e062934c69ed9d3ff8054976a4f00b"
+        },
+        {
+          "offset": 1048576,
+          "bytes": 881,
+          "sha256": "dc2ec40c8887896d1e71827c2f477c84d39af4f78c451ed687400c3c2db75224"
+        },
+        {
+          "offset": 1049584,
+          "bytes": 14748,
+          "sha256": "6dc7e0e59d318482f5882b8531e73b3b0ec29feeede6d58b3d0865197690e901"
+        },
+        {
+          "offset": 1064375,
+          "bytes": 17211,
+          "sha256": "d4c47109f0f90c455fdbfd4ceaa1d97e530fe329b6e846f3ca2f9759be53e0f7"
+        },
+        {
+          "offset": 1087972,
+          "bytes": 37677,
+          "sha256": "14db525d7de225a9ba51e40368a1d45c7f2caa564ef3e120af7f0ba51cbe67eb"
+        },
+        {
+          "offset": 1125776,
+          "bytes": 8571,
+          "sha256": "405e9ec7923fe90860bf80bc4123118f03da875586f657009c539d8cee9676b1"
+        },
+        {
+          "offset": 1134413,
+          "bytes": 62,
+          "sha256": "ab6453d75a90e754c047c1371e31f18fda05a2588a82a2aecc27f3cb2e70814b"
+        },
+        {
+          "offset": 1134476,
+          "bytes": 4,
+          "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e"
+        },
+        {
+          "offset": 2097152,
+          "bytes": 64792,
+          "sha256": "20d6c5bcfb182c1db4366a068b5853a17d01ee34e55badea1e8b3c82e1761967"
+        }
+      ],
+      "dataSha256": "9e65f5bad7009494f8af3f7b651d2b798997ed432d0879e5ac1490ebf7375f3f",
+      "interfaceSha256": "fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a"
+    }
+  },
+  "imports": [
+    {
+      "index": 0,
+      "module": "uor_host",
+      "name": "str_to_mem",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 1,
+      "module": "uor_host",
+      "name": "val_len",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 2,
+      "module": "uor_host",
+      "name": "str_slice",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 3,
+      "module": "uor_host",
+      "name": "str_concat",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 4,
+      "module": "uor_host",
+      "name": "json_new_obj",
+      "signature": [
+        [],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 5,
+      "module": "uor_host",
+      "name": "val_eq",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 6,
+      "module": "uor_host",
+      "name": "json_parse",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 7,
+      "module": "uor_host",
+      "name": "json_stringify",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 8,
+      "module": "uor_host",
+      "name": "blake3_hex",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 9,
+      "module": "uor_host",
+      "name": "bytes_to_mem",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 10,
+      "module": "uor_host",
+      "name": "json_set",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 11,
+      "module": "uor_host",
+      "name": "str_split_get",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 12,
+      "module": "uor_host",
+      "name": "json_to_i32",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 13,
+      "module": "uor_host",
+      "name": "json_type",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 14,
+      "module": "uor_host",
+      "name": "json_new_arr",
+      "signature": [
+        [],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 15,
+      "module": "uor_host",
+      "name": "mem_to_str",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 16,
+      "module": "uor_host",
+      "name": "str_contains",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 17,
+      "module": "uor_host",
+      "name": "json_get",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 18,
+      "module": "uor_host",
+      "name": "json_push",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 19,
+      "module": "uor_host",
+      "name": "b64_decode",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 20,
+      "module": "uor_host",
+      "name": "json_at",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 21,
+      "module": "uor_host",
+      "name": "mem_to_bytes",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 22,
+      "module": "uor_host",
+      "name": "b64_encode",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 23,
+      "module": "uor_host",
+      "name": "json_keys",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 24,
+      "module": "uor_host",
+      "name": "json_from_bool",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 25,
+      "module": "uor_host",
+      "name": "json_clone",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 26,
+      "module": "uor_host",
+      "name": "str_starts_with",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 27,
+      "module": "uor_host",
+      "name": "json_del",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 28,
+      "module": "uor_host",
+      "name": "json_from_i32",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 29,
+      "module": "uor_host",
+      "name": "json_get_path",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 30,
+      "module": "uor_host",
+      "name": "now_sec",
+      "signature": [
+        [],
+        [
+          "i32"
+        ]
+      ]
+    }
+  ],
+  "exports": [
+    {
+      "index": 0,
+      "name": "memory",
+      "kind": "memory",
+      "pages": 269
+    },
+    {
+      "index": 1,
+      "name": "evaluate_completeness_simd",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 2,
+      "name": "edge_init",
+      "kind": "function",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 3,
+      "name": "edge_step",
+      "kind": "function",
+      "signature": [
+        [
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 4,
+      "name": "evaluate_xacml_policy_simd",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 5,
+      "name": "query_substrate_lanes",
+      "kind": "function",
+      "signature": [
+        [],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 6,
+      "name": "verify_graph_delta_simd",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32",
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 7,
+      "name": "verify_kappa_simd",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 8,
+      "name": "workspace_transition",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 9,
+      "name": "workspace_part_bytes",
+      "kind": "function",
+      "signature": [
+        [],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 10,
+      "name": "draft_entry",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 11,
+      "name": "workspace_preview",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 12,
+      "name": "workspace_dispatch",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 13,
+      "name": "workspace_flow",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 14,
+      "name": "identity_claims",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 15,
+      "name": "oauth_session",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 16,
+      "name": "oauth_permits",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    },
+    {
+      "index": 17,
+      "name": "workspace_permit",
+      "kind": "function",
+      "signature": [
+        [
+          "i32",
+          "i32"
+        ],
+        [
+          "i32"
+        ]
+      ]
+    }
+  ],
+  "driverEffects": {
+    "allowed": [
+      "dom",
+      "window-navigator",
+      "local-storage",
+      "indexed-db",
+      "cache-storage",
+      "fetch",
+      "webcrypto",
+      "webassembly",
+      "worker",
+      "event-stream",
+      "timers",
+      "history-hash-routing",
+      "clipboard"
+    ],
+    "byModule": {
+      "/manager-app.js": {
+        "dom": 77,
+        "window-navigator": 16,
+        "local-storage": 18,
+        "indexed-db": 8,
+        "cache-storage": 3,
+        "fetch": 15,
+        "webcrypto": 20,
+        "webassembly": 3,
+        "worker": 0,
+        "event-stream": 0,
+        "timers": 3,
+        "history-hash-routing": 14,
+        "clipboard": 3
+      },
+      "/artifacts/edge-translator-shim.js": {
+        "dom": 16,
+        "window-navigator": 0,
+        "local-storage": 0,
+        "indexed-db": 3,
+        "cache-storage": 0,
+        "fetch": 4,
+        "webcrypto": 18,
+        "webassembly": 0,
+        "worker": 0,
+        "event-stream": 0,
+        "timers": 3,
+        "history-hash-routing": 0,
+        "clipboard": 0
+      }
+    },
+    "scope": "Fixed host drivers may read DOM/config, use browser storage/caches, fetch according to the served policy, sign with WebCrypto, run the frozen Wasm assembler and render displays. Kernel imports must remain pure and must not perform network, storage or time effects other than the declared now_sec import."
+  },
+  "proposedImplementations": [
+    {
+      "kind": "interpreter",
+      "id": "compiler.expandPlan",
+      "slot": 455,
+      "kinds": "ppvp",
+      "sealed": true,
+      "bodySha256": "3a77406c75c630957df91d529e4142fac0ce6af2b91f2cfd0cda7f8cccdd2c3e",
+      "layout": "346cf3f85cdbb4a155f66d00acc26337244a2d0accf8203a48a55e2680af1b8c"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.assembleImage",
+      "tag": "assembleImage",
+      "kinds": "pvvvvvv",
+      "slot": 559,
+      "sealed": true,
+      "bodySha256": "827d774ad2def0c1b135c06e1891ce76e00e4e85b6340efce42e887d48e79d17",
+      "layout": "496085c86437ce05d588b781e127a882079eb4333032c8177fee6e10fa34e876"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.componentSection",
+      "tag": "componentSection",
+      "kinds": "ppv",
+      "slot": 519,
+      "sealed": true,
+      "bodySha256": "4ccd22a0191aad22f8ec968de0568e97936483158367b4b0b491f91630a19c3e",
+      "layout": "a764fa48146403896db3b80dca678b01feaf4a8aad692240c1ad2dcb485da6bc"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.countOperand",
+      "tag": "countOperand",
+      "kinds": "ppi",
+      "slot": 533,
+      "sealed": true,
+      "bodySha256": "d350d6351c85401c6de3b1b4cdb3be50b002965fb3e1769082190309b9306b4b",
+      "layout": "70e3fac168a34d56270cf65fa49abf3a2647c495f5ea4690c98ba8ecc92b3d3b"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.decimalHigh",
+      "tag": "decimalHigh",
+      "kinds": "iii",
+      "slot": 594,
+      "sealed": true,
+      "bodySha256": "186f05c7d484b45a58cfddafd72bce3f7ae5a5ce922c3cc6761032cff266c81a",
+      "layout": "e4b68034a5fc70ba7048064871f42e96703b1eba77737b8644c871d310e57709"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.findOctet",
+      "tag": "findOctet",
+      "kinds": "pipi",
+      "slot": 495,
+      "sealed": true,
+      "bodySha256": "1ee04e484c9a2c8038c731c1870a7e42c2f4819b144ebade494fb1e3c5880efe",
+      "layout": "dcded0b83292272843b4cab7caef13a72bcb62f7032fdf65c3c07b431ae42400"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.hexOperand",
+      "tag": "hexOperand",
+      "kinds": "ppi",
+      "slot": 535,
+      "sealed": true,
+      "bodySha256": "e0b119e174dd66f616683a38f3a656324c75b0e0254662f6f318712872bc8662",
+      "layout": "867b51dda28e4e572f0bc82e42fbc141b2c8e1c0b01f4ba1a3bc9d336763750e"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.nextField",
+      "tag": "nextField",
+      "kinds": "pp",
+      "slot": 532,
+      "sealed": true,
+      "bodySha256": "f5b39653f005ca5bf3d286e5458e0f5c2d8dee19e46fea7ce513dfe85c2568f4",
+      "layout": "e4b823bf13059b3a5bc9c9d9e29fa76a129dede95da03ba21548ccbcaf89349f"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.signedOperand",
+      "tag": "signedOperand",
+      "kinds": "ppi",
+      "slot": 534,
+      "sealed": true,
+      "bodySha256": "be228d86e62278f6bc2100f94e0c95d83cdda2b20ddb0cb32c768f2edee9e64c",
+      "layout": "c2daddde28d6e47301eb3bc418945ad2ea6571203a31ee2385fe6dc23383a35f"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.validateText",
+      "tag": "validateText",
+      "kinds": "ppi",
+      "slot": 501,
+      "sealed": true,
+      "bodySha256": "1080c69f288b4cc62aef0e9b36796bb14fed87cb679627303b81d3bab25fbf51",
+      "layout": "28ad01e3450fb34d762a0f74e981428eb8fe6f120b823d6bd87e925b0a6e94aa"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "compiler.writeTypes",
+      "tag": "writeTypes",
+      "kinds": "ppvi",
+      "slot": 531,
+      "sealed": true,
+      "bodySha256": "d324a5aab9a111d4ac5bf3d08402cf06847e7721ce8eb06409cb2c8a74ea3e79",
+      "layout": "3dbca3f82cf0151217d06735b68be11ba114e6ec912c094e63447d078fd57c5d"
+    },
+    {
+      "kind": "sealed-action",
+      "id": "workspace.apply",
+      "tag": "apply",
+      "kinds": "vv",
+      "slot": 161,
+      "sealed": true,
+      "bodySha256": "c9346011403c97b9323ef1eccb36b8df903ee1228c624a9e643b3f82e0c7a3c2",
+      "layout": "1bdf3c2f0de47b95764e9ea67a5502fd7de65348ea0d3786f65773fa7ee1a221"
+    },
+    {
+      "kind": "assembly-helper",
+      "id": "compiler.componentWat",
+      "profile": "wasi:cli/run@0.2.0",
+      "source": "verifier/component-wat.mjs"
+    },
+    {
+      "kind": "independent-assembler",
+      "id": "wasm-tools@1.258.0",
+      "target": "wasm32-wasip1",
+      "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5"
+    },
+    {
+      "kind": "host-interface",
+      "id": "uor_host",
+      "imports": 31,
+      "exports": 18,
+      "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507"
+    }
+  ],
+  "outsideProposedBoundary": {
+    "javascriptLibraryOrMixedFunctions": 757,
+    "nonSealedActions": [
+      "account.publish",
+      "capability.verify",
+      "compiler.advanceReview",
+      "compiler.allocate",
+      "compiler.append",
+      "compiler.appendItems",
+      "compiler.appendTo",
+      "compiler.assess",
+      "compiler.assign",
+      "compiler.audit",
+      "compiler.awaitDigest",
+      "compiler.awaitEffect",
+      "compiler.awaitProof",
+      "compiler.awaitRelease",
+      "compiler.awaitWorkspace",
+      "compiler.batch",
+      "compiler.cachePolicy",
+      "compiler.check",
+      "compiler.checkpoint",
+      "compiler.classify",
+      "compiler.cursorLookup",
+      "compiler.diagnose",
+      "compiler.ensure",
+      "compiler.extend",
+      "compiler.extendWhen",
+      "compiler.forward",
+      "compiler.frame",
+      "compiler.indexedFrame",
+      "compiler.insert",
+      "compiler.integer",
+      "compiler.lookup",
+      "compiler.mergeBy",
+      "compiler.mergeRows",
+      "compiler.pair",
+      "compiler.publishItem",
+      "compiler.quantify",
+      "compiler.recognize",
+      "compiler.resolve",
+      "compiler.respond",
+      "compiler.result",
+      "compiler.resumeCache",
+      "compiler.return",
+      "compiler.reviseRows",
+      "compiler.routeReply",
+      "compiler.stamp",
+      "compiler.supply",
+      "compiler.tagged",
+      "compiler.test",
+      "compiler.textResult",
+      "compiler.variants",
+      "delegation.verify",
+      "draft.write",
+      "oauth.exchange",
+      "request.route"
+    ],
+    "inheritedWasmFunctions": [],
+    "note": "These JavaScript callbacks and non-sealed model rules are outside the proposed frozen interpreter; application decisions among them remain migration targets."
+  },
+  "publisherDeclaration": {
+    "inPrismRuntimeComplete": false,
+    "graphicalAuthoringOnly": false,
+    "ruleEvaluatorVersion": "uor.prism-kappa.v2",
+    "adrReference": "uor://uor/adrs/adr-0060-pure-kappa-wasm-compiler-and-zero-host-synthesis",
+    "claim": "Development specification only; no publisher admission is asserted."
+  }
+}
