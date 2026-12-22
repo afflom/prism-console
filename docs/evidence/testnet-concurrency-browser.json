@@ -1,0 +1,41 @@
+{
+  "installation": "205bccb9e6cbc38425898f9fb941e44a3a0dcb15a1a590c53ebf149814294de3",
+  "name": "workspace-trial",
+  "rejected": [
+    "owner",
+    "missing reference",
+    "foreign reference",
+    "bundle",
+    "changed Wasm",
+    "stop during build",
+    "stop during run"
+  ],
+  "reconnected": true,
+  "instance": "blake3:c08d1f2db23fe95235d32692f4bce2f63ff1f8aeafdbf7e851fe9d9d87958454",
+  "kernel": "2cfb0e731de9623e40e2ace96f5c87fdf430a1bc65671221a80f992331012687",
+  "successor": {
+    "name": "workspace-trial",
+    "compiler": "blake3:c08d1f2db23fe95235d32692f4bce2f63ff1f8aeafdbf7e851fe9d9d87958454",
+    "successor": "blake3:ae9a0293d7c198b74e6830ce6ac61480c86dc6b722cc1fbd85d2d97f705884fa",
+    "kernel": "0dfe28128bee7855f47c928ef8f293bb24ee3af59cf19536da1a9a17601f11c5",
+    "releaseReady": false,
+    "bundle": "3b3c637a3ee7c3abe13ab1a51ba6ceeb3f4d202fdcfd83cefd80043557e9c659"
+  },
+  "staleBuildRefused": true,
+  "staleObservationRefused": true,
+  "startup": "OfflineReady",
+  "checks": 52,
+  "privateReferenceReopened": true,
+  "retiredRunRefused": true,
+  "commandsFollowReviewedHead": true,
+  "newNameAfterRetirement": true,
+  "singleRunCommand": true,
+  "rebuildsPerSuccessfulRun": 1,
+  "verifiedEffectOrder": true,
+  "concurrentStopPreventedExecution": true,
+  "provisionedDuringUnrelatedIndexLag": true,
+  "firstReceiptStillRequired": true,
+  "legacyCursorMigrated": true,
+  "receiptSurvivedReload": true,
+  "staleRunPrevented": true
+}

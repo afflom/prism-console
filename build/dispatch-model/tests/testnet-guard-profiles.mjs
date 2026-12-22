@@ -10,6 +10,7 @@ import {coverageInstallation} from '../verifier/standards-coverage.mjs';
 import {witnessEditorInstallation} from '../verifier/witness-policy-editor.mjs';
 import {onboardingInstallation} from '../verifier/onboarding-receipts.mjs';
 const profiles=[
+ {name:'testnet-concurrency',parent:'handoff-files',installation:'205bccb9e6cbc38425898f9fb941e44a3a0dcb15a1a590c53ebf149814294de3'},
  {name:'onboarding-receipts',parent:'witness-policy-editor',installation:onboardingInstallation},
  {name:'witness-policy-editor',parent:'standards-coverage',installation:witnessEditorInstallation},
  {name:'standards-coverage',parent:'record-authoring',installation:coverageInstallation},

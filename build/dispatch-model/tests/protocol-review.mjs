@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {parse} from 'acorn';
 import {runInNewContext} from 'node:vm';
 import {blake3} from '@noble/hashes/blake3';
-export async function reviewProtocol(seed,plan,request,graph){
+export function emittedGraphCheck(seed,mcpCall){
  const browser=seed.assets['/manager-app.js'].bodyText;
  const config=JSON.parse(seed.assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
  const names=['checkedGraphOperations','canonJsonStr','requireMatch','sameRecord'];
@@ -12,10 +12,15 @@ export async function reviewProtocol(seed,plan,request,graph){
   n.type==='FunctionDeclaration'&&names.includes(n.id.name)||
   n.type==='VariableDeclaration'&&n.declarations[0].id.name==='testnetReview');
  assert.equal(nodes.length,5);
- let calls=0,reply,during;
- const check=runInNewContext(nodes.map(n=>browser.slice(n.start,n.end)).join('\n')+'\ncheckedGraphOperations',{
+ return runInNewContext(nodes.map(n=>browser.slice(n.start,n.end)).join('\n')+'\ncheckedGraphOperations',{
   config,structuredClone,UOR_TE:new TextEncoder(),releaseDigest:data=>'blake3:'+Buffer.from(blake3(data)).toString('hex'),
-  mcpCall:async(method,p,options)=>{
+  mcpCall
+ },{timeout:1000});
+}
+
+export async function reviewProtocol(seed,plan,request,graph){
+ let calls=0,reply,during;
+ const check=emittedGraphCheck(seed,async(method,p,options)=>{
     calls++;
     assert.equal(method,'tools/call');
     assert.equal(options.requireAuth,true);
@@ -24,8 +29,7 @@ export async function reviewProtocol(seed,plan,request,graph){
     await Promise.resolve();
     during?.();
     return {structuredContent:reply};
-  }
- },{timeout:1000});
+ });
  const {operations}=request;
  reply=graph;
  const success=structuredClone(await check(operations));
