@@ -1,0 +1,173 @@
+{
+  "binding": {
+    "format": "prism.compiler.service.review.v1",
+    "parentSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+    "editsSha256": "f876e9d8dcb0f1240e85cbd1250cb00c1c253a7f5928513bdbf8c94fe289eb70",
+    "bundleSha256": "1d2ffaf0821c415fda06f91beb792ffa2c1712ee6e6952802fa59378c01e0290",
+    "kernelSha256": "5219023dd6ea7622ce9c1cc384f84a5d6ec967adc9786cd27fe152d6e7e13df9",
+    "schemaSha256": "3116b95c4ae0f37f42974e65eec69372e16c86de54f16750b5944cf10f5a7273",
+    "bindings": [
+      {
+        "slot": 830,
+        "port": {
+          "type": 1,
+          "derive": "projection",
+          "service": "compiler.custom.RevisionSize.RevisionCost",
+          "kinds": "v",
+          "action": "return",
+          "context": [],
+          "dependencies": [],
+          "layouts": [
+            "2cb535a6d8ab449dc495988d153ce7831c6a6e6024389403a51e25f09f1da5f4"
+          ]
+        },
+        "scope": "custom.RevisionSize",
+        "operator": "Combine",
+        "mode": "derive",
+        "inputs": [
+          {
+            "name": "draft.edits",
+            "type": "integer"
+          },
+          {
+            "name": "draft.bytes",
+            "type": "integer"
+          }
+        ],
+        "type": "integer"
+      },
+      {
+        "slot": 831,
+        "port": {
+          "type": 1,
+          "derive": "projection",
+          "service": "compiler.custom.RevisionSize.NonemptyRevision",
+          "kinds": "v",
+          "action": "return",
+          "context": [],
+          "dependencies": [
+            "compiler.custom.RevisionSize.RevisionCost"
+          ],
+          "layouts": [
+            "2166e9210fb4d7ce4dd34a52717803aff7da5d010d6d90a3e177ec6b2d1d351f"
+          ]
+        },
+        "scope": "custom.RevisionSize",
+        "operator": "minimum",
+        "mode": "require",
+        "inputs": [
+          {
+            "name": "RevisionCost",
+            "type": "integer"
+          },
+          {
+            "name": "number.one",
+            "type": "integer"
+          }
+        ],
+        "type": "boolean"
+      }
+    ],
+    "caller": {
+      "slot": 821,
+      "port": {
+        "type": 1,
+        "derive": "projection",
+        "service": "compiler.receiptValues",
+        "kinds": "v",
+        "action": "return",
+        "context": [],
+        "dependencies": [
+          "compiler.custom.RevisionSize.RevisionCost",
+          "compiler.custom.RevisionSize.NonemptyRevision"
+        ],
+        "layouts": [
+          "9cf7f4a571520bfe8c44595a7568eb4b15a4eb057dd83af172e9fa495ef685bf"
+        ]
+      }
+    }
+  },
+  "refused": [
+    "stale parent",
+    "self approval",
+    "missing signature",
+    "undeclared effect",
+    "dependency cycle",
+    "raw instructions",
+    "self-approved layout",
+    "verifier replacement",
+    "unknown primitive",
+    "use before registration",
+    "wrong input type",
+    "unlisted editor case",
+    "substituted layout",
+    "removed dependency",
+    "caller replacement",
+    "drifted schema",
+    "author signature",
+    "unsigned lineage",
+    "missing lineage signature",
+    "untrusted archived approval"
+  ],
+  "engines": [
+    {
+      "engine": "native",
+      "results": [
+        {
+          "edits": 0,
+          "bytes": 0,
+          "observed": [
+            0,
+            false
+          ]
+        },
+        {
+          "edits": 1,
+          "bytes": 0,
+          "observed": [
+            1,
+            true
+          ]
+        },
+        {
+          "edits": 3,
+          "bytes": 100,
+          "observed": [
+            103,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "portable",
+      "results": [
+        {
+          "edits": 0,
+          "bytes": 0,
+          "observed": [
+            0,
+            false
+          ]
+        },
+        {
+          "edits": 1,
+          "bytes": 0,
+          "observed": [
+            1,
+            true
+          ]
+        },
+        {
+          "edits": 3,
+          "bytes": 100,
+          "observed": [
+            103,
+            true
+          ]
+        }
+      ]
+    }
+  ],
+  "independentFixtureKeys": true
+}

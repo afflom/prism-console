@@ -10,7 +10,7 @@ import {reviewAdapters} from './adapters.mjs';
 import {sections} from './driver-ports.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const id=x=>sha(canonical(x));
-const groups={
+export const groups={
  '/manager-app.js':[
   ['cfgEl','browser configuration'],['UOR_TE','encoding and integrity'],['el','DOM and byte access'],
   ['openCustodyDb','private custody storage'],['ROLES','profile and local preferences'],['buildBearer','identity signing'],
