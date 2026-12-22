@@ -70,3 +70,17 @@ done
 The release check now requires the full redacted ledger identity in both `environment.ledger` fields and from the independent reviewer in `trust.authenticatedLedger`. The machine scope must also be `publisher-testnet`. The identity has exactly four fields. The kind is `publisher-testnet`, the publisher is `uor://uor.foundation`, installationSha256 identifies the verified installation receipt and ledgerSha256 identifies its ledger. Both digests use lowercase SHA-256 hex. The service binding's observed x-prism-ledger header must agree with the verified installation. Headers cannot establish publisher trust by themselves.
 
 The existing fixture reports remain diagnostic inputs. The release test refuses the original machine report even after a browser-only change and also when a fixture scope carries publisher-shaped metadata. Nineteen mutated pairs fail the synthetic control, including missing machine identity, substituted installation, mismatched ledger and two matching reports for the wrong ledger. No hosted reports have been supplied.
+
+## Independent fresh replay of the contributor child
+
+The review coordinator ran [#31's fresh observations](https://github.com/afflom/prism-console/pull/31#issuecomment-7968251437) and [#34's attachment checks](https://github.com/afflom/prism-console/pull/34#issuecomment-7968392716) on the same pinned Linux host, at 092eae58 and d61cbb7d respectively. The operator kept the raw observation files private. The published [measurement](release-evidence.json) remains the recorded run.
+
+The fresh standards report had SHA-256 `18dc0f69357aecc880e3b8b4e271121eccf7782b68396c33e12da02e515306a1`. Both engines passed all 36 profiles and 79 negative cases each. The staging envelope matched that session's in-toto observation. The full witness digest differed as expected for a new session. The projected witness and two-document distribution matched the recorded digests exactly.
+
+| Subject on 197b975a | Fresh SHA-256 |
+| --- | --- |
+| Full witness | `a2906768931ec4046d4ff7747cb8f12063fe758d1b16a57e1f2b8936effbd9e5` |
+| Projected witness | `edd7069053553fe0cee8ee99c8a9378fd11a1cdc222736c20ea456926c6447fb` |
+| Distribution | `038907048b0bc411482b0817c8ba749a97792b4ce9910f1f27b98c7a8b54a3a6` |
+
+The distribution occupied 8,388,249 bytes with 358 spare. Rank 28 cleared. Ranks 30 and 32 still refused the declaration. This local replay provides no publisher signature or hosted installation evidence and cannot be transferred to another image.
