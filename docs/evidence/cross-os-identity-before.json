@@ -1,0 +1,1242 @@
+{
+ "journey": "J-14",
+ "bundle": "build/handoff-files-child.json",
+ "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+ "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+ "scope": "Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.",
+ "mcpClient": "No separate MCP tool; the MCP row is an MCP-authenticated client on the same route.",
+ "browserEngine": "Chromium 159.0.8154.108",
+ "node": "v22.21.0",
+ "endpoints": [
+  {
+   "role": "namespace",
+   "uri": "uor://uor/prisms/namespace-identity",
+   "address": "127.0.0.1:55156",
+   "pid": 2176,
+   "publicKey": "TUxaWPo3pCv9nB6iD90e6Wq3oAB8EQuXR2g3DIW3EFk",
+   "served": 39
+  },
+  {
+   "role": "local",
+   "uri": "uor://prism/prisms/user",
+   "address": "127.0.0.1:55157",
+   "pid": 27932,
+   "publicKey": "MveiXtv7ezXKs1082l9pN4GoGS95lS0N8ErjgGvK8Mc",
+   "served": 31
+  },
+  {
+   "role": "peer",
+   "uri": "uor://test-peer/prisms/user",
+   "address": "127.0.0.1:55155",
+   "pid": 20868,
+   "publicKey": "kILntCCPEJgUxaOPa_eQIFxJ9EZufVDvhlnxcYjt2UQ",
+   "served": 27
+  }
+ ],
+ "matrix": [
+  {
+   "scenario": "unconfigured-binding",
+   "expected": "incomplete",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 503,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": []
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 503,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": []
+    }
+   },
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": []
+   }
+  },
+  {
+   "scenario": "missing-peer",
+   "expected": "incomplete",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 503,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": []
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 503,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": []
+    }
+   },
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": []
+   }
+  },
+  {
+   "scenario": "both-endpoints-agree",
+   "expected": "verified",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 200,
+     "verdict": null,
+     "error": null,
+     "missing": null,
+     "responseSha256": "141bb848391032a2dd27ad7c446bf0c3c875d921ceb0122d5032b3a4bdab4760",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "6123aab583341ff7f1b67621a66e55f7ef391d077c076709504bfe19b2054eaa"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "785e751211f9a36585836d26c64644df5d59414a67944382d2b4d9c175e61dbc"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "37d7bc921faa4b828ad77e06b4f539f2d4b45db258e56ff66150f4495533d7eb"
+      },
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "17ab18600fb876385ffc703fd14ad3bf2b6187d81e5ca4ab2854a1b8a2dc0d1c"
+      }
+     ],
+     "statements": [
+      {
+       "provider": "uor://uor/prisms/namespace-identity",
+       "step": 0,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "6123aab583341ff7f1b67621a66e55f7ef391d077c076709504bfe19b2054eaa",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://prism/prisms/user",
+       "step": 1,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "785e751211f9a36585836d26c64644df5d59414a67944382d2b4d9c175e61dbc",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://test-peer/prisms/user",
+       "step": 2,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "37d7bc921faa4b828ad77e06b4f539f2d4b45db258e56ff66150f4495533d7eb",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://uor/prisms/namespace-identity",
+       "step": 3,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "17ab18600fb876385ffc703fd14ad3bf2b6187d81e5ca4ab2854a1b8a2dc0d1c",
+       "signatureValid": true
+      }
+     ],
+     "holderBound": true,
+     "namespaceBound": true,
+     "authorityRevision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377"
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 200,
+     "verdict": null,
+     "error": null,
+     "missing": null,
+     "responseSha256": "f470d7efb7574f07dadc491de1e2fb532aed85f682ee1d337aec595a0d23b80c",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "af119bea4fdaa0a317f88f39e6ef6418d45dbe8e9b40e027d3466ee8f6638f66"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "dfaa0a1974e89c4884d81a4bd58c31b4d980aedd5fb9b5088956663c4c77757a"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "079e980fafd2d5887f7adbbb3ecdddc7110c199403d4f08c7c8c6a5f61eda65b"
+      },
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "1e7f674c86996834dd716cdaac4dd4d82791103c77f5738311d00d094d8212d6"
+      }
+     ],
+     "statements": [
+      {
+       "provider": "uor://uor/prisms/namespace-identity",
+       "step": 0,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "af119bea4fdaa0a317f88f39e6ef6418d45dbe8e9b40e027d3466ee8f6638f66",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://prism/prisms/user",
+       "step": 1,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "dfaa0a1974e89c4884d81a4bd58c31b4d980aedd5fb9b5088956663c4c77757a",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://test-peer/prisms/user",
+       "step": 2,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "079e980fafd2d5887f7adbbb3ecdddc7110c199403d4f08c7c8c6a5f61eda65b",
+       "signatureValid": true
+      },
+      {
+       "provider": "uor://uor/prisms/namespace-identity",
+       "step": 3,
+       "status": "active",
+       "revision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377",
+       "sha256": "1e7f674c86996834dd716cdaac4dd4d82791103c77f5738311d00d094d8212d6",
+       "signatureValid": true
+      }
+     ],
+     "holderBound": true,
+     "namespaceBound": true,
+     "authorityRevision": "132587e3e52df2f4bcd6b81437ae7ee34ee80389e94a5b01926a662632b23377"
+    }
+   },
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": true,
+    "signedPeer": "uor://test-peer/prisms/user",
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "96ffab16db37ea0db2fcce3d636fdaeaa11bd61133f8cc77e24d44322ac3e2db"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "9c78294a2c47b89f9b6f5d5d8bb3ea9098bfc9b2f4985888738d5fef594325be"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "da7fcecc19533b61775b6327f0e6910580f6c4fda6b954a5f3a0c10f94ec1462"
+     },
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "653f993987b57833acc98970795daf15086326bccd96120e47f2152f233790b0"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "inconsistent-namespace",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "7fe36cfb38897b9f80fc30b49cc46d0307ebb38dc0a56c2469a102c92f6c41dc"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "64da0da1d37c66221b35174eeeedee1b7a2c0c4202661e184e4e4c4283727c20"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "cb9c8103b5fef87b56c736cdccc278339b96d75fd8d42e66bcb11e3d1cc2c83d"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "7fecaf29943c1268fdaa4ea5b3ad133d934910f46c50cd5712d341a287c6efe4"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "bcb20f4c87ba1139ee57fdd2a771f59f5ac8bc6fd63803ecdd23e551d4c080da"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "624a91c93e7b9ebd2964e5603113701e426a491efccdcd61afb8068bca8845a6"
+      }
+     ]
+    }
+   },
+   "served": 3,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "b96b26e49298002dfc90094849327add2793aa32355e1c7708789c13db3e74fc"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "32c6df13427800320086568ac9be9991a61fdd09f537574bf8c6a1ea4541246f"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "d836dddd0fbf808d09b7dacc355aef645e7651150c948a4fafa6b262b6eb19b5"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "mismatched-key",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "edbbb32d9ad12b969eb142688ea73519dc045aecaa1e798531e5751c000d9195"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "d553c743617e09ce6a1950d02e8712ca3b18740ffc0845284dc51a3048ddf8fd"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "8ba6b309cc08e6b08b0e952e85e789bc4d50a875b4eb9daa6eb634dba61589ab"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "84ead74af50898c41b5aaeca737ab7997734fededcb17d8aa13aca374ad2eb94"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "5ff4cd05d3855dddbe50f4a64ff751e714c800ebbb7d4e79db3fec98b66fbd1b"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "cbf80d1bfa8861c53553766420a6ba0f84da8d55bb18821f61e3a94802aa4e84"
+      }
+     ]
+    }
+   },
+   "served": 6,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "36e45b6ae60f4e988d6b90f0c9ef141a5b63c21837a3a77ed1a039bf3c01f26a"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "20d99447c6d5ae888660922a750e866e04c3f3972ea6f0f0dc1d4eaa64e4e78b"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "ba3c76b1274cb4333d0d8937a776bf35d2f91f4f65f78440a80a93bad8386623"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "unanchored-signer",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "9fc5e5bbd7ec4c989aaab8d1f82c518ce482d48f9f9fff51bf5a2e3b5e20e1ee"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "51db22d4adda5531ea5b4d91d9231cb7041eab25f3dbc1d2d6e6480ded55c648"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "404f835db4fd9b334aa4b59b915112c7ec9838242f33ed4e694e91bdf08d65e2"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "033a36f9f43321aeba76acb17ec6633c0f3baf48ece9df188fd768b5477eddaa"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "f0f7be9af06775c8462f6b20fa34cbe204eb526bdfa67214f1f8531e42ffe8a1"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "f00918f075305ae20d4b332649eed9f70d9c688bd60f1d587b74aceeea4a4f82"
+      }
+     ]
+    }
+   },
+   "served": 9,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "1bd6f1a731a72410c6dccaef1ddfacf49553d82743a8bb66043de338ad9c8513"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "3ac1f1f43b52ef1d4173a1c474b63f7327288c42ca140a23641344f205a10486"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "ee9db3842644e38e20e7644f07f2c7c972bf098c3d30883eb91f681ea1b4c450"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "expired",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "6f39821a5e848c28bcbf53d3bac688a1b3a3c646bcb6842f32584b6059186d3b"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "e03f43ed00b27839bb4877ba9c7e8630ba61dff9be3b57694d7971f1e55f4cf0"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "4c9f9b13c94f8e49c6057cc766efaec5f716ccc9c22f106ee69c4fde6e09243e"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "14c0a567ce1a703e52aa9948d25b254a00e03241c2eeedfbaed8b3188ecc6895"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "6aad2da5c777e9795e36e914c089b5c7015cf7364eb13c965d06d6fba9abe162"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "bdc0a9f4fac15272f04c971b32000186ae6846abcef3b06155418997f5f87dda"
+      }
+     ]
+    }
+   },
+   "served": 12,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "22629031b98faf00e8ebd8325fa0da4d31dabcab50541ae0fa7ff5a5f9249465"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "d39ebd7c5d14ce3a050d94aeefe6e9c1f33d118d9871acb499a3eed630087461"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "4e6627602a56cca75248caa486c25283fdc876a7567c8284d90481dda71e7752"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "absent-record",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "7d2b38eb305d320c2a6079ec5bc320a98ca4ff0ee4b7016a03aa541bb5a7b8b6"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "d6a01208d9876a019ab8de306440b4fa02279e8565d21cdbfedd2593a6262d4c"
+      },
+      {
+       "role": "peer",
+       "status": 404,
+       "sha256": "46948710fa539ae350c18d003d4147695d8ab629f7518ed1268a900b8b2b0243"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "197329c55269ff3a84362a5a06544aa79b4e89ba7af21133672cf06b0f678438"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "418f22f162f6e4cf1225989ee3b51a5d1a5e7b22c26c6b53c10a1c0b3c79780d"
+      },
+      {
+       "role": "peer",
+       "status": 404,
+       "sha256": "46948710fa539ae350c18d003d4147695d8ab629f7518ed1268a900b8b2b0243"
+      }
+     ]
+    }
+   },
+   "served": 15,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "ab9b0027815fae5847c565083f4b91a8d92b0d42749665049fd475d4887a1f8a"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "c68f4c62ab4b26955d32a0a3ce1a7970702c734ac198352eeef2f6b449e1b306"
+     },
+     {
+      "role": "peer",
+      "status": 404,
+      "sha256": "46948710fa539ae350c18d003d4147695d8ab629f7518ed1268a900b8b2b0243"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "authority-revision-changed",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "d5ca2793e49012edfb35624614a20e6b087ffda414c0da6cdf338aaf361a72fd"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "07c1179b25bceaf7af5a3b21a1b96de1fd872bc3ae27444000fcc494b734f485"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "5aaf7fca193e5147b3c5bbcaecc43b372e2d2b5aa50d5e5486723b3643e864e6"
+      },
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "63846909c65df70e1c1f23bbe553078554a1c5eabd79b74a4ad9080489cd802b"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "debb1248f9c782502e4d3d1bf79cee0402f1be4413a12d0a95a068bf078def3a"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "82d41d46e898d82caa3845bc518834a021fb29bb396d259538168adf84340c37"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "e31fa399e12b28b46e65c11cfa1860e874288f65cdd40c4c55cabfb8f51328d2"
+      },
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "e2573e45050294d0707da99dfb42994bc6e2f93329630cceb4de646e6155cdcb"
+      }
+     ]
+    }
+   },
+   "served": 21,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "e5784c7d1562f493e4aafcf705a76708424dcab7cfa1b11721c1a7e2a4897aed"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "b98718ae26a39bdee18403eec22dafb5dcc399ce6864163c4044f80cac947c10"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "cb9c9bdea8d14027435ee04f2f36fca9951250f7f74d16faf806647fb7f91aab"
+     },
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "0acbe222f6e7c12eb97d7431e69411655b576a710eadf9035efb7318017695a3"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "authority-moved",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "8824e03fe5de30c52e0d8b7ea11bce273dc1787071c6c5fd02ca26f540aff6e3"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "c2210673fd2e0033f7d2d6a9bd6c57213ab410be03d177206aff991fed7f69d4"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "2f548fd27a668d50ad3ad0cf783c33909d3b3af968858b51296e33bbb709fb58"
+      },
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "369569dd17e28ee6f96fbd5baa3fdfa8c0baa2f374c7d6669ba63e7767fe7dbc"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "16db4efec91cbb66a51a1844195419d3c3636cf20ae4f87e040a925048cdc929"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "1c2aa58962cc6591a4bb20b089a0480003fe6529f42eabe4e6f24e17ce0f0f99"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "b04111d49ab2e73fd40e1cfae2afd85b74f192df0d31a4d40ee7fb79049f92f5"
+      }
+     ]
+    }
+   },
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "6bb74088856f61d4c9a61c4764616bffa2dbb369a41988115a6113525dae8555"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "fd19a915e99dfaf4c6cdc318677f40f292a2aec2204752e6f98630ca71e7a53d"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "241d0f65b9b11eafe1eee6765f5d5148f26a3521f2c6d1570dc0a179cd9f0467"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "revoked-after-success",
+   "expected": "failed",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "1f7e533efc6b0a200a5730e4855bb1d8d3dedbb66e72d6107d1ac7fcd80f7696"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "3ba0cd4647b25728b9a5e5485b4fa442c617b1b3d50d368bbc19938488224399"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "d945e81232c68b870b2032c56bc9cc63c00278fe8a3a76cfde79679aaef24df2"
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "8bb5ac0c2039e4f75e8a4f8f9ebf94d333c7280de7788413b58b4084d482a79d"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "d3331ccc415995e9f51e82743f53d9897797bfc69f7af135df4d832d42320280"
+      },
+      {
+       "role": "peer",
+       "status": 200,
+       "sha256": "d570c829671d48b2113a4e9119a9334f91abed3a3e255d1855fb45fef596ea24"
+      }
+     ]
+    }
+   },
+   "priorSuccess": true,
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "c054489c30cee8a86430344b7fe95aef0b5f188e8518a6dafa9176c82562940b"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "ef7e270360ca286900e03c3c97a08a007dda8f3790fb9e31cd5dcac3124d5d3b"
+     },
+     {
+      "role": "peer",
+      "status": 200,
+      "sha256": "9fc34c61fea16b84b3535b0884f16bcb3dec283977dd6d950f94e2f390a418f9"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "unavailable-peer",
+   "expected": "incomplete",
+   "route": {
+    "native": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "fa1cd0e50dd521ab37bf5776a5a10ae1764c34ca0a5d0a82037c54d1542c73bd"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "cd5ef65b7eacbd14aac26ab08240f2f21a41866d36c34583a26b3c081f8ee109"
+      },
+      {
+       "role": "peer",
+       "unreachable": true
+      }
+     ]
+    },
+    "portable": {
+     "mcpAuthenticated": true,
+     "status": 403,
+     "verdict": null,
+     "error": "PROJECTION_UNVERIFIED",
+     "missing": null,
+     "responseSha256": "8bd8d4f776c3a416cbe3f507888c53918467373767a5b3e3eb911f1ddcd68842",
+     "endpointResponses": [
+      {
+       "role": "namespace",
+       "status": 200,
+       "sha256": "7e68d51fb53918b21765790102e16c6ecf989a5d5d9df53acde893543cfc9800"
+      },
+      {
+       "role": "local",
+       "status": 200,
+       "sha256": "20b44109b2b1a44dfedbf0e3e2dda2258d446c3c9471f215d74cd4efa070070b"
+      },
+      {
+       "role": "peer",
+       "unreachable": true
+      }
+     ]
+    }
+   },
+   "browser": {
+    "verdict": null,
+    "samePrincipalInvariant": false,
+    "signedPeer": null,
+    "accountVerified": true,
+    "profileProjectionVerified": true,
+    "endpointResponses": [
+     {
+      "role": "namespace",
+      "status": 200,
+      "sha256": "460dc315e9e947246af0ff9df81f0eec2127fc32134470233fefd9b7d98580d7"
+     },
+     {
+      "role": "local",
+      "status": 200,
+      "sha256": "9eca7b3a5a6baf0311ee2eb19c01fefb0dbcf4290521373a4dbfd1d7fd5aa7bf"
+     },
+     {
+      "role": "peer",
+      "unreachable": true
+     }
+    ]
+   }
+  }
+ ],
+ "pageErrors": [],
+ "review": {
+  "items": {
+   "1": {
+    "met": false
+   },
+   "2": {
+    "met": false
+   },
+   "3": {
+    "met": false
+   }
+  },
+  "open": [
+   {
+    "item": 1,
+    "scenario": "both-endpoints-agree",
+    "what": "native route gave 200 null, expected 200 verified"
+   },
+   {
+    "item": 1,
+    "scenario": "both-endpoints-agree",
+    "what": "portable route gave 200 null, expected 200 verified"
+   },
+   {
+    "item": 3,
+    "scenario": "both-endpoints-agree",
+    "what": "browser verdict null differs from verified"
+   },
+   {
+    "item": 2,
+    "scenario": "unconfigured-binding",
+    "what": "native route gave 503 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "unconfigured-binding",
+    "what": "native incomplete result does not name what is missing"
+   },
+   {
+    "item": 2,
+    "scenario": "unconfigured-binding",
+    "what": "portable route gave 503 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "unconfigured-binding",
+    "what": "portable incomplete result does not name what is missing"
+   },
+   {
+    "item": 3,
+    "scenario": "unconfigured-binding",
+    "what": "browser verdict null differs from incomplete"
+   },
+   {
+    "item": 2,
+    "scenario": "missing-peer",
+    "what": "native route gave 503 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "missing-peer",
+    "what": "native incomplete result does not name what is missing"
+   },
+   {
+    "item": 2,
+    "scenario": "missing-peer",
+    "what": "portable route gave 503 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "missing-peer",
+    "what": "portable incomplete result does not name what is missing"
+   },
+   {
+    "item": 3,
+    "scenario": "missing-peer",
+    "what": "browser verdict null differs from incomplete"
+   },
+   {
+    "item": 2,
+    "scenario": "inconsistent-namespace",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "inconsistent-namespace",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "inconsistent-namespace",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 2,
+    "scenario": "mismatched-key",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "mismatched-key",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "mismatched-key",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 2,
+    "scenario": "unanchored-signer",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "unanchored-signer",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "unanchored-signer",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 2,
+    "scenario": "expired",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "expired",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "expired",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 2,
+    "scenario": "absent-record",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "absent-record",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "absent-record",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 1,
+    "scenario": "authority-revision-changed",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 1,
+    "scenario": "authority-revision-changed",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "authority-revision-changed",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 1,
+    "scenario": "authority-moved",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 1,
+    "scenario": "authority-moved",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "authority-moved",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 2,
+    "scenario": "revoked-after-success",
+    "what": "native route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 2,
+    "scenario": "revoked-after-success",
+    "what": "portable route gave 403 null, expected 403 failed"
+   },
+   {
+    "item": 3,
+    "scenario": "revoked-after-success",
+    "what": "browser verdict null differs from failed"
+   },
+   {
+    "item": 3,
+    "scenario": "unavailable-peer",
+    "what": "native route gave 403 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "unavailable-peer",
+    "what": "native incomplete result does not name what is missing"
+   },
+   {
+    "item": 3,
+    "scenario": "unavailable-peer",
+    "what": "portable route gave 403 null, expected 503 incomplete"
+   },
+   {
+    "item": 3,
+    "scenario": "unavailable-peer",
+    "what": "portable incomplete result does not name what is missing"
+   },
+   {
+    "item": 3,
+    "scenario": "unavailable-peer",
+    "what": "browser verdict null differs from incomplete"
+   }
+  ],
+  "changedRecordsCaught": "8 of 8"
+ }
+}

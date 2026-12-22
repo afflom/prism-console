@@ -1,0 +1,111 @@
+{
+  "journey": "J-31",
+  "sha256": "61a2990a75dbf2c06e62b65bd4c35dccd0f5f2ae258c541d778645deb231861b",
+  "engine": "156.0.8078.79",
+  "signatures": 2,
+  "discovery": {
+    "/mcp-snapshot.json": 200,
+    "/mcp-manifest.json": 200,
+    "/proposals.json": 401,
+    "/.well-known/oauth-authorization-server": 200
+  },
+  "matrix": [
+    {
+      "visibility": "everyone",
+      "reader": "owner",
+      "kind": "UserProfile",
+      "fields": [
+        "@context",
+        "bio",
+        "contacts",
+        "displayName",
+        "handle",
+        "kind",
+        "name",
+        "onboardingProgress",
+        "organizations",
+        "publicKeyRaw",
+        "sealed",
+        "subject",
+        "summary",
+        "type",
+        "uri",
+        "visibility"
+      ]
+    },
+    {
+      "visibility": "everyone",
+      "reader": "member",
+      "kind": "UserProfile",
+      "fields": [
+        "@context",
+        "bio",
+        "displayName",
+        "handle",
+        "kind",
+        "name",
+        "subject",
+        "summary",
+        "type",
+        "uri",
+        "visibility"
+      ]
+    },
+    {
+      "visibility": "everyone",
+      "reader": "guest",
+      "kind": "UserProfile",
+      "fields": [
+        "@context",
+        "bio",
+        "displayName",
+        "handle",
+        "kind",
+        "name",
+        "subject",
+        "summary",
+        "type",
+        "uri",
+        "visibility"
+      ]
+    },
+    {
+      "visibility": "private",
+      "reader": "owner",
+      "kind": "UserProfile",
+      "fields": [
+        "@context",
+        "bio",
+        "contacts",
+        "displayName",
+        "handle",
+        "kind",
+        "name",
+        "onboardingProgress",
+        "organizations",
+        "publicKeyRaw",
+        "sealed",
+        "subject",
+        "summary",
+        "type",
+        "uri",
+        "visibility"
+      ]
+    },
+    {
+      "visibility": "private",
+      "reader": "member",
+      "kind": "ResolutionError",
+      "fields": []
+    },
+    {
+      "visibility": "private",
+      "reader": "guest",
+      "kind": "ResolutionError",
+      "fields": []
+    }
+  ],
+  "updates": 2,
+  "restores": 2,
+  "failedWritePreserved": true
+}
