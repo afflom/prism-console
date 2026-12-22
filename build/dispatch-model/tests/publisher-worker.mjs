@@ -1,0 +1,197 @@
+// Exercise the unchanged resolver entry points, with the network disabled. Disposable
+// directory, isolated ledger and grant storage. No publisher traffic.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
+import {chromium} from 'playwright';
+import {previewPolicy} from './browser-draft.mjs';
+import {fixtureDirectory} from './runtime.mjs';
+import {capturedPosts} from './fixtures.mjs';
+import {grantStorage} from './grant-store.mjs';
+import {publisherResolver,pinnedImage,origin} from './publisher-resolver.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const raw=fs.readFileSync('build/publisher-bridge-image.json');
+const bundle=JSON.parse(raw);
+const graphical=process.argv.includes('--publisher-editor');
+const recovery=process.argv.includes('--publisher-recovery');
+const selection=process.argv.includes('--publisher-selection');
+assert.ok([graphical,recovery,selection].filter(Boolean).length<=1);
+const fixture=await publisherResolver(raw,globalThis.fetch,recovery);
+const subject='uor://bridge-reviewer';
+const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+const key=publicKey.export({format:'jwk'}).x;
+const directory=fixtureDirectory({subject,publicKey:{raw:key},role:'maintainer'});
+const draft=randomBytes(32).toString('base64url');
+const bearer=()=>{
+ const data='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+ return 'Bearer '+data+'.'+sign(null,Buffer.from(data),privateKey).toString('base64url');
+};
+const {storage,tmp}=grantStorage();
+const env={PRISM_DIRECTORY:directory,PRISM_OPENID:{publisher:directory.publisher,storage}};
+const report={...fixture.summary,scope:'Offline signed resolver records, disposable directory, SQLite grants and simulated ledger',engines:[],hostedInstallationVerified:false};
+const expectedSource=bundle.manifest.sourceBlake3;
+async function checkEditor(send,bindings){
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try{
+   const page=await browser.newPage({serviceWorkers:'block'});
+   const errors=[],calls=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{
+     const req=route.request(),url=new URL(req.url());
+     if(url.origin!==origin)return route.abort();
+     const response=await send(url,{method:req.method(),headers:req.headers(),body:req.postData()??undefined});
+     if(url.pathname==='/mcp')calls.push(req.postDataJSON().params?.name);
+     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+   });
+   const directoryBinding={set publisherDirectory(value){bindings.PRISM_DIRECTORY=value}};
+   const {shownPolicy}=await previewPolicy(page,directoryBinding,false,origin).catch(async error=>{
+     console.error({errors,calls,status:(await page.locator('#workspace-status').textContent()).slice(0,140),
+       selected:await page.locator('#workspace-target').inputValue(),value:await page.locator('#workspace-value').inputValue()});
+     throw error;
+   });
+   assert.deepEqual(errors,[]);
+   assert.ok(calls.includes('prism_compile'));
+   return {browser:browser.version(),preview:shownPolicy.operations};
+ }finally{await browser.close()}
+}
+async function checkSelection(manager,call,reopen,selected){
+ if(!reopen){
+   for(const draftId of ['alpha','beta']){
+     const edits=[{op:'setTitle',value:'Testnet '+draftId}];
+     const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource}});
+     const saved=await manager('save_revision',{expectedSource,edits,expectedCheckpoint:built.checkpointBlake3});
+     assert.equal(saved.sealed,true);
+     const entry={reference:saved.reference,instance:built.bundleBlake3};
+     const event=(expectedRevision,event,fields={})=>manager('put',{visibility:'private',kind:'testnet-instance-event.v1',
+       draftId,expectedRevision,operations:[{event,...fields}]});
+     const provisioned=await event('new','provision',entry);
+     const started=await event(provisioned.rekorUuid,'start');
+     selected.set(draftId,{entry,head:started.rekorUuid,kernel:built.kernel.sha256});
+     console.log('Started',draftId);
+     globalThis.gc?.();
+   }
+   assert.notEqual(selected.get('alpha').entry.instance,selected.get('beta').entry.instance);
+   return;
+ }
+ const before=capturedPosts.length;
+ const results=[];
+ for(const [draftId,{entry,head,kernel}] of selected){
+   const list=await manager('list',{kind:'testnet-instances',expectedRevision:head});
+   const current=list.instances.find(item=>item.name===draftId);
+   assert.equal(current.state,'Running');
+   assert.equal(current.head,head);
+   assert.deepEqual(current.selected,entry);
+   const run=await manager('run_testnet',{draftId,expectedRevision:head,expectedSource,draftState:{owner:subject,head}});
+   assert.deepEqual([run.name,run.owner,run.head,run.instance,run.subject.kernelSha256],[draftId,subject,head,entry.instance,kernel]);
+   results.push({draftId,instance:run.instance,kernelSha256:kernel});
+   console.log('Executed',draftId);
+   globalThis.gc?.();
+ }
+ assert.equal(capturedPosts.length,before);
+ assert.equal(results.length,2);
+ return results;
+}
+const selected=new Map();
+let revision,seq=0;
+try{
+ if(recovery){
+   const send=await fixture.open('parent');
+   const msg={jsonrpc:'2.0',id:1,method:'tools/list',params:{}};
+   const r=await send('/mcp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(msg)});
+   assert.equal(r.status,200);
+   const {tools}=(await r.json()).result;
+   const verbs=tools.find(t=>t.name==='prism_compile').inputSchema.properties.action.enum;
+   assert.ok(verbs.includes('rebuild_workspace'));
+   const who=await send('/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:bearer()},
+     body:JSON.stringify({...msg,method:'tools/call',params:{name:'who_am_i',arguments:{}}})},env);
+   const body=await who.json();
+   assert.equal(who.status,200);
+   assert.ok(body.result);
+   const directoryRecognized=body.result.structuredContent?.authenticated===true&&body.result.structuredContent?.uri===subject;
+   assert.equal(directoryRecognized,false);
+   report.parentEntry={discoveredTools:tools.length,directoryRecognized,...await fixture.rollback()};
+   console.log('1.51 translator',report.parentEntry);
+ }
+ const engines=recovery?[]:selection?['native','native']:graphical?['native']:['native','portable'];
+ for(const engine of engines){
+   const worker=await fixture.open(engine);
+   const bindings={...env};
+   const send=(path,init={})=>worker(path,init,bindings);
+   for(const path of ['/','/mcp-manifest.json','/manager-app.js','/artifacts/prism-workspace-source.json','/artifacts/edge-translator-shim.js']){
+     const r=await send(path);
+     assert.equal(r.status,200,path);
+     assert.equal(r.headers.get('x-uor-genesis-substrate'),'dns-uor+rekor+uorc');
+     assert.equal(sha(Buffer.from(await r.arrayBuffer())),sha(bundle.assets[path==='/'?'/index.html':path].bodyText));
+   }
+   async function rpc(method,params,notify=false){
+     const id=++seq;
+     const r=await send('/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:bearer(),'x-uor-draft-key':draft},
+       body:JSON.stringify({jsonrpc:'2.0',...notify?{}:{id},method,params})});
+     assert.equal(r.status,notify?202:200,method+' '+params?.name);
+     if(notify)return;
+     const reply=await r.json();
+     assert.equal(reply.id,id);assert.equal(reply.error,undefined);
+     return reply.result;
+   }
+   const call=async(name,args={})=>{
+     const result=await rpc('tools/call',{name,arguments:args});
+     assert.ok(!result.isError,name+' '+result.structuredContent?.code);
+     return result.structuredContent;
+   };
+   const hello=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'bridge',version:'1'}});
+   assert.equal(hello.protocolVersion,'2025-11-25');
+   await rpc('notifications/initialized',{},true);
+   const {tools}=await rpc('tools/list',{});
+   for(const name of ['prism_compile','prism_workspace_draft','who_am_i'])assert.ok(tools.some(t=>t.name===name),name);
+   const who=await call('who_am_i');
+   assert.equal(who.authenticated,true);assert.equal(who.uri,subject);
+   const manager=(action,args)=>call('prism_workspace_draft',{action,...args});
+   if(selection){
+     report.selected=await checkSelection(manager,call,selected.size>0,selected);
+     continue;
+   }
+   assert.deepEqual((await manager('list',{kind:'testnet-instances'})).instances,[]);
+   console.log(engine,'discovery',tools.length,'ledger calls',fixture.reads);
+   if(graphical){
+     report.editor=await checkEditor(send,bindings);
+     console.log('Chromium editor',report.editor);
+     continue;
+   }
+   if(process.argv.includes('--smoke'))continue;
+   const edits=[{op:'setTitle',value:'Isolated Testnet'}];
+   const before=capturedPosts.length;
+   if(!revision){
+     const preview=await manager('preview_revision',{expectedSource,edits});
+     revision=await manager('save_revision',{expectedSource,edits,expectedCheckpoint:preview.checkpointBlake3});
+     assert.equal(revision.sealed,true);
+     assert.equal(capturedPosts.length,before+1);
+   }
+   const writes=capturedPosts.length;
+   const restored=await manager('open_revision',{expectedSource,reference:revision.reference});
+   assert.equal(restored.checkpointBlake3,revision.checkpointBlake3);
+   assert.deepEqual(restored.checkpoint.operations,edits);
+   console.log(engine,'reopened sealed revision');
+   globalThis.gc?.();
+   const result=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle'}});
+   const rebuilt=Buffer.from(JSON.stringify(result.bundle));
+   assert.ok(rebuilt.equals(raw),'Regeneration changed the installed image');
+   assert.equal(capturedPosts.length,writes);
+   report.engines.push({engine,tools:tools.length,revisionReopened:true,rebuiltBytes:rebuilt.length,rebuiltSha256:sha(rebuilt)});
+   console.log(engine,'reproduced',rebuilt.length,'bytes');
+   globalThis.gc?.();
+ }
+ assert.deepEqual(fixture.unknown,[]);
+ if(recovery){
+   assert.equal(capturedPosts.length,0);
+   fs.writeFileSync('build/publisher-recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
+ }else if(selection){
+   fs.writeFileSync('build/publisher-selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
+     selected:report.selected,ledgerWrites:capturedPosts.length,hostedInstallationVerified:false},null,2)+'\n');
+ }else if(graphical){
+   assert.equal(capturedPosts.length,0);
+   fs.writeFileSync('build/publisher-editor-report.json',JSON.stringify({bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
+ }else if(!process.argv.includes('--smoke')){
+   assert.equal(capturedPosts.length,1);
+   fs.writeFileSync('build/publisher-worker-report.json',JSON.stringify({...report,ledgerWrites:capturedPosts.length},null,2)+'\n');
+ }
+}finally{fs.rmSync(tmp,{recursive:true,force:true})}

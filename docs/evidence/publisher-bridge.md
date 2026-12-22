@@ -6,7 +6,7 @@ The authenticated Prism Console connection reported maintainer access. Both the 
 
 A second public read through the test client confirmed the promoted candidate, release digest, channel head and serving executable. The active catalog listed only `stable`. Live artifact digests and byte counts matched the archived copies of `/mcp-manifest.json`, `/artifacts/edge-kernel-manifest.json` and `/artifacts/edge-translator-shim.js`. The workspace pin still matched after the reads.
 
-The published GraphQL schema exposes artifact staging, countersigning, approval and `deployApprovedRelease`. The installed edge adapter resolves its serving kernel before dispatching candidate preview requests. The candidate URL does not establish a separate running installation. The Testnet operator resolves to `uor://prism/prisms/testnet/operator`. Its live MCP verification tool accepts graph operations. The live tools do not advertise a worker provisioning operation with directory and storage bindings.
+The published GraphQL schema exposes artifact staging, countersigning, approval and `deployApprovedRelease`. The installed edge adapter resolves its serving kernel before dispatching candidate preview requests. The candidate URL does not establish a separate running installation. The Testnet operator resolves to `uor://prism/prisms/testnet/operator`. Its live MCP verification tool accepts graph operations. The [SCM handoff](../../work/live_manager-app.js#L1342-L1453) and [edge resolver](../../work/live_artifacts__edge-translator-shim.js#L760-L854) define the release path. The resolver uses the authority’s DNS and IPNS identity, verifies signed ledger entries, reassembles UORC chunks and checks the Wasm digest before dispatch.
 
 The 1.52.0 contributor manifest adds `rebuild_workspace`, `save_revision`, `open_revision`, `build_revision`, `preview_revision` and `run_testnet` relative to the pinned installation. Tool discovery alone cannot establish that the new runtime is installed.
 
@@ -29,6 +29,44 @@ The first command reconstructs the complete rollback image from the pinned archi
 | Before and after rollback | 1.51.0 | 41 | `4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01` |
 | During rehearsal | 1.52.0 | 42 | `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd` |
 
-## Outstanding hosted checks
+## Preparing the 1.52.0 head on the installed publisher
 
-The publisher still needs to provision an isolated worker with the Foundation directory and private durable storage. Record its environment identifier, the installation receipt and fresh worker readback. Verify the graphical editor, discovery, revision operations and two independently selectable Testnets there. Repeat interrupted installation and rollback on that worker before accepting #35. The local rehearsal provides no hosted activation receipt. No release was signed or promoted.
+Prism ADR 0062 places the multi-file transfer in MCP and bundle assembly in SCM. The connected publisher returned two different unsigned results for the same development image on 22 December 2026. The requests contained public digests, metadata and ordered chunk references. Neither request uploaded the distribution.
+
+| Preparation path | Requested version | Returned version | Observed result |
+| --- | --- | --- | --- |
+| [SCM GraphQL request](publisher-head-report.json) | 1.52.0 | 1.51.0 | Reject before signing. The installed [argument mapping](../../work/uor_admission_v2.v1510.rs#L11819-L11831) drops the version. The browser also looks for `paeBase64` where the response provides `dssePaeBase64`. |
+| [MCP assembly](publisher-assembly-report.json) | 1.52.0 | 1.52.0 | The installed [assembler](../../work/uor_admission_v2.v1510.rs#L10803-L10823) passes the arguments directly to the [head builder](../../work/uor_admission_v2.v1510.rs#L3461-L3532). Supply `version` and `bytes` alongside `targetVersion` and `kernelBytes`. |
+
+The [independent check](../../build/dispatch-model/tests/publisher-head.mjs) pinned the workspace before and after MCP assembly. It checked the 1,661,605-byte kernel, all 218 bundle chunk references, descriptor digest, staged head predicate, emission tag, admission seal and exact DSSE pre-authentication bytes. The 1.51.0 receipt identifies the emitting installation. The head predicate must separately identify the proposed version. A new build requires fresh preparation, admission, asset receipts and review. Neither unsigned result constitutes a staging or deployment receipt.
+
+## Cold resolver and workspace rehearsal
+
+The [resolver test](../../build/dispatch-model/tests/publisher-resolver.mjs) loads the archived and generated JavaScript entry points byte for byte. The test replaces network I/O with isolated DNS, directory and ledger responses. It creates disposable Ed25519 signatures for resolver inputs. Active ledger records represent the state after approval in this fixture. They cannot establish publisher approval or demonstrate the transition from staging to activation.
+
+The [archived 1.51 translator](publisher-recovery-report.json) served the parent when it saw a staged head with every chunk present. It also served the parent when an active head lacked one chunk. Once the missing chunk became available, discovery returned 29 anonymous tools, including the updated compiler interface. A later recovery record restored the archived manifest. In a separate [compiler run](publisher-parent-compile-report.json), the same archived translator loaded the candidate Wasm and reproduced the whole image over MCP. The kernel reported `releaseReady: false`.
+
+Serving the new translator as a bundle asset does not switch the executing translator. With the same disposable account and private directory supplied, the archived entry point still fetched its original IPNS certificate directory and did not recognize the new account. The candidate entry point used the private binding successfully. Hosted verification needs this identity check alongside the kernel digest.
+
+The generated translator runs on fresh native and portable instances. The [worker test](../../build/dispatch-model/tests/publisher-worker.mjs) supplies the existing private directory and SQLite grant storage bindings. Each instance discovered 33 authenticated tools and [reproduced all 8,358,284 bytes](publisher-worker-report.json). The portable instance reopened the revision sealed on the native instance. The private save was the only ledger write in this run. [Chromium](publisher-editor-report.json) opened the compiler and previewed a change to initial credits from four to two without saving.
+
+The [selection run](publisher-selection-report.json) created two private edits and started two named Testnets. A cold instance reopened both heads and executed each selected revision through MCP. The two bundle digests differed and their kernel digest matched the original. There were six writes for setup and none during selection or execution.
+
+## Reproduction
+
+From the #8 integration commit `54e13eed046277ec80f4a2d973f38618abc00c0c`, run `node --expose-gc --max-old-space-size=1900 bootstrap/release-models.mjs --runtime-integration` after the contributor build. Use its `build/runtime-integration.json` here as `build/publisher-bridge-image.json`. The verifier requires SHA-256 `5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b`. Run sequentially in `build/dispatch-model`.
+
+```sh
+node tests/publisher-head.mjs --live
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --publisher-recovery
+node --expose-gc --max-old-space-size=1900 tests/publisher-parent-compile.mjs
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --publisher-editor
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --publisher-selection
+```
+
+Only the first command reads Prism. Recheck the stored response with `node tests/publisher-head.mjs --assembly`. For the GraphQL comparison, `node tests/publisher-head.mjs --request` prints the browser preparation request for the connected Prism Console’s `execute_graphql`. Save only `data.prepareKernelHead` as `build/publisher-head-input.json` and run `node tests/publisher-head.mjs`.
+
+## Remaining publisher checks
+
+Keep #35 open for the admitted distribution, a publisher-recognized isolated Testnet identity and installation receipts. Verify the actual translator in use, authenticated directory and durable storage there. Repeat the editor, compiler, revision, named Testnet, interrupted activation and recovery checks against that installation. The local replay does not demonstrate a hosted change. Stable was unchanged.

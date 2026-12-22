@@ -1,8 +1,8 @@
 import {fixtureDirectory} from './runtime.mjs';
 import assert from 'node:assert/strict';
 // Disposable account inside a Playwright browser context and the fixture certificate registry.
-export async function previewPolicy(page,kernel,authoring=false) {
- await page.goto('https://prism.uor.foundation/#compiler');
+export async function previewPolicy(page,kernel,authoring=false,origin='https://prism.uor.foundation') {
+ await page.goto(origin+'/#compiler');
  const raw=await page.evaluate(async()=>{
    const keyPair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
    const publicKeyRaw=(await crypto.subtle.exportKey('jwk',keyPair.publicKey)).x;
@@ -24,7 +24,7 @@ export async function previewPolicy(page,kernel,authoring=false) {
    const started=performance.now();
    const extended=['--app-compiler-authoring','--input-requirements','--machine-authoring','--testnet-policy','--operator-authoring','--testnet-console','--testnet-instances','--chunk-policy','--page-authoring','--form-contract-controls','--form-contract','--rebind','--named-routes','--protocol','--sealed',
      '--route','--interface','--compose','--policy','--records','--relations','--manifest-rules','--contracts','--forms'];
-   const timeout=process.argv.some(flag=>['--onboarding-receipts','--witness-policy-editor','--standards-coverage','--record-authoring','--testnet-cursors','--editor-cases','--testnet-receipt-editor','--testnet-result-model','--testnet-browser-guards','--lifecycle-model','--testnet-build','--testnet-commands','--testnet-console','--testnet-receipts','--testnet-selection','--testnet-workflow'].includes(flag))?240000:extended.some(flag=>process.argv.includes(flag))?160000:60000;
+   const timeout=process.argv.some(flag=>['--publisher-editor','--onboarding-receipts','--witness-policy-editor','--standards-coverage','--record-authoring','--testnet-cursors','--editor-cases','--testnet-receipt-editor','--testnet-result-model','--testnet-browser-guards','--lifecycle-model','--testnet-build','--testnet-commands','--testnet-console','--testnet-receipts','--testnet-selection','--testnet-workflow'].includes(flag))?240000:extended.some(flag=>process.argv.includes(flag))?160000:60000;
    await page.locator('#workspace-'+action).click({timeout});
    await page.waitForFunction(()=>!document.getElementById('workspace-status').textContent.includes('Checking'),null,{timeout});
    console.log('Draft',action,Math.round(performance.now()-started),'ms');
@@ -35,7 +35,7 @@ export async function previewPolicy(page,kernel,authoring=false) {
  const policyFields=page.locator('#workspace-target optgroup[label="Flow policy"] option');
  assert.equal(await policyFields.count(),6);
  await page.locator('#workspace-target').selectOption('setFlowPolicy/initialCredits');
- await page.waitForFunction(()=>document.querySelector('#workspace-value').value==='4',null,{timeout:12000});
+ await page.waitForFunction(()=>document.querySelector('#workspace-value').value==='4',null,{timeout:process.argv.includes('--publisher-editor')?120000:12000});
  await page.locator('#workspace-value').fill('2');
  await go('preview',/^Previewed/);
  const shownPolicy=JSON.parse(await page.locator('#comp-output').textContent());

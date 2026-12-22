@@ -1,0 +1,147 @@
+// Replay the two unmodified fetch entry points against a disconnected DNS
+// and transparency-log fixture. Active records model resolver inputs only.
+// This does not convert a staged proposal into an approved release.
+import assert from 'node:assert/strict';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {blake3} from '@noble/hashes/blake3';
+import {stagedBytes} from '../verifier/uorc.mjs';
+import {recoverParent,parent} from '../verifier/publisher-parent.mjs';
+import {verifyStagingClosure} from '../verifier/publisher-rehearsal.mjs';
+
+export const pinnedImage='5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const digest=b=>'blake3:'+Buffer.from(blake3(b)).toString('hex');
+const b64=b=>Buffer.from(b).toString('base64');
+const edgePath='/artifacts/edge-translator-shim.js';
+const manifestPath='/mcp-manifest.json';
+export const origin='https://bridge.test';
+
+export async function publisherResolver(raw,fixtureLedger,recovery){
+ const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pinnedImage,
+   expectedAssetCount:42,expectedParentRevision:parent.revision});
+ const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
+ const live=Buffer.from(previous.assets[edgePath].bodyBase64,'base64');
+ const successor=Buffer.from(bundle.assets[edgePath].bodyText);
+ const ipns='isolated-resolver-fixture';
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const auth=publicKey.export({format:'jwk'}).x;
+ const pem=b64(publicKey.export({type:'spki',format:'pem'}));
+ const log=new Map(),index=new Map(),unknown=[];
+ let reads=0,withheld,directoryReads=0;
+ const snapshot=bundle.assets['/mcp-snapshot.json'];
+ const {proposalIpns}=JSON.parse(snapshot.bodyText??Buffer.from(snapshot.bodyBase64,'base64'));
+ const directory=previous.assets['/proposals.json'];
+ const proposals=directory.bodyText??Buffer.from(directory.bodyBase64,'base64');
+ function record(tag,name,kind,predicate){
+   const bytes=Buffer.from(JSON.stringify({_type:'https://in-toto.io/Statement/v1',
+     subject:[{name,digest:{sha256:tag}}],predicateType:'https://uor.foundation/predicates/'+kind+'/v1',predicate}));
+   const prefix=Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+bytes.length+' ');
+   const sig=b64(sign(null,Buffer.concat([prefix,bytes]),privateKey));
+   const id=sha(bytes);
+   log.set(id,{logIndex:log.size+1,attestation:{data:b64(bytes)},
+     body:b64(JSON.stringify({spec:{content:{envelope:{signatures:[{publicKey:pem,sig}]}}}}))});
+   const hash='sha256:'+tag;
+   index.set(hash,[...(index.get(hash)||[]),id]);
+ }
+ // No forwarding. Unrelated revision and account reads use tests/fixtures.mjs.
+ globalThis.fetch=async (url,init={})=>{
+   const u=new URL(url);
+   if(u.origin==='https://dns.google'&&u.pathname==='/resolve'){
+     const name=u.searchParams.get('name');
+     if(name==='_uor.bridge.test')return Response.json({Answer:[{data:'v=uor1;ipns='+ipns+';auth=ed25519:'+auth}]});
+     if(name==='_dnslink.bridge.test')return Response.json({Answer:[]});
+   }
+   // The old entry point reads its certificate directory over IPNS. Serve
+   // only the pinned archive here, never the disposable private binding.
+   if(recovery&&u.href==='https://delegated-ipfs.dev/routing/v1/ipns/'+proposalIpns)return new Response(null,{status:404});
+   if(recovery&&u.href==='https://ipfs.filebase.io/ipns/'+proposalIpns+'/proposals.json'){
+     directoryReads++;
+     return new Response(proposals,{headers:{'content-type':'application/json'}});
+   }
+   if(u.origin==='https://rekor.sigstore.dev'&&init.method==='POST'){
+     reads++;
+     if(u.pathname==='/api/v1/index/retrieve'){
+       const {hash}=JSON.parse(init.body);
+       if(hash===withheld)return Response.json([]);
+       const ids=index.get(hash);
+       if(ids)return Response.json(ids);
+     }
+     if(u.pathname==='/api/v1/log/entries/retrieve'){
+       const ids=JSON.parse(init.body).entryUUIDs;
+       if(ids.every(id=>log.has(id)))return Response.json(ids.map(id=>({[id]:log.get(id)})));
+     }
+     return fixtureLedger(url,init);
+   }
+   unknown.push(u.origin+u.pathname);
+   return new Response(null,{status:404});
+ };
+ const headTag=sha(ipns+'#uor-edge-kernel-head-v1');
+ function image(bytes,doc,version){
+   const path='/kernel/uor-kernel-bundle.json';
+   const {chunks}=stagedBytes(path,'application/json',bytes,38500);
+   const kernelChunks=chunks.map(c=>({tagSha256:sha(ipns+'#uorc-chunk-v1:'+c.blake3),blake3:c.blake3}));
+   const kernelSha256=doc.manifest.sha256;
+   const head={version,kernelSha256,kernelBundleBlake3:digest(bytes),kernelChunks};
+   return {count:chunks.length,last:'sha256:'+kernelChunks.at(-1).tagSha256,
+     add(){for(const c of chunks){
+       const {chunkIndex,chunkCount,blake3,uorcChunkBase64}=c;
+       record(kernelChunks[chunkIndex].tagSha256,path,'uorc-chunk',{path,chunkIndex,chunkCount,blake3,uorcChunkBase64});
+     }},
+     select(sequence,kind='edge-kernel-head'){
+       record(headTag,'uor://uor/containers/edge-kernel-head/'+kernelSha256,kind,{...head,sequence});
+     }};
+ }
+ async function start(edge,portable=false){
+   const tmp=mkdtempSync(join(tmpdir(),'prism-resolver-'));
+   const path=join(tmp,'translator.mjs');
+   let worker;
+   try{
+     writeFileSync(path,edge);
+     worker=(await import(pathToFileURL(path))).default;
+   }finally{rmSync(tmp,{recursive:true,force:true})}
+   const send=(path,init={},bindings={})=>worker.fetch(new Request(new URL(path,origin),init),bindings);
+   const wasm=globalThis.WebAssembly;
+   let res;
+   try{
+     if(portable)globalThis.WebAssembly=undefined;
+     res=await send(manifestPath);
+   }finally{globalThis.WebAssembly=wasm}
+   assert.equal(res.status,200,JSON.stringify(unknown.slice(0,3)));
+   assert.equal(res.headers.get('x-uor-genesis-substrate'),'dns-uor+rekor+uorc');
+   return {send,manifest:Buffer.from(await res.arrayBuffer())};
+ }
+ const child=image(raw,bundle,'1.52.0');
+ const parentManifest=Buffer.from(previous.assets[manifestPath].bodyBase64,'base64');
+ const childManifest=Buffer.from(bundle.assets[manifestPath].bodyText);
+ const summary={publisher:'uor://uor.foundation',parentRevision:parent.revision,bundleSha256:sha(raw),
+   kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,chunks:child.count,
+   inventoryDigest:closure.inventoryDigest,parentTranslator:sha(live),candidateTranslator:sha(successor)};
+ let rollback;
+ if(recovery){
+   const baseline=image(archive,previous,parent.version);
+   baseline.add();baseline.select(1);
+   assert.ok((await start(live)).manifest.equals(parentManifest));
+   child.add();child.select(2,'staged-edge-kernel-head');
+   assert.ok((await start(live)).manifest.equals(parentManifest));
+   withheld=child.last;child.select(3);
+   assert.ok((await start(live)).manifest.equals(parentManifest));
+   withheld=undefined;
+   rollback=async()=>{
+     baseline.select(4);
+     assert.ok((await start(live)).manifest.equals(parentManifest));
+     assert.deepEqual(unknown,[]);
+     assert.equal(directoryReads,1);
+     return {legacyDirectoryReads:directoryReads,stagedRetainsParent:true,missingChunkRetainsParent:true,restoredParent:true};
+   };
+ }else{child.add();child.select(1)}
+ async function open(engine){
+   const {send,manifest}=await start(engine==='parent'?live:successor,engine==='portable');
+   assert.ok(manifest.equals(childManifest));
+   return send;
+ }
+ return {summary,open,rollback,unknown,get reads(){return reads}};
+}
