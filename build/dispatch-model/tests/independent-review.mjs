@@ -82,9 +82,9 @@ const stages={
  // First generation. The root is installed, and the reviewer archives descent.
  async lineage(session,reader){
    const active=await worker(installation(root),session.directory);
-   const result=await generation(session,reader,active,[root,session.first,'--assembler',session.assembler,'--component','--save-lineage'],['origin-','lineage-']);
+   const result=await generation(session,reader,active,'lineage',[root,session.first,'--assembler',session.assembler,'--component','--save-lineage'],['origin-','lineage-']);
    assert.equal(result.record.bundleSha256,manager);
-   store('lineage-session',{lineage:result.review.savedLineage.reference,posts:capturedPosts.slice(session.posts.length)});
+   store('lineage-session',{lineage:result.review.savedLineage.reference,sessions:[result.observed],posts:capturedPosts.slice(session.posts.length)});
    store('lineage',{...result.record,reference:short(session.first),savedLineage:{...result.review.savedLineage,
      reference:short(result.review.savedLineage.reference),rootReference:short(result.review.savedLineage.rootReference)}});
  },
@@ -92,11 +92,12 @@ const stages={
  async successor(session,reader){
    const {lineage,posts}=load('lineage-session');await replay(posts);
    const active=await worker(installation(manager),session.directory);
-   const {record,review:{testnet}}=await generation(session,reader,active,[root,session.second,'--lineage',lineage,'--testnet',name,session.head,'--assembler',session.assembler,'--component']);
+   const {record,observed,review:{testnet}}=await generation(session,reader,active,'successor',[root,session.second,'--lineage',lineage,'--testnet',name,session.head,'--assembler',session.assembler,'--component']);
    assert.equal(testnet.instance,session.running.bundleBlake3);
    // Read the registry once more after the reviewer has exited.
    const again=await active.session(session.reviewer,draft=>draft({action:'list',kind:'testnet-instances'}));
    const row=again.instances.find(item=>item.name===name);
+   store('successor-session',{sessions:[observed]});
    store('successor',{...record,reference:short(session.second),lineageReference:short(lineage),
      testnet:{name,head:sha(testnet.head).slice(0,16),reference:short(testnet.reference),instance:testnet.instance,compiler:testnet.compiler,successorEdits:testnet.successorEdits,
        reconfirmed:{head:sha(row.head).slice(0,16),state:row.state,instance:row.selected.instance}}});
@@ -104,10 +105,10 @@ const stages={
  // Deposit, prepare and save in three processes. Only the first has files.
  async evidence(session,reader){
    const active=await worker(installation(root),session.directory);
-   const base=[root,session.first,'--assembler',session.assembler],trusted='ed25519:'+trustedReviewer(session.directory,reviewerSubject),steps=[];
+   const base=[root,session.first,'--assembler',session.assembler],trusted='ed25519:'+trustedReviewer(session.directory,reviewerSubject),steps=[],sessions=[];
    const run=async(step,who,args,options)=>{
-     const {review,trace,ledgerWrites}=await reviewWith(reader,active,who,[...base,...args],options);
-     assert.equal(review.bundleSha256,manager);steps.push({step,trace,ledgerWrites});note(step);return review.evidence;
+     const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,who,[...base,...args],{...options,step});
+     assert.equal(review.bundleSha256,manager);steps.push({step,trace,ledgerWrites});sessions.push(observed);note(step);return review.evidence;
    };
    const deposit=await run('deposit',session.owner,['--store-observations',resolve(observations)],{writes:['observations-']});
    const prepared=await run('prepare',session.reviewer,['--prepare','--from',deposit.reference]);
@@ -115,13 +116,14 @@ const stages={
    const {payloadType,payloadBase64,dssePaeBase64}=prepared.signingRequest;
    const envelope={payloadType,payloadBase64,publicKeyRaw:session.signer.x,signatureBase64:signWith(session.signer,Buffer.from(dssePaeBase64,'base64')).toString('base64')};
    const saved=await run('save',session.reviewer,['--save','--from',deposit.reference,'-',trusted],{writes:['review-'],input:JSON.stringify(envelope)});
-   store('evidence-session',{observations:deposit.reference,review:saved.reference,envelope,verified:saved.verified,steps,posts:capturedPosts.slice(session.posts.length)});
+   store('evidence-session',{observations:deposit.reference,review:saved.reference,envelope,verified:saved.verified,steps,sessions,posts:capturedPosts.slice(session.posts.length)});
  },
  // A fourth process knows only references and the reviewer's public key.
  async reopen(session,reader){
    const {observations:deposited,review:reference,verified,steps,posts}=load('evidence-session');await replay(posts);
    const active=await worker(installation(root),session.directory),raw=trustedReviewer(session.directory,reviewerSubject);
-   const {review,trace,ledgerWrites}=await reviewWith(reader,active,session.reviewer,[root,session.first,'--assembler',session.assembler,reference,'ed25519:'+raw]);
+   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,session.reviewer,[root,session.first,'--assembler',session.assembler,reference,'ed25519:'+raw],{step:'reopen'});
+   store('reopen-session',{sessions:[observed]});
    assert.equal(review.bundleSha256,manager);assert.deepEqual(review.evidence,verified);steps.push({step:'reopen',trace,ledgerWrites});
    const {scope,bundleSha256,reviewSubjectBlake3,standards,capabilities,signatureVerified,reviewerSpkiSha256,releaseReady,reviewedAdmission}=review.evidence;
    store('evidence',{origin:reportOrigin(),observations:short(deposited),review:short(reference),steps,
@@ -142,9 +144,9 @@ function reportOrigin(){
  return origin;
 }
 // Rebuild one generation, then serve its bytes and read every asset back.
-async function generation(session,reader,active,args,writes=[]){
+async function generation(session,reader,active,step,args,writes=[]){
  let returned;
- const {review,trace,ledgerWrites}=await reviewWith(reader,active,session.reviewer,args,{writes,observe:(request,body)=>{
+ const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,session.reviewer,args,{step,writes,observe:(request,body)=>{
    // The first rebuild from a checkpoint returns the revision under review.
    if(!returned&&request?.params?.arguments?.context?.checkpoint)returned=JSON.parse(body).result.structuredContent.bundle;
  }});
@@ -158,7 +160,7 @@ async function generation(session,reader,active,args,writes=[]){
  }
  const kernel=Buffer.from(returned.wasmBase64,'base64');assert.equal(sha(kernel),review.kernelSha256);
  const {trustedRoot=root,installation,baseSource,sourceBlake3,parentRevision,bundleBlake3,bundleBytes,functions,operations,ancestorOperations=0,component,independentAssembler}=review;
- return {review,record:{trustedRoot,installation,baseSource,sourceBlake3,parentRevision,bundleSha256:review.bundleSha256,returnedSha256:sha(text),bundleBlake3,bundleBytes,
+ return {review,observed,record:{trustedRoot,installation,baseSource,sourceBlake3,parentRevision,bundleSha256:review.bundleSha256,returnedSha256:sha(text),bundleBlake3,bundleBytes,
    kernelSha256:review.kernelSha256,kernelBytes:kernel.length,component,functions,operations,ancestorOperations,assets,
    assembler:{sha256:independentAssembler.sha256,reference:short(independentAssembler.reference),packagedCopy:fs.existsSync(resolve(reader.pkg,'verifier/toolchain/wasm-tools.wasm.gz'))},
    workingDirectoryFiles:fs.readdirSync(reader.cwd).length,trace,ledgerWrites,admissionPassed:review.admission.allPassed,releaseReady:review.releaseReady}};

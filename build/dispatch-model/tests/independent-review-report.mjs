@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {reviewIndependentReview} from '../verifier/independent-review.mjs';
-import {load} from './independent-review-session.mjs';
+import {reviewSessions} from '../verifier/publisher-review.mjs';
+import {ledger,load,syntheticLedger} from './independent-review-session.mjs';
 const args=process.argv.slice(2),at=args.indexOf('--record'),saved=at<0?undefined:args.splice(at,2)[1];
 assert.ok(at<0||saved&&args[0],'Usage: independent-review-report.mjs [TARGET] or TARGET --record FILE');
 const collect=()=>({type:'prism.independent-review.v1',environment:'fixture',scope:'Disposable accounts, keys and in-memory ledger. No publisher was contacted.',node:process.version,
@@ -62,6 +63,19 @@ for(const [kind,origin] of Object.entries(origins)){
   assert.notDeepStrictEqual(copy,base,'Nothing changed: '+name);
   assert.throws(()=>reviewIndependentReview(copy),assert.AssertionError,name);mutationsCaught[kind].push(name);
  }
+}
+// The stages observed a ledger in every reviewer session. In a fixture that ledger
+// is made up, so the sessions are checked and printed but never enter the record.
+if(!saved){
+ const sessions=['lineage','evidence','reopen','successor'].flatMap(stage=>load(stage+'-session').sessions);
+ const check=rows=>reviewSessions(rows,record.generations,ledger.ledgerSha256);check(sessions);
+ for(const [name,change] of Object.entries({
+  'session missing':rows=>{rows.pop()},
+  'another ledger':rows=>{rows[3].ledgerSha256=zero},
+  'another installation':rows=>{rows[5].installation=rows[0].installation},
+  'no response':rows=>{rows[4].responses=0}
+ })){const rows=structuredClone(sessions);change(rows);assert.throws(()=>check(rows),assert.AssertionError,name)}
+ console.log('Observed the',syntheticLedger?'synthetic':'named','ledger on every response:',sessions.map(s=>s.step+' '+s.responses).join(', ')+'.');
 }
 const target=args[0]??'build/independent-review-report.json';
 writeFileSync(target,JSON.stringify({...record,review:{...review,mutationsCaught}},null,1)+'\n');

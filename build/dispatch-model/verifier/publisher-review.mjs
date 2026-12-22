@@ -53,6 +53,16 @@ export function observeSession(step,identity,transport){
   finish(installation){assert.equal(refused,false,'The session reached another ledger');assert.ok(responses>0,'The session observed no response');return {step,installation,ledgerSha256:publisherLedger(identity).ledgerSha256,responses}}
  };
 }
+// All six reviewer sessions must observe one ledger. The second generation is
+// reviewed on the first, and every other session on the parent of the first.
+export function reviewSessions(sessions,[one,two],ledgerSha256){
+ assert.deepEqual(sessions?.map(s=>s.step),sessionSteps,'A review session has no installation observation');
+ for(const {step,installation,ledgerSha256:observed,responses} of sessions){
+  assert.equal(installation,step==='successor'?two.installation:one.installation,'Session used another installation: '+step);
+  assert.equal(observed,ledgerSha256,'Session used another ledger: '+step);
+  assert.ok(Number.isInteger(responses)&&responses>0,'Session observed no response: '+step);
+ }
+}
 export function publisherStatement(record,trusted){
  assert.ok(trusted,'A publisher review needs independently trusted inputs');
  const {generations:[one,two],evidence:{reopened,signer},publisher}=record;
@@ -71,12 +81,7 @@ export function publisherStatement(record,trusted){
  const {checks,passed,failed,engines,transports}=reopened.capabilities;
  assert.ok(checks>0&&passed+failed.length===checks,'The capability counts disagree');
  assert.deepEqual([engines,transports],[['native','portable'],['MCP','GraphQL']]);
- assert.deepEqual(publisher?.sessions?.map(s=>s.step),sessionSteps,'A review session has no installation observation');
- for(const {step,installation,ledgerSha256,responses} of publisher.sessions){
-  assert.equal(installation,step==='successor'?release:one.installation,'Session used another installation: '+step);
-  assert.equal(ledgerSha256,installed.ledgerSha256,'Session used another ledger: '+step);
-  assert.ok(Number.isInteger(responses)&&responses>0,'Session observed no response: '+step);
- }
+ reviewSessions(publisher?.sessions,[one,two],installed.ledgerSha256);
  // Cover everything in the record except this signature and the derived verdict.
  const {review:_,publisher:{envelope,...sessions},...rest}=record;
  return {reviewer,installed,statement:{_type:'https://in-toto.io/Statement/v1',

@@ -130,7 +130,26 @@ Because of that signature, a matching replacement of the certificate or the inst
 node --test tests/publisher-review.mjs
 ```
 
-For the hosted run, wrap each session's transport with `observeSession` and add the results to the record. The review stages do not do this yet. Then prepare the statement, have the reviewer sign it, add the envelope to the record as `publisher.envelope`, and verify it:
+### Ledger of each session
+
+The review stages now record which ledger answered each of the six reviewer sessions. One response without the expected `x-prism-ledger` header stops the session. **The ledger here is made up.** The builds in this fixture do not send that header, so the fixture worker adds a synthetic one. The results stay in ignored files under `build/` and do not enter the record.
+
+A full fixture run on 22 December 2026 (Windows, Node.js 24.19.0) checked every response:
+
+| Session | Responses |
+| --- | ---: |
+| lineage | 184 |
+| deposit | 131 |
+| prepare | 131 |
+| save | 133 |
+| reopen | 133 |
+| successor | 189 |
+
+That run used new accounts and keys and again recorded standards. It reproduced both generations and all 36 refusals. The report driver also refused a missing session, another ledger, another installation and a session without responses.
+
+Set `PRISM_REVIEW_LEDGER` to an authenticated identity file to expect a named ledger. The fixture worker then adds no header. With such a file, the reopen stage stopped with `Worker ledger differs from installation` and stored nothing. The stages still call an in-process worker, so a hosted run also needs a transport to the publisher installation.
+
+For the hosted run, add the recorded sessions to the record as `publisher.sessions`. Then prepare the statement, have the reviewer sign it, add the envelope to the record as `publisher.envelope`, and verify it:
 
 ```sh
 node verifier/independent-review.mjs prepare <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject> <trusted-revision-review>
@@ -149,4 +168,4 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
 - a fresh standards run with the pinned Linux tools, carried through the signing and refusal stages
-- an authenticated installation receipt in an agreed format, and ledger observations from the live review sessions
+- an authenticated installation receipt in the agreed format, and a transport that connects the review stages to that installation

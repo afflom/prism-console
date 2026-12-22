@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {withWorkspaceSession} from '../verifier/workspace-evidence.mjs';
+import {observeSession} from '../verifier/publisher-review.mjs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {runPackagedReview} from './packaged-review-process.mjs';
@@ -41,11 +42,21 @@ export function trustedReviewer(directory,subject){
 }
 export const reviewerSubject='uor://independent-reviewer';
 export const directoryFor=raw=>fixtureDirectory({subject:reviewerSubject,role:'maintainer',publicKey:{raw}});
+// The identity of the ledger that every reviewer session must observe. A hosted
+// run names the authenticated identity file. Without one, the fixture worker
+// answers with a made-up ledger, which exercises the check and proves nothing.
+const identityFile=process.env.PRISM_REVIEW_LEDGER;
+export const syntheticLedger=!identityFile;
+export const ledger=identityFile?json(identityFile):{kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:sha('synthetic installation'),ledgerSha256:sha('synthetic ledger')};
 export async function worker(bundle,directory){
  const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  const kernel={...decoded,compiled:await host.compileKernel(decoded.wasmBytes),publisherDirectory:directory};
- const transport=(input,init)=>{const request=new Request(input,init);return host.runKernelRequest(kernel,null,request,new URL(request.url))};
+ const transport=async(input,init)=>{
+   const request=new Request(input,init),{body,status,statusText,headers:own}=await host.runKernelRequest(kernel,null,request,new URL(request.url)),headers=new Headers(own);
+   if(syntheticLedger)headers.set('x-prism-ledger',ledger.ledgerSha256);
+   return new Response(body,{status,statusText,headers});
+ };
  return {transport,assets:decoded.assets,session:(who,operation)=>withWorkspaceSession(url,bearer(who),who.draftKey,transport,operation)};
 }
 export async function replay(posts){
@@ -73,14 +84,15 @@ export function readerPackage(){
 }
 const reads=['open_revision','get_artifact','list','run_testnet'];
 // Run one reviewer process. Writes are refused unless their prefix is allowed.
-export async function reviewWith(reader,active,who,args,{writes=[],observe,input}={}){
- const before=capturedPosts.length;
- const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url,token:bearer(who),draftKey:who.draftKey,transport:active.transport},args,
+// A named step also records the ledger that its responses came from.
+export async function reviewWith(reader,active,who,args,{writes=[],observe,input,step}={}){
+ const before=capturedPosts.length,watch=step&&observeSession(step,ledger,active.transport);
+ const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url,token:bearer(who),draftKey:who.draftKey,transport:watch?.transport??active.transport},args,
    (tool,{action,draftId,visibility})=>assert.ok(tool==='prism_compile'?action==='rebuild_workspace':tool==='prism_workspace_draft'&&
      (reads.includes(action)||action==='put_artifact'&&visibility==='private'&&writes.some(prefix=>draftId.startsWith(prefix))),'Unexpected reviewer call '+action),
    observe,input);
  assert.deepEqual(fs.readdirSync(reader.cwd),[]);
  const trace={};
  for(const [,action] of calls)trace[action]=(trace[action]??0)+1;
- return {review,trace,ledgerWrites:capturedPosts.length-before};
+ return {review,trace,ledgerWrites:capturedPosts.length-before,...watch?{session:watch.finish(review.installation)}:{}};
 }
