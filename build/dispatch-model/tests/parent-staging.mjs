@@ -1,5 +1,6 @@
 // Full size first-upgrade rehearsal. No network, operator keys or promotion.
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {generateKeyPairSync,createHash,sign,verify,createPublicKey} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
@@ -9,7 +10,7 @@ import {imageFile,pinnedImage} from '../verifier/publisher-images.mjs';
 import {publisherResolver} from './publisher-resolver.mjs';
 import {capturedPosts,fixtureFetch} from './fixtures.mjs';
 const attached=process.argv.includes('--parent-evidence');
-if(!attached)await parentStaging(readFileSync(imageFile),process.argv[2]);
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await parentStaging(readFileSync(imageFile),process.argv[2]);
 export async function parentStaging(raw,verifier){
  const {stageInputs}=await import(verifier);
  assert.ok(attached||process.argv.includes('--view')||process.argv.includes('--testnet'));
@@ -128,4 +129,5 @@ export async function parentStaging(raw,verifier){
   assemblyVersion:parse(kernelHead).predicate.version,attempts:rows.length,verifiedPosts:capturedPosts.length,
   acceptedRowsSha256:sha(canonical(accepted)),bundleParts:bundle.length,refused,queueUnchanged:true,submitted:false};
  writeFileSync('build/parent-staging-'+pinnedImage.slice(0,8)+'.json',JSON.stringify(report,null,2)+'\n');
+ return {certificate,rows,report};
 }
