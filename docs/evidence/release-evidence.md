@@ -96,3 +96,22 @@ Use the recorded standards run and the same prerequisites as above. Set BRIDGE a
 ```sh
 node --max-old-space-size=3000 tests/release-evidence.mjs --recorded-standards --parent-evidence "$BRIDGE/tests/parent-staging.mjs" "$RELEASE/verifier/stable-release.mjs"
 ```
+
+### Compacted account observation subject
+
+Reproduce #8 at 2152212440262e16ae49280457557f35eae68a12 using its
+runtime-admission.md and copy build/compact-browser.json into this
+checkout's build/dispatch-model/build directory. From build/dispatch-model run
+
+```sh
+node --max-old-space-size=2400 tests/capability-transcript-review.mjs compact-browser
+node --max-old-space-size=2400 tests/release-image-review.mjs compact-browser
+```
+
+See [the subject review](compact-browser-review.json). Both engines evaluated
+11 checks covering 35 advertised capabilities. The review refused 21 mutations
+and rejected the two older reports. Only runtime.accepted fails. The fresh
+8,592-byte escaped transcript leaves 26,607 bytes for the standards witness
+on this subject. The witness is missing, ranks 30 and 32 fail, and the
+image remains ineligible for release. Recompute both documents after any
+further change to the subject.
