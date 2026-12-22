@@ -1,5 +1,7 @@
 # Prism Console
 
+**[Choose an open contribution in the migration map](MIGRATION.md)** and push your changes to that task’s existing PR branch.
+
 The team is developing Prism 1.52.0 here while contributors and maintainers onboard at [prism.uor.foundation](https://prism.uor.foundation). The publisher is `uor://uor.foundation`. After migration, this repository will serve as a non-authoritative mirror. Prism builds and runs independently of this repository's hosting service.
 
 ## Reproduce the contributor build
