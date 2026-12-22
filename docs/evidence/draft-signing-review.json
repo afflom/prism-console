@@ -1,6 +1,7 @@
 [
   {
     "image": "draft-signing",
+    "unreviewedHelpersRefused": 3,
     "bundleSha256": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
     "kernelSha256": "400b6c505f645b7fe5fc7e2f2573a34130a49a45102d90921ea660bc9f1ae7c8",
     "maxBytes": 98304,
@@ -9,19 +10,19 @@
     "invalidDestinations": 4,
     "invalidProjections": 9,
     "counts": {
-      "modelTargets": 23,
-      "generic": 17,
-      "modelTargetCallbacks": 679,
-      "genericCallbacks": 150
+      "modelTargets": 22,
+      "generic": 18,
+      "modelTargetCallbacks": 677,
+      "genericCallbacks": 152
     },
     "group": {
       "entry": "signDraftContent",
       "role": "private draft signing",
       "line": 80,
       "classification": {
-        "category": "model-target",
-        "moveTo": "release statement models (#4, #29)",
-        "note": "private draft signing decisions"
+        "category": "generic-crypto",
+        "moveTo": null,
+        "note": "platform signing and byte decoding under the projected policy"
       },
       "library": 2,
       "mixed": 0,
@@ -48,6 +49,7 @@
   },
   {
     "image": "draft-signing-native",
+    "unreviewedHelpersRefused": 3,
     "bundleSha256": "87fc017c7d38d556682ab13a4d2c44fb20458299dc78cf7a95e3853fee2065a2",
     "kernelSha256": "400b6c505f645b7fe5fc7e2f2573a34130a49a45102d90921ea660bc9f1ae7c8",
     "maxBytes": 65536,
@@ -56,19 +58,19 @@
     "invalidDestinations": 4,
     "invalidProjections": 9,
     "counts": {
-      "modelTargets": 23,
-      "generic": 17,
-      "modelTargetCallbacks": 679,
-      "genericCallbacks": 150
+      "modelTargets": 22,
+      "generic": 18,
+      "modelTargetCallbacks": 677,
+      "genericCallbacks": 152
     },
     "group": {
       "entry": "signDraftContent",
       "role": "private draft signing",
       "line": 80,
       "classification": {
-        "category": "model-target",
-        "moveTo": "release statement models (#4, #29)",
-        "note": "private draft signing decisions"
+        "category": "generic-crypto",
+        "moveTo": null,
+        "note": "platform signing and byte decoding under the projected policy"
       },
       "library": 2,
       "mixed": 0,

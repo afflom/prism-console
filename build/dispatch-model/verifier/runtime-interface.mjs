@@ -1,4 +1,4 @@
-import {signingParts} from './draft-signing.mjs';
+import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 // Versioned development runtime interface and callback inventory for a bundle.
 // This is deliberately independent of any claim that the publisher has admitted
@@ -159,6 +159,7 @@ export function classifyCallbacks(bundle){
      const row=rows.at(-1);
      row.classification=reviewSurfaceHelpers(row,text,tree);
    }
+   if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning)reviewSigningHelpers(rows,tree);
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];
      assert.equal(row.library,expected.library,path+' '+row.entry+' library callbacks');

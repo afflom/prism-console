@@ -19,6 +19,7 @@ for(const [image,maxBytes] of [['draft-signing',98304],['draft-signing-native',6
  const group=review.callbacks.modules.flatMap(x=>x.rows).find(x=>x.entry==='signDraftContent');
  const inventory=edgeCallbackInventory(b).rows.find(x=>x.entry===group.entry);
  for(const row of [group,inventory]){
+   assert.equal(row.classification.category,'generic-crypto');
    assert.equal(row.model,1);
    assert.equal(row.library,2);
    assert.equal(row.mixed,0);
@@ -49,7 +50,21 @@ for(const [image,maxBytes] of [['draft-signing',98304],['draft-signing-native',6
    mutate(r.draftSigning,d,r);
    assert.throws(()=>signingParts(r,d),assert.AssertionError);
  }
- results.push({image,bundleSha256:review.bundleSha256,kernelSha256:review.kernelSha256,maxBytes,
+ // Change the emitted code and its library input together. Byte attribution
+ // alone must not authorize a modified interpreter.
+ const libraryPath='/artifacts/prism-runtime-library.json';
+ for(const [old,changed] of [['framed.length>policy.maxBytes','false'],['x=>parseInt(x,16)','x=>0'],
+   ['post.url!==policy.destination.url','false']]){
+   const altered=structuredClone(b);
+   for(const path of ['/artifacts/edge-translator-shim.js',libraryPath]){
+     const asset=altered.assets[path];
+     assert.ok(asset.bodyText.includes(old));
+     asset.bodyText=asset.bodyText.replace(old,changed);
+   }
+   assert.throws(()=>runtimeReview(altered),/Unreviewed signing helper/);
+   assert.throws(()=>edgeCallbackInventory(altered),/Unreviewed signing helper/);
+ }
+ results.push({image,unreviewedHelpersRefused:3,bundleSha256:review.bundleSha256,kernelSha256:review.kernelSha256,maxBytes,
    signatureVerified:true,invalidFrames:invalid.length,invalidDestinations:redirects.length,
    invalidProjections:mutations.length,counts:review.decisions.counts,group});
 }
