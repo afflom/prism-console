@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test:browser-models": "node tests/browser-decisions.mjs --route",
+    "test:machine-journeys": "node --max-old-space-size=1900 tests/machine-journeys.mjs",
     "build": "node bootstrap/rebuild.mjs",
     "test": "sh tests/check.sh",
     "verify": "npm test && node verifier/release.mjs",
