@@ -127,3 +127,15 @@ CHROMIUM=/usr/bin/chromium node tests/compiler-service-browser.mjs --expanded --
 node tests/runtime-lineage.mjs build/generation-check.mjs --expanded
 node tests/runtime-admission.mjs build/runtime-expanded.json
 ```
+
+## Edge display audit
+
+On a separate branch of the experiment from 89efdfd3…, the compiler now reads the [bootstrap labels](../../build/dispatch-model/models/edge-display.json) from the workspace runtime model. It emits the labels before the edge adapter needs them. The preview's accessible name now follows the existing editable release.preview heading. The host still owns the markup, escaping, custody and signing mechanics. This separates the labels only. It does not clear the remaining callback review or make the initial installation independent of bootstrap code.
+
+The [rendering report](edge-display-review.json) records native and portable results on 9ecdbef0…. Both engines applied the heading change through rebuild_workspace and returned byte-identical successor images. The test substitutes only the release proposal reader. The real preview function runs against the compiled model. A heading with quotes, angle brackets and an ampersand survived as text and an accessible name, without creating an element. Missing, duplicate and dismissed proposals returned 404. HEAD returned no body. The default bootstrap page matched the original for the same inputs. Each engine passed 86 staging checks. No signing or submission took place.
+
+```sh
+node --max-old-space-size=1900 bootstrap/edge-display.mjs
+node --expose-gc tests/stage.mjs --bundle build/edge-display.json
+node tests/edge-display.mjs
+```

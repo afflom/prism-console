@@ -1,0 +1,28 @@
+{
+  "sha256": "9ecdbef0c37724c4c7dc357a57f71360a93e633aed6ea7cd74f8f5f4746988eb",
+  "scope": "Fixture proposal reader, no signing or submission",
+  "engines": [
+    {
+      "engine": "native",
+      "child": "f7b796e19e03cf397a4fdc03a0bb8b80433ca480a3c2b89adb447abba2531acf",
+      "heading": "Review \"this\" <sample> & confirm",
+      "refused": [
+        "absent",
+        "duplicate",
+        "dismissed"
+      ],
+      "bootstrapUnchanged": true
+    },
+    {
+      "engine": "portable",
+      "child": "f7b796e19e03cf397a4fdc03a0bb8b80433ca480a3c2b89adb447abba2531acf",
+      "heading": "Review \"this\" <sample> & confirm",
+      "refused": [
+        "absent",
+        "duplicate",
+        "dismissed"
+      ],
+      "bootstrapUnchanged": true
+    }
+  ]
+}
