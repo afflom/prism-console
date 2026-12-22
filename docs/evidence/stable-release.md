@@ -19,3 +19,21 @@ The integrated #37 check reconstructs the archived 1.51.0 parent (SHA-256 4149d5
 The queue verifier returns the SHA-256 digest of the canonical staged inventory after verifying the candidate and decisions. Pass the review result, two fresh observations and the authenticated staging records to `compareStable(raw, release, browser, mcp, {receipts, directory})`. The verifier reconstructs the staged parts from the distribution, checks the signed predicates and head again and compares the inventory digest with the promoted candidate. Keep the directory snapshot used to check the staging receipts available for that comparison.
 
 The offline run rejected two matching sessions that both reported a substituted index page and the corresponding new distribution digest. It also rejected a replacement receipt identifier with the original valid envelope, missing staging records, a reused session and an individual changed asset. The untouched fixture matched all 42 assets and the interrupted activation exercise restored the archived parent. These are local tests only. The publisher promotion and fresh live observations are outstanding.
+
+## Pre-signing checks for the four service cases
+
+The [#30 service observations](https://github.com/afflom/prism-console/pull/30#issuecomment-7967900439) describe inputs that passed service checks. The independent inventory comparison inside prepareStable rejected all four on both 1497af91 and dc37ea01. Each control had 395 parts plus the head, including 220 distribution references. The tests used disposable signing keys. Neither image is admitted.
+
+- A head missing its last reference and a head exchanging the first two references failed even with the tag list updated and a fresh signature.
+- An interface part from 197b975a failed both alone with the head and substituted into the full inventory.
+- A single controller part out of nine failed both with just the head and when every other file remained intact.
+- The comparison also rejected an otherwise complete inventory missing the second part of /mcp-snapshot.json.
+
+Both fixture queue checks matched all 42 assets and restored the archived parent. The service's ready_to_sign or closure verdict cannot replace this check. Repeat it with the exact final evidence-bearing distribution before preparing any real signing request.
+
+After the contributor build, use the [#35 image recipe](https://github.com/afflom/prism-console/blob/8156304/docs/evidence/publisher-bridge.md#running-publisher-and-cold-recovery). From build/dispatch-model run
+
+```sh
+node tests/stable-release.mjs build/combined-handoff.json build/handoff-files-child.json
+node tests/stable-release.mjs build/publisher-combined-view.json build/handoff-files-child.json
+```

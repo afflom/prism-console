@@ -11,7 +11,9 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const uuid=x=>'3f28651b144fe93c'+sha(x);
 const raw=readFileSync(process.argv[2]||'build/handoff-files-child.json');
-assert.equal(sha(raw),'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
+const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
+assert.ok([installed,'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
+ 'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'].includes(sha(raw)));
 const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
 const draft=JSON.parse(readFileSync('build/prism-1.52.0-scm-review.json')).draft;
 const keys=[0,1,2].map(()=>generateKeyPairSync('ed25519'));
@@ -23,8 +25,9 @@ function signed(data,i=0){
  return {payloadType,payloadBase64:payload.toString('base64'),publicKeyRaw:certs[i].publicKey.raw,
    signatureBase64:sign(null,pae,keys[i].privateKey).toString('base64')};
 }
-const receipts=[],kc=[];
+const receipts=[],kc=[],paths=['kernel-head.json'];
 for(const part of stageInputs(raw)){
+ paths.push(part.path);
  receipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
  if(part.path==='/kernel/uor-kernel-bundle.json')kc.push({blake3:part.blake3,tagSha256:part.tagSha256});
 }
@@ -43,6 +46,35 @@ receipts.unshift({artifactUuid:uuid(head.payloadBase64),envelope:signed(Buffer.f
 assert.throws(()=>inventory(raw,draft.stagedArtifacts||[],directory),/Graph-only/);
 assert.throws(()=>inventory(raw,receipts.slice(0,2),directory),/Missing staged part/);
 const stagedArtifacts=inventory(raw,receipts,directory);
+// Replay #30's service successes with a valid disposable signer. The
+// independent pre-signing inventory check must reject the actual content.
+if(sha(raw)!==installed){
+ const old=readFileSync(process.argv[3]??'build/handoff-files-child.json');
+ assert.equal(sha(old),installed);
+ const stale=[...stageInputs(old)].find(p=>p.path==='/artifacts/console-ui-model.json');
+ const index=paths.indexOf(stale.path);
+ assert.ok(index>0);
+ const prior={artifactUuid:uuid(stale.payloadBase64),envelope:signed(Buffer.from(stale.payloadBase64,'base64'))};
+ assert.notEqual(prior.artifactUuid,receipts[index].artifactUuid);
+ const refuse=(input,reason)=>assert.throws(()=>inventory(raw,input,directory),reason);
+ for(const parts of [kc.slice(0,-1),[kc[1],kc[0],...kc.slice(2)]]){
+   const incorrect=structuredClone(head.statement);
+   incorrect.predicate.kernelChunks=parts;
+   incorrect.predicate.requiredChunkTags=parts.map(p=>p.tagSha256);
+   const envelope=signed(JSON.stringify(incorrect));
+   refuse([{artifactUuid:uuid(envelope.payloadBase64),envelope},...receipts.slice(1)],/kernelChunks/);
+ }
+ refuse([receipts[0],prior],/Wrong staged bytes/);
+ refuse(receipts.with(index,prior),/Wrong staged bytes/);
+ const js='/manager-app.js',first=paths.indexOf(js);
+ assert.equal(paths.filter(p=>p===js).length,9);
+ refuse([receipts[0],receipts[first]],/Wrong staged bytes|Missing staged part/);
+ refuse(receipts.filter((_,i)=>paths[i]!==js||i===first),/Wrong staged bytes|Missing staged part/);
+ const two=paths.find(path=>paths.filter(p=>p===path).length===2);
+ assert.ok(two);
+ refuse(receipts.filter((_,i)=>i!==paths.lastIndexOf(two)),/Wrong staged bytes|Missing staged part/);
+ console.log('Refused missing and exchanged head references, stale interface, one of nine controller parts and incomplete',two);
+}
 const changed=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
 changed.predicate.kernelBundleBlake3=b3('different');
 assert.throws(()=>inventory(raw,[{...receipts[0],envelope:signed(JSON.stringify(changed))},...receipts.slice(1)],directory),/kernelBundleBlake3/);
