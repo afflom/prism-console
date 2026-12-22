@@ -8,16 +8,20 @@ import {buildInstallation} from '../verifier/testnet-build.mjs';
 import {commandParent} from '../verifier/testnet-commands.mjs';
 
 const workspace=process.argv.includes('--workspace');
-const lifecycle=process.argv.includes('--lifecycle-model');
+const contention=process.argv.includes('--testnet-concurrency');
+const lifecycle=contention||process.argv.includes('--lifecycle-model');
 const commands=lifecycle||process.argv.includes('--testnet-commands');
 const previousManager=lifecycle?buildInstallation:commandParent;
 const workflow=commands||workspace||process.argv.includes('--testnet-workflow');
 const selection=workflow||process.argv.includes('--testnet-selection');
 const receipts=selection||process.argv.includes('--testnet-receipts');
 const records=process.argv.includes('--standards-records'),graphical=receipts||records||process.argv.includes('--console');
-const profile=lifecycle?'testnet-lifecycle':commands?'testnet-commands':workspace?'testnet-registry':workflow?'testnet-workflow':selection?'testnet-selection':receipts?'testnet-receipts':records?'standards-records':graphical?'testnet-console':'testnet-registry';
-const bytes=readFileSync(workspace?'build/bundle.json':'build/'+profile+'-seed.json'),bundle=JSON.parse(bytes);
-if(workspace){
+const profile=contention?'testnet-concurrency':lifecycle?'testnet-lifecycle':commands?'testnet-commands':workspace?'testnet-registry':workflow?'testnet-workflow':selection?'testnet-selection':receipts?'testnet-receipts':records?'standards-records':graphical?'testnet-console':'testnet-registry';
+const bytes=readFileSync(contention?'build/testnet-concurrency.json':workspace?'build/bundle.json':'build/'+profile+'-seed.json'),bundle=JSON.parse(bytes);
+if(contention){
+ const {guardProfile}=await import('./testnet-guard-profiles.mjs');
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),guardProfile.installation);
+}else if(workspace){
  const {expectedBundle,expectedSource}=await import('./probe-subject.mjs');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),expectedBundle);
  assert.equal(bundle.manifest.sourceBlake3,expectedSource);
@@ -236,7 +240,24 @@ if(receipts){
   assert.equal(stale.structuredContent.instances,undefined);
   if(workflow)assert.equal((await read({action:'run_testnet',draftId:'alpha',expectedSource,expectedRevision:upgrade})).structuredContent.code,'TESTNET_INDEX_BEHIND');
   if(selection)assert.equal((await select('alpha',{expectedRevision:upgrade})).structuredContent.code,'TESTNET_INDEX_BEHIND');
+  if(contention){
+    const unaffected=await select('beta');
+    assert.equal(unaffected.structuredContent.instance,old.instance);
+    const cold=await session(maintainer,false);
+    assert.equal((await cold({...list,expectedRevision:upgrade})).structuredContent.code,'TESTNET_INDEX_BEHIND');
+  }
   omitUpgrade=false;
+  if(contention){
+    const cold=await session(maintainer,false);
+    const retry=(await heads(cold,late)).alpha;
+    assert.equal(retry.head,upgrade);assert.deepEqual(retry.rejected,[late]);
+    assert.equal((await heads(cold,upgrade)).alpha.head,upgrade);
+    for(const draftState of [{owner:other.certificate.subject,head:upgrade},{owner:maintainer.certificate.subject},{head:upgrade}]){
+      const result=await select('alpha',{expectedRevision:upgrade,draftState},cold);
+      assert.equal(result.structuredContent.code,draftState.owner&&draftState.head?'TESTNET_HEAD_CHANGED':'INVALID_TESTNET_SELECTION');
+      assert.ok(!result.structuredContent.reference);
+    }
+  }
   assert.deepEqual((await heads(read,late)).alpha.rejected,[late]);
   assert.equal((await heads(read,upgrade)).alpha.head,upgrade);
   const note=await write({action:'put',visibility:'private',kind:'note',draftId:'cursor-note',operations:[{note:1}]});
@@ -318,6 +339,8 @@ writeFileSync('build/'+profile+'-'+(actual?'runtime':'check')+'.json',JSON.strin
   ...(continuity?{previousManager,comparedSnapshots}:{}),
   ledgerWrites:capturedPosts.length,afterRollback:state.alpha.selected,finalStates:{alpha:state.alpha.state,beta:state.beta.state},
   staleAndTerminalEventsRejected:state.alpha.rejected.length,otherOwnerIsolated:true,shuffledReadback:true,
+  ...(contention?{orderedReceipts:[start,upgrade,late].map(id=>digest(id).slice(0,16)),
+    winner:'upgrade',rejected:'stop',otherNameReadable:true,coldReceiptRetry:true}:{}),
   concurrentWriters:pending,otherOwnerRole:other.certificate.role,unrelatedPrivateEntries:actual?0:65,
   ...(graphical?{malformedOrPublicWritesRefused:5}:{}),...(!actual?{rollbackDepthChecked:2}:{}),
   ...(selection?{runSelectionOnBothEngines:true,staleHeadRefused:true,ownerMismatchRefused:true,readOnlySelection:true,rollbackSelectionVerified:true}:{}),

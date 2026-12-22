@@ -29,7 +29,8 @@ const rebinding=process.argv.includes('--rebind');
 const appCompiler=process.argv.includes('--app-compiler-authoring');
 const inputRequirements=process.argv.includes('--input-requirements');
 const machineAuthoring=process.argv.includes('--machine-authoring');
-const namedCursors=guardProfile?.name==='testnet-cursors';
+const contention=guardProfile?.name==='testnet-concurrency';
+const namedCursors=contention||guardProfile?.name==='testnet-cursors';
 const receiptEditor=guardProfile?.name==='testnet-receipt-editor';
 const guarded=!!guardProfile;
 const lifecycleModel=guarded||process.argv.includes('--lifecycle-model');
@@ -47,7 +48,7 @@ const chunkPolicy=process.argv.includes('--chunk-policy');
 const pages=process.argv.includes('--page-authoring');
 const namedRoutes=process.argv.includes('--named-routes');
 const submitted=[];
-const doc=JSON.parse(fs.readFileSync(appCompiler?'build/app-compiler-child.json':inputRequirements?'build/input-requirements-seed.json':machineAuthoring?'build/machine-authoring-seed.json':policyAuthoring?'build/testnet-policy-seed.json':operatorAuthoring?'build/operator-authoring-seed.json':registry?'build/'+registryProfile+'-seed.json':instances?'build/testnet-instances-seed.json':chunkPolicy?'build/chunk-policy-browser-input.json':pages?'build/page-authoring-seed.json':sharedForms?'build/form-contract-seed.json':rebinding?'build/rebind-authoring.json':namedRoutes?'build/named-routes-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':route?'build/route-seed.json':scoped?'build/interface-seed.json':compose?'build/compose-seed.json':policy?'build/policy-seed.json':records?'build/records-seed.json':relations?'build/relation-seed.json':manifestRules?'build/manifest-seed.json':forms?'build/forms-seed.json':contracts?'build/contracts-seed.json':showDecisions?'build/decisions-child.json':showMeasure?'build/measure-child.json':decisions?'build/decisions-seed.json':measure?'build/measure-seed.json':factor?'build/factor-seed.json':evaluator?'build/evaluator-child.json':planner?'build/plan-seed.json':integrated?'build/integrated-seed.json':publication?'build/publication.json':combined?'build/combined.json':'build/bundle.json','utf8'));
+const doc=JSON.parse(fs.readFileSync(contention?'build/testnet-concurrency.json':appCompiler?'build/app-compiler-child.json':inputRequirements?'build/input-requirements-seed.json':machineAuthoring?'build/machine-authoring-seed.json':policyAuthoring?'build/testnet-policy-seed.json':operatorAuthoring?'build/operator-authoring-seed.json':registry?'build/'+registryProfile+'-seed.json':instances?'build/testnet-instances-seed.json':chunkPolicy?'build/chunk-policy-browser-input.json':pages?'build/page-authoring-seed.json':sharedForms?'build/form-contract-seed.json':rebinding?'build/rebind-authoring.json':namedRoutes?'build/named-routes-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':route?'build/route-seed.json':scoped?'build/interface-seed.json':compose?'build/compose-seed.json':policy?'build/policy-seed.json':records?'build/records-seed.json':relations?'build/relation-seed.json':manifestRules?'build/manifest-seed.json':forms?'build/forms-seed.json':contracts?'build/contracts-seed.json':showDecisions?'build/decisions-child.json':showMeasure?'build/measure-child.json':decisions?'build/decisions-seed.json':measure?'build/measure-seed.json':factor?'build/factor-seed.json':evaluator?'build/evaluator-child.json':planner?'build/plan-seed.json':integrated?'build/integrated-seed.json':publication?'build/publication.json':combined?'build/combined.json':'build/bundle.json','utf8'));
 let runtimeText=doc.assets['/artifacts/edge-translator-shim.js'].bodyText;
 if(namedWorkflow){
  const marker='const route=policy.channels[nameOfChannel];';
@@ -59,7 +60,7 @@ if(namedWorkflow){
 const host=await loadHost(runtimeText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'test');
 const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM});
 try {
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1400,height:900}});
  let hideNextWrite=false,hiddenReceipt,instanceExecutions=0;
@@ -84,7 +85,7 @@ try {
      return response;
    };
  }
- const capturedTestnetReplies={};let replayMismatch,authoredSuccessor;
+ const capturedTestnetReplies={};let defect;let replayMismatch,authoredSuccessor;
  const errors=[],revisions=[];let rebuilds=0,restored,successorSha;
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,160))});
  await page.route('**/*',async route=>{
@@ -98,17 +99,6 @@ try {
    }
    if(url.pathname==='/mcp'&&request.method()==='POST'&&request.postDataJSON().params?.name==='prism_workspace_draft'){
      const a=request.postDataJSON().params.arguments;
-     if(guarded&&replayMismatch&&a.action==='run_testnet'){
-       const kind=a.edits?'build':'run';
-       assert.equal(kind,replayMismatch);
-       const prior=capturedTestnetReplies[kind];
-       assert.ok(prior);
-       const content={...prior,head:'f'.repeat(64)};
-       assert.notEqual(content.head,prior.head);
-       replayMismatch=undefined;
-       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-         jsonrpc:'2.0',id:request.postDataJSON().id,result:{structuredContent:content,content:[]}})});
-     }
      const stop=async head=>{
        const command={action:'put',visibility:'private',kind:'testnet-instance-event.v1',draftId:a.draftId,
          expectedRevision:head,operations:[{event:'stop'}]};
@@ -119,6 +109,24 @@ try {
        concurrentStop=(await response.json()).result.structuredContent.rekorUuid;
        assert.match(concurrentStop,/^[a-f0-9]{64,128}$/);
      };
+     if(guarded&&replayMismatch&&a.action==='run_testnet'){
+       const kind=a.edits?'build':'run';
+       assert.equal(kind,replayMismatch);
+       const prior=capturedTestnetReplies[kind];
+       assert.ok(prior);
+       const content=structuredClone(prior);
+       if(defect==='owner')content.owner='uor://other';
+       else if(defect==='missing')delete content.reference;
+       else if(defect==='foreign')content.reference='edit-'+'a'.repeat(64)+'@'+'b'.repeat(80);
+       else if(defect==='bytes')content.successor.bundle.wasmBase64+='AAAA';
+       else if(defect==='bundle')content.subject.bundleBlake3='blake3:'+'1'.repeat(64);
+       else if(defect==='stop')await stop(a.draftState.head);
+       else {content.head='f'.repeat(64);assert.notEqual(content.head,prior.head)}
+       defect=undefined;
+       replayMismatch=undefined;
+       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+         jsonrpc:'2.0',id:request.postDataJSON().id,result:{structuredContent:content,content:[]}})});
+     }
      if(namedWorkflow&&a.action==='run_testnet'&&selectionsBeforeStop){
        selectionsBeforeStop=0;stopWhileConfirming=()=>stop(a.draftState.head);
      }else if(selectionRegistry&&a.kind==='testnet-run-selection'&&selectionsBeforeStop>0&&--selectionsBeforeStop===0){
@@ -138,7 +146,7 @@ try {
         if(content?.type?.startsWith('prism.testnet.')){
           // Keep the observation for an HTTP receipt regression; the altered
           // build needs only its identity fields to exercise the head check.
-          capturedTestnetReplies[arguments_.edits?'build':'run']=arguments_.edits?
+          capturedTestnetReplies[arguments_.edits?'build':'run']=arguments_.edits&&!contention?
             {...content,successor:{...content.successor,bundle:{manifest:content.successor.bundle.manifest}}}:content;
         }
       }
@@ -377,6 +385,28 @@ try {
        assert.equal(replayMismatch,undefined);
      }
    }
+   if(contention){
+     for(const problem of ['owner','missing','foreign','bundle']){
+       replayMismatch='run';defect=problem;
+       await go('net-run',/execution failed verification/);
+       assert.equal(defect,undefined);
+     }
+     replayMismatch='build';defect='bytes';
+     await go('net-build',/bundle digest mismatch/i);
+     assert.equal(defect,undefined);
+     // Hold a valid response in flight until the second writer stops the name.
+     replayMismatch='build';defect='stop';
+     await go('net-build',/Testnet head changed/);
+     assert.ok(concurrentStop);assert.equal(defect,undefined);
+     await open();
+     await page.locator('#workspace-net-name').fill(name);
+     await go('net-refresh',registryCount);
+     const observed=JSON.parse(await page.locator('#comp-output').textContent()).instances.find(row=>row.name===name);
+     assert.equal(observed.head,concurrentStop);assert.equal(observed.state,'Stopped');
+     await page.locator('#workspace-net-event').selectOption('start');
+     await go('net-apply',/workspace-trial · Running/);
+     concurrentStop=undefined;
+   }
    if(selectionRegistry){
      const executions=instanceExecutions;
      selectionsBeforeStop=2;
@@ -401,7 +431,7 @@ try {
    }
    await go('net-run',/Start this named Testnet/);
    assert.deepEqual(errors,[]);
-   fs.writeFileSync('build/'+registryProfile+'-browser.json',JSON.stringify({installation,name,instance:result.instance,kernel:result.subject.kernelSha256,
+   fs.writeFileSync('build/'+registryProfile+'-browser.json',JSON.stringify({installation,name,...(contention?{rejected:['owner','missing reference','foreign reference','bundle','changed Wasm','stop during build','stop during run'],reconnected:true}:{}),instance:result.instance,kernel:result.subject.kernelSha256,
      ...(successor?{successor}:{}),...(receiptEditor?{firstRevision,receiptChecks}:{}),...(guarded?{staleBuildRefused:true,staleObservationRefused:true}:{}),startup:result.startup.nextState,checks:result.graph.plantedDefectsCaught,privateReferenceReopened:true,retiredRunRefused:true,...(commandMenu?{commandsFollowReviewedHead:true,newNameAfterRetirement:true}:{}),...(namedWorkflow?{singleRunCommand:true,rebuildsPerSuccessfulRun:1,verifiedEffectOrder:true}:{}),...(selectionRegistry?{concurrentStopPreventedExecution:true}:{}),...(namedCursors?{provisionedDuringUnrelatedIndexLag:true,firstReceiptStillRequired:true,legacyCursorMigrated:true}:{}),...(receiptRegistry?{receiptSurvivedReload:true,staleRunPrevented:true}:{})},null,2)+'\n');
  }else if(instances){
    const {previewPolicy}=await import('./browser-draft.mjs');
