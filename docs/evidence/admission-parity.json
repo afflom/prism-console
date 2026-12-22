@@ -1,0 +1,1759 @@
+{
+ "type": "prism.admission-parity.v1",
+ "bundleSha256": "6beafd32608485fec0b917b1d966e6395f832ffa8676d5e681bfcdf0d1188064",
+ "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+ "scope": "fixture ledger, disposable Ed25519 keys, external fetch disabled",
+ "engines": [
+  {
+   "engine": "native",
+   "inputs": {
+    "bareUriValidation": {
+     "ok": false,
+     "codes": [
+      "VALIDATION_INPUT_MISSING",
+      "EMPTY_MANDATORY_FACET"
+     ],
+     "templateGenerated": false,
+     "missingFacets": 12
+    },
+    "explicitCreation": {
+     "ok": true,
+     "templateGenerated": true,
+     "facets": 12
+    },
+    "diagnosticDraft": {
+     "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+     "stored": true,
+     "writes": 1,
+     "writeKinds": [
+      "https://uor.foundation/predicates/workspace-draft/v1"
+     ],
+     "signingStatus": 404,
+     "signingRefusal": "No candidate",
+     "approvalStatus": 404,
+     "approvalRefusal": "No candidate",
+     "proposals": 0,
+     "state": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     }
+    }
+   },
+   "cases": [
+    {
+     "case": "empty-console-concern",
+     "expect": "reject",
+     "inputSha256": "d50b5d4d8e8f9f5f9f4641fe864458e6648a24a590b07d8398e4320c1410def6",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui"
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "caff7047282263158cd1f4d65c105d6a9843ab4e25eef9ab8141aca35158f98f",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "unknown-pattern-not-implemented",
+     "expect": "reject",
+     "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b1",
+        "pattern": "pat.nonexistent-pattern",
+        "implemented": false,
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "255160d554bf98700b8d376f1059b762774b4a66d7b2d03c1a82f1f3a4a4c9d1",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN",
+       "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "unknown-pattern",
+     "expect": "reject",
+     "inputSha256": "baf957be2be198d03296863c0fe9190265021cbdb88028f5a9a7a5335c27d0cc",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b2",
+        "pattern": "pat.nonexistent-pattern",
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "3f5d8fc912c9c807a18204768432a4a2bd46099f070d6396fe37d77bf0a494cb",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "known-pattern-not-implemented",
+     "expect": "reject",
+     "inputSha256": "8b5baadc231fa6bac8fc9363730c19215ead501c3c43acd1121e08d2de3c1dee",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b3",
+        "pattern": "pat.independent-verifier-evidence-closure",
+        "implemented": false,
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "326aac107196eb2d8a79b11c14d60d3533d60c30fb33b36a5e363a44445fc580",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "altered-witness",
+     "expect": "reject",
+     "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      },
+      {
+       "op": "record_otel_signal",
+       "prism": "otel",
+       "payload": {
+        "prism": "testnet",
+        "severity": "INFO",
+        "allPassed": false,
+        "userAdmissible": true,
+        "userContradictions": [],
+        "orphans": 0,
+        "plantedDefectsCaught": 51,
+        "plantedDefectsTotal": 52,
+        "ruleTableRankCount": 42,
+        "closureGates": 22,
+        "operationsKappa": "blake3:18fee7d6a378c839bfd73e7f5ca7903500f31ce8bb3a8ff3afadaf0ea1746ecd",
+        "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+        "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+        "specVersion": "1.52.0",
+        "admissionKernelVersion": "7.9.0"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "22d4c2c55727263a002855e9757c95b4c0443e75a489d015af9ae9876e51b103",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "valid-control",
+     "expect": "admit",
+     "inputSha256": "b9f270148a3fa615639eb7d7f7e26d98180894101ae24f10e90544d09f2d3451",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": true,
+       "codes": []
+      },
+      "prism_verify_testnet": {
+       "admissible": true,
+       "codes": []
+      },
+      "prism_mutate": {
+       "admissible": true,
+       "codes": []
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": true,
+       "codes": []
+      },
+      "prism_prepare_release_delta": {
+       "prepared": true,
+       "codes": []
+      }
+     },
+     "signing": {
+      "payloadIssued": true
+     },
+     "entryWrites": 1,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "b0f711f14ae0636be2b5df36a4980e2fa802ede0cabfceac8c8d7d7f18fd22a6",
+     "submission": {
+      "admitted": true,
+      "codes": [],
+      "writes": 1,
+      "writeKinds": [
+       "https://uor.foundation/predicates/release-candidate/v1"
+      ],
+      "proposals": 1,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "ready_to_sign",
+       "admissible": true,
+       "codes": []
+      },
+      "approval": true,
+      "promotion": true,
+      "approvalOffered": true,
+      "kernelWrites": 2,
+      "writeKinds": [
+       "https://uor.foundation/predicates/release-approval/v1",
+       "https://uor.foundation/predicates/channel-promotion/v1"
+      ],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.53.0",
+        "revision": "7d143869b61a91a909607dffe226c2cfc061bbacd2214c9f8dfb5f007eb754b0"
+       }
+      },
+      "applied": true
+     }
+    }
+   ]
+  },
+  {
+   "engine": "portable",
+   "inputs": {
+    "bareUriValidation": {
+     "ok": false,
+     "codes": [
+      "VALIDATION_INPUT_MISSING",
+      "EMPTY_MANDATORY_FACET"
+     ],
+     "templateGenerated": false,
+     "missingFacets": 12
+    },
+    "explicitCreation": {
+     "ok": true,
+     "templateGenerated": true,
+     "facets": 12
+    },
+    "diagnosticDraft": {
+     "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+     "stored": true,
+     "writes": 1,
+     "writeKinds": [
+      "https://uor.foundation/predicates/workspace-draft/v1"
+     ],
+     "signingStatus": 404,
+     "signingRefusal": "No candidate",
+     "approvalStatus": 404,
+     "approvalRefusal": "No candidate",
+     "proposals": 0,
+     "state": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     }
+    }
+   },
+   "cases": [
+    {
+     "case": "empty-console-concern",
+     "expect": "reject",
+     "inputSha256": "d50b5d4d8e8f9f5f9f4641fe864458e6648a24a590b07d8398e4320c1410def6",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui"
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "caff7047282263158cd1f4d65c105d6a9843ab4e25eef9ab8141aca35158f98f",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "unknown-pattern-not-implemented",
+     "expect": "reject",
+     "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b1",
+        "pattern": "pat.nonexistent-pattern",
+        "implemented": false,
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "255160d554bf98700b8d376f1059b762774b4a66d7b2d03c1a82f1f3a4a4c9d1",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN",
+       "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN",
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "unknown-pattern",
+     "expect": "reject",
+     "inputSha256": "baf957be2be198d03296863c0fe9190265021cbdb88028f5a9a7a5335c27d0cc",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b2",
+        "pattern": "pat.nonexistent-pattern",
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "3f5d8fc912c9c807a18204768432a4a2bd46099f070d6396fe37d77bf0a494cb",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVALIDATED_PATTERN_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVALIDATED_PATTERN_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "known-pattern-not-implemented",
+     "expect": "reject",
+     "inputSha256": "8b5baadc231fa6bac8fc9363730c19215ead501c3c43acd1121e08d2de3c1dee",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "console-ui",
+       "payload": {
+        "id": "parity-b3",
+        "pattern": "pat.independent-verifier-evidence-closure",
+        "implemented": false,
+        "summary": "Check changed data"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "326aac107196eb2d8a79b11c14d60d3533d60c30fb33b36a5e363a44445fc580",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "altered-witness",
+     "expect": "reject",
+     "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      },
+      {
+       "op": "record_otel_signal",
+       "prism": "otel",
+       "payload": {
+        "prism": "testnet",
+        "severity": "INFO",
+        "allPassed": false,
+        "userAdmissible": true,
+        "userContradictions": [],
+        "orphans": 0,
+        "plantedDefectsCaught": 51,
+        "plantedDefectsTotal": 52,
+        "ruleTableRankCount": 42,
+        "closureGates": 22,
+        "operationsKappa": "blake3:18fee7d6a378c839bfd73e7f5ca7903500f31ce8bb3a8ff3afadaf0ea1746ecd",
+        "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+        "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+        "specVersion": "1.52.0",
+        "admissionKernelVersion": "7.9.0"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_verify_testnet": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_mutate": {
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "prism_prepare_release_delta": {
+       "prepared": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      }
+     },
+     "signing": {
+      "payloadIssued": false
+     },
+     "entryWrites": 0,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "22d4c2c55727263a002855e9757c95b4c0443e75a489d015af9ae9876e51b103",
+     "submission": {
+      "admitted": false,
+      "codes": [
+       "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+      ],
+      "writes": 0,
+      "writeKinds": [],
+      "proposals": 0,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "rejected",
+       "admissible": false,
+       "codes": [
+        "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+       ]
+      },
+      "approval": false,
+      "promotion": false,
+      "approvalOffered": false,
+      "approvalRefusal": "Inadmissible",
+      "kernelWrites": 0,
+      "writeKinds": [],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       }
+      },
+      "applied": false
+     }
+    },
+    {
+     "case": "valid-control",
+     "expect": "admit",
+     "inputSha256": "b9f270148a3fa615639eb7d7f7e26d98180894101ae24f10e90544d09f2d3451",
+     "operations": [
+      {
+       "op": "upsert_concern",
+       "prism": "otel",
+       "payload": {
+        "id": "parity-control",
+        "summary": "Audit remediation verified",
+        "pattern": "pat.independent-verifier-evidence-closure"
+       }
+      }
+     ],
+     "evaluator": {
+      "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.0"
+     },
+     "preview": {
+      "evaluateGraphDelta": {
+       "admissible": true,
+       "codes": []
+      },
+      "prism_verify_testnet": {
+       "admissible": true,
+       "codes": []
+      },
+      "prism_mutate": {
+       "admissible": true,
+       "codes": []
+      }
+     },
+     "preparation": {
+      "prepareGraphDeltaStatement": {
+       "prepared": true,
+       "codes": []
+      },
+      "prism_prepare_release_delta": {
+       "prepared": true,
+       "codes": []
+      }
+     },
+     "signing": {
+      "payloadIssued": true
+     },
+     "entryWrites": 1,
+     "entryState": {
+      "before": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "after": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "proposals": 0
+     },
+     "statementSha256": "b0f711f14ae0636be2b5df36a4980e2fa802ede0cabfceac8c8d7d7f18fd22a6",
+     "submission": {
+      "admitted": true,
+      "codes": [],
+      "writes": 1,
+      "writeKinds": [
+       "https://uor.foundation/predicates/release-candidate/v1"
+      ],
+      "proposals": 1,
+      "state": {
+       "version": "1.52.0",
+       "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      }
+     },
+     "store": {
+      "readBack": {
+       "status": "ready_to_sign",
+       "admissible": true,
+       "codes": []
+      },
+      "approval": true,
+      "promotion": true,
+      "approvalOffered": true,
+      "kernelWrites": 2,
+      "writeKinds": [
+       "https://uor.foundation/predicates/release-approval/v1",
+       "https://uor.foundation/predicates/channel-promotion/v1"
+      ],
+      "state": {
+       "before": {
+        "version": "1.52.0",
+        "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+       },
+       "after": {
+        "version": "1.53.0",
+        "revision": "7d143869b61a91a909607dffe226c2cfc061bbacd2214c9f8dfb5f007eb754b0"
+       }
+      },
+      "applied": true
+     }
+    }
+   ]
+  }
+ ],
+ "review": {
+  "type": "prism.admission-parity-review.v1",
+  "recordConsistent": true,
+  "bundleSha256": "6beafd32608485fec0b917b1d966e6395f832ffa8676d5e681bfcdf0d1188064",
+  "evaluator": {
+   "kernelSha256": "21556a34057ec3d3d0d123b62f3601103e6d5cd6923b7a7e44623b019ffb49ff",
+   "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+   "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+   "admissionKernelVersion": "7.9.0",
+   "specVersion": "1.52.0"
+  },
+  "items": {
+   "1": {
+    "met": true
+   },
+   "2": {
+    "met": true
+   },
+   "3": {
+    "met": true
+   }
+  },
+  "open": [],
+  "notes": {
+   "draftLedgerWrites": 1,
+   "draftWriteKinds": [
+    "https://uor.foundation/predicates/workspace-draft/v1"
+   ],
+   "draftSignable": false
+  },
+  "table": [
+   {
+    "engine": "native",
+    "case": "empty-console-concern",
+    "inputSha256": "d50b5d4d8e8f9f5f9f4641fe864458e6648a24a590b07d8398e4320c1410def6",
+    "previewCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "unknown-pattern-not-implemented",
+    "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+    "previewCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "unknown-pattern",
+    "inputSha256": "baf957be2be198d03296863c0fe9190265021cbdb88028f5a9a7a5335c27d0cc",
+    "previewCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "known-pattern-not-implemented",
+    "inputSha256": "8b5baadc231fa6bac8fc9363730c19215ead501c3c43acd1121e08d2de3c1dee",
+    "previewCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "altered-witness",
+    "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+    "previewCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "native",
+    "case": "valid-control",
+    "inputSha256": "b9f270148a3fa615639eb7d7f7e26d98180894101ae24f10e90544d09f2d3451",
+    "previewCodes": [],
+    "preparationCodes": [],
+    "signablePayload": true,
+    "submissionCodes": [],
+    "submissionWrites": 1,
+    "storeCodes": [],
+    "storeAdmissible": true,
+    "storeKernelWrites": 2,
+    "storeApplied": true
+   },
+   {
+    "engine": "portable",
+    "case": "empty-console-concern",
+    "inputSha256": "d50b5d4d8e8f9f5f9f4641fe864458e6648a24a590b07d8398e4320c1410def6",
+    "previewCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "unknown-pattern-not-implemented",
+    "inputSha256": "6d77b3810bf1b84dc6062e85413f4e2a2f094f6ff91f5e2293f1880aa9c47394",
+    "previewCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN",
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "unknown-pattern",
+    "inputSha256": "baf957be2be198d03296863c0fe9190265021cbdb88028f5a9a7a5335c27d0cc",
+    "previewCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVALIDATED_PATTERN_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "known-pattern-not-implemented",
+    "inputSha256": "8b5baadc231fa6bac8fc9363730c19215ead501c3c43acd1121e08d2de3c1dee",
+    "previewCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "altered-witness",
+    "inputSha256": "43fe368b8bbef4689bbe827eccf141ad808fa37218d2ce9916e5ed43f46cc064",
+    "previewCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "preparationCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "signablePayload": false,
+    "submissionCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "submissionWrites": 0,
+    "storeCodes": [
+     "FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN"
+    ],
+    "storeAdmissible": false,
+    "storeKernelWrites": 0,
+    "storeApplied": false
+   },
+   {
+    "engine": "portable",
+    "case": "valid-control",
+    "inputSha256": "b9f270148a3fa615639eb7d7f7e26d98180894101ae24f10e90544d09f2d3451",
+    "previewCodes": [],
+    "preparationCodes": [],
+    "signablePayload": true,
+    "submissionCodes": [],
+    "submissionWrites": 1,
+    "storeCodes": [],
+    "storeAdmissible": true,
+    "storeKernelWrites": 2,
+    "storeApplied": true
+   }
+  ]
+ }
+}
