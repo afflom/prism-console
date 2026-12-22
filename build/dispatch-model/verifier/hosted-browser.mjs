@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 import {checkInventory,compareOutcomes} from './browser-inventory-review.mjs';
 import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
+import {providerJourney,checkProviderRecovery} from './provider-recovery.mjs';
 const policy=JSON.parse(readFileSync(new URL('./policy.json',import.meta.url)));
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 function digest(value){
@@ -106,7 +107,15 @@ export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,loa
        assert.equal(step.observed,true);
      }
      verifyFacts(id,record.facts,subject,load,reviewStage);
-     return {...result,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
+     // J-32 requires revocation of the existing session. A separately
+     // reviewed fresh login and pre-unlink recovery can also support #12.
+     let provider={};
+     if(id===providerJourney&&Object.hasOwn(review,'providerReview')){
+       const pin=digest(review.providerReview);
+       checkProviderRecovery(open(load(pin),pin),record,receipt);
+       provider={providerRecoverySha256:pin};
+     }
+     return {...result,...provider,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
    }catch{
      // A private receipt or a provider error can contain personal information.
      return {...result,reason:'Receipt, action or clean-session verification failed'};

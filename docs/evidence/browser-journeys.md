@@ -141,3 +141,19 @@ PRISM_REVIEW_IMAGE=combined-handoff CHROMIUM=/usr/bin/chromium node tests/browse
 ```
 
 The synthetic run used disposable signatures for 395 parts plus the head. It exercised empty, 32-row and complete inputs in memory and refused 35 alterations. No simulated hosted report was saved. The separate diagnostic still reports the original five gaps. No hosted journey is credited by these tests.
+
+### Reconciling provider recovery with #12
+
+The independent reviewer may include providerReview in the J-32 index row. This is the SHA-256 of a separate canonical [provider recovery record](../../build/dispatch-model/verifier/provider-recovery.mjs) stored as DIGEST.json alongside the observation. It binds the exact journeyReceipt and subject. Use the [synthetic example](../../build/dispatch-model/tests/provider-recovery-inputs.mjs) for field names only. Supply opaque, run-specific fingerprints for the account, provider subject, contact, browser sessions, attempts and proofs. Never record provider tokens, email addresses, or raw identities. Check each trace against the original evidence privately before pinning the index.
+
+The five ordered events must show the following.
+
+1. A successful live Google login using the original browser and linked MCP session.
+2. Recovery of the same verified identity and separate unverified contact in another browser before unlink.
+3. Unlink in that second browser with the contact retained and owner custody still authenticated.
+4. Immediate HTTP 401 on the original MCP session with the link-revoked reason.
+5. HTTP 401 with the same reason after a fresh sign-in for that provider subject in a third browser with a new attempt, proof and session.
+
+Each observation carries the checked ledger header and its own evidence digest. A valid paired review adds providerRecoverySha256 to the redacted J-32 outcome. A submitted but inconsistent pair leaves the journey incomplete. Without this optional companion the J-32 result covers the original session only and cannot establish #12's separate-browser recovery or fresh-login criterion. The independent reviewer must verify the live provider proof and the server response. Comparing fingerprints cannot establish either on its own.
+
+The same disconnected test now refuses 59 alterations in total, including 24 provider changes. The provider cases include a stale proof, crossed sessions, an unrelated owner, a changed contact, a different ledger and a denial caused by expiration. No provider account or live installation participated.

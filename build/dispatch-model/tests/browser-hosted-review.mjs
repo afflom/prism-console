@@ -132,4 +132,30 @@ for(const [key,patch] of [
  ['J-32',{tokenSource:'fixture'}],['J-32',{afterUnlink:200}],['J-32',{nonceVerified:false}],
  ['J-33',{reconnectedDelegation:sha('other')}],['J-33',{crossUserDenied:false}],['J-33',{revokedDenied:false}]
 ])incomplete(row(graph.find(g=>g.id.startsWith(key)),{...facts[key],...patch}));
-console.log({scope:'Synthetic controls only',stagedParts:receipts.length-1,refused});
+import {providerInputs} from './provider-recovery-inputs.mjs';
+const provider=rows.find(r=>r.id.startsWith('J-32-'));
+const proof=providerInputs(JSON.parse(files.get(provider.receipt)),provider.receipt);
+const paired={...provider,providerReview:save(proof)};
+const outcome=r=>review({...index,rows:[r]}).outcomes.find(x=>x.id===provider.id);
+assert.equal(outcome(provider).providerRecoverySha256,undefined);
+assert.equal(outcome(paired).providerRecoverySha256,paired.providerReview);
+const previous=refused;
+for(const change of [
+ p=>p.events.pop(),p=>p.events.splice(3,1),p=>p.events.reverse(),
+ p=>p.journeyReceipt=sha('other journey'),p=>p.subject.slotSha256=sha('other slot'),
+ p=>p.events[1].browser=p.events[0].browser,p=>p.events[1].verified=0,
+ p=>p.events[2].unverifiedContact=sha('changed'),p=>p.events[2].providerLinked=true,
+ p=>p.events[2].ownerAuthenticated=false,p=>p.events[3].status=200,
+ p=>p.events[3].session=sha('unrelated'),p=>p.events[4].status=200,
+ p=>p.events[4].session=p.events[3].session,p=>p.events[4].browser=p.events[1].browser,
+ p=>p.events[4].proof=p.events[0].proof,p=>p.events[4].attempt=p.events[0].attempt,
+ p=>p.events[4].providerSubject=sha('other provider subject'),
+ p=>p.events[4].issuer='other',p=>p.events[4].owner=sha('other account'),
+ p=>p.events[4].ledgerHeader=sha('other ledger'),p=>p.events[4].reason='expired',
+ p=>p.events[4].trace=p.events[3].trace,p=>p.events[4].extra='unexpected'
+]){
+ const changed=structuredClone(proof);
+ change(changed);
+ incomplete({...provider,providerReview:save(changed)});
+}
+console.log({scope:'Synthetic controls only',stagedParts:receipts.length-1,refused,providerChanges:refused-previous});
