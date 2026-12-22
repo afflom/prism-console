@@ -9,7 +9,7 @@ From the repository root with Node 22.21.0 or later and Chromium or Chrome insta
 ```sh
 cd build/dispatch-model
 npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-CHROMIUM=/usr/bin/chromium npm run test:intent-contracts -- --write
+CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=1900 tests/intent-contracts.mjs --write
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/intent-contracts-candidate.json
 ```
 
