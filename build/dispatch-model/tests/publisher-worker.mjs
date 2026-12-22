@@ -8,9 +8,10 @@ import {previewPolicy} from './browser-draft.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {grantStorage} from './grant-store.mjs';
-import {publisherResolver,pinnedImage,origin} from './publisher-resolver.mjs';
+import {publisherResolver,origin} from './publisher-resolver.mjs';
+import {pinnedImage,imageFile,reportPrefix} from '../verifier/publisher-images.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const raw=fs.readFileSync('build/publisher-bridge-image.json');
+const raw=fs.readFileSync(imageFile);
 const bundle=JSON.parse(raw);
 const graphical=process.argv.includes('--publisher-editor');
 const recovery=process.argv.includes('--publisher-recovery');
@@ -183,15 +184,15 @@ try{
  assert.deepEqual(fixture.unknown,[]);
  if(recovery){
    assert.equal(capturedPosts.length,0);
-   fs.writeFileSync('build/publisher-recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'recovery-report.json',JSON.stringify({...fixture.summary,...report.parentEntry,hostedInstallationVerified:false},null,2)+'\n');
  }else if(selection){
-   fs.writeFileSync('build/publisher-selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
+   fs.writeFileSync(reportPrefix+'selection-report.json',JSON.stringify({bundleSha256:pinnedImage,
      selected:report.selected,ledgerWrites:capturedPosts.length,hostedInstallationVerified:false},null,2)+'\n');
  }else if(graphical){
    assert.equal(capturedPosts.length,0);
-   fs.writeFileSync('build/publisher-editor-report.json',JSON.stringify({bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'editor-report.json',JSON.stringify({bundleSha256:pinnedImage,...report.editor,ledgerWrites:0},null,2)+'\n');
  }else if(!process.argv.includes('--smoke')){
    assert.equal(capturedPosts.length,1);
-   fs.writeFileSync('build/publisher-worker-report.json',JSON.stringify({...report,ledgerWrites:capturedPosts.length},null,2)+'\n');
+   fs.writeFileSync(reportPrefix+'worker-report.json',JSON.stringify({...report,ledgerWrites:capturedPosts.length},null,2)+'\n');
  }
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

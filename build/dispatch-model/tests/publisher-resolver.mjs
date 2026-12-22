@@ -12,7 +12,7 @@ import {stagedBytes} from '../verifier/uorc.mjs';
 import {recoverParent,parent} from '../verifier/publisher-parent.mjs';
 import {verifyStagingClosure} from '../verifier/publisher-rehearsal.mjs';
 
-export const pinnedImage='5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b';
+import {pinnedImage} from '../verifier/publisher-images.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const digest=b=>'blake3:'+Buffer.from(blake3(b)).toString('hex');
 const b64=b=>Buffer.from(b).toString('base64');

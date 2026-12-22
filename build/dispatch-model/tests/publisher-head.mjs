@@ -5,28 +5,13 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
-import {stagedBytes} from '../verifier/uorc.mjs';
-import {verifyStagingClosure} from '../verifier/publisher-rehearsal.mjs';
+import {headRequests} from '../verifier/publisher-head.mjs';
 import {parent} from '../verifier/publisher-parent.mjs';
-import {pinnedImage} from './publisher-resolver.mjs';
+import {pinnedImage,imageFile,reportPrefix} from '../verifier/publisher-images.mjs';
 const digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const bytes=readFileSync('build/publisher-bridge-image.json');
-const info=verifyStagingClosure({bundleBytes:bytes,expectedBundleSha256:pinnedImage,
-  expectedAssetCount:42,expectedParentRevision:parent.revision});
-const {manifest,wasmBase64}=JSON.parse(bytes);
-const {chunks}=stagedBytes('/kernel/uor-kernel-bundle.json','application/json',bytes,38500);
-const ipns='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
-const ks=info.kernelSha256,kb=info.kernelBlake3,kbb=info.bundleBlake3;
-const kc=chunks.map(({tagSha256,blake3})=>({tagSha256,blake3}));
-const variables={ks,kb,kbb,b:Buffer.from(wasmBase64,'base64').length,kc,rt:kc.map(c=>c.tagSha256),
- bt:sha(ipns+'#uor-edge-kernel-blob-v1:'+ks),mk:manifest.modelKappa||kb,cmk:manifest.compressionModelKappa||kb,v:'1.52.0'};
-const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!,$mk:String!,$cmk:String!,$v:String){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt,modelKappa:$mk,compressionModelKappa:$cmk,version:$v)}';
-const browser=readFileSync('work/live_manager-app.js','utf8');
-assert.ok(browser.includes(query));
-const assembly={action:'assemble_kernel_bundle',kernelSha256:ks,kernelBlake3:kb,kernelBundleBlake3:kbb,
- bytes:variables.b,kernelBytes:variables.b,version:variables.v,targetVersion:variables.v,kernelChunks:kc,
- requiredChunkTags:variables.rt,blobTagSha256:variables.bt,modelKappa:variables.mk,compressionModelKappa:variables.cmk};
+const bytes=readFileSync(imageFile);
+const {manifest,ks,kb,kbb,kc,ipns,query,variables,browser,assembly}=headRequests(bytes,pinnedImage);
 let seq=0;
 async function read(name,args={}){
  const id=++seq;
@@ -53,8 +38,8 @@ if(process.argv.includes('--live')){
 if(process.argv.includes('--request')){
  console.log(JSON.stringify({query,variables}));
 }else{
- const assembled=live||(process.argv.includes('--assembly')&&JSON.parse(readFileSync('build/publisher-assembly-input.json')));
- const prepared=assembled?assembled.kernelHead:JSON.parse(readFileSync('build/publisher-head-input.json'));
+ const assembled=live||(process.argv.includes('--assembly')&&JSON.parse(readFileSync(reportPrefix+'assembly-input.json')));
+ const prepared=assembled?assembled.kernelHead:JSON.parse(readFileSync(reportPrefix+'head-input.json'));
  assert.equal(prepared.prepared,true);
  assert.equal(prepared.admissionKernelVersion,parent.admissionKernelVersion);
  const payload=Buffer.from(prepared.payloadBase64,'base64');
@@ -98,7 +83,7 @@ if(process.argv.includes('--request')){
    assert.deepEqual(assembled.descriptor,{type:'uor.kernel-bundle.v1',kernelSha256:ks,kernelBlake3:kb,bytes:variables.b,
      kernelBundleBlake3:kbb,requiredChunkTags:variables.rt,kernelChunks:kc,chunkManifest:{}});
  }
- if(live)writeFileSync('build/publisher-assembly-input.json',JSON.stringify(live));
- writeFileSync('build/publisher-'+(assembled?'assembly':'head')+'-report.json',JSON.stringify(report,null,2)+'\n');
+ if(live)writeFileSync(reportPrefix+'assembly-input.json',JSON.stringify(live));
+ writeFileSync(reportPrefix+(assembled?'assembly':'head')+'-report.json',JSON.stringify(report,null,2)+'\n');
  console.log(report);
 }

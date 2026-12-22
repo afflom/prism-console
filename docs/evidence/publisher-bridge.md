@@ -67,6 +67,33 @@ node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --publishe
 
 Only the first command reads Prism. Recheck the stored response with `node tests/publisher-head.mjs --assembly`. For the GraphQL comparison, `node tests/publisher-head.mjs --request` prints the browser preparation request for the connected Prism Console’s `execute_graphql`. Save only `data.prepareKernelHead` as `build/publisher-head-input.json` and run `node tests/publisher-head.mjs`.
 
+## SCM correction on the expanded runtime
+
+The #8 input from `a33a3b51` includes the typed Studio fields, cross-OS identity updates and intent contracts. The same pre-signing failure was present in its generated manager. The kernel returned a verified `dssePaeBase64` with no separate payload type. The manager required `paeBase64` before it could reach its existing statement checks.
+
+The [bootstrap change](../../build/dispatch-model/bootstrap/publisher-head.mjs) updates the compiler's SCM input. It uses the generated release policy for the media type when absent, preserves the exact DSSE bytes and rejects conflicting fields. The existing version, kernel, bundle, ordered chunk, signer and draft checks remain in place. The [rebuild](../../build/dispatch-model/bootstrap/publisher-rebuild.mjs) produced a child, reloaded its resident compiler inputs and reproduced every byte without applying the change twice.
+
+| Image | Live unsigned head | Archived translator rebuild | Isolated recovery |
+| --- | --- | --- | --- |
+| #8 expanded, 8,342,705 bytes | [217 references](publisher-expanded-assembly-report.json) | [Exact](publisher-expanded-parent-compile-report.json) | [Restored](publisher-expanded-recovery-report.json) |
+| SCM correction, 8,344,227 bytes | [217 references](publisher-scm-assembly-report.json) | [Exact](publisher-scm-parent-compile-report.json) | [Restored](publisher-scm-recovery-report.json) |
+
+In those reports the browser field describes the installed 1.51 manager. The [corrected manager test](../../build/dispatch-model/tests/publisher-scm.mjs) ran the generated block up to the custody check against its own kernel's GraphQL response. It [accepted the exact signing bytes and refused 11 changes](publisher-scm-report.json), including wrong versions, divergent signing fields, changed statements and reordered chunks. No signature, artifact write or release followed. The editor and two-Testnet observations above belong only to the earlier integrated image.
+
+For this run use the #8 `--extended-integration` output `build/runtime-expanded.json` as `build/publisher-bridge-expanded.json`. The [image pins](../../build/dispatch-model/verifier/publisher-images.mjs) separate results for each distribution.
+
+```sh
+node --expose-gc --max-old-space-size=1900 bootstrap/publisher-rebuild.mjs --expanded
+node tests/publisher-scm.mjs
+for image in --expanded --scm
+do
+  node tests/publisher-head.mjs --live "$image"
+  node --expose-gc --max-old-space-size=1900 tests/publisher-parent-compile.mjs "$image"
+  node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs "$image" --publisher-recovery
+  node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs "$image" --smoke
+done
+```
+
 ## Remaining publisher checks
 
 Keep #35 open for the admitted distribution, a publisher-recognized isolated Testnet identity and installation receipts. Verify the actual translator in use, authenticated directory and durable storage there. Repeat the editor, compiler, revision, named Testnet, interrupted activation and recovery checks against that installation. The local replay does not demonstrate a hosted change. Stable was unchanged.

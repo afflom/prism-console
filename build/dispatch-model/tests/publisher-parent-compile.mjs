@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {publisherResolver} from './publisher-resolver.mjs';
+import {imageFile,reportPrefix} from '../verifier/publisher-images.mjs';
 import {capturedPosts} from './fixtures.mjs';
-const raw=readFileSync('build/publisher-bridge-image.json');
+const raw=readFileSync(imageFile);
 const fixture=await publisherResolver(raw,globalThis.fetch,false);
 const send=await fixture.open('parent');
 globalThis.gc?.();
@@ -23,5 +24,5 @@ assert.equal(capturedPosts.length,0);
 const {bundleSha256,parentTranslator,kernelSha256}=fixture.summary;
 const result={bundleSha256,parentTranslator,kernelSha256,rebuiltBytes:raw.length,
   ledgerWrites:0,releaseReady,hostedInstallationVerified:false};
-writeFileSync('build/publisher-parent-compile-report.json',JSON.stringify(result,null,2)+'\n');
+writeFileSync(reportPrefix+'parent-compile-report.json',JSON.stringify(result,null,2)+'\n');
 console.log(result);
