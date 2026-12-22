@@ -350,3 +350,19 @@ passed. The runtime declaration hash remains
 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
 All 22 open targets remain, including 166 generic callbacks among 663.
 The publisher still refuses runtime.accepted. No release acceptance is claimed.
+
+### Inventory regression after bounded head reads
+
+Install #48 at 32903eb using the reproduction in head-coverage.md there.
+With COVERAGE set to that checkout's absolute build/dispatch-model path,
+run this command in the #8 checkout.
+
+```sh
+node --max-old-space-size=2500 tests/staging-inventory.mjs --bundle "$COVERAGE/build/head-coverage.json" --evidence build/head-inventory-review.json
+```
+
+On 5b42b15d the [inventory regression](head-inventory-review.json) passed
+all 13 cases and resumable upload on both engines. This test changes the
+interface and evidence in a disposable candidate, resulting in 398 records
+including 221 bundle chunks. The full inline inventory still hits the
+payload limit. Only the smaller complete control reaches the queue.
