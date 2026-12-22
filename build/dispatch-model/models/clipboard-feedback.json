@@ -1,0 +1,7 @@
+{
+  "pending": "Copying ",
+  "completed": "Copied ",
+  "refused": "Clipboard write failed. Select and copy ",
+  "unavailable": "Clipboard unavailable. Select and copy ",
+  "manual": ["ID", "MCP Server URL", "bundle manifest preview"]
+}
