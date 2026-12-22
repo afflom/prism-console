@@ -84,12 +84,11 @@ function main() {
     api('statuses/' + sha, '-f', 'context=' + context, '-f', 'state=' + state,
       '-f', 'description=' + description, '-f', 'target_url=' + url)
   }
-  if (!task) {
-    if (event.comment || Object.values(tasks).some(t => t.branch === pr.head.ref)) return
+  const outsideTasks = () => {
+    if (Object.values(tasks).some(t => t.branch === pr.head.ref)) return
     // Commit statuses are shared by all PRs pointing to the same revision.
     if (pages('pulls?state=open').some(p => tasks[p.number] && p.head.sha === sha)) return
     post('success', 'Outside the migration task list')
-    return
   }
   if (event.comment) {
     if (process.env.GITHUB_RUN_ATTEMPT !== '1') return
@@ -99,6 +98,10 @@ function main() {
     if (event.comment.body.trim() === '/hold') return post('pending', 'Held for further work')
     if (event.comment.body.trim().split(/\s+/)[1] !== sha) {
       console.log('Ignoring verification for a different commit')
+      return
+    }
+    if (!task) {
+      if (pr.head.repo?.full_name !== repo) outsideTasks()
       return
     }
     const path = 'docs/acceptance/' + task.branch.slice('migration/'.length) + '.md'
@@ -112,6 +115,7 @@ function main() {
     arm(latest)
     return post('success', 'Three scenarios verified by ' + event.sender.login, event.comment.html_url)
   }
+  if (!task) return outsideTasks()
   if (event.action === 'edited' && !event.changes?.body && !event.changes?.base) return
   if (event.pull_request.head.sha === sha)
     post('pending', pr.draft ? 'Draft' : 'Awaiting /accept with current SHA and evidence for all three scenarios')
