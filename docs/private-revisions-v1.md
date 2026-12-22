@@ -53,6 +53,28 @@ disabled. No credentials or private account records are included.
 - `reconstructedSha256`: `00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e`
 - `ancestorOperations`: `4`, `successorOperations`: `2`, `functions`: `832`, `assets`: `42`.
 
+## Independent Multi-Process OAuth 2.1 Recovery (`tests/private-revisions-recovery.mjs`)
+
+In addition to the fixture suite above, `tests/private-revisions-recovery.mjs`
+spawns **4 separate child manager processes** with **zero shared memory**,
+persisting state exclusively in two disk-backed SQLite databases
+(`grants.sqlite` for transactional OAuth 2.1 grants and `ledger.sqlite` for
+Rekor entries/index). Each session performs a fresh OAuth 2.1 + PKCE sign-in
+(`GET /oauth/authorize` -> signed code -> `POST /oauth/token`) and connects via
+`@modelcontextprotocol/sdk` `Client` + `StreamableHTTPClientTransport` (no
+self-minted bearer tokens for MCP calls):
+
+| Flow | Writer PID | Reader PID | Distinct Token Hashes (redacted) | `checkpointBlake3` | Output Digest | Ledger Rows (Save -> Recover) |
+|---|---:|---:|---|---|---|---|
+| Baseline (`handoff-files-seed.json`) | 50067 | 50418 | `b831f64e8acd3517`, `7b709c2df218b04b` | `blake3:f6c845751e6f24e204620c9790400dd65c7933b1d4742075ffe8f9c5d2c37625` | `bundleBlake3: blake3:4d260f0b2481b7929c4c73f00758269c15d8a2937c623ce8cf5628e0a0b28d6e` | `1 -> 1` |
+| Replacement manager (`handoff-files-child.json`) | 50770 | 51272 | `a73d87d785279385`, `92c595fe23cf80ca` | `blake3:f1610eb59df0c6bd3e9bc0f95e95f509503edf203efb8fadcbae0d2181cd93d4` | `sourceBlake3: blake3:41bb09c28f1ab7d11b12c6e4ae08cb262d0039130aef96049d48aa58115dc588` | `2 -> 2` |
+
+- `rawSecretsInSqlite`: `0` (`draftKey`, PKCE verifiers, authorization codes,
+  access tokens, and refresh tokens absent from both SQLite files).
+- Live publisher note: `who_am_i` on `https://prism.uor.foundation/mcp`
+  (stable `1.51.0`) authenticates as `uor://afflom/agents/antigravity`;
+  `save_revision` / `open_revision` / `build_revision` ship with `1.52.0`.
+
 ## Reproduction
 
 ```sh
@@ -60,4 +82,5 @@ node --max-old-space-size=1900 first-build.mjs
 cd build/dispatch-model
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/handoff-files-child.json
 node --expose-gc --max-old-space-size=1900 tests/private-revisions.mjs
+node --expose-gc --max-old-space-size=1900 tests/private-revisions-recovery.mjs
 ```
