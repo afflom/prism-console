@@ -1,0 +1,189 @@
+# Release handoff evidence (PR #30, J-29)
+
+Installed release: `build/dispatch-model/build/handoff-files-child.json`, SHA-256
+`197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd`.
+Rebuilt candidate: SHA-256
+`e2358ddf211c094c2407e4b263ac70a27524901aa77a4839abbdf486b7ea1d42`, 8,362,188
+bytes, kernel `49ff4782f23b921191463a10e90b8243d63bf771568b6d4bc5712140e5e9babe`.
+
+**This is a fixture run. The release stays on hold, and acceptance item 3 is
+open.** See [Not covered](#not-covered).
+
+It uses isolated workers, disposable accounts and the in-memory ledger from
+`tests/fixtures.mjs`, on Node.js 22.24.0. No hosted publisher, hosted Prism or browser was used. The
+results are in [release-handoff.json](release-handoff.json).
+
+## Reproduce
+
+```sh
+node --max-old-space-size=1900 first-build.mjs
+cd build/dispatch-model
+npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+node --max-old-space-size=2500 tests/release-handoff.mjs
+node --max-old-space-size=1900 bootstrap/release-models.mjs
+node --max-old-space-size=2500 tests/release-handoff.mjs --release-models
+```
+
+The native engine takes about 4 minutes and the portable engine about 20. Each
+runs in its own process with its own accounts and ledger. Add `--engine native`
+to print one engine's results without writing the report.
+
+The second run repeats every step on the image that #4 merged, with the
+admission rules from #19 and the review step before signing. Its results are in
+[release-handoff-integrated.json](release-handoff-integrated.json). The tables
+below give the first run. [The newer rules](#the-newer-rules) lists what differs.
+
+The revision adds a page with multi-byte text and changes one state transition,
+so the interface, the page and the Wasm kernel all differ from the installed
+release. Every count below was the same on both engines.
+
+## 1. Private upload through MCP
+
+The compiler planned five files in 25 parts of at most 32,000 bytes. The
+interface model and `/manager-app.js` take 11 parts each.
+
+| Check | Result |
+|---|---|
+| Stored | 679,472 raw bytes in 25 encrypted parts and one manifest, 26 ledger writes |
+| Interruption | Stopped after 5 writes with the last reply lost. A new worker recovered all 5 parts with 0 writes, including one that the index returned late |
+| Duplicate retry | All 25 parts sent again with `resume_artifact` and their receipts, 0 writes |
+| Part size | 1, 1,024, 38,499 and 38,500 bytes stored. 0 and 38,501 refused with 0 writes |
+| Character on the boundary | 2, 3 and 4-byte characters at each possible split of a 38,500-byte part, all read back exactly. One boundary in the planned `/manager-app.js` also moved |
+| Slow index | One missed lookup recovered within the request. Two misses were refused, and the next request succeeded |
+
+These files were also uploaded and read back by receipt from a cold worker:
+
+| File | Raw bytes | Parts | Largest part | Ledger payload bytes |
+|---|---:|---:|---:|---:|
+| Interface model | 326,831 | 9 | 38,378 | 591,093 |
+| `/manager-app.js` | 326,985 | 9 | 36,890 | 591,333 |
+| `/index.html` | 196,686 | 7 | 38,500 | 357,375 |
+| Workspace source model | 3,090,196 | 81 | 38,500 | 5,585,307 |
+| Complete release bundle | 8,362,188 | 218 | 38,500 | 15,110,880 |
+
+The first two use the widest part size that would otherwise split a character.
+The console accepts files up to 8,388,608 bytes.
+
+`put_artifact` is not idempotent. Repeating it stores a second record. The
+first receipt still returned the same bytes. A client must retry with
+`resume_artifact` to avoid the extra write.
+
+## 2. Cold recovery and rebuild
+
+The new worker had the installed release, the ledger and the account key. No
+draft, bundle or receipt was passed to it. The check runs the review and submit
+functions from the console script that this worker serves. Only screen updates
+and the browser key store are replaced. The functions listed the draft, read all
+25 parts by receipt, and sent the recovered checkpoint to the compiler as its
+only revision input.
+
+The rebuilt bundle matched the bytes from the independent assembler, which
+starts from the reviewed installation and the edit list. Its kernel differs from
+the installed kernel. The console then stopped with `Independent verification
+pending. No assets were staged.` and wrote nothing.
+
+Nine altered reviews were refused with 0 writes: changed content, a changed
+manifest digest, a missing, unordered, oversized or repeated entry, an absent
+record, exchanged receipts, and a receipt from an earlier draft. Another
+account could not read a part. After a graph change was promoted, the same draft
+was refused because its base revision had changed.
+
+## 3. Staging and comparison
+
+The console holds this release, so the check called the staging tools directly
+with the fixture maintainer's key.
+
+| Staged | Parts | Raw bytes |
+|---|---:|---:|
+| 39 of 42 assets | 173 | 5,454,601 |
+| Complete bundle | 221 | 8,362,188 |
+| Kernel head | 1 | |
+| Total | 395 ledger writes | 13,816,789 |
+
+Each encoded frame, tag, emission receipt, admission seal and signing input
+equalled the one built independently from the reproduced bundle. A cold worker
+read all 395 records back by tag. Each signature was verified, and the 221
+bundle parts decoded to the candidate SHA-256.
+
+**The set is incomplete.** Admission refused three files, so the comparison
+refuses the release before submission:
+
+| File | Refusal |
+|---|---|
+| `/artifacts/runtime-capabilities.json` | `HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN` |
+| `/artifacts/standards-conformance-witness.json` | `UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN` |
+| `/artifacts/capability-conformance-transcript.json` | `UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN` |
+
+[`verifier/release-handoff.mjs`](../../build/dispatch-model/verifier/release-handoff.mjs)
+refused 16 altered record sets, including altered, missing, repeated, unordered
+and stale parts, changed tags, receipts, seals and signatures, another signer,
+and the installed kernel in place of the rebuilt one. The staging service
+refused 9 altered statements. Seven submissions were refused before a candidate
+was recorded, including the incomplete release signed without preparation.
+
+Each proposal row also carries `predicateSha256`, the SHA-256 of the canonical
+staged predicate. The comparison recomputes it from the release bytes for all
+395 rows. It refused a changed, exchanged or missing digest on a part, a changed
+digest on the kernel head, a missing row, two exchanged rows and a row with
+another part's receipt.
+
+### Accepted by the service, refused only by the comparison
+
+| Input | Service response |
+|---|---|
+| Kernel head that omits the last bundle part | staged |
+| Kernel head with two bundle parts exchanged | staged |
+| Submission with an interface part from the installed revision | `ready_to_sign` |
+| Submission with 1 of 9 controller parts and no kernel head | `ready_to_sign`, and `prism_verify_countersign_closure` reports it verified |
+
+A caller that skips the comparison is not protected from these four inputs. A
+fix belongs in the admission rules and changes the release digest, so it is not
+part of this change.
+
+### The newer rules
+
+On the image from #4, both engines gave the same outcome for all three evidence
+refusals, all seven submissions and all four inputs in the table above. The
+rules from #19 do not close those four gaps. The rebuilt candidate there is
+`a980995845ce48a16edea18bab24106ece2d4a4d5803049f343dd826c21657ba`, 8,388,585
+bytes. Three things differ:
+
+- A superseded draft is stopped earlier, with `Refresh the draft parent.`
+- A signed submission without the evidence is refused with every code in a normal
+  reply, `admitted: false`. Clients must read that field. Nothing is written.
+- The release is 23 bytes under the 8,388,608-byte limit, so a longer page title
+  or text would not fit.
+
+## Graph-only submission
+
+A second maintainer approved and promoted the same graph operations with no
+staged artifacts. `deployApprovedRelease` returned `promoted: true`, and the
+workspace moved from version 1.52.0 to 1.53.0. The production edge resolver then
+read the fixture ledger from a cold worker. It returned the installed kernel and
+all 42 installed assets before staging, after staging, and after this promotion.
+
+As a control, the check wrote the rebuilt bundle to the ledger under the
+activated record types. The resolver then returned the candidate. No Prism
+operation issued those control records.
+
+The promoted version label therefore does not mean that a new kernel is served.
+
+## Not covered
+
+- A complete staged release, an accepted release submission, approval of a
+  release with a kernel, and activation through a Prism operation.
+- Approval or promotion of the two faulty candidates that the service accepted.
+- A publisher-backed Testnet, the hosted ledger, real index delays and real
+  duplicate handling by Rekor.
+- The browser. The console functions ran in Node.js.
+- An independent assembly of the image from #4. The assembler here recognizes
+  the contributor lineage only.
+- The reviewed bundle from
+  [#8](https://github.com/afflom/prism-console/pull/8), and the 1.51.0 to 1.52.0
+  step in [#38](https://github.com/afflom/prism-console/pull/38). Repeat this
+  run on that bundle when it is final.
+
+## Checks on this report
+
+The reviewer states each required condition separately from the run. It refused
+all 33 altered copies of the report.
