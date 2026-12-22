@@ -13,7 +13,22 @@ The team can start from the [local build](README.md#reproduce-the-contributor-bu
 
 1. Claim the PR in a comment. With repository write access, run `gh pr checkout <number>` from the clone. Confirm the branch matches the row below.
 2. Commit the implementation and checks on that branch and push to the same PR. Use the linked source pointers and acceptance scenarios to test both success and refusal paths.
-3. Record what ran, the candidate digest, observed outcomes, and whether the run used a fixture or a publisher environment. Keep credentials, private drafts and account records out of public evidence. Request review once the task is exercised.
+3. Record what ran, the candidate digest, observed outcomes, and whether the run used a fixture or a publisher environment. Keep credentials, private drafts and account records out of public evidence. Check each original **Acceptance** item in the PR description when verified. Mark the PR ready for review.
+
+### How a task merges
+
+GitHub checks the contributor build and staging regressions. Someone with repository write access must verify all three scenarios against the current revision, including any required independent review or publisher run. Use `gh pr view NUMBER --json headRefOid --jq .headRefOid` to get the full commit ID. Post one PR comment using this format, replacing every placeholder with the actual result or a public evidence link.
+
+```text
+/accept FULL_COMMIT_ID
+1. First scenario result and evidence
+2. Second scenario result and evidence
+3. Third scenario result and evidence
+```
+
+The **Prism task acceptance** status links to that comment. The check verifies the original checklist, a change outside the starter documents, the commit ID, reviewer access and the presence of all three results. The reviewer is responsible for their accuracy. Pushes, edits to the PR description and returning to draft require fresh verification. A writer can comment `/hold` while a merge is pending.
+
+When both required checks pass and GitHub reports no blockers, auto-merge squashes the task into `main` and GitHub deletes its branch. This does not sign or publish a Prism release.
 
 The **Inputs** column identifies results needed for integration. Work can start before those results arrive. A dash means the task has no prerequisite PR. The [bootstrap decision](BOOTSTRAP.md#remaining-work-and-release-decision) defines the release checks. Preview performance can ship independently.
 
