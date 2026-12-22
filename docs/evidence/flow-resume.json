@@ -1,0 +1,124 @@
+{
+  "id": "MJ-38",
+  "digest": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "engine": "156.0.8078.79",
+  "graphql": [
+    {
+      "reader": "member",
+      "query": "{ userAccount }",
+      "route": "/graphql",
+      "status": 200
+    },
+    {
+      "reader": "guest",
+      "query": "{ workspace { version revision } }",
+      "route": "/graphql",
+      "status": 200
+    },
+    {
+      "reader": "guest",
+      "query": "{ whoAmI }",
+      "route": "/graphql",
+      "status": 200
+    },
+    {
+      "reader": "guest",
+      "query": "{ userAccount }",
+      "route": "/graphql",
+      "status": 401
+    },
+    {
+      "reader": "owner",
+      "query": "{ workspace { version revision } }",
+      "route": "/graphql",
+      "status": 200
+    },
+    {
+      "reader": "owner",
+      "query": "{ whoAmI }",
+      "route": "/graphql",
+      "status": 200
+    },
+    {
+      "reader": "owner",
+      "query": "{ userAccount }",
+      "route": "/mcp",
+      "status": 200
+    }
+  ],
+  "sequence": [
+    {
+      "stage": "create",
+      "head": "f461d694941e",
+      "checkpoint": "6667a3fbc211",
+      "states": [
+        "Queued",
+        "Queued"
+      ]
+    },
+    {
+      "stage": "dispatch",
+      "head": "42a2b6797374",
+      "checkpoint": "28020e2b6fb5",
+      "states": [
+        "Dispatched",
+        "Queued"
+      ]
+    },
+    {
+      "stage": "cold reopen",
+      "head": "42a2b6797374",
+      "checkpoint": "28020e2b6fb5",
+      "states": [
+        "Dispatched",
+        "Queued"
+      ]
+    },
+    {
+      "stage": "confirm",
+      "head": "11c6193503e9",
+      "checkpoint": "2a6ee8827f75",
+      "states": [
+        "Confirmed",
+        "Queued"
+      ]
+    },
+    {
+      "stage": "advance",
+      "head": "e97d29c95ffc",
+      "checkpoint": "15a61ea1801b",
+      "states": [
+        "Confirmed",
+        "Dispatched"
+      ]
+    }
+  ],
+  "deliveries": [
+    {
+      "via": "browser",
+      "inserted": true,
+      "count": 1
+    },
+    {
+      "via": "mcp",
+      "inserted": false,
+      "count": 1
+    }
+  ],
+  "directoryAgentAccount": {
+    "direct": 401,
+    "console": 200
+  },
+  "flowParity": {
+    "credits": 2,
+    "steps": 2,
+    "checkpoint": "9543d57d6964"
+  },
+  "waitMs": 3202,
+  "refusals": [
+    "REVISION_UNAVAILABLE",
+    "OBSOLETE_HEAD",
+    "DELIVERY_CONFLICT",
+    "INVALID_SEAL"
+  ]
+}
