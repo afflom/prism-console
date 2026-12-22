@@ -1,3 +1,4 @@
+const integrated=process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -7,9 +8,9 @@ import './fixtures.mjs';
 import {previewPolicy} from './browser-draft.mjs';
 import edits from '../models/compiler-service.json' with {type:'json'};
 
-const seed=readFileSync('build/handoff-files-seed.json');
+const seed=readFileSync(integrated?'build/runtime-integration.json':'build/handoff-files-seed.json');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(seed),'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
+assert.equal(sha(seed),integrated?'d2feca7faffd0dca2202db3284b0ee281319bcaffd9bc6758dee73bcde0dce69':'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
 const base=JSON.parse(seed);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');

@@ -1,3 +1,4 @@
+export const releaseAssetLayout='9b8a67475492114f258693a8cf40c6bd4cd02281d0f01093ec797403b4ad39fa';
 import {recordingLayouts} from './recording-input.mjs';
 import {digest} from './lowering.mjs';
 import {checkFormOperators} from './compose.mjs';
@@ -35,7 +36,7 @@ export function sealedProgram(source){
  const equal=Object.fromEntries(rows.map(([key,list])=>[key,list.map(pair=>pair.split(/[. ]/))]));
  assert.deepEqual(authoring.replay,{required,empty:['synthesizedArtifacts'],collections,equal});
  const declared=authoring.formSelection;
- const shared=[formContractPins.assetDocuments,proposalAssetLayout,recordingLayouts['compiler.assetDocuments']].includes(digest(source.runtime.services['compiler.assetDocuments']));
+ const shared=[releaseAssetLayout,formContractPins.assetDocuments,proposalAssetLayout,recordingLayouts['compiler.assetDocuments']].includes(digest(source.runtime.services['compiler.assetDocuments']));
  const selection=shared?checkedFormContract(declared,forms):forms;
  if(shared)checkFormOperators(source);
  else assert.deepEqual(declared,options);
