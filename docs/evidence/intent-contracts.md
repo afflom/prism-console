@@ -57,6 +57,8 @@ Chrome 159.0.8154.108 drove 20 actions on the candidate. For each, the page stat
 
 Machine control: `prism_compile` (the operation behind `build`) rebuilt the candidate with one model edit, and refused the same request against a stale source revision with `STALE_WORKSPACE`.
 
+A first run matched 17 of the 20 and stopped. The three misses were errors in how the test drove the page, not differences from a contract: `finishOnboarding` pressed Enter on a button in a hidden panel, `signIn` used a button inside a closed section, and `build` waited ten seconds for a button that is enabled later. The observations now open the last onboarding panel first, use the account page's sign-in button and wait up to a minute. The machine-control call was also changed to carry one model edit. The Testnet results below were the same in both runs.
+
 Stated limits: 42 of the 62 actions and all 24 row actions were not driven individually; their contracts are checked statically and by digest. One machine control was invoked. 12 actions and every row action declare only that the operation settles.
 
 ## 3. A removed binding and a substituted effect
