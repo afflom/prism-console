@@ -4,9 +4,10 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const input=readFileSync('build/runtime-integration.json');
+const expanded=process.argv.includes('--expanded');
+const input=readFileSync(expanded?'build/runtime-expanded.json':'build/runtime-integration.json');
 const pin=createHash('sha256').update(input).digest('hex');
-assert.equal(pin,'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
+assert.equal(pin,expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 const harness=readFileSync('tests/runtime.mjs','utf8');
 const test=`
 import {readFileSync} from 'node:fs';
@@ -40,4 +41,4 @@ for(const engine of ['native','portable']){
  console.log(engine,record.sha256);
  results.push(record);
 }
-writeFileSync('build/runtime-isolation.json',JSON.stringify(results,null,2)+'\n');
+writeFileSync(expanded?'build/expanded-isolation.json':'build/runtime-isolation.json',JSON.stringify(results,null,2)+'\n');

@@ -39,7 +39,8 @@ function inventory(file,pin){
  return groups;
 }
 const base=inventory('handoff-files-child','197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
-const combined=inventory('runtime-integration','5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
+const expanded=process.argv.includes('--expanded');
+const combined=expanded?inventory('runtime-expanded','89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236'):inventory('runtime-integration','5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 assert.deepEqual([...base.keys()],[...combined.keys()]);
 const report=[];
 for(const [entry,{classification,rows}] of combined){
@@ -56,5 +57,5 @@ for(const [entry,{classification,rows}] of combined){
  report.push({entry,category,before:previous.rows.length,after:rows.length,
    unchanged:rows.length-changes.length,removedOrChanged:remaining,addedOrChanged:changes});
 }
-writeFileSync('build/runtime-delta.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(expanded?'build/expanded-delta.json':'build/runtime-delta.json',JSON.stringify(report,null,2)+'\n');
 console.log('Compared',report.length,'groups, changed',report.filter(r=>r.removedOrChanged.length||r.addedOrChanged.length).map(r=>r.entry));

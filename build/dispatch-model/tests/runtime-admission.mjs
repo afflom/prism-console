@@ -54,13 +54,14 @@ assert.equal(review.callbacks.totals.libraryAndMixed,
   review.decisions.counts.genericCallbacks+review.decisions.counts.modelTargetCallbacks);
 // The contributor child has no integrated run. The development image has
 // independent observations for both engines and the Chromium request boundary.
-const record=name=>JSON.parse(readFileSync('../../docs/evidence/runtime-'+name+'.json'));
+const expanded=sha(raw)==='89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236';
+const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(expanded?'expanded-':'runtime-')+name+'.json'));
 const generation=record('generation');
 const integrated=sha(raw)===generation.sha256;
 function observations(bindings,isolation){
   assert.equal(bindings.bundleSha256,sha(raw));
   assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
-  assert.equal(bindings.requestsSha256,'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.equal(bindings.requestsSha256,expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
   assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
   for(const row of isolation){
     assert.equal(row.sha256,sha(raw));

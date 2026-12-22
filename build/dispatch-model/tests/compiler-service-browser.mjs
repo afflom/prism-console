@@ -1,4 +1,5 @@
-const integrated=process.argv.includes('--runtime-integration');
+const expanded=process.argv.includes('--expanded');
+const integrated=expanded||process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -8,9 +9,9 @@ import './fixtures.mjs';
 import {previewPolicy} from './browser-draft.mjs';
 import edits from '../models/compiler-service.json' with {type:'json'};
 
-const seed=readFileSync(integrated?'build/runtime-integration.json':'build/handoff-files-seed.json');
+const seed=readFileSync(expanded?'build/runtime-expanded.json':integrated?'build/runtime-integration.json':'build/handoff-files-seed.json');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(seed),integrated?'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b':'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
+assert.equal(sha(seed),expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':integrated?'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b':'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
 const base=JSON.parse(seed);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
@@ -84,7 +85,7 @@ try{
     assert.deepEqual(errors,[]);
     checkControls(sent);
     assert.throws(()=>checkControls(sent.filter(ctx=>ctx.edits[0].control!=='factorRecord')),assert.AssertionError);
-    writeFileSync('build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
+    writeFileSync(expanded?'build/expanded-bindings.json':'build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
       requestsSha256:sha(JSON.stringify(sent)),scope:'Chromium submitForm requests intercepted before compilation'},null,2)+'\n');
   }else{
     const forms=[
@@ -115,6 +116,6 @@ try{
       history.push({control,hash});
     }
     assert.deepEqual(errors,[]);
-    writeFileSync(integrated?'build/integrated-compiler-browser.json':'build/compiler-service-browser.json',JSON.stringify({browser:browser.version(),history},null,2)+'\n');
+    writeFileSync(expanded?'build/expanded-compiler-browser.json':integrated?'build/integrated-compiler-browser.json':'build/compiler-service-browser.json',JSON.stringify({browser:browser.version(),history},null,2)+'\n');
   }
 }finally{await browser.close()}

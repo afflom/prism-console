@@ -10,7 +10,8 @@ import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
 const here=path=>new URL(path,import.meta.url);
-const bundle=JSON.parse(fs.readFileSync(here('../build/studio-types-bundle.json')));
+const expanded=process.argv.includes('--expanded');
+const bundle=JSON.parse(fs.readFileSync(here(expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json')));
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
 const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
@@ -175,7 +176,7 @@ try{
   lastAccepted:{seconds:keptSeconds,count:keptCount},serverTypeRefusal:serverVerdict.contradictions.map(c=>c.code),
   editAfterPreparation:'Graph changed. Review it again.',submittedWhileEdited:0,finalBatchDiff:semanticDiff(result,later),
   signedStatement:{operationsEqualShownList:true,appendedSignal:signal.payload.prism,candidate:answer.candidateUuid},pageErrors:errors.length};
- fs.writeFileSync(here('../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(here(expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
  console.log('typed Studio fields in Chromium: passed');
 }finally{await browser.close()}

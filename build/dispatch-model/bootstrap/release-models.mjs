@@ -130,7 +130,17 @@ for(const index of [8,10,12,14,16,17]){
  assert.ok(!fragment.includes(String.fromCharCode(96))&&!/\\[\r\n]/.test(fragment));
  controller[index]=fragment.replace(/\n +/g,'\n');
 }
-const integrated=process.argv.includes('--runtime-integration');
+const extended=process.argv.includes('--extended-integration');
+const integrated=extended||process.argv.includes('--runtime-integration');
+if(extended){
+ const {apply,browserEdits,routeEdits}=await import('./cross-os-identity.mjs');
+ for(const [parts,marker,edits] of [[lib.drivers.edgeHost,'async function projectionRequest',routeEdits],
+   [controller,'async function runCrossOsUserInteropCheck',browserEdits]]){
+   const matches=parts.filter(p=>typeof p==='string'&&p.includes(marker));
+   assert.equal(matches.length,1);
+   parts[parts.indexOf(matches[0])]=apply(matches[0],edits);
+ }
+}
 if(integrated){
  const {compactEdge}=await import('./compact-edge.mjs');
  lib.drivers.edgeHost=compactEdge(lib.drivers.edgeHost);
@@ -169,9 +179,15 @@ if(integrated){
  const {equivalent}=await import('./compact-edge.mjs');
  const edge='/artifacts/edge-translator-shim.js';
  const child=await installBrowserDecisions(successor,await loadHost(successor.assets[edge].bodyText));
- equivalent(base.assets[edge].bodyText,child.assets[edge].bodyText);
- const {measureEvidenceCapacity}=await import('../verifier/evidence-capacity.mjs');
- console.log('Integrated',sha(pack(child)),measureEvidenceCapacity(child));
- writeFileSync('build/runtime-integration.json',pack(child));
+ if(extended){
+   const {apply,routeEdits}=await import('./cross-os-identity.mjs');
+   equivalent(apply(base.assets[edge].bodyText,routeEdits),child.assets[edge].bodyText);
+   await (await import('./extended-runtime.mjs')).extend(child);
+ }else{
+   equivalent(base.assets[edge].bodyText,child.assets[edge].bodyText);
+   const {measureEvidenceCapacity}=await import('../verifier/evidence-capacity.mjs');
+   console.log('Integrated',sha(pack(child)),measureEvidenceCapacity(child));
+   writeFileSync('build/runtime-integration.json',pack(child));
+ }
 }else writeFileSync('build/release-models.json',pack(successor));
 console.log(sha(pack(successor)),pack(successor).length);

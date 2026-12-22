@@ -6,14 +6,18 @@ import {measureEvidenceCapacity} from '../verifier/evidence-capacity.mjs';
 import {reviewCompileTargets} from '../verifier/compile-targets.mjs';
 import {equivalent} from '../bootstrap/compact-edge.mjs';
 
-const raw=readFileSync('build/runtime-integration.json','utf8');
+const expanded=process.argv.includes('--expanded');
+const raw=readFileSync(expanded?'build/runtime-expanded.json':'build/runtime-integration.json','utf8');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
+assert.equal(sha(raw),expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 const bundle=JSON.parse(raw);
 const base=JSON.parse(readFileSync('build/handoff-files-child.json'));
 const edge='/artifacts/edge-translator-shim.js';
 const program=bundle.assets[edge].bodyText;
-equivalent(base.assets[edge].bodyText,program);
+if(expanded){
+ const {apply,routeEdits}=await import('../bootstrap/cross-os-identity.mjs');
+ equivalent(apply(base.assets[edge].bodyText,routeEdits),program);
+}else equivalent(base.assets[edge].bodyText,program);
 assert.throws(()=>equivalent(program,program+'\nthrow Error();'),/changed/);
 const host=await loadHost(program);
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
@@ -40,5 +44,5 @@ for(const portable of [false,true]){
  console.log(portable?'portable':'native',report.outputs,models.length);
 }
 assert.deepEqual(results[0],results[1]);
-writeFileSync('build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
+writeFileSync(expanded?'build/expanded-generation.json':'build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
  engines:['native','portable'],...results[0]},null,2)+'\n');

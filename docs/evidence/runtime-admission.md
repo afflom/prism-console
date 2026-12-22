@@ -85,3 +85,45 @@ node tests/runtime-admission.mjs build/runtime-integration.json --require-accept
 ```
 
 The admission check derives both completeness flags from the reviewed boundary, generation and request records. It refuses a missing control and a portable run with child-process access. The final command exits 1 while 24 application groups remain unresolved. The declaration has the same bytes as the one refused by the publisher.
+
+## Follow-up to the callback review
+
+This separate integration includes #20 typed Studio fields, #21 cross-OS identity and #24 intent contracts alongside #2, #4, #19 and #29. The first assembly took 8,384,835 bytes. Only 4,186 escaped bytes remained for evidence, below the minimum for even the standards rows. The second pass removes trivia between JavaScript tokens and checks the syntax trees of the complete controller and edge programs before and after recompilation. The compiler itself updates the library binding. Two builds produced the same image.
+
+| Measurement | Result |
+|---|---|
+| SHA-256 | 89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236 |
+| Kernel SHA-256 | 3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf |
+| Distribution | 8,342,705 bytes |
+| Space for both escaped documents | 46,316 bytes |
+| Staging | 86 native and 86 portable checks |
+| [Rebuild](expanded-generation.json) | 42 outputs and 9 compiled models matched on both engines |
+| [Restricted rebuild](expanded-isolation.json) | Both reproduced every byte without filesystem or subprocess access |
+| [Callback inventory](expanded-delta.json) | 683 under 24 application groups and 147 unchanged generic callbacks. 713 syntax trees matched the contributor baseline |
+| [Typed Studio](expanded-studio.json) | Chromium refused the changed submission after preparation and signed the reviewed operations with a disposable key |
+| [Cross-OS identity](expanded-identity.json) | 12 cases and 8 rejected record changes. The authenticated client and browser used the same fixture route |
+| [Intent effects](expanded-effects.json) | Both drawer controls rejected handlers that did nothing. All 86 contracts rejected settlement as the sole effect |
+
+The intent report counts only the two fresh observations. The other branch's observations, the five cumulative editor saves and the full journey runs belong to different images. Neither the fixture ledger nor the recomputed budget confers publisher approval.
+
+From build/dispatch-model with the pinned #36 test extracted as above, run
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node --max-old-space-size=2300 bootstrap/release-models.mjs --extended-integration
+node --expose-gc tests/stage.mjs --bundle build/runtime-expanded.json
+node tests/integrated-runtime.mjs --expanded
+node tests/runtime-isolation.mjs --expanded
+node tests/runtime-delta.mjs --expanded
+node tests/studio-types-browser.mjs --expanded
+node tests/cross-os-identity.mjs --bundle build/runtime-expanded.json --evidence build/expanded-identity.json
+node tests/intent-effects.mjs --expanded
+```
+
+The [158 captured submissions](expanded-bindings.json) and [two-generation replay](expanded-lineage.json) were repeated on the expanded image. Both engines matched all three image digests and refused the dependent edits on the original parent. The [admission report](expanded-admission.json) still gives false for runtime.accepted. The exact capability declaration and rule revision match the existing publisher evaluation. No expanded kernel has been installed there.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/compiler-service-browser.mjs --expanded --bindings
+node tests/runtime-lineage.mjs build/generation-check.mjs --expanded
+node tests/runtime-admission.mjs build/runtime-expanded.json
+```
