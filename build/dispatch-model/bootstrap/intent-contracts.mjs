@@ -48,7 +48,12 @@ row.intent=own;
 
 // `fault` alters the interface model after the digests are sealed. It exists so
 // a test can build a candidate whose installed controls contradict a contract.
-export async function installIntentContracts(parent,host,fault){
+// `settleOnly` builds a second kind of faulty candidate: the model, the sealed
+// digests and every listener stay as they are, and the one action or row action
+// the page names in `globalThis.settleOnly` runs none of its steps. Its listener
+// still settles without an error, which is what a digest cannot tell apart.
+export const settleOnlyFlag={action:name=>'action:'+name,row:name=>'row:'+name};
+export async function installIntentContracts(parent,host,fault,settleOnly=false){
  const read=path=>JSON.parse(parent.assets[path].bodyText);
  const source=read(sourcePath),lib=read(library),manifest=read('/mcp-manifest.json');
  const ui=source.models[uiPath],contracts=readContracts();
@@ -72,6 +77,10 @@ export async function installIntentContracts(parent,host,fault){
  change('allIntents:apps.every(p=>p.intentContract?.purpose&&p.intentContract?.nonStubGuarantee)',
   'allIntents:apps.every(p=>p.intentContract?.purpose&&p.intentContract?.nonStubGuarantee&&p.intentContract?.actions)');
  fault?.(ui);
+ if(settleOnly){
+  change('try{await execute(flow.steps)}',"try{if(globalThis.settleOnly!=='action:'+operation)await execute(flow.steps)}");
+  change('for(const action of flow.steps){',"for(const action of globalThis.settleOnly==='row:'+port?[]:flow.steps){");
+ }
  source.library='blake3:'+host.blake3Hex(pack(lib));
  const {assets}=await host.decodeKernelBundle(parent,null,parent.manifest.sha256,0,new Set(),'fixture');
  assets.set(sourcePath,{body:pack(source)});
