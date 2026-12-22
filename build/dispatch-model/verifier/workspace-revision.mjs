@@ -67,11 +67,24 @@ export async function reviewWorkspaceRevision(draft,compile,trustedRoot,referenc
  matchReview(context.identified,built);
  const testnet=selection?await reviewTestnetBuild({draft,rebuild,ancestry,model,expectedSource,parentRevision:installed.parentRevision,
    target:checkpoint,raw},selection):undefined;
- return {raw,context,lineage:{...ancestry,operations},report:{installation,independentAssembler:independentAssembler(),...(lineageReference?{trustedRoot,lineageReference,ancestorOperations:ancestry.operations.length}:{}),reference,checkpointBlake3,operations:checkpoint.operations.length,...(testnet?{testnet}:{}),
+ return {raw,context,lineage:{...ancestry,operations},saved:{expectedSource,checkpoint,checkpointBlake3},report:{installation,independentAssembler:independentAssembler(),...(lineageReference?{trustedRoot,lineageReference,ancestorOperations:ancestry.operations.length}:{}),reference,checkpointBlake3,operations:checkpoint.operations.length,...(testnet?{testnet}:{}),
+   baseSource:expectedSource,sourceBlake3:checkpoint.resultSource,parentRevision:checkpoint.parentRevision,
    bundleSha256:context.assembly.reviewedChild,bundleBlake3:context.identified.reviewSubject.bundleBlake3,bundleBytes:raw.length,kernelSha256:context.assembly.kernel,
    reviewSubjectBlake3:context.identified.reviewSubjectBlake3,functions:context.assembly.assembly.functions,
    assets:context.assembly.assembly.assets,...(context.assembly.assembly.recordBindings?{recordBindings:context.assembly.assembly.recordBindings}:{}),
    admission:context.admission,releaseReady:false}};
+}
+
+// The component is assembled here from the rebuilt kernel and models. Compare
+// all of its bytes with the component that Prism delivers for the same edits.
+export async function reviewDeliveredComponent(compile,{context,saved}){
+ const {reviewSubject:s}=context.identified,{candidate,component}=context;
+ const returned=await compile({action:'rebuild_workspace',context:{view:'component',...saved}});
+ assert.equal(returned.bundleBlake3,s.bundleBlake3,'Component belongs to another distribution');
+ assert.deepEqual(returned.machineComponent,candidate.manifest.machineComponent,'Component description differs');
+ assert.equal(typeof returned.componentBase64,'string');
+ assert.ok(returned.componentBase64===component.toString('base64'),'Component bytes differ from independent assembly');
+ return {sha256:createHash('sha256').update(component).digest('hex'),blake3:s.componentBlake3,bytes:component.length};
 }
 
 // The installed manager supplies transport. Independently replay the selected
@@ -160,7 +173,7 @@ export async function revisionEvidence(draft,{raw,context},args){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [installation,reference,...args]=process.argv.slice(2);
  assert.ok(installation&&reference,
-  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--service-keys AUTHOR_PEM REVIEWER_PEM [--signature FILE]] [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
+  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--service-keys AUTHOR_PEM REVIEWER_PEM [--signature FILE]] [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--component] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
  let policy,signature;
  if(args[0]==='--service-keys'){
    const [,author,reviewer]=args.splice(0,3);
@@ -188,6 +201,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
    [,assemblerReference]=args.splice(0,2);
    assert.ok(assemblerReference,'Provide an immutable assembler reference');
  }
+ const component=args[0]==='--component';
+ if(component)args.shift();
  const url=new URL(process.env.PRISM_MCP_URL??'https://prism.uor.foundation/mcp');
  assert.equal(url.protocol,'https:');assert.ok(!url.username&&!url.password);
  const token=process.env.PRISM_ACCESS_TOKEN,draftKey=process.env.PRISM_DRAFT_KEY;
@@ -195,6 +210,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const result=await withWorkspaceSession(url,token,draftKey,globalThis.fetch.bind(globalThis),async(draft,compile)=>{
    const review=async()=>{
      const revision=await reviewWorkspaceRevision(draft,compile,installation,reference,selection,lineageReference,policy);
+     if(component)revision.report.component=await reviewDeliveredComponent(compile,revision);
      if(args[0]==='--service-statement'){
        assert.equal(args.length,1);
        const authority=serviceAuthority({...policy,parentSha256:installation});

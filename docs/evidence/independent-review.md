@@ -1,0 +1,98 @@
+# Independent review from private references (PR #31)
+
+**This is a fixture run. The hosted review is still open.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 24.19.0 on Windows. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
+
+**The standards report was not measured afresh.** The pinned observer needs Linux builds of Node.js 22.23.2 and wasm-tools 1.258.0, which this computer does not have. See [where the reports came from](#where-the-reports-came-from).
+
+## 1. Recovery and rebuild
+
+Each reviewer process ran in an empty directory. Its package held the verifier, without an installation, candidate, model edit, report or assembler. It received the trusted root digest separately, then recovered the revisions, their ordered edits, the lineage and the assembler from private references.
+
+| | First generation | Second generation |
+| --- | --- | --- |
+| Installed parent | `41a1919f…` (the trusted root) | `197b975a…` (the first generation) |
+| Edits | 4 | 2, after 4 recovered from the lineage |
+| Bundle SHA-256 | `197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd` | `00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e` |
+| Kernel SHA-256 | `e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c` | `7b6edf99d697cd71ef4e9949537d0afc1a834ffe98d4f7abca34f32e004d3082` |
+| Component SHA-256 | `abf7a79aa34fbb66a0827df9cc978a88ac99cb841bf975941cd6a6c5ce0cbc9c` | `0016e0bc59b6c5f53f1b6bc18e5df9ce69ee10fe2858a9dc3a965e4de3352cd5` |
+| Files compared | 42 | 42 |
+| Ledger writes | 60, all lineage archive parts | 0 |
+
+The rebuilt bundle, kernel and component matched the bytes Prism returned. A fixture worker then loaded each returned bundle, and all 42 decoded files matched.
+
+A running Testnet compiled the last edit of the second generation. The reviewer rebuilt that compiler too, compared its output with the independent build, and read the Testnet head before and after. A later session read the same head again.
+
+The reviewer command has a new `--component` option for the component comparison. Its report now also names the parent source, resulting source and published parent revision.
+
+## 2. Signed evidence
+
+Four processes handled the evidence for the first generation: deposit, prepare, save and reopen. Only the deposit could read report files. The reviewer prepared the same signing request as the depositor. The reopened review matched the saved one and wrote nothing.
+
+The signing key came from a reviewer certificate in the fixture's publisher directory. It is separate from the account owner's key and from the delegated key the reviewer uses to read private records.
+
+The signature covers detached observations. It keeps the failed `runtime.accepted` capability check visible, and the bundle still fails release admission.
+
+### Where the reports came from
+
+| Report | Source |
+| --- | --- |
+| Capability, issuer, passkey | Measured on this computer with `factor-probes.mjs` |
+| Rebuild provenance | Produced on this computer |
+| Standards | Recorded by PR #34 for the same bundle: 33 rows unchanged, 3 rows checked again here against the local reports |
+
+The three rows are OpenID Connect, WebAuthn and SLSA. The combined report tests signing, storage and recovery. It is not standards evidence. The record marks it `freshStandardsObservation: false`, and the verifier refuses a publisher review that carries that mark.
+
+## 3. Refusals
+
+All 36 cases were refused without a ledger write. They called the reviewer package's own functions, and each altered input started from a reference that opens correctly.
+
+| Kind | Cases | Examples |
+| --- | ---: | --- |
+| Changed input | 15 | Checkpoint edit, served file, component, each report, signed statement, lineage, moved Testnet head |
+| Untrusted signer | 5 | Valid signature from an unlisted key, unlisted signature under the reviewer's name, revoked certificate |
+| Substituted assembler | 4 | A complete sealed archive of a different module, a part altered in transit |
+| Another account | 12 | Every kind of reference opened by another account, with and without the owner's draft key |
+
+The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. It refused 25 altered copies.
+
+## Reproduce
+
+Run from `build/dispatch-model` after the [contributor build and dependency installation](../../README.md#reproduce-the-contributor-build). Use a checkout with LF line endings, because the reports bind the package files by digest.
+
+On a computer with the pinned Linux tools, make a fresh set of reports. The driver accepts this path, but it has not been run here.
+
+```sh
+node tests/factor-probes.mjs --workspace build/handoff-files-seed.json build/handoff-files-child.json --edits models/witness-catalog-authority.json --edits models/handoff-release-files.json issuer navigation onboarding transactions capability-replay factor-observe
+```
+
+Elsewhere, run the same command with only `issuer onboarding capability-replay`. Then supply a recorded standards report:
+
+```sh
+node tests/independent-review-observations.mjs <recorded-standards-report.json> "<its source>" --edits models/witness-catalog-authority.json --edits models/handoff-release-files.json
+```
+
+Then run the review. Commands within a group are independent and can run in parallel, at up to about 3 GB each.
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs setup
+
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs lineage
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs evidence
+
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs successor
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs reopen
+node --expose-gc --max-old-space-size=2400 tests/independent-review-refusals.mjs build
+node --expose-gc --max-old-space-size=2400 tests/independent-review-refusals.mjs distribution
+node --expose-gc --max-old-space-size=2400 tests/independent-review-refusals.mjs assembler
+node --expose-gc --max-old-space-size=2400 tests/independent-review-refusals.mjs evidence
+
+node tests/independent-review-report.mjs
+```
+
+Setup writes disposable credentials and full references to ignored files under `build/`.
+
+## What the hosted review still needs
+
+- a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
+- a reviewer certificate issued by the publisher, with its key held by the reviewer
+- a fresh standards run with the pinned Linux tools

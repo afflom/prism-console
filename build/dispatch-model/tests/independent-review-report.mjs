@@ -1,0 +1,42 @@
+// Combine the review records. Then alter each kind of observation and confirm
+// that the verifier refuses it.
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {reviewIndependentReview} from '../verifier/independent-review.mjs';
+import {load} from './independent-review-session.mjs';
+const record={type:'prism.independent-review.v1',environment:'fixture',scope:'Disposable accounts, keys and in-memory ledger. No publisher was contacted.',node:process.version,
+ generations:['lineage','successor'].map(load),evidence:load('evidence'),refusals:['build','distribution','assembler','evidence'].flatMap(group=>load('refusals-'+group))};
+const review=reviewIndependentReview(record),mutationsCaught=[],zero='0'.repeat(64);
+for(const [name,change] of Object.entries({
+ 'returned bytes differ':r=>{r.generations[0].returnedSha256=zero},
+ 'asset missing':r=>{r.generations[1].assets.pop()},
+ 'packaged assembler used':r=>{r.generations[1].assembler.packagedCopy=true},
+ 'another assembler':r=>{r.generations[0].assembler.sha256=zero},
+ 'successor names another root':r=>{r.generations[1].trustedRoot=zero},
+ 'successor has another parent':r=>{r.generations[1].baseSource='blake3:'+zero},
+ 'lineage for another build':r=>{r.generations[0].savedLineage.installation=zero},
+ 'reviewer had local files':r=>{r.generations[1].workingDirectoryFiles=1},
+ 'reviewer wrote during the successor review':r=>{r.generations[1].ledgerWrites=1},
+ 'reviewer called another action':r=>{r.generations[1].trace.put=1},
+ 'Testnet did not compile':r=>{delete r.generations[1].trace.run_testnet},
+ 'head not reconfirmed':r=>{r.generations[1].testnet.reconfirmed.head=zero.slice(48)},
+ 'manager compiled the successor':r=>{r.generations[1].testnet.compiler.sha256=r.generations[0].bundleSha256},
+ 'access key signed':r=>{r.evidence.signer.key=r.evidence.signer.accessKey},
+ 'reopen missing':r=>{r.evidence.steps.pop()},
+ 'reopen wrote':r=>{r.evidence.steps[3].ledgerWrites=1},
+ 'signature not verified':r=>{r.evidence.reopened.signatureVerified=false},
+ 'signature covers another build':r=>{r.evidence.reopened.bundleSha256=zero},
+ 'failed capability hidden':r=>{r.evidence.reopened.capabilities.failed=[]},
+ 'recorded standards called fresh':r=>{r.evidence.origin.freshStandardsObservation=true},
+ 'fixture called publisher':r=>{r.environment='publisher'},
+ 'refusal missing':r=>{r.refusals.pop()},
+ 'refusal renamed':r=>{r.refusals[0].kind='untrusted signer'},
+ 'refused input was written':r=>{r.refusals[0].ledgerWrites=1},
+ 'claimed release':r=>{r.evidence.reopened.releaseReady=true}
+})){
+ const copy=structuredClone(record);change(copy);
+ assert.throws(()=>reviewIndependentReview(copy),undefined,name);mutationsCaught.push(name);
+}
+const target=process.argv[2]??'build/independent-review-report.json';
+writeFileSync(target,JSON.stringify({...record,review:{...review,mutationsCaught}},null,1)+'\n');
+console.log('Reviewed two generations and',review.refusals,'refusals, then refused',mutationsCaught.length,'altered records.');

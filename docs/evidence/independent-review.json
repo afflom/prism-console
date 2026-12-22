@@ -1,0 +1,809 @@
+{
+ "type": "prism.independent-review.v1",
+ "environment": "fixture",
+ "scope": "Disposable accounts, keys and in-memory ledger. No publisher was contacted.",
+ "node": "v24.19.0",
+ "generations": [
+  {
+   "trustedRoot": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+   "installation": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+   "baseSource": "blake3:238359af62d6f4a839dd081a2bebc5b19bd4519e91208ac09e678b8532984f51",
+   "sourceBlake3": "blake3:8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07",
+   "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+   "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+   "returnedSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+   "bundleBlake3": "blake3:4d260f0b2481b7929c4c73f00758269c15d8a2937c623ce8cf5628e0a0b28d6e",
+   "bundleBytes": 8359128,
+   "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+   "kernelBytes": 1659905,
+   "component": {
+    "sha256": "abf7a79aa34fbb66a0827df9cc978a88ac99cb841bf975941cd6a6c5ce0cbc9c",
+    "blake3": "blake3:0ad9966d04f3f715a5d01720b66ddd9483c222fe0ebf2121aa135d7507cc626c",
+    "bytes": 1662185
+   },
+   "functions": 830,
+   "operations": 4,
+   "ancestorOperations": 0,
+   "assets": [
+    [
+     "/artifacts/prism-workspace-source.json",
+     "63848b8e39baf48ee781eda285c1ad1b0a5ecc327b97d956be976294ff2fd3b4"
+    ],
+    [
+     "/media/layers.mp3",
+     "26d010818cf083adf5e41476058bb50618d2ce37a6afc631a9b122b58d2f099f"
+    ],
+    [
+     "/genesis-header.json",
+     "29ba598f916ee7beb64894a0ac5ed3bd1f2ea6b9898d8eda0928df0b46352b43"
+    ],
+    [
+     "/mcp-manifest.json",
+     "d96751d704f7f693ed9b62357eb81b6dd12b390304706268609cc40bfcf8a8d7"
+    ],
+    [
+     "/simd-lowering-manifest.json",
+     "a85675b3ac06527bacb94c7c9fdfe365e26144ca56b705c1f970d357d18079be"
+    ],
+    [
+     "/artifacts/catalog.json",
+     "6eb0e98a3ec9643c5467c3e404eb8c08e1f5b53a3607888bd904b1e3371b0aa8"
+    ],
+    [
+     "/artifacts/uorc-rule-table-v1.json",
+     "a034a9dafe1da8bcf6fac9983b7f81f13cb2cf019d63014910a25d62bfc437b2"
+    ],
+    [
+     "/artifacts/oauth-protocol-model.json",
+     "204835af3b191414eeccb5d11d335fe025d4f625b2e18c3d1246f59feab51c2a"
+    ],
+    [
+     "/artifacts/agent-operating-context.json",
+     "efe7c8cb52880e407ee96c8557cf94fa776086040b33c55cd4cfc7ddc9293e6d"
+    ],
+    [
+     "/artifacts/runtime-capabilities.json",
+     "a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672"
+    ],
+    [
+     "/artifacts/prism-media-projections.json",
+     "2fa1fa296dfb7f331bcd2171de9e3da018a05bd81ff44449755ef5f25908423c"
+    ],
+    [
+     "/artifacts/emission-policy.json",
+     "852e3f36320a9433fab1dc61e6aeed868d08cefc03b6c7b688f77e5000f5a02b"
+    ],
+    [
+     "/artifacts/flow-control-model.json",
+     "9e27e27c2303bbeb2024c0eab5c98517ac72ed293d4a9a4c43943320dfc69c34"
+    ],
+    [
+     "/artifacts/admission-observer-model.json",
+     "2fdfbcff905c16e8ceea3951ac420c3bd7e1b79e61af201feaecbef12512142e"
+    ],
+    [
+     "/artifacts/edge-kernel-manifest.json",
+     "2b63429d04d83cb3ee3c5a078a025eab832adc7756a59ec9db41df8675074c5c"
+    ],
+    [
+     "/catalog/uor-foundation.json",
+     "98df8a8880de7d376dbc516ce854eea30d38e37d3e2736e4a1a95bc595492b4e"
+    ],
+    [
+     "/namespace-publication.json",
+     "5f0471a2b51757da33b273df9556f6e26f68397ca181921a9990140acb221008"
+    ],
+    [
+     "/artifacts/edge-wasm-host-model.json",
+     "2e17982645c2b552a4eb9201da680d8187ff44f158ea081ac82d6acc06ebaef4"
+    ],
+    [
+     "/artifacts/uor-compression-model.json",
+     "298efb059995d5d1c55818b0d3854a2ea532321d0fcdfaf2f6305215c32d4891"
+    ],
+    [
+     "/artifacts/uor-patterns-model.json",
+     "3aa73c9c08a8727221fba15b3c54405be158b22e1ee9684a64c49cb9220d3812"
+    ],
+    [
+     "/artifacts/console-ui-model.json",
+     "40a4348afd7fe50620e26f0cc3297d7e66049e440dafb6ed130fb0d71de078fc"
+    ],
+    [
+     "/artifacts/uor-kernel-bundle-manifest.json",
+     "1be35bc3a2bd3dc4b2713e1810b56eba620966ceed3c1285391a1468bb5a3cfe"
+    ],
+    [
+     "/artifacts/dns-uor-records.json",
+     "262512f8369eef82b02bcd1d4656fc85147741b198bfee55c67a31b42cce9633"
+    ],
+    [
+     "/artifacts/standards-catalog.json",
+     "e91754c56c0a8f0c9a8e74c7b86e2299bca54671737712658607d6840a66dc35"
+    ],
+    [
+     "/mcp-snapshot.json",
+     "352d277f3a18c7354b8a7201b82832b3194eeda366e6fc3853d27c6715ad12e8"
+    ],
+    [
+     "/oauth-protected-resource.json",
+     "91771d0933c16effb5e2f84e481d841972398fd04aa4a2b3c139a41ae989fe8d"
+    ],
+    [
+     "/oauth-authorization-server.json",
+     "3f784da3512c2f84080139606f65d8685fdb34dce22d6a600910319a2973a276"
+    ],
+    [
+     "/oauth/client-metadata.json",
+     "bd17887acf2347466e6883117f26bbc9c04303b76cb07d43610d5c47a2fee013"
+    ],
+    [
+     "/.well-known/jwks.json",
+     "90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f"
+    ],
+    [
+     "/artifacts/prism-runtime-library.json",
+     "57040b219862ab0042134f4c7191df912261fd90216ff8d4e8ac4bdd1a747868"
+    ],
+    [
+     "/index.html",
+     "06bc3cb85667e354247e3da6b2fcd0f6a07c41490b9fa6fdfbf53f169278711f"
+    ],
+    [
+     "/brand-theme.css",
+     "19ed45e22796450b79b549267d055e02ffda8247426a10818a29af8e2f3da53b"
+    ],
+    [
+     "/sw.js",
+     "a1c91b7793a2304190b486e476eb87598667950f45f7115b7fa3aa57f2ae6c71"
+    ],
+    [
+     "/manager-app.js",
+     "fa7770bc095831e12c72812bc5e4fbae83132a3fffb5f97458858cc63bb9e258"
+    ],
+    [
+     "/manifest.webmanifest",
+     "b3e267a5a1d899340eb7ad73621f525eeff9b75b1aa3185727884ab3301107dc"
+    ],
+    [
+     "/uor-signature.json",
+     "1b82f66334380a36c5e7d2c0bdb669406c346c51d0b8ce6105a06f821ae37d29"
+    ],
+    [
+     "/favicon.ico",
+     "b8656bf6a901e77c3093a3f10a76bb5e91687910ad36dcce799d3ec7e9174532"
+    ],
+    [
+     "/artifacts/edge-translator-shim.js",
+     "c03fe71e49ee801c95d60dedfdb28c1537e7a7228a68ac4b803d4a214ddaf821"
+    ],
+    [
+     "/artifacts/uor_host_abi.rs",
+     "d22d8e89229c8d98b23128c404a5168c1d01149e01b6ebce3b6497d83924cd94"
+    ],
+    [
+     "/artifacts/prism-app-bundle-manifest.json",
+     "084d782e540f59b68a7525e235285a6d20722364aa075e470b950220936380e0"
+    ],
+    [
+     "/artifacts/standards-conformance-witness.json",
+     "bcc08905b39d571f7e727d1cc56cd3031f357e17d492acc93967877e0fc664a8"
+    ],
+    [
+     "/artifacts/capability-conformance-transcript.json",
+     "bcc08905b39d571f7e727d1cc56cd3031f357e17d492acc93967877e0fc664a8"
+    ]
+   ],
+   "assembler": {
+    "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+    "reference": "assembler-d026a5725b9ce9@a63cccc38be002b4",
+    "packagedCopy": false
+   },
+   "workingDirectoryFiles": 0,
+   "trace": {
+    "get_artifact": 117,
+    "rebuild_workspace": 3,
+    "open_revision": 1,
+    "put_artifact": 60
+   },
+   "ledgerWrites": 60,
+   "admissionPassed": false,
+   "releaseReady": false,
+   "reference": "edit-f6c845751e6f24e2046@9b0f244cf94aa0d1",
+   "savedLineage": {
+    "root": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+    "rootReference": "origin-41a1919f6ec65e4c5@53248143f2f8d428",
+    "installation": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+    "reference": "lineage-2d5293aaa93f857a@92d2e076b1b7ab91",
+    "operations": 4
+   }
+  },
+  {
+   "trustedRoot": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+   "installation": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+   "baseSource": "blake3:8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07",
+   "sourceBlake3": "blake3:41bb09c28f1ab7d11b12c6e4ae08cb262d0039130aef96049d48aa58115dc588",
+   "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+   "bundleSha256": "00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e",
+   "returnedSha256": "00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688daa3b54a7352658e",
+   "bundleBlake3": "blake3:3ed1f5bddd156e6395e7cf2dffaab490ef51e2f0ae7e948507fe838e783c8bb2",
+   "bundleBytes": 8361062,
+   "kernelSha256": "7b6edf99d697cd71ef4e9949537d0afc1a834ffe98d4f7abca34f32e004d3082",
+   "kernelBytes": 1660079,
+   "component": {
+    "sha256": "0016e0bc59b6c5f53f1b6bc18e5df9ce69ee10fe2858a9dc3a965e4de3352cd5",
+    "blake3": "blake3:dc9ea6f344f41a52a181396333b3e4c1e7fcf9f18fed0f4e2263d126972eb57d",
+    "bytes": 1662359
+   },
+   "functions": 832,
+   "operations": 2,
+   "ancestorOperations": 4,
+   "assets": [
+    [
+     "/artifacts/prism-workspace-source.json",
+     "368f8bd2463cdc6aa6e8e9e59e7c3c96634561470f370c5a4087aab6af29a62c"
+    ],
+    [
+     "/media/layers.mp3",
+     "26d010818cf083adf5e41476058bb50618d2ce37a6afc631a9b122b58d2f099f"
+    ],
+    [
+     "/genesis-header.json",
+     "29ba598f916ee7beb64894a0ac5ed3bd1f2ea6b9898d8eda0928df0b46352b43"
+    ],
+    [
+     "/mcp-manifest.json",
+     "cd7659312643f932d387438642b1b3581bf0399efd4dd9e5e082f37e406f8523"
+    ],
+    [
+     "/simd-lowering-manifest.json",
+     "9ae8df03cc775a3f4779451e8ae46e6fa7b7099822db55c85c48475e39e8aff3"
+    ],
+    [
+     "/artifacts/catalog.json",
+     "6eb0e98a3ec9643c5467c3e404eb8c08e1f5b53a3607888bd904b1e3371b0aa8"
+    ],
+    [
+     "/artifacts/uorc-rule-table-v1.json",
+     "a034a9dafe1da8bcf6fac9983b7f81f13cb2cf019d63014910a25d62bfc437b2"
+    ],
+    [
+     "/artifacts/oauth-protocol-model.json",
+     "204835af3b191414eeccb5d11d335fe025d4f625b2e18c3d1246f59feab51c2a"
+    ],
+    [
+     "/artifacts/agent-operating-context.json",
+     "0880f29407e0579d69724cb0b3e87d37ad80396aa2a1fef47e625858c34ab709"
+    ],
+    [
+     "/artifacts/runtime-capabilities.json",
+     "a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672"
+    ],
+    [
+     "/artifacts/prism-media-projections.json",
+     "2fa1fa296dfb7f331bcd2171de9e3da018a05bd81ff44449755ef5f25908423c"
+    ],
+    [
+     "/artifacts/emission-policy.json",
+     "852e3f36320a9433fab1dc61e6aeed868d08cefc03b6c7b688f77e5000f5a02b"
+    ],
+    [
+     "/artifacts/flow-control-model.json",
+     "9e27e27c2303bbeb2024c0eab5c98517ac72ed293d4a9a4c43943320dfc69c34"
+    ],
+    [
+     "/artifacts/admission-observer-model.json",
+     "2fdfbcff905c16e8ceea3951ac420c3bd7e1b79e61af201feaecbef12512142e"
+    ],
+    [
+     "/artifacts/edge-kernel-manifest.json",
+     "6f37a51a3b248e40b8746928ab3f225a84f1f4d0afde55e5a4a8903524fdbef2"
+    ],
+    [
+     "/catalog/uor-foundation.json",
+     "98df8a8880de7d376dbc516ce854eea30d38e37d3e2736e4a1a95bc595492b4e"
+    ],
+    [
+     "/namespace-publication.json",
+     "5f0471a2b51757da33b273df9556f6e26f68397ca181921a9990140acb221008"
+    ],
+    [
+     "/artifacts/edge-wasm-host-model.json",
+     "2e17982645c2b552a4eb9201da680d8187ff44f158ea081ac82d6acc06ebaef4"
+    ],
+    [
+     "/artifacts/uor-compression-model.json",
+     "298efb059995d5d1c55818b0d3854a2ea532321d0fcdfaf2f6305215c32d4891"
+    ],
+    [
+     "/artifacts/uor-patterns-model.json",
+     "3aa73c9c08a8727221fba15b3c54405be158b22e1ee9684a64c49cb9220d3812"
+    ],
+    [
+     "/artifacts/console-ui-model.json",
+     "40a4348afd7fe50620e26f0cc3297d7e66049e440dafb6ed130fb0d71de078fc"
+    ],
+    [
+     "/artifacts/uor-kernel-bundle-manifest.json",
+     "77e7fada47f0d2d3a2f047fb6968ae562a454023a958e0d8578499b8e19eb776"
+    ],
+    [
+     "/artifacts/dns-uor-records.json",
+     "262512f8369eef82b02bcd1d4656fc85147741b198bfee55c67a31b42cce9633"
+    ],
+    [
+     "/artifacts/standards-catalog.json",
+     "b8638099a2e60fa086c33076a2126ec72fc0890b9483186b24aebfee10583eac"
+    ],
+    [
+     "/mcp-snapshot.json",
+     "352d277f3a18c7354b8a7201b82832b3194eeda366e6fc3853d27c6715ad12e8"
+    ],
+    [
+     "/oauth-protected-resource.json",
+     "91771d0933c16effb5e2f84e481d841972398fd04aa4a2b3c139a41ae989fe8d"
+    ],
+    [
+     "/oauth-authorization-server.json",
+     "3f784da3512c2f84080139606f65d8685fdb34dce22d6a600910319a2973a276"
+    ],
+    [
+     "/oauth/client-metadata.json",
+     "bd17887acf2347466e6883117f26bbc9c04303b76cb07d43610d5c47a2fee013"
+    ],
+    [
+     "/.well-known/jwks.json",
+     "90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f"
+    ],
+    [
+     "/artifacts/prism-runtime-library.json",
+     "4ec6aed6ff600ca74481631fe454bffab6e129258539e3fdca77cec2fcb2e97f"
+    ],
+    [
+     "/index.html",
+     "5823648677a4cb83a35f0a7ba29ff68797fed45fcdf85ef0db58573730715aea"
+    ],
+    [
+     "/brand-theme.css",
+     "19ed45e22796450b79b549267d055e02ffda8247426a10818a29af8e2f3da53b"
+    ],
+    [
+     "/sw.js",
+     "a74bd0b9b53ec43bf85a993d83d23a5978c8a98d0eb8c3832f90fbbbc1258955"
+    ],
+    [
+     "/manager-app.js",
+     "fa7770bc095831e12c72812bc5e4fbae83132a3fffb5f97458858cc63bb9e258"
+    ],
+    [
+     "/manifest.webmanifest",
+     "b3e267a5a1d899340eb7ad73621f525eeff9b75b1aa3185727884ab3301107dc"
+    ],
+    [
+     "/uor-signature.json",
+     "1b82f66334380a36c5e7d2c0bdb669406c346c51d0b8ce6105a06f821ae37d29"
+    ],
+    [
+     "/favicon.ico",
+     "b8656bf6a901e77c3093a3f10a76bb5e91687910ad36dcce799d3ec7e9174532"
+    ],
+    [
+     "/artifacts/edge-translator-shim.js",
+     "c03fe71e49ee801c95d60dedfdb28c1537e7a7228a68ac4b803d4a214ddaf821"
+    ],
+    [
+     "/artifacts/uor_host_abi.rs",
+     "d22d8e89229c8d98b23128c404a5168c1d01149e01b6ebce3b6497d83924cd94"
+    ],
+    [
+     "/artifacts/prism-app-bundle-manifest.json",
+     "966d92761004425cf7b9f25e65dcd4ceee9f7b815e152adc2aac6d3f7e396c7a"
+    ],
+    [
+     "/artifacts/standards-conformance-witness.json",
+     "dfac59e2ae57958afc9e7d7640c48a610f04432ccdf9d1a3e8f2ddd90aff391a"
+    ],
+    [
+     "/artifacts/capability-conformance-transcript.json",
+     "dfac59e2ae57958afc9e7d7640c48a610f04432ccdf9d1a3e8f2ddd90aff391a"
+    ]
+   ],
+   "assembler": {
+    "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+    "reference": "assembler-d026a5725b9ce9@a63cccc38be002b4",
+    "packagedCopy": false
+   },
+   "workingDirectoryFiles": 0,
+   "trace": {
+    "get_artifact": 177,
+    "rebuild_workspace": 4,
+    "open_revision": 2,
+    "list": 2,
+    "run_testnet": 1
+   },
+   "ledgerWrites": 0,
+   "admissionPassed": false,
+   "releaseReady": false,
+   "reference": "edit-f1610eb59df0c6bd3e9@9e6386b3565c445c",
+   "lineageReference": "lineage-2d5293aaa93f857a@92d2e076b1b7ab91",
+   "testnet": {
+    "name": "independent-review",
+    "head": "b12025e3c61f9bf4",
+    "reference": "edit-e1f581b67d0414a889f@2e3957bde2a4328f",
+    "instance": "blake3:5a3c33a1bb6e943a6917e5d933430b93d3b0b1fbf512da039576666a1f889154",
+    "compiler": {
+     "sha256": "b2d27239ece340fa2c3eaeddeeb70f1b56e07654ef59d929ebd3bf11fcd8af68",
+     "kernelSha256": "e57832b297ad953f4b85ab349719f30c59cb4525ae8394af5ce222380679169d",
+     "sourceBlake3": "blake3:5373fe8edddb872168102534416a48b8890b1610743315af3cc6e6191d8c8895"
+    },
+    "successorEdits": 1,
+    "reconfirmed": {
+     "head": "b12025e3c61f9bf4",
+     "state": "Running",
+     "instance": "blake3:5a3c33a1bb6e943a6917e5d933430b93d3b0b1fbf512da039576666a1f889154"
+    }
+   }
+  }
+ ],
+ "evidence": {
+  "origin": {
+   "standards": "recorded",
+   "freshStandardsObservation": false,
+   "recorded": {
+    "source": "PR #34 docs/evidence/standards-report.json at 4814ea8",
+    "sha256": "50a861fe8bac2ca4759eb8db7d2addfc52cb6d7d36d22a18b16d5f835ec5e461",
+    "rowsUnchanged": 33,
+    "rowsCheckedHere": [
+     "openid.oidc-core-1.0",
+     "slsa.v1",
+     "w3c.webauthn-2"
+    ]
+   },
+   "measuredHere": [
+    "capability-report",
+    "issuer-report",
+    "passkey-report",
+    "reproduction-provenance"
+   ],
+   "node": "v24.19.0",
+   "platform": "win32",
+   "files": {
+    "standards-report": "8b9f505c91c3c8142e54f50ba6325f6cff6ea39577f166bb664ef11fdf3a85e3",
+    "capability-report": "c076dfe398d0db40cfc5ad09a875c6a7fc00f0072da22782d3946f1e4e33267c",
+    "issuer-report": "79a30fdf86eef44f11cc23168c1bfc471072fc4a74f29c719c7104c51a0e2ac2",
+    "passkey-report": "389713a177c65ffd0d36ef68e8d2e55027dcdcf3310c23888ca0c5561559df84",
+    "reproduction-provenance": "d6d9408dabc02270c891da517fea7e5f8517a4091aa820445498438619762b7a"
+   }
+  },
+  "observations": "observations-cbedacd2146@579e9ed41c7c84c6",
+  "review": "review-76d7c852393894fec@b4870260a07c14da",
+  "steps": [
+   {
+    "step": "deposit",
+    "trace": {
+     "get_artifact": 117,
+     "rebuild_workspace": 2,
+     "open_revision": 1,
+     "put_artifact": 8
+    },
+    "ledgerWrites": 8
+   },
+   {
+    "step": "prepare",
+    "trace": {
+     "get_artifact": 125,
+     "rebuild_workspace": 2,
+     "open_revision": 1
+    },
+    "ledgerWrites": 0
+   },
+   {
+    "step": "save",
+    "trace": {
+     "get_artifact": 125,
+     "rebuild_workspace": 2,
+     "open_revision": 1,
+     "put_artifact": 2
+    },
+    "ledgerWrites": 2
+   },
+   {
+    "step": "reopen",
+    "trace": {
+     "get_artifact": 127,
+     "rebuild_workspace": 2,
+     "open_revision": 1
+    },
+    "ledgerWrites": 0
+   }
+  ],
+  "signer": {
+   "subject": "uor://independent-reviewer",
+   "key": "sha256:a1791ec371bda645e3410378612bd76535b0f9bc94ed4e3e698eb3855b2b3813",
+   "accessKey": "sha256:a8781090d6dad00ebfcadbdfcb4f80339d3bca5e5377efa9ac2a543c2f4467c2",
+   "ownerKey": "sha256:f9f437894d5ee7f90b1d1d0f340c0be27332e0a060f6750e2fad04991ffe88c9"
+  },
+  "reopened": {
+   "scope": "detached-observations",
+   "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+   "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c",
+   "standards": {
+    "profiles": 36,
+    "positive": 36,
+    "negative": 79
+   },
+   "capabilities": {
+    "checks": 11,
+    "passed": 10,
+    "failed": [
+     "runtime.accepted"
+    ],
+    "negativeCases": 4,
+    "transports": [
+     "MCP",
+     "GraphQL"
+    ],
+    "engines": [
+     "native",
+     "portable"
+    ]
+   },
+   "signatureVerified": true,
+   "reviewerSpkiSha256": "73d44caf573291d0885f6373b80b5918d4113c63b00b8eb74714dde72ae2ce08",
+   "admissionPassed": false,
+   "releaseReady": false
+  }
+ },
+ "refusals": [
+  {
+   "kind": "changed input",
+   "case": "altered component",
+   "reason": "Component bytes differ from independent assembly",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "lineage for another installation",
+   "reason": "Lineage refers to a different active installation",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "lineage from another root",
+   "reason": "Expected values to be strictly equal:",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account opens the lineage",
+   "reason": "DRAFT_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account with the owner draft key opens the lineage",
+   "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "another trusted root",
+   "reason": "Workspace installation differs from reviewer pin",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered checkpoint operation",
+   "reason": "Checkpoint bytes differ",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered served asset",
+   "reason": "Independent distribution differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "substituted assembler",
+   "case": "part altered in transit",
+   "reason": "Z_DATA_ERROR",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "substituted assembler",
+   "case": "reference of another kind",
+   "reason": "Unexpected frozen assembler reference",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "substituted assembler",
+   "case": "sealed archive of another module",
+   "reason": "Unrecognized independent assembler",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "substituted assembler",
+   "case": "archive that declares another digest",
+   "reason": "Invalid frozen assembler index",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "Testnet head moved",
+   "reason": "The named Testnet has changed since selection",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered standards report",
+   "reason": "Observation file digest differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered capability report",
+   "reason": "Observation file digest differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered issuer report",
+   "reason": "Observation file digest differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered passkey report",
+   "reason": "Observation file digest differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered rebuild provenance",
+   "reason": "Observation file digest differs",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered signed review",
+   "reason": "Recovered evidence package differs from its reference",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "another distribution",
+   "reason": "Observations belong to another revision",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "changed input",
+   "case": "altered signed statement",
+   "reason": "Signed review differs from the supplied artifacts",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "untrusted signer",
+   "case": "valid signature from an unlisted key",
+   "reason": "Reviewer differs from trusted key",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "untrusted signer",
+   "case": "unlisted signature under the reviewer name",
+   "reason": "Invalid review signature",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "untrusted signer",
+   "case": "saved review opened with another pin",
+   "reason": "Reviewer differs from trusted key",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "untrusted signer",
+   "case": "review signed by the delegated access key",
+   "reason": "Reviewer differs from trusted key",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "untrusted signer",
+   "case": "revoked reviewer certificate",
+   "reason": "Reviewer certificate is revoked",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account opens the revision",
+   "reason": "REVISION_UNAVAILABLE",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account with the owner draft key opens the revision",
+   "reason": "REVISION_UNAVAILABLE",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account opens the assembler",
+   "reason": "DRAFT_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account with the owner draft key opens the assembler",
+   "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account opens the observations",
+   "reason": "DRAFT_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account with the owner draft key opens the observations",
+   "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account opens the signed review",
+   "reason": "DRAFT_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "other account with the owner draft key opens the signed review",
+   "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "reviewer opens a revision of the other account",
+   "reason": "REVISION_UNAVAILABLE",
+   "ledgerWrites": 0
+  },
+  {
+   "kind": "another account",
+   "case": "reviewer without the owner draft key",
+   "reason": "REVISION_UNAVAILABLE",
+   "ledgerWrites": 0
+  }
+ ],
+ "review": {
+  "generations": 2,
+  "assetsCompared": 84,
+  "refusals": 36,
+  "freshStandardsObservation": false,
+  "environment": "fixture",
+  "mutationsCaught": [
+   "returned bytes differ",
+   "asset missing",
+   "packaged assembler used",
+   "another assembler",
+   "successor names another root",
+   "successor has another parent",
+   "lineage for another build",
+   "reviewer had local files",
+   "reviewer wrote during the successor review",
+   "reviewer called another action",
+   "Testnet did not compile",
+   "head not reconfirmed",
+   "manager compiled the successor",
+   "access key signed",
+   "reopen missing",
+   "reopen wrote",
+   "signature not verified",
+   "signature covers another build",
+   "failed capability hidden",
+   "recorded standards called fresh",
+   "fixture called publisher",
+   "refusal missing",
+   "refusal renamed",
+   "refused input was written",
+   "claimed release"
+  ]
+ }
+}
