@@ -197,3 +197,15 @@ The [worker run](publisher-testnet-worker-report.json) discovered 33 tools, reop
 The original 1234b0d8 transport separated the SQLite ledgers but retained a module-wide data cache. Draft, flow and namespace effects can use identical keys on different ledgers. The [cache regression](../../build/dispatch-model/tests/testnet-cache.mjs) reproduces that overlap using the parent translator's actual effects. On 5195b768, the data cache is partitioned by the configured ledger digest. Reading, overwriting, deleting or clearing entries in one partition leaves the other intact. Eight attempts with absent or malformed ledger IDs failed. Signed kernel resolution and immutable asset caching remain independent.
 
 The recovery test starts the archived 1.51.0 entry point. Its three unmatched public index lookups receive empty lists locally, with no forwarding. The generated Testnet worker continues to reject any unmatched public workspace traffic. This distinction keeps the archived translator's behavior visible during rollback.
+
+## Named lifecycle through the generated Testnet translator
+
+The [local run](publisher-testnet-lifecycle.json) sends the page, editor and MCP requests through the generated resolver entry point for `5195b768`. The resolver serves the candidate manifest on each load. Each MCP response must carry the SQLite fixture's ledger digest. Reconnect clears session storage, opens the same database again and imports a fresh translator module within the same process. Both sessions agreed on the checkpoint and rejected nine altered observations each.
+
+Across ten transitions, Chromium and a separate MCP caller agreed on seven executions. Alpha started in Active, changed its title on upgrade and restored its original bundle on rollback. Beta kept the same head and ran OfflineReady throughout. Retirement blocked execution and a later start event remained rejected. The replacement ran the upgraded revision. The fixture recorded 202 identity probes, 841 reads and 14 writes. No workspace requests escaped to the public ledger. These results cover local integration only. The ledger identity is synthetic and cannot serve as a publisher installation receipt.
+
+Use the generated Testnet image above. Set LIFECYCLE_MODEL to the absolute build/dispatch-model directory in a separate [#17 checkout at 3806df1](https://github.com/afflom/prism-console/tree/3806df10d47648b502ed9de2e49187685515a8a1/build/dispatch-model) with its dependencies installed. From this branch's build/dispatch-model run
+
+```sh
+CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2100 tests/publisher-lifecycle.mjs --testnet "$LIFECYCLE_MODEL"
+```
