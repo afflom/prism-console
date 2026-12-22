@@ -65,3 +65,11 @@ node tests/runtime-isolation.mjs
 ```
 
 In the [restricted runs](runtime-isolation.json), the outer test passed only the pinned image over standard input and the small runtime harness as code. Each inner process had an empty environment and Node's permission model denied filesystem access, child processes, workers, native addons and WASI. Both engines refused three planted reads and a subprocess launch, then recreated all 8,358,284 bytes in memory. The harness replaces fetch with a throwing function. This measures the installed rebuild path. It does not remove the bootstrap's layout assumptions or establish that all application decisions are editable.
+
+## Graphical compiler changes
+
+On the same integration, Chromium previewed, saved and restored each of five cumulative edits. The sequence defined an arithmetic operator, selected its case, added a preview interface, derived a cost and required a minimum cost. Each fresh browser session restored the operations and reproduced the exact preview bytes. The [five hashes](runtime-compiler-browser.json) are for the successive edited images. This exercises those five paths with a local ledger. The separate 158-form check is static.
+
+```sh
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2100 tests/compiler-service-browser.mjs --runtime-integration --route
+```

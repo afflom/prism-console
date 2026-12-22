@@ -1,0 +1,25 @@
+{
+  "browser": "156.0.8078.79",
+  "history": [
+    {
+      "control": "defineCase/defineOperator/add",
+      "hash": "89002720a64f4884185cb56e13e4c76ce56e9255fc3ca65d2ee660337ed005ac"
+    },
+    {
+      "control": "case/Arithmetic/Combine",
+      "hash": "b38e3eda0bc3d578db1cf6ee57126dc99ecdddb27c698880250cc0037d923660"
+    },
+    {
+      "control": "interface/preview_revision",
+      "hash": "6150055ea84c8a936b63a84a21429c925f062062d711a1e03805cdb2135704d2"
+    },
+    {
+      "control": "derive/Combine/custom.RevisionSize",
+      "hash": "76bfe4a4b659fc4c44a506c561dea59e9066800fcf591e162563b3a1210d1d17"
+    },
+    {
+      "control": "require/minimum/custom.RevisionSize",
+      "hash": "f52fd5aa54ced68e33ac13e6780fc15f992419cac1812642cdd10e50840931fd"
+    }
+  ]
+}
