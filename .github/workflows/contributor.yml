@@ -28,4 +28,6 @@ jobs:
       - working-directory: build/dispatch-model
         run: node --test tests/preview-cache.mjs
       - working-directory: build/dispatch-model
+        run: node --max-old-space-size=1900 tests/testnet-verdict.mjs
+      - working-directory: build/dispatch-model
         run: node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/handoff-files-child.json
