@@ -57,6 +57,7 @@ await refuse('stale',submit(sample({kernelSha256:'0'.repeat(64)})),/Stale kernel
 await refuse('contradictory',submit(sample({contradictions:['unverified']})),/Contradictory/);
 await refuse('revoked',submit(raw),/authority/,{...trust,directory:fixtureDirectory({...certificate,revoked:true})});
 await refuse('directory changed',submit(raw),/Signed review differs/,{...trust,directory:{...trust.directory,revision:2}});
+await refuse('journey reports substituted',submit(raw),/Signed review differs/,{...trust,journeyReports:{browser:Buffer.from('{}'),machine:Buffer.from('{}')}});
 await refuse('different final bytes',{...submit(raw),final:sample({})},/Signed review differs/);
 copy.assets[transcript].bodyText=JSON.stringify({...doc,negativeTestsFailed:0,type:'uor.capability-conformance-transcript.v1'});
 copy.manifest.extra=true;

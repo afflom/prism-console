@@ -29,3 +29,16 @@ Replayed #33 against this exact child. The independently regenerated transcript 
 The recorded replay applied exactly the witness projection and the regenerated capability transcript in memory. A byte comparison against the original serialization allowed only these two JSON bodies. The resulting 8,388,249 bytes hash to SHA-256 038907048b0bc411482b0817c8ba749a97792b4ce9910f1f27b98c7a8b54a3a6. The report includes both body differences and the recomputed subject.
 
 Both local engines re-evaluated the materialized distribution. Neither rank 25 finding recurred. Target rules 27 and 28 passed. Both engines still refused ranks 30 and 32 and reported zero admitted profiles. The separate independent standards checks passed all 36 profiles. A signed local review with the exact two documents and success telemetry failed on the negative runtime vector. No release, staging operation or publisher signature was issued.
+
+## Binding independent journey results
+
+The reviewer supplies the exact browser and machine summary buffers in `trust.journeyReports` after independent replay, plus the authenticated publisher ledger identifier in `trust.authenticatedLedger`. Never populate these from the submission. The DSSE predicate binds both SHA-256 digests in addition to the two inventory hashes. Diagnostic statements can record null. A release requires both reports, the same reviewed child, matching kernel and declared steps, two agreeing engine outcomes, complete browser postconditions, receipts and the same authenticated ledger. These checks cannot establish the provenance of the reviewer inputs on their own.
+
+The [#27 run](https://github.com/afflom/prism-console/tree/205bee0ec29f5fe6c0509e6d991e9f71db6d18f3/docs/evidence) supplied browser digest `a56b93fdf154cd2833c1090b04270c41e4084a5931d60c678b63539f4cb7ad5b` and machine digest `56d5470694a46af29efdfc0aa6d8a6befa2d4bbe3a70d17874e52152abfa0ac9`. Its own 1497af91 image failed on J-24 with five incomplete rows. A trailing space invalidated the binding. An unsigned in-memory control exercised the remaining checks and rejected ten mutations. Separately, the disposable signer on 197b975a rejected report substitution. Neither run authorizes release.
+
+With the #27 checkout at that commit in PR27 and its image rebuilt, run
+
+```sh
+node tests/release-journeys.mjs "$PR27/build/dispatch-model/build/combined-handoff.json" "$PR27/docs/evidence/browser-combined.json" "$PR27/docs/evidence/machine-combined.json"
+node tests/release-evidence.mjs --recorded-standards
+```
