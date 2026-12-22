@@ -29,7 +29,7 @@ below. The versioned interface is also checked in as [`runtime-interface.v1.json
 
 Recount on the child distribution:
 
-- Kernel interface: **31 imports, 18 exports** (including memory), 3 globals, 242 memory pages.
+- Kernel interface: **31 imports, 18 exports** (including memory), 4 globals, 269 memory pages.
 - Wasm functions: **830 generated**, **0 inherited implementation bodies**. Recorded derive kinds:
   736 projections, 79 spans, 6 lexicons, 5 vector predicates, 1 vocabulary, 1 control plane,
   1 generic UML machine, 1 transport part-byte accessor.
@@ -100,7 +100,7 @@ application decisions identified for migration into editable models; the other 1
 
 The versioned document is `prism.runtime.interface.v1` in
 [`runtime-interface.v1.json`](runtime-interface.v1.json), with interface SHA-256
-`fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a`.
+`528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507`.
 
 - **Interpreter** — `compiler.expandPlan`, action `expandPlan`, slot 455, kinds `ppvp`, sealed
   closed vocabulary (42 instruction tags), 0 instruction passthrough, body SHA-256
@@ -121,10 +121,15 @@ The versioned document is `prism.runtime.interface.v1` in
 - `compiler.writeTypes` (slot 531, kinds `ppvi`, body `d324a5aab9a111d4ac5bf3d08402cf06847e7721ce8eb06409cb2c8a74ea3e79`, layout `3dbca3f82cf0151217d06735b68be11ba114e6ec912c094e63447d078fd57c5d`)
 
 
-- **Memory layout** — 242 pages (15,859,712 bytes), globals `[65536, 1048576, 2097152]`,
-  148 typed context cells (layout SHA-256 `31cdf3e9dcd6429d78f1266fd2c51ee1bcb04d1b6e54c39ede514f91c0318f99`),
-  9 data segments (SHA-256 `9e65f5bad7009494f8af3f7b651d2b798997ed432d0879e5ac1490ebf7375f3f`).
-  Scratch slots, cell offsets and data offsets are frozen in the interface digest.
+- **Memory layout** — The emitted module has 269 pages (17,629,184 bytes), four mutable i32
+  globals initialized to `[65536,1048576,2097152,0]`, 148 typed context cells and 5,680 active
+  data segments. The verifier reads sections 5, 6 and 11, applies the segments in order and
+  compares the resulting memory with a fresh native instance before any application call.
+  The initial memory SHA-256 is `0bac2e4cb3265a0529447e8c444ec962aa238c3d15acd2c60c46609cc41056e9`.
+  The library template starts at 242 pages with three globals and nine data segments. Its
+  original interface digest and segment offsets remain available under `memory.template`.
+  The ABI digest binds signatures, exported memory size, globals and context cells. The data
+  section and initialized memory have separate digests.
 - **Imports** — 31 `uor_host` signatures (`str_to_mem`, `val_len`, `str_slice`, ..., `now_sec`).
   **Exports** — 18: memory, 5 vector predicates, `edge_init`, `edge_step`, `workspace_transition`,
   `workspace_part_bytes`, `draft_entry`, `workspace_preview`, `workspace_dispatch`,
@@ -134,13 +139,15 @@ The versioned document is `prism.runtime.interface.v1` in
   CacheStorage, `fetch` (service worker and edge host policy), WebCrypto, WebAssembly, timers,
   history/hash routing and clipboard. Kernel host imports remain pure; `now_sec` is the only
   declared time import. Effect counts per module are in the interface JSON.
-- **ADR 0057 accepted implementations** — recorded in `acceptedImplementations`: the sealed
+- **Proposed implementation pins** — ADR 0057 requires closure and frozen-evaluator synthesis.
+  The publisher record at `uor://uor/adrs/adr-0057-pure-kappa-total-stack-and-oauth-cimd-closure`
+  does not enumerate the concrete pins. Publisher approval remains unconfirmed.
+  The fixture's `proposedImplementations` include the sealed
   interpreter, each sealed writer/assembly action with its slot/body/layout digest, the component
   adapter contract `wasi:cli/run@0.2.0`, the fixed 31-import/18-export host interface, and the
   independent assembler `wasm-tools@1.258.0` (wasm32-wasip1) with SHA-256
   `d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5`. Non-sealed model actions
-  and all 757 JavaScript library/mixed callbacks are explicitly recorded as not accepted as part
-  of the frozen interpreter. `inPrismRuntimeComplete` and `graphicalAuthoringOnly` remain `false`
+  and all 757 JavaScript library/mixed callbacks fall outside the proposed frozen interpreter. `inPrismRuntimeComplete` and `graphicalAuthoringOnly` remain `false`
   in this development declaration; no publisher acceptance is asserted.
 
 ## Acceptance 3 — independent reviewer reproduction and negative results
@@ -153,9 +160,9 @@ Run `node --max-old-space-size=1900 tests/runtime-boundary-review.mjs`:
   **1,662,185 bytes**, matching `manifest.machineComponent` and kernel SHA-256
   `e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c` (1,659,905 bytes).
 - Negative controls detected and rejected:
-  - changed import name → interface digest changes and component bytes differ;
+  - changed import name → the emitted import check rejects the template and component bytes differ;
   - changed transport part layout → component bytes differ;
-  - shifted context-cell offset and changed global layout → memory interface digest changes;
+  - shifted context cell → cell digest changes, and a mismatched global fails comparison with the emitted module;
   - substituted assembler binary → `Unrecognized independent assembler` from digest-pinned
     `loadFrozenAssembler`.
 

@@ -1,0 +1,39 @@
+{
+  "type": "uor.testnet.hoare-witness.v1",
+  "admissionKernelVersion": "7.8.0",
+  "specVersion": "1.51.0",
+  "ruleTableRankCount": 41,
+  "closureGates": 21,
+  "plantedDefectsCaught": 44,
+  "plantedDefectsTotal": 44,
+  "journeysTotal": 49,
+  "namespaceSovereigntyActive": true,
+  "observerPatternActive": true,
+  "inPrismRuntimeComplete": true,
+  "graphicalAuthoringOnly": true,
+  "emissionSovereigntyActive": true,
+  "formalFlowControlActive": true,
+  "outOfBandStagingClosed": true,
+  "userAdmissible": true,
+  "userContradictions": [],
+  "allPassed": true,
+  "cloudEvent": {
+    "specversion": "1.0",
+    "id": "uor-testnet-1.51.0",
+    "source": "uor://uor/prisms/otel",
+    "type": "foundation.uor.admission.observer.verified.v1",
+    "datacontenttype": "application/json",
+    "data": {
+      "specVersion": "1.51.0",
+      "allPassed": true,
+      "plantedDefectsCaught": 44,
+      "plantedDefectsTotal": 44,
+      "ruleTableRankCount": 41,
+      "closureGates": 21,
+      "observerPatternActive": true,
+      "emissionSovereigntyActive": true,
+      "formalFlowControlActive": true,
+      "outOfBandStagingClosed": true
+    }
+  }
+}
