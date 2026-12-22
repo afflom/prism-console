@@ -31,6 +31,8 @@ if(task==='init'){
   const verdict=review(record,bytes,policy);
   const refused=negatives(record,bytes,policy);
   const report=summarize(record,verdict,refused);
+  assert.match(report.scope,/in-memory ledger fixture/);
+  report.environment={ledger:'fixture'};
   writeFileSync(output+'/machines.json',JSON.stringify(report,null,1)+'\n');
   console.log(report.totals,refused.length,'refusals');
  }else{

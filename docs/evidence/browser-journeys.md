@@ -96,3 +96,9 @@ done
 node tests/combined-machines.mjs review
 node tests/paired-journeys.mjs
 ```
+
+## Installation identity
+
+The combined machine review now emits `environment.ledger` as `fixture` alongside its fixture scope. Rechecking the five local parts yielded the same 49 IDs and 669 requests. The only change from the archived machine summary is this explicit fixture label. The archived report stays byte-identical for the #34 historical comparison.
+
+For a hosted run, verify the publisher installation receipt independently. Use [observePublisherLedger](../../build/dispatch-model/verifier/publisher-ledger.mjs) with its redacted identity and each session's own MCP response headers. Both the browser and machine summaries must carry the observed identity in `environment.ledger`, with the publisher, installation receipt digest and ledger digest matching #34. Machine scope must be `publisher-testnet`. The combined fixture runner cannot set that scope. The paired test rejects missing or changed headers and a browser-only identity paired with the fixture machine report.

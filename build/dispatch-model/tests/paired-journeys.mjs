@@ -62,3 +62,14 @@ for(const alter of [
  assert.throws(()=>check(b,m),assert.AssertionError);
 }
 console.log('Six inconsistent summary pairs refused');
+
+// Historical fixture reports are useful diagnostics. They may never be
+// promoted by overwriting the browser environment after the fact.
+import {checkJourneyLedgers,observePublisherLedger} from '../verifier/publisher-ledger.mjs';
+const trusted={kind:'publisher-testnet',publisher:'uor://uor.foundation',
+ installationSha256:'1'.repeat(64),ledgerSha256:'2'.repeat(64)};
+const observed=observePublisherLedger(trusted,new Headers({'x-prism-ledger':trusted.ledgerSha256}));
+assert.throws(()=>observePublisherLedger(trusted,new Headers()),/Worker ledger/);
+assert.throws(()=>observePublisherLedger(trusted,new Headers({'x-prism-ledger':'3'.repeat(64)})),/Worker ledger/);
+assert.throws(()=>checkJourneyLedgers({environment:{ledger:observed}},machine,trusted),/Machine run/);
+console.log('Unidentified, mismatched and fixture ledger observations refused');
