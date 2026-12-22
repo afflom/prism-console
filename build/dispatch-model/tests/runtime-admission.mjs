@@ -46,7 +46,12 @@ function declaration(fields){
 }
 // The existing development inventory still contains application callbacks.
 // Never upgrade a negative declaration from a function count or a rule probe.
-const blockers=review.inherited+targets.length;
+const {generated,inherited}=review.boundary;
+assert.equal(generated+inherited.length,read('/artifacts/prism-runtime-library.json').kernel.functions.length);
+const blockers=inherited.length+targets.length;
+assert.ok(Number.isSafeInteger(blockers));
+assert.equal(review.callbacks.totals.libraryAndMixed,
+  review.decisions.counts.genericCallbacks+review.decisions.counts.modelTargetCallbacks);
 const caps=declaration({...declared,
   inPrismRuntimeComplete:!blockers&&declared.inPrismRuntimeComplete,
   graphicalAuthoringOnly:!blockers&&declared.graphicalAuthoringOnly});
@@ -87,8 +92,8 @@ for(const portable of [false,true]){
 assert.deepEqual(engines[0].ranks,engines[1].ranks);
 assert.deepEqual(engines[0].runtime,engines[1].runtime);
 const report={bundleSha256:sha(raw),declarationSha256:sha(body(capsPath)),ruleRevision:table.kappa,
-  interfaceSha256:review.interfaceSha256,inheritedWasm:review.inherited,functions:review.generated,
-  counts:review.decisions.counts,targets,graphical,engines};
+  interfaceSha256:review.interfaceSha256,inheritedWasm:inherited.length,functions:generated,
+  counts:review.decisions.counts,generic:review.decisions.generic,targets,graphical,engines};
 writeFileSync('build/runtime-admission.json',JSON.stringify(report,null,2)+'\n');
 writeFileSync('build/runtime-declaration.json',body(capsPath));
 console.log(report.counts,graphical,engines[0].runtime);

@@ -3,12 +3,144 @@
   "declarationSha256": "a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672",
   "ruleRevision": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
   "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507",
+  "inheritedWasm": 0,
+  "functions": 830,
   "counts": {
     "modelTargets": 24,
     "generic": 16,
     "modelTargetCallbacks": 655,
     "genericCallbacks": 147
   },
+  "generic": [
+    {
+      "path": "/manager-app.js",
+      "entry": "cfgEl",
+      "role": "browser configuration",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "UOR_TE",
+      "role": "encoding and integrity",
+      "library": 12,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "el",
+      "role": "DOM and byte access",
+      "library": 5,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "openCustodyDb",
+      "role": "private custody storage",
+      "library": 18,
+      "mixed": 0,
+      "category": "generic-storage"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "buildBearer",
+      "role": "identity signing",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "mcpCall",
+      "role": "MCP and GraphQL transport",
+      "library": 5,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "pushNotification",
+      "role": "routing and display",
+      "library": 20,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "measureContrast",
+      "role": "diagnostics",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "localPasskey",
+      "role": "passkey operations",
+      "library": 10,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "IPNS_FALLBACK",
+      "role": "edge configuration",
+      "library": 0,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "cancelBody",
+      "role": "network timeout",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "B3_IV",
+      "role": "encoding and integrity",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "parseWasmPortable",
+      "role": "portable Wasm evaluator",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "queryDohTxt",
+      "role": "DNS, IPNS and content retrieval",
+      "library": 13,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "compileKernel",
+      "role": "engine selection",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "createHostEnv",
+      "role": "host imports",
+      "library": 3,
+      "mixed": 1,
+      "category": "generic-host"
+    }
+  ],
   "targets": [
     {
       "path": "/manager-app.js",
