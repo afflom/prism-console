@@ -51,6 +51,12 @@ export function traceOperations(records,source){
     if(value===undefined)throw Error('Missing browser input '+path);
   }
   return records.map(record=>{
+    if(record.origin==='surfaceBindings'){
+      if(!bindings.includes(record.scope)||!ui.configuration.surfaceClient?.bindings?.[record.scope])
+        throw Error('Missing surface binding '+record.scope);
+      return {...record,operation:'Projected surface binding',
+        inputs:['compiler.controller','ui.configuration.surfaceClient.bindings','ui.configuration.surfaceClient']};
+    }
     const entry=record.origin==='library'?active.get(record.scope.split('.')[0]):
       {operation:'Projected '+record.origin,inputs:['compiler.driverModule']};
     if(!entry)throw Error('Unreviewed browser operation '+record.scope);

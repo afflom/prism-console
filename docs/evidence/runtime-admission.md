@@ -218,3 +218,26 @@ CHROMIUM=/usr/bin/chromium node --max-old-space-size=2400 tests/surface-client.m
 The [earlier image](https://github.com/afflom/prism-console/blob/fb3af7e/docs/evidence/surface-client-review.json) accepted a truthy value in the verified field. The corrected model requires boolean true. On both 43806878 and a9045713 Chromium rendered the valid surface and refused seven injected responses for that same surface. The verified field was false, the string "false", 1, an object, null or missing, or the whole verification response was null. The altered body check also passed. These responses were injected in the local browser route only.
 
 The [trace](surface-client-trace.json) covers the five public bindings and three interpreter helpers on each image. All eight read the surfaceClient plan directly or through the interpreter. The ten branch expressions occur in the helpers. Removing the plan from the trace inputs failed review. These are still eight application functions pending independent attribution. The shared publisher image and #30's integration base are unchanged.
+
+## Generated surface bindings and graphical format selection
+
+The [binding inventory](bindings-inventory.json) compares 43806878, development editor 31568950 and edited child b6c8f561. The compiler projects the five public browser exports from [plan and parameter bindings](../../build/dispatch-model/models/surface-bindings.json). Only fixed public identifiers enter the JavaScript template. The compiler quotes model data as JSON. The bootstrap first derives the kernel and uses that new kernel to project the controller. The intermediate controller from the previous compiler cannot interpret the new marker and is never served.
+
+The [independent reconstruction](../../build/dispatch-model/verifier/surface-bindings.mjs) checks every model slot, projection branch and emitted export. Substituting a literal copy of today's exports, removing or reordering bindings, repeating or omitting a projection, and inserting a fixed credit override failed review on both images. The five exports are now model-derived. The inventory counts the three interpreter helpers as application code pending review, for 682 application callbacks, 147 generic callbacks and 24 open responsibilities. Neither rank was marked accepted.
+
+In the running editor, select **Default surface format** and preview `image/svg+xml`. The compiler also accepts `text/html; charset=utf-8` and `text/markdown; charset=utf-8`. [Chromium and MCP results](bindings-client-review.json) show HTML with four credits before editing and SVG with two credits after applying the format and flow policy edits. Native and portable compilers produced identical bytes. Both rejected unsupported JSON and JavaScript formats, a control override and markup. Both images passed all 86 stage checks per engine. The bootstrap is still needed to add a public operation or change the set of permitted formats. The editor cannot weaken receipt checks.
+
+The compiler shares three repeated reader lookups to stay within the existing projection limits. The original and new native compilers accepted the four reader maxima and returned matching errors for 13 invalid settings and values. The new editor occupies 8,369,463 bytes, leaving 19,145 bytes before integrating other changes. This image is separate from the requested publisher Testnet.
+
+With build/surface-client.json from the preceding recipe, run
+
+```sh
+node --max-old-space-size=2200 bootstrap/surface-bindings.mjs
+node --max-old-space-size=2300 tests/surface-client.mjs --bindings
+node --max-old-space-size=2300 tests/surface-client.mjs --bindings --portable
+node --expose-gc tests/stage.mjs --bundle build/surface-bindings.json
+node --expose-gc tests/stage.mjs --bundle build/bindings-native.json
+node tests/surface-bindings-review.mjs
+node --max-old-space-size=2100 tests/surface-readers.mjs
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2400 tests/surface-client.mjs --bindings --browser --testnet-console
+```

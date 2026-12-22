@@ -1,0 +1,158 @@
+[
+  {
+    "name": "surface-client",
+    "counts": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 687,
+      "genericCallbacks": 147
+    },
+    "model": 0,
+    "remaining": [
+      "verifyEmissionBeforeRender",
+      "graphValue",
+      "checkGraphValue",
+      "invokeGraphPlan",
+      "emitSurfaceViaGraphQL",
+      "getFlowControlModel",
+      "createFlowRun",
+      "advanceFlowRun"
+    ]
+  },
+  {
+    "name": "surface-bindings",
+    "counts": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 682,
+      "genericCallbacks": 147
+    },
+    "model": 5,
+    "remaining": [
+      "graphValue",
+      "checkGraphValue",
+      "invokeGraphPlan"
+    ],
+    "bindings": [
+      {
+        "origin": "surfaceBindings",
+        "scope": "verifyEmissionBeforeRender",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "emitSurfaceViaGraphQL",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "getFlowControlModel",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "createFlowRun",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "advanceFlowRun",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      }
+    ],
+    "refused": 6
+  },
+  {
+    "name": "bindings-native",
+    "counts": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 682,
+      "genericCallbacks": 147
+    },
+    "model": 5,
+    "remaining": [
+      "graphValue",
+      "checkGraphValue",
+      "invokeGraphPlan"
+    ],
+    "bindings": [
+      {
+        "origin": "surfaceBindings",
+        "scope": "verifyEmissionBeforeRender",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "emitSurfaceViaGraphQL",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "getFlowControlModel",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "createFlowRun",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "origin": "surfaceBindings",
+        "scope": "advanceFlowRun",
+        "operation": "Projected surface binding",
+        "inputs": [
+          "compiler.controller",
+          "ui.configuration.surfaceClient.bindings",
+          "ui.configuration.surfaceClient"
+        ]
+      }
+    ],
+    "refused": 6
+  }
+]
