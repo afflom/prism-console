@@ -1,0 +1,23 @@
+{
+  "scope": "Graphical compiler and SCM in Chromium on an isolated ledger",
+  "installation": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "operations": [
+    {
+      "op": "setHandoffFile",
+      "control": "include",
+      "value": "/brand-theme.css"
+    }
+  ],
+  "bundle": "blake3:51ed90cc02a8e27bc454e6d1401f49a16a2f7417c20ff46eb55c18218272592a",
+  "files": [
+    "/workspace/edit.json",
+    "/artifacts/console-ui-model.json",
+    "/manager-app.js",
+    "/brand-theme.css"
+  ],
+  "parts": 24,
+  "recovered": "Reproduced 24 encrypted parts · 42 generated assets\nModel edits · setHandoffFile\nReview · blake3:ee5aadd698270088d7e3b4802cb1796bab055ac5fed3056560b689e052290519\nParent · daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f\nBundle · blake3:51ed90cc02a8e27bc454e6d1401f49a16a2f7417c20ff46eb55c18218272592a\nKernel · ebf03c759337ba533f2b93d455c06422d484590a48d49496e40e41bccbeba5e3\nIndependent verification pending. No release assets staged.",
+  "changedFile": "Review stopped · Part digest mismatch /brand-theme.css #0",
+  "reviewWrites": 0,
+  "releaseReady": false
+}

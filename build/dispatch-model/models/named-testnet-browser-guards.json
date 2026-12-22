@@ -1,0 +1,26 @@
+{
+  "namedObservation": [
+    ["equal", ["result", "type"], "prism.testnet.instance-observation.v1"],
+    ["equal", ["result", "releaseReady"], false],
+    ["samePresent", ["result", "name"], ["name"]],
+    ["samePresent", ["result", "owner"], ["owner"]],
+    ["samePresent", ["result", "head"], ["selected", "head"]],
+    ["samePresent", ["result", "reference"], ["selected", "selected", "reference"]],
+    ["samePresent", ["result", "instance"], ["selected", "selected", "instance"]],
+    ["samePresent", ["result", "subject", "bundleBlake3"], ["result", "instance"]]
+  ],
+  "namedBuild": [
+    ["equal", ["result", "type"], "prism.testnet.workspace-build.v1"],
+    ["equal", ["result", "releaseReady"], false],
+    ["samePresent", ["result", "name"], ["name"]],
+    ["samePresent", ["result", "owner"], ["owner"]],
+    ["samePresent", ["result", "head"], ["selected", "head"]],
+    ["samePresent", ["result", "reference"], ["selected", "selected", "reference"]],
+    ["samePresent", ["result", "compiler", "bundleBlake3"], ["selected", "selected", "instance"]],
+    ["equal", ["result", "successor", "generated"], true],
+    ["equal", ["result", "successor", "releaseReady"], false],
+    ["samePresent", ["result", "successor", "baseSource"], ["result", "compiler", "sourceBlake3"]],
+    ["samePresent", ["result", "successor", "kernel", "sha256"], ["result", "successor", "bundle", "manifest", "sha256"]],
+    ["samePresent", ["result", "successor", "sourceBlake3"], ["result", "successor", "bundle", "manifest", "sourceBlake3"]]
+  ]
+}

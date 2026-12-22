@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run a single memory-intensive development suite in a bounded user scope.
+set -euo pipefail
+root=$(dirname "$(realpath "$0")")
+exec 9>"$root/.checks.lock"
+flock 9
+read -r free < <(df -PB1 "$root" | awk 'END{print $4}')
+read -r avail < <(awk '/MemAvailable:/{print $2}' /proc/meminfo)
+if (( free < 5368709120 || avail < 6291456 )); then
+  echo "Deferring check due to limited disk or memory" >&2
+  exit 75
+fi
+export RAYON_NUM_THREADS=1 UV_THREADPOOL_SIZE=2 OMP_NUM_THREADS=1
+exec systemd-run --user --scope --quiet -p CPUQuota=115% -p MemoryHigh=2900M -p MemoryMax=3600M -p TasksMax=200 ionice -c3 nice -n 5 "$@"

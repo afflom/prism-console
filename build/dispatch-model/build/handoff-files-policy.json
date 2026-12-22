@@ -1,0 +1,39 @@
+{
+  "installation": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "engines": [
+    {
+      "engine": "native",
+      "included": [
+        "/workspace/edit.json",
+        "/artifacts/console-ui-model.json",
+        "/manager-app.js",
+        "/brand-theme.css",
+        "/artifacts/flow-control-model.json"
+      ],
+      "removed": [
+        "/workspace/edit.json",
+        "/artifacts/console-ui-model.json",
+        "/manager-app.js",
+        "/artifacts/flow-control-model.json"
+      ],
+      "refused": 5
+    },
+    {
+      "engine": "portable",
+      "included": [
+        "/workspace/edit.json",
+        "/artifacts/console-ui-model.json",
+        "/manager-app.js",
+        "/brand-theme.css",
+        "/artifacts/flow-control-model.json"
+      ],
+      "removed": [
+        "/workspace/edit.json",
+        "/artifacts/console-ui-model.json",
+        "/manager-app.js",
+        "/artifacts/flow-control-model.json"
+      ],
+      "refused": 5
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "homeLink": {
+    "receiver": "b",
+    "scope": "{uri:pl.uri}",
+    "seed": "8cc30380fcd8367810b375b7a9296b7ebd35dd2de39f58fec4a9bdf448aa87e8",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "open"
+      ]
+    }
+  },
+  "homeApp": {
+    "receiver": "b",
+    "scope": "{app:p}",
+    "seed": "1a27a473f7c0da1a0f07bc9c46c66e0d85e88b2c5250201a1231f5d69046e47e",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "launch"
+      ]
+    }
+  },
+  "dockApp": {
+    "receiver": "b",
+    "scope": "{app:p}",
+    "seed": "1a27a473f7c0da1a0f07bc9c46c66e0d85e88b2c5250201a1231f5d69046e47e",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "launch"
+      ]
+    }
+  },
+  "drawerApp": {
+    "receiver": "btn",
+    "scope": "{app:p}",
+    "seed": "e051285a7b87fc7e051dc64eab38e271c694bf58b05638aea9a51bf9924fee67",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "close",
+        "launch",
+        "select"
+      ]
+    }
+  },
+  "drawerPin": {
+    "receiver": "pinBtn",
+    "scope": "{app:p}",
+    "seed": "a078fa9a52aa35a3190f246b08c82452a24181baefabdb4677996b23040319c7",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "dock",
+        "drawer",
+        "favorites",
+        "home",
+        "savePins",
+        "toggle"
+      ]
+    }
+  },
+  "audio": {
+    "receiver": "aud",
+    "scope": "{item}",
+    "seed": "816efa8c22c8b427b73e1580fd33ca2ec663be20a1fb6ef9785c50e3ff5792d0",
+    "contract": {
+      "event": "play",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "sync"
+      ]
+    }
+  },
+  "video": {
+    "receiver": "vid",
+    "scope": "{item}",
+    "seed": "d50aabe2ca33177cbbfdee7407e66079b1868c23c50aaae0d850149dc3eb3cf8",
+    "contract": {
+      "event": "play",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "sync"
+      ]
+    }
+  },
+  "source": {
+    "receiver": "ob",
+    "scope": "{uri:s.sourceUri}",
+    "seed": "98c9e98c987588353f9a411bbffdc10a90c12cabcd4df8e23ba742eebd011d61",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "open"
+      ]
+    }
+  },
+  "unsubscribe": {
+    "receiver": "rm",
+    "scope": "{source:s}",
+    "seed": "a1965228826ba01e812619f964a7acc6a899187a7d3a38fea71d006d80b60d1e",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "explorer",
+        "home",
+        "removeSource"
+      ]
+    }
+  },
+  "install": {
+    "receiver": "act",
+    "scope": "{item}",
+    "seed": "705bf32909af07bfee28f9ef38aa1bfee70d442ef7d97fd4a54b13aeda4df69d",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "install",
+        "installed",
+        "select",
+        "visit"
+      ]
+    }
+  },
+  "entry": {
+    "receiver": "act",
+    "scope": "{item}",
+    "seed": "9606b8cc70127df4d2b8d3b2f0537b99779ec2dd90d36d4f366c5dc1c8544a4c",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "preview"
+      ]
+    }
+  },
+  "inspect": {
+    "receiver": "ins",
+    "scope": "{uri:item.uri}",
+    "seed": "a689b90548fca96f9b6dfceb758d2e47bb070653a35a8d9dac77c3dba39f4b6e",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "open"
+      ]
+    }
+  },
+  "link": {
+    "receiver": "b",
+    "scope": "{uri}",
+    "seed": "52c48a1524c6de7c254a42e0a2d9c53f81d33df1fe070124b93ea1163041ac02",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "open"
+      ]
+    }
+  },
+  "reset": {
+    "receiver": "rBtn",
+    "scope": "{}",
+    "seed": "a830f98417c9455cdf0209e7bf44ce007259f98f909f8ec3cc702567b20446fd",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "reset"
+      ]
+    }
+  },
+  "event": {
+    "receiver": "eb",
+    "scope": "{name:evName}",
+    "seed": "8687ccd1c9ee68f189dec513ccdca91e5ca658e5a500c8e443cc66df77d320a2",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "advance"
+      ]
+    }
+  },
+  "browserApp": {
+    "receiver": "openAppBtn",
+    "scope": "{uri,doc}",
+    "seed": "94987a29c7d560c1ee7ad164545d2cbfde4e16b9c643c873c3a9f8dd51f87a11",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "stage"
+      ]
+    }
+  },
+  "privateApp": {
+    "receiver": "bOpen",
+    "scope": "{app:it}",
+    "seed": "ca08accba9715174b7acbb2c758e82f49567877d11dea38e64f979703fe2cfa2",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "stageRecord"
+      ]
+    }
+  },
+  "privateRun": {
+    "receiver": "bRun",
+    "scope": "{app:it,status:stEl}",
+    "seed": "3641f118f9465ea24ddd183b2ddd7ecc6ef07b54d9362a2d8e191ef3455ef762",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": true,
+      "allowed": [
+        "run"
+      ]
+    }
+  },
+  "publishedApp": {
+    "receiver": "fbOpen",
+    "scope": "{app:pr}",
+    "seed": "7e28912ed54d2254adde543279f558bddf0dc55e8bf44e6d561ffddab78c1ab6",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "stageRecord"
+      ]
+    }
+  },
+  "publish": {
+    "receiver": "pubBtn",
+    "scope": "{draft:dr,visibility:visSel}",
+    "seed": "4cb42c917d534ffe2fc498a16002fa85441a2f35622d73797e80bffe4d348ca7",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "publish"
+      ]
+    }
+  },
+  "dropPersonal": {
+    "receiver": "disBtn",
+    "scope": "{draft:dr}",
+    "seed": "2e6560e8ccf3fcdd3d1423a3ac704b4856f5cc1508770120a347128463ce9b52",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "discard"
+      ]
+    }
+  },
+  "submit": {
+    "receiver": "subBtn",
+    "scope": "{draft:dr}",
+    "seed": "30733a841bbceec594735247db13ac590bb159fa15625479d993352e227bfac7",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "submit"
+      ]
+    }
+  },
+  "dropGraph": {
+    "receiver": "disBtn",
+    "scope": "{draft:dr}",
+    "seed": "9794aaeaf63f55e6a3888b43dd27ace893d2cf2ebd909a1878ce89f9be101189",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "discard"
+      ]
+    }
+  },
+  "rebuild": {
+    "receiver": "review",
+    "scope": "{draft:dr,output}",
+    "seed": "84f27a6c6f0c0576c4a52e349f499adef64395673ba551f8eb3613e2eed09dca",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "rebuild"
+      ]
+    }
+  },
+  "review": {
+    "receiver": "sBtn",
+    "scope": "{proposal:p}",
+    "seed": "c1475fdbaa0d609edc30163ea6c27c593ac08d3aaf7dcaf952460a83f4452112",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": false,
+      "allowed": [
+        "review"
+      ]
+    }
+  },
+  "operation": {
+    "receiver": "btn",
+    "scope": "{index:i}",
+    "seed": "7802a83ae37aa2c1688f89a26e8c717f3bdbdb339b444f1f44c58802cd96b225",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "edit"
+      ]
+    }
+  },
+  "typedField": {
+    "receiver": "fi",
+    "scope": "{document:inp,operation:opObj,index:idx,payload:inPl,field:k,original:origVal,parse:parseTypedValue}",
+    "seed": "6b080db7e5994316a90a74330f69dad2ea8933b88aa7a3e8e504976060af0e22",
+    "contract": {
+      "event": "input",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "field"
+      ]
+    }
+  },
+  "onboardingUnlink": {
+    "receiver": "b",
+    "scope": "{link:li}",
+    "seed": "023826356a5b3ec339d1b7cb1e3642cffe3258c853350033c563c66ea4b84cb8",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "unlinkOnboarding"
+      ]
+    }
+  },
+  "profileRemove": {
+    "receiver": "b",
+    "scope": "{list:arr,index:i}",
+    "seed": "3661398330d2d7f89d75cdc2b5ccf91a9c0211410970a48b71da772bb769d4bc",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "fields",
+        "removeProfile",
+        "saveProfile"
+      ]
+    }
+  },
+  "unlock": {
+    "receiver": "b",
+    "scope": "{key:k}",
+    "seed": "10b39106d237a4d30679279f84712c3925c4410de9460f75f34b8e2dc8914365",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "activateKey",
+        "reloadKey"
+      ]
+    }
+  },
+  "accountUnlink": {
+    "receiver": "b",
+    "scope": "{link:li}",
+    "seed": "2ca0321e2b4feed2c1e71b4359b2e6953bd7a6de4db4e7638a8ac20d20495363",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "unlinkAccount"
+      ]
+    }
+  },
+  "revoke": {
+    "receiver": "rvk",
+    "scope": "{agent:a}",
+    "seed": "502dc1668af5f30fc7c64d93c7669097d8f26697f3f9c3c5bfd73e2ec621191e",
+    "contract": {
+      "event": "click",
+      "consent": true,
+      "exclusive": true,
+      "allowed": [
+        "refreshAgents",
+        "revoke"
+      ]
+    }
+  },
+  "favoritePin": {
+    "receiver": "b",
+    "scope": "{app:p}",
+    "seed": "d6c4839166e8066382aa9a0ecc8bc7828c64d340d5470efcc603db24a37cf5f0",
+    "contract": {
+      "event": "click",
+      "consent": false,
+      "exclusive": false,
+      "allowed": [
+        "dock",
+        "drawer",
+        "favorites",
+        "home",
+        "savePins",
+        "toggle"
+      ]
+    }
+  }
+}

@@ -1,0 +1,619 @@
+[
+  {
+    "op": "setProjection",
+    "service": "media.render",
+    "value": {
+      "$branch": [
+        {"$equal": [{"$type": {"$input": "model"}}, "object"]},
+        {
+          "$let": [
+            ["low", {"$observe": ["fold", {"$input": "accept"}]}],
+            [
+              "mediaType",
+              {
+                "$branch": [
+                  {"$atLeast": [{"$length": {"$input": "low"}}, 1]},
+                  {
+                    "$branch": [
+                      {"$contains": [{"$input": "low"}, "text/html"]},
+                      "text/html; charset=utf-8",
+                      {
+                        "$branch": [
+                          {"$contains": [{"$input": "low"}, "text/css"]},
+                          "text/css; charset=utf-8",
+                          {
+                            "$branch": [
+                              {"$contains": [{"$input": "low"}, "image/svg+xml"]},
+                              "image/svg+xml",
+                              {
+                                "$branch": [
+                                  {"$contains": [{"$input": "low"}, "image/png"]},
+                                  "image/png",
+                                  {
+                                    "$branch": [
+                                      {
+                                        "$any": [
+                                          {"$contains": [{"$input": "low"}, "audio/midi"]},
+                                          {"$contains": [{"$input": "low"}, "audio/mid"]}
+                                        ]
+                                      },
+                                      "audio/midi",
+                                      {
+                                        "$branch": [
+                                          {
+                                            "$any": [
+                                              {"$contains": [{"$input": "low"}, "audio/wave"]},
+                                              {"$contains": [{"$input": "low"}, "audio/wav"]},
+                                              {"$contains": [{"$input": "low"}, "audio/x-wav"]}
+                                            ]
+                                          },
+                                          "audio/wave",
+                                          {
+                                            "$branch": [
+                                              {"$contains": [{"$input": "low"}, "application/wasm"]},
+                                              "application/wasm",
+                                              {
+                                                "$branch": [
+                                                  {"$contains": [{"$input": "low"}, "application/zip"]},
+                                                  "application/zip",
+                                                  {
+                                                    "$branch": [
+                                                      {
+                                                        "$contains": [{"$input": "low"}, "application/manifest+json"]
+                                                      },
+                                                      "application/manifest+json",
+                                                      {
+                                                        "$branch": [
+                                                          {
+                                                            "$any": [
+                                                              {"$contains": [{"$input": "low"}, "text/plain"]},
+                                                              {"$equal": [{"$input": "low"}, "manifest"]}
+                                                            ]
+                                                          },
+                                                          "text/plain; charset=utf-8",
+                                                          {
+                                                            "$branch": [
+                                                              {
+                                                                "$contains": [{"$input": "low"}, "application/activity+json"]
+                                                              },
+                                                              "application/activity+json",
+                                                              {
+                                                                "$branch": [
+                                                                  {
+                                                                    "$any": [
+                                                                      {
+                                                                        "$contains": [{"$input": "low"}, "text/javascript"]
+                                                                      },
+                                                                      {
+                                                                        "$contains": [
+                                                                          {"$input": "low"},
+                                                                          "application/javascript"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  "text/javascript; charset=utf-8",
+                                                                  {
+                                                                    "$branch": [
+                                                                      {
+                                                                        "$contains": [{"$input": "low"}, "text/spdx"]
+                                                                      },
+                                                                      "text/spdx",
+                                                                      {
+                                                                        "$branch": [
+                                                                          {
+                                                                            "$contains": [{"$input": "low"}, "text/markdown"]
+                                                                          },
+                                                                          "text/markdown; charset=utf-8",
+                                                                          {
+                                                                            "$branch": [
+                                                                              {
+                                                                                "$contains": [
+                                                                                  {"$input": "low"},
+                                                                                  "application/ld+json"
+                                                                                ]
+                                                                              },
+                                                                              "application/ld+json",
+                                                                              {
+                                                                                "$branch": [
+                                                                                  {
+                                                                                    "$contains": [
+                                                                                      {"$input": "low"},
+                                                                                      "application/vnd.uor.holo+json"
+                                                                                    ]
+                                                                                  },
+                                                                                  "application/vnd.uor.holo+json",
+                                                                                  {
+                                                                                    "$branch": [
+                                                                                      {
+                                                                                        "$any": [
+                                                                                          {
+                                                                                            "$contains": [
+                                                                                              {"$input": "low"},
+                                                                                              "application/uor-holo+json"
+                                                                                            ]
+                                                                                          },
+                                                                                          {
+                                                                                            "$contains": [
+                                                                                              {"$input": "low"},
+                                                                                              "*/*"
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      "application/uor-holo+json",
+                                                                                      {"$absent": true}
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "application/uor-holo+json"
+                ]
+              }
+            ],
+            {
+              "$branch": [
+                {"$present": {"$input": "mediaType"}},
+                {
+                  "$let": [
+                    [
+                      "issues",
+                      {
+                        "$when": [
+                          {
+                            "$any": [
+                              {"$present": {"$get": [{"$input": "model"}, "facets"]}},
+                              {"$present": {"$get": [{"$input": "model"}, "specification"]}}
+                            ]
+                          },
+                          {"$observe": ["assessment", {"$input": "model"}]}
+                        ]
+                      }
+                    ],
+                    {
+                      "$branch": [
+                        {"$atLeast": [{"$length": {"$input": "issues"}}, 1]},
+                        {
+                          "rendered": false,
+                          "refused": true,
+                          "status": 422,
+                          "code": "SEMANTIC_VALIDATION_FAILED",
+                          "contradictions": {"$input": "issues"}
+                        },
+                        {
+                          "$let": [
+                            ["modelKappa", {"$project": ["model.resolvedKappa", {"$input": "model"}]}],
+                            [
+                              "uri",
+                              {"$firstText": [{"$get": [{"$input": "model"}, "uri"]}, "uor://prism/prisms/custom"]}
+                            ],
+                            [
+                              "compiled",
+                              {
+                                "$when": [
+                                  {"$equal": [{"$input": "mediaType"}, "application/wasm"]},
+                                  {"$project": ["app.compile", {"$input": "model"}]}
+                                ]
+                              }
+                            ],
+                            {
+                              "$branch": [
+                                {"$equal": [{"$get": [{"$input": "compiled"}, "refused"]}, true]},
+                                {"$input": "compiled"},
+                                {
+                                  "$let": [
+                                    [
+                                      "body",
+                                      {
+                                        "$branch": [
+                                          {"$equal": [{"$input": "mediaType"}, "application/wasm"]},
+                                          {"$base64Bytes": {"$get": [{"$input": "compiled"}, "bodyBase64"]}},
+                                          {
+                                            "$branch": [
+                                              {"$equal": [{"$input": "mediaType"}, "image/png"]},
+                                              {"$project": ["media.raster", {"$input": "modelKappa"}]},
+                                              {
+                                                "$branch": [
+                                                  {"$equal": [{"$input": "mediaType"}, "audio/midi"]},
+                                                  {"$project": ["media.notes", {"$input": "modelKappa"}]},
+                                                  {
+                                                    "$branch": [
+                                                      {"$equal": [{"$input": "mediaType"}, "audio/wave"]},
+                                                      {"$project": ["media.wave", {"$input": "modelKappa"}]},
+                                                      {
+                                                        "$branch": [
+                                                          {"$equal": [{"$input": "mediaType"}, "application/zip"]},
+                                                          {
+                                                            "$project": [
+                                                              "media.archive",
+                                                              {
+                                                                "$project": ["media.notes", {"$input": "modelKappa"}]
+                                                              },
+                                                              {"$project": ["media.wave", {"$input": "modelKappa"}]},
+                                                              {
+                                                                "$project": [
+                                                                  "media.graphic",
+                                                                  {"$input": "model"},
+                                                                  "image/svg+xml"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "$project": ["media.raster", {"$input": "modelKappa"}]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "$branch": [
+                                                              {
+                                                                "$equal": [
+                                                                  {"$input": "mediaType"},
+                                                                  "text/html; charset=utf-8"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "$project": [
+                                                                  "media.graphic",
+                                                                  {"$input": "model"},
+                                                                  "text/html; charset=utf-8"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "$branch": [
+                                                                  {
+                                                                    "$equal": [{"$input": "mediaType"}, "image/svg+xml"]
+                                                                  },
+                                                                  {
+                                                                    "$project": [
+                                                                      "media.graphic",
+                                                                      {"$input": "model"},
+                                                                      "image/svg+xml"
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "$project": [
+                                                                      "media.description",
+                                                                      {"$input": "model"},
+                                                                      {"$input": "mediaType"}
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    {
+                                      "$branch": [
+                                        {"$atLeast": [{"$length": {"$input": "body"}}, 1]},
+                                        {
+                                          "$let": [
+                                            ["binary", {"$equal": [{"$type": {"$input": "body"}}, "binary"]}],
+                                            [
+                                              "out",
+                                              {
+                                                "$branch": [
+                                                  {"$input": "binary"},
+                                                  {"$encode64": {"$input": "body"}},
+                                                  {"$input": "body"}
+                                                ]
+                                              }
+                                            ],
+                                            [
+                                              "length",
+                                              {
+                                                "$branch": [
+                                                  {"$input": "binary"},
+                                                  {"$length": {"$input": "body"}},
+                                                  {"$length": {"$utf8": {"$input": "body"}}}
+                                                ]
+                                              }
+                                            ],
+                                            ["digest", {"$join": ["blake3:", {"$blake3": {"$input": "body"}}]}],
+                                            {
+                                              "rendered": true,
+                                              "refused": false,
+                                              "status": 200,
+                                              "mediaType": {"$input": "mediaType"},
+                                              "contentType": {"$input": "mediaType"},
+                                              "isBinary": {"$input": "binary"},
+                                              "conforms": {
+                                                "$branch": [
+                                                  {"$equal": [{"$input": "mediaType"}, "text/html; charset=utf-8"]},
+                                                  {
+                                                    "$all": [
+                                                      {"$contains": [{"$input": "body"}, "<!DOCTYPE html>"]},
+                                                      {"$contains": [{"$input": "body"}, "</html>"]}
+                                                    ]
+                                                  },
+                                                  {
+                                                    "$branch": [
+                                                      {"$equal": [{"$input": "mediaType"}, "image/svg+xml"]},
+                                                      {
+                                                        "$all": [
+                                                          {"$contains": [{"$input": "body"}, "<svg"]},
+                                                          {"$contains": [{"$input": "body"}, "</svg>"]}
+                                                        ]
+                                                      },
+                                                      {
+                                                        "$branch": [
+                                                          {
+                                                            "$equal": [{"$input": "mediaType"}, "text/css; charset=utf-8"]
+                                                          },
+                                                          {"$contains": [{"$input": "body"}, ":root"]},
+                                                          {
+                                                            "$branch": [
+                                                              {
+                                                                "$equal": [
+                                                                  {"$input": "mediaType"},
+                                                                  "text/javascript; charset=utf-8"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "$branch": [
+                                                                  {
+                                                                    "$equal": [
+                                                                      {
+                                                                        "$slice": [{"$input": "uri"}, -3, 2147483647]
+                                                                      },
+                                                                      "/sw"
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "$all": [
+                                                                      {
+                                                                        "$contains": [{"$input": "body"}, "DYNAMIC_PREFIXES"]
+                                                                      },
+                                                                      {
+                                                                        "$contains": [
+                                                                          {"$input": "body"},
+                                                                          "self.addEventListener('fetch'"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "$all": [
+                                                                      {
+                                                                        "$contains": [
+                                                                          {"$input": "body"},
+                                                                          "export const PRISM_MODULE = "
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "$prefix": [
+                                                                          {"$input": "body"},
+                                                                          "/* Source Model Kappa: "
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "$branch": [
+                                                                  {"$equal": [{"$input": "mediaType"}, "text/spdx"]},
+                                                                  {
+                                                                    "$prefix": [{"$input": "body"}, "SPDXVersion: SPDX-2.3"]
+                                                                  },
+                                                                  {
+                                                                    "$branch": [
+                                                                      {
+                                                                        "$equal": [
+                                                                          {"$input": "mediaType"},
+                                                                          "text/markdown; charset=utf-8"
+                                                                        ]
+                                                                      },
+                                                                      {"$prefix": [{"$input": "body"}, "# "]},
+                                                                      {
+                                                                        "$branch": [
+                                                                          {
+                                                                            "$equal": [
+                                                                              {"$input": "mediaType"},
+                                                                              "text/plain; charset=utf-8"
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "$all": [
+                                                                              {
+                                                                                "$contains": [
+                                                                                  {"$input": "body"},
+                                                                                  "application/zip"
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "$contains": [
+                                                                                  {"$input": "body"},
+                                                                                  "application/wasm"
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "$contains": [
+                                                                                  {"$input": "body"},
+                                                                                  "application/uor-holo+json"
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "$branch": [
+                                                                              {
+                                                                                "$equal": [
+                                                                                  {"$input": "mediaType"},
+                                                                                  "application/wasm"
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "$get": [
+                                                                                  {"$input": "compiled"},
+                                                                                  "portableOpcodesOnly"
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "$branch": [
+                                                                                  {"$input": "binary"},
+                                                                                  {
+                                                                                    "$atLeast": [
+                                                                                      {
+                                                                                        "$length": {"$input": "body"}
+                                                                                      },
+                                                                                      1
+                                                                                    ]
+                                                                                  },
+                                                                                  {
+                                                                                    "$all": [
+                                                                                      {
+                                                                                        "$prefix": [{"$input": "body"}, "{"]
+                                                                                      },
+                                                                                      {
+                                                                                        "$equal": [
+                                                                                          {
+                                                                                            "$slice": [
+                                                                                              {"$input": "body"},
+                                                                                              -1,
+                                                                                              2147483647
+                                                                                            ]
+                                                                                          },
+                                                                                          "}"
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              "bodyText": {"$input": "out"},
+                                              "encoding": {"$optional": {"$when": [{"$input": "binary"}, "base64"]}},
+                                              "bodyBase64": {"$optional": {"$when": [{"$input": "binary"}, {"$input": "out"}]}},
+                                              "bytes": {"$input": "length"},
+                                              "blake3": {"$input": "digest"},
+                                              "modelKappa": {"$input": "modelKappa"},
+                                              "emissionReceipt": {
+                                                "$project": [
+                                                  "emission.receipt",
+                                                  {"$input": "modelKappa"},
+                                                  {"$input": "mediaType"},
+                                                  {"$input": "digest"},
+                                                  "renderPrismMedia",
+                                                  {"$input": "uri"}
+                                                ]
+                                              },
+                                              "origin": "graphql-api",
+                                              "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+                                              "emissionPolicyUri": "uor://uor/runtime/emission-policy",
+                                              "generatedBy": "prism_render_media",
+                                              "admissionKernelVersion": {"$model": "kernelVersion"},
+                                              "specVersion": {"$model": "specVersion"}
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "rendered": false,
+                                          "refused": true,
+                                          "status": 422,
+                                          "code": "MEDIA_OUTPUT_UNAVAILABLE"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "rendered": false,
+                  "refused": true,
+                  "status": 406,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "requestedMediaType": {"$input": "accept"},
+                  "supportedMediaTypes": [
+                    "text/html; charset=utf-8",
+                    "text/css; charset=utf-8",
+                    "image/svg+xml",
+                    "image/png",
+                    "audio/midi",
+                    "audio/wave",
+                    "application/zip",
+                    "application/manifest+json",
+                    "application/activity+json",
+                    "text/javascript; charset=utf-8",
+                    "text/spdx",
+                    "text/markdown; charset=utf-8",
+                    "application/ld+json",
+                    "application/uor-holo+json",
+                    "application/wasm"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rendered": false,
+          "refused": true,
+          "status": 404,
+          "code": "PRISM_NOT_FOUND",
+          "error": "The requested Prism model is unavailable."
+        }
+      ]
+    }
+  }
+]

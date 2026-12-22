@@ -1,0 +1,126 @@
+{
+  "prism": "testnet-instance",
+  "uri": "uor://prism/prisms/testnet/instance",
+  "title": "Testnet instance",
+  "operator": "uor://prism/prisms/testnet/instance/operator",
+  "version": "0.1.0",
+  "facets": {
+    "humanStakeholder": {
+      "goal": "Choose which Testnet revision to run and retire obsolete instances."
+    },
+    "machineStakeholder": {
+      "goal": "Bind each run to its immutable revision and report the kernel that executed it."
+    },
+    "concerns": [
+      {
+        "id": "graphical-sovereignty",
+        "title": "100% graphical modeling with zero imperative bypass"
+      }
+    ],
+    "threats": [
+      {
+        "id": "unmodeled-media-output",
+        "control": "Rank 31 & 32 graphical closure + Source Model Kappa"
+      }
+    ],
+    "opl": {
+      "objects": [
+        "Testnet",
+        "Revision"
+      ],
+      "processes": [
+        "Provision",
+        "Start",
+        "Stop",
+        "Retire"
+      ],
+      "links": [
+        {
+          "from": "Start",
+          "to": "Revision",
+          "label": "requires"
+        },
+        {
+          "from": "Stop",
+          "to": "Testnet",
+          "label": "affects"
+        }
+      ]
+    },
+    "uml": {
+      "states": [
+        "Provisioned",
+        "Running",
+        "Stopped",
+        "Retired"
+      ],
+      "transitions": [
+        {
+          "from": "Provisioned",
+          "event": "start",
+          "to": "Running"
+        },
+        {
+          "from": "Running",
+          "event": "stop",
+          "to": "Stopped"
+        },
+        {
+          "from": "Stopped",
+          "event": "start",
+          "to": "Running"
+        },
+        {
+          "from": "Stopped",
+          "event": "retire",
+          "to": "Retired"
+        },
+        {
+          "from": "Provisioned",
+          "event": "retire",
+          "to": "Retired"
+        }
+      ]
+    },
+    "authorization": {
+      "policy": "Least privilege per Prism capability and verified identity"
+    },
+    "aesthetics": {
+      "tokenSet": "w3c.dtcg-1.0",
+      "lightCanvas": "oklch(0.972 0.007 84)",
+      "darkCanvas": "oklch(0.135 0.010 258)"
+    },
+    "desiredState": {
+      "version": "0.1.0",
+      "inSpec": true
+    },
+    "health": {
+      "invariant": "orphans == 0 && inSpec"
+    },
+    "api": {
+      "transport": "https://prism.uor.foundation/mcp",
+      "uri": "uor://prism/prisms/testnet/instance"
+    },
+    "standardsProfile": {
+      "implementationLevel": "full",
+      "conformanceStatus": "verified",
+      "catalogArtifact": "/artifacts/standards-catalog.json",
+      "standards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25"
+      ],
+      "referencedStandards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25"
+      ]
+    }
+  },
+  "facetBitmask": 4095,
+  "modelKappa": "blake3:057fd75fd46111b92f97ad29fb9f2937cff4fc0d7fbaad001f49ae19b0d02e82"
+}

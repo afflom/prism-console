@@ -1,0 +1,112 @@
+{
+  "type": "prism.workspace.graph.v1",
+  "uri": "uor://prism/prisms/compiler/workspace",
+  "source": "/artifacts/prism-workspace-source.json",
+  "nodes": [
+    {
+      "id": "source",
+      "label": "Workspace source",
+      "kind": "model"
+    },
+    {
+      "id": "kernel",
+      "label": "Assemble kernel",
+      "kind": "process",
+      "inputs": [
+        "source"
+      ],
+      "outputs": [
+        "/prism-edge-kernel.wasm"
+      ]
+    },
+    {
+      "id": "console",
+      "label": "Bind console controls",
+      "kind": "process",
+      "inputs": [
+        "source",
+        "kernel"
+      ],
+      "outputs": [
+        "/index.html",
+        "/manager-app.js",
+        "/sw.js",
+        "/brand-theme.css"
+      ]
+    },
+    {
+      "id": "manifests",
+      "label": "Derive manifests",
+      "kind": "process",
+      "inputs": [
+        "kernel",
+        "console"
+      ],
+      "outputs": [
+        "/mcp-manifest.json",
+        "/artifacts/edge-kernel-manifest.json",
+        "/artifacts/prism-app-bundle-manifest.json"
+      ]
+    },
+    {
+      "id": "bundle",
+      "label": "Assemble workspace",
+      "kind": "process",
+      "inputs": [
+        "source",
+        "kernel",
+        "console",
+        "manifests"
+      ],
+      "outputs": [
+        "/kernel/uor-kernel-bundle.json"
+      ]
+    },
+    {
+      "id": "verification",
+      "label": "Independent verification pending",
+      "kind": "gate",
+      "inputs": [
+        "bundle"
+      ]
+    }
+  ],
+  "contextSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "description": "For rebuild_workspace only. The receipt is the default. Artifacts use path and a zero-based index for parts sized by servingPartBytes. Graph returns function count and source pin. Title and partBytes previews require expectedSource and never persist.",
+    "properties": {
+      "view": {
+        "type": "string",
+        "enum": [
+          "graph",
+          "function",
+          "receipt",
+          "artifact",
+          "bundle"
+        ]
+      },
+      "index": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expectedSource": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "partBytes": {
+        "type": "integer",
+        "minimum": 1024,
+        "maximum": 24000,
+        "description": "Compile a new artifact part size into the candidate kernel. Requires expectedSource."
+      }
+    }
+  },
+  "transport": {
+    "partBytes": 24000
+  }
+}

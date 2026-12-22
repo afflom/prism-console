@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import {loadHost,boot,sourcePath} from './runtime.mjs';
+const host=await loadHost(fs.readFileSync('work/live_artifacts__edge-translator-shim.js','utf8'));
+const inputs=new Map([['/artifacts/prism-runtime-library.json',{body:fs.readFileSync('build/runtime.json')}],[sourcePath,{body:fs.readFileSync('build/source.json')}]]);
+const seed=await boot(host,fs.readFileSync('build/seed.wasm'),inputs);
+// The initial module only links the modeled compiler. Its driver slots are empty.
+const initial=await seed({action:'rebuild_workspace',context:{view:'bundle'}});
+if(initial.isError)throw Error(JSON.stringify(initial.structuredContent));
+const call=await boot(host,Buffer.from(initial.structuredContent.bundle.wasmBase64,'base64'),inputs);
+const r=await call({action:'rebuild_workspace', context:{view:'bundle'}});
+if(r.isError)throw Error(JSON.stringify(r.structuredContent));
+const {bundle,...receipt}=r.structuredContent;
+const bytes=Buffer.from(bundle.wasmBase64,'base64');
+await WebAssembly.compile(bytes);
+if(initial.structuredContent.bundle.wasmBase64!==bundle.wasmBase64)throw Error('Compiler drift');
+for(const file of ['/manager-app.js','/artifacts/edge-translator-shim.js'])if(bundle.assets[file].bodyText.includes('@prism:'))throw Error('Unresolved driver slot');
+fs.writeFileSync('build/kernel.wasm',bytes);
+fs.writeFileSync('build/bundle.json',JSON.stringify(bundle));
+fs.writeFileSync('build/receipt.json',JSON.stringify(receipt,null,2));
+console.log(receipt.functions,bytes.length,receipt.bundleBytes,receipt.bundleBlake3);

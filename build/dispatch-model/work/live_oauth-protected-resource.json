@@ -1,0 +1,1 @@
+{"resource":"https://prism.uor.foundation/mcp","authorization_servers":["https://prism.uor.foundation"],"scopes_supported":["uor:read","uor:mutate","uor:publish","uor:admin"],"bearer_methods_supported":["header"],"resource_documentation":"https://prism.uor.foundation/#mcp","client_id_metadata_document_supported":true,"mcp_protocol_version":"2025-11-25","zero_state_shim":true}

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {verifyFormDistribution} from '../verifier/form-release.mjs';
+import {service,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
+import {sourcePath} from './runtime.mjs';
+const read=name=>readFileSync('build/'+name+'.json');
+const raw=read('page-authoring-seed'),factor=read('factor-seed');
+const source=JSON.parse(JSON.parse(raw).assets[sourcePath].bodyText);
+const first=replaceWidth(source.runtime.services[service]),edits=[first,reviseWidth];
+const review=JSON.parse(read('chunk-policy-review'));
+assert.deepEqual(review.reviewedEdits,edits);
+const results=edits.map((_,i)=>verifyFormDistribution(raw,factor,edits.slice(0,i+1),i?review.second:review.first));
+assert.ok(results.every(x=>x.functions===824&&x.assets===42));
+writeFileSync('build/chunk-policy-assembly.json',JSON.stringify(results.map(({operations,...fields})=>fields),null,2)+'\n');
+console.log('Independent distributions',results.map(r=>r.bundle));

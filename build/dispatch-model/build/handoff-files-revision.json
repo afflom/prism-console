@@ -1,0 +1,75 @@
+{
+  "installation": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "independentAssembler": {
+    "tool": "wasm-tools",
+    "version": "1.258.0",
+    "target": "wasm32-wasip1",
+    "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5"
+  },
+  "reference": "edit-f6c845751e6f24e204620c9790400dd65c7933b1d4742075ffe8f9c5d2c37625@3f28651b144fe93c0ce62900119f55b19283ab2b18dad9867d235becf4c31d429fb51458bc1fa4d9",
+  "checkpointBlake3": "blake3:f6c845751e6f24e204620c9790400dd65c7933b1d4742075ffe8f9c5d2c37625",
+  "operations": 4,
+  "testnet": {
+    "name": "release-files",
+    "owner": "uor://afflom",
+    "head": "3f28651b144fe93cb837b6fbb7ad6e6c4552a418cafce3e24a9c07bf7f09a3855f035dd14e171d7f",
+    "reference": "edit-9fa2fd1cf69e0a692e36c4ada58c7bdfa5d0b392f985d9dba576d789280e9430@3f28651b144fe93c52b5539e8b46d9408ff2c029ea6b9b73ccbc4f22a345326fe7d933fb430b1925",
+    "instance": "blake3:c4879c6cfcc0ea3d0e80f54dfb7cd42d0e9aedc62e10dee844d548d48553bf61",
+    "compiler": {
+      "sha256": "4f8f7b532759357991aab31474b7bdefafd572232d9255b69795a839ec2d97c5",
+      "kernelSha256": "c4cb4e1883a74ff2b745bc1b0ded1548b02893e537360483f21dbd566024480b",
+      "sourceBlake3": "blake3:dc752042c695dc97a1272a8c7a9fe0a4a293982b6a3a4f28711f0533d6503c5f"
+    },
+    "successorEdits": 1
+  },
+  "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "bundleBlake3": "blake3:4d260f0b2481b7929c4c73f00758269c15d8a2937c623ce8cf5628e0a0b28d6e",
+  "bundleBytes": 8359128,
+  "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+  "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c",
+  "functions": 830,
+  "assets": 42,
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "allPassed": false,
+    "verifiedCount": 0,
+    "catalogCount": 36,
+    "contradictions": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "plantedDefectsCaught": 52
+  },
+  "releaseReady": false,
+  "scope": "Isolated named Testnet and independent private review",
+  "capacity": {
+    "bundleBytes": 8359128,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 29893,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  }
+}

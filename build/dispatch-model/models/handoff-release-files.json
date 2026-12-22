@@ -1,0 +1,4 @@
+[
+  {"op":"setHandoffFile","control":"include","value":"/brand-theme.css"},
+  {"op":"setHandoffFile","control":"include","value":"/artifacts/flow-control-model.json"}
+]

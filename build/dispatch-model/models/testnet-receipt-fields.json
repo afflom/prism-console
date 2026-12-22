@@ -1,0 +1,8 @@
+{
+  "builtSource": {"domain":"source","path":["result","successor","sourceBlake3"]},
+  "reviewedSource": {"domain":"source","path":["result","successor","reviewSubject","sourceBlake3"]},
+  "manifestSource": {"domain":"source","path":["result","successor","bundle","manifest","sourceBlake3"]},
+  "builtParent": {"domain":"revision","path":["result","successor","parentRevision"]},
+  "reviewedParent": {"domain":"revision","path":["result","successor","reviewSubject","parentRevision"]},
+  "checkpointParent": {"domain":"revision","path":["result","successor","checkpoint","parentRevision"]}
+}

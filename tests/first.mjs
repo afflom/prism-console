@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import {loadHost,boot,sourcePath} from './runtime.mjs';
+const host=await loadHost(fs.readFileSync('work/live_artifacts__edge-translator-shim.js','utf8'));
+const call=await boot(host,fs.readFileSync('build/seed.wasm'),new Map([['/artifacts/prism-runtime-library.json',{body:fs.readFileSync('build/runtime.json')}],[sourcePath,{body:fs.readFileSync('build/source.json')}]]));
+const r=await call({action:'rebuild_workspace', context:{view:'bundle'}});
+if(r.isError)throw Error(JSON.stringify(r.structuredContent));
+const {bundle,...receipt}=r.structuredContent;
+const bytes=Buffer.from(bundle.wasmBase64,'base64');
+await WebAssembly.compile(bytes);
+fs.writeFileSync('build/kernel.wasm',bytes);
+fs.writeFileSync('build/bundle.json',JSON.stringify(bundle));
+fs.writeFileSync('build/receipt.json',JSON.stringify(receipt,null,2));
+console.log(receipt.functions,bytes.length,receipt.bundleBytes,receipt.bundleBlake3);

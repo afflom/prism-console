@@ -1,0 +1,25 @@
+{
+  "bundle": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "kernel": "2cff674af973991a3aa13d5b32f2aab71ed516469af2816bfec8535396bc4e55",
+  "operations": [],
+  "functions": 830,
+  "transitions": 81,
+  "assets": 42,
+  "hostInterface": {
+    "sha256": "fa8c483e0c808f1e800a5fee0863e0c25e7be4c8af1f8de11625ba38d731454a",
+    "edgeSha256": "c03fe71e49ee801c95d60dedfdb28c1537e7a7228a68ac4b803d4a214ddaf821",
+    "imports": 31,
+    "exports": 18,
+    "libraries": [
+      {
+        "path": "/manager-app.js",
+        "functionsWithLibraryCode": 566
+      },
+      {
+        "path": "/artifacts/edge-translator-shim.js",
+        "functionsWithLibraryCode": 191
+      }
+    ]
+  },
+  "releaseReady": false
+}

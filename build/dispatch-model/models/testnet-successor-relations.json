@@ -1,0 +1,7 @@
+[
+  ["successor.parentRevision", "compiler.parentRevision"],
+  ["successor.checkpoint.baseSource", "compiler.sourceBlake3"],
+  ["successor.checkpoint.resultSource", "successor.sourceBlake3"],
+  ["successor.reviewSubject.bundleBlake3", "successor.bundleBlake3"],
+  ["successor.kernel.sha256", "successor.reviewSubject.kernelSha256"]
+]

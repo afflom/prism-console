@@ -1,0 +1,299 @@
+[
+  "client_secret_post",
+  "client_secret_basic",
+  "client_secret_jwt",
+  "unverifiedOidcEmail",
+  "wildcardAgentCapability",
+  "unsignedCapabilityGrant",
+  "skipOidcVerify",
+  "allowAnonymousUserDiscovery",
+  "publicAgentEnumeration",
+  "defaultOwnerFallback",
+  "crossUserReadUnscoped",
+  "unauthenticatedUserAgents",
+  "skipCausalConfirm",
+  "fireAndForgetMutation",
+  "raceUnsafe",
+  "staleCacheRead",
+  "unconfirmedPromote",
+  "partialStandardImplementation",
+  "handRolledStandard",
+  "skipStandardValidator",
+  "unverifiedStandard",
+  "forgedValidatorWitness",
+  "missingValidatorIntegrity",
+  "bypassEmissionPolicy",
+  "handRolledKernel",
+  "handRolledBundle",
+  "handRolledComponent",
+  "injectedUnemittedArtifact",
+  "nonGraphqlEmission",
+  "unemittedClientRender",
+  "unemittedArtifact",
+  "forgedEmissionReceipt",
+  "hostOnlyBundleAssembly",
+  "manualLocalNodeRelease",
+  "splitBrainGraphDeltaWithoutBundle",
+  "stubOidcProviderLink",
+  "localOnlyProfilePersistence",
+  "unverifiedSelfEnrollment",
+  "outOfBandStagingBypass",
+  "unsealedStagedChunk",
+  "skipRekorActiveAudit",
+  "bypassAdmissionStageSeal",
+  "unboundedRetryLoop",
+  "hardcodedSleepBackoff",
+  "bypassCausalBarrier",
+  "uncheckpointedFanout",
+  "adHocFlowControl",
+  "localHostShimRequired",
+  {
+    "registration_endpoint": true
+  },
+  {
+    "client_secret": true
+  },
+  {
+    "client_secret_expires_at": true
+  },
+  {
+    "unverifiedOidcEmail": true
+  },
+  {
+    "wildcardAgentCapability": true
+  },
+  {
+    "unsignedCapabilityGrant": true
+  },
+  {
+    "skipOidcVerify": true
+  },
+  {
+    "allowAnonymousUserDiscovery": true
+  },
+  {
+    "publicAgentEnumeration": true
+  },
+  {
+    "defaultOwnerFallback": true
+  },
+  {
+    "crossUserReadUnscoped": true
+  },
+  {
+    "unauthenticatedUserAgents": true
+  },
+  {
+    "skipCausalConfirm": true
+  },
+  {
+    "fireAndForgetMutation": true
+  },
+  {
+    "raceUnsafe": true
+  },
+  {
+    "staleCacheRead": true
+  },
+  {
+    "unconfirmedPromote": true
+  },
+  {
+    "partialStandardImplementation": true
+  },
+  {
+    "handRolledStandard": true
+  },
+  {
+    "skipStandardValidator": true
+  },
+  {
+    "unverifiedStandard": true
+  },
+  {
+    "forgedValidatorWitness": true
+  },
+  {
+    "missingValidatorIntegrity": true
+  },
+  {
+    "bypassEmissionPolicy": true
+  },
+  {
+    "handRolledKernel": true
+  },
+  {
+    "handRolledBundle": true
+  },
+  {
+    "handRolledComponent": true
+  },
+  {
+    "injectedUnemittedArtifact": true
+  },
+  {
+    "nonGraphqlEmission": true
+  },
+  {
+    "unemittedClientRender": true
+  },
+  {
+    "unemittedArtifact": true
+  },
+  {
+    "forgedEmissionReceipt": true
+  },
+  {
+    "unboundedRetryLoop": true
+  },
+  {
+    "hardcodedSleepBackoff": true
+  },
+  {
+    "bypassCausalBarrier": true
+  },
+  {
+    "uncheckpointedFanout": true
+  },
+  {
+    "adHocFlowControl": true
+  },
+  {
+    "localHostShimRequired": true
+  },
+  {
+    "hostOnlyBundleAssembly": true
+  },
+  {
+    "manualLocalNodeRelease": true
+  },
+  {
+    "splitBrainGraphDeltaWithoutBundle": true
+  },
+  {
+    "stubOidcProviderLink": true
+  },
+  {
+    "localOnlyProfilePersistence": true
+  },
+  {
+    "unverifiedSelfEnrollment": true
+  },
+  {
+    "outOfBandStagingBypass": true
+  },
+  {
+    "unsealedStagedChunk": true
+  },
+  {
+    "skipRekorActiveAudit": true
+  },
+  {
+    "bypassAdmissionStageSeal": true
+  },
+  {
+    "unsupportedEdgeWasmOpcode": true
+  },
+  {
+    "bypassPortableWasmVmCheck": true
+  },
+  {
+    "unsealedCheckpointResumption": true
+  },
+  {
+    "directGraphqlBypass": true
+  },
+  {
+    "emissionReceipt": true
+  },
+  {
+    "unmodeledImperativeCode": true
+  },
+  {
+    "bypassModelCompilation": true
+  },
+  {
+    "hardcodedDiscoveryMetadata": true
+  },
+  {
+    "unverifiedAdvertisedCapability": true
+  },
+  {
+    "selfAttestedConformance": true
+  },
+  {
+    "duplicateStandardEntry": true
+  },
+  {
+    "metadataHandlerDrift": true
+  },
+  {
+    "implemented": false
+  },
+  {
+    "selfCimdOnly": true
+  },
+  {
+    "zeroClockOnly": true
+  },
+  {
+    "skipNegativeTests": true
+  },
+  {
+    "syntheticTokenWitness": true
+  },
+  {
+    "mockTransportOnly": true
+  },
+  {
+    "toyVerification": true
+  },
+  {
+    "unobservedOperator": true
+  },
+  {
+    "reactiveWhackAMole": true
+  },
+  {
+    "bypassOtelObserver": true
+  },
+  {
+    "requireLocalNode": true
+  },
+  {
+    "requireLocalRustc": true
+  },
+  {
+    "outOfBandHostRuntime": true
+  },
+  {
+    "hostToolchainRequired": true
+  },
+  {
+    "unmodeledMediaOutput": true
+  },
+  {
+    "handWrittenHtmlOutput": true
+  },
+  {
+    "handWrittenCssOutput": true
+  },
+  {
+    "bypassMediaProjector": true
+  },
+  {
+    "handAuthoredSource": true
+  },
+  {
+    "rawProgrammingLanguage": true
+  },
+  {
+    "bypassGraphicalModel": true
+  },
+  {
+    "imperativePrismAuthoring": true
+  },
+  {
+    "graphicalAuthoringOnly": false
+  }
+]

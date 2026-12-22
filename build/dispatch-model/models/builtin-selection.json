@@ -1,0 +1,28 @@
+[
+  {
+    "op": "setProjection",
+    "service": "console.selectPrism",
+    "value": {
+      "$let": [
+        ["machines", {"$get": [{"$input": "surface"}, "builtInPrisms"]}],
+        ["name", {"$branch": [
+          {"$equal": [{"$input": "selector"}, "console"]}, "prism-shell", {"$input": "selector"}
+        ]}],
+        {"$branch": [
+          {"$greater": [{"$length": {"$input": "name"}}, 0]},
+          {"$find": {
+            "from": {"$input": "machines"}, "as": "machine",
+            "where": {"$any": [
+              {"$equal": [{"$get": [{"$input": "machine"}, "uri"]}, {"$input": "name"}]},
+              {"$equal": [{"$get": [{"$input": "machine"}, "route"]}, {"$input": "name"}]},
+              {"$equal": [{"$get": [{"$input": "machine"}, "prism"]}, {"$input": "name"}]},
+              {"$equal": [{"$get": [{"$input": "machine"}, "prism"]}, {"$join": ["prism-", {"$input": "name"}]}]}
+            ]},
+            "select": {"$input": "machine"}
+          }},
+          {"$item": [{"$input": "machines"}, 0]}
+        ]}
+      ]
+    }
+  }
+]

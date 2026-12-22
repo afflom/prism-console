@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {boot,loadHost} from './runtime.mjs';
+import {capturedPosts} from './fixtures.mjs';
+import {operations} from './replay-inputs.mjs';
+import {bootstrap,edits} from './testnet-instances-inputs.mjs';
+const raw=readFileSync('build/testnet-instances-seed.json'),doc=JSON.parse(raw);
+assert.equal(createHash('sha256').update(raw).digest('hex'),bootstrap);
+const native=JSON.parse(readFileSync('build/testnet-instances-report.json'));
+const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const d=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
+const run=await boot(host,d.wasmBytes,d.assets,true),expectedSource=doc.manifest.sourceBlake3;
+const preview=await run({action:'rebuild_workspace',context:{view:'edit',expectedSource,edits}});
+assert.ok(!preview.isError,preview.structuredContent.code);
+const {checkpoint,checkpointBlake3}=preview.structuredContent;
+assert.equal(checkpointBlake3,native.subject.checkpointBlake3);
+const {sourceBlake3,kernelSha256,reviewSubjectBlake3,bundleBlake3}=native.subject;
+const revision={checkpoint,checkpointBlake3,expectedSource,sourceBlake3,kernelSha256,reviewSubjectBlake3,bundleBlake3};
+const reads=[],transport=globalThis.fetch;
+globalThis.fetch=(url,init)=>{reads.push(new URL(url).pathname);return transport(url,init)};
+const selected=await run({instance:bundleBlake3,operations,revision},'prism_verify_testnet');
+assert.ok(!selected.isError,selected.structuredContent.code);
+const r=selected.structuredContent;
+assert.deepEqual(r.subject,native.subject);assert.equal(r.startup.nextState,native.selectedState);
+assert.equal(r.graph.plantedDefectsCaught,r.graph.plantedDefectsTotal);
+assert.equal(r.graph.plantedDefectsCaught,native.checks);assert.equal(r.inputSource,native.inputSource);
+assert.equal(r.releaseReady,false);assert.equal(capturedPosts.length,0);
+assert.deepEqual(reads,['/api/v1/index/retrieve']);
+writeFileSync('build/testnet-instances-portable.json',JSON.stringify({bundle:bootstrap,instance:r.instance,
+ kernel:r.subject.kernelSha256,startup:r.startup.nextState,checks:r.graph.plantedDefectsCaught,
+ publicReads:reads.length,writes:capturedPosts.length,releaseReady:r.releaseReady},null,2)+'\n');

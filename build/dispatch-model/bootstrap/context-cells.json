@@ -1,0 +1,594 @@
+{
+  "actorDelegated": [
+    "byte",
+    1462244
+  ],
+  "actorOwner": [
+    "word",
+    1462220
+  ],
+  "actorRole": [
+    "word",
+    1462176
+  ],
+  "actorUri": [
+    "word",
+    1462212
+  ],
+  "admissionRoute": [
+    "word",
+    1462468
+  ],
+  "admissionState": [
+    "word",
+    691380
+  ],
+  "agentsMerged": [
+    "byte",
+    1462392
+  ],
+  "artifactIndex": [
+    "word",
+    691292
+  ],
+  "artifactReference": [
+    "word",
+    691300
+  ],
+  "cacheCleared": [
+    "byte",
+    1462393
+  ],
+  "certificates": [
+    "word",
+    691372
+  ],
+  "chunkRequests": [
+    "word",
+    691308
+  ],
+  "clientRequest": [
+    "word",
+    1462508
+  ],
+  "delegationRequest": [
+    "word",
+    691316
+  ],
+  "directGraph": [
+    "word",
+    1462320
+  ],
+  "directMode": [
+    "word",
+    1462320
+  ],
+  "directory": [
+    "word",
+    691356
+  ],
+  "draftParameters": [
+    "word",
+    1462232
+  ],
+  "edge.accept": [
+    "word",
+    1462416
+  ],
+  "edge.accountAction": [
+    "word",
+    1462228
+  ],
+  "edge.accountProof": [
+    "word",
+    1462248
+  ],
+  "edge.actorOwner": [
+    "word",
+    1462220
+  ],
+  "edge.actorUri": [
+    "word",
+    1462212
+  ],
+  "edge.appArgs": [
+    "word",
+    1462456
+  ],
+  "edge.authRpc": [
+    "word",
+    1462308
+  ],
+  "edge.bearerClaims": [
+    "word",
+    1462232
+  ],
+  "edge.bearerPayload": [
+    "word",
+    1462336
+  ],
+  "edge.bearerSig": [
+    "word",
+    1462264
+  ],
+  "edge.capability": [
+    "word",
+    1462496
+  ],
+  "edge.chunk": [
+    "word",
+    1134476
+  ],
+  "edge.clientRequest": [
+    "word",
+    1462508
+  ],
+  "edge.controlPlane": [
+    "word",
+    1462404
+  ],
+  "edge.direct": [
+    "word",
+    1462320
+  ],
+  "edge.discoveryAuthorized": [
+    "byte",
+    1462324
+  ],
+  "edge.discoveryMethod": [
+    "word",
+    1462372
+  ],
+  "edge.discoveryParams": [
+    "word",
+    1462376
+  ],
+  "edge.draftKey": [
+    "word",
+    1462280
+  ],
+  "edge.draftPath": [
+    "word",
+    1462344
+  ],
+  "edge.draftRevision": [
+    "word",
+    1462412
+  ],
+  "edge.flowRecord": [
+    "word",
+    1462400
+  ],
+  "edge.graphField": [
+    "word",
+    1462388
+  ],
+  "edge.handle": [
+    "word",
+    1462252
+  ],
+  "edge.lookupUri": [
+    "word",
+    1462356
+  ],
+  "edge.mask": [
+    "word",
+    1462396
+  ],
+  "edge.mediaOperation": [
+    "word",
+    1462380
+  ],
+  "edge.mediaPending": [
+    "byte",
+    1462408
+  ],
+  "edge.mediaReceipt": [
+    "word",
+    1462384
+  ],
+  "edge.namespaceBody": [
+    "word",
+    1462504
+  ],
+  "edge.namespaceEnvelope": [
+    "word",
+    1462472
+  ],
+  "edge.namespaceTarget": [
+    "word",
+    1462200
+  ],
+  "edge.oidcProvider": [
+    "word",
+    1462168
+  ],
+  "edge.oidcSubject": [
+    "word",
+    1462172
+  ],
+  "edge.omitAuthorization": [
+    "byte",
+    1462216
+  ],
+  "edge.operations": [
+    "word",
+    1462448
+  ],
+  "edge.originalBody": [
+    "word",
+    1462204
+  ],
+  "edge.owner": [
+    "word",
+    1462312
+  ],
+  "edge.pendingIdentity": [
+    "word",
+    1462292
+  ],
+  "edge.pendingRelease": [
+    "word",
+    1462184
+  ],
+  "edge.pendingRpc": [
+    "word",
+    1462268
+  ],
+  "edge.pendingUri": [
+    "word",
+    1462272
+  ],
+  "edge.phase": [
+    "word",
+    1462436
+  ],
+  "edge.proposedAccount": [
+    "word",
+    1462284
+  ],
+  "edge.providerProofs": [
+    "word",
+    1462256
+  ],
+  "edge.publicKey": [
+    "word",
+    1462164
+  ],
+  "edge.recentCommits": [
+    "word",
+    1462192
+  ],
+  "edge.reenter": [
+    "byte",
+    1462428
+  ],
+  "edge.requestId": [
+    "word",
+    1462484
+  ],
+  "edge.resolvedKey": [
+    "word",
+    1462512
+  ],
+  "edge.revision": [
+    "word",
+    1462260
+  ],
+  "edge.savedQuery": [
+    "word",
+    1462208
+  ],
+  "edge.savedTransport": [
+    "word",
+    1462420
+  ],
+  "edge.savedVariables": [
+    "word",
+    1462304
+  ],
+  "edge.scope": [
+    "word",
+    1462364
+  ],
+  "edge.statement": [
+    "word",
+    1462160
+  ],
+  "edge.verifier": [
+    "word",
+    1462296
+  ],
+  "expectedArtifacts": [
+    "word",
+    1462432
+  ],
+  "fallbackDocument": [
+    "word",
+    691320
+  ],
+  "filterUserScope": [
+    "byte",
+    1462368
+  ],
+  "gatewayId": [
+    "word",
+    691360
+  ],
+  "graphField": [
+    "word",
+    1462388
+  ],
+  "graphRoute": [
+    "byte",
+    1462348
+  ],
+  "httpRequest": [
+    "word",
+    691328
+  ],
+  "imperativeKeys": [
+    "word",
+    691288
+  ],
+  "incoming": [
+    "word",
+    1462452
+  ],
+  "incomingVariables": [
+    "word",
+    1462464
+  ],
+  "ledgerPhase": [
+    "byte",
+    691324
+  ],
+  "lookupKey": [
+    "word",
+    1462280
+  ],
+  "lookupUri": [
+    "word",
+    1462356
+  ],
+  "manifest": [
+    "word",
+    691368
+  ],
+  "mediaOperation": [
+    "word",
+    1462380
+  ],
+  "metadataKind": [
+    "word",
+    1462424
+  ],
+  "namespaceArgs": [
+    "word",
+    1462456
+  ],
+  "namespaceCommit": [
+    "word",
+    1462328
+  ],
+  "namespaceMedia": [
+    "word",
+    1462188
+  ],
+  "namespaceOperation": [
+    "word",
+    1462196
+  ],
+  "namespaceSubject": [
+    "word",
+    1462476
+  ],
+  "namespaceTarget": [
+    "word",
+    1462200
+  ],
+  "namespaceVisibility": [
+    "word",
+    1462480
+  ],
+  "oauthSession": [
+    "byte",
+    1462332
+  ],
+  "omitAuthorization": [
+    "byte",
+    1462216
+  ],
+  "operationCode": [
+    "byte",
+    691325
+  ],
+  "operations": [
+    "word",
+    1462492
+  ],
+  "pendingDelta": [
+    "word",
+    1462300
+  ],
+  "pendingProof": [
+    "word",
+    1462500
+  ],
+  "pendingPublicKey": [
+    "word",
+    1462164
+  ],
+  "pendingRelease": [
+    "word",
+    1462184
+  ],
+  "pendingRpc": [
+    "word",
+    1462268
+  ],
+  "pendingStatement": [
+    "word",
+    1462160
+  ],
+  "pendingUri": [
+    "word",
+    1462272
+  ],
+  "proposalEnvelope": [
+    "word",
+    1462444
+  ],
+  "proposalRead": [
+    "word",
+    691372
+  ],
+  "proposedAccount": [
+    "word",
+    1462284
+  ],
+  "providerProofs": [
+    "word",
+    1462256
+  ],
+  "publication": [
+    "word",
+    691364
+  ],
+  "publisherEmail": [
+    "word",
+    1462240
+  ],
+  "publisherUri": [
+    "word",
+    1462352
+  ],
+  "query": [
+    "word",
+    691352
+  ],
+  "reader": [
+    "word",
+    691348
+  ],
+  "recentCommits": [
+    "word",
+    1462192
+  ],
+  "refreshGrant": [
+    "byte",
+    1462340
+  ],
+  "relayDirect": [
+    "word",
+    1462516
+  ],
+  "relayQuery": [
+    "word",
+    1462460
+  ],
+  "releaseState": [
+    "word",
+    691376
+  ],
+  "requestId": [
+    "word",
+    1462484
+  ],
+  "requestedArtifacts": [
+    "word",
+    1462488
+  ],
+  "requestedOperations": [
+    "word",
+    1462448
+  ],
+  "resetCache": [
+    "byte",
+    1462360
+  ],
+  "resolvedKey": [
+    "word",
+    1462512
+  ],
+  "responseName": [
+    "word",
+    691280
+  ],
+  "rpcRequest": [
+    "word",
+    691332
+  ],
+  "ruleTable": [
+    "word",
+    1462440
+  ],
+  "savedGraph": [
+    "word",
+    1462420
+  ],
+  "savedQuery": [
+    "word",
+    1462208
+  ],
+  "savedVariables": [
+    "word",
+    1462304
+  ],
+  "session": [
+    "word",
+    691304
+  ],
+  "sessionAccount": [
+    "word",
+    1462276
+  ],
+  "snapshot": [
+    "word",
+    691340
+  ],
+  "stagedWitness": [
+    "word",
+    1462224
+  ],
+  "strictAdmission": [
+    "byte",
+    1462316
+  ],
+  "unverified": [
+    "word",
+    691296
+  ],
+  "variables": [
+    "word",
+    691344
+  ],
+  "verifiedCapability": [
+    "word",
+    1462496
+  ],
+  "verifiedGrant": [
+    "byte",
+    1462288
+  ],
+  "verifiedOidc": [
+    "byte",
+    1462236
+  ],
+  "verifiedRequest": [
+    "byte",
+    1462409
+  ],
+  "viaResource": [
+    "byte",
+    691312
+  ],
+  "workspace": [
+    "word",
+    691336
+  ],
+  "workspaceDigest": [
+    "word",
+    691284
+  ]
+}

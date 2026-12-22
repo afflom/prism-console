@@ -1,0 +1,276 @@
+[
+  {
+    "op": "setProjection",
+    "service": "app.compile",
+    "value": {
+      "$branch": [
+        {"$equal": [{"$type": {"$input": "model"}}, "object"]},
+        {
+          "$let": [
+            ["issues", {"$observe": ["assessment", {"$input": "model"}]}],
+            {
+              "$branch": [
+                {"$atLeast": [{"$length": {"$input": "issues"}}, 1]},
+                {
+                  "compiled": false,
+                  "refused": true,
+                  "status": 422,
+                  "code": "SEMANTIC_VALIDATION_FAILED",
+                  "semanticValid": false,
+                  "contradictions": {"$input": "issues"}
+                },
+                {
+                  "$let": [
+                    [
+                      "facets",
+                      {
+                        "$branch": [
+                          {"$equal": [{"$type": {"$get": [{"$input": "model"}, "facets"]}}, "object"]},
+                          {"$get": [{"$input": "model"}, "facets"]},
+                          {"$get": [{"$input": "model"}, "specification"]}
+                        ]
+                      }
+                    ],
+                    [
+                      "program",
+                      {
+                        "$first": [
+                          {"$get": [{"$input": "model"}, "kappaProgram"]},
+                          {"$get": [{"$input": "facets"}, "desiredState", "kappaProgram"]}
+                        ]
+                      }
+                    ],
+                    [
+                      "resolved",
+                      {"$when": [{"$present": {"$input": "program"}}, {"$project": ["program.normalize", {"$input": "program"}]}]}
+                    ],
+                    [
+                      "stateMap",
+                      {
+                        "$indexBy": {
+                          "from": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "states"]},
+                          "as": "stateName",
+                          "where": {
+                            "$all": [
+                              {"$equal": [{"$type": {"$input": "stateName"}}, "text"]},
+                              {"$atLeast": [{"$length": {"$input": "stateName"}}, 1]}
+                            ]
+                          },
+                          "select": {"$input": "stateName.index"},
+                          "key": {"$input": "stateName"}
+                        }
+                      }
+                    ],
+                    [
+                      "eventMap",
+                      {
+                        "$indexBy": {
+                          "from": {
+                            "$keys": {
+                              "$indexBy": {
+                                "from": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "transitions"]},
+                                "as": "edge",
+                                "where": {
+                                  "$all": [
+                                    {"$equal": [{"$type": {"$get": [{"$input": "edge"}, "event"]}}, "text"]},
+                                    {"$atLeast": [{"$length": {"$get": [{"$input": "edge"}, "event"]}}, 1]}
+                                  ]
+                                },
+                                "select": true,
+                                "key": {"$get": [{"$input": "edge"}, "event"]}
+                              }
+                            }
+                          },
+                          "as": "eventName",
+                          "where": {
+                            "$all": [
+                              {"$equal": [{"$type": {"$input": "eventName"}}, "text"]},
+                              {"$atLeast": [{"$length": {"$input": "eventName"}}, 1]}
+                            ]
+                          },
+                          "select": {"$input": "eventName.index"},
+                          "key": {"$input": "eventName"}
+                        }
+                      }
+                    ],
+                    ["modelKappa", {"$project": ["model.resolvedKappa", {"$input": "model"}]}],
+                    ["uri", {"$firstText": [{"$get": [{"$input": "model"}, "uri"]}, "uor://prism/prisms/custom"]}],
+                    [
+                      "indexedTransitions",
+                      {
+                        "$map": {
+                          "from": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "transitions"]},
+                          "as": "edge",
+                          "where": {
+                            "$all": [
+                              {"$present": {"$get": [{"$input": "stateMap"}, {"$get": [{"$input": "edge"}, "from"]}]}},
+                              {"$present": {"$get": [{"$input": "eventMap"}, {"$get": [{"$input": "edge"}, "event"]}]}},
+                              {"$present": {"$get": [{"$input": "stateMap"}, {"$get": [{"$input": "edge"}, "to"]}]}}
+                            ]
+                          },
+                          "select": {
+                            "from": {"$get": [{"$input": "stateMap"}, {"$get": [{"$input": "edge"}, "from"]}]},
+                            "event": {"$get": [{"$input": "eventMap"}, {"$get": [{"$input": "edge"}, "event"]}]},
+                            "to": {"$get": [{"$input": "stateMap"}, {"$get": [{"$input": "edge"}, "to"]}]}
+                          }
+                        }
+                      }
+                    ],
+                    [
+                      "image",
+                      {
+                        "$when": [
+                          {
+                            "$all": [
+                              {"$any": [{"$not": {"$present": {"$input": "program"}}}, {"$present": {"$input": "resolved"}}]},
+                              {
+                                "$equal": [
+                                  {"$size": {"$input": "stateMap"}},
+                                  {
+                                    "$branch": [
+                                      {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "states"]}}, "array"]},
+                                      {"$length": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "states"]}},
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "$equal": [
+                                  {"$length": {"$input": "indexedTransitions"}},
+                                  {
+                                    "$branch": [
+                                      {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "transitions"]}}, "array"]},
+                                      {"$length": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "transitions"]}},
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "$project": [
+                              "app.module",
+                              [
+                                4095,
+                                0,
+                                {"$length": {"$utf8": {"$input": "modelKappa"}}},
+                                {
+                                  "$first": [{"$get": [{"$input": "stateMap"}, {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "initialState"]}]}, 0]
+                                },
+                                {
+                                  "$branch": [
+                                    {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "states"]}}, "array"]},
+                                    {"$length": {"$get": [{"$get": [{"$input": "facets"}, "uml"]}, "states"]}},
+                                    0
+                                  ]
+                                },
+                                {
+                                  "$branch": [
+                                    {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "objects"]}}, "array"]},
+                                    {"$length": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "objects"]}},
+                                    0
+                                  ]
+                                },
+                                {
+                                  "$branch": [
+                                    {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "processes"]}}, "array"]},
+                                    {"$length": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "processes"]}},
+                                    0
+                                  ]
+                                },
+                                {
+                                  "$branch": [
+                                    {"$equal": [{"$type": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "links"]}}, "array"]},
+                                    {"$length": {"$get": [{"$get": [{"$input": "facets"}, "opl"]}, "links"]}},
+                                    0
+                                  ]
+                                }
+                              ],
+                              {"$input": "indexedTransitions"},
+                              {"$input": "resolved"},
+                              {"modelKappa": {"$input": "modelKappa"}, "uri": {"$input": "uri"}}
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    {
+                      "$branch": [
+                        {"$present": {"$input": "image"}},
+                        {
+                          "$let": [
+                            ["encoded", {"$encode64": {"$input": "image"}}],
+                            ["digest", {"$join": ["blake3:", {"$blake3": {"$input": "image"}}]}],
+                            ["portable", {"$observe": ["portable", {"$input": "image"}]}],
+                            {
+                              "compiled": {"$input": "portable"},
+                              "refused": {"$not": {"$input": "portable"}},
+                              "status": {"$branch": [{"$input": "portable"}, 200, 500]},
+                              "prism": {"$firstText": [{"$get": [{"$input": "model"}, "prism"]}, "custom-prism"]},
+                              "uri": {"$input": "uri"},
+                              "mediaType": "application/wasm",
+                              "contentType": "application/wasm",
+                              "isBinary": true,
+                              "conforms": {"$input": "portable"},
+                              "portableOpcodesOnly": {"$input": "portable"},
+                              "zeroForbiddenOpcodes": {"$input": "portable"},
+                              "bytes": {"$length": {"$input": "image"}},
+                              "sha256": {"$sha256Bytes": {"$input": "image"}},
+                              "blake3": {"$input": "digest"},
+                              "bodyBase64": {"$input": "encoded"},
+                              "wasmBase64": {"$input": "encoded"},
+                              "modelKappa": {"$input": "modelKappa"},
+                              "exports": {"$model": "appExports"},
+                              "umlStateIndex": {"$input": "stateMap"},
+                              "umlEventIndex": {"$input": "eventMap"},
+                              "emissionReceipt": {
+                                "$project": [
+                                  "emission.receipt",
+                                  {"$input": "modelKappa"},
+                                  "application/wasm",
+                                  {"$input": "digest"},
+                                  "compilePrismWasm",
+                                  {"$input": "uri"}
+                                ]
+                              },
+                              "standard": "w3c.wasm-core-1.0",
+                              "specVersion": {"$model": "specVersion"},
+                              "admissionKernelVersion": {"$model": "kernelVersion"}
+                            }
+                          ]
+                        },
+                        {
+                          "compiled": false,
+                          "refused": true,
+                          "status": 422,
+                          "code": "SEMANTIC_VALIDATION_FAILED",
+                          "semanticValid": false,
+                          "contradictions": [
+                            {
+                              "code": "INVALID_APP_PROGRAM",
+                              "prism": "admission",
+                              "message": "Invalid application expression, index or module size."
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "compiled": false,
+          "refused": true,
+          "status": 422,
+          "code": "SEMANTIC_VALIDATION_FAILED",
+          "semanticValid": false
+        }
+      ]
+    }
+  }
+]

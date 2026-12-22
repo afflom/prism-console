@@ -1,0 +1,70 @@
+import crypto from 'node:crypto';
+const sha256Hex=buf=>crypto.createHash('sha256').update(buf).digest('hex');
+// Mock Rekor & Google tokeninfo ONLY inside local WASM harness
+const rekorDb = new Map();
+const rekorIdx = new Map();
+export const capturedPosts = [];
+export const mockTokeninfo = new Map();
+let withheld=null;
+export function delayIndex(uuid){
+  if(!rekorDb.has(uuid))throw Error('Missing approval fixture');
+  withheld=uuid;
+}
+let nextLogIndex = 4456000000;
+
+globalThis.fetch = async (url, init = {}) => {
+  const uStr = String(url);
+  if (uStr.startsWith("https://oauth2.googleapis.com/tokeninfo?id_token=")) {
+    const tok = uStr.split("id_token=")[1];
+    const rec = mockTokeninfo.get(tok);
+    if (!rec) return new Response(JSON.stringify({ error_description: "Invalid Value" }), { status: 400, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify(rec), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (uStr.startsWith("https://openidconnect.googleapis.com/v1/userinfo")) {
+    const auth = String(init.headers?.authorization || init.headers?.Authorization || "");
+    const tok = auth.replace(/^Bearer\s+/i, "");
+    const rec = mockTokeninfo.get(tok);
+    if (!rec) return new Response(JSON.stringify({ error: "invalid_token" }), { status: 401, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify(rec), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (uStr.startsWith("https://rekor.sigstore.dev/api/v1/index/retrieve")) {
+    const reqB = JSON.parse(init.body || "{}");
+    let list = rekorIdx.get(reqB.hash) || [];
+    if(withheld&&list.includes(withheld)){
+      list=list.filter(id=>id!==withheld);
+      withheld=null;
+    }
+    return new Response(JSON.stringify(list), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (uStr.startsWith("https://rekor.sigstore.dev/api/v1/log/entries/retrieve")) {
+    const reqB = JSON.parse(init.body || "{}");
+    const rows = (reqB.entryUUIDs || []).filter((u) => rekorDb.has(u)).map((u) => ({ [u]: rekorDb.get(u) }));
+    return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (uStr === "https://rekor.sigstore.dev/api/v1/log/entries" && init.method === "POST") {
+    const bodyObj = JSON.parse(init.body || "{}");
+    capturedPosts.push(bodyObj);
+    const pl1 = Buffer.from(bodyObj.spec.content.envelope.payload, "base64").toString("utf8");
+    const stmtStr = Buffer.from(pl1, "base64").toString("utf8");
+    const stmt = JSON.parse(stmtStr);
+    const uuid = "3f28651b144fe93c" + sha256Hex(stmtStr);
+    const li = nextLogIndex++;
+    const entry = {
+      logIndex: li,
+      integratedTime: Math.floor(Date.now() / 1000),
+      body: Buffer.from(JSON.stringify(bodyObj)).toString("base64"),
+      attestation: { data: Buffer.from(stmtStr).toString("base64") },
+    };
+    rekorDb.set(uuid, entry);
+    for (const s of stmt.subject || []) {
+      const dg = s?.digest?.sha256;
+      if (!dg) continue;
+      const tagHash = "sha256:" + dg;
+      if (!rekorIdx.has(tagHash)) rekorIdx.set(tagHash, []);
+      if (!rekorIdx.get(tagHash).includes(uuid)) rekorIdx.get(tagHash).push(uuid);
+    }
+    return new Response(JSON.stringify({ [uuid]: entry }), { status: 201, headers: { "content-type": "application/json" } });
+  }
+  throw Error("Unexpected network in fixture");
+};
+

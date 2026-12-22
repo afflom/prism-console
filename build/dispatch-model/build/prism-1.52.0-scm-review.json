@@ -1,0 +1,136 @@
+{
+  "scope": "Public unsigned 1.52.0 system review draft. The proposed runtime is referenced by digest. Signing the graph alone cannot install the referenced build.",
+  "scm": "https://prism.uor.foundation/#scm",
+  "writeReceipt": {
+    "rekorUuid": "3f28651b144fe93c5d7b1ec4bb877c963f503b526ea4d1c6742a162b3514e7d6eddc670705e8c057",
+    "rekorLogIndex": 254007254
+  },
+  "draft": {
+    "kind": "release-review",
+    "draftId": "prism-1.52.0-197b975a-review",
+    "owner": "uor://afflom",
+    "tombstone": false,
+    "visibility": "public",
+    "updatedAt": 1797956558,
+    "operations": [
+      {
+        "op": "upsert_concern",
+        "prism": "console-ui",
+        "payload": {
+          "id": "minor-v1520-contributor-runtime",
+          "pattern": "pat.pure-kappa-in-prism-synthesis",
+          "description": "Propose Prism 1.52.0 as the development baseline for uor://uor.foundation. Expose graphical and MCP model editing, private revision recovery, workspace compilation, named Testnet management and SCM handoff. Complete remaining runtime and onboarding work collaboratively.",
+          "targetVersion": "1.52.0",
+          "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "kernelVersion": "7.9.0",
+          "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+          "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+          "bundleBlake3": "blake3:4d260f0b2481b7929c4c73f00758269c15d8a2937c623ce8cf5628e0a0b28d6e",
+          "bundleBytes": 8359128,
+          "reviewSubjectBlake3": "blake3:1f3aac3a1a1ca3af3b69e56f8a0b606ca535561377df220172c63c6167b6ed9c",
+          "independentRebuild": {
+            "scope": "Isolated named Testnet",
+            "functions": 830,
+            "assets": 42,
+            "engines": [
+              "native",
+              "portable"
+            ],
+            "plantedDefectsCaught": 52
+          },
+          "releaseReady": false,
+          "publisherCheck": {
+            "scope": "Runtime declaration, standards witness and capability transcript",
+            "version": "1.51.0",
+            "admissionPassed": false,
+            "contradictions": [
+              "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+              "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+              "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN"
+            ]
+          }
+        }
+      }
+    ],
+    "summary": "Prism 1.52.0 contributor runtime · review only · build 197b975a. Private model revisions, self-compilation and named Testnets. Publisher admission pending at ranks 25, 27 and 30. Signing here submits only the graph. Kernel 7.9.0 requires separate staging.",
+    "targetVersion": "1.52.0",
+    "expectedRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+    "releaseKappa": "blake3:e2c66b58c21203cc576819b72e299af40bef71b003afcfd89841b6795f06196b",
+    "candidateRevision": "a344c5e73429e8dbe0762fdfcadb43b60098fa51de27e78b6cf274990548e9a5",
+    "targetNamespace": "uor://uor/containers",
+    "targetLayer": "system",
+    "defaultVisibility": "public",
+    "type": "uor.workspace-draft.v1",
+    "sealed": false,
+    "rekorUuid": "3f28651b144fe93c5d7b1ec4bb877c963f503b526ea4d1c6742a162b3514e7d6eddc670705e8c057",
+    "rekorLogIndex": 4548974550,
+    "durable": true,
+    "needsRebase": false
+  },
+  "hostedGraph": {
+    "admissible": true,
+    "stagedArtifacts": [],
+    "testnet": {
+      "specVersion": "1.51.0",
+      "admissionKernelVersion": "7.8.0",
+      "userAdmissible": true,
+      "userContradictions": [],
+      "plantedDefectsCaught": 44,
+      "plantedDefectsTotal": 44
+    }
+  },
+  "hostedArtifactCheck": {
+    "tool": "prism_assemble_bundle",
+    "kernelSha256": "e60b1251eb3fd632fb8f0bcc54691e4217d5228b8e94ba9f4c8d6f3cbc60896c",
+    "artifacts": [
+      {
+        "path": "/artifacts/runtime-capabilities.json",
+        "blake3": "blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1"
+      },
+      {
+        "path": "/artifacts/standards-conformance-witness.json",
+        "blake3": "blake3:bd1dd6b4b74fe1c270ffe04ccc6ac11741f73fc2a42888816c7524d53145324e"
+      },
+      {
+        "path": "/artifacts/capability-conformance-transcript.json",
+        "blake3": "blake3:bd1dd6b4b74fe1c270ffe04ccc6ac11741f73fc2a42888816c7524d53145324e"
+      }
+    ],
+    "admissionPassed": false,
+    "contradictions": [
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Out-of-band host toolchain dependency forbidden; in-Prism runtime must be complete (Rank 30)",
+        "prism": "admission"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "Staged standards catalog or conformance witness failed full standard validation (Rank 25)",
+        "prism": "admission"
+      },
+      {
+        "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN",
+        "message": "Protocol model, witness, or capability transcript failed bijection verification (Rank 27)",
+        "prism": "admission"
+      }
+    ],
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.8.0",
+      "specVersion": "1.51.0",
+      "graphqlOp": "prism_assemble_bundle",
+      "mediaType": "application/json",
+      "sourceModelKappa": "blake3:642bb3a60b25c48916ee4a465fbb89dcb997ae16d431a4a387d21e7fab3f6d33",
+      "outputBlake3": "blake3:642bb3a60b25c48916ee4a465fbb89dcb997ae16d431a4a387d21e7fab3f6d33",
+      "target": "uor://uor/runtime/emission-policy",
+      "emissionTagSha256": "8b404750a48bfc3eef8698b7f7025a4234ceba17fd9902a22fdb6e1430d9f204"
+    }
+  },
+  "queueAtReadback": {
+    "version": "1.51.0",
+    "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+    "candidatesForTarget": 0
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "op": "defineProjection",
+    "value": {
+      "contract": "factor.record.v1",
+      "source": "compiler.record.BuildLineage",
+      "name": "CompilerIdentity",
+      "columns": ["sourceBlake3", "kernelSha256"]
+    }
+  },
+  {
+    "op": "defineProjection",
+    "value": {
+      "contract": "factor.record.v1",
+      "source": "compiler.record.CompilerIdentity",
+      "name": "KernelIdentity",
+      "columns": ["kernelSha256"]
+    }
+  }
+]

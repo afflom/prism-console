@@ -1,0 +1,2 @@
+export const installation='9c8acaa56a4b3615a430aa7e20fe318a60d797962337305d43668d60b9830aab';
+export const kernel='3474e56f1e938465ef2aef42884b792cf0bb78613fdc8fc49e3587b463279b9c';

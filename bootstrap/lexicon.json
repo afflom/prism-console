@@ -1,0 +1,26 @@
+{
+  "0": {
+    "relation": "identifier",
+    "seed": "7988ca1e7d10d696094db9eb7dd6256f3f316450749c5f0199bff2e33ed1ae12"
+  },
+  "1": {
+    "relation": "class",
+    "seed": "d197c650b45305ed6405b9c31b4a7a42733e7e6284cdfe79a13374690977f9e0"
+  },
+  "34": {
+    "relation": "lowerOrDigit",
+    "seed": "737cd45e8e5596d70f21f27e9eb2963d31627bbb5fba76e97b0707a3d3c0b325"
+  },
+  "40": {
+    "relation": "whitespace",
+    "seed": "d86ced00538964fe9f36ecdb94189db4127c8780c1dd30822f6ac033a3762e7e"
+  },
+  "87": {
+    "relation": "word",
+    "seed": "99a5d228a843e859f9b3d1abe80bd58a039438fd59c2c481962a7d22bd17aa76"
+  },
+  "176": {
+    "relation": "fold",
+    "seed": "d116f294745993dc9f1b91a548819b54bbf9fa9a4efccdddb2e4724386ac9e57"
+  }
+}

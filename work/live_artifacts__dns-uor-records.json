@@ -1,0 +1,19 @@
+{
+  "type": "uor.dns.records.v1",
+  "domain": "prism.uor.foundation",
+  "fallbackIpns": "bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa",
+  "records": {
+    "_uor.prism.uor.foundation": {
+      "type": "TXT",
+      "template": "v=uor1; uri=uor://uor/containers; ipns=bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa; publisher=uor://uor.foundation; operator=uor://uor; policy=blake3:591dcc5c577fd4e23759beb036e89f2e853699bb219195c038f18051096796bb; codec=uorc.edge.v1"
+    },
+    "_dnslink.prism.uor.foundation": {
+      "type": "TXT",
+      "value": "dnslink=/ipns/bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa"
+    }
+  },
+  "edgeKernelLedgerTag": "31d858259f4d947fd1b42fa91bcdaca18bd8bfa5bdd2cad757a5fd0a707a2e6c",
+  "pureKappaLedgerTag": "77352692f41b2f5570e476fc643f758d50eb78ced3eb36cd53ed446c9616e3d0",
+  "modelKappa": "blake3:4ad5b477b45d88168ac2d84dde0df853cd6f94348fcab47a295aff3332ef90c1",
+  "compressionModelKappa": "blake3:c945d46c53d2b069ed5bd3da2351dcf2255e9bc7527ee917a4f87f26d2f8c54c"
+}

@@ -1,0 +1,55 @@
+{
+  "id": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "name": "Prism Console",
+  "short_name": "Prism",
+  "description": "Model-compiled stakeholder-generic user-space for uor:// Prisms, Browser, Federated Explorer, Profile, and Settings.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
+  "background_color": "#12131a",
+  "theme_color": "#1b1d26",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Prism Browser",
+      "short_name": "Browser",
+      "url": "/#browser"
+    },
+    {
+      "name": "Prism Explorer",
+      "short_name": "Explorer",
+      "url": "/#explorer"
+    },
+    {
+      "name": "Prism Profile",
+      "short_name": "Profile",
+      "url": "/#profile"
+    },
+    {
+      "name": "Prism Settings",
+      "short_name": "Settings",
+      "url": "/#settings"
+    }
+  ]
+}

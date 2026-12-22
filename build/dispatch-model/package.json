@@ -1,0 +1,32 @@
+{
+  "name": "prism-console-verification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bootstrap/rebuild.mjs",
+    "test": "sh tests/check.sh",
+    "verify": "npm test && node verifier/release.mjs",
+    "seed": "sh bootstrap/seed.sh",
+    "inspect": "node verifier/check.mjs --candidate",
+    "standards": "node verifier/standards.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@noble/hashes": "1.8.0",
+    "acorn": "8.15.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "cloudevents": "10.0.0",
+    "css-tree": "3.2.1",
+    "culori": "4.0.2",
+    "graphql": "17.1.0",
+    "html-validate": "11.29.0",
+    "jose": "6.3.1",
+    "parse5": "7.3.0",
+    "playwright": "1.62.1",
+    "postcss": "8.5.6",
+    "semver": "7.8.6",
+    "uri-templates": "0.2.0",
+    "zod": "4.6.7"
+  }
+}

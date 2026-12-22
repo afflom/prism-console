@@ -1,0 +1,76 @@
+import {manifestProgram} from './manifest-rules.mjs';
+// Attribute module text to its actual input, independently of handler counts.
+// Byte counts include comments and data. Function counts include callbacks
+// and nested definitions. These measures are not execution coverage.
+import {workerParts} from './worker.mjs';
+import {sections,edgePieces} from './driver-ports.mjs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {parse} from 'acorn';
+const sha=value=>createHash('sha256').update(value).digest('hex');
+const bytes=Buffer.byteLength;
+function analyze(text,parts){
+ const ranges=[];
+ let offset=0;
+ for(const [origin,value] of parts){
+   assert.equal(typeof value,'string');
+   assert.ok(text.startsWith(value,offset),'Mismatch in '+origin+' at '+offset);
+   ranges.push({origin,start:offset,end:offset+value.length,bytes:bytes(value)});
+   offset+=value.length;
+ }
+ assert.equal(offset,text.length);
+ const functions=[];
+ function visit(node,parent){
+   if(!node||typeof node!=='object')return;
+   if(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(node.type)){
+     const segments=new Set(ranges.filter(r=>r.start<node.end&&node.start<r.end).map(r=>r.origin));
+     assert.ok(segments.size);
+     const origin=segments.size===1?[...segments][0]:'mixed';
+     const name=node.id?.name??parent?.id?.name??parent?.key?.name??'(anonymous)';
+     functions.push({name,origin,line:node.loc.start.line,bytes:bytes(text.slice(node.start,node.end))});
+   }
+   for(const child of Object.values(node)){
+     if(Array.isArray(child))for(const n of child)visit(n,node);
+     else if(child?.type)visit(child,node);
+   }
+ }
+ visit(parse(text,{sourceType:'module',ecmaVersion:'latest',locations:true}));
+ const sources=Object.fromEntries([...new Set(ranges.map(r=>r.origin))].map(id=>[id,
+   ranges.filter(r=>r.origin===id).reduce((n,r)=>n+r.bytes,0)]));
+ assert.equal(Object.values(sources).reduce((n,k)=>n+k,0),bytes(text));
+ return {sha256:sha(text),bytes:bytes(text),sources,functions:functions.length,
+   functionOrigins:Object.fromEntries([...new Set(functions.map(f=>f.origin))].map(id=>[id,functions.filter(f=>f.origin===id).length])),
+   largest:functions.sort((a,b)=>b.bytes-a.bytes).slice(0,12)};
+}
+export function reviewAdapters(bundle){
+ const body=path=>bundle.assets[path].bodyText;
+ const {drivers}=JSON.parse(body('/artifacts/prism-runtime-library.json'));
+ const source=JSON.parse(body('/artifacts/prism-workspace-source.json')), {runtime}=source;
+ const ui=JSON.parse(body('/artifacts/console-ui-model.json'));
+ const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
+ const blocks=sections(source,drivers);
+ const controller=drivers.controller.map(row=>{
+   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
+   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
+   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
+   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
+   if(typeof row==='string')return ['library',row];
+   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+   assert.deepEqual(row,{field:'interactionGraph'});
+   return ['interactionGraph',render];
+ });
+ assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
+ const host=edgePieces(drivers,runtime,blocks);
+ assert.equal(host.length,11);
+ const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
+ assert.equal(workerPrefix,'/* Source Model Kappa: '+ui.modelKappa+' */\n');
+ const [header,bodyCode]=workerParts(ui.serviceWorker,bundle.manifest.sourceBlake3,blocks.worker);
+ const scripts={
+   '/manager-app.js':analyze(body('/manager-app.js'),controller),
+   '/artifacts/edge-translator-shim.js':analyze(body('/artifacts/edge-translator-shim.js'),host),
+   '/sw.js':analyze(body('/sw.js'),[['modelKappa',workerPrefix],['policy',header],['driverModel',bodyCode]])
+ };
+ assert.deepEqual(Object.keys(scripts).sort(),Object.entries(bundle.assets).filter(([path,a])=>/\.m?js$/.test(path)||/javascript/.test(a.contentType)).map(([path])=>path).sort());
+ return {bundleSha256:sha(JSON.stringify(bundle)),scripts,
+  scope:'Static module attribution. Library literals include comments and data. Worker behavior is derived from the same sealed driver language.'};
+}

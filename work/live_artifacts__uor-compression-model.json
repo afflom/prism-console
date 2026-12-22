@@ -1,0 +1,199 @@
+{
+  "type": "uor.compression.model.v1",
+  "uri": "uor://uor/compression",
+  "name": "compression",
+  "contract": "uorc.edge.v1",
+  "wireVersion": 3,
+  "facetBitmask": 4095,
+  "hostProfiles": {
+    "edge-wasm-host-v1": {
+      "id": "edge-wasm-host-v1",
+      "maxOutputBytes": 4194304,
+      "maxDecodeSteps": 2000000,
+      "maxDecodeLatencyMs": 5,
+      "allowedCodecs": [
+        "raw",
+        "ulz"
+      ],
+      "allowedTransforms": [
+        "none",
+        "delta8"
+      ],
+      "supportsBasis": true,
+      "supportsRefFrame": true
+    },
+    "browser-worker-v1": {
+      "id": "browser-worker-v1",
+      "maxOutputBytes": 67108864,
+      "maxDecodeSteps": 32000000,
+      "maxDecodeLatencyMs": 50,
+      "allowedCodecs": [
+        "raw",
+        "ulz"
+      ],
+      "allowedTransforms": [
+        "none",
+        "delta8"
+      ],
+      "supportsBasis": true,
+      "supportsRefFrame": true
+    },
+    "archival-car-v1": {
+      "id": "archival-car-v1",
+      "maxOutputBytes": 268435456,
+      "maxDecodeSteps": 134217728,
+      "maxDecodeLatencyMs": 500,
+      "allowedCodecs": [
+        "raw",
+        "ulz"
+      ],
+      "allowedTransforms": [
+        "none",
+        "delta8"
+      ],
+      "supportsBasis": true,
+      "supportsRefFrame": true
+    }
+  },
+  "specification": {
+    "humanStakeholder": {
+      "role": "UOR Maintainer & Console Operator",
+      "goals": [
+        "Keep signed Tier 0 Rekor kernels well below 100 KB with bit-identical canonical compression",
+        "Eliminate v0.6.0 hex-table sprawl and bespoke secondary bytecode VMs"
+      ]
+    },
+    "machineStakeholder": {
+      "role": "Frozen WASM-Host & Admission Controller",
+      "goals": [
+        "Verify BLAKE3-256 frame seals and decode uorc.edge.v1 frames deterministically within strict host step and memory budgets"
+      ]
+    },
+    "concerns": [
+      {
+        "id": "canonical-kappa-compression",
+        "title": "Deterministic portfolio selection ensures identical compressed bytes for identical inputs and host profile"
+      },
+      {
+        "id": "single-wasm-substrate",
+        "title": "Uses #![no_std] WASM+SIMD directly with zero secondary bytecode VM"
+      },
+      {
+        "id": "declaratively-typed-header",
+        "title": "Self-delimiting v3 frame header encodes codec, transform, lengths, and optional basis/ref kappa without baked hex tables"
+      }
+    ],
+    "threats": [
+      {
+        "id": "decompression-bomb-cap",
+        "control": "Reject rawLen > hostProfile.maxOutputBytes before allocation"
+      },
+      {
+        "id": "blake3-seal-integrity",
+        "control": "Verify 32-byte BLAKE3-256(preimage) via SIMD128 before decoding"
+      },
+      {
+        "id": "basis-ref-closure",
+        "control": "Verify optional basisKappa and refKappa match supplied prefix objects before matching"
+      },
+      {
+        "id": "bounded-decode-steps",
+        "control": "Abort decoding if step counter exceeds hostProfile.maxDecodeSteps"
+      },
+      {
+        "id": "zero-second-vm",
+        "control": "Restrict wire codecs to declarative raw/ulz + reversible transforms instead of arbitrary embedded programs"
+      }
+    ],
+    "opl": {
+      "objects": [
+        "RawBytes",
+        "BasisWindow",
+        "RefFrameWindow",
+        "UorcFrameV3",
+        "HostAccountingVerdict",
+        "Blake3Seal"
+      ],
+      "processes": [
+        "ApplyTransform",
+        "EncodeUlzWindow",
+        "SelectCanonicalStrategy",
+        "SealFrameBlake3",
+        "AccountHostBudget",
+        "DecodeUlzWindow"
+      ]
+    },
+    "uml": {
+      "states": [
+        "Idle",
+        "Transforming",
+        "EvaluatingPortfolio",
+        "Sealed",
+        "VerifyingSeal",
+        "Decoded"
+      ],
+      "transitions": [
+        {
+          "from": "Idle",
+          "to": "Transforming",
+          "event": "uorcEdgeEncode"
+        },
+        {
+          "from": "Transforming",
+          "to": "EvaluatingPortfolio",
+          "event": "evaluateCandidates"
+        },
+        {
+          "from": "EvaluatingPortfolio",
+          "to": "Sealed",
+          "event": "sealBlake3"
+        },
+        {
+          "from": "Sealed",
+          "to": "VerifyingSeal",
+          "event": "uorcEdgeDecode"
+        },
+        {
+          "from": "VerifyingSeal",
+          "to": "Decoded",
+          "event": "sealAndHostAccountingOk"
+        }
+      ]
+    },
+    "authorization": {
+      "policy": "XACML+BLAKE3",
+      "rules": [
+        "Admission rejects archives failing BLAKE3 seal, basis/ref kappa closure, or target Uorc.Host step/output accounting"
+      ]
+    },
+    "aesthetics": {
+      "wireMagic": "UORC",
+      "sealAlgorithm": "blake3-256"
+    },
+    "desiredState": {
+      "uri": "uor://uor/compression",
+      "canonicalByteIdentical": true,
+      "hostProfileAccountingEnforced": true
+    },
+    "health": {
+      "slos": {
+        "maxEdgeDecodeMs": 5,
+        "wasmCodecMaxBytes": 16384
+      }
+    },
+    "standardsProfile": {
+      "crypto": [
+        "blake3-256"
+      ],
+      "wire": [
+        "uleb128",
+        "uorc.edge.v1"
+      ],
+      "runtime": [
+        "w3c.wasm-core-1.0",
+        "w3c.wasm-simd-128"
+      ]
+    }
+  },
+  "modelKappa": "blake3:c945d46c53d2b069ed5bd3da2351dcf2255e9bc7527ee917a4f87f26d2f8c54c"
+}

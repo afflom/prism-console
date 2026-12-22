@@ -1,0 +1,4 @@
+[
+  {"op":"tightenWitnessPolicy","control":"catalogField","value":"authority"},
+  {"op":"tightenWitnessPolicy","control":"maximumCount","value":4095}
+]

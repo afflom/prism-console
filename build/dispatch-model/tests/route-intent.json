@@ -1,0 +1,7 @@
+{
+ "base":"8b0083276b3a6b849e52a27e1dd9a3d5ac2d709e506da9af4e2c4c12dc445b46",
+ "edits":[
+  {"op":"defineInterface","control":"PreviewBudget","value":{"destination":"preview_revision","fields":["draft.edits","draft.first"]}},
+  {"op":"defineProjection","control":"compose","value":{"name":"SingleChange","operator":"minimum","inputs":["number.one","draft.edits"],"mode":"require","scope":"custom.PreviewBudget"}}
+ ]
+}

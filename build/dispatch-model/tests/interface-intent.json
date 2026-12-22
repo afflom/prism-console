@@ -1,0 +1,7 @@
+{
+ "base":"f287ee3b6a4acf9d64e350bdcc47a99593ea30fe8bb80611ff53569c2512d04c",
+ "edits":[
+  {"op":"defineProjection","control":"compose","value":{"name":"SummarySize","operator":"size","inputs":["handoff.summary"],"mode":"derive","scope":"handoff"}},
+  {"op":"defineProjection","control":"compose","value":{"name":"ExplainRelease","operator":"minimum","inputs":["SummarySize","number.eight"],"mode":"require","scope":"handoff"}}
+ ]
+}

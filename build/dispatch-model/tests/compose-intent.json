@@ -1,0 +1,7 @@
+{
+ "base": "d8ff5e461cd0ab58af07240a2a4f24c20f0d7baa166ce403d040096e2f2adfcb",
+ "edits": [
+  {"op":"defineProjection","control":"compose","value":{"name":"PathSize","operator":"size","inputs":["file.path"],"mode":"derive"}},
+  {"op":"defineProjection","control":"compose","value":{"name":"WithinLimit","operator":"minimum","inputs":["PathSize","file.parts"],"mode":"require"}}
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "base":"38afb2237c9180d388d22642cb6a154b19bcfe4a672283ead087cf60d205cec5",
+ "edits":[
+  {"op":"defineInterface","control":"ReviewScope","value":{"destination":"handoff","fields":["handoff.operations","handoff.target"]}},
+  {"op":"defineProjection","control":"compose","value":{"name":"ReviewOne","operator":"minimum","inputs":["number.one","handoff.operations"],"mode":"require","scope":"custom.ReviewScope"}}
+ ]
+}

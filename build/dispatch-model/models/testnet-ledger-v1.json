@@ -1,0 +1,12 @@
+{
+  "kind": "testnet-instance-event.v1",
+  "machine": "uor://prism/prisms/testnet/instance",
+  "initial": "Unprovisioned",
+  "terminal": "Retired",
+  "startEvent": "start",
+  "creation": { "event": "provision", "to": "Provisioned", "revision": true },
+  "whileActive": [
+    { "event": "upgrade", "revision": true },
+    { "event": "rollback", "history": true }
+  ]
+}

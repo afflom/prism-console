@@ -1,0 +1,118 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://schema.org"
+  ],
+  "@type": "Collection",
+  "type": "uor.catalog.v1",
+  "uri": "uor://uor.foundation",
+  "title": "UOR Foundation Catalog & Dispatch",
+  "description": "Optional engineering, compiler, testnet, and governance Prisms plus federated editorial stream (zero defaults in user-space until subscribed).",
+  "totalItems": 6,
+  "items": [
+    {
+      "id": "uor-scm",
+      "@type": "PrismApp",
+      "name": "Release Authority (#scm)",
+      "uri": "uor://uor.foundation/prisms/scm",
+      "route": "#scm",
+      "category": "Apps",
+      "summary": "Cryptographic release queue, PAT-12 chunk closure countersigning, and SemVer custody signing.",
+      "kappa": "blake3:6863777415298939ea5e53bd44f115734b6bbb1e8e8c48a21e121f7b4f34bf58",
+      "stakeholderRole": "maintainer",
+      "additionalType": "https://schema.org/SoftwareApplication",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.42.0",
+      "url": "https://prism.uor.foundation/#scm"
+    },
+    {
+      "id": "prism-compiler",
+      "@type": "PrismApp",
+      "name": "In-Prism Compiler",
+      "uri": "uor://prism/prisms/compiler",
+      "route": "#compiler",
+      "category": "Apps",
+      "summary": "Compiles live admitted graphs and consoleSchema into composable uor.kernel-bundle.v1 and prism.app-bundle.v1 manifests.",
+      "kappa": "blake3:d6bcab103b4f9249173fcace7a75225444c2dc98124e68e73bf48a9fc29a8643",
+      "stakeholderRole": "contributor",
+      "additionalType": "https://schema.org/SoftwareApplication",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.42.0",
+      "url": "https://prism.uor.foundation/#compiler"
+    },
+    {
+      "id": "prism-studio",
+      "@type": "PrismApp",
+      "name": "Graph Delta Studio",
+      "uri": "uor://prism/prisms/compiler#studio",
+      "route": "#studio",
+      "category": "Apps",
+      "summary": "Schema-generated declarative mutation studio wired directly to evaluateGraphDelta and submitGraphDelta (ADR-0016).",
+      "kappa": "blake3:d17c23054b505c291432b00f3cca3559ca95351d53e8f164aac94d58c31c07da",
+      "stakeholderRole": "contributor",
+      "additionalType": "https://schema.org/SoftwareApplication",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.42.0",
+      "url": "https://prism.uor.foundation/#studio"
+    },
+    {
+      "id": "prism-testnet",
+      "@type": "PrismApp",
+      "name": "In-Prism Testnet",
+      "uri": "uor://prism/prisms/testnet",
+      "route": "#testnet",
+      "category": "Apps",
+      "summary": "Executes all 14 modeled User Journeys (J01-J14), WCAG 2.2 luminance math, and OTel PATCH ratchets inside Chromium.",
+      "kappa": "blake3:ca7ec6cd6822431ba19250c3e4ab99c5504b173bf475dbedf5b910bac7088cd6",
+      "stakeholderRole": "operator",
+      "additionalType": "https://schema.org/SoftwareApplication",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.42.0",
+      "url": "https://prism.uor.foundation/#testnet"
+    },
+    {
+      "id": "uor-governance",
+      "@type": "PrismApp",
+      "name": "Admission & Patterns Inspector",
+      "uri": "uor://uor/prisms/patterns",
+      "route": "#browser",
+      "category": "Apps",
+      "summary": "Inspect all 32 Validated Patterns, 24 Anti-Patterns, and STE-100+LexLean ADRs.",
+      "kappa": "blake3:9985e84d79f40c45670c1f1bcf2818cc0202ae7259fcc9b3b1d02cad27d466f7",
+      "stakeholderRole": "anonymous",
+      "additionalType": "https://schema.org/SoftwareApplication",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.42.0",
+      "url": "https://prism.uor.foundation/#browser"
+    },
+    {
+      "id": "uor-dispatch-v010",
+      "@type": "NewsArticle",
+      "name": "UOR Foundation Stratifies uor://uor Kernel & Launches Prism OS v0.1.0",
+      "uri": "uor://uor.foundation/resources/dispatch-v010",
+      "summary": "Strict 4-layer stratification separates the immutable uor://uor kernel from uor://prism reference OS bundles, featuring cross-stream app discovery.",
+      "kappa": "blake3:7378bd5fb3346f57c087a185878426b690ec765bb2b9c72a876f60139fc72cf7",
+      "embeds": [
+        {
+          "id": "prism-field-notes",
+          "@type": "PrismApp",
+          "name": "Prism Field Notes",
+          "uri": "uor://uor.foundation/prisms/field-notes",
+          "route": "#browser",
+          "summary": "Content-addressed notebook discovered transitively via the v0.1.0 launch dispatch.",
+          "kappa": "blake3:78c935019360e80acd71c5f0bb0706e424a515d6e973a7d6f97d9448fcbed0c6"
+        },
+        {
+          "id": "prism-architecture-audio",
+          "@type": "AudioObject",
+          "name": "Briefing: Layered UOR Stratification",
+          "uri": "uor://uor.foundation/resources/audio-stratification",
+          "summary": "Audio summary explaining Layer 0 kernel, Layer 1 Prism OS, and Layer 2 catalog publisher.",
+          "kappa": "blake3:56902a1c3d29521a62695cea49edaf4ca272016ca5ff99d82d57508287ec4f4f"
+        }
+      ],
+      "additionalType": "https://schema.org/Article",
+      "url": "https://prism.uor.foundation/#uor-dispatch-v010"
+    }
+  ]
+}

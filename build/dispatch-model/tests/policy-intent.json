@@ -1,0 +1,7 @@
+{
+  "base": "e04fa3226f09b0dea3afbffc6403c6ba80c2562173053cf8230aa4a56f8c2751",
+  "edits": [
+    {"op":"defineContract","control":"SegmentLimit","value":["ceiling/chunkIndex"]},
+    {"op":"applyContract","control":"SegmentLimit","value":47}
+  ]
+}
