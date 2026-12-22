@@ -249,3 +249,13 @@ The [verifier](../../build/dispatch-model/verifier/publisher-installation.mjs) c
 Use observePublisherLedger with the verified ledger and response headers. Stop if the slot or authenticated receipt changes between sessions. Keep the account and privilege checks separate from installation verification. The receipt does not grant maintainer rights.
 
 The receipt uses [#31 at ac8b3c24](https://github.com/afflom/prism-console/blob/ac8b3c24/build/dispatch-model/verifier/publisher-review.mjs)'s type and bundleSha256 field. The request and the local summary use imageSha256 for those same bundle bytes. With PRISM_REVIEW_VERIFIER set to the absolute path of that checkout's verifier/publisher-review.mjs, running the offline test accepted identical simulated receipt bytes through both verifiers. Independent review refused a swapped bundle and #35 refused all 16 altered cases. The unsigned request remained byte-identical.
+
+## First submission through the archived receiver
+
+[Parent intake](../../build/dispatch-model/tests/parent-intake.mjs) exercises the full-size compact #38 fixture using the archived translator and kernel together. The first pass uses the exact restored archive. The second pass changes only the bundled proposals directory to include disposable maintainer certificates. The archive reads that asset before the external directory. Only the second pass can read the queue. It starts and ends empty on the isolated ledger. Both submissions fail the Rank 36 seal check before staged receipt lookup. The archive expects 7.8.0 and the dc37ea01 fixture emits 7.9.0. No hosted receipt, permission or approval follows from either pass.
+
+From the #38 build/dispatch-model directory with BRIDGE set to the absolute path to this branch's build/dispatch-model, run
+
+```sh
+node --max-old-space-size=2300 tests/stable-release.mjs "$BRIDGE/build/publisher-combined-view.json" build/handoff-files-child.json --view --parent-intake "$BRIDGE/tests/parent-intake.mjs"
+```

@@ -21,7 +21,7 @@ const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
 
-export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates){
+export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false){
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pinnedImage,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
@@ -126,7 +126,17 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
    kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,chunks:child.count,
    inventoryDigest:closure.inventoryDigest,parentTranslator:sha(live),candidateTranslator:sha(successor)};
  let rollback;
- if(recovery){
+ if(parentOnly){
+   assert.ok(!recovery&&['archive','fixture-directory'].includes(parentOnly));
+   let bytes=archive;
+   if(parentOnly==='fixture-directory'){
+     assert.ok(legacyCertificates);
+     previous.assets['/proposals.json']={contentType:'application/json',bodyText:proposals};
+     bytes=Buffer.from(JSON.stringify(previous));
+   }
+   const baseline=image(bytes,previous,parent.version);
+   baseline.add();baseline.select(1);
+ }else if(recovery){
    const baseline=image(archive,previous,parent.version);
    baseline.add();baseline.select(1);
    assert.ok((await start(live)).manifest.equals(parentManifest));
@@ -145,8 +155,8 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  }else{child.add();child.select(1)}
  async function open(engine){
    const {send,manifest}=await start(engine==='parent'?live:successor,engine==='portable');
-   assert.ok(manifest.equals(childManifest));
+   assert.ok(manifest.equals(parentOnly?parentManifest:childManifest));
    return send;
  }
- return {summary,open,rollback,unknown,get reads(){return reads}};
+ return {summary,open,rollback,unknown,get directoryReads(){return directoryReads},get reads(){return reads}};
 }
