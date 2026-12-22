@@ -3,13 +3,34 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
-const bundle=JSON.parse(fs.readFileSync('build/bundle.json'));
-const config=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText);
-const code=fs.readFileSync('src/account-journey.js','utf8').trim();
-assert.ok(bundle.assets['/manager-app.js'].bodyText.includes(code));
-const plans=config.userJourneys.filter(j=>j.execution?.type==='account.readback.v1');
+const integrated=process.argv[2];
+const bundle=JSON.parse(fs.readFileSync(integrated||'build/bundle.json'));
+const model=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText);
+const controller=bundle.assets['/manager-app.js'].bodyText;
+const config=integrated?JSON.parse(bundle.assets['/index.html'].bodyText
+ .split('<script id="uor-model" type="application/json">')[1].split('</script>')[0]):model;
+const reads=integrated?config.accountObservation.reads:2;
+if(integrated){
+ assert.deepEqual(config.accountObservation,model.configuration.accountObservation);
+ assert.ok([2,3,4].includes(reads));
+}
+function segment(start,end){
+ const from=controller.indexOf(start),to=controller.indexOf(end,from);
+ assert.ok(from>=0&&to>from);
+ return controller.slice(from,to);
+}
+// Earlier bundles inline the source. Later compilers emit the marker
+// and storage-key functions separately from the account observer.
+const original=integrated?null:fs.readFileSync('src/account-journey.js','utf8').trim();
+const code=original&&controller.includes(original)?original:
+ segment('const accountPage=','const personalSlot=')+'\n'+segment('function accountMarker(','function privateIdentity(');
+if(original){
+ assert.ok(code.includes(original.slice(original.indexOf('function recordAccountAction'))));
+ assert.ok(code.includes('const accountPage=crypto.randomUUID();'));
+}
+const plans=model.userJourneys.filter(j=>j.execution?.type==='account.readback.v1');
 assert.equal(plans.length,2);
 const canon=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const digest=b=>'blake3:'+Buffer.from(blake3(b)).toString('hex');
@@ -32,6 +53,8 @@ async function run(index,alter=()=>{}){
      calls.push([q,args,opts]);
      if(sample.switchAt===calls.length)state.custody.publicKeyRaw='other';
      if(q==='{ whoAmI }')return {whoAmI:sample.owner};
+     if(q==='{ userAccount }'&&sample.changeThird&&calls.length===4)
+       return {userAccount:{...sample.second,publicKeyRaw:'changed'}};
      if(q==='{ userAccount }')return {userAccount:calls.length===1?sample.first:sample.second};
      if(q.includes('checkHandleAvailability'))return {checkHandleAvailability:sample.availability};
      if(q.includes('resolveResource'))return {resolveResource:sample.projection};
@@ -64,7 +87,7 @@ async function run(index,alter=()=>{}){
 }
 let faults=0;
 for(const index of [0,1]){
- assert.deepEqual(await run(index),[true,index?3:4]);
+ assert.deepEqual(await run(index),[true,index?3:reads+2]);
  const cases=[
    [0,x=>x.same=true],[0,x=>x.marker.identity='other'],[0,x=>x.marker.version='stale'],[0,x=>x.state.sessionLocked=true],
    [0,x=>x.plan.execution.checks.pop()],[1,x=>x.first.found=false],[1,x=>x.first.account.revoked=true],
@@ -73,7 +96,7 @@ for(const index of [0,1]){
      [3,x=>x.anon.result={profile:x.projection}],[3,x=>x.anon.error.message='Access unavailable'],
      [3,x=>x.anon.id++],[3,x=>x.status=200],[3,x=>x.status=503]]:
      [[2,x=>x.availability.code='OVERLOADED'],[2,x=>x.availability.available=true],[2,x=>x.availability.canonicalUri='elsewhere'],
-       [3,x=>x.second.account.publicKeyRaw='other'],[4,x=>x.owner.authenticated=false],[4,x=>x.owner.uri='other']]
+       [3,x=>x.second.account.publicKeyRaw='other'],[reads+2,x=>x.owner.authenticated=false],[reads+2,x=>x.owner.uri='other']]
  ];
  for(const [expected,alter]of cases){
    const [passed,n]=await run(index,alter);
@@ -82,3 +105,18 @@ for(const index of [0,1]){
  }
 }
 console.log('Account readback stopped on '+faults+' invalid session, ledger, projection and visibility states.');
+if(integrated){
+ const [pass,count]=await run(0,x=>x.changeThird=true);
+ assert.equal(pass,reads===2);
+ assert.equal(count,4);
+ assert.deepEqual(await run(0,x=>x.marker.reads=1),[false,2]);
+ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const report={scope:'Emitted observer replay against a disposable account transport',
+   imageSha256:sha(fs.readFileSync(integrated)),controllerSha256:sha(controller),observerSha256:sha(code),
+   journeys:plans.map(plan=>plan.id),configuredEnrollmentReads:reads,
+   enrollmentPassed:true,profilePassed:true,invalidCasesRefused:faults,
+   reducedMarkerRefused:true,thirdReadAttempted:reads>2,thirdReadScenarioPassed:pass,
+   liveObservation:false};
+ console.log(JSON.stringify(report));
+ if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,2)+'\n');
+}

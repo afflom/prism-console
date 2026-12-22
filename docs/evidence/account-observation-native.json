@@ -1,0 +1,18 @@
+{
+  "scope": "Emitted observer replay against a disposable account transport",
+  "imageSha256": "b8f0e87161e06b638dcff16f66356f5adeaa901365558575f6b577c5edbffb2f",
+  "controllerSha256": "a07091defef6dcc9981bfcb33376b7647ba89c51a8213cd2c888619fd03dc865",
+  "observerSha256": "d68bb54f88ab86324de64d0d632d1553d6e8ffc4a071b475d064ce395054eb57",
+  "journeys": [
+    "J-30-guided-onboarding-account-creation",
+    "J-31-onboarding-profile-publish"
+  ],
+  "configuredEnrollmentReads": 3,
+  "enrollmentPassed": true,
+  "profilePassed": true,
+  "invalidCasesRefused": 34,
+  "reducedMarkerRefused": true,
+  "thirdReadAttempted": true,
+  "thirdReadScenarioPassed": false,
+  "liveObservation": false
+}

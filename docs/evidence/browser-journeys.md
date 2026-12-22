@@ -163,3 +163,42 @@ The same disconnected test now refuses 59 alterations in total, including 24 pro
 Use a fresh browser context and unique opaque session digest for each action and each readback across the entire review. A complete 37-journey review needs 74 distinct contexts. The verifier checks for reuse among otherwise valid observations after checking each trace. It marks every affected journey incomplete and withholds its receipts and successful steps. This keeps the result independent of submission order. Unique digests alone cannot prove clean storage. The reviewer must check the actual context creation records.
 
 The synthetic replay refused 67 altered submissions, including eight paired cases with independently pinned traces. Each member passed alone. A shared context between two actions, two readbacks or either action and the other readback invalidated both members in both submission orders. An unrelated third observation retained credit. This adds no live coverage.
+
+### Editable enrollment observations for J-30
+
+[The account transform](../../build/dispatch-model/bootstrap/account-observation.mjs) takes #8's 66341217 editor. It adds **Enrollment account reads (2–4)** to the graphical editor. Chromium 156.0.8078.79 previewed three reads. The compiler permits two, three or four authenticated account reads. The default keeps the original two. The browser records the configured count alongside the identity digest. A different count invalidates the marker. Each observation still checks the active key, owner, handle and revocation status. The handle claim check stays between the first and subsequent account reads. The final identity query remains mandatory.
+
+[The replay](../../build/dispatch-model/tests/account-readback.mjs) reads the actual configuration from the emitted page and executes the emitted account functions with a disposable transport. J-30 and J-31 passed with consistent responses on all four images. Each run stopped on 34 adverse cases and on a separate attempt to lower the count via session storage.
+
+| Image | Bytes | Authenticated account reads | Key changes only on the third read |
+| --- | ---: | ---: | --- |
+| [Editor b4a459dd](account-observation.json) | 8,355,682 | 2 | Completed before the change |
+| [Edited b8f0e871](account-observation-native.json) | 8,355,682 | 3 | Detected and refused |
+| [With #45 d30317a8](account-inventory.json) | 8,385,166 | 2 | Completed before the change |
+| [With #45 edited ea56640a](account-inventory-native.json) | 8,385,166 | 3 | Detected and refused |
+
+The third-read scenario changes only the transport response. The editor and child have identical journey definitions. The read count changes the result without changing the observation code. This exercises one decision in the recordAccountAction group. The surrounding account, publication and handoff logic remains in the runtime inventory. These disconnected checks confer no new hosted coverage.
+
+From build/dispatch-model, set ADMISSION to the absolute build/dispatch-model directory of #8 at 165c9ef after generating draft-signing.json. Set CHROMIUM to the browser executable.
+
+```sh
+node --max-old-space-size=2400 bootstrap/account-observation.mjs "$ADMISSION/build/draft-signing.json"
+node --max-old-space-size=2400 tests/account-observation-browser.mjs --testnet-console
+node --max-old-space-size=2400 "$ADMISSION/bootstrap/staging-inventory.mjs" --bundle build/account-observation.json --out build/account-inventory.json
+for engine in native portable
+do
+  node --max-old-space-size=2400 tests/account-observation.mjs --$engine
+  node --max-old-space-size=2400 tests/account-observation.mjs --inventory --$engine
+done
+for image in account-observation account-inventory
+do
+  cmp "build/$image-native.json" "build/$image-portable.json"
+  for file in "$image" "$image-native"
+  do
+    node tests/account-readback.mjs "build/$file.json" "build/$file-report.json"
+    node --expose-gc tests/stage.mjs --bundle "build/$file.json"
+  done
+done
+```
+
+Native and portable compilers generated identical children for each editor. Both rejected nine invalid edits and accepted both bounds on each build. Each of the four images passed 86 independent checks per engine. The integrated editor and child each leave 3,442 bytes below the workspace limit.
