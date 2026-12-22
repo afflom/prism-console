@@ -26,6 +26,8 @@ The example produces SHA-256 `00717d97b74f9b714e7409ae1b6a56a147b09d3ebb698688da
 
 ## Where to contribute
 
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the ways in, and the [architecture index](ARCHITECTURE_INDEX.md) shows which part owns what.
+
 The [active workspace](build/dispatch-model/) contains the current [model edits](build/dispatch-model/models/), [compiler bootstrap](build/dispatch-model/bootstrap/), [runtime source](build/dispatch-model/src/), [tests](build/dispatch-model/tests/) and [independent verifier](build/dispatch-model/verifier/). The root source tree and its npm scripts reproduce the earlier implementation. The first build uses the installed compiler. For changes to that installation, start with [the bootstrap for this revision](build/dispatch-model/bootstrap/handoff-files.mjs).
 
 After the first build, run the staging regression checks on the native and portable engines.
