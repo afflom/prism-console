@@ -72,7 +72,9 @@ import {reviewProfiles} from '../verifier/profile-review.mjs';
 import {blake3} from '@noble/hashes/blake3';
 const mode=process.argv[2]??'--fresh';
 assert.ok(process.argv.length<=3&&['--fresh','--diagnostic','--recorded-standards'].includes(mode));
-let measurement=null;
+import {compareAttachment} from '../verifier/evidence-binding.mjs';
+import {runAdmission} from '../verifier/evidence-review.mjs';
+let measurement=null,attachment=null;
 if(mode!=='--diagnostic'){
  // A full witness binds this run's test inputs, including disposable signatures
  // and the SLSA invocation ID. Only the recorded run has a fixed full digest.
@@ -107,6 +109,22 @@ if(mode!=='--diagnostic'){
  const remaining=sizes.availableForTranscript-capability.escaped;
  assert.ok(remaining>=0);
  assert.equal(JSON.parse(body).handRolledValidators,false);
+ // The actual two documents are safe to compare and evaluate locally.
+ // They are deliberately never persisted as an installable release.
+ const final=JSON.parse(raw);
+ final.assets[witness].bodyText=body;
+ final.assets[transcript].bodyText=issued;
+ const distribution=Buffer.from(JSON.stringify(final));
+ assert.equal(distribution.length,8388607-remaining);
+ const comparison=compareAttachment(raw.toString(),distribution.toString(),component,{
+   reviewSubjectBlake3:identified.reviewSubjectBlake3,documents:{[witness]:sha(body),[transcript]:sha(issued)}});
+ const verdict=await runAdmission(final,comparison.materialized.reviewSubject);
+ console.log('Post-attachment',verdict.verifiedCount,verdict.contradictions.map(c=>c.code));
+ assert.equal(verdict.allPassed,false);
+ assert.deepEqual(verdict.evaluations.filter(x=>!x.admissible).map(x=>x.rank),[30,32]);
+ await refuse('actual two attachments',submit(distribution),/Capability transcript reports a failure/);
+ attachment={sha256:sha(distribution),bytes:distribution.length,changes:comparison.changes,
+   subject:comparison.materialized.reviewSubjectBlake3,verdict};
  measurement={mode,standardsSha256:sha(bytes),recordsDigest:closure.recordsDigest,...sizes,remaining};
 }
 const gates=parse(probe+"gates-report");
@@ -118,6 +136,6 @@ for(const attempt of gates.attempts){
 }
 console.log(measurement);
 const report={scope:'development child, disposable directory and signed negative submissions only',
- reviewedSha256:sha(raw),identified,measurement,capability,signedTelemetryRefusals:gates.attempts.map(x=>x.field),capacity:measureEvidenceCapacity(candidate),admission,refused,releaseReady:false};
+ reviewedSha256:sha(raw),identified,measurement,attachment,capability,signedTelemetryRefusals:gates.attempts.map(x=>x.field),capacity:measureEvidenceCapacity(candidate),admission,refused,releaseReady:false};
 writeFileSync('build/release-evidence.json',JSON.stringify(report,null,2)+'\n');
 console.log(refused);

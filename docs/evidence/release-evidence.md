@@ -1,6 +1,6 @@
 # Release evidence integration
 
-The [measurement](release-evidence.json) covers the independently rebuilt 1.52.0 contributor child, with no publisher writes. The two pending JSON strings occupy 414 escaped bytes. Replacing just those strings allows 29,893 escaped bytes total at the 8,388,607 byte ceiling. No final digest or signature is available.
+The [measurement](release-evidence.json) covers the independently rebuilt 1.52.0 contributor child, with no publisher writes. The two pending JSON strings occupy 414 escaped bytes. Replacing just those strings allows 29,893 escaped bytes total at the 8,388,607 byte ceiling. No publisher signature is available.
 
 From build/dispatch-model with locked dependencies, Playwright Chromium, the contributor build and Node 22.23.2, run
 
@@ -23,3 +23,9 @@ For a sizing replay, omit `factor-observe` from the first command and add `--rec
 Use rebuildReviewSubject with independent parent and edits. Supply releaseBinding with the trusted publisher directory, maintainer identity, public key and independently replayed capabilityReport. Pass that binding to statementFor before requesting the reviewer signature. verifySubmission requires the same independent context, trust and exact files. It compares the full final serialization, checks both document references and reproduces the standards witness. The optional compact form retains every verification row and binds the recomputed dependency proof by digest. Neither projection has been admitted here. Check final admission and hosted receipts separately before proposing any release.
 
 Replayed #33 against this exact child. The independently regenerated transcript matches the checked-in document and accounts for 8,592 escaped bytes. It leaves 21,301 for the standards witness. All 35 advertised capabilities were inventoried, 21 mutations rejected and 11 checks exercised on both engines. The transcript accurately reports runtime.accepted as false. A disposable signed review submission with that transcript failed despite success telemetry. The signature now covers the independent capability report digest as well.
+
+## Two-document refusal
+
+The recorded replay applied exactly the witness projection and the regenerated capability transcript in memory. A byte comparison against the original serialization allowed only these two JSON bodies. The resulting 8,388,249 bytes hash to SHA-256 038907048b0bc411482b0817c8ba749a97792b4ce9910f1f27b98c7a8b54a3a6. The report includes both body differences and the recomputed subject.
+
+Both local engines re-evaluated the materialized distribution. Neither rank 25 finding recurred. Target rules 27 and 28 passed. Both engines still refused ranks 30 and 32 and reported zero admitted profiles. The separate independent standards checks passed all 36 profiles. A signed local review with the exact two documents and success telemetry failed on the negative runtime vector. No release, staging operation or publisher signature was issued.

@@ -36,7 +36,7 @@ export async function rebuildReviewSubject(base,factor,edits,raw){
 }
 // Only call with independently reconstructed bytes, or after compareAttachment
 // has proved the exact same executable and drivers in the materialized bundle.
-function runAdmission(bundle,subject){
+export function runAdmission(bundle,subject){
  return new Promise((resolve,reject)=>{
    const worker=new Worker(new URL('./evidence-admission.mjs',import.meta.url),{workerData:{bundle,subject},execArgv:[]});
    worker.once('message',resolve);
