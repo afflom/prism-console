@@ -1,6 +1,10 @@
 // Judge an independent review from its separate records. Each condition is
 // stated here, so a missing, weakened or mismatched observation is refused.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {checkPublisherReview,preparePublisherReview} from './publisher-review.mjs';
 const hex=/^[a-f0-9]{64}$/,assembler='d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5';
 const readOnly=['get_artifact','rebuild_workspace','open_revision','list','run_testnet'];
 const expected={
@@ -15,10 +19,12 @@ function onlyReads(trace,writes){
  for(const action of Object.keys(trace))assert.ok(readOnly.includes(action)||writes&&action==='put_artifact','Unexpected reviewer call '+action);
  assert.ok(trace.get_artifact>0&&trace.rebuild_workspace>0&&trace.open_revision>0);
 }
-export function reviewIndependentReview({environment,generations,evidence,refusals}){
- // A record cannot vouch for its own publisher. Accept that label only once the
- // publisher's identity and installation evidence can be checked independently.
- assert.equal(environment,'fixture','Nothing here establishes a publisher installation');
+export function reviewIndependentReview(record,trusted){
+ const {environment,generations,evidence,refusals}=record;
+ // A record cannot vouch for its own publisher. That label needs inputs that the
+ // operator verified separately, and they have no meaning for a fixture.
+ if(environment==='publisher')assert.ok(trusted,'Nothing here establishes a publisher installation');
+ else{assert.equal(environment,'fixture');assert.equal(trusted??record.publisher,undefined,'A fixture has no publisher evidence')}
  assert.equal(generations.length,2);
  const [one,two]=generations;
  for(const g of generations){
@@ -63,10 +69,19 @@ export function reviewIndependentReview({environment,generations,evidence,refusa
  assert.equal(origin.freshStandardsObservation,origin.standards==='observed');
  if(origin.standards==='observed')assert.equal(origin.recorded,undefined,'An observed report names a recorded source');
  else{assert.match(origin.recorded.sha256,hex);assert.ok(origin.recorded.source,'The recorded report has no source')}
+ if(environment==='publisher')assert.equal(origin.freshStandardsObservation,true,'A publisher review needs a fresh standards run');
 
  for(const [kind,cases] of Object.entries(expected))
    assert.deepEqual(refusals.filter(r=>r.kind===kind).map(r=>r.case).sort(),[...cases].sort(),kind);
  assert.equal(refusals.length,Object.values(expected).flat().length);
  for(const r of refusals){assert.equal(r.ledgerWrites,0,r.case);assert.ok(r.reason)}
- return {generations:2,assetsCompared:84,refusals:refusals.length,freshStandardsObservation:origin.freshStandardsObservation,environment};
+ const publisher=environment==='publisher'?checkPublisherReview(record,trusted):undefined;
+ return {generations:2,assetsCompared:84,refusals:refusals.length,freshStandardsObservation:origin.freshStandardsObservation,environment,...publisher?{publisher}:{}};
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [mode,recordFile,identityFile,receiptFile,directoryFile,reviewer,...rest]=process.argv.slice(2);
+ assert.ok(['prepare','verify'].includes(mode)&&reviewer&&!rest.length,'Usage: independent-review.mjs prepare|verify RECORD TRUSTED_IDENTITY TRUSTED_RECEIPT TRUSTED_DIRECTORY REVIEWER_SUBJECT');
+ const read=file=>JSON.parse(readFileSync(file)),record=read(recordFile);
+ const trusted={installation:read(identityFile),receipt:readFileSync(receiptFile),directory:read(directoryFile),reviewer};
+ console.log(JSON.stringify(mode==='prepare'?preparePublisherReview(record,trusted):reviewIndependentReview(record,trusted),null,2));
 }

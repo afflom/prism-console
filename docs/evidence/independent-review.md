@@ -55,7 +55,7 @@ All 36 cases were refused without a ledger write. They called the reviewer packa
 
 The [verifier](../../build/dispatch-model/verifier/independent-review.mjs) checks these conditions across all records. The report driver altered the record in 27 ways for each origin of the standards report, recorded and observed, and the verifier refused all 54 copies. The driver also confirms that each alteration changes its input. The observed origin is synthetic here and only tests the verifier.
 
-The verifier accepts fixture records only. It refuses the publisher label, because nothing in a record proves a publisher installation. That needs a separate check of the publisher's identity and evidence.
+The verifier refuses the publisher label unless the operator separately supplies trusted publisher inputs. Nothing in a record can prove a publisher installation. See [the publisher check](#publisher-check).
 
 These judging checks ran again on Linux with Node.js 22.23.2 on 22 December 2026, against the observations saved by the Windows run. The observations did not change.
 
@@ -101,9 +101,47 @@ node tests/independent-review-report.mjs build/independent-review-report.json --
 
 Setup writes disposable credentials and full references to ignored files under `build/`.
 
+## Publisher check
+
+**This check has run on synthetic inputs only.** No publisher receipt or reviewer certificate exists yet, and no publisher was contacted.
+
+[The check](../../build/dispatch-model/verifier/publisher-review.mjs) ties one release to the reviewer certificate and the observed installation. The operator supplies four inputs, verified over an independent authenticated channel and never taken from the record:
+
+- the installation identity, in the format shared with #27, #34 and #35
+- the installation receipt
+- the publisher directory
+- the reviewer's subject
+
+It then requires that:
+
+- the receipt matches the digest in the identity, and names the reviewed release and the same ledger
+- the installation's entry point is the translator in that release
+- the directory has exactly one unrevoked certificate for the reviewer, issued by the publisher, and its key signed the observations
+- all six reviewer sessions observed that ledger, and the second generation started from the reviewed release
+- the standards report is fresh
+- the certified reviewer signed one statement over the release, certificate, receipt, ledger and full review record
+
+Because of that signature, a matching replacement of the certificate or the installation is also refused. The [test](../../build/dispatch-model/tests/publisher-review.mjs) accepts one consistent set and refuses 33 changed ones, each for its expected reason. It uses made-up keys, a made-up receipt and the committed fixture record relabeled in memory.
+
+```sh
+node --test tests/publisher-review.mjs
+```
+
+For the hosted run, wrap each session's transport with `observeSession` and add the results to the record. The review stages do not do this yet. Then prepare the statement, have the reviewer sign it, add the envelope to the record as `publisher.envelope`, and verify it:
+
+```sh
+node verifier/independent-review.mjs prepare <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject>
+```
+
+```sh
+node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted-receipt> <trusted-directory> <reviewer-subject>
+```
+
+**The receipt format is a proposal.** #35 lists what the receipt must bind but has not fixed its fields. The check expects JSON with `type` (`prism.publisher.installation.v1`), `publisher`, `bundleSha256`, `entryPointSha256` and `ledgerSha256`, and allows more fields. The operator must confirm that the receipt is authentic. The check only compares its digest.
+
 ## What the hosted review still needs
 
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
 - a fresh standards run with the pinned Linux tools, carried through the signing and refusal stages
-- a verifier check of the publisher's identity and installation evidence, before the publisher label can be accepted
+- an authenticated installation receipt in an agreed format, and ledger observations from the live review sessions
