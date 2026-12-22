@@ -1,0 +1,161 @@
+{
+  "edits": [
+    {
+      "op": "submitForm",
+      "control": "setRoute/home-open-explorer-btn",
+      "value": {
+        "text": "testnet",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    }
+  ],
+  "environment": "local fixture",
+  "node": "v24.22.3",
+  "seed": {
+    "sha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+    "decisions": 3621,
+    "origins": {
+      "library": 2807,
+      "driverModel": 814
+    }
+  },
+  "parent": {
+    "sha256": "7152a182602adb2937cc1b66b051969778c2c6fac6fe817992c14783d79dbce3",
+    "decisions": 3618,
+    "origins": {
+      "library": 2804,
+      "driverModel": 814
+    },
+    "projection": {
+      "views": {
+        "document": "7b3be8d25cb4dd00c93e771791b38b39d34dff76f79b934089c5c90bf225675b",
+        "stylesheet": "2febe1e5c984f4213c10697f20d5e0aab0deffad98355f80cae3e640bb892010",
+        "controls": 193,
+        "options": [
+          [
+            "setTransition",
+            9
+          ],
+          [
+            "setReaderLimit",
+            4
+          ],
+          [
+            "setProjection",
+            736
+          ]
+        ]
+      },
+      "bindings": {
+        "dynamicBindings": 33,
+        "dynamicEffects": 38,
+        "listenerSites": 2,
+        "bindings": 163,
+        "flows": 67,
+        "native": [
+          "skip-to-main",
+          "home-address-submit",
+          "browser-go-btn",
+          "subnav-onboarding",
+          "subnav-profile",
+          "subnav-account",
+          "subnav-settings"
+        ],
+        "services": 41,
+        "effects": 28
+      },
+      "controller": "88ab04a2f4b9fd9186f8e7657871dbd1453adedf213776e3354547e1d1b7039b"
+    },
+    "observed": [
+      {
+        "mode": "pointer",
+        "url": "https://prism.uor.foundation/#explorer"
+      },
+      {
+        "mode": "keyboard",
+        "url": "https://prism.uor.foundation/#explorer"
+      },
+      {
+        "mode": "workspace",
+        "preview": {
+          "operations": [
+            {
+              "op": "setRoute",
+              "control": "home-open-explorer-btn",
+              "value": "testnet"
+            }
+          ],
+          "source": "blake3:44e57a9cfab2e60ca23abb5ff97a6be859bf67d459f000d37018a3c317c29156",
+          "bundle": "blake3:5c5ea379aed3ec6b061031c2f084f116a74761f583643fedf1115b1b6dab4e69",
+          "kernel": "2cff674af973991a3aa13d5b32f2aab71ed516469af2816bfec8535396bc4e55"
+        }
+      }
+    ]
+  },
+  "child": {
+    "sha256": "d55fb60f427158ce60d8d267768a2e3975ae077149af9c1a5b7f95a954e755f4",
+    "decisions": 3618,
+    "origins": {
+      "library": 2804,
+      "driverModel": 814
+    },
+    "projection": {
+      "views": {
+        "document": "4f6f27500530a301c669bee583f41ec2fbee65e1a6ac9f4cfb58752050738e45",
+        "stylesheet": "9897914b9f543963a1f06b1327a050b6d259bb9e98c28c6363b6ddba9d568492",
+        "controls": 193,
+        "options": [
+          [
+            "setTransition",
+            9
+          ],
+          [
+            "setReaderLimit",
+            4
+          ],
+          [
+            "setProjection",
+            736
+          ]
+        ]
+      },
+      "bindings": {
+        "dynamicBindings": 33,
+        "dynamicEffects": 38,
+        "listenerSites": 2,
+        "bindings": 163,
+        "flows": 67,
+        "native": [
+          "skip-to-main",
+          "home-address-submit",
+          "browser-go-btn",
+          "subnav-onboarding",
+          "subnav-profile",
+          "subnav-account",
+          "subnav-settings"
+        ],
+        "services": 41,
+        "effects": 28
+      },
+      "controller": "e862034a95dbe231afb899f9c75b7a2e4947ad76b765f29f535211a518c53e57"
+    },
+    "observed": [
+      {
+        "mode": "pointer",
+        "url": "https://prism.uor.foundation/#testnet"
+      },
+      {
+        "mode": "keyboard",
+        "url": "https://prism.uor.foundation/#testnet"
+      }
+    ]
+  },
+  "rejected": [
+    "missing target",
+    "altered style",
+    "substituted callback"
+  ],
+  "browser": "156.0.8078.79"
+}

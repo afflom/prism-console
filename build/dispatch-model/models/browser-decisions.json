@@ -1,0 +1,33 @@
+{
+  "navigation": {"media":"browser","uri":"browser","application":"browser"},
+  "onboarding": {
+    "enrolled":2,
+    "tabs":[
+      ["onb-tab-1","onb-panel-1"],
+      ["onb-tab-2","onb-panel-2"],
+      ["onb-tab-3","onb-panel-3"],
+      ["onb-tab-4","onb-panel-4"]
+    ]
+  },
+  "forms": {
+    "factorRecord": {"record":true,"multiple":true},
+    "rebind": {"replacement":true},
+    "setTransition": {"verifyTransition":true}
+  },
+  "actions": {
+    "choose": {"selectForm":true},
+    "field": {"redraw":true,"selectField":true},
+    "destination": {"redraw":true},
+    "reset": {"reset":true,"form":"setTitle"},
+    "commands": {"renderCommands":true},
+    "net-refresh": {"registry":true,"list":true},
+    "net-apply": {"registry":true,"apply":true},
+    "net-build": {"registry":true,"build":true},
+    "net-run": {"registry":true,"run":true},
+    "inspectTestnet": {"inspect":true},
+    "handoff": {"handoff":true},
+    "save": {"save":true},
+    "restore": {"restore":true,"form":"setTitle","result":"Restored"},
+    "preview": {"preview":true,"result":"Previewed"}
+  }
+}
