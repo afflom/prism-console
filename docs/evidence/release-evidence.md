@@ -84,3 +84,15 @@ The fresh standards report had SHA-256 `18dc0f69357aecc880e3b8b4e271121eccf7782b
 | Distribution | `038907048b0bc411482b0817c8ba749a97792b4ce9910f1f27b98c7a8b54a3a6` |
 
 The distribution occupied 8,388,249 bytes with 358 spare. Rank 28 cleared. Ranks 30 and 32 still refused the declaration. This local replay provides no publisher signature or hosted installation evidence and cannot be transferred to another image.
+
+## Archived staging of the measured distribution
+
+The [archived 1.51.0 receiver](https://github.com/afflom/prism-console/blob/0b9c314/build/dispatch-model/tests/parent-staging.mjs) processed 03890704 in memory with a disposable account, its own 7.8.0 seals and an isolated fixture ledger. The [result](parent-staging-03890704.json) includes 397 verified writes out of 398 attempts. Both attached documents, the head and all 221 ordered bundle parts were accepted for storage. The receiver refused runtime-capabilities.json with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN. No proposal was submitted and the queue stayed empty.
+
+The archived storage check accepts the capability transcript even though allChecksPassed is false. The independent submission check still rejected that exact distribution and both local engines refused ranks 30 and 32. The distribution is retained only in memory. No publisher authority or approval is inferred from the storage results.
+
+Use the recorded standards run and the same prerequisites as above. Set BRIDGE and RELEASE to the absolute build/dispatch-model directories from #35 at 0b9c314 and #38 at c63aaef.
+
+```sh
+node --max-old-space-size=3000 tests/release-evidence.mjs --recorded-standards --parent-evidence "$BRIDGE/tests/parent-staging.mjs" "$RELEASE/verifier/stable-release.mjs"
+```

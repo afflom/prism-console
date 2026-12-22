@@ -72,7 +72,9 @@ const probe="build/workspace-probes/"+sha(raw)+"/";
 import {reviewProfiles} from '../verifier/profile-review.mjs';
 import {blake3} from '@noble/hashes/blake3';
 const mode=process.argv[2]??'--fresh';
-assert.ok(process.argv.length<=3&&['--fresh','--diagnostic','--recorded-standards'].includes(mode));
+const parentReplay=process.argv[3]==='--parent-evidence';
+if(parentReplay)assert.ok(mode==='--recorded-standards'&&process.argv.length===6);
+else assert.ok(process.argv.length<=3&&['--fresh','--diagnostic','--recorded-standards'].includes(mode));
 import {compareAttachment} from '../verifier/evidence-binding.mjs';
 import {runAdmission} from '../verifier/evidence-review.mjs';
 let measurement=null,attachment=null;
@@ -127,6 +129,10 @@ if(mode!=='--diagnostic'){
  assert.equal(verdict.allPassed,false);
  assert.deepEqual(verdict.evaluations.filter(x=>!x.admissible).map(x=>x.rank),[30,32]);
  await refuse('actual two attachments',submit(distribution),/Capability transcript reports a failure/);
+ if(parentReplay){
+   const {parentStaging}=await import(process.argv[4]);
+   await parentStaging(distribution,process.argv[5]);
+ }
  attachment={sha256:sha(distribution),bytes:distribution.length,changes:comparison.changes,
    subject:comparison.materialized.reviewSubjectBlake3,verdict};
  measurement={mode,standardsSha256:sha(bytes),recordsDigest:closure.recordsDigest,...sizes,remaining};
