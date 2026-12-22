@@ -78,17 +78,18 @@ The hosted run has not happened. No authorized Testnet installation exists yet; 
 
 ```sh
 cd build/dispatch-model
-node tests/enrollment-hosted.mjs --origin https://<testnet origin> --installation <identity.json> --candidate <sha256> --write <report.json>
+node tests/enrollment-hosted.mjs --origin https://<testnet origin> --installation <verified.json> --candidate <sha256> --write <report.json>
 ```
 
-- `identity.json` is the installation identity from the verified receipt, in the shape #27, #34 and #35 agreed on: `kind` `publisher-testnet`, `publisher`, `installationSha256`, `ledgerSha256`. The operator supplies it; the runner does not take it from the worker.
+- `verified.json` is the result of `verifyInstallation` in #35's `verifier/publisher-installation.mjs` for the operator's authenticated receipt: `imageSha256`, `receiptSha256` and the `ledger` identity in the shape #27, #34 and #35 agreed on. The ledger's `installationSha256` must name that receipt. The runner does not take any of it from the worker.
+- `--candidate` is the image the run intends to observe. The run starts only if it equals the verified `imageSha256`, before any account is created. The report check takes the verified result as a separate input and compares the report's candidate and ledger with it, so changing the candidate digest alone is refused.
 - Every `/mcp` and `/graphql` response, from Node and from the page, must carry that ledger in `x-prism-ledger`. The run stops on the first one that does not.
-- It enrolls two accounts with fresh random handles and disposable keys on that ledger: one through MCP and one through the onboarding page in Chromium.
-- It records the duplicate-handle outcome (a second key, twice), verified and skipped steps, a readback in a separate session, and the same browser profile reopened in a new browser process.
+- It enrolls three accounts with fresh random handles and disposable keys on that ledger: one through MCP and two through the onboarding page in Chromium, finished once with a click and once from the keyboard.
+- It records the duplicate-handle outcome (a second key, twice), verified and skipped steps, a readback in a separate session, and each browser profile reopened in a new browser process. Each disposable profile is deleted at the end.
 - The report holds handles, key fingerprints, ledger positions and outcomes. Keys and bearers stay in the process, and `checkHostedReport` refuses a report that holds one.
 
-`node tests/enrollment-hosted.mjs --self-test` runs the same journey against a local HTTP server that serves the contributor child `197b975a…82cd` on the fixture ledger, and replaces the worker before each readback. It passed here with Node 22.24.0 and Chromium 159.0.8154.112: 39 responses checked, 2 worker restarts, no page error. [Self-test record](enrollment-runner.json).
+`node tests/enrollment-hosted.mjs --self-test` runs the same journey against a local HTTP server that serves the contributor child `197b975a…82cd` on the fixture ledger, and replaces the worker before each readback. It passed here with Node 22.24.0 and Chromium 159.0.8154.112: 64 responses checked, 3 worker restarts, no page error. [Self-test record](enrollment-runner.json).
 
-The self-test is a fixture run. Its report is scoped `fixture-self-test` and is refused as hosted evidence. Also refused: a fixture or missing installation identity, a missing candidate digest, a response from another ledger, a credential in the report and a single duplicate outcome.
+The self-test is a fixture run. Its report is scoped `fixture-self-test` and is refused as hosted evidence. Also refused, 14 cases in all: another candidate in the report or in the request, another verified image, another ledger or receipt, a missing verified installation, a fixture or missing identity, a response from another ledger, a credential in the report, a single duplicate outcome and a run without the keyboard finish.
 
-Stated limits: the runner has not met a real installation. It assumes the installed worker sends `x-prism-ledger` and that the page is served from the origin given. The accounts it creates on the Testnet ledger stay there.
+Stated limits: the runner has not met a real installation. The review coordinator checked on the generated #35 translator with local bindings that the page is served from the same origin and that `/mcp` and `/graphql` send `x-prism-ledger`; that is local evidence too. The verified result here is a file the operator produces with #35's verifier, which is not on this branch. The accounts it creates on the Testnet ledger stay there.

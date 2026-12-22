@@ -3,9 +3,14 @@
 // installation identity from a verified receipt and the candidate digest:
 //
 //   node tests/enrollment-hosted.mjs --origin https://<testnet origin> \
-//     --installation <identity.json> --candidate <sha256> [--write <report.json>]
+//     --installation <verified.json> --candidate <sha256> [--write <report.json>]
 //
-// The run creates two accounts with fresh random handles and disposable keys on
+// <verified.json> is the result of verifyInstallation in #35's
+// verifier/publisher-installation.mjs for the operator's authenticated receipt.
+// --candidate is the image the run intends to observe; the run starts only if it
+// is the verified installed image.
+//
+// The run creates three accounts with fresh random handles and disposable keys on
 // that ledger. Keys and bearers stay in this process; the report holds handles,
 // key fingerprints, ledger positions and outcomes.
 //
@@ -21,7 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {chromium} from 'playwright';
-import {checkProgress,keyFingerprint,publisherInstallation,checkLedgerHeader,checkHostedReport} from '../verifier/enrollment-journey.mjs';
+import {checkProgress,keyFingerprint,publisherInstallation,checkLedgerHeader,checkHostedReport,verifiedInstallation,checkCandidate} from '../verifier/enrollment-journey.mjs';
 
 const network=globalThis.fetch; // the fixture module replaces fetch; the journey never uses that one
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
@@ -131,10 +136,13 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
     assistantOnly:assistant,afterSkipProfileAndIdentities:afterSkips,
     durableReadback:{session:'separate',progress:checkProgress(durable.onboardingProgress),handleStillClaimed:true}};
 
-  // 2. Graphical path: the installed page in Chromium, then the same profile in a new browser process.
+  // 2. Graphical path: the installed page in Chromium, finished once with a click and once from the
+  //    keyboard, then each profile in a new browser process.
+  const browser=[];
+  for(const finish of ['click','keyboard']){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j30-profile-'));
   const webHandle='j30-w-'+crypto.randomBytes(4).toString('hex');
-  const pageErrors=[];let browser;
+  const pageErrors=[];
   const launch=async()=>{
     const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,args:['--no-sandbox'],serviceWorkers:'block'});
     const page=context.pages()[0]??await context.newPage();
@@ -156,14 +164,16 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
     await page.locator('#onb-handle-input').fill(webHandle);
     await page.locator('#onb-check-handle-btn').click();
     await page.waitForFunction(()=>document.querySelector('#onb-handle-status').textContent.includes('is available'));
-    await page.locator('#onb-create-account-btn').press('Enter');
+    if(finish==='click')await page.locator('#onb-create-account-btn').click();
+    else await page.locator('#onb-create-account-btn').press('Enter');
     await page.locator('#onb-tab-2').and(page.locator('[aria-selected=true]')).waitFor();
     await page.locator('#onb-skip-profile-btn').click();
     await page.locator('#onb-skip-identities-btn').click();
     await page.locator('#onb-tab-4').and(page.locator('[aria-selected=true]')).waitFor();
     await page.waitForFunction(()=>{const b=document.querySelector('#onb-finish-btn');return b&&!b.hidden&&b.offsetParent!==null});
     const beforeFinish=await page.locator('#home-onboarding-progress-pill').textContent();
-    await page.locator('#onb-finish-btn').click();
+    if(finish==='click')await page.locator('#onb-finish-btn').click();
+    else{await page.locator('#onb-finish-btn').focus();await page.keyboard.press('Enter')}
     await page.waitForURL('**/#home');
     await page.reload();
     await page.waitForFunction(h=>document.querySelector('#noti-custody-text')?.textContent.includes(h),webHandle);
@@ -179,14 +189,15 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
     ({context,page}=await launch());
     await page.goto(origin+'/#home');
     await page.waitForFunction(h=>document.querySelector('#noti-custody-text')?.textContent.includes(h),webHandle);
-    await page.waitForFunction(()=>document.querySelector('#home-onboarding-progress-pill')?.textContent.startsWith('Setup'));
+    await page.waitForFunction(()=>/^Setup \d/.test(document.querySelector('#home-onboarding-progress-pill')?.textContent??''));
     const afterRestart=await page.locator('#home-onboarding-progress-pill').textContent();
     assert.equal(afterRestart,beforeFinish);
     await context.close();
     assert.deepEqual(pageErrors,[]);
-    browser={handle:webHandle,keyFingerprint:keyFingerprint(row.publicKeyRaw),progress,
-      progressPill:{beforeFinish,afterRestart},freshSessionReadback:{browserProcess:'new',signedInAs:webHandle},pageErrors};
+    browser.push({finish,handle:webHandle,keyFingerprint:keyFingerprint(row.publicKeyRaw),progress,
+      progressPill:{beforeFinish,afterRestart},freshSessionReadback:{browserProcess:'new',signedInAs:webHandle},pageErrors});
   }finally{fs.rmSync(profile,{recursive:true,force:true})}
+  }
   assert.equal(seen.off,0,'A response was read off the ledger');
   return {api,browser,ledger,responsesChecked:seen.checked,responsesOffLedger:seen.off};
 }
@@ -200,7 +211,8 @@ if(selfTest){
   const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
   const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
   const worker=async()=>({publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes),chunkManifest:new Map(),trustedKeys:new Set()});
-  const identity={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:sha('self-test installation'),ledgerSha256:sha('self-test ledger')};
+  const identity={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:sha('self-test receipt'),ledgerSha256:sha('self-test ledger')};
+  const verified={imageSha256:sha(raw),receiptSha256:identity.installationSha256,slotSha256:sha('self-test slot'),recoveryReportSha256:sha('self-test recovery'),ledger:identity};
   let kernel=await worker(),served=identity.ledgerSha256,restarts=0;
   const server=http.createServer(async(request,response)=>{
     const url=new URL(request.url,'https://prism.uor.foundation');
@@ -220,41 +232,51 @@ if(selfTest){
   const origin='http://127.0.0.1:'+server.address().port;
   try{
     const run=await enrollmentJourney({origin,identity,restart:async()=>{kernel=await worker();restarts++}});
-    assert.equal(restarts,2);
+    assert.equal(restarts,3);
     const report={type:'prism.enrollment.hosted.v1',scope:'fixture-self-test',
       note:'Local HTTP server on the fixture ledger. This exercises the runner and is not a publisher Testnet observation.',
       environment:{bundleSha256:sha(raw),workerRestarts:restarts,responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
       api:run.api,browser:run.browser};
     // The self-test report is refused as hosted evidence, and so is a hosted report with a gap.
-    assert.throws(()=>checkHostedReport(report),/Not a publisher Testnet observation/);
-    const hosted={...report,scope:'publisher-testnet',environment:{ledger:identity,candidateSha256:sha(raw),responsesChecked:run.responsesChecked,responsesOffLedger:0}};
-    assert.equal(checkHostedReport(hosted),true);
-    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,ledger:{...identity,kind:'fixture'}}}),/Fixture ledger/);
-    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,candidateSha256:undefined}}));
-    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,responsesOffLedger:1}}),/off the ledger/);
-    assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,note:'Bearer uor1.x.y'}}),/credential/);
-    assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,duplicateOutcomes:['HANDLE_ALREADY_CLAIMED']}}));
+    assert.throws(()=>checkHostedReport(report,verified),/Not a publisher Testnet observation/);
+    const hosted={...report,scope:'publisher-testnet',environment:{ledger:identity,candidateSha256:verified.imageSha256,responsesChecked:run.responsesChecked,responsesOffLedger:0}};
+    assert.equal(checkHostedReport(hosted,verified),true);
+    const other=sha('an unrelated image');
+    // Changing only the candidate digest, in the report or in the request, is refused.
+    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,candidateSha256:other}},verified),/Report names another candidate/);
+    assert.throws(()=>checkCandidate(verified,other),/Candidate differs from the verified installed image/);
+    assert.throws(()=>checkHostedReport(hosted,{...verified,imageSha256:other}),/Report names another candidate/);
+    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,ledger:{...identity,ledgerSha256:other}}},verified),/Report names another ledger/);
+    assert.throws(()=>checkHostedReport(hosted,{...verified,receiptSha256:other}),/Ledger identity names another receipt/);
+    assert.throws(()=>checkHostedReport(hosted,undefined),/Missing verified installation/);
+    assert.throws(()=>checkHostedReport(hosted,{...verified,ledger:{...identity,kind:'fixture'}}),/Fixture ledger/);
+    assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,responsesOffLedger:1}},verified),/off the ledger/);
+    assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,note:'Bearer uor1.x.y'}},verified),/credential/);
+    assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,duplicateOutcomes:['HANDLE_ALREADY_CLAIMED']}},verified));
+    assert.throws(()=>checkHostedReport({...hosted,browser:hosted.browser.slice(0,1)},verified),/Both ways to finish/);
     // The runner stops on the first response from another ledger, and refuses a fixture identity.
     served=sha('another ledger');
     await assert.rejects(enrollmentJourney({origin,identity}),/Worker ledger differs from installation/);
     await assert.rejects(enrollmentJourney({origin,identity:{...identity,kind:'fixture'}}),/Fixture ledger or missing publisher identity/);
     await assert.rejects(enrollmentJourney({origin,identity:undefined}),/Fixture ledger or missing publisher identity/);
-    report.refusals={hostedClaimOnSelfTest:true,fixtureIdentity:true,missingIdentity:true,missingCandidate:true,otherLedgerHeader:true,credentialInReport:true,singleDuplicateOutcome:true};
+    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true};
     const text=JSON.stringify(report,null,2)+'\n';
     if(option('write'))fs.writeFileSync(option('write'),text);
-    console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, 2 worker restarts, 7 refusals.');
+    console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');
   }finally{server.close()}
 }else{
   const origin=option('origin'),installation=option('installation'),candidate=option('candidate');
-  assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <identity.json> --candidate <sha256>, or --self-test');
+  assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256>, or --self-test');
   assert.equal(new URL(origin).protocol,'https:','The installation is reached over https');
   assert.match(candidate,/^[0-9a-f]{64}$/);
-  const identity=publisherInstallation(JSON.parse(fs.readFileSync(installation)));
-  const run=await enrollmentJourney({origin:new URL(origin).origin,identity});
+  const verified=verifiedInstallation(JSON.parse(fs.readFileSync(installation)));
+  checkCandidate(verified,candidate); // before any account is created
+  const run=await enrollmentJourney({origin:new URL(origin).origin,identity:verified.ledger});
   const report={type:'prism.enrollment.hosted.v1',scope:'publisher-testnet',
-    environment:{origin:new URL(origin).origin,ledger:run.ledger,candidateSha256:candidate,responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
+    environment:{origin:new URL(origin).origin,ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
+      responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
     api:run.api,browser:run.browser};
-  checkHostedReport(report);
+  checkHostedReport(report,verified);
   const text=JSON.stringify(report,null,2)+'\n';
   if(option('write'))fs.writeFileSync(option('write'),text);
   console.log(text);

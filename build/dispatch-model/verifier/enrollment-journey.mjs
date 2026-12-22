@@ -51,19 +51,42 @@ export function publisherInstallation(identity){
 export function checkLedgerHeader(identity,headers){
   assert.equal(headers.get('x-prism-ledger'),identity.ledgerSha256,'Worker ledger differs from installation');
 }
-// A hosted report is refused unless it names a publisher installation and a
-// candidate, read every response from that ledger, and holds no secret.
-export function checkHostedReport(report){
+// The verified installation is the result of #35's verifyInstallation on the
+// operator's authenticated receipt: the installed image, the receipt digest and
+// the ledger identity. The ledger's installationSha256 names that receipt.
+export function verifiedInstallation(verified){
+  const {imageSha256,receiptSha256,ledger}=verified??{};
+  for(const id of [imageSha256,receiptSha256])assert.match(String(id),/^[0-9a-f]{64}$/,'Missing verified installation');
+  const identity=publisherInstallation(ledger);
+  assert.equal(identity.installationSha256,receiptSha256,'Ledger identity names another receipt');
+  assert.notEqual(imageSha256,identity.ledgerSha256);
+  return {imageSha256,receiptSha256,ledger:identity};
+}
+// The image the run intends to observe must be the one the installation verified.
+export function checkCandidate(verified,candidateSha256){
+  assert.equal(candidateSha256,verifiedInstallation(verified).imageSha256,'Candidate differs from the verified installed image');
+}
+// A hosted report is refused unless it matches the independently verified
+// installation in image and ledger, read every response from that ledger, covers
+// both ways to finish, and holds no secret. The verified result is passed in; it
+// is never taken from the report under review.
+export function checkHostedReport(report,verified){
   assert.equal(report.type,'prism.enrollment.hosted.v1');
   assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');
-  publisherInstallation(report.environment?.ledger);
-  assert.match(report.environment.candidateSha256,/^[0-9a-f]{64}$/);
+  const expected=verifiedInstallation(verified);
+  assert.deepEqual(report.environment?.ledger,expected.ledger,'Report names another ledger');
+  assert.equal(report.environment.candidateSha256,expected.imageSha256,'Report names another candidate');
   assert.ok(report.environment.responsesChecked>0&&report.environment.responsesOffLedger===0,'A response was read off the ledger');
   assert.ok(!/Bearer |privateKey|"d":|signatureBase64|payloadBase64/.test(JSON.stringify(report)),'Report holds a credential');
   assert.equal(report.api.durableReadback.session,'separate');
   assert.deepEqual(report.api.durableReadback.progress,report.api.afterSkipProfileAndIdentities,'Readback differs from what was written');
   assert.deepEqual(report.api.duplicateOutcomes,['HANDLE_ALREADY_CLAIMED','HANDLE_ALREADY_CLAIMED']);
   assert.equal(report.api.originalBindingPreserved,true);
-  assert.equal(report.browser.freshSessionReadback.signedInAs,report.browser.handle);
+  assert.deepEqual(report.browser.map(row=>row.finish),['click','keyboard'],'Both ways to finish are required');
+  for(const row of report.browser){
+    assert.equal(row.freshSessionReadback.signedInAs,row.handle);
+    assert.equal(row.progressPill.afterRestart,row.progressPill.beforeFinish);
+  }
+  assert.equal(new Set([report.api.handle,...report.browser.map(row=>row.handle)]).size,3);
   return true;
 }
