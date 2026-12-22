@@ -2,13 +2,13 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {reviewedChild} from './migration-inputs.mjs';
+import {input,output,reviewedChild} from './migration-inputs.mjs';
 import {checkInventory,checkSession,compareOutcomes} from '../verifier/browser-inventory-review.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
-const bytes=readFileSync('build/handoff-files-child.json');
+const bytes=readFileSync(input);
 assert.equal(sha(bytes),reviewedChild);
-const bundle=JSON.parse(bytes),dir='build/migration-browser/';
+const bundle=JSON.parse(bytes),dir=output+'/';
 const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
 const policy=JSON.parse(readFileSync('verifier/policy.json'));
 checkInventory(graph,policy.browser);

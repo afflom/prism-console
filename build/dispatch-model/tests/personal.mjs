@@ -10,6 +10,7 @@ assert.equal(bundleSha256,expectedBundle);
 const probe=edgeProbe(bundleSha256,true,true);
 const checks=[];
 const envelopes={};
+let simulatedParent;
 let graph,proposal,dismissed,approved,reviewId,promotion,blocked=0;
 const browser=await chromium.launch({headless:true});
 const errors=[],transcript=[];
@@ -66,6 +67,10 @@ async function session(name){
     transcript.push([query||body.params?.name||body.method,res.status,Object.keys(data||{})]);
     if(name==='owner'&&data?.registerUserAccount)account=data.registerUserAccount;
     if(name==='owner'&&r.headers().authorization&&data?.userAccount?.account?.subject===subject)auth=r.headers().authorization;
+    if(simulatedParent&&query==='{ releaseProposals }'&&Array.isArray(data?.releaseProposals)){
+      data.releaseProposals.push(simulatedParent);
+      return route.fulfill({status:res.status,contentType:'application/json',body:JSON.stringify(a)});
+    }
     return route.fulfill({status:res.status,contentType:'application/json',body:text});
   }
   const a=doc.assets[u.pathname==='/'?'/index.html':u.pathname];
@@ -199,7 +204,8 @@ try{
  probe.grant({subject,key:account.publicKeyRaw,maintainerFixture:true});
  const id='enrolled-graph-review',initial='f'.repeat(64);
  const operations=[{op:'upsert_concern',prism:'otel',payload:{id:'combined-review',summary:'Check the enrolled workspace',pattern:'pat.independent-verifier-evidence-closure'}}];
- const request={action:'put',kind:'graph-delta',visibility:'private',draftId:id,expectedRevision:initial,summary:'Review enrolled editor change',operations};
+ async function attempt(id,parent){
+ const request={action:'put',kind:'graph-delta',visibility:'private',draftId:id,expectedRevision:parent,summary:'Review enrolled editor change',operations};
  const response=await probe.fetch(origin+'/mcp',{method:'POST',headers:{authorization:auth,'x-uor-draft-key':draftKey,'content-type':'application/json'},
    body:JSON.stringify({jsonrpc:'2.0',id:41,method:'tools/call',params:{name:'prism_workspace_draft',arguments:request}})});
  const ack=(await response.json()).result?.structuredContent;
@@ -211,6 +217,7 @@ try{
  await card.waitFor({timeout:20000});
  // Refresh can replace the terminal status before Playwright's next frame.
  await by('scm-drafts-status').evaluate((element,id)=>{
+   delete element.dataset.observedResult;
    const observer=new MutationObserver(records=>{
      for(const record of records)for(const node of record.addedNodes){
        const value=node.textContent;
@@ -224,7 +231,33 @@ try{
  await card.getByRole('button',{name:'Sign & Submit to SCM'}).click();
  const status=page.locator('#scm-drafts-status[data-observed-result]');
  await status.waitFor({state:'attached',timeout:90000});
- assert.match(await status.getAttribute('data-observed-result'),/^Submitted /);
+ return {card,result:await status.getAttribute('data-observed-result')};
+ }
+ const integrated=process.env.PRISM_REVIEW_IMAGE==='runtime-integration';
+ if(integrated){
+   const priorDismissal=dismissed;
+   const stale=await attempt('unknown-parent',initial);
+   assert.match(stale.result,/Reopen the draft against a known parent/);
+   assert.equal(proposal,undefined);
+   assert.equal(dismissed,priorDismissal);
+   assert.ok(await stale.card.isVisible());
+   assert.deepEqual(await workspace(),before);
+ }
+ let confirmed=false;
+ if(integrated){
+   // Supply only an unrelated promoted ancestor to the history reader, as in #29.
+   simulatedParent={status:'promoted',candidateRevision:before.revision,expectedRevision:initial,
+     operations:[{...operations[0],payload:{...operations[0].payload,id:'other-change'}}],
+     proposerUri:'uor://other',targetVersion:before.version,logIndex:1,candidateUuid:'e'.repeat(80)};
+   page.once('dialog',async dialog=>{
+     confirmed=dialog.type()==='confirm'&&dialog.message().includes(initial)&&dialog.message().includes(before.revision);
+     if(confirmed)await dialog.accept();else await dialog.dismiss();
+   });
+ }
+ const {card,result:submitted}=await attempt(id,initial);
+ simulatedParent=undefined;
+ if(integrated)assert.ok(confirmed,'Parent change must be confirmed');
+ assert.match(submitted,/^Submitted /);
  await card.waitFor({state:'detached'});
  assert.equal(graph.expectedRevision,before.revision);
  assert.notEqual(graph.expectedRevision,initial);
@@ -295,6 +328,7 @@ try{
  assert.ok(readbacks.every(x=>x.pass),JSON.stringify(readbacks));
  const calls=transcript.slice(start);
  assert.ok(!calls.some(([name])=>/mutation|submitGraphDelta|prepareNamespaceCommit|prism_workspace_draft/.test(name)));
+ console.log('Refusals',suite.results.filter(x=>!x.pass).map(x=>[x.id,x.detail]),suite.missingJourneys);
  assert.equal(suite.passed,36);assert.equal(suite.total,37);assert.equal(suite.allPassed,false);
  assert.deepEqual(suite.missingJourneys,["J-29-zero-host-web-agent-release-handoff"]);
  assert.deepEqual(suite.duplicateJourneys,[]);assert.deepEqual(suite.unexpectedJourneys,[]);

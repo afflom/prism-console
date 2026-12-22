@@ -18,3 +18,11 @@ node tests/browser-inventory-review.mjs
 ```
 
 The last command exits 1 while evidence is incomplete. Review pins cover the complete journey definitions and bundle. Removing or substituting an ID, duplicating or omitting an outcome, changing a postcondition, reporting a failed postcondition as success or switching the candidate fails verification. The anonymous probe review separately rejected 137 altered observations and a substituted UI model.
+
+## Integrated compiler and SCM
+
+The [second report](browser-integrated.json) covers the same 37 IDs on SHA-256 5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b. It uses the [#8 build](https://github.com/afflom/prism-console/blob/54e13ee/docs/evidence/runtime-admission.md). Run the integration bootstrap in that checkout and copy build/runtime-integration.json to the same relative location here. Export `PRISM_REVIEW_IMAGE=runtime-integration` before the three commands above. Reports and private logs go to a separate directory. Omit the variable for the contributor build.
+
+Two new page buttons initially had no action bindings. The signed-in run exposed this through J-13 and J-17. Both passed after the fix. The [#29 queue checks](collaborative-scm.md) informed the new rebase scenario. A draft on an unknown parent stays private. For the successful path the test supplied an unrelated promoted ancestor through the fixture history reader and required confirmation naming both revisions. The browser submitted the graph operations and dismissed the draft. A separate attempt to submit the full image stopped before staging. All ten suites completed, 36 signed-in cases passed, and the strict review still returned 1 with the same five gaps. The final run rejected 137 altered observations and all seven inventory and postcondition mutations.
+
+After memory pressure interrupted concurrent runs, affected suites were repeated in fresh processes. The runner now invalidates a suite's earlier receipt before a retry, propagates suite failures and rejects unknown suite and image names.

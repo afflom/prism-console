@@ -129,7 +129,7 @@ try {
  for(const scenario of ['inventory','pae','edit']){
    corrupt=scenario;
    const problem=await run();
-   assert.match(problem,scenario==='inventory'?/Testnet rejected/:scenario==='pae'?/Statement signing bytes changed/:/Graph changed/);
+   assert.match(problem,scenario==='inventory'?/Testnet rejected/:scenario==='pae'?/^(Statement signing bytes changed|Prepared statement or signing bytes changed)/:/Graph changed/);
    assert.equal(capturedPosts.length,before);
    assert.equal(envelope,undefined);
    refusals.push(problem);
