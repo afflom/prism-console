@@ -1,0 +1,964 @@
+{
+  "environment": "local fixture",
+  "node": "v22.21.0",
+  "seedSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "candidate": {
+    "sha256": "4efa05b3a4686674f337ac604a75839cb7e6abfa15d824739a13d39751f4772b",
+    "bytes": 8384407,
+    "uiModel": "blake3:978ec1d187cedadd7f5bd6aac89b05933a0fb77e1c536f40d36d80066b6adb65",
+    "sealedDigests": 95
+  },
+  "inventory": {
+    "uiModel": "blake3:978ec1d187cedadd7f5bd6aac89b05933a0fb77e1c536f40d36d80066b6adb65",
+    "declaredAfter": [
+      "models/browser-decisions.json",
+      "models/browser-display.json"
+    ],
+    "builtIns": [
+      {
+        "prism": "prism-shell",
+        "uri": "uor://prism/prisms/shell",
+        "controls": 14,
+        "actions": [
+          "navigate",
+          "openDrawer",
+          "closeDrawer",
+          "filterDrawer",
+          "togglePin",
+          "panel",
+          "showProfile",
+          "closeProfile",
+          "finishOnboarding"
+        ],
+        "rowActions": [
+          "homeApp",
+          "dockApp",
+          "drawerApp",
+          "drawerPin"
+        ]
+      },
+      {
+        "prism": "prism-browser",
+        "uri": "uor://prism/prisms/browser",
+        "controls": 19,
+        "actions": [
+          "navigate",
+          "panel",
+          "pausePlayback",
+          "openResource",
+          "browseHistory",
+          "bookmark",
+          "changeTab",
+          "openApp"
+        ],
+        "rowActions": [
+          "homeLink",
+          "audio",
+          "video",
+          "link",
+          "reset",
+          "event",
+          "browserApp"
+        ]
+      },
+      {
+        "prism": "prism-explorer",
+        "uri": "uor://prism/prisms/explorer",
+        "controls": 12,
+        "actions": [
+          "navigate",
+          "subscribe",
+          "category",
+          "searchCatalog"
+        ],
+        "rowActions": [
+          "source",
+          "unsubscribe",
+          "install",
+          "entry",
+          "inspect"
+        ]
+      },
+      {
+        "prism": "prism-profile",
+        "uri": "uor://prism/prisms/profile",
+        "controls": 32,
+        "actions": [
+          "leaveDrawer",
+          "showProfile",
+          "copy",
+          "presence",
+          "signIn",
+          "chooseFile",
+          "setAvatar",
+          "removeAvatar",
+          "editProfile",
+          "publishProfile",
+          "extendProfile",
+          "onboardingStep",
+          "publishEnrollmentProfile"
+        ],
+        "rowActions": [
+          "profileRemove"
+        ]
+      },
+      {
+        "prism": "prism-settings",
+        "uri": "uor://prism/prisms/settings",
+        "controls": 28,
+        "actions": [
+          "leaveDrawer",
+          "theme",
+          "togglePreference",
+          "fontScale",
+          "resetPreferences",
+          "refreshHealth",
+          "clearOfflineCache",
+          "delegate"
+        ],
+        "rowActions": [
+          "favoritePin"
+        ]
+      },
+      {
+        "prism": "prism-user",
+        "uri": "uor://prism/prisms/user",
+        "controls": 3,
+        "actions": [
+          "checkInterop",
+          "localPasskey"
+        ],
+        "rowActions": []
+      },
+      {
+        "prism": "prism-compiler",
+        "uri": "uor://prism/prisms/compiler",
+        "controls": 19,
+        "actions": [
+          "copy",
+          "build",
+          "workspace",
+          "selectOperation",
+          "evaluate",
+          "submitDelta"
+        ],
+        "rowActions": [
+          "operation",
+          "typedField"
+        ]
+      },
+      {
+        "prism": "prism-testnet",
+        "uri": "uor://prism/prisms/testnet",
+        "controls": 10,
+        "actions": [
+          "navigate",
+          "workspace",
+          "testnet",
+          "previewReconciliation"
+        ],
+        "rowActions": []
+      },
+      {
+        "prism": "prism-account",
+        "uri": "uor://prism/prisms/account",
+        "controls": 47,
+        "actions": [
+          "navigate",
+          "leaveDrawer",
+          "copy",
+          "signIn",
+          "lock",
+          "exportAccount",
+          "accountIssuer",
+          "enrollmentIssuer",
+          "linkIdentity",
+          "handleAvailable",
+          "enroll",
+          "reopenAccount",
+          "onboardingStep",
+          "skipStep",
+          "generateAssistant",
+          "registerAssistant",
+          "testTemporaryAssistant"
+        ],
+        "rowActions": [
+          "onboardingUnlink",
+          "unlock",
+          "accountUnlink",
+          "revoke"
+        ]
+      }
+    ],
+    "actions": 62,
+    "rowActions": 24,
+    "bindings": 163,
+    "families": {
+      "navigation": 8,
+      "surface": 20,
+      "preference": 12,
+      "clipboard": 1,
+      "read": 17,
+      "custody": 6,
+      "profile": 5,
+      "signed": 13,
+      "build": 2,
+      "verification": 2
+    },
+    "deferred": {
+      "owners": [
+        "uor://uor.foundation/prisms/scm"
+      ],
+      "actions": [
+        "setScope",
+        "refreshPersonal",
+        "refreshDrafts",
+        "refreshPlatform",
+        "signNext"
+      ],
+      "rowActions": [
+        "privateApp",
+        "privateRun",
+        "publishedApp",
+        "publish",
+        "dropPersonal",
+        "submit",
+        "dropGraph",
+        "rebuild",
+        "review"
+      ]
+    },
+    "graphicalOnly": 27
+  },
+  "gaps": {
+    "unrecordedControls": [
+      "resolveAddress:home-address-form",
+      "dismissBackdrop:prism-profile-drawer",
+      "openResource:browser-url-form",
+      "routeChanged:@window",
+      "shortcuts:@document"
+    ],
+    "unknownMachineControls": [
+      "refreshHealth:admissionController"
+    ],
+    "rowActionsWithoutJourney": [
+      "drawerApp",
+      "audio",
+      "video",
+      "typedField"
+    ],
+    "controlsOutsideJourneySteps": 89
+  },
+  "families": [
+    {
+      "family": "navigation",
+      "action": "navigate",
+      "passing": true,
+      "failing": [
+        "J-01-cold-home-boot",
+        "J-02-address-bar-resolve",
+        "J-03-hiding-app-drawer",
+        "J-04-explorer-zero-default-discovery",
+        "J-05-install-and-pin-favorites",
+        "J-15-profile-drawer-quick-controls",
+        "J-30-guided-onboarding-account-creation"
+      ]
+    },
+    {
+      "family": "surface",
+      "action": "openDrawer",
+      "passing": true,
+      "failing": [
+        "J-03-hiding-app-drawer",
+        "J-15-profile-drawer-quick-controls"
+      ]
+    },
+    {
+      "family": "preference",
+      "action": "togglePin",
+      "passing": true,
+      "failing": [
+        "J-05-install-and-pin-favorites"
+      ]
+    },
+    {
+      "family": "clipboard",
+      "action": "copy",
+      "passing": true,
+      "failing": [
+        "J-11-in-prism-compiler",
+        "J-15-profile-drawer-quick-controls",
+        "J-33-onboarding-assistant-connect"
+      ]
+    },
+    {
+      "family": "read",
+      "action": "resolveAddress",
+      "passing": true,
+      "failing": [
+        null
+      ]
+    },
+    {
+      "family": "custody",
+      "action": "signIn",
+      "passing": true,
+      "failing": [
+        "J-07-profile-custody-onboarding",
+        "J-15-profile-drawer-quick-controls"
+      ]
+    },
+    {
+      "family": "profile",
+      "action": "setAvatar",
+      "passing": true,
+      "failing": [
+        "J-15-profile-drawer-quick-controls",
+        "J-31-onboarding-profile-publish"
+      ]
+    },
+    {
+      "family": "signed",
+      "action": "publishProfile",
+      "passing": true,
+      "failing": [
+        "J-07-profile-custody-onboarding"
+      ]
+    },
+    {
+      "family": "build",
+      "action": "build",
+      "passing": true,
+      "failing": [
+        "J-11-in-prism-compiler"
+      ]
+    },
+    {
+      "family": "verification",
+      "action": "testnet",
+      "passing": true,
+      "failing": [
+        "J-13-in-prism-testnet-j01-j14"
+      ]
+    }
+  ],
+  "plantedFaults": {
+    "removedBinding": [
+      [
+        "BINDING_MISSING",
+        "theme",
+        "set-theme-dark.click",
+        "J-06-media-playback-light-dark-a11y"
+      ]
+    ],
+    "substitutedEffect": [
+      [
+        "EFFECT_MISMATCH",
+        "theme",
+        null,
+        "J-06-media-playback-light-dark-a11y"
+      ],
+      [
+        "EFFECT_MISMATCH",
+        "theme",
+        null,
+        "J-15-profile-drawer-quick-controls"
+      ]
+    ]
+  },
+  "machine": [
+    {
+      "action": "build",
+      "control": "prism_compile",
+      "passing": {
+        "generated": true,
+        "isError": false
+      },
+      "failing": {
+        "isError": true,
+        "code": "STALE_WORKSPACE"
+      }
+    }
+  ],
+  "browser": "159.0.8154.108",
+  "observations": [
+    {
+      "action": "navigate",
+      "family": "navigation",
+      "control": "home-open-explorer-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "explorer"
+        ]
+      ],
+      "observed": [
+        "explorer"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "finishOnboarding",
+      "family": "navigation",
+      "control": "onb-finish-btn",
+      "input": "keyboard",
+      "declared": [
+        [
+          "route",
+          "home"
+        ]
+      ],
+      "observed": [
+        "home"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "onboardingStep",
+      "family": "navigation",
+      "control": "onb-tab-4",
+      "input": "pointer",
+      "declared": [
+        [
+          "attribute",
+          "onb-tab-4",
+          "aria-selected",
+          "true"
+        ],
+        [
+          "text",
+          "onb-progress-pill",
+          "Step 4 of 4"
+        ]
+      ],
+      "observed": [
+        "true",
+        "Step 4 of 4"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "openDrawer",
+      "family": "surface",
+      "control": "dock-drawer-toggle",
+      "input": "pointer",
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          false
+        ],
+        [
+          "attribute",
+          "dock-drawer-toggle",
+          "aria-expanded",
+          "true"
+        ],
+        [
+          "focus",
+          "drawer-search-input"
+        ]
+      ],
+      "observed": [
+        false,
+        "true",
+        "drawer-search-input"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "closeDrawer",
+      "family": "surface",
+      "control": "drawer-close-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "hidden",
+          "prism-app-drawer",
+          true
+        ]
+      ],
+      "observed": [
+        true
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "showProfile",
+      "family": "surface",
+      "control": "noti-profile-btn",
+      "input": "keyboard",
+      "declared": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          false
+        ],
+        [
+          "attribute",
+          "noti-profile-btn",
+          "aria-expanded",
+          "true"
+        ]
+      ],
+      "observed": [
+        false,
+        "true"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "closeProfile",
+      "family": "surface",
+      "control": "pdrawer-close-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "hidden",
+          "prism-profile-drawer",
+          true
+        ]
+      ],
+      "observed": [
+        true
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "panel",
+      "family": "surface",
+      "control": "noti-toggle-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "hidden",
+          "noti-shade",
+          false
+        ],
+        [
+          "attribute",
+          "noti-toggle-btn",
+          "aria-expanded",
+          "true"
+        ]
+      ],
+      "observed": [
+        false,
+        "true"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "theme",
+      "family": "preference",
+      "control": "set-theme-dark",
+      "input": "pointer",
+      "declared": [
+        [
+          "attribute",
+          "@root",
+          "data-theme",
+          "dark"
+        ],
+        [
+          "stored",
+          "uor.theme",
+          "dark"
+        ]
+      ],
+      "observed": [
+        "dark",
+        "dark"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "togglePreference",
+      "family": "preference",
+      "control": "set-contrast-btn",
+      "input": "keyboard",
+      "declared": [
+        [
+          "attribute",
+          "@root",
+          "data-contrast",
+          "high"
+        ]
+      ],
+      "observed": [
+        "high"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "fontScale",
+      "family": "preference",
+      "control": "set-font-scale-select",
+      "input": "select",
+      "declared": [
+        [
+          "attribute",
+          "@root",
+          "data-font-scale",
+          "large"
+        ]
+      ],
+      "observed": [
+        "large"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "category",
+      "family": "surface",
+      "control": "exp-cat-apps",
+      "input": "pointer",
+      "declared": [
+        [
+          "attribute",
+          "exp-cat-apps",
+          "aria-pressed",
+          "true"
+        ],
+        [
+          "attribute",
+          "exp-cat-all",
+          "aria-pressed",
+          "false"
+        ]
+      ],
+      "observed": [
+        "true",
+        "false"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "accountIssuer",
+      "family": "surface",
+      "control": "acct-link-github-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "value",
+          "acct-oidc-provider",
+          "https://github.com"
+        ],
+        [
+          "focus",
+          "acct-oidc-email"
+        ]
+      ],
+      "observed": [
+        "https://github.com",
+        "acct-oidc-email"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "openResource",
+      "family": "read",
+      "control": "home-quick-patterns",
+      "input": "pointer",
+      "declared": [
+        [
+          "route",
+          "browser"
+        ],
+        [
+          "value",
+          "browser-url-input",
+          "uor://uor/prisms/patterns"
+        ]
+      ],
+      "observed": [
+        "browser",
+        "uor://uor/prisms/patterns"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "copy",
+      "family": "clipboard",
+      "control": "acct-copy-mcp-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "clipboardEqualsText",
+          "set-agent-out",
+          "Copied MCP Server URL: "
+        ]
+      ],
+      "observed": [
+        {
+          "clipboard": "https://prism.uor.foundation/mcp",
+          "text": "Copied MCP Server URL: https://prism.uor.foundation/mcp"
+        }
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "build",
+      "family": "build",
+      "control": "comp-run-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "textIncludes",
+          "comp-output",
+          "\"bundleBlake3\""
+        ]
+      ],
+      "observed": [
+        "{\n  \"status\": \"Generated and checked in this browser. Independent release checks pending.\",\n  \"source\": \"blake3:b1ce0abeb532da8162fdf8dfd4e05604bd55dab268ed511b…"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "signIn",
+      "family": "custody",
+      "control": "acct-unlock-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "text",
+          "noti-custody-text",
+          "Device key ready"
+        ]
+      ],
+      "observed": [
+        "Device key ready"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "editProfile",
+      "family": "profile",
+      "control": "prof-name-input",
+      "input": "type",
+      "declared": [
+        [
+          "value",
+          "prof-name-input",
+          "Ada Lovelace"
+        ]
+      ],
+      "observed": [
+        "Ada Lovelace"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "generateAssistant",
+      "family": "signed",
+      "control": "acct-gen-agent-btn",
+      "input": "pointer",
+      "declared": [
+        [
+          "textIncludes",
+          "set-agent-out",
+          "Connected uor://afflom/agents/my-helper"
+        ]
+      ],
+      "observed": [
+        "Connected uor://afflom/agents/my-helper (tqK6h168VJzo…). Downloaded key bundle."
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    },
+    {
+      "action": "testnet",
+      "family": "verification",
+      "control": "testnet-run-btn",
+      "input": "keyboard",
+      "declared": [
+        [
+          "textIncludes",
+          "testnet-output",
+          "uor.testnet.attestation.v1"
+        ]
+      ],
+      "observed": [
+        "{\n  \"type\": \"uor.testnet.attestation.v1\",\n  \"version\": \"0.1.0\",\n  \"expectedJourneys\": 37,\n  \"executedJourneys\": 29,\n  \"modelKappa\": \"blake3:978ec1d187cedadd7f5b…"
+      ],
+      "pass": true,
+      "wrongDeclarationRefused": true,
+      "pageErrors": []
+    }
+  ],
+  "familiesNotObserved": [],
+  "actionsNotObserved": [
+    "leaveDrawer",
+    "filterDrawer",
+    "togglePin",
+    "resolveAddress",
+    "pausePlayback",
+    "dismissBackdrop",
+    "presence",
+    "resetPreferences",
+    "refreshHealth",
+    "clearOfflineCache",
+    "subscribe",
+    "searchCatalog",
+    "browseHistory",
+    "bookmark",
+    "changeTab",
+    "openApp",
+    "lock",
+    "exportAccount",
+    "chooseFile",
+    "setAvatar",
+    "removeAvatar",
+    "checkInterop",
+    "publishProfile",
+    "extendProfile",
+    "enrollmentIssuer",
+    "linkIdentity",
+    "handleAvailable",
+    "enroll",
+    "reopenAccount",
+    "publishEnrollmentProfile",
+    "skipStep",
+    "registerAssistant",
+    "delegate",
+    "workspace",
+    "selectOperation",
+    "evaluate",
+    "submitDelta",
+    "previewReconciliation",
+    "routeChanged",
+    "shortcuts",
+    "localPasskey",
+    "testTemporaryAssistant"
+  ],
+  "testnet": {
+    "candidate": {
+      "sha256": "4efa05b3a4686674f337ac604a75839cb7e6abfa15d824739a13d39751f4772b",
+      "passed": 24,
+      "total": 37,
+      "executed": 29,
+      "intentRows": [],
+      "nodeVerifier": [],
+      "keeper": {
+        "id": "J-20-admission-stub-and-component-intent",
+        "pass": true,
+        "detail": "intent=9/9",
+        "evidence": {
+          "values": {
+            "rejectsStubs": true,
+            "intents": 9,
+            "allIntents": true,
+            "purposes": 9
+          },
+          "rejected": []
+        }
+      }
+    },
+    "removedBinding": {
+      "sha256": "e24a76069aa46741b12e99257b5c4e807a2c8e4e24fedabd936574350d0e885e",
+      "passed": 21,
+      "total": 37,
+      "executed": 29,
+      "intentRows": [
+        {
+          "id": "J-06-media-playback-light-dark-a11y",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        },
+        {
+          "id": "J-15-profile-drawer-quick-controls",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        },
+        {
+          "id": "J-20-admission-stub-and-component-intent",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        }
+      ],
+      "nodeVerifier": [
+        [
+          "BINDING_MISSING",
+          "theme",
+          "set-theme-dark.click",
+          "J-06-media-playback-light-dark-a11y"
+        ]
+      ]
+    },
+    "substitutedEffect": {
+      "sha256": "b2b12dc483997a9b450d170f8c295debe04817c8b9655cfdde635f798b838060",
+      "passed": 21,
+      "total": 37,
+      "executed": 29,
+      "intentRows": [
+        {
+          "id": "J-06-media-playback-light-dark-a11y",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        },
+        {
+          "id": "J-15-profile-drawer-quick-controls",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        },
+        {
+          "id": "J-20-admission-stub-and-component-intent",
+          "pass": false,
+          "detail": "intent · theme · INTENT_MISMATCH"
+        }
+      ],
+      "nodeVerifier": [
+        [
+          "EFFECT_MISMATCH",
+          "theme",
+          null,
+          "J-06-media-playback-light-dark-a11y"
+        ],
+        [
+          "EFFECT_MISMATCH",
+          "theme",
+          null,
+          "J-15-profile-drawer-quick-controls"
+        ]
+      ]
+    }
+  }
+}

@@ -26,12 +26,13 @@ function projectionBytes(text,size){
  return bytes.length===size&&bytesToB64(bytes,true)===text;
 }
 async function projectionRequest(kernel,cidPath,request,url){
- const reply=(status,data={error:'PROJECTION_UNVERIFIED'})=>new Response(JSON.stringify(data),{
+ const incomplete=missing=>({error:'PROJECTION_INCOMPLETE',verdict:'incomplete',missing});
+ const reply=(status,data={error:'PROJECTION_UNVERIFIED',verdict:'failed'})=>new Response(JSON.stringify(data),{
    status,headers:{'content-type':'application/json','cache-control':'private, no-store'}});
  const auth=request.headers.get('authorization'),source=kernel.identityPeer;
  if(url.origin!==INTEROP.audience||url.search||request.method!=='POST'||request.headers.get('content-type')!=='application/json')return reply(400);
  if(!auth?.startsWith('Bearer uor1.'))return reply(401);
- if(!source||source.publisher!==INTEROP.publisher)return reply(503);
+ if(!source||source.publisher!==INTEROP.publisher)return reply(503,incomplete('binding'));
  try{
    const text=await request.text();
    if(text.length>96)return reply(400);
@@ -39,10 +40,10 @@ async function projectionRequest(kernel,cidPath,request,url){
    if(Object.keys(input).length!==1||!projectionBytes(nonce,32))return reply(400);
    const peer=source.peer?.uri;
    if(typeof peer!=='string'||!/^uor:\/\/[a-z0-9][a-z0-9.-]{0,127}\/(?:prisms\/)?user$/.test(peer)||
-      peer.split('/')[2]===INTEROP.local.split('/')[2])return reply(503);
+      peer.split('/')[2]===INTEROP.local.split('/')[2])return reply(503,incomplete('peer'));
    const roles=[...new Set(INTEROP.observations)];
    const anchors=roles.map(role=>source[role].key);
-   if(new Set(anchors).size!==roles.length||!anchors.every(key=>projectionBytes(key,32)))return reply(503);
+   if(new Set(anchors).size!==roles.length||!anchors.every(key=>projectionBytes(key,32)))return reply(503,incomplete('anchors'));
    const actor=await projectionActor(kernel,cidPath,auth);
    const started=Math.floor(Date.now()/1000),challenge=bytesToB64(crypto.getRandomValues(new Uint8Array(32)),true);
    const principal=await sha256Hex(JSON.stringify([nonce,challenge,actor.subject,actor.key]));
@@ -50,7 +51,9 @@ async function projectionRequest(kernel,cidPath,request,url){
    let revision;
    for(const [step,role] of INTEROP.observations.entries()){
      const uri=role==='peer'?peer:INTEROP[role],key=anchors[roles.indexOf(role)];
-     const record=await source[role].resolve({subject:actor.subject,nonce,challenge,step,audience:INTEROP.audience});
+     let record;
+     try{record=await source[role].resolve({subject:actor.subject,nonce,challenge,step,audience:INTEROP.audience})}
+     catch{return reply(503,incomplete(role))}
      const {payload,signature}=record,now=Math.floor(Date.now()/1000);
      if(!Array.isArray(payload)||payload.length!==12||!projectionBytes(signature,64))throw Error();
      const [type,audience,namespace,provider,index,client,server,holder,version,status,issued,expires]=payload;
@@ -66,6 +69,6 @@ async function projectionRequest(kernel,cidPath,request,url){
    const verifiedAt=Math.floor(Date.now()/1000);
    if(current.subject!==actor.subject||current.key!==actor.key||statements.some(({payload})=>payload[11]<=verifiedAt)||
        roles.some((role,i)=>anchors[i]!==source[role].key)||source.peer.uri!==peer)throw Error();
-   return reply(200,{nonce,challenge,peer,principal,revision,statements,verifiedAt});
+   return reply(200,{verdict:'verified',nonce,challenge,peer,principal,revision,statements,verifiedAt});
  }catch{return reply(403)}
 }
