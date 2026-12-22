@@ -233,7 +233,7 @@ try{
  await status.waitFor({state:'attached',timeout:90000});
  return {card,result:await status.getAttribute('data-observed-result')};
  }
- const integrated=process.env.PRISM_REVIEW_IMAGE==='runtime-integration';
+ const {integrated}=await import('./migration-inputs.mjs');
  if(integrated){
    const priorDismissal=dismissed;
    const stale=await attempt('unknown-parent',initial);

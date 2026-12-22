@@ -12,7 +12,7 @@ const mutations=[
  ['M3 no refusal of an unsafe entered integer',"if(unsafe(next))throw Error('Enter a whole number that fits without rounding.');",""],
  ['M4 write not mirrored into the render snapshot',"parent(row.operation)[last]=structuredClone(next);",""],
  ['M5 blocked path names allowed',"path.some(key=>config.studio.fields.blockedNames.includes(key))","false"],
- ['M6 loose number syntax',"if(!numberSyntax.test(rawStr)|| !Number.isFinite(n))","if(rawStr.trim()===''|| !Number.isFinite(n))"],
+ ['M6 loose number syntax',"try{if(rawStr===rawStr.trim())n=JSON.parse(rawStr)}catch{}","n=Number(rawStr);"],
  ['M7 null field takes text',"throw Error('This field is null. Change its type in the raw JSON.');","return rawStr;"],
  ['M8 nested types not compared',"if(!sameTypes(origVal,next))throw Error('Keep the type of every existing nested value.');",""],
  ['M9 boolean coerced',"throw Error('Boolean value required (true or false).');","return Boolean(rawStr);"],

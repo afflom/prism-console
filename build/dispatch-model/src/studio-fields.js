@@ -1,7 +1,7 @@
 // Typed Studio fields. This fragment replaces the field list inside
 // renderStudioFields: one field per top-level field and per nested leaf, each
 // with its JSON path and parsed by the type it already holds.
-const studio=config.studio.fields,numberSyntax=new RegExp(config.studio.numbers.pattern);
+const studio=config.studio.fields;
 const parseTypedValue=(rawStr,origVal)=>{
 if(typeof origVal==='boolean'){
 if(rawStr==='true')return true;
@@ -9,8 +9,9 @@ if(rawStr==='false')return false;
 throw Error('Boolean value required (true or false).');
 }
 if(typeof origVal==='number'){
-const n=Number(rawStr);
-if(!numberSyntax.test(rawStr)|| !Number.isFinite(n))throw Error('Finite numeric value required.');
+let n;
+try{if(rawStr===rawStr.trim())n=JSON.parse(rawStr)}catch{}
+if(!Number.isFinite(n))throw Error('Finite numeric value required.');
 return n;
 }
 if(origVal===null){

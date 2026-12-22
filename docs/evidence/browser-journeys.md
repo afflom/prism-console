@@ -40,3 +40,28 @@ PRISM_REVIEW_IMAGE=runtime-integration node tests/paired-journeys.mjs
 ```
 
 New non-baseline runs write the summary to build/machine-evidence.json. The last command checks the published summary pair. Run without PRISM_REVIEW_IMAGE for the original pair. No hosted run is claimed.
+
+## Expanded runtime and Studio correction
+
+Running #8's 89efdfd3… image exposed a new failure before saving the compiler handoff. The [expanded inventory](browser-expanded.json) records J-26 as incomplete along with the five earlier gaps. The emitted Studio numeric reader constructed a regular expression. The admission script rule correctly stopped the handoff with BRITTLE_ADMISSION_PATTERN_FORBIDDEN.
+
+The replacement uses JSON.parse, refuses leading and trailing whitespace and accepts only finite numbers. It rejects nonnumeric JSON, hexadecimal, incomplete exponents and invalid leading zeros. The row editor still refuses unsafe integers. The updated standalone Studio rebuild passed 110 checks and rejected all 19 mutations, including a loose numeric parser. The installer also applies [the #35 kernel-head correction](https://github.com/afflom/prism-console/blob/15a71e4/build/dispatch-model/bootstrap/publisher-head.mjs) to the same controller. It checks the whole emitted manager against the two intended changes and the updated UI model digest.
+
+Reproduce using the unmodified runtime-expanded.json built by [#8 at a33a3b5](https://github.com/afflom/prism-console/blob/a33a3b5/docs/evidence/runtime-admission.md#follow-up-to-the-callback-review). Copy that file to build/dispatch-model/build here. From build/dispatch-model run
+
+```sh
+node --expose-gc --max-old-space-size=1900 tests/studio-types.mjs
+node tests/studio-types-mutations.mjs
+node --max-old-space-size=1900 bootstrap/studio-handoff.mjs
+node --max-old-space-size=1900 bootstrap/studio-handoff.mjs --publisher-head
+node --expose-gc tests/stage.mjs --bundle build/combined-handoff.json
+```
+
+| Variant | SHA-256 |
+|---|---|
+| Studio only | 6e22e12603411e93ac0a787d2b4b6f42de2c00018cd8a7a0917226c1f634f962 |
+| Studio and publisher head | 1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b |
+
+The 8,343,944-byte combined image passed 86 stage checks per engine. The [unsigned live response checks](combined-head-publisher.json) verified version 1.52.0 and the descriptor for all 217 bundle references against the stable 1.51.0 parent. The [isolated SCM run](combined-head-fixture.json) verified the generated manager's pre-signing logic and rejected eleven altered inputs with zero writes. These are separate checks. No chunks were staged and no head was signed.
+
+To reproduce the head checks use an isolated checkout of #35 at 15a71e4. In verifier/publisher-images.mjs point the scm entry to the combined file and digest in the table, using the name combined and copying the file to build/publisher-combined.json. In build/dispatch-model run `node tests/publisher-scm.mjs`. The online check `node --use-env-proxy tests/publisher-head.mjs --scm --live` sends the hashes and version for assembly, checks the parent before and after and saves a local unsigned response. Keep the full response out of public evidence.

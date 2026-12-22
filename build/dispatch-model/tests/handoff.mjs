@@ -304,7 +304,7 @@ trial: try {
  const small=page.locator('#scm-drafts-panel .card').filter({hasText:graphId});
  await small.waitFor();
  // Rebase against an explicit prior promotion, as in the #29 queue fixture.
- const integrated=process.env.PRISM_REVIEW_IMAGE==='runtime-integration';
+ const {integrated}=await import('./migration-inputs.mjs');
  let confirmed=false;
  if(integrated){
    const parent=doc.manifest.parentRevision||requireParent();
