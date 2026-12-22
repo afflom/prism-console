@@ -131,7 +131,7 @@ node tests/publisher-head.mjs --live --view
 
 The [graphical editor](publisher-view-editor-report.json) previewed `setPublisherTitle` through MCP. Native and portable compilers agreed on the [edited distribution](publisher-view-report.json), including the unchanged Wasm and runtime library. Each refused four invalid titles. Both engines passed 86 independent stage checks each. The [archived translator](publisher-view-parent-compile-report.json) rebuilt all 8,350,588 bytes. The [recovery replay](publisher-view-recovery-report.json) kept the parent active with an incomplete distribution and restored it after switching. It also confirmed that the legacy translator did not recognize the new directory binding.
 
-The [live unsigned assembly](publisher-view-assembly-report.json) bound 217 ordered references to version 1.52.0. The [generated SCM](publisher-view-scm-report.json) verified signing bytes and refused 11 mutations. No signature, staging or installation occurred. The runtime interface digest stayed constant. The inventory now counts 685 callbacks in 24 groups requiring model review and 147 generic callbacks. The capabilities file remains unchanged at SHA-256 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`. Runtime completeness and hosted installation remain open.
+The [live unsigned assembly](publisher-view-assembly-report.json) bound 220 ordered references to version 1.52.0. The [generated SCM](publisher-view-scm-report.json) verified signing bytes and refused 11 mutations. No signature, staging or installation occurred. The runtime interface digest stayed constant. The inventory now counts 685 callbacks in 24 groups requiring model review and 147 generic callbacks. The capabilities file remains unchanged at SHA-256 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`. Runtime completeness and hosted installation remain open.
 
 The [preview replay](publisher-view-preview-report.json) ran #8's `tests/edge-display.mjs` at `8cc2816c` on the combined build. To reproduce, substitute `publisher-combined-view.json` for `edge-display.json` in the build input path, `combined-handoff.json` for `runtime-expanded.json` and `publisher-view-preview-report.json` for the output name. Both engines produced the same edited preview, preserved the quoted accessible heading and returned 404 for missing, duplicate and dismissed proposals.
 
@@ -142,3 +142,19 @@ The translator check now compares the compiler's base source with the pinned wor
 Two [fresh processes](publisher-view-sessions-report.json) reproduced the same authenticated preview of `setPublisherTitle`. Both refused all six faults in the #17 driver. To reproduce on #17 at `c5facef8`, use this branch's `verifier/publisher-session.mjs`, supply the running publisher image as `build/combined-handoff.json`, set the corresponding SHA-256 in `tests/named-rehearsal.mjs` and change the test operation in `tests/named-session.mjs` from `setTitle` to `setPublisherTitle`. Run `node --max-old-space-size=1900 tests/named-rehearsal.mjs --combined --sessions-only`. This uses local SQLite and stops before saving a revision.
 
 Both engines returned the [same standards findings](publisher-view-standards-report.json). The witness has the wrong or missing type and does not match the catalog commitment. Admission also refuses the host toolchain and graphical authoring declarations. The earlier manager script audit failure is absent. This check ran #27's `tests/handoff-standards.mjs` at `205bee0` with just the `publisher-combined-view` image and its SHA-256, using the corrected Studio expectations and retaining the returned contradictions. The stage checks above establish internal consistency. These outstanding findings still prevent release.
+
+## SCM partition correction
+
+The 217-reference measurements above used the 38,500-byte transport ceiling. They demonstrated unsigned preparation only and must not be used as staging inventories. SCM uses a 38,000-byte plan and preserves UTF-8 boundaries. The [combined image](publisher-combined-assembly-report.json) and [running publisher image](publisher-view-assembly-report.json) each produced 220 references. The live 1.51.0 publisher returned the same ordered references and tags for each unsigned 1.52.0 descriptor. The first tag begins with 27f991a9 and c4bb5f2c respectively. Each descriptor matched the distribution entries from #38's stageInputs at c384ff5. No uploads, signatures, proposals or activation occurred.
+
+The partition test runs the generated manager's stageParts and independently computes each tag. It also exercises split two-, three- and four-byte characters and rejects missing, reversed or substituted references. Supply observed references as the third argument to headRequests when checking a staging run. The signed resolver rehearsal now uses the corrected partitioning for the development distribution. The [recovery run](publisher-view-recovery-report.json) retained the parent with a missing final part and restored it after switching.
+
+```sh
+for image in combined view
+do
+  node tests/publisher-partitions.mjs --"$image"
+  node tests/publisher-scm.mjs --"$image"
+  node --use-env-proxy tests/publisher-head.mjs --"$image" --live
+done
+node --expose-gc --max-old-space-size=1900 tests/publisher-worker.mjs --view --publisher-recovery
+```

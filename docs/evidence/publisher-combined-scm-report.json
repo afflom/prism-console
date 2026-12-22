@@ -3,7 +3,7 @@
   "bytes": 8343944,
   "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
   "version": "1.52.0",
-  "bundleChunks": 217,
+  "bundleChunks": 220,
   "verifiedSigningBytes": true,
   "refusals": 11,
   "ledgerWrites": 0,

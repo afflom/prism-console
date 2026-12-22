@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3';
+import {bundleChunks} from '../verifier/publisher-head.mjs';
 import {stagedBytes} from '../verifier/uorc.mjs';
 import {recoverParent,parent} from '../verifier/publisher-parent.mjs';
 import {verifyStagingClosure} from '../verifier/publisher-rehearsal.mjs';
@@ -84,7 +85,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const headTag=sha(ipns+'#uor-edge-kernel-head-v1');
  function image(bytes,doc,version){
    const path='/kernel/uor-kernel-bundle.json';
-   const {chunks}=stagedBytes(path,'application/json',bytes,38500);
+   const chunks=version===parent.version?stagedBytes(path,'application/json',bytes,38500).chunks:bundleChunks(bytes);
    const kernelChunks=chunks.map(c=>({tagSha256:sha(ipns+'#uorc-chunk-v1:'+c.blake3),blake3:c.blake3}));
    const kernelSha256=doc.manifest.sha256;
    const head={version,kernelSha256,kernelBundleBlake3:digest(bytes),kernelChunks};
