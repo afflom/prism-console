@@ -79,3 +79,10 @@ the independent successor to
 `bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead`.
 The installation, origin and edit-order negative controls failed as
 expected. This comparison confers no release approval.
+
+The shared browser completed the private flow through queue, dispatch,
+cold reopening of the same dispatch, confirmation and advancement.
+After [the private row review](private-rows.md#independent-review) the
+inventory is 708 reviewed and 107 open. The [three additional stream
+retry cases](https://github.com/afflom/prism-console/pull/8#issuecomment-8012078225)
+remain open on this input. This image is for review only.

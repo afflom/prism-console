@@ -529,6 +529,16 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
 }
 // Independent drawer review on the combined browser, PR #8 comment
 // 8011527568. The separate drawer-only fixture remains the original control.
+// Independent review #8 issuecomment-8012104311. Only the two exact
+// images with these six private protocol callbacks qualify here.
+export const privateRowSites=[
+ ['roleLabel','runPrivateRow','5dbeb2b209094a8eb3b37e8c1e987da762931df3ee7791ba8c6a1254ce537556','generic-transport',['runPrivateRow']],
+ ['roleLabel','revokeSelectedAssistant','9b3837f5aef14b444a23bb018032ce220f475f37d219d30ab8e3f559b0e645e6','generic-interpreter',['revokeSelectedAssistant']],
+ ['roleLabel','g','befc0c42b405335932e09f87188c5194962080dd203695d7844a1b3c948c4ebf','generic-host',['revokeSelectedAssistant']],
+ ['roleLabel','(anonymous)','1a86daaa6f82eef7d33745dab28425dea71a63d4fdeee48907330063a46416f1','generic-host',['revokeSelectedAssistant']],
+ ['roleLabel','(anonymous)','083442dc8dc3ae49fc0ba8bbdca611387ade5973c4623fbf573cf31529b1aabc','generic-host',['revokeSelectedAssistant']],
+ ['roleLabel','o','cf48df881b000cabb60b1b4069e3ede6016bf7820242e5d0875679fba6b1e37a','generic-host',['revokeSelectedAssistant']],
+];
 // Independent review #8 issuecomment-8011834207. The enclosing worker
 // may change, but these exact four callbacks and owners must still match.
 export const workerPolicySites=[
@@ -651,6 +661,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(setupModel)matchSites(rows,tree,reviewedSetupFlows);
        if(cutover||setupModel||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,reviewedJointEditorSites);
        matchSites(rows,tree,joined?combinedInteractions:reviewedInteractionHelpers);
+       if(digest===privateRowsImage||digest===sharedEnrollmentImage)matchSites(rows,tree,privateRowSites);
        matchSites(rows,tree,reviewedProbeHelpers);
      }
      if(viewed)reviewPlatformView(rows,tree);
