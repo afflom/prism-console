@@ -4,11 +4,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {fixtureDirectory} from './runtime.mjs';
-import {publisherResolver} from './publisher-resolver.mjs';
+import {publisherResolver,studioPin} from './publisher-resolver.mjs';
 import {imageFile,pinnedImage,images} from '../verifier/publisher-images.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
-assert.equal(pinnedImage,images.testnet[1]);
-const raw=readFileSync(imageFile);
+const studio=process.argv.includes('--studio');
+if(!studio)assert.equal(pinnedImage,images.testnet[1]);
+const raw=readFileSync(studio?'build/publisher-studio.json':imageFile);
 
 const dir=mkdtempSync(join(tmpdir(),'ledger-'));
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
@@ -17,7 +18,7 @@ const directory=fixtureDirectory({subject,role:'maintainer',publicKey:{raw:key}}
 const secret=randomBytes(32).toString('base64url');
 let leaks=0,id=0;
 const counts={probes:0,reads:0,writes:0};
-const resolver=await publisherResolver(raw,async()=>{leaks++;throw Error("Workspace traffic outside binding")});
+const resolver=await publisherResolver(raw,async()=>{leaks++;throw Error("Workspace traffic outside binding")},false,undefined,false,undefined,studio);
 const draftId='isolation-check';
 async function call(worker,env,args){
  const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -80,8 +81,8 @@ try{
  assert.equal(leaks,0);
  assert.equal(counts.writes,2);
  assert.deepEqual(resolver.unknown,[]);
- const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:pinnedImage,
+ const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:studio?studioPin:pinnedImage,
   engines:['native','portable'],ledgers:2,coldReopen:true,...counts,publicWorkspaceCalls:leaks,
   resolverCalls:resolver.reads,refusals:6,hostedInstallationVerified:false};
- writeFileSync('build/publisher-testnet-ledger.json',JSON.stringify(report,null,2)+'\n');
+ writeFileSync(studio?'build/publisher-studio-ledger.json':'build/publisher-testnet-ledger.json',JSON.stringify(report,null,2)+'\n');
 }finally{rmSync(dir,{force:true,recursive:true})}

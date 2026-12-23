@@ -394,3 +394,28 @@ paired browser and MCP observations, three cold slot openings and 202
 ledger response headers. The retired start was refused and the peer stayed
 unchanged. This is a disposable resolver run. Hosted verification and a
 Foundation receipt remain outstanding.
+
+## Offline compact service with the private ledger
+
+This separate experiment uses the Studio development image at
+[#8 d3a8397](https://github.com/afflom/prism-console/blob/d3a8397/docs/evidence/runtime-admission.md#studio-numeric-checks-and-graphical-path-style).
+Set ADMISSION to that checkout's build/dispatch-model directory. Run
+from build/dispatch-model here with the contributor dependencies installed.
+
+```sh
+node --max-old-space-size=2350 bootstrap/testnet-ledger.mjs --studio "$ADMISSION/build/studio-paths.json"
+node --max-old-space-size=2300 tests/testnet-ledger.mjs --studio
+```
+
+The installer reads the first parameter of runKernelRequest and
+compareIsolated from their function declarations. This preserves the
+ledger context after the build compacts local names. The f26824e3 input
+produced 433e8309, 8,364,198 bytes, with unchanged Wasm.
+The [private storage test](publisher-studio-ledger.json) used two SQLite
+fixtures and cold reopen on both engines. Seven probes, 19 reads and two
+writes completed with six refusals and no public workspace requests.
+
+The original installer without --studio still produced f200541f byte
+for byte. The existing package manifest 6d4f63ef and all five files
+matched. The new experiment does not change the installation request or
+authorize deployment. Only f200541f is in the reviewed operator package.

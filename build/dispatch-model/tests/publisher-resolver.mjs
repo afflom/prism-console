@@ -20,10 +20,11 @@ const b64=b=>Buffer.from(b).toString('base64');
 const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
+export const studioPin='433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706';
 export const controlPin='122632bf5cd65e6da4338ff88c6a1accc119af42e59992e76079a449e075320d';
 
-export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false,checkSlot){
- const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage,
+export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false,checkSlot,studio=false){
+ const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:studio?studioPin:parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
  const live=Buffer.from(previous.assets[edgePath].bodyBase64,'base64');
