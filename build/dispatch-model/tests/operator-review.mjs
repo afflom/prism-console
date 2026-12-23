@@ -98,6 +98,15 @@ if(dir){
      }
    }finally{fs.rmSync(inside,{force:true});fs.rmSync(temp,{recursive:true,force:true})}
  });
+ test('keeps operator files out of checkout directories beginning with two dots',()=>{
+   const root=fs.realpathSync(new URL('../../../',import.meta.url));
+   const dir=fs.mkdtempSync(join(root,'..operator-'));
+   try{
+     const file=join(dir,'operator.json');
+     fs.writeFileSync(file,JSON.stringify(valid()),{mode:0o600});
+     assert.throws(()=>openOperator(file),/outside the checkout/);
+   }finally{fs.rmSync(dir,{recursive:true,force:true})}
+ });
  test('refuses the stable origin before any request',()=>{
    let requests=0;
    const value=valid();value.origin='https://prism.uor.foundation';

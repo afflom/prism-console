@@ -3,7 +3,7 @@
 // Nothing here is read from the installation, a record or a response.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {dirname,join,relative,resolve,isAbsolute} from 'node:path';
+import {dirname,join,relative,resolve,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {publisherLedger} from '../verifier/publisher-ledger.mjs';
 import {reviewerCertificate} from '../verifier/publisher-review.mjs';
@@ -47,7 +47,7 @@ export function operatorInputs(value){
 }
 export function openOperator(file){
  const path=fs.realpathSync(resolve(file)),dir=dirname(path),within=relative(checkout,path);
- assert.ok(within.startsWith('..')||isAbsolute(within),'Keep the operator file outside the checkout');
+ assert.ok(within.startsWith('..'+sep)||isAbsolute(within),'Keep the operator file outside the checkout');
  if(process.platform!=='win32')for(const item of [path,dir])assert.equal(fs.statSync(item).mode&0o077,0,'Only the operator may read '+item);
  const at=stage=>join(dir,'independent-review-'+stage+'.json');
  return {inputs:operatorInputs(JSON.parse(fs.readFileSync(path))),
