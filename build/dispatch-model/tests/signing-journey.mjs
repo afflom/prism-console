@@ -1,3 +1,6 @@
+import {proposalEditorImage} from '../verifier/editor-choices.mjs';
+import {decisionImage} from '../verifier/proposal-decisions.mjs';
+const integrated=process.argv.includes('--proposal-editor');
 // Compare the model-driven signing journeys with the reviewed code that they
 // replace. Both consoles get the same drafts, proposals and replies, and the
 // same altered ones. They must send, sign, show and refuse the same things.
@@ -25,13 +28,13 @@ const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.asset
 // --setup-flows runs signing on the interpreter after account setup joined it.
 // --editor-choices also takes what a signature is checked against, and which
 // edits conflict, against the combined image before it.
-const choices=flag('editor-choices'),later=choices||flag('setup-flows'),joint=later||flag('reader-signing');
+const choices=integrated||flag('editor-choices'),later=choices||flag('setup-flows'),joint=later||flag('reader-signing');
 if(joint)assert.ok(!flag('source')&&!flag('combined')&&!flag('flows'),'Choose one signing comparison');
-const early=flag('source'),combined=flag('combined'),flows=joint||flag('flows'),name=choices?'editor-choices':later?'setup-flows':joint?'reader-signing':flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
-const priorRaw=read(choices?'combined-enrollment':joint?'reader-media':flows?flowParent:combined?'clock-effects':'release-selection');
+const early=flag('source'),combined=flag('combined'),flows=joint||flag('flows'),name=integrated?'proposal-editor':choices?'editor-choices':later?'setup-flows':joint?'reader-signing':flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+const priorRaw=read(integrated?'proposal-decisions':choices?'combined-enrollment':joint?'reader-media':flows?flowParent:combined?'clock-effects':'release-selection');
 if(joint){
- assert.equal(sha(priorRaw),choices?combinedEnrollmentImage:readerMediaImage);
- assert.equal(sha(imageRaw),choices?editorChoicesImage:later?setupFlowsImage:readerSigningImage);
+ assert.equal(sha(priorRaw),integrated?decisionImage:choices?combinedEnrollmentImage:readerMediaImage);
+ assert.equal(sha(imageRaw),integrated?proposalEditorImage:choices?editorChoicesImage:later?setupFlowsImage:readerSigningImage);
 }
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
 const model=early&&flows?signingRules(JSON.parse(prior.assets[sourcePath].bodyText).runtime.signingJourney):early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;

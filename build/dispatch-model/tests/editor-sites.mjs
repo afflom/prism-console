@@ -5,12 +5,13 @@ import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {parse} from 'acorn';
 import {sourcePath} from './runtime.mjs';
-import {choiceSites,editorChoicesImage} from '../verifier/editor-choices.mjs';
+import {choiceSites,editorChoicesImage,proposalEditorImage} from '../verifier/editor-choices.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
 
-const raw=readFileSync('build/editor-choices.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),editorChoicesImage);
+const integrated=process.argv[2]==='--proposal-editor';
+const raw=readFileSync(integrated?'build/proposal-editor.json':'build/editor-choices.json');
+assert.equal(createHash('sha256').update(raw).digest('hex'),integrated?proposalEditorImage:editorChoicesImage);
 const image=JSON.parse(raw),page='/manager-app.js',source=image.assets[page].bodyText;
 const plan=JSON.parse(image.assets[sourcePath].bodyText).runtime.signingJourney;
 const tree=parse(source,{sourceType:'module',ecmaVersion:'latest',locations:true});

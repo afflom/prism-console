@@ -109,3 +109,4 @@ export const choiceSites=[
  ['rebuildWorkspace','(anonymous)','bc099a920f9c02eebf91048821c5bc869c14eae27e2a66590dbb988157b7c569','generic-interpreter',['deskAct']],
  ['rebuildWorkspace','(anonymous)','56f6ff115a0d193dff888a9bd43d852c5b48f27b3aeadfc08806f18c81ddab40','generic-interpreter',['deskAct']],
 ];
+export const proposalEditorImage='307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73';

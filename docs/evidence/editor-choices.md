@@ -67,3 +67,32 @@ These seven reviews apply to this image only. They bring the 692 retained
 approvals to 699 and leave 98 callbacks open on the editor build.
 This is a component check. It does not establish admission of the combined
 release or a live signature.
+
+## Proposal composition
+
+Restore [proposal-decisions](operation-review.md#proposal-authorization-and-countersignatures)
+and run from build/dispatch-model
+
+```sh
+node bootstrap/measured-operands.mjs --proposal-editor
+node tests/stage.mjs --bundle build/proposal-editor.json
+node tests/editor-sites.mjs --proposal-editor
+CHROMIUM=/usr/bin/chromium node tests/editor-adapter-browser.mjs --proposal-editor
+node tests/editor-choices.mjs --proposal-editor
+node tests/signing-journey.mjs --proposal-editor
+```
+
+Both engines produced
+`307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73`,
+8,193,397 bytes with 195,210 available. Each passed 17 chunks and
+86 staging checks. The seven editor approvals from b4a3d8d8 passed
+14 digest and placement refusals on these bytes. Twelve previous
+callbacks disappeared with the removed functions. Three changed
+helpers failed even with matching changes to the library. This leaves
+746 reviewed and 52 open on this revision.
+
+Chromium ran the emitted functions offline on d803af5e and 307a71f2.
+Both forwarded compile, matched edits by either of two supplied keys,
+refreshed the active selection and stored proof before invoking the
+signing recorder. A forbidden write and stale authorization both
+prevented that call. No credentials or publisher were connected.

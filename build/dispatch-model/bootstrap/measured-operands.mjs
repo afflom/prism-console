@@ -153,6 +153,7 @@ const variants=new Map([
  ['--proposal-decisions',['operation-review','proposal-decisions',installProposalDecisions,'f68290ecd837d1bfa3ca01547acc4a20dd3d4326f0a7b5ee02eb737511b686cf','1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73']],
  ['--grant-ui',['operation-review','grant-ui',installIssuerUi,'f68290ecd837d1bfa3ca01547acc4a20dd3d4326f0a7b5ee02eb737511b686cf','5f626c4cd653be5a5c01ea8e9032e3e433224e3485f15c979753ba5e3c3d1f8b']],
  ['--operation-review',['grant-version','operation-review',installOperationReview,'7514e4cb0fbcd4ab3abc55641dd8d5fa66d76f23d242d5427fe633be4cdfe8ff','f68290ecd837d1bfa3ca01547acc4a20dd3d4326f0a7b5ee02eb737511b686cf']],
+ ['--proposal-editor',['proposal-decisions','proposal-editor',installEditorChoices,'1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73','307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73']],
  ['--editor-choices',['combined-enrollment','editor-choices',installEditorChoices,
    '54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a','d803af5e11804726393ef1463409ee4a9adaf2016b87b354182b79014f9a5b7b']],
  ['--grant-version',['grant-policy','grant-version',installGraphVersion,'05dc63908db6b320234c700c4ea0a74e06cb1955ba9e86293ccb5fcf3ef0b807','7514e4cb0fbcd4ab3abc55641dd8d5fa66d76f23d242d5427fe633be4cdfe8ff']],

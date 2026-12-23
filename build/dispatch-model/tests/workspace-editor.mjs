@@ -1,3 +1,6 @@
+import {proposalEditorImage} from '../verifier/editor-choices.mjs';
+import {decisionImage} from '../verifier/proposal-decisions.mjs';
+const integrated=process.argv.includes('--proposal-editor');
 // Compare the workspace editor and the compiler controls that read the source
 // model with the code they replace. Both get the same page, clicks, replies
 // and faults. They must send, check, show and keep the same things.
@@ -28,11 +31,12 @@ const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:proce
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts,'Bad part');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
 // Use the same pre-signing editor for both signing builds.
-const choices=process.argv.includes('--editor-choices'),setup=choices||process.argv.includes('--setup-flows'),joint=process.argv.includes('--reader-signing');
+const choices=integrated||process.argv.includes('--editor-choices'),setup=choices||process.argv.includes('--setup-flows'),joint=process.argv.includes('--reader-signing');
 const transaction=process.argv.includes('--transaction-editor'),signing=setup||joint||process.argv.includes('--signing-flows'),policy=signing||process.argv.includes('--editor-policy'),flows=policy||process.argv.includes('--editor-flows');
 assert.ok(!transaction||!early&&!flows);assert.ok(!signing||!early);
-const priorRaw=raw(transaction?'directory-transaction':choices?choicesParent:setup?setupParent:signing?signingParent:flows?flowParent:parent),prior=JSON.parse(priorRaw);
-const imageRaw=early?null:raw(joint?'reader-signing':transaction?'transaction-editor':choices?choicesChild:setup?setupChild:signing?signingChild:policy?policyChild:flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
+const priorRaw=raw(integrated?'proposal-decisions':transaction?'directory-transaction':choices?choicesParent:setup?setupParent:signing?signingParent:flows?flowParent:parent),prior=JSON.parse(priorRaw);
+const imageRaw=early?null:raw(integrated?'proposal-editor':joint?'reader-signing':transaction?'transaction-editor':choices?choicesChild:setup?setupChild:signing?signingChild:policy?policyChild:flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
+if(integrated){assert.equal(sha(priorRaw),decisionImage);assert.equal(sha(imageRaw),proposalEditorImage)}
 if(joint){
  assert.equal(sha(priorRaw),'c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613');
  assert.equal(sha(imageRaw),readerSigningImage);
@@ -407,6 +411,6 @@ if(!early){
 }
 const report={type:'prism.workspace-editor.comparison.v1',before:sha(priorRaw),after:early?null:sha(imageRaw),cases:total,reworded:done.reduce((n,d)=>n+d.reworded,0),kinds:sorted(sum('kinds')),outcomes:sorted(sum('outcomes')),rules:{decide:done.reduce((n,d)=>n+d.decide,0),silent},...built};
 if(!process.env.CASES)assert.deepEqual(silent,[]);
-const evidence='../../docs/evidence/'+(joint?'reader-signing-editor':transaction?'transaction-editor':choices?'editor-choices':setup?'setup-flows-editor':signing?'signing-flows-editor':policy?'editor-policy':flows?'editor-flows':'workspace-editor')+'.json';
+const evidence='../../docs/evidence/'+(integrated?'proposal-editor':joint?'reader-signing-editor':transaction?'transaction-editor':choices?'editor-choices':setup?'setup-flows-editor':signing?'signing-flows-editor':policy?'editor-policy':flows?'editor-flows':'workspace-editor')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!early&&!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

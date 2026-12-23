@@ -1,3 +1,6 @@
+import {proposalEditorImage} from '../verifier/editor-choices.mjs';
+import {decisionImage} from '../verifier/proposal-decisions.mjs';
+const integrated=process.argv.includes('--proposal-editor');
 // The build with the editor's forms, the order of compile feedback, conflicting
 // edits and the signature's comparison in the model, against the build before.
 //   node tests/editor-choices.mjs
@@ -16,7 +19,7 @@ import {choiceFunctions,choiceRules,choiceSigning} from '../bootstrap/editor-cho
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),page='/manager-app.js',edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
 const load=(name,digest)=>{const raw=readFileSync('build/'+name+'.json');assert.equal(sha(raw),digest);return JSON.parse(raw)};
-const image=load('editor-choices',editorChoicesImage),parent=load('combined-enrollment',combinedEnrollmentImage),source=b=>JSON.parse(b.assets[sourcePath].bodyText);
+const image=integrated?load('proposal-editor',proposalEditorImage):load('editor-choices',editorChoicesImage),parent=integrated?load('proposal-decisions',decisionImage):load('combined-enrollment',combinedEnrollmentImage),source=b=>JSON.parse(b.assets[sourcePath].bodyText);
 // The source differs in the two rule sets, their digests in the compiler, and
 // the digest of the library.
 {
@@ -83,7 +86,7 @@ for(const name of made.keys()){
 const host=await loadHost(image.assets[edge].bodyText),{assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture'),codes=[];
 for(const portable of [false,true])for(const change of [
  r=>{r.signingJourney.callbacks.intended=['join','intent',{vars:'vars'}]},r=>{r.workspaceEditor.fits=[[]]},r=>{r.signingJourney.callbacks.edited="'same"},r=>{r.workspaceEditor.flows.look.at(-1).if='present reply'},r=>r.workspaceEditor.writes.push('state.sessionId'),r=>{r.workspaceEditor.later.pop()}
-].slice(0,portable?2:6)){
+]){
  const other=source(image);change(other.runtime);
  const r=await (await boot(host,wasmBytes,new Map(assets).set(sourcePath,{body:Buffer.from(JSON.stringify(other))}),portable))({action:'rebuild_workspace',context:{view:'bundle'}});
  assert.equal(r.structuredContent.code,'BAD_CONTROLLER_PROJECTION');codes.push(r.structuredContent.code);
