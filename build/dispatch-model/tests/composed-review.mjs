@@ -137,9 +137,13 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
-   if(live&&['renderHome','APP_STREAM_TYPES'].includes(row.entry)){
-     const names=row.entry==='renderHome'?['renderDrawer','closeDrawer']:
-       ['syncMediaSession','renderExplorer','extractUorUris','mkUorBtn','browseVisit','browseLinks','browseCards'];
+   if(live&&(['renderHome','APP_STREAM_TYPES'].includes(row.entry)||probed&&row.entry==='renderBrowserSurface')){
+     const names={
+       renderHome:['renderDrawer','closeDrawer',...probed?['renderHome','renderDockPinned','mkDrawerCard']:[]],
+       APP_STREAM_TYPES:['syncMediaSession','renderExplorer','extractUorUris','mkUorBtn','browseVisit','browseLinks','browseCards',
+         ...probed?['browseSpecs','renderMediaStage']:[]],
+       renderBrowserSurface:['browseState']
+     }[row.entry];
      const group=displayed.rows.find(r=>r.entry===row.entry);
      let count=0;
      for(const name of names){
@@ -155,7 +159,7 @@ for(const path of ['/manager-app.js',edge]){
          count++;
        }
      }
-     assert.equal(count,row.entry==='renderHome'?6:14);
+     assert.equal(count,{renderHome:probed?16:6,APP_STREAM_TYPES:probed?23:14,renderBrowserSurface:2}[row.entry]);
    }
    if((browsed||live)&&row.entry==='renderHome'){
      const owners={
@@ -165,7 +169,7 @@ for(const path of ['/manager-app.js',edge]){
      };
      const kept=reviewedOwners(bundle);
      const callbacks=row.callbacks.filter(c=>c.reviewed);
-     assert.equal(callbacks.length,live?15:9);
+     assert.equal(callbacks.length,probed?25:live?15:9);
      for(const [category,names] of Object.entries(owners))for(const name of names){
        assert.ok(kept.includes(name));
        const node=tree.body.find(n=>n.id?.name===name);
@@ -298,7 +302,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=probed?199:live?184:browsed?141:ruled?132:126;
+ const browserSites=probed?220:live?184:browsed?141:ruled?132:126;
  const workerSites=answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
@@ -310,7 +314,7 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
-   if(entry==='browserSamples'||entry==='renderHome'||entry==='APP_STREAM_TYPES'){
+   if(['browserSamples','renderHome','APP_STREAM_TYPES','renderBrowserSurface'].includes(entry)){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));
