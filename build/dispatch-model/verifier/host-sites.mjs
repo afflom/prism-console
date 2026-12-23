@@ -180,6 +180,14 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+// Independent replay of 2f992d5b in PR #8, issuecomment-8010415856.
+export const reviewedTransitionSites=[
+ ['openPersonalAppStage','d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda','generic-host',['openPersonalAppStage']],
+ ['run','2d45c900ffea481b73834b895d8e970651990fd64642e4ef3c403094151bfb76','generic-interpreter',['openPersonalAppStage']],
+ ['(anonymous)','70feef62ea553def1073cabac0141906189a859729d6861fbd18e3cc5184ede0','generic-interpreter',['openPersonalAppStage']],
+ ['stepPersonalAppEvent','9abf36f6aee2af9c854827b0a81e37dff23c4c6019e521ad2a71febffaf41536','generic-host',['stepPersonalAppEvent']],
+ ['run','282a0fbb357822fa0e9d689dbf919bf21b77825004ac067124387f13844d27bb','generic-transport',['stepPersonalAppEvent']]
+].map(site=>['renderBrowserSurface',...site]);
 // Stage adapters on the media reader and its pinned descendants.
 // Leave launch ordering, parallel lookup, error recovery and reset selection open.
 // The same key adapter must occur exactly once under each of its two owners.
@@ -513,10 +521,11 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
   matchSites(rows,tree,[...readbackSites,...retained]);
  }
  if(path==='/manager-app.js'&&mediaReader){
-  // The new event transport checks the envelope before applying a result.
-  // It must be reviewed again. Preserve every other exact site.
+  // Drop the original transport wherever its body changed. Only the
+  // independently replayed image receives the five replacement sites.
   const stage=cutover||digest===stageTransitionImage||digest===stagePlanImage?reviewedStageAdapters.filter(([,name])=>name!=='run'):reviewedStageAdapters;
   matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites,...stage]);
+  if(digest===stageTransitionImage)matchSites(rows,tree,reviewedTransitionSites);
  }
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);

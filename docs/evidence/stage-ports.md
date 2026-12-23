@@ -439,3 +439,22 @@ Both compiler engines refused removing the guard, lowering its minimum
 to -1 and emptying its notice with BAD_CONTROLLER_PROJECTION. The old
 1979e063 and 9cd89c0f builds remain reproducible with their earlier
 behavior. This test does not approve the changed run adapter.
+
+### Independent review of the missing-transition build
+
+[Kevin’s replay](https://github.com/afflom/prism-console/pull/8#issuecomment-8010415856)
+checked refusal, retry from zero, valid transitions, reset, custody
+changes and 5,000 randomized schedules on 2f992d5b. The five exact
+sites are the launch and step controllers, the parallel operation
+interpreter, its lookup fallback and the event transport. The old
+transport is removed before matching its replacement. The model
+selects the lookup fallback and the target check. An invented
+nonnegative integer outside the state map would pass this check.
+The kernel obtains real targets from its own map.
+
+After 1a676a4 the stage-commit test with --stage-transition matched
+660 reviewed sites, with 191 open. Moving any of those five callbacks
+under the other controller or changing its body digest failed in all
+ten controls. The --stage-plan run retained 196 open sites and
+--reader-media retained 267. Neither received the new five reviews.
+These are local review counts and confer no publisher acceptance.
