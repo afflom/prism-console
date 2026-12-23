@@ -1121,3 +1121,22 @@ All 832 Wasm functions were generated. On these bytes 206 callbacks
 were generic and 671 remained application logic. Strict admission
 refused 21 nonempty groups. Both engines rejected ranks 30 and 32
 and runtime.accepted failed.
+
+### Combined transaction editor inventory
+
+The [263051a0 index](authority-runtime/263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e-index.json)
+has SHA-256 `fd5a6330a7be1b7ca56f1b55c283592a9016154241c6eaa89e21a226d854ca6e`.
+Use the peer-address admission command with build/transaction-editor.json
+and the pins from this index. With the independent reviews through
+795dbb0, the [admission report](authority-runtime/transaction-editor-admission.json)
+counts 337 generic and 572 application callbacks. Both engines
+generated all 832 Wasm functions and matched on successors eb1d6d4e
+and 72d3678b. Chromium submitted 158 bindings and 40 direct controls.
+Strict admission still refused 17 groups. Both engines failed ranks
+30 and 32 and runtime.accepted.
+
+The composed review checked 106 browser and 57 worker sites, refused
+relocation of each and rejected 38 altered release fields. The command
+`node tests/graph-operations-review.mjs 3000 build/transaction-editor.json`
+accepted 449 sessions and refused 2,563. These runs use the same
+application bytes as the #34 transaction-editor measurement.
