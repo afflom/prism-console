@@ -39,3 +39,26 @@ previous and current receipts when exchanged in either direction.
 All results use disposable accounts, fixture receipts and isolated storage.
 The request is unsigned. A hosted installation still needs independent
 confirmation from the publisher.
+
+### Reopen the issuer and browser shell together
+
+Use `build/publisher-studio-ownership.json` from the ledger step above.
+Set `RELEASE` to the absolute #34 build/dispatch-model directory and
+`CHROMIUM` to the Chromium executable. Run from #35's model directory.
+
+```sh
+node tests/issuer-slot.mjs "$RELEASE" --ownership-shell
+```
+
+The in-process fixture creates a fresh pair of issuer keys and a new
+origin model. It builds one image with --model-ownership and one serving
+package with --model-shell. Each open checks the same directory, storage,
+ledger and package. The test compares five shell, media and model responses
+byte for byte and runs #34's eight observations across MJ-19, MJ-20 and
+MJ-48. With Chromium it also exercises consent and identity readback with
+both algorithms. The package directory is temporary. Its locally computed
+manifest digest is useful only for this fixture. A real installation uses
+the [operator's independently confirmed pins](offline-shell.md#package-handoff).
+
+This command does not include the profile visibility edit or replay the
+complete browser inventory. Keep the earlier shell results separate.

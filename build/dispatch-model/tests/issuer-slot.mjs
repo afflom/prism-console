@@ -7,10 +7,12 @@ import {pathToFileURL} from 'node:url';
 import {createHash,KeyObject} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
-import {modeledRequest,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
+import {bindSlotPackage,modeledRequest,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {publisherResolver} from './publisher-resolver.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
+const shell=process.argv[3]==='--ownership-shell';
+assert.ok(process.argv.length<=3||(shell&&process.argv.length===4));
 const model=JSON.parse(readFileSync('tests/review-origin.json'));
 const {origin}=model;
 const makeKeys=async()=>({
@@ -29,11 +31,11 @@ try{
  const modelBytes=Buffer.from(canonical(model)),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
  const run=(cmd,...args)=>execFileSync(process.execPath,[cmd,...args],{encoding:'utf8'});
- run('bootstrap/isolated-oauth.mjs','--model',path,modelSha256,image);
+ run('bootstrap/isolated-oauth.mjs',shell?'--model-ownership':'--model',path,modelSha256,image);
  const bytes=readFileSync(image),imageSha256=sha(bytes);
  const spec=modeledRequest(bytes,modelBytes,{modelSha256,imageSha256});
  const requestSha256=sha(canonical(spec));
- run('bootstrap/package-slot.mjs',root,'--model',path,modelSha256,image,imageSha256,requestSha256);
+ run('bootstrap/package-slot.mjs',root,shell?'--model-shell':'--model',path,modelSha256,image,imageSha256,requestSha256);
  const {initialize}=await import(pathToFileURL(join(root,'storage.mjs')));
  const {openSlot}=await import(pathToFileURL(join(root,'slot.mjs')));
  const database=join(dir,'slot.sqlite'),ledgerSha256=sha('issuer-identity');
@@ -48,13 +50,31 @@ try{
  const receipt=Buffer.from(canonical({type:'prism.publisher.installation.v1',publisher:spec.publisher,
    scope:spec.scope,status:'installed',requestSha256,bundleSha256:imageSha256,entryPointSha256:spec.entryPointSha256,
    ledgerSha256,slotSha256:sha('slot'),recoveryReportSha256:sha('recovery')}));
- const installation=verifyModeledInstallation(bytes,modelBytes,{modelSha256,imageSha256,requestSha256},receipt,sha(receipt));
+ const verified=verifyModeledInstallation(bytes,modelBytes,{modelSha256,imageSha256,requestSha256},receipt,sha(receipt));
+ // Fixture only. Fresh issuer keys change the package on each run.
+ const installation=shell?bindSlotPackage(verified,requestSha256,{
+   PRISM_SLOT_PIN:sha('slot'),PRISM_PACKAGE_DIR:root,
+   PRISM_PACKAGE_PIN:sha(readFileSync(join(root,'SHA256SUMS')))
+ }):verified;
+ const assets=shell?JSON.parse(bytes).assets:null;
  const machine=process.argv[2]?await import(resolve(process.argv[2],'tests/machine-slot-replay.mjs')):null;
  const replay=machine&&await machine.prepareReplay(bytes,installation);
  for(let n=0;n<2;n++){
    const slot=await openSlot(options);
    try{
      if(replay)await replay(slot.fetch);
+     if(shell){
+       for(const path of ['/','/manager-app.js','/artifacts/console-ui-model.json','/artifacts/uorc-rule-table-v1.json','/media/layers.mp3']){
+         const response=await slot.fetch(new Request(origin+path));
+         assert.equal(response.status,200,path);
+         if(path==='/'||path==='/manager-app.js')assert.equal(response.headers.get('cache-control'),'public, max-age=0');
+         else assert.equal(response.headers.get('x-prism-ledger'),ledgerSha256);
+         const asset=assets[path==='/'?'/index.html':path];
+         const expected=asset.bodyText!==undefined?Buffer.from(asset.bodyText):Buffer.from(asset.bodyBase64,'base64');
+         assert.ok(Buffer.from(await response.arrayBuffer()).equals(expected),path);
+       }
+       console.log('Five shell, model and media responses matched the issuer installation');
+     }
      const get=async(path,init={})=>{
        const response=await slot.fetch(new Request(origin+path,init));
        assert.equal(response.status,200,path);
