@@ -578,3 +578,19 @@ Staging and an interrupted chunk set retained the parent, and restoring
 the parent removed access to the candidate. The archived parent did not
 recognize the disposable directory. These checks use the isolated resolver,
 with no hosted installation or operator pin change.
+
+### Receipt compatibility across packages
+
+Run `node tests/publisher-installation.mjs` and
+`node tests/installation-pair.mjs controlf200` with the f200541f package
+in build/controlf200 and the Studio package in build/rehearsal574.
+The pair test compares each canonical request to its packaged file and
+pinned request digest. Disposable fields match their respective package
+only. Swapping the request, bundle, entry point or entire field set fails
+in both directions. The comparison returns no installation or ledger.
+
+The operator verifier still accepts only its original image and requires
+the independently supplied digest of the receipt. Both cross-package
+attempts and a consistent rehearsal fixture on 574b3a3e fail. All 16 prior
+negative checks still pass. The tests save no receipt. A change of installed
+package requires matching operator evidence and coordinated consumer pins.

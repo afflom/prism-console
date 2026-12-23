@@ -37,10 +37,9 @@ function describe(bytes,imageSha256){
  };
 }
 
-export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
- assert.match(trustedReceiptSha256,/^[a-f0-9]{64}$/);
- assert.ok(sha(receiptBytes)===trustedReceiptSha256,'Unauthenticated receipt bytes');
- const request=installationRequest(bytes);
+// Matching a request alone never returns a publisher ledger or installation.
+// Only verifyInstallation below chooses the operator image and authenticates it.
+export function checkReceiptFields(request,receiptBytes,trustedReceiptSha256){
  const {ledgerSha256,slotSha256,recoveryReportSha256}=JSON.parse(receiptBytes);
  const {publisher,imageSha256,entryPointSha256}=request;
  const ids=[ledgerSha256,slotSha256,recoveryReportSha256];
@@ -50,6 +49,15 @@ export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
    requestSha256:sha(canonical(request)),scope:request.scope,status:'installed',
    bundleSha256:imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
  assert.ok(Buffer.from(canonical(expected)).equals(receiptBytes),'Receipt differs from requested installation');
+}
+
+export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
+ assert.match(trustedReceiptSha256,/^[a-f0-9]{64}$/);
+ assert.ok(sha(receiptBytes)===trustedReceiptSha256,'Unauthenticated receipt bytes');
+ const request=installationRequest(bytes);
+ checkReceiptFields(request,receiptBytes,trustedReceiptSha256);
+ const {publisher,imageSha256}=request;
+ const {ledgerSha256,slotSha256,recoveryReportSha256}=JSON.parse(receiptBytes);
  const ledger=publisherLedger({kind:'publisher-testnet',publisher,
    installationSha256:trustedReceiptSha256,ledgerSha256});
  return {imageSha256,receiptSha256:trustedReceiptSha256,slotSha256,recoveryReportSha256,ledger};
