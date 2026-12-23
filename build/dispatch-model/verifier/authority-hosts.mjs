@@ -48,9 +48,15 @@ export function verifyAuthorityHosts(bundle,tree,text){
    assert.equal(text.slice(node.start,node.end),'const ISSUER='+JSON.stringify(issuer)+';','Wrong issuer projection');
    pending.set('issuerClient','34074c99c2791514d9cdcf58576cfaa6e3ab36ae4f903b696bc6e9bff37d64af');
    pending.set('issuerForm','8d11cfb01c08107049ad8939bbf9e50e9bde81cad1a2cc1027363e04d4794919');
-   pending.set('issuerUserInfo','6d15ea7a9cf70c45daac1971b59abc3a79de7d7577cee04670f8b45fcc276e35');
-   pending.set('exchangeIdentityCode','2f771dc9aab963fa54d807f322e9fe0bb257983cea069a7ea74e139218ef0cb8');
-   pending.set('consentDocument','18452a1291b9ce40955a46de8d777ba74f29e8745877e8e85e7777a7b8ef4aec');
+   if(text.includes('.scope!==ISSUER.discovery.scopes_supported[0]')){
+     pending.set('issuerUserInfo','bac6df51c867e3a62bf5842d28c3537fab6f34584332b698a154a3124b28ef72');
+     pending.set('exchangeIdentityCode','04356240c99e222759215cad40a13ba35be07269ed3dc544371796728d2aceda');
+     pending.set('consentDocument','126631a2cec2804f342dd0688b4472b904f0286cae4d5364360d87483f7fe4dc');
+   }else{
+     pending.set('issuerUserInfo','6d15ea7a9cf70c45daac1971b59abc3a79de7d7577cee04670f8b45fcc276e35');
+     pending.set('exchangeIdentityCode','2f771dc9aab963fa54d807f322e9fe0bb257983cea069a7ea74e139218ef0cb8');
+     pending.set('consentDocument','18452a1291b9ce40955a46de8d777ba74f29e8745877e8e85e7777a7b8ef4aec');
+   }
  }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');

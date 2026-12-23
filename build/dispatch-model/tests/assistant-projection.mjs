@@ -1,3 +1,4 @@
+import {priorImage,registrationImage} from './registration-images.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,8 +10,8 @@ const read=(name,pin)=>{
  assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
  return JSON.parse(bytes);
 };
-const image=read('assistant-registration','fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc');
-const prior=read('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const image=read(...registrationImage);
+const prior=read(...priorImage);
 const source=b=>JSON.parse(b.assets[sourcePath].bodyText);
 const library='/artifacts/prism-runtime-library.json',page='/manager-app.js',edge='/artifacts/edge-translator-shim.js';
 assert.ok(prior.assets[edge].bodyText===image.assets[edge].bodyText);

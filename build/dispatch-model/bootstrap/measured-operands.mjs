@@ -1,3 +1,4 @@
+import {installIssuerProfile} from './issuer-profile.mjs';
 import {installIssuerRequests} from './issuer-requests.mjs';
 import {installAssistantRegistration} from './assistant-registration.mjs';
 import {installDirectoryDecisions} from './directory-decisions.mjs';
@@ -28,6 +29,8 @@ const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
  ['--assistant-registration',['transaction-editor','assistant-registration',installAssistantRegistration,'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc']],
+ ['--issuer-registration',['issuer-profile','issuer-registration',installAssistantRegistration,'ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56']],
+ ['--issuer-profile',['issuer-requests','issuer-profile',installIssuerProfile,'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e','ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224']],
  ['--issuer-requests',['transaction-editor','issuer-requests',installIssuerRequests,'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e']],
  ['--transaction-editor',['directory-transaction','transaction-editor',installWorkspaceEditor,'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
  ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
@@ -98,7 +101,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

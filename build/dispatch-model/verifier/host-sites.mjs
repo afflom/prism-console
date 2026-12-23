@@ -124,11 +124,14 @@ const routedImages=new Set([
 // from reviewedSuccessorImages. The two transaction handlers changed and have
 // a review of their own, tests/graph-operations-review.mjs.
 export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e';
+// Additional replay of unchanged owners and all relocation tests on the
+// combined issuer and registration build. No classification of the edits.
+export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56';
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
- const composed=digest===reviewedEditorTransaction;
+ const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration;
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
@@ -236,7 +239,7 @@ function reviewRoutedHandoff(rows,tree,successor,composed=false){
    else hit.reviewed={owner,category:'generic-interpreter'};
  }
 }
-// Only on reviewedEditorTransaction. The v3 policy and ordered callback
+// Only on the reviewed combined images. The v3 policy and ordered callback
 // digests are pinned separately. Check the ownership of nested sites too.
 function reviewSelection(bundle,rows,tree){
  const {runtime}=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);

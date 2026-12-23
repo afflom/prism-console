@@ -8,8 +8,10 @@ import {verifyAuthorityHosts} from '../verifier/authority-hosts.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js';
-const raw=readFileSync('build/issuer-requests.json'),image=JSON.parse(raw);
-assert.equal(sha(raw),'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e');
+const profile=process.argv[2]==='--issuer-profile';
+assert.equal(process.argv.length,profile?3:2);
+const raw=readFileSync(profile?'build/issuer-profile.json':'build/issuer-requests.json'),image=JSON.parse(raw);
+assert.equal(sha(raw),profile?'ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224':'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e');
 const source=JSON.parse(image.assets[sourcePath].bodyText),text=image.assets[edge].bodyText;
 const rules=source.runtime.issuer.requests;
 assert.deepEqual(rules,JSON.parse(readFileSync('models/issuer-requests.json')));
@@ -43,6 +45,19 @@ for(const key of Object.keys(rules)){
  const wrong=text.replace('ISSUER.requests.'+key,'ISSUER.requests.other');
  assert.notEqual(wrong,text);
  assert.throws(()=>verifyAuthorityHosts(image,ast(wrong),wrong),/Changed authority host/);
+}
+if(profile){
+ const uses=['b.nonce.length<=ISSUER.requests.maxNonce',...['response_types','grant_types','response_modes','code_challenge_methods','scopes'].map(k=>'ISSUER.discovery.'+k+'_supported[0]')];
+ let altered=0;
+ for(const use of uses){
+   assert.ok(text.includes(use));
+   for(let i=text.indexOf(use);i>=0;i=text.indexOf(use,i+use.length)){
+     const wrong=text.slice(0,i)+use.replace('ISSUER','OTHER')+text.slice(i+use.length);
+     assert.throws(()=>verifyAuthorityHosts(image,ast(wrong),wrong),/Changed authority host/);
+     altered++;
+   }
+ }
+ assert.equal(altered,8);
 }
 const check=s=>verifyAuthorityHosts({...image,assets:{...image.assets,[sourcePath]:{bodyText:JSON.stringify(s)}}},ast(text),text);
 const noGuard=structuredClone(source);
