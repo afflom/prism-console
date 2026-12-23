@@ -38,6 +38,7 @@ import {installPeerRules} from './peer-rules.mjs';
 import {factorSpan} from './factor-span.mjs';
 import {factorHeaders} from './factor-headers.mjs';
 import {installWorkspaceEditor} from './workspace-editor.mjs';
+import {installInteractionDispatch} from './interaction-dispatch.mjs';
 import {installInteractionRules} from './interaction-rules.mjs';
 import {installCompilerParts} from './compiler-parts.mjs';
 import {installMediaLabels} from './media-labels.mjs';
@@ -58,6 +59,8 @@ function installCombinedPreview(source,lib){
 const variants=new Map([
  ['--edge-dispatch',['recovery-page','edge-dispatch',installEdgeDispatch,
    'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e','0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']],
+ ['--interaction-dispatch',['issuer-transport','interaction-dispatch',installInteractionDispatch,
+   'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','bc231cc76dceaf6a84c3d0ce9962103de7544b70a3533fda628f0d3153128ede']],
  ['--ordered-readback',['latest-order','ordered-readback',installJourneyReadback,
    '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96']],
  ['--journey-readback',['issuer-transport','journey-readback',installJourneyReadback,
@@ -199,7 +202,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -212,7 +215,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installEdgeDispatch?['/manager-app.js']:[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installEdgeDispatch?['/manager-app.js']:[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

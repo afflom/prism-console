@@ -78,11 +78,9 @@ if(change===undefined&&!modeled){
  const groups=['serveGraphPreview','runKernelRequest','renderBootstrapAnchorHtml'];
  const rows=runtimeReview(image).callbacks.modules.find(m=>m.path===edge).rows.filter(r=>groups.includes(r.entry));
  const listed=reviewed=>rows.flatMap(r=>r.callbacks.filter(c=>!!c.reviewed===reviewed).map(c=>[r.entry,c.name,c.sha256].join()));
- const changed=site=>recovery&&site[4].includes('renderBootstrapAnchorHtml');
- const unresolved=[...openDispatch,...reviewedDispatch.filter(changed).map(site=>site.slice(0,3))];
- assert.deepEqual(listed(false).sort(),unresolved.map(r=>recovery&&r[1]==='renderBootstrapAnchorHtml'
+ assert.deepEqual(listed(false).sort(),openDispatch.map(r=>recovery&&r[1]==='renderBootstrapAnchorHtml'
    ?[r[0],r[1],'4376ebaa209086a12d83d53583781710b2fe5632aff34eb3cbe48f8220b51931'].join():r.join()).sort());
- for(const row of reviewedDispatch.filter(site=>!changed(site)))assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
+ for(const row of reviewedDispatch)assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
 }
 // The functions around the reviewed ones are replaced by recorders.
 const doubles=['runKernelRequest','compareIsolated','runSavedMachine','createHostEnv','instantiateKernel','execEffect','openGrant','finishGrant','renderConsent','identityRequest',

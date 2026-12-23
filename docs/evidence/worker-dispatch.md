@@ -128,8 +128,10 @@ changed displayed text and a missing authorization. Chromium used a fresh
 nonextractable Ed25519 private key in a disposable IndexedDB profile, an
 intercepted ledger and a Unicode statement. Independent verification of the
 captured envelope, public key and both hashes passed. No live ledger or
-publisher key was used. The renderer and its nested escape helper remain
-open for independent review.
+publisher key was used. The [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-8002374560)
+confirmed the unchanged HTML text escape helper cc293fa9. Only this
+helper regained its generic encoding classification. Package selection,
+key authorization and posting decisions in the renderer stay open.
 
 Run from build/dispatch-model after producing build/issuer-transport.json.
 Set CHROMIUM to the local Chromium executable.
@@ -183,7 +185,7 @@ and what each named step does.
 - **Altered workers:** the comparison fails on all 11 changes to the new
   functions.
 - **Inventory:** `edge-dispatch.mjs` finds that only the 12 listed functions
-  and the new declaration differ from the parent. The other 327 reviews stay.
+  and the new declaration differ from the parent. The other 332 reviews stay.
 - **Altered rules:** the verifier refuses 11 altered functions and 6 altered
   rule sets. The compiler refuses 3 more on both engines.
 - **Staging:** all 15 script chunks pass on both engines, and 86 stage checks.
@@ -193,7 +195,7 @@ and what each named step does.
 ### Still open
 
 I wrote these 12 functions, so they stay counted until someone else reviews
-them: 471 open target callbacks on the parent, 506 here. No independent
+them: 466 open target callbacks on the parent, 501 here. No independent
 assembly, Chromium run or live client has used this build. The same step also
 built on `d020162a`, before its staging correction, with the same worker.
 

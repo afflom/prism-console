@@ -142,3 +142,32 @@ compilation, written output, cross-OS checks, navigation, schema loading
 and storage remain open, as do fault injection and Testnet execution.
 Use tests/composed-review.mjs with each of the three build flags to
 replay the callback substitutions and location checks.
+
+## Independent markup and storage review
+
+The later review covers four additional sites within two properties of
+the same emitted source object. The `written` reader and its two callbacks
+compare caller-supplied verb/name combinations against the serialized DOM,
+in order and with case preserved. A match only records text presence.
+It cannot establish that a command works. The `stored` reader round-trips
+a caller-supplied JSON value at a temporary key and removes the key in
+a finally block. Chromium exercised distinct names, an unrelated entry,
+a changed read, denied reads and quota failure with isolated storage
+substitutes. It also checked case, ordering, duplicate names and absent
+text in a real document. No traffic left Chromium.
+
+From build/dispatch-model with the corresponding images already built,
+run the complete comparison or pass a subset of the image options.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/probe-sources-review.mjs \
+  --issuer-pages --issuer-transport --browsing-order --latest-navigation \
+  --latest-order --journey-readback --ordered-readback --drawer-collection --recovery-page
+node tests/composed-review.mjs --browser-probes
+node tests/composed-review.mjs --issuer-transport
+node tests/composed-review.mjs --ordered-readback
+```
+
+The interpreter review leaves trial, stream, compilation, cross-OS,
+navigation and schema operations open. Fault injection, Testnet sequencing
+and the definitions of the measurements are separate decisions.

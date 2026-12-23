@@ -1,0 +1,56 @@
+{
+  "removed": ["direct", "queue", "review"],
+  "added": {
+    "prevent": ["submit"],
+    "selection": "reviewSelection",
+    "servicePolicies": {
+      "identity.passkey": {"direct": true},
+      "graph.verify": {"direct": true, "recordsVerification": true},
+      "scm.sign": {"direct": true, "checksQueue": true},
+      "account.link": {"direct": true},
+      "account.skip": {"direct": true},
+      "account.publish": {"direct": true},
+      "assistant.register": {"direct": true},
+      "assistant.generate": {"direct": true},
+      "assistant.test": {"direct": true}
+    },
+    "template": {
+      "input": "studio-payload-input",
+      "empty": "[]",
+      "objectFields": ["payload"],
+      "replaceEmpty": "empty",
+      "replaceUnedited": "uneditedTemplate"
+    },
+    "panel": {
+      "toggleMode": "toggle",
+      "expandedAttr": "aria-expanded"
+    },
+    "pressedAttr": "aria-pressed",
+    "focus": {
+      "key": "Tab"
+    }
+  },
+  "extended": {
+    "queries": {
+      "evaluateResult": "evaluateGraphDelta"
+    },
+    "profile": {
+      "normalizeField": "handle",
+      "defaultField": "visibility"
+    },
+    "transactions": {
+      "delegation": {
+        "requireAuth": true,
+        "review": false,
+        "envelope": "d"
+      },
+      "delta": {
+        "requireAuth": true,
+        "review": true,
+        "carry": ["expectedRevision", "operations"],
+        "context": {"route": "studio", "kind": "graph"},
+        "envelope": "d"
+      }
+    }
+  }
+}

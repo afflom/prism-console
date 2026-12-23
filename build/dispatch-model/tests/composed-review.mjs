@@ -403,6 +403,7 @@ for(const path of ['/manager-app.js',edge]){
        [8,'answer',1,'transport'],[9,'reply',2,'transport'],
        [12,'state',1,'interpreter'],[13,'setting',1,'interpreter'],[14,'model',1,'interpreter'],
        [15,'style',2,'host'],[17,'offers',1,'host'],[18,'worker',1,'host'],
+       [20,'written',3,'host'],[32,'stored',1,'storage'],
        [26,'attribute',1,'host'],[27,'present',1,'host'],[28,'count',1,'host'],[29,'each',3,'host']
      ]){
        assert.equal(row.callbacks[i].name,name);
@@ -445,7 +446,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?262:observed?251:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?266:observed?255:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?108:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
