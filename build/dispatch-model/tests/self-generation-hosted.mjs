@@ -348,6 +348,29 @@ export async function openIndependentReviewer({operator,verified,loopback,send=r
  assert.ok(operator.reviewer.reviewerCheckout,'operator.reviewer.reviewerCheckout is required');
  const modUrl=pathToFileURL(path.join(operator.reviewer.reviewerCheckout,'tests','independent-review-session.mjs')).href;
  const {remote,readerPackage,reviewWith}=await import(modUrl);
+ const originArgs=[];
+ let checkActive;
+ if(operator.originFiles){
+   const origin=await import(pathToFileURL(path.join(operator.reviewer.reviewerCheckout,'verifier/origin-installation.mjs')));
+   const {base,model,request,pins}=operator.originFiles;
+   const paths=[base,model,request,operator.reviewer.receiptFile,pins];
+   const [files,expected]=origin.readOriginArguments(paths);
+   assert.equal(expected.imageSha256,operator.trustedRoot);
+   assert.equal(expected.imageSha256,verified.imageSha256);
+   assert.equal(sha(files.model),expected.modelSha256);
+   assert.equal(sha(files.request),expected.requestSha256);
+   assert.equal(JSON.parse(files.model).origin,verified.origin);
+   const spec=JSON.parse(files.request);
+   assert.equal(spec.imageSha256,verified.imageSha256);
+   assert.equal(spec.modelSha256,expected.modelSha256);
+   assert.equal(spec.authorization.origin,verified.origin);
+   assert.deepEqual(origin.checkOriginReceipt(spec,expected.requestSha256,files.receipt,expected.receiptSha256),verified.ledger);
+   checkActive=image=>{
+     const active=origin.checkOriginFiles({...files,image},expected);
+     assert.deepEqual(active.ledger,verified.ledger);
+   };
+   originArgs.push('--origin',...paths);
+ }
  const priorCwd=process.cwd();
  let reader;
  try{
@@ -365,10 +388,17 @@ export async function openIndependentReviewer({operator,verified,loopback,send=r
    ?{key:JSON.parse(fs.readFileSync(operator.reviewer.keyFile,'utf8')),draftKey:operator.draftKey}
    :{token:operator.reviewer.token,draftKey:operator.draftKey};
  return {
-   reader,
+   reader,checkActive,
    close:()=>reader.close(),
    prepareReviewInput:({firstReference,secondReference,testnet})=>({
-     reviewWith,
+     reviewWith:async(pkg,active,who,args,options)=>{
+       const result=await reviewWith(pkg,active,who,
+         [...args.slice(0,2),...originArgs,...args.slice(2),'--component'],options);
+       assert.equal(result.review.independentAssembler.reference,operator.assemblerReference);
+       assert.match(result.review.component.sha256,/^[a-f0-9]{64}$/);
+       assert.ok(result.review.component.bytes>0);
+       return result;
+     },
      reader,
      openActive:async()=>remote({origin:verified.origin,identity:verified.ledger},mappedSend),
      reviewer,
@@ -420,6 +450,7 @@ export async function runHostedTwoGeneration({
  loopback,
  chromiumPath,
  reviewerDriver,
+ checkActive,
  routeHandler,
  send=realFetch,
  engines,
@@ -444,6 +475,7 @@ export async function runHostedTwoGeneration({
  // manager bundle read-only and run both actual native and portable engines.
  const resolvedEngines=engines??await (async()=>{
    const bundleBytes=await fetchInstalledBundle({probeConn,verified,operator});
+   if(operator.originFiles)checkActive(bundleBytes);
    const {runEngineComparison}=await import('./self-generation-engines.mjs');
    return [
      await runEngineComparison(bundleBytes,'native'),
@@ -740,6 +772,13 @@ async function runSelfTest(){
    expectRefuse(()=>loadHostedOperatorConfig(write600('same-key.json',{...baseConfig,reviewer:{...baseConfig.reviewer,keyFile:agentKeyFile}}),repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>loadHostedOperatorConfig(write600('bad-name.json',{...baseConfig,testnetName:'Bad_Name'}),repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>loadHostedOperatorConfig(validConfigFile,repoRoot,{requireReviewerCheckout:true}));
+   const originFiles=Object.fromEntries(['base','model','request','pins'].map(k=>[k,write600(k+'-origin.json',{})]));
+   const originConfig=(name,files)=>loadHostedOperatorConfig(write600(name+'.json',{...baseConfig,originFiles:files}),repoRoot,{requireReviewerCheckout:false});
+   assert.deepEqual(originConfig('four-paths',originFiles).originFiles,originFiles);
+   expectRefuse(()=>originConfig('incomplete',{model:originFiles.model}));
+   expectRefuse(()=>originConfig('extra',{...originFiles,receipt:originFiles.model}));
+   expectRefuse(()=>originConfig('repository',{...originFiles,request:path.join(repoRoot,'package.json')}));
+   expectRefuse(()=>originConfig('linked',{...originFiles,pins:symConfig}));
    // Unmodified #35 verifyModeledInstallation output omits entryPointSha256;
    // recover it from the authenticated receipt bytes, and refuse explicit mismatches.
    const {entryPointSha256:_omitEntry,...installWithoutEntry}=baseConfig.installation;
@@ -1086,6 +1125,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
        operator,
        loopback,
        chromiumPath,
+       checkActive:reviewerHandle.checkActive,
        reviewerDriver:input=>reviewerHandle.prepareReviewInput(input)
      });
      const publicOutput=JSON.stringify(result,null,2)+'\n';

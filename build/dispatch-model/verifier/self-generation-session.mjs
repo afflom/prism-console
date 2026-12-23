@@ -476,6 +476,7 @@ export function redactIndependentReview({
    ledgerWrites,
    workingDirectoryFiles,
    admissionPassed:review.admission.allPassed,
+   ...(review.component?{component:review.component}:{}),
    ...(review.testnet?{
      testnet:{
        name:review.testnet.name,

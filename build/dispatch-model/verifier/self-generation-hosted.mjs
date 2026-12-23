@@ -134,7 +134,7 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
  assertExactKeys(
    raw,
    ['type','installation','trustedRoot','expectedSource','testnetName','assemblerReference','browserProfile','draftKey','agent','reviewer','privateHandoff'],
-   ['lineageReference','expectedOwner'],
+   ['lineageReference','expectedOwner','originFiles'],
    'operator config'
  );
  assert.equal(raw.type,'prism.self-generation.operator.v1','Unexpected operator config type');
@@ -148,6 +148,12 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
    assert.equal(raw.trustedRoot,installation.imageSha256,'lineageReference is required when trustedRoot differs from installation.imageSha256');
  }
  assert.match(String(raw.assemblerReference),assemblerRefPattern,'Invalid assemblerReference');
+ let originFiles;
+ if(raw.originFiles!==undefined){
+   const fields=['base','model','request','pins'];
+   assertExactKeys(raw.originFiles,fields,[],'operator.originFiles');
+   originFiles=Object.fromEntries(fields.map(k=>[k,checkOutsideRegularFile(raw.originFiles[k],repoRoot,'originFiles.'+k)]));
+ }
  const browserProfile=checkExistingProfilePath(raw.browserProfile,repoRoot);
  assert.ok(typeof raw.draftKey==='string'&&raw.draftKey.length>0,'draftKey must be a non-empty string');
  const privateHandoff=checkPrivateHandoffPath(raw.privateHandoff,repoRoot);
@@ -220,6 +226,7 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
    testnetName:raw.testnetName,
    ...(raw.lineageReference!==undefined?{lineageReference:raw.lineageReference}:{}),
    assemblerReference:raw.assemblerReference,
+   ...(originFiles?{originFiles}:{}),
    browserProfile,
    draftKey:raw.draftKey,
    agent,

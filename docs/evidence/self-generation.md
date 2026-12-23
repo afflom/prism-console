@@ -206,3 +206,35 @@ private. Revoke the temporary grants when review is complete.
 loopback HTTPS server. It checks the empty default environment and argv,
 accepts the selected CA, and rejects an unrelated CA and a private key.
 The request is an anonymous ledger probe.
+
+### Modeled installations and the independent reader
+
+For an on-demand modeled installation, add `originFiles` to the private
+operator configuration. Give it exactly four absolute paths outside the
+checkout. Use `base` for the original distribution, `model` for the origin
+model, `request` for the installation request and `pins` for the independently
+pinned hashes. The receipt comes from `reviewer.receiptFile`. The reader
+checkout must support both `--origin` and `--component`.
+
+The operator verifies the model, request, receipt, ledger and downloaded
+manager before authoring. Each reader then receives the same origin inputs
+and the private assembler reference, and must reproduce a nonempty component
+alongside the distribution and kernel. Fixed-image reviews omit originFiles.
+Keep both the operator output and detached envelope outside the checkout.
+Only publish the verified digest and count summary.
+
+The Chromium self-test passed 24 configuration refusals, including incomplete,
+extra, in-checkout and symlinked origin inputs. All eleven session tests passed.
+
+The isolated HTTPS operator run on dd10b701 with #31 at 2cd917e passed
+detached verification on a fresh #35 installation. Its installation SHA-256
+was `da2d4fde071672b2a253300bc369fa4433a314f07a0ebe904b30fcd6d5418231`.
+The #10 profile was reopened and granted two distinct delegated keys.
+The reviewer signature used a separate generated Testnet key. The operator
+stored 116 assembler parts and checked both generations on two engines with
+default widths 46000, 32768 and 24576. The verifier returned signatureVerified
+true and releaseReady false. This isolated publisher ran behind loopback TLS
+in a container without external networking. It conferred no public authority.
+
+Starting with #31 at 9c2e05b, the pins file for dd10b701 must also carry
+`"changes":["kept-audience","modeled-replay","separate-issuer"]`.
