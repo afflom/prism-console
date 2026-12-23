@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3';
+import {canonical} from '../verifier/canonical.mjs';
 import {bundleChunks} from '../verifier/publisher-head.mjs';
 import {stagedBytes} from '../verifier/uorc.mjs';
 import {recoverParent,parent} from '../verifier/publisher-parent.mjs';
@@ -104,10 +105,13 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  function image(bytes,doc,version){
    const path='/kernel/uor-kernel-bundle.json';
    const chunks=version===parent.version?stagedBytes(path,'application/json',bytes,38500).chunks:bundleChunks(bytes);
-   const kernelChunks=chunks.map(c=>({tagSha256:sha(ipns+'#uorc-chunk-v1:'+c.blake3),blake3:c.blake3}));
+   // Keep the fixture authority and head isolated. The successor's ordered
+   // references are already bound to the reviewed SCM tags.
+   const kernelChunks=chunks.map(c=>({tagSha256:version===parent.version?
+     sha(ipns+'#uorc-chunk-v1:'+c.blake3):c.tagSha256,blake3:c.blake3}));
    const kernelSha256=doc.manifest.sha256;
    const head={version,kernelSha256,kernelBundleBlake3:digest(bytes),kernelChunks};
-   return {count:chunks.length,last:'sha256:'+kernelChunks.at(-1).tagSha256,
+   return {count:chunks.length,orderedReferencesSha256:sha(canonical(kernelChunks)),last:'sha256:'+kernelChunks.at(-1).tagSha256,
      add(){for(const c of chunks){
        const {chunkIndex,chunkCount,blake3,uorcChunkBase64}=c;
        record(kernelChunks[chunkIndex].tagSha256,path,'uorc-chunk',{path,chunkIndex,chunkCount,blake3,uorcChunkBase64});
@@ -140,7 +144,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const parentManifest=Buffer.from(previous.assets[manifestPath].bodyBase64,'base64');
  const childManifest=Buffer.from(bundle.assets[manifestPath].bodyText);
  const summary={publisher:'uor://uor.foundation',parentRevision:parent.revision,bundleSha256:sha(raw),
-   kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,chunks:child.count,
+   kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,chunks:child.count,orderedReferencesSha256:child.orderedReferencesSha256,
    inventoryDigest:closure.inventoryDigest,parentTranslator:sha(live),candidateTranslator:sha(successor)};
  let rollback;
  if(parentOnly){

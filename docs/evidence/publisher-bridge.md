@@ -491,3 +491,34 @@ the two-engine private ledger test, including cold reopen, two writes,
 19 reads and six refusals per run. No public workspace calls occurred.
 The review build contains #12 and the modeled handoff controller.
 It remains outside the operator package and is not a hosted receipt.
+
+### Ordered reference rehearsal for the replacement
+
+Keep the isolated DNS authority and signed head for the fixture. Use each
+successor chunk's actual SCM tag and BLAKE3 digest in order. The test checks
+the count and canonical hash of the list supplied by the resolver against
+the unsigned request in the independently pinned package before cold start.
+
+```sh
+node bootstrap/package-slot.mjs build/controlf200
+node bootstrap/package-slot.mjs build/rehearsal574 --studio-review
+node bootstrap/package-slot.mjs build/rehearsal574check --studio-review
+diff -rq build/rehearsal574 build/rehearsal574check
+(cd build/rehearsal574 && sha256sum -c SHA256SUMS)
+node tests/slot.mjs build/controlf200 --testnet
+node tests/slot.mjs build/rehearsal574 --testnet --studio-review
+node tests/publisher-installation.mjs
+```
+
+| Image | Parts | Ordered references | Request | SHA256SUMS |
+| --- | ---: | --- | --- | --- |
+| [f200541f](f200541f/ordered-slot-review.json) | 220 | 6f9d4bb1 | 5ef3fdc3 | 6d4f63ef |
+| [574b3a3e](574b3a3e/slot-review-report.json) | 221 | b0db0741 | e7f78247 | 112b7e29 |
+
+The linked reports record full digests. Both runs used fresh workers for
+the sealed draft and reload. Damaged storage failed closed. Restoring the
+snapshot recovered the draft and spent recovery state. No ledger bypasses
+occurred. Both builds of the replacement were byte-identical. Only the
+two fixed pins in the packaged entry change for this offline rehearsal.
+The operator entry, request and installation verifier remain pinned to
+f200541f. No replacement installation or stable change was requested.

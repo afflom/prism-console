@@ -9,6 +9,7 @@ import {fixtureDirectory} from './runtime.mjs';
 import {publisherResolver,origin} from './publisher-resolver.mjs';
 import {pinnedImage,images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
+const review=process.argv.includes('--studio-review');
 assert.equal(pinnedImage,images.testnet[1]);
 const dir=mkdtempSync(join(tmpdir(),'slot-')),pkg=join(dir,'package');
 try{
@@ -16,6 +17,7 @@ try{
  const root=pathToFileURL(pkg+'/').href,read=name=>readFileSync(join(pkg,name));
  const raw=read('publisher-testnet.json');
  const manifest=read('SHA256SUMS');
+ assert.equal(sha(manifest),review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
  for(const row of manifest.toString().trim().split('\n')){
    const [hash,name]=row.split('  ');
    assert.equal(sha(read(name)),hash);
@@ -36,7 +38,9 @@ try{
      body:JSON.stringify({jsonrpc:'2.0',id:7,method:'tools/call',params:{name:'prism_workspace_draft',arguments:args}})};
  }
  let bypass=0;
- const resolver=await publisherResolver(raw,async()=>{bypass++;throw Error('Unexpected resolver write')});
+ const resolver=await publisherResolver(raw,async()=>{bypass++;throw Error('Unexpected resolver write')},false,undefined,false,undefined,review?'review':false);
+ assert.equal(resolver.summary.chunks,spec.partCount);
+ assert.equal(resolver.summary.orderedReferencesSha256,spec.orderedReferencesSha256);
  function cold(messages,overrides={}){
    return new Promise((resolve,reject)=>{
      const worker=new Worker(new URL('./slot-cold.mjs',import.meta.url),{workerData:{root,options:{...options,...overrides},messages}});
@@ -122,10 +126,11 @@ try{
  assert.equal(bypass,0);
  const report={scope:'Offline signed resolver, disposable directory and private SQLite storage',node:process.version,
    manifestSha256:sha(manifest),requestSha256:sha(read('publisher-installation-request.json')),
+   parts:resolver.summary.chunks,orderedReferencesSha256:resolver.summary.orderedReferencesSha256,
    imageSha256:sha(raw),recoverySha256:spec.recovery.imageSha256,ledgerBypasses:bypass,
    observations:['cold sealed draft','cold list','failed closed on damaged storage','restored draft and spent record',
      'atomic single redemption','rollback','idempotent signed append','mismatched ledger refused','altered signatures refused',
      'stable origin refused','isolated issuer unavailable'],hostedInstallationVerified:false};
- writeFileSync('build/slot-review-report.json',JSON.stringify(report,null,2)+'\n');
+ writeFileSync(review?'build/slot-review-574.json':'build/slot-review-report.json',JSON.stringify(report,null,2)+'\n');
  console.log('Cold verified',sha(manifest));
 }finally{rmSync(dir,{recursive:true,force:true})}

@@ -12,7 +12,14 @@ import {publisherLedger} from './publisher-ledger.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const entry='/artifacts/edge-translator-shim.js';
 export function installationRequest(bytes){
- const imageSha256=images.testnet[1];
+ return describe(bytes,images.testnet[1]);
+}
+// A separate unsigned input for the offline replacement rehearsal.
+// verifyInstallation continues to authenticate only the operator pin.
+export function rehearsalRequest(bytes){
+ return describe(bytes,'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
+}
+function describe(bytes,imageSha256){
  const {inventoryDigest}=verifyStagingClosure({bundleBytes:bytes,expectedBundleSha256:imageSha256,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const image=JSON.parse(bytes),archive=recoverParent(),previous=JSON.parse(archive);
