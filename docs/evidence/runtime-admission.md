@@ -429,3 +429,18 @@ The pass saves 7,643 bytes. Image 317617da has 32,920 escaped bytes available
 for both replacement evidence bodies, or 3,385 above the historical estimate.
 The declaration and publisher checks remain open. Reports on other images
 cannot serve as evidence for these bytes.
+
+The [317617da queue regression](short-queue.json) passed all 13 cases and
+resumption on both engines. With the same b01e5cd9 candidate used in #48,
+the reconstructed 398-record inventory digest was db090e47 on each engine.
+The compact proposal reached ready_to_sign with one write. The active
+revision stayed unchanged. The complete inline submission remained too
+large. These tests use synthetic evidence and disposable keys.
+
+Use the 4e84543 checkout of #48 with build/head-coverage.json from its
+head-coverage.md. From COVERAGE, with REVIEW set to the absolute path of
+verifier/stable-release.mjs from #38 at 9037e80, run
+
+```sh
+node --max-old-space-size=2950 tests/staging-inventory.mjs --bundle "$ADMISSION/build/short-scopes.json" --compact-review "$REVIEW" --evidence "$ADMISSION/build/short-queue.json"
+```
