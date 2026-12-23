@@ -116,7 +116,16 @@ function installEnrollment(source,lib,host){
   .map(step=>step(source,lib,host));
  return ()=>{for(const apply of finish)apply()};
 }
+// Drawer policy includes the transition fix. Compile the seven guards
+// in one pass before the runtime starts consuming the new models.
+function installCombinedEnrollment(source,lib,host){
+ const finish=[installDrawerPolicy,installNamespacePage,installAccountFlowsSession,installReadbackFlows,
+  installSetupFlows,installInteractionDispatch,installWorkerReview].map(step=>step(source,lib,host));
+ return ()=>{for(const apply of finish)apply()};
+}
 const variants=new Map([
+ ['--combined-enrollment',['reader-signing','combined-enrollment',installCombinedEnrollment,
+   'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a']],
  ['--enrollment',['reader-signing','enrollment',installEnrollment,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1']],
  ['--setup-flows',['reader-signing','setup-flows',installSetupFlows,
@@ -332,7 +341,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installCombinedEnrollment||install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

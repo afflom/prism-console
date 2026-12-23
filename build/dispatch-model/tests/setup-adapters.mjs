@@ -5,14 +5,19 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {enrollmentImage} from '../verifier/signing-journey.mjs';
+import {enrollmentImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {setupFlowsImage} from '../verifier/setup-flows.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {primitiveReviewSnapshot,reviewedSetupFlows} from '../verifier/host-sites.mjs';
 import {sourcePath} from './runtime.mjs';
 
 const page='/manager-app.js';
-const targets=[
+const combined=process.argv[2]==='--combined-enrollment';
+assert.equal(process.argv.length,combined?3:2);
+const targets=combined?[
+ ['enrollment','build/enrollment.json',enrollmentImage],
+ ['combined-enrollment','build/combined-enrollment.json',combinedEnrollmentImage]
+]:[
  ['setup-flows','build/setup-flows.json',setupFlowsImage],
  ['enrollment','build/enrollment.json',enrollmentImage]
 ];
@@ -259,4 +264,4 @@ for(const {label,image,tree} of loaded){
  totalRefused+=refused;
 }
 assert.equal(totalRefused,72);
-console.log('18 setup sites verified on setup-flows and enrollment (4 policy sites open). Refused',totalRefused,'site changes.');
+console.log('18 setup sites verified on',targets.map(t=>t[0]).join(' and '),'(4 policy sites open). Refused',totalRefused,'site changes.');

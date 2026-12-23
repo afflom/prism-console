@@ -9,12 +9,14 @@ import {chromium} from 'playwright';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
-import {workerReviewImage} from '../verifier/signing-journey.mjs';
-const reviewed=process.argv.includes('--worker-review');
-const file=reviewed?'build/worker-review.json':'build/handoff-files-child.json';
-const prefix=reviewed?'build/worker-review-flow':'build/flow';
+import {workerReviewImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
+const combined=process.argv.includes('--combined-enrollment');
+const reviewed=combined||process.argv.includes('--worker-review');
+const input=combined?'build/combined-enrollment':'build/worker-review';
+const file=reviewed?input+'.json':'build/handoff-files-child.json';
+const prefix=reviewed?input+'-flow':'build/flow';
 const digest=createHash('sha256').update(readFileSync(file)).digest('hex');
-if(reviewed)assert.equal(digest,workerReviewImage);
+if(reviewed)assert.equal(digest,combined?combinedEnrollmentImage:workerReviewImage);
 const dir=mkdtempSync(tmpdir()+'/mj38-'),database=dir+'/private.db';
 const draftKey=randomBytes(32).toString('base64url');
 function identity(subject){

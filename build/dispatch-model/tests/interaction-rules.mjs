@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {combinedEnrollmentImage,enrollmentImage} from '../verifier/signing-journey.mjs';
 import {parse} from 'acorn';
 import {parent,child,changeInteractions} from '../bootstrap/interaction-rules.mjs';
 import {dispatchedRules} from '../bootstrap/interaction-dispatch.mjs';
@@ -16,6 +17,7 @@ const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
 const builds=new Map([
  ['--combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'],
  ['--issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],
+ ['--combined-enrollment',combinedEnrollmentImage],
  ['--interaction-dispatch','bc231cc76dceaf6a84c3d0ce9962103de7544b70a3533fda628f0d3153128ede']
 ]);
 const selected=args.filter(a=>builds.has(a));
@@ -26,8 +28,9 @@ function app(name,pin){
  if(pin)assert.equal(sha(bytes),pin,name);
  return JSON.parse(bytes).assets;
 }
-const old=app(parent,flag&&'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
-const baseModel=JSON.parse(fs.readFileSync('models/interaction-rules.json')),model=flag==='--interaction-dispatch'?dispatchedRules(baseModel):baseModel,before=old['/manager-app.js'].bodyText;
+const joined=flag==='--combined-enrollment';
+const old=joined?app('enrollment',enrollmentImage):app(parent,flag&&'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const baseModel=JSON.parse(fs.readFileSync('models/interaction-rules.json')),model=['--interaction-dispatch','--combined-enrollment'].includes(flag)?dispatchedRules(baseModel):baseModel,before=old['/manager-app.js'].bodyText;
 const emitted=early?null:app(flag?flag.slice(2):child,builds.get(flag));
 const after=early?changeInteractions([before]).join('').replace(marker,()=>JSON.stringify(model)):emitted['/manager-app.js'].bodyText;
 if(flag){
@@ -149,7 +152,12 @@ async function play(loaded,p){
   signPaeB64:async x=>{say('sign',x);return reply('signature')},preparedStatement:s=>{say('read',s);return a.fault==='empty'?undefined:{predicate:{type:a.fault==='kind'?'other':'uor.agent.revocation.v1',agentAlias:a.fault==='alias'?'x':'helper',ownerAlias:['owner','subject'].includes(a.fault)?'bob':'ada',delegatorUri:a.fault==='owner'?'uor://ada/device':'uor://bob'}}},
   commitAccountUpdate:async x=>{say('account',x);return reply({account:{agents:a.fault==='agents'?undefined:(x.agents??[]).map(g=>a.fault==='revoke'?{...g,revoked:false}:g)}})},deriveDraftKey:async()=>reply('draft-key'),
   rowEffect:(action,row,control,event)=>{say('effect',action,Boolean(control.disabled));if(p.rows.fault&&action!=='open')return action==='run'?Promise.reject(Error('Late {fault}')):(()=>{throw Error('Row {fault}')})();return action==='open'?undefined:reply()}};
- const {names,make:build}=loaded,run=build(...given.map(k=>{assert.ok(k in world,k);return world[k]}),...names.map(service));
+ const {names,make:build}=loaded,run=build(...given.map(k=>{assert.ok(k in world,k);return world[k]}),...names.map(name=>{
+  // Both enrollment builds invoke a method on the drawer service.
+  // Record the argument. drawer-policy.mjs exercises the real method.
+  if(joined&&name==='drawerRequest')return {session:locked=>say('drawerRequest.session',locked)};
+  return service(name);
+ }));
  run.installInteractions(listed,flows);
  const waits=[];
  for(const e of p.events){
@@ -171,12 +179,17 @@ async function play(loaded,p){
 }
 
 const first=load(before),second=load(after),counts={sessions:0},seen=new Map();
+if(joined)for(const row of [first,second])assert.ok(row.names.includes('drawerRequest'));
 if(flag)assert.ok(!second.names.includes('setup'),'Setup data treated as a service');
 assert.deepEqual(first.names.filter(n=>!second.names.includes(n)),[]);
 let different=0;const plans=n=>{const p=plan(n);return p};
 for(let n=0;n<N;n++){
  if(n%of!==part)continue;counts.sessions++;
  const x=await play(first,plans(n)),y=await play(second,plans(n));
+ if(joined){
+  for(const result of [x,y])assert.ok(!result.includes('drawerRequest.session is not a function'),'Missing drawer service');
+  if(x.includes('"drawerRequest.session"'))counts.drawerSessions=(counts.drawerSessions??0)+1;
+ }
  if(x!==y){if(different++<3){let i=0;while(x[i]===y[i])i++;console.log('session',n,JSON.stringify(plans(n).events.map(e=>listed[e.index].operation)),plans(n).rows.kind,'\n old',x.slice(Math.max(0,i-200),i+200),'\n new',y.slice(Math.max(0,i-200),i+200))}}
 }
 console.log(counts,'different',different);

@@ -2,7 +2,7 @@ import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setu
 import {reviewedSigningSites,reviewedJointEditorSites} from './signing-sites.mjs';
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
-import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
+import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,combinedEnrollmentImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers,flowHelpers as readbackFlowHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
@@ -155,7 +155,7 @@ const streamCollection='2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d0
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const drawerCollection='207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d';
 const orderedReadback='c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67';
-const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
+const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,combinedEnrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -164,7 +164,7 @@ const streamCollectionImages=new Set([streamCollection,stageImage,browserOrderIm
 const routedStreamImages=new Set([
  streamRouteImage,readerFlowImage,stagePortsImage,combinedFlowsImage,combinedPortsImage,signingFlowsImage,
  readerSessionImage,readerResetImage,readerActionsImage,readerOwnerImage,readerMediaImage,workerReviewImage,readerSigningImage,
- namespacePageImage,stagePlanImage,drawerPolicyImage,stageTransitionImage,cutoverImage,enrollmentImage,setupFlowsImage
+ namespacePageImage,stagePlanImage,drawerPolicyImage,stageTransitionImage,cutoverImage,enrollmentImage,combinedEnrollmentImage,setupFlowsImage
 ]);
 export const streamCollectionSiteOwners=[...new Set(reviewedStreamCollection.map(site=>site[4][0]))];
 const orderedSites=[
@@ -283,14 +283,14 @@ const accountReaders=[
 // see composed-review. checkPersonalStatement is not the reviewed one.
 // The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
 // the functions that edge-dispatch.mjs lists. No review covers those.
-const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
+const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,combinedEnrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
 // The workspace editor's order of work on e78f20a3. Only the console differs,
 // and only in the functions that editor-flows.mjs lists.
 const flowImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedBrowserImage,'e74f6a43b5b8954b63e5af6eb864df5ebc02ffbd7b242de21b82ea29eb54c451']);
 // The same with the editor's choices, locks and places in the model.
-const policyImages=new Set([cutoverImage,enrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
+const policyImages=new Set([cutoverImage,enrollmentImage,combinedEnrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
-const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
+const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,enrollmentImage,combinedEnrollmentImage,setupFlowsImage,namespacePageImage,drawerPolicyImage,stageTransitionImage,stagePlanImage,workerReviewImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
@@ -321,8 +321,8 @@ export const reviewedReadbackFlows=[
    ['recordAccountAction',name,readbackFlowHashes.get(name),'generic-interpreter',[name]]),
  ['recordAccountAction','(anonymous)','7d25791db6d5040357d094d6f84078bdbb281bb84820091ee3baf4b9ee90c11f','generic-host',['readbackAct']]
 ];
-// Independently verified on setupFlowsImage (fe4c0693) and enrollmentImage
-// (3eb80adf) only; see docs/evidence/enrollment-composition.md. setupValue,
+// Independently verified on setupFlowsImage (fe4c0693), enrollmentImage
+// (3eb80adf) and combinedEnrollmentImage (54f2c2b8); see docs/evidence/enrollment-composition.md. setupValue,
 // setupAct and setupAct's two gather callbacks remain open as policy choices.
 export const reviewedSetupFlows=[
  ['rebuildWorkspace','deskRun','7fca2e17610966beb55507ef4cb0784c8417bcbe4e5afa30715ae3fe755dc96b','generic-interpreter',['deskRun']],
@@ -526,6 +526,24 @@ const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,r
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  return bindPrimitiveReview(bundle)(path,rows,tree);
 }
+// Reviewed on the seven-model assembly only. The first two functions
+// were rechecked in their new template owner. Keep the surrounding
+// template, transaction ordering and profile fallback open.
+export const combinedInteractionSites=[
+ ['roleLabel','described','6705aacb87cc1853d80e4724d747357f652e5d4f72f98fcafef166392366a894','generic-interpreter',['selectOperationTemplate']],
+ ['roleLabel','(anonymous)','3125fea41c4cc4ca74cdee35972b3ef7c281d92414b8abef3c521809f484d890','generic-host',['selectOperationTemplate']],
+ ['roleLabel','runInteractionService','d3af3fc4b4113f08bda345de894806e24ce6fe5f7ccbc7dd0048bf0286535266','generic-interpreter',['runInteractionService']],
+ ['roleLabel','readInteractionReceipt','7f20137f65b735be4503f0fce6f0d65d4407fe5f8252bcc617641eff2ace7832','generic-interpreter',['readInteractionReceipt']],
+ ['roleLabel','custody.open','c9832d184f5a8d5fe03f29d9b7c393794cbc507cd9d7f86819b802b0fc476cf9','generic-host',['installInteractions']],
+ ['roleLabel','graph.evaluate','bf0269d4ba91017f62f6d73154394f4372f3d0235c4da7dce33e33cc1d1f2b56','generic-host',['installInteractions']],
+ ['roleLabel','value','cf12c248ee9a8a8192fad982aee423775ab267c68491334bb406a62197f08094','generic-interpreter',['installInteractions']]
+];
+const templateLookups=new Set(combinedInteractionSites.filter(s=>s[4][0]==='selectOperationTemplate').map(s=>s[2]));
+const combinedInteractions=[
+ ...reviewedInteractionHelpers.filter(s=>!templateLookups.has(s[2])),
+ ...combinedInteractionSites
+];
+
 // Negative controls vary the callback rows hundreds of times on one image.
 // Hold a private copy so later caller mutations cannot change its contents.
 // Never accept a caller-supplied digest or cache by mutable object identity.
@@ -539,7 +557,8 @@ function bindPrimitiveReview(bundle){
  return (path,rows,tree)=>matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree);
 }
 function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
- const enrollment=digest===enrollmentImage;
+ const joined=digest===combinedEnrollmentImage;
+ const enrollment=joined||digest===enrollmentImage;
  const setupModel=enrollment||digest===setupFlowsImage;
  const correctedStage=enrollment||digest===drawerPolicyImage||digest===stageTransitionImage;
  const cutover=enrollment||digest===cutoverImage;
@@ -600,7 +619,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(signingModel)reviewSigningSites(rows,tree,reviewedSigningSites,setupModel?['deskRun']:[]);
        if(setupModel)matchSites(rows,tree,reviewedSetupFlows);
        if(cutover||setupModel||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,reviewedJointEditorSites);
-       matchSites(rows,tree,reviewedInteractionHelpers);
+       matchSites(rows,tree,joined?combinedInteractions:reviewedInteractionHelpers);
        matchSites(rows,tree,reviewedProbeHelpers);
      }
      if(viewed)reviewPlatformView(rows,tree);

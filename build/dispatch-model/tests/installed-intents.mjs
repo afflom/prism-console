@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-import {drawerPolicyImage,enrollmentImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {drawerPolicyImage,enrollmentImage,combinedEnrollmentImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,6 +11,7 @@ import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
+ ['--combined-enrollment',combinedEnrollmentImage],
  ['--enrollment',enrollmentImage],
  ['--cutover',cutoverImage],
  ['--drawer-policy',drawerPolicyImage],
@@ -46,7 +47,7 @@ try{
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(image,pin){
- const name=['enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
+ const name=['combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
