@@ -213,3 +213,29 @@ done
 ```
 
 Native and portable compilers generated identical children for each editor. Both rejected nine invalid edits and accepted both bounds on each build. Each of the four images passed 86 independent checks per engine. The integrated editor and child each leave 3,442 bytes below the workspace limit.
+
+### Browser evidence capture (J-30)
+
+[The capture helper](../../build/dispatch-model/verifier/browser-capture.mjs) and [J-30 capture runner](../../build/dispatch-model/tests/j30-browser-capture.mjs) produce private canonical records directly consumable by `verifier/hosted-browser.mjs` and `tests/browser-hosted.mjs` from real browser actions without request interception. Every file is written outside the checkout with mode `0600`, canonical JSON with no trailing newline, and redaction guards that reject raw handles, public keys, credentials, tokens, and local paths. Uncaptured journeys remain absent and incomplete (`releaseReady: false`).
+
+```sh
+# Standalone self-test on the local contributor bundle (fixture ledger)
+node tests/j30-browser-capture.mjs --self-test
+
+# Hosted capture (requires an operator-verified installation receipt with slotSha256)
+node tests/j30-browser-capture.mjs --origin https://<testnet-origin> \
+  --installation <verified.json> --bundle <bundle.json> --out <private-dir> \
+  [--member-profile <empty-dir-outside-checkout>]
+```
+
+- **Self-test (fixture ledger, `Chromium 151.0.7922.34`)**: captured `J-30-guided-onboarding-account-creation` (`6/6` graph steps, `8` action / `4` readback `x-prism-ledger` headers, `1` worker restart between separate clean contexts, retained `--member-profile`, zero leaked secrets/paths), verified through `reviewHostedBrowser` (`1` observed, `36` incomplete, `releaseReady: false`), and refused `17` negative cases (missing `slotSha256`, output dir inside checkout, non-HTTPS origin without `--isolated-rehearsal`, each of the `6` missing graph steps, off-ledger response header, fail-fast live ledger switch, reused `session.id`/`readback.id`, `clean: false`, swapped trace, altered `postcondition`/`expectedOutcome`, and cross-journey session collision).
+- **Isolated rehearsal on `#35` packaged `f200541f`** (`SHA256SUMS` `6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99`, loopback HTTP relay, `Chromium 151.0.7922.34`, no hosted credit claimed): `2` slot opens, `1` full slot restart across the two clean contexts, `1` SQLite write, `12` observed worker `x-prism-ledger` headers (`8` action + `4` readback), `0` escaped public reads, retained `--member-profile`. Running unmodified `tests/browser-hosted.mjs` against the captured private directory exited `1` as expected with `observed: ["J-30-guided-onboarding-account-creation"]`, `incomplete: 36`, `releaseReady: false`, and `bundleSha256: f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e`.
+
+#### Source gaps flagged in `#10` (`enrollment-hosted.mjs` / `enrollment-journey.mjs`)
+
+1. `verifiedInstallation()` drops `slotSha256`, which `#27` requires in `subject.slotSha256`.
+2. Four-part Chromium engine version (`Chromium X.Y.Z.W`) is not recorded.
+3. `x-prism-ledger` headers are counted globally (`responsesChecked` / `responsesOffLedger`) instead of recorded per clean session (`session.ledgerHeaders` / `readback.ledgerHeaders`).
+4. Per-step DOM control interactions (`home-start-onboarding-btn`, `onb-handle-input`, `onb-check-handle-btn`, `onb-create-account-btn`) and browser GraphQL observations (`registerUserAccount`, `whoAmI`) are not recorded with step evidence digests (`#10` queries `userAccount` directly rather than capturing browser `whoAmI`).
+5. `#10`'s persistent-profile reopen proves member key survival for the `#10` → `#46` handoff (shared profile on disk), whereas `#27` requires a separate clean readback context (`readback.clean === true`, distinct `readback.id`); `tests/j30-browser-capture.mjs` composes both cleanly (`--member-profile` retained for `#10` → `#46`, brand-new empty context for `#27` readback).
+

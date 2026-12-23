@@ -1,0 +1,375 @@
+// Reusable private browser evidence capture for verifier/hosted-browser.mjs (#27).
+// Produces canonical, redacted, content-addressed records from real browser actions
+// and separate clean readback contexts. Never trusts or embeds raw secrets, keys,
+// handles, or local paths in the evidence directory.
+import assert from 'node:assert/strict';
+import {createHash,randomBytes} from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {canonical} from './canonical.mjs';
+import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
+import {checkInventory} from './browser-inventory-review.mjs';
+import policy from './policy.json' with {type:'json'};
+
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const hex64=value=>{
+  assert.equal(typeof value,'string','Expected 64-char hex digest');
+  assert.match(value,/^[0-9a-f]{64}$/,'Expected lowercase 64-char hex digest');
+  return value;
+};
+const same=(a,b,msg)=>assert.equal(canonical(a),canonical(b),msg);
+const secretPattern=/Bearer |privateKey|"d":|signatureBase64|payloadBase64|id_token|access_token/;
+const enginePattern=/^Chromium \d+(\.\d+){3}$/;
+
+export {sha};
+
+export function checkPrivateDir(dir,checkoutRoot){
+  assert.equal(typeof dir,'string','Private evidence directory path is required');
+  assert.ok(path.isAbsolute(dir),'Private evidence directory must be an absolute path');
+  assert.equal(typeof checkoutRoot,'string','Checkout root path is required');
+  const rootReal=fs.realpathSync(checkoutRoot);
+  fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  const real=fs.realpathSync(dir);
+  assert.ok(fs.statSync(real).isDirectory(),'Private evidence path must be a directory');
+  const rel=path.relative(rootReal,real);
+  assert.ok(rel.startsWith('..')&&!path.isAbsolute(rel),'Private evidence directory must be outside the checkout');
+  fs.chmodSync(real,0o700);
+  return real;
+}
+
+export function assertRedacted(text,forbid=[]){
+  assert.equal(typeof text,'string','Expected serialized evidence text');
+  assert.ok(!secretPattern.test(text),'Evidence contains a credential or token marker');
+  for(const item of forbid){
+    if(typeof item==='string'&&item.length>0){
+      assert.ok(!text.includes(item),'Evidence leaked a forbidden private value');
+    }
+  }
+}
+
+export function createEvidenceStore(dir,{checkoutRoot,forbid=[]}={}){
+  const root=checkPrivateDir(dir,checkoutRoot);
+  const forbidden=new Set(forbid.filter(v=>typeof v==='string'&&v.length>0));
+  const addForbidden=(...values)=>{
+    for(const v of values)if(typeof v==='string'&&v.length>0)forbidden.add(v);
+  };
+  const writeBytes=(filePath,value)=>{
+    const text=canonical(value);
+    assertRedacted(text,[...forbidden,root]);
+    const bytes=Buffer.from(text,'utf8');
+    const hash=sha(bytes);
+    fs.writeFileSync(filePath,bytes,{mode:0o600});
+    return {hash,bytes};
+  };
+  return {
+    dir:root,
+    addForbidden,
+    writeCanonical(value){
+      const text=canonical(value);
+      assertRedacted(text,[...forbidden,root]);
+      const bytes=Buffer.from(text,'utf8');
+      const hash=sha(bytes);
+      fs.writeFileSync(path.join(root,hash+'.json'),bytes,{mode:0o600});
+      return {hash,bytes};
+    },
+    writeNamed(name,value){
+      assert.match(name,/^[a-z0-9._-]+\.json$/i,'Invalid evidence filename');
+      return writeBytes(path.join(root,name),value);
+    },
+  };
+}
+
+export function captureSubject(installation){
+  assert.ok(installation&&typeof installation==='object'&&!Array.isArray(installation),'Missing verified installation');
+  const ledger=publisherLedger(installation.ledger);
+  const imageSha256=hex64(installation.imageSha256);
+  const receiptSha256=hex64(installation.receiptSha256);
+  assert.equal(receiptSha256,ledger.installationSha256,'Receipt digest does not match ledger installationSha256');
+  assert.ok(typeof installation.slotSha256==='string'&&/^[0-9a-f]{64}$/.test(installation.slotSha256),
+    'Missing slotSha256 in verified installation (#10 verifiedInstallation drops slotSha256)');
+  return {imageSha256,slotSha256:installation.slotSha256,ledger};
+}
+
+export function journeySpec(bundleBytes,id){
+  const bundle=JSON.parse(bundleBytes);
+  const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
+  checkInventory(graph,policy.browser);
+  const spec=graph.find(row=>row.id===id);
+  assert.ok(spec,'Unknown journey id: '+id);
+  return {id:spec.id,steps:[...spec.steps],postcondition:spec.postcondition};
+}
+
+function summarizeOperation(field,data,errors){
+  const value=data?.[field];
+  const err=Array.isArray(errors)?errors[0]:null;
+  const errCode=typeof err?.extensions?.code==='string'?err.extensions.code:null;
+  const ok=value!=null&&!err;
+  const summary={};
+  if(field==='checkHandleAvailability'&&value&&typeof value==='object'){
+    if(typeof value.valid==='boolean')summary.valid=value.valid;
+    if(typeof value.available==='boolean')summary.available=value.available;
+    if(typeof value.code==='string')summary.code=value.code;
+  }else if(field==='registerUserAccount'&&value&&typeof value==='object'){
+    if(typeof value.enrolled==='boolean')summary.enrolled=value.enrolled;
+    if(Number.isSafeInteger(value.rekorLogIndex))summary.rekorLogIndex=value.rekorLogIndex;
+    if(typeof value.subject==='string')summary.subjectDigest=sha(value.subject);
+    if(typeof value.publicKeyRaw==='string')summary.keyFingerprint=sha(Buffer.from(value.publicKeyRaw,'base64url'));
+  }else if(field==='whoAmI'&&value&&typeof value==='object'){
+    if(typeof value.authenticated==='boolean')summary.authenticated=value.authenticated;
+    if(typeof value.uri==='string')summary.subjectDigest=sha(value.uri);
+    if(typeof value.role==='string')summary.role=value.role;
+  }else if(field==='userAccount'&&value&&typeof value==='object'){
+    if(typeof value.found==='boolean')summary.found=value.found;
+    if(typeof value.handle==='string')summary.subjectDigest=sha('uor://'+value.handle);
+    const pk=value.account?.publicKeyRaw??value.publicKeyRaw;
+    if(typeof pk==='string')summary.keyFingerprint=sha(Buffer.from(pk,'base64url'));
+  }
+  if(errCode)summary.errorCode=errCode;
+  return {ok,summary};
+}
+
+function extractRequestedFields(queryText){
+  if(typeof queryText!=='string')return [];
+  const fields=new Set();
+  for(const m of queryText.matchAll(/\b(checkHandleAvailability|prepareAccountEnrollmentStatement|registerUserAccount|whoAmI|userAccount|updateUserAccount|resolveResource|prepareAccountUpdateStatement|userAgents)\b/g)){
+    fields.add(m[1]);
+  }
+  return [...fields];
+}
+
+export function createSessionRecorder({ledger,label='session',clean=true,id=sha(randomBytes(32))}={}){
+  const verified=publisherLedger(ledger);
+  const sessionId=hex64(id);
+  const ledgerHeaders=[];
+  const pageErrors=[];
+  const controls=new Map();
+  const operations=new Map();
+  const rawResults=new Map();
+  const pending=new Set();
+  let responsesOffLedger=0;
+  let ledgerError=null;
+
+  const observeHeaders=headers=>{
+    try{
+      const observed=observePublisherLedger(verified,headers);
+      ledgerHeaders.push(observed.ledgerSha256);
+      return observed;
+    }catch(error){
+      responsesOffLedger++;
+      ledgerError=error;
+      throw error;
+    }
+  };
+
+  const recordControl=(control,meta={})=>{
+    if(typeof control!=='string'||!control)return;
+    const event=typeof meta.event==='string'?meta.event:'unknown';
+    const tag=typeof meta.tag==='string'?meta.tag.toLowerCase():'unknown';
+    const nonEmpty=Boolean(meta.nonEmpty);
+    const entry={control,event,tag,nonEmpty};
+    if(!controls.has(control)){
+      controls.set(control,entry);
+    }else if(event==='keydown'||event==='click'||nonEmpty){
+      controls.set(control,entry);
+    }
+  };
+
+  const recordOperation=(operation,evidence)=>{
+    if(typeof operation!=='string'||!operation)return;
+    operations.set(operation,evidence);
+  };
+
+  const handleResponse=async(response,origin)=>{
+    let url;
+    try{url=new URL(response.url())}catch{return}
+    if(url.origin!==origin||(url.pathname!=='/mcp'&&url.pathname!=='/graphql'))return;
+    try{observeHeaders(new Headers(response.headers()))}catch{return}
+    const status=response.status();
+    const request=response.request();
+    const postData=request.postData()??'';
+    const requestDigest=sha(postData);
+    let bodyText='';
+    try{bodyText=await response.text()}catch{return}
+    const responseDigest=sha(bodyText);
+    let json=null;
+    try{json=JSON.parse(bodyText)}catch{}
+    const payload=json?.result?.structuredContent??json;
+    const data=payload?.data??null;
+    const errors=payload?.errors??null;
+    let queryText='';
+    try{
+      const req=JSON.parse(postData);
+      queryText=req?.params?.arguments?.query??req?.query??'';
+    }catch{}
+    const fieldSet=new Set([
+      ...(data&&typeof data==='object'?Object.keys(data):[]),
+      ...(Array.isArray(errors)&&errors.length?extractRequestedFields(queryText):[]),
+    ]);
+    for(const field of fieldSet){
+      const {ok,summary}=summarizeOperation(field,data,errors);
+      rawResults.set(field,{status,data:data?.[field]??null,errors});
+      recordOperation(field,{
+        operation:field,
+        httpStatus:status,
+        ledgerSha256:verified.ledgerSha256,
+        requestDigest,
+        responseDigest,
+        ok,
+        summary,
+      });
+    }
+  };
+
+  return {
+    id:sessionId,
+    label,
+    clean,
+    ledgerHeaders,
+    pageErrors,
+    controls,
+    operations,
+    rawResults,
+    get responsesOffLedger(){return responsesOffLedger},
+    get ledgerError(){return ledgerError},
+    observeHeaders,
+    recordControl,
+    recordOperation,
+    async attachPage(page,origin){
+      page.on('pageerror',error=>pageErrors.push(String(error?.message??error)));
+      await page.exposeFunction('__prismCaptureControl',(control,event,tag,nonEmpty)=>{
+        recordControl(control,{event,tag,nonEmpty});
+      });
+      await page.addInitScript(()=>{
+        const report=(event,target)=>{
+          const el=target?.closest?.('button,input,select,textarea');
+          if(!el?.id)return;
+          const nonEmpty='value' in el?String(el.value??'').length>0:true;
+          void window.__prismCaptureControl(el.id,event,el.tagName,nonEmpty);
+        };
+        for(const type of ['click','input','change']){
+          document.addEventListener(type,e=>report(type,e.target),true);
+        }
+        document.addEventListener('keydown',e=>{
+          if(e.key==='Enter')report('keydown',e.target);
+        },true);
+      });
+      page.on('response',response=>{
+        const task=handleResponse(response,origin).finally(()=>pending.delete(task));
+        pending.add(task);
+      });
+    },
+    async flush(){
+      while(pending.size){
+        await Promise.allSettled([...pending]);
+      }
+    },
+    evidenceForStep(control){
+      if(controls.has(control))return {kind:'control',...controls.get(control)};
+      if(operations.has(control))return {kind:'operation',...operations.get(control)};
+      return null;
+    },
+  };
+}
+
+export function sealJourneyObservation({store,subject,spec,sessionRec,readbackRec,facts={},observed}){
+  assert.ok(store&&typeof store.writeCanonical==='function','Missing evidence store');
+  assert.ok(spec&&typeof spec.id==='string'&&Array.isArray(spec.steps)&&typeof spec.postcondition==='string','Invalid journey spec');
+  assert.notEqual(sessionRec.id,readbackRec.id,'Action and readback sessions must be distinct');
+  for(const [name,rec] of [['action',sessionRec],['readback',readbackRec]]){
+    assert.equal(rec.clean,true,name+' session must be clean');
+    assert.equal(rec.ledgerError,null,name+' session observed invalid ledger header: '+rec.ledgerError?.message);
+    assert.equal(rec.responsesOffLedger,0,name+' session read off the ledger');
+    assert.equal(rec.pageErrors.length,0,name+' session recorded page errors: '+rec.pageErrors.join('; '));
+    assert.ok(rec.ledgerHeaders.length>0,name+' session captured zero x-prism-ledger headers');
+  }
+  assert.ok(observed&&typeof observed==='object'&&!Array.isArray(observed)&&Object.keys(observed).length>0,
+    'Observed outcome must be a non-empty plain object');
+  same(observed.facts??{},facts,'observed.facts must match record.facts');
+
+  const missing=[];
+  const steps=[];
+  for(const control of spec.steps){
+    const ev=sessionRec.evidenceForStep(control);
+    if(!ev){missing.push(control);continue}
+    const evRecord=store.writeCanonical({
+      type:'prism.browser.step-evidence.v1',
+      id:spec.id,
+      session:sessionRec.id,
+      control,
+      ...ev,
+    });
+    const trace=store.writeCanonical({
+      id:spec.id,
+      subject,
+      session:sessionRec.id,
+      control,
+      observed:true,
+      evidence:evRecord.hash,
+    });
+    steps.push({control,observed:true,trace:trace.hash});
+  }
+  assert.equal(missing.length,0,'Missing required journey step evidence for '+spec.id+': '+missing.join(', '));
+
+  const sessionTrace=store.writeCanonical({
+    id:spec.id,
+    subject,
+    session:sessionRec.id,
+    postcondition:spec.postcondition,
+    observed,
+  });
+  const readbackTrace=store.writeCanonical({
+    id:spec.id,
+    subject,
+    session:readbackRec.id,
+    postcondition:spec.postcondition,
+    observed,
+  });
+  const traceIds=[sessionTrace.hash,readbackTrace.hash,...steps.map(s=>s.trace)];
+  assert.equal(new Set(traceIds).size,traceIds.length,'Session, readback, and step traces must be pairwise distinct');
+
+  const record=store.writeCanonical({
+    type:'prism.browser.observation.v1',
+    subject,
+    id:spec.id,
+    postcondition:spec.postcondition,
+    facts,
+    session:{
+      id:sessionRec.id,
+      clean:true,
+      ledgerHeaders:[...sessionRec.ledgerHeaders],
+      passed:true,
+      trace:sessionTrace.hash,
+    },
+    readback:{
+      id:readbackRec.id,
+      clean:true,
+      ledgerHeaders:[...readbackRec.ledgerHeaders],
+      passed:true,
+      trace:readbackTrace.hash,
+    },
+    steps,
+  });
+  const expectedOutcome=sha(canonical({id:spec.id,postcondition:spec.postcondition,observed}));
+  return {
+    row:{id:spec.id,expectedOutcome,receipt:record.hash},
+    recordHash:record.hash,
+    sessionTrace:sessionTrace.hash,
+    readbackTrace:readbackTrace.hash,
+  };
+}
+
+export function writeReviewIndex({store,subject,engine,rows}){
+  assert.ok(enginePattern.test(engine),'Engine must match "Chromium X.Y.Z.W", got: '+engine);
+  assert.ok(Array.isArray(rows),'Review rows must be an array');
+  const seen=new Set();
+  for(const row of rows){
+    assert.ok(policy.browser.includes(row.id),'Unexpected journey id in review index: '+row.id);
+    assert.ok(!seen.has(row.id),'Duplicate journey id in review index: '+row.id);
+    seen.add(row.id);
+    hex64(row.receipt);
+    hex64(row.expectedOutcome);
+  }
+  const index={type:'prism.browser.review.v1',subject,engine,rows};
+  const written=store.writeNamed('review.json',index);
+  return {reviewPin:written.hash,bytes:written.bytes,index};
+}
