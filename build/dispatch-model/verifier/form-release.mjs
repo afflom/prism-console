@@ -138,7 +138,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const pageOps=new Set(['definePage','defineRoute','setRoute','setPageTitle','setPageText']);
  let exactSelection=inputRequirements;
  const {added,forms,definitions,recordChanges}=replayFormWorkspace(src,lib,operations,defaults,(edit,forms)=>{
-   if(image&&edit.op==='setPublisherTitle'){replayPublisherTitle(src,edit);return true;}
+   if(image&&['setPublisherTitle','setBootstrapTitle'].includes(edit.op)){replayPublisherTitle(src,edit);return true;}
    if(handoffFiles&&edit.op==='setHandoffFile'){replayHandoffFile(src,edit);return true;}
    if(witnessEditor&&edit.op==='tightenWitnessPolicy'){
      tightenWitness(src.graph.authoring.verification.verification,src.models['/artifacts/standards-catalog.json'].standards,edit);return true;

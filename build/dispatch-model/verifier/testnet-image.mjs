@@ -32,8 +32,11 @@ export function imagePorts(declared,rules,compact=false){
 // The title of the running publisher page, under the same limits as setTitle.
 export function replayPublisherTitle(source,edit){
  const {value}=edit;
- assert.deepEqual(edit,{op:'setPublisherTitle',value});
+ const offline=edit.op==='setBootstrapTitle';
+ if(offline)assert.ok(source.runtime.edgeDisplay.offline&&source.graph.authoring.fields.setBootstrapTitle);
+ assert.deepEqual(edit,{op:offline?'setBootstrapTitle':'setPublisherTitle',value});
  assert.equal(typeof value,'string');
  assert.ok(value.length>0&&Buffer.byteLength(value)<=64&&!/[\x00-\x1f\x7f<]/.test(value),'Publisher title is outside its reviewed limits');
- source.runtime.edgeDisplay.running.title=value;
+ const page=source.runtime.edgeDisplay;
+ (offline?page:page.running).title=value;
 }

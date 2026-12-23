@@ -1,3 +1,4 @@
+import {installEdgeResponse} from './edge-response.mjs';
 import {installLivePreview} from './live-preview.mjs';
 import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
@@ -42,6 +43,7 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--edge-response',['combined-live-preview','edge-response',installEdgeResponse,'6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']],
  ['--combined-live-preview',['combined-paths','combined-live-preview',installCombinedPreview,
    '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8','6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce']],
  ['--platform-view',['issuer-browser-checks','platform-view',installPlatformView,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f']],
@@ -158,7 +160,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installCombinedPreview||install===installLivePreview||install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installEdgeResponse||install===installCombinedPreview||install===installLivePreview||install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // This pass changes how a rule is written, not what is compiled.

@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 export function authorityRequests({runtime,graph}){
  const fields=graph.authoring.fields,requests={};
- function include(present,changes){
+ function include(present,changes,type='integer'){
    if(!present&&!Object.keys(changes).some(name=>Object.hasOwn(fields,name)))return;
    assert.ok(present,"Missing model for "+Object.keys(changes)[0]);
    for(const [name,value] of Object.entries(changes)){
      assert.deepEqual(fields[name]?.edit,{op:name},'Missing field '+name);
-     assert.equal(fields[name].type,'integer',name);
+     assert.equal(fields[name].type,type,name);
      requests[name]=value;
    }
  }
@@ -34,5 +34,6 @@ export function authorityRequests({runtime,graph}){
  }
  include(ranges.length===1,windows);
  include(Object.hasOwn(runtime,'accountControl'),{setProfilePhotoSize:128});
+ include(Object.hasOwn(runtime.edgeDisplay??{},'offline'),{setBootstrapTitle:'Observation'},'text');
  return requests;
 }
