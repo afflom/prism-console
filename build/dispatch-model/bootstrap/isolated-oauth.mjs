@@ -8,7 +8,7 @@ import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 const args=process.argv.slice(2);
 const signing=args[0]==='--model-signing';
-const identity=['--identity-browser','--handle-browser','--peer-address','--custody-commit','--handoff-transaction','--transaction-editor'].includes(args[0]);
+const identity=['--identity-browser','--handle-browser','--peer-address','--custody-commit','--handoff-transaction','--transaction-editor','--issuer-requests'].includes(args[0]);
 const reviewed=identity||args[0]==='--reviewed-origin';
 const ownership=reviewed||['--model-ownership','--bound-issuer'].includes(args[0]);
 const variant=identity||signing?effectLedgers.find(([flag])=>flag===(identity?args[0]:'--signing-machine')):null;

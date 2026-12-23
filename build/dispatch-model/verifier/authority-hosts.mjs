@@ -37,6 +37,21 @@ export function verifyAuthorityHosts(bundle,tree,text){
  if(!controls&&!Object.hasOwn(source.runtime.directory??{},'subjectPattern')&&!source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile)return;
  const pending=new Map(Object.entries(measured));
  if(controls)pending.set('readDirectory',controlsDigest);
+ const issuer=source.runtime.issuer;
+ if(Object.hasOwn(issuer??{},'requests')){
+   assert.equal(pin(issuer.requests),'6e514666efd5655568d7c79508e70c0f50fe4449238fc5d4ee79d0a073fb3e3f','Unreviewed issuer requests');
+   const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_ISSUER_POLICY');
+   assert.equal(pin(checks),'f0aeb5a1fa69ecd8dd5aede15d5afe3e8bcdd5fea93c909ad4b247fa7bad9f2c','Changed issuer compiler guard');
+   const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='ISSUER');
+   assert.equal(declarations.length,1);
+   const [node]=declarations;
+   assert.equal(text.slice(node.start,node.end),'const ISSUER='+JSON.stringify(issuer)+';','Wrong issuer projection');
+   pending.set('issuerClient','34074c99c2791514d9cdcf58576cfaa6e3ab36ae4f903b696bc6e9bff37d64af');
+   pending.set('issuerForm','8d11cfb01c08107049ad8939bbf9e50e9bde81cad1a2cc1027363e04d4794919');
+   pending.set('issuerUserInfo','6d15ea7a9cf70c45daac1971b59abc3a79de7d7577cee04670f8b45fcc276e35');
+   pending.set('exchangeIdentityCode','2f771dc9aab963fa54d807f322e9fe0bb257983cea069a7ea74e139218ef0cb8');
+   pending.set('consentDocument','18452a1291b9ce40955a46de8d777ba74f29e8745877e8e85e7777a7b8ef4aec');
+ }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');
  if(address||Object.hasOwn(peer??{},'peerPattern')){
