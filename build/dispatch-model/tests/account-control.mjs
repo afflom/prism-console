@@ -13,9 +13,9 @@ import {marker,op,limits} from '../verifier/account-control.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const early=process.argv.includes('--source'),clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
-const views=process.argv.includes('--account-views');
+const combinedViews=process.argv.includes('--combined-account-views'),views=combinedViews||process.argv.includes('--account-views');
 if(views)assert.ok(!early&&!process.argv.includes('--update'));
-const priorRaw=raw(views?'combined-live':'release-trust'),prior=JSON.parse(priorRaw),imageRaw=early?null:raw(views?'account-views':'account-control'),image=early?null:JSON.parse(imageRaw);
+const priorRaw=raw(combinedViews?'browser-probes':views?'combined-live':'release-trust'),prior=JSON.parse(priorRaw),imageRaw=early?null:raw(combinedViews?'combined-account-views':views?'account-views':'account-control'),image=early?null:JSON.parse(imageRaw);
 const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior));
 const texts=[app(prior),early?app(prior).slice(0,start)+fs.readFileSync('src/account-control.js','utf8').replace(marker,()=>JSON.stringify(JSON.parse(fs.readFileSync('models/account-control.json'))))+app(prior).slice(end):app(image)];
 const configuration=JSON.parse(prior.assets[uiPath].bodyText).configuration,model=early?JSON.parse(fs.readFileSync('models/account-control.json')):JSON.parse(image.assets[sourcePath].bodyText).runtime.accountControl;
@@ -178,9 +178,26 @@ for(const path of leaves.filter(p=>views?['display','initialsLength'].includes(p
  }
 }
 if(views){
- assert.equal(sha(priorRaw),'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');
- assert.equal(sha(imageRaw),'9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f');
+ assert.equal(sha(priorRaw),combinedViews?'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708':'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');
+ assert.equal(sha(imageRaw),combinedViews?'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8':'9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f');
  assert.deepEqual(silent,[]);
+ // Check the rendered initials for each editable length and the avatar fallback.
+ const profile=clone(worlds.find(w=>w.what==='profile')??world());
+ profile.what='profile';
+ profile.missing=[];
+ Object.assign(profile.state.profile,{displayName:'Taylor',avatarDataUrl:''});
+ for(const initialsLength of [1,2,3,4]){
+   const render=ruled({...model,initialsLength});
+   for(const photo of ['', 'data:image/png;base64,AA==']){
+     profile.state.profile.avatarDataUrl=photo;
+     const {page}=await observe(render,profile);
+     const [image,letters]=model.display.avatar.map(id=>page.find(n=>n.id===id));
+     assert.equal(letters.hidden,!!photo);
+     assert.equal(image.hidden,!photo);
+     if(photo)assert.equal(image.src,photo);
+     else assert.equal(letters.words,'TAYL'.slice(0,initialsLength));
+   }
+ }
  console.log('Same account results',total,kinds,'display substitutions detected',decide);
  process.exit(0);
 }

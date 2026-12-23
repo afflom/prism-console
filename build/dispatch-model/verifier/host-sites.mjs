@@ -228,9 +228,15 @@ const liveImages=new Set([
 ]);
 // The combined image with the preview response step, and with the self-test
 // rules. Their serveGraphPreview is not the reviewed one either.
+// tests/composed-review.mjs compares all declarations and the complete
+// worker against the probe image. Changed account views remain unclassified.
+const probeImages=new Set([
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
+ '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'
+]);
 const responseImages=new Set([
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
- 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
+ ...probeImages
 ]);
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
@@ -240,6 +246,7 @@ export const reviewedRuleImages=Object.freeze([
 ]);
 // Only these images were compared in tests/queue-controls-review.mjs.
 const queueImages=new Set([
+ '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',
  '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
@@ -264,7 +271,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
- if(path==='/manager-app.js'&&digest==='b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708')matchSites(rows,tree,probeReaders);
+ if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,probeReaders);
  if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);

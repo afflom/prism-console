@@ -48,6 +48,7 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--combined-account-views',['browser-probes','combined-account-views',installAccountViews,'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8']],
  ['--account-views',['combined-live','account-views',installAccountViews,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f']],
  ['--edge-response',['combined-live-preview','edge-response',installEdgeResponse,'6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']],
  ['--combined-live-preview',['combined-paths','combined-live-preview',installCombinedPreview,
