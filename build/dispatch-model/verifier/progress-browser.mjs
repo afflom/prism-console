@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {setupPin} from './account-setup.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
 // These checks protect the link to the account and the distinction between
@@ -26,6 +27,6 @@ export function verifyProgressBrowser(source,tree,text){
  ]){
    const nodes=tree.body.filter(n=>n.id?.name===name);
    assert.equal(nodes.length,1,'Missing progress consumer '+name);
-   assert.equal(sha(text.slice(nodes[0].start,nodes[0].end)),digest,'Changed progress consumer '+name);
+   assert.equal(sha(text.slice(nodes[0].start,nodes[0].end)),setupPin(text,name)??digest,'Changed progress consumer '+name);
  }
 }

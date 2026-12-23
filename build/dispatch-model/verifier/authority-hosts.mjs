@@ -60,9 +60,11 @@ export function verifyAuthorityHosts(bundle,tree,text){
  }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');
+ const exchange=Object.hasOwn(peer??{},'exchange');
  if(address||Object.hasOwn(peer??{},'peerPattern')){
    const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_INTEROP_POLICY');
-   assert.equal(pin(checks),Object.hasOwn(peer,'decisions')?
+   assert.equal(pin(checks),exchange?
+     '6474ec3af5eac99433b036013264a3b212ba958cb5bed85ed3d31ab321460587':Object.hasOwn(peer,'decisions')?
      'dd59e7fe4178bd542949c8fca33f49edc8dac73db14dd70ded1d01cbe073e0bd':address?'8f9cd7441c40f4d667ed0e95145d8afa3f98aabf144899573fff12186c9bd2c8':'38c9ea46f178886ce0add6104efe0b373df09863cd3bcfcf5717b3f781aca3c7','Changed peer compiler guard');
    const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='INTEROP');
    assert.equal(declarations.length,1);
@@ -71,6 +73,15 @@ export function verifyAuthorityHosts(bundle,tree,text){
    pending.set('projectionActor','d8d1ca8a94e87677b2c031e4e1bfefc1cb7e6677cfc1638c9022e01cdf98eb73');
    if(address)pending.set('peerAddress','a006107ac4aa64a3c07f43e05a7edd4565cd89e458c3cab258fba1c9347de5fb');
    pending.set('projectionRequest',address?'b165e184033a8ac840a8c5abc0177f0d2a7ec396a564a981b6e6f81a76709395':'9e7aa361885a05b05647caf4911f8ca6f22bb3bac8a303c2596b897b01f21349');
+   // One set of rules for the worker and the page. See identity-exchange.md.
+   if(exchange)for(const [name,digest] of Object.entries({
+     exchangeFacts:'db8720b4bda4a07c8e3cbed7f0e81acdf3932a014424f65b3b27bc434a3384d1',
+     spelled:'3118cece788792ae751c09d7a64088055b459f8c1a5f028a5f7f1b4ec8e341df',
+     elsewhere:'8205f57ee40a96a82da5399629d225cdbeb5c9a92a01ab1b75c9355493aa3283',
+     projectionActor:'ab3e87e6b14c11c4d6f4d470deec1e1534ebc63f13b971756c4888fa09ea5e92',
+     projectionRequest:'74299676fd597c1a19f2cc286f622517c23b8a26461ada1e5fb8ddad390dcdac',
+     directoryValue:'39dcbd46b2ed5c79aabda968533349c4ccc36e031ba22521576474631d2bd3c7'
+   }))pending.set(name,digest);
  }
  const policy=source.runtime.directory;
  if(Object.hasOwn(policy??{},'subjectPattern')){

@@ -64,7 +64,8 @@ export function isolatedIdentity(path){
  const expected=guard(original);
  assert.equal(expected.length,1);
  const projection=expected[0].unless.$all.at(-1).$equal[1].$canonical;
- assert.deepEqual(projection,{...production,maxAgeSeconds:{$get:[{$input:'peer'},'maxAgeSeconds']}});
+ const own=name=>({[name]:{$get:[{$input:'peer'},name]}});
+ assert.deepEqual(projection,{...production,...own('maxAgeSeconds'),...production.exchange?{...own('exchange'),...own('decisions')}:{}});
  projection.audience=peerAudience;
  assert.deepEqual(guard(source),expected);
  const {drivers}=read(image,'/artifacts/prism-runtime-library.json');

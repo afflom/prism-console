@@ -136,16 +136,21 @@ export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b9
 // Its five Testnet functions stay in the application inventory.
 export const reviewedProbeImage='5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757';
 export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56';
+// The combined build with the interaction, identity and account setup rules.
+// tests/composed-review.mjs --combined-paths compares its unchanged owners, and
+// tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
+export const reviewedRuleImage='352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8';
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
-const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage]);
+const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
- const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage;
+ const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||digest===reviewedRuleImage;
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
+ if(digest===reviewedRuleImage)reviewIdentityReaders(path,rows,tree);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -280,6 +285,27 @@ function reviewSelection(bundle,rows,tree){
      return hits;
    });
    assert.deepEqual(located,row.callbacks,'Moved release helper in '+entry);
+ }
+}
+// The rule, alphabet and address readers are shared on the measured
+// image. No account lifecycle, request order or signature decision here.
+function reviewIdentityReaders(path,rows,tree){
+ const edge=path==='/artifacts/edge-translator-shim.js';
+ if(!edge&&path!=='/manager-app.js')return;
+ const group=rows.find(r=>r.entry===(edge?'INTEROP':'runCrossOsUserInteropCheck'));
+ assert.equal(group.classification.category,'model-target');
+ const names=[edge?'exchangeFacts':'identityFacts','spelled','peerAddress','elsewhere'];
+ const sites=names.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   edge?'d032db1ca772a1658797aee0b0de74bb8a7d6ef8106339998a33503bf5a1cfc9':
+   '2215913238d17370037a6ddaec034e70883e956b1fa08fccc34f7827e268a7b9','Changed identity reader inventory');
+ for(const [owner,hits] of sites){
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category:'generic-interpreter'};
+   }
  }
 }
 // Review in tests/signing-adapter-review.mjs. Only the shared rule,

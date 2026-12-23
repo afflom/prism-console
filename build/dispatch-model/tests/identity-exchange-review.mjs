@@ -30,7 +30,7 @@ const page=load('/manager-app.js',['runCrossOsUserInteropCheck'],givenPage,skipp
 let seed=1;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)},one=a=>a[rnd(a.length)];
 // A second fault may find that the first removed its target.
 const apply=f=>{try{f()}catch(e){if(!(e instanceof TypeError))throw e}};
-const AUD='https://prism.uor.foundation',NS='uor://uor/prisms/namespace-identity',LOCAL='uor://prism/prisms/user',ME='uor://holder',KEY=fill(32,9),NONCE=fill(32,1),CHALLENGE=fill(32,2),REV='ab'.repeat(32),PEER='uor://other.example/user',T=1000000;
+const AUD='https://prism.uor.foundation',NS='uor://uor/prisms/namespace-identity',LOCAL='uor://prism/prisms/user',ME='uor://holder',KEY=fill(32,9),NONCE=fill(32,1),CHALLENGE=fill(32,2),REV='0123456789abcdef'.repeat(4),PEER='uor://other.example/user',T=1000000;
 const keys={namespace:fill(32,11),local:fill(32,12),peer:fill(32,13)},roles=['namespace','local','peer','namespace'];
 const seal=(key,payload)=>{const h=createHash('sha512').update(key+JSON.stringify(payload)).digest();return b64u(h)};
 const principal=(challenge=CHALLENGE)=>sha(JSON.stringify([NONCE,challenge,ME,KEY]));
@@ -46,7 +46,7 @@ const actorFaults=[
 ];
 const payloadFaults=[
  ...[0,1,2,3,5,6,7,9].map(i=>p=>p[i]=one(['other',null,5,undefined])),p=>p[4]=one([p[4]+1,String(p[4]),-1]),p=>p[8]=one(['ab'.repeat(31),'AB'.repeat(32),'cd'.repeat(32),null,'zz'.repeat(32)]),
- p=>p[10]=one([T-1,T+40,T+1,'x',T+.5]),p=>p[11]=one([T,T-1,T+1,T+31,T+300,'x',T+29.5]),p=>{p[10]=T+2;p[11]=T+32},p=>p.pop(),p=>p.push('more')
+ p=>p[10]=one([T-1,T+40,T+1,'x',T+.5]),p=>p[11]=one([T,T-1,T+1,T+31,T+300,'x',T+29.5]),p=>{p[10]=T+2;p[11]=T+32},p=>{p[10]=T-1;p[11]=T+29},p=>p[11]=String(T+30),p=>p.pop(),p=>p.push('more')
 ];
 function plan(n){
  seed=n*7919+13;
@@ -60,7 +60,7 @@ function plan(n){
   ()=>p.binding&&(p.binding.peer=one([undefined,'','https://other/user','uor://other','uor:///user','uor://prism/user','uor://prism/prisms/user','uor://other/prisms/user','uor://other/else','uor://Other/user','uor://.x/user','uor://a_b/user','uor://'+'a'.repeat(128)+'/user','uor://'+'a'.repeat(129)+'/user','uor://x-1.y/user'])),
   ()=>{if(p.binding)p.binding.keys[one(['namespace','local','peer'])]=one([keys.namespace,keys.local,'x',fill(31,3),undefined])},
   ()=>one(actorFaults)(p.before),()=>{p.after??=actor();one(actorFaults)(p.after)},()=>{p.after??=actor();p.after.who.uri='uor://two';p.after.account.subject='uor://two';p.after.profile={uri:'uor://two/profile',subject:'uor://two',publicKeyRaw:KEY}},()=>{p.after??=actor();p.after.account.publicKeyRaw=p.after.profile.publicKeyRaw=fill(32,7)},
-  ()=>p.errors=true,()=>p.late=one([{peer:'uor://swapped/user'},{key:one(['namespace','local','peer'])}]),()=>p.ticks=one([1,5,9,10,11,40]),
+  ()=>p.errors=true,()=>{p.before.account.publicKeyRaw=p.before.profile.publicKeyRaw=''},()=>{p.ticks=one([1,5]);one(p.statements).payload[11]=T+p.ticks*4+one([0,1])},()=>p.late=one([{peer:'uor://swapped/user'},{key:one(['namespace','local','peer'])}]),()=>p.ticks=one([1,5,9,10,11,40]),
   ()=>one(p.statements).lost=true,()=>one(p.statements).signature=one(['',fill(64,1),fill(63,1),null]),()=>{const s=one(p.statements);s.resign=false;one(payloadFaults)(s.payload)},
   ...Array(6).fill(()=>one(payloadFaults)(one(p.statements).payload)),()=>one(p.statements).payload=one([null,'x',{}]),()=>{for(const s of p.statements)if(Array.isArray(s.payload))s.payload[8]='cd'.repeat(32)}
  ]));
@@ -137,7 +137,7 @@ function pagePlan(n){
  const p={...actor(),custody:KEY,signer:true,namespace:{uri:NS,inSpec:true},contract:clone(contract),kappa:null,status:200,receipt:{verdict:'verified',nonce:NONCE,challenge:CHALLENGE,peer:PEER,principal:principal(),revision:REV,verifiedAt:T,statements:[0,1,2,3].map(i=>({payload:statement(i),signature:fill(64,3)}))},now:T+one([0,0,1,29,30])};
  const f=rnd(10)<2?0:1+rnd(2),r=p.receipt;
  for(let k=0;k<f;k++)apply(one([
-  ()=>one(actorFaults)(p),()=>one(actorFaults)(p),()=>{p.signer=false},()=>p.namespace=one([undefined,{uri:NS,inSpec:false},{uri:'x',inSpec:true},{inSpec:true}]),
+  ()=>one(actorFaults)(p),()=>one(actorFaults)(p),()=>{p.signer=false},()=>{p.custody=p.account.publicKeyRaw=p.profile.publicKeyRaw=''},()=>p.namespace=one([undefined,{uri:NS,inSpec:false},{uri:'x',inSpec:true},{inSpec:true}]),
   ()=>p.contract=undefined,()=>{p.namespace.uri='x';p.contract.identity.projection='x'},()=>p.contract&&(p.contract.type='x'),()=>p.contract&&(p.contract.uri='x'),()=>p.contract&&(p.contract.identity=one([undefined,{contract:LOCAL},{contract:'x',projection:NS}])),()=>p.contract&&(p.contract.intentContract=one([undefined,{views:'profile'},{views:['other']}])),()=>p.kappa='blake3:else',
   ()=>p.status=one([403,503]),()=>r.verdict=one(['incomplete','failed',undefined]),()=>r.nonce=one([fill(32,5),undefined]),()=>r.challenge=one([fill(31,2),undefined,5]),()=>{r.challenge=fill(31,2);r.principal=principal(r.challenge);for(const s of r.statements){s.payload[6]=r.challenge;s.payload[7]=r.principal}},
   ()=>r.peer=one([LOCAL,'uor://prism/user','uor://UP/user',undefined,'uor://second/user']),()=>{r.peer=r.statements[2].payload[3]=one(['uor://prism/user','uor://second/prisms/user','uor://second/else'])},
@@ -158,7 +158,7 @@ async function check(p,policy=interop){
  const l=await run();assert.deepEqual(JSON.parse(show.textContent),JSON.parse(JSON.stringify(l)));return {...l,sent};
 }
 function judge(p){
- const me=p.who?.uri||'',key=p.custody,c=p.contract;
+ const me=p.who?.uri||'',key=p.custody||null,c=p.contract;
  const same=[p.account,p.signer?p.account:null].every(a=>a?.publicKeyRaw===key)&&p.profile?.publicKeyRaw===key&&!!me;
  const account=same&&p.account.subject===me&&!p.account.revoked,profile=same&&p.profile.subject===me&&p.profile.uri===me+'/profile'&&!p.profile.revoked;
  const local=!!c&&p.namespace?.uri===NS&&p.namespace.inSpec===true&&c.type==='prism.contract.v1'&&c.uri===LOCAL&&c.identity?.contract===LOCAL&&c.identity.projection===NS&&Array.isArray(c.intentContract?.views)&&c.intentContract.views.includes('profile')&&!p.kappa;

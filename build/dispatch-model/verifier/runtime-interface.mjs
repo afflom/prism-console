@@ -6,11 +6,12 @@ import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
 import {verifyServedSuccessor} from './served-successor.mjs';
 import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
 import {workspaceEditorPart,matchEditorHelpers} from './workspace-editor.mjs';
+import {accountSetupPart,matchSetupHelpers} from './account-setup.mjs';
 import {interactionRulesPart,matchInteractionHelpers} from './interaction-rules.mjs';
 import {verifyAuthorityHosts} from './authority-hosts.mjs';
 import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening,matchReleaseHelpers} from './release-selection.mjs';
-import {reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedSuccessorImages,reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
+import {reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage,reviewedSuccessorImages,reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 import {handoffPart,matchHandoffHelpers} from './handoff-review.mjs';
@@ -118,7 +119,7 @@ function modelRanges(bundle,path){
  const lib=doc('prism-runtime-library'),source=doc('prism-workspace-source');
  const parts=sections(source,lib.drivers);
  if(path==='/manager-app.js')
-   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...identityPart(source,lib.drivers),...handlePart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers),...workspaceEditorPart(source,lib.drivers),...interactionRulesPart(source,lib.drivers)]
+   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...identityPart(source,lib.drivers),...handlePart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers),...workspaceEditorPart(source,lib.drivers),...interactionRulesPart(source,lib.drivers),...accountSetupPart(source,lib.drivers)]
      .map(piece=>{const start=piece&&bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const startHost=bundle.assets[path].bodyText.indexOf(parts.host);
  const hostParts=[parts.host];
@@ -187,7 +188,7 @@ export function classifyCallbacks(bundle){
    // Independent replay in tests/custody-commit.mjs covers the five
    // IndexedDB adapters only, on the measured images. The writers
    // and selection logic stay in their application groups.
-   if(custodyCommit&&![reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedSuccessorImages,
+   if(custodyCommit&&![reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage,...reviewedSuccessorImages,
      'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e'
    ].includes(sha(JSON.stringify(bundle))))rows.find(r=>r.entry==='openCustodyDb').classification={
      category:'model-target',moveTo:'account key storage (#10)',note:'atomic vault storage pending independent review'
@@ -200,6 +201,7 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'),bundle,served);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree,readDoc(bundle,'prism-workspace-source').runtime.accountControl);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules)matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'));
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}

@@ -35,10 +35,12 @@ function moduleReview(review,path){
 const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548');
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
-const registration=checked||process.argv[2]==='--issuer-registration';
+const ruled=process.argv[2]==='--combined-paths';
+const registration=ruled||checked||process.argv[2]==='--issuer-registration';
 assert.equal(process.argv.length,registration?3:2);
-const composed=checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const composed=ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
+const identity=ruled?load('combined-identity','dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c'):null;
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
 // These owners changed on the combined image. tests/graph-operations-review.mjs
@@ -90,6 +92,24 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
+   if(ruled&&row.entry===(path===edge?'INTEROP':'runCrossOsUserInteropCheck')){
+     const initial=moduleReview(identity,path),group=initial.rows.find(r=>r.entry===row.entry);
+     let total=0;
+     for(const name of [path===edge?'exchangeFacts':'identityFacts','peerAddress','elsewhere','spelled']){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),initial.owner(name),name);
+       const node=initial.tree.body.find(n=>n.id?.name===name);
+       const index=group.callbacks.findIndex(c=>c.name===name);
+       assert.ok(index>=0);
+       for(const c of group.callbacks.slice(index)){
+         if(c.line>node.loc.end.line||c.line===node.loc.end.line&&c.column>=node.loc.end.column)break;
+         assert.ok(!c.reviewed);
+         expected.push(key({...c,reviewed:{owner:name,category:'generic-interpreter'}}));
+         total++;
+       }
+     }
+     assert.equal(total,6);
+   }
    if(row.entry==='ensureLocalCustodyKey'){
      // Independent of the inventory pin, match each emitted function in
      // the earlier image, including all of its nested function sites.
@@ -137,7 +157,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?58:126);
+ assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);

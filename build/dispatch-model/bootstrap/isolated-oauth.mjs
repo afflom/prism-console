@@ -76,6 +76,8 @@ if(peer){
  const required=identity?guard.unless.$all.at(-1).$equal[1].$canonical:guard.unless.$equal[1].$canonical.$data;
  const expected=structuredClone(source.runtime.interop);
  if(identity)expected.maxAgeSeconds={$get:[{$input:'peer'},'maxAgeSeconds']};
+ // Newer compilers hold a digest of these two and read them from the model.
+ if(expected.exchange)for(const name of ['exchange','decisions'])expected[name]={$get:[{$input:'peer'},name]};
  assert.deepEqual(required,expected);
  required.audience=peerAudience;
  if(model.openid){
