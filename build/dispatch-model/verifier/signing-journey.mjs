@@ -1,3 +1,4 @@
+import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
 // that only reviewed code applies them.
 import assert from 'node:assert/strict';
@@ -125,12 +126,12 @@ export const helpers=[
  ['(anonymous)','85ca5683121e9952c2eb67bb63f9ad4e6681bfcde99b55822314a41851349643'],
  ['(anonymous)','d8ed9dcb0e37902806ee9dedf100a534d45c2b57b99b8bb722f25d5c11becd8a']
 ];
-export function matchSigningHelpers(row,tree){
+export function matchSigningHelpers(row,tree,served=false){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
  // Besides functions, the group holds the projected rules and the page state.
  assert.deepEqual(kept.filter((_,i)=>(part[i].declaration??part[i]).type!=='FunctionDeclaration'),['signing','queueOffset,queueFilter,queueRequest','filteredCount','renderedProposals','scmNamespaceScope'],'Signing rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
- assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),helpers,'Changed signing helper');
+ assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(helpers):helpers,'Changed signing helper');
 }

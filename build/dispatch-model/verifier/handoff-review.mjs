@@ -1,3 +1,4 @@
+import {successorHelpers} from './served-successor.mjs';
 // Check that the compiler supplies the release review rules, and that only
 // reviewed code applies them. A marker, a comment or a local copy of the rules
 // does not qualify.
@@ -118,8 +119,8 @@ const reviewedHandoffs=new Set([
  '1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
  '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'
 ]);
-export function matchHandoffHelpers(row,bundle){
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed handoff helper');
+export function matchHandoffHelpers(row,bundle,served=false){
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(helpers):helpers,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
    row.classification={category:'generic-interpreter',moveTo:null,

@@ -216,3 +216,47 @@ Requiring acceptance still stops on 21 unresolved groups. This image has
 Each authority operation also ran separately and all four ran together.
 The combined edit produced the same 8,366,808 bytes on both engines with
 SHA-256 c7d8b1d60ec43ceccce76812c1bbb52bb3ceb2309683868d58be880381cae162.
+
+### Directory policy and the served successor
+
+Starting from the account eligibility composition above, run these commands
+from build/dispatch-model. Set RELEASE to the absolute build/dispatch-model
+directory of #34 at f2beda5. The builder reads the transform only at build
+time. The browser and both kernels use the resulting image.
+
+```sh
+node bootstrap/measured-authority.mjs --directory-policy
+node tests/directory-policy.mjs
+node bootstrap/served-authority.mjs "$RELEASE/bootstrap/reviewed-successor.mjs"
+node tests/authority-inventory.mjs
+```
+
+The first build emits build/directory-eligible.json, SHA-256
+72430a8389e5e9df410c7aca56f64d8602649221f47c29a9a3e00ecc923b5cca
+(8,365,993 bytes). A single comparison normalizes the two editable
+properties and checks the entire directory object. The compiler checks
+their allowed values separately. This saves 811 bytes across the image
+while adding the subject pattern, key length, wildcard subject, stream
+prefix, namespace boundary, excluded agent segment and the in-process
+identity URL and query. These are fixed protocol fields. Only the legacy
+claims and stream wildcard settings have graphical controls here.
+
+The grantee filter denies undecodable claims, empty resource lists, empty
+stream names and resources outside the issuer namespace. This filter runs
+in addition to grant verification. I ran tests/grants.mjs --sharing-only
+and tests/directory.mjs in a scratch directory with build/bundle.json set
+to these exact bytes. Named inbox and stream access passed. Cross-resource
+and wildcard agent access failed. The directory suite checked revocation,
+poisoned static data and anonymous and signed rebuilds.
+
+The second build emits build/served-directory.json, SHA-256
+dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2
+(8,374,947 bytes). Both engines reproduced both images. The successor
+controller adds seven application callbacks, bringing the count from
+692 to 699 with 166 generic callbacks unchanged. The verifier checks the
+nine complete controller declarations together, including the unchanged
+proposalReview caller. The inventory test checks four compositions and
+rejects five directory substitutions and nine changed declarations.
+Reproducing those hashes grants no approval for the application logic.
+The controller rehearsal uses the #34 child and a disposable signing key.
+It does not submit a release or prove hosted admission.

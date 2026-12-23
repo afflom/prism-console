@@ -4,7 +4,11 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
 import {installAuthorityControls} from './authority-controls.mjs';
+import {installDirectoryPolicy} from './directory-policy.mjs';
 const variants=new Map([
+ ['--directory-policy',['authority-eligible','directory-eligible',
+   '732f305fd5b7afc76e43d848e09e530650d028a107abb90e23b8ec08aa75d802',
+   '72430a8389e5e9df410c7aca56f64d8602649221f47c29a9a3e00ecc923b5cca']],
  [undefined,['measured-wide','authority-scoped',
    '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895',
    'a12a422aaf219fe8e9033e98049c45484a012707a96f4d8c3f459bd427936c96']],
@@ -27,7 +31,8 @@ const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
 const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
-installAuthorityControls(source,lib,host);
+if(process.argv[2]==='--directory-policy')installDirectoryPolicy(source,lib,host);
+else installAuthorityControls(source,lib,host);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});

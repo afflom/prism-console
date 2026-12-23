@@ -2,6 +2,8 @@
 // preserves the inventory only. These are still model targets.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+const pin=object=>createHash('sha256').update(canonical(object)).digest('hex');
 const controlsDigest='9195ca7f1486317b072ee502eba43fcc82c3147b43625aab8f829c80d4c136f4';
 const measured={
  "DirectoryUnavailable": "f6e2d3e18fb8c9a54b4900adc2d08f877224ab49c1ad8d321b2e879320117227",
@@ -32,9 +34,23 @@ const measured={
 export function verifyAuthorityHosts(bundle,tree,text){
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
  const controls=Object.hasOwn(source.runtime.directory??{},'legacyClaimsEnabled');
- if(!controls&&!source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile)return;
+ if(!controls&&!Object.hasOwn(source.runtime.directory??{},'subjectPattern')&&!source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile)return;
  const pending=new Map(Object.entries(measured));
  if(controls)pending.set('readDirectory',controlsDigest);
+ const policy=source.runtime.directory;
+ if(Object.hasOwn(policy??{},'subjectPattern')){
+   const {legacyClaimsEnabled,grants}=policy;
+   assert.ok([0,1].includes(legacyClaimsEnabled)&&['stream','disabled'].includes(grants.wildcard));
+   const normalized={...policy,legacyClaimsEnabled:1,grants:{...grants,wildcard:'stream'}};
+   assert.equal(pin(normalized),'f1de9d5a767879613543ff59086ff96d45596119bf6105f2c9b8a3a01c830a66','Unreviewed directory rules');
+   const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_DIRECTORY_POLICY');
+   assert.equal(checks.length,1);
+   assert.equal(pin(checks[0]),'fe6cb48639c7cf99881f883d738641f4621b6643af52cece6f82f5ecedfc09fe','Changed directory check');
+   const projection=tree.body.find(n=>n.declarations?.[0]?.id?.name==='PRIVATE_DIRECTORY');
+   assert.ok(projection&&text.slice(projection.start,projection.end)==='const PRIVATE_DIRECTORY='+JSON.stringify(policy)+';','Wrong directory projection');
+   pending.set('readDirectory','fb4f1ad240f390a8e7b096505ad66f3862c5be11250e7e38ca985734648dee0e');
+   pending.set('acceptsGrantee','425058d86047334473176ed982366b60a4e5ec0ec4fe46c447db580b099c3eef');
+ }
  for(const statement of tree.body){
    const n=statement.declaration??statement;
    const name=n.id?.name??n.declarations?.[0]?.id?.name;
