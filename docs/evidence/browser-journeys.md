@@ -897,3 +897,22 @@ restricted to bridge.test on loopback. Never map the stable hostname.
 The preflight supplies no Google proof. The projected image differs
 from the proposed measurement and cannot establish a release verdict
 for that measurement.
+
+### Retained member on ed96eadf
+
+The same installation image also passed all 26 public probes on a
+retained member profile after disposable enrollment. The run checked
+63 enrollment responses across three restarts, with zero off-ledger
+responses. The test verified the session's ledger, installed digest,
+the bound client ID and all other journey definitions. It then started
+a fresh process with the three local identity authorities and observed
+the four ordered J-14 reads. This run does not use Google credentials.
+
+Set BRIDGE to build/dispatch-model from #8 at 07447fe or its integration
+at 4874340. Use a fresh destination for the private image copy.
+
+```sh
+cp -n build/publisher-combined-bound.json "$BRIDGE/build/"
+export PRISM_DISPOSABLE_IMAGE_SHA256=ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3
+node tests/retained-identity.mjs "$BRIDGE" --browser-checks --all-probes --combined-live
+```
