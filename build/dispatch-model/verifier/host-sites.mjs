@@ -3,7 +3,7 @@ import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImag
 import {reviewedAs} from './unused-data.mjs';
 import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverImage,namespacePageImage,stageTransitionImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
-import {helpers as readbackHelpers} from './journey-readback.mjs';
+import {helpers as readbackHelpers,flowHelpers as readbackFlowHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
@@ -308,6 +308,18 @@ const readbackSites=[
  ['readbackCall','generic-transport']
 ].flatMap(([owner,category,inner])=>[[owner,readbackHashes.get(owner)],...inner?[['(anonymous)',inner]]:[]]
  .map(([name,hash])=>['recordAccountAction',name,hash,category,[owner]]));
+// Reviewed on the combined image only. readbackAct still chooses a default
+// journey. Only its nested timer forwards a host operation unchanged.
+const readbackFlowHashes=new Map(readbackFlowHelpers);
+export const reviewedReadbackFlows=[
+ ...['recordAccountAction','observeAccount','checkPersonalStatement','recordPersonalCommit',
+     'stageAction','observePersonal','proposalHead','checkedParent','requireCurrentReview',
+     'assemblyReadback','inspectHandoff','finishGraphHandoff','observeHandoff','observeJourney',
+     'observeContinuity','summarizeJourneys','observeReview',
+     'readbackPut','readbackVal','readbackSync','readbackRun'].map(name=>
+   ['recordAccountAction',name,readbackFlowHashes.get(name),'generic-interpreter',[name]]),
+ ['recordAccountAction','(anonymous)','7d25791db6d5040357d094d6f84078bdbb281bb84820091ee3baf4b9ee90c11f','generic-host',['readbackAct']]
+];
 export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
@@ -519,6 +531,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
   // All other composition owners changed when the readback flows moved.
   const retained=cutover?compositionSites.filter(site=>site[4].every(owner=>['readbackIs','releaseReview'].includes(owner))):compositionSites;
   matchSites(rows,tree,[...readbackSites,...retained]);
+  if(cutover)matchSites(rows,tree,reviewedReadbackFlows);
  }
  if(path==='/manager-app.js'&&mediaReader){
   // Drop the original transport wherever its body changed. Only the

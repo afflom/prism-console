@@ -1,5 +1,6 @@
 // Independent delta checks for the combined stage, namespace, account and
 // readback build. Called by tests/namespace-page.mjs --cutover.
+import {reviewedReadbackFlows} from '../verifier/host-sites.mjs';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import {readFileSync} from 'node:fs';
@@ -52,6 +53,13 @@ export function checkRetained(parent,child){
  const kept=parent.approved.filter(([,entry,name,,site])=>
   !removed.has(site.owner)&&!(entry==='renderBrowserSurface'&&name==='run'&&site.owner==='stepPersonalAppEvent'));
  assert.equal(kept.length,parent.approved.length-16);
- assert.deepEqual(child.approved,kept);
- assert.equal(child.open,parent.open-15);
+ const added=reviewedReadbackFlows.map(([entry,name,hash,category,[owner]])=>
+  ['/manager-app.js',entry,name,hash,{owner,category}]);
+ const key=site=>JSON.stringify(site);
+ const keys=new Set(added.map(key));
+ assert.equal(added.length,22);
+ assert.equal(keys.size,22);
+ assert.deepEqual(child.approved.filter(site=>!keys.has(key(site))),kept);
+ assert.deepEqual(child.approved.map(key).filter(k=>keys.has(k)).sort(),[...keys].sort());
+ assert.equal(child.open,parent.open-15-added.length);
 }
