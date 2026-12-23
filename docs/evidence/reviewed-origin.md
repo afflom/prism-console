@@ -221,3 +221,41 @@ On 23 December the 4fb5dfd8 run recovered both edits after restart,
 refused both operations by the second account and rebuilt
 `blake3:4252215a02cd1aa283eff02e29e82fb792f3d461828431b3505e8985564bc393`
 for the owner. The workspace retired and the temporary ledger was removed.
+
+### Delegated compiler across processes
+
+On the [reader reset installation](browser-journeys.md#clear-the-previous-reader-before-sharing-an-isolated-workspace)
+run `node tests/team-generation.mjs` from build/dispatch-model. Use
+4fb5dfd8 as the installation. This test needs no publisher credentials.
+
+A disposable member enrolls and delegates contributor access to a new
+agent. Each sign-in runs [the SDK client](../../build/dispatch-model/tests/self-generation-agent.mjs)
+in a fresh process with access to its own key, the client, the edit
+helper, package metadata and dependencies. It receives the MCP address,
+ledger identity, draft key, expected source digest and requested change.
+It cannot read the source tree or the generated distribution. Loopback
+carries the requests to the isolated gateway. The owner retains its own
+signing key.
+
+1. The agent reads the installed compiler model, defines CompilerIdentity,
+   changes chunk planning and saves the private checkpoint.
+2. The gateway restarts. The owner reopens the checkpoint, compares
+   both operations, builds the revision and starts a named Testnet.
+3. A new agent process reopens that revision. It checks that the
+   original compiler refuses to extract KernelIdentity from the first
+   definition and to edit the newly introduced chunk policy. It asks
+   the running child to build both changes together.
+4. The agent upgrades the instance, checks rejection of the stale
+   selection and rolls back. After another restart the owner checks
+   the selected revision, stops the instance and retires it.
+
+The 23 December run on 4fb5dfd8 started
+`blake3:668cc3760d0a90f5ec7f72a16db64336c0acc100df42e41f076e1a33ac4f205c`
+and generated
+`blake3:dfd296ddcb0c101e955992c4cbb81a703d710a221caeeed757926562ce6519a6`
+on that child. The three attempts on the parent were refused, the
+upgraded kernel matched the successor and the old selection was refused.
+The original child was selected again after rollback and restart.
+Both executions reported `releaseReady=false`. This is an isolated
+functional check. It does not supply a signed installation receipt
+or admission for the public distribution.
