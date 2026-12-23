@@ -522,3 +522,22 @@ occurred. Both builds of the replacement were byte-identical. Only the
 two fixed pins in the packaged entry change for this offline rehearsal.
 The operator entry, request and installation verifier remain pinned to
 f200541f. No replacement installation or stable change was requested.
+
+#### Queue regression on 574b3a3e
+
+Use head-coverage.json and STABLE from the earlier queue recovery test.
+
+```sh
+node --max-old-space-size=2900 tests/staging-inventory.mjs \
+  --bundle build/publisher-studio-review.json --studio-review --private-storage \
+  --queue-faults --compact-review "$STABLE/verifier/stable-release.mjs" \
+  --evidence build/private-reviewed.json
+```
+
+[Both engine results](574b3a3e/private-cold.json) agree exactly with the
+earlier 433e8309 control, including all 19 cases and resumable upload.
+One full-size proposal persisted across the private SQLite reopen. The
+independent reader covered all 398 records, including 221 bundle parts.
+Every refused proposal left the active revision unchanged with no candidate
+write. Three oversized direct fixture insertions on each engine still
+stop at the storage limit. No hosted or approval operation was exercised.

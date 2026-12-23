@@ -184,7 +184,7 @@ const privateMode=process.argv.includes('--private-storage');
 const stores=[];
 if(privateMode){
   assert.ok(stable);
-  assert.equal(priorSha,'433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706');
+  assert.equal(priorSha,process.argv.includes('--studio-review')?'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660':'433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706');
 }
 let worldCounter=0;
 async function createWorld(portable,author,approver){
