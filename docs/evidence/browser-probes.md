@@ -21,7 +21,7 @@ the compiler refuses any other version of them.
 
 ## What is still code
 
-- `probeSources` lists the 21 ways a port can reach the network, storage and the
+- `probeSources` lists the 23 ways a port can reach the network, storage and the
   page. A port names one of them with its arguments.
 - `probeProject` is the reader of the measurements. It is the same text as in
   `5f55d2ca`, moved out of `browserSamples`.
