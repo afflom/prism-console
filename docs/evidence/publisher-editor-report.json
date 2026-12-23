@@ -1,0 +1,12 @@
+{
+  "bundleSha256": "5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b",
+  "browser": "151.0.7922.34",
+  "preview": [
+    {
+      "op": "setFlowPolicy",
+      "field": "initialCredits",
+      "value": 2
+    }
+  ],
+  "ledgerWrites": 0
+}

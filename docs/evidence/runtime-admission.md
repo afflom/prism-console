@@ -992,8 +992,10 @@ with the prior review after normalizing expectedSource.
 
 The declaration, rule revision and native and portable results matched
 the recorded publisher evaluation. There are 831 generated functions and
-zero inherited Wasm functions. The inventory lists 22 application groups. The 21 with remaining decisions contain
-670 callbacks alongside 166 generic callbacks. Runtime acceptance remains
+zero inherited Wasm functions. After the [handoff review](release-sites.md),
+20 of the 21 application groups contain pending decisions. The inventory
+counts 617 application callbacks and 219 generic callbacks. All 836
+callbacks remain accounted for. Runtime acceptance remains
 false. A successful comparison here means the negative declaration is
 substantiated. The acceptance command still fails.
 

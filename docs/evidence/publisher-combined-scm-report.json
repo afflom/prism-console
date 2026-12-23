@@ -1,0 +1,12 @@
+{
+  "bundleSha256": "1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b",
+  "bytes": 8343944,
+  "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
+  "version": "1.52.0",
+  "bundleChunks": 220,
+  "verifiedSigningBytes": true,
+  "refusals": 11,
+  "ledgerWrites": 0,
+  "scope": "Generated SCM pre-signing block with the candidate GraphQL kernel and an isolated maintainer",
+  "releaseReady": false
+}

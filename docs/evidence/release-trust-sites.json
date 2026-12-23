@@ -1,6 +1,7 @@
 {
  "type": "prism.release-sites.v1",
  "approved": false,
+ "reviewedGroups": [],
  "images": [
   "312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062"
  ],

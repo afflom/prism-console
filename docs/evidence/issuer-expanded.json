@@ -1,0 +1,1141 @@
+{
+  "scope": "Disposable peer slot and loopback bridge only",
+  "publisherVerified": false,
+  "review": {
+    "bundleSha256": "9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6",
+    "environment": {
+      "engine": "Chromium 156.0.8078.79",
+      "ledger": {
+        "kind": "publisher-testnet",
+        "publisher": "uor://uor.foundation",
+        "installationSha256": "4d8a4ae13b11a123e80a83725a985a5dcbd04b0ae083905048fbdb2ff272bc7d",
+        "ledgerSha256": "05148a087c32de18e52ce8e61641c2170e07415fd9be9074d68eafd5f3fa7afc"
+      },
+      "slotSha256": "c8a4ffb0f5e864c8a33fd63111c1c98b41ea3390a2e062d863ff46c569235879",
+      "requestSha256": "f424d3f1210393dca8055ff21489b5a05ed7278495e3815d583dd0bb318799b5",
+      "packageManifestSha256": "11df3dab3c5feba1dbe3dd56e29ed117598e75071347d48949c837501cdfb436",
+      "origin": "https://bridge.test"
+    },
+    "reviewSha256": "92af4f294a2cda152e644cd920936bb73771528487938d3aa429f591c85a13cb",
+    "expected": [
+      "J-01-cold-home-boot",
+      "J-02-address-bar-resolve",
+      "J-03-hiding-app-drawer",
+      "J-04-explorer-zero-default-discovery",
+      "J-05-install-and-pin-favorites",
+      "J-06-media-playback-light-dark-a11y",
+      "J-07-profile-custody-onboarding",
+      "J-08-agent-delegation-settings",
+      "J-09-pwa-offline-sovereignty",
+      "J-10-install-scm-stakeholder-app",
+      "J-11-in-prism-compiler",
+      "J-12-schema-generated-forms",
+      "J-13-in-prism-testnet-j01-j14",
+      "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-16-account-custody-and-assistants",
+      "J-17-profile-photo-and-humane-ux",
+      "J-18-semantic-browser-rendering",
+      "J-19-no-redundant-launcher-chrome",
+      "J-20-admission-stub-and-component-intent",
+      "J-21-hoare-triple-persistence-and-protocol-closure",
+      "J-22-wasm-admission-planted-defect-rejection",
+      "J-23-mcp-oauth-cimd-compliance",
+      "J-24-race-free-causal-consistency-and-preview",
+      "J-25-self-hosted-mcp-runtime-and-jwks",
+      "J-26-zero-trust-user-isolation-and-threat-model",
+      "J-27-capability-grant-and-stream-sharing",
+      "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+      "MJ-38",
+      "J-26-durable-rekor-draft-scm-handoff",
+      "J-27-namespace-sovereign-personal-scm",
+      "J-28-personal-prism-app-launch",
+      "J-29-zero-host-web-agent-release-handoff",
+      "J-30-guided-onboarding-account-creation",
+      "J-31-onboarding-profile-publish",
+      "J-32-onboarding-oidc-link-and-verify",
+      "J-33-onboarding-assistant-connect"
+    ],
+    "baseline": [
+      "J-01-cold-home-boot",
+      "J-02-address-bar-resolve",
+      "J-03-hiding-app-drawer",
+      "J-04-explorer-zero-default-discovery",
+      "J-05-install-and-pin-favorites",
+      "J-06-media-playback-light-dark-a11y",
+      "J-07-profile-custody-onboarding",
+      "J-08-agent-delegation-settings",
+      "J-09-pwa-offline-sovereignty",
+      "J-10-install-scm-stakeholder-app",
+      "J-11-in-prism-compiler",
+      "J-12-schema-generated-forms",
+      "J-13-in-prism-testnet-j01-j14",
+      "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-16-account-custody-and-assistants",
+      "J-17-profile-photo-and-humane-ux",
+      "J-18-semantic-browser-rendering",
+      "J-19-no-redundant-launcher-chrome",
+      "J-20-admission-stub-and-component-intent",
+      "J-21-hoare-triple-persistence-and-protocol-closure",
+      "J-22-wasm-admission-planted-defect-rejection",
+      "J-23-mcp-oauth-cimd-compliance",
+      "J-24-race-free-causal-consistency-and-preview",
+      "J-25-self-hosted-mcp-runtime-and-jwks",
+      "J-26-zero-trust-user-isolation-and-threat-model",
+      "J-27-capability-grant-and-stream-sharing",
+      "J-28-multi-account-oidc-and-chatgpt-mcp-auth"
+    ],
+    "additional": [
+      "MJ-38",
+      "J-26-durable-rekor-draft-scm-handoff",
+      "J-27-namespace-sovereign-personal-scm",
+      "J-28-personal-prism-app-launch",
+      "J-29-zero-host-web-agent-release-handoff",
+      "J-30-guided-onboarding-account-creation",
+      "J-31-onboarding-profile-publish",
+      "J-32-onboarding-oidc-link-and-verify",
+      "J-33-onboarding-assistant-connect"
+    ],
+    "observed": [
+      "J-01-cold-home-boot",
+      "J-02-address-bar-resolve",
+      "J-03-hiding-app-drawer",
+      "J-04-explorer-zero-default-discovery",
+      "J-05-install-and-pin-favorites",
+      "J-06-media-playback-light-dark-a11y",
+      "J-07-profile-custody-onboarding",
+      "J-08-agent-delegation-settings",
+      "J-09-pwa-offline-sovereignty",
+      "J-10-install-scm-stakeholder-app",
+      "J-11-in-prism-compiler",
+      "J-12-schema-generated-forms",
+      "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-16-account-custody-and-assistants",
+      "J-17-profile-photo-and-humane-ux",
+      "J-18-semantic-browser-rendering",
+      "J-19-no-redundant-launcher-chrome",
+      "J-20-admission-stub-and-component-intent",
+      "J-22-wasm-admission-planted-defect-rejection",
+      "J-23-mcp-oauth-cimd-compliance",
+      "J-25-self-hosted-mcp-runtime-and-jwks",
+      "J-26-zero-trust-user-isolation-and-threat-model",
+      "J-27-capability-grant-and-stream-sharing",
+      "MJ-38",
+      "J-27-namespace-sovereign-personal-scm",
+      "J-28-personal-prism-app-launch",
+      "J-30-guided-onboarding-account-creation",
+      "J-31-onboarding-profile-publish"
+    ],
+    "incomplete": [
+      "J-13-in-prism-testnet-j01-j14",
+      "J-21-hoare-triple-persistence-and-protocol-closure",
+      "J-24-race-free-causal-consistency-and-preview",
+      "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+      "J-26-durable-rekor-draft-scm-handoff",
+      "J-29-zero-host-web-agent-release-handoff",
+      "J-32-onboarding-oidc-link-and-verify",
+      "J-33-onboarding-assistant-connect"
+    ],
+    "sessionPassed": [
+      "J-01-cold-home-boot",
+      "J-02-address-bar-resolve",
+      "J-03-hiding-app-drawer",
+      "J-04-explorer-zero-default-discovery",
+      "J-05-install-and-pin-favorites",
+      "J-06-media-playback-light-dark-a11y",
+      "J-07-profile-custody-onboarding",
+      "J-08-agent-delegation-settings",
+      "J-09-pwa-offline-sovereignty",
+      "J-10-install-scm-stakeholder-app",
+      "J-11-in-prism-compiler",
+      "J-12-schema-generated-forms",
+      "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-16-account-custody-and-assistants",
+      "J-17-profile-photo-and-humane-ux",
+      "J-18-semantic-browser-rendering",
+      "J-19-no-redundant-launcher-chrome",
+      "J-20-admission-stub-and-component-intent",
+      "J-22-wasm-admission-planted-defect-rejection",
+      "J-23-mcp-oauth-cimd-compliance",
+      "J-25-self-hosted-mcp-runtime-and-jwks",
+      "J-26-zero-trust-user-isolation-and-threat-model",
+      "J-27-capability-grant-and-stream-sharing",
+      "MJ-38",
+      "J-27-namespace-sovereign-personal-scm",
+      "J-28-personal-prism-app-launch",
+      "J-30-guided-onboarding-account-creation",
+      "J-31-onboarding-profile-publish"
+    ],
+    "outcomes": [
+      {
+        "id": "J-01-cold-home-boot",
+        "postcondition": "Home Panel renders with 0 developer/SCM clutter and 0 console errors",
+        "steps": [
+          {
+            "control": "skip-to-main",
+            "observed": true
+          },
+          {
+            "control": "nav-home",
+            "observed": true
+          },
+          {
+            "control": "noti-toggle-btn",
+            "observed": true
+          },
+          {
+            "control": "noti-dismiss-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "559fac0eb802d4db0af835b9b2c19336633b61fdbc7acfdf14efeb19f3846c0f"
+      },
+      {
+        "id": "J-02-address-bar-resolve",
+        "postcondition": "Resolved resource and its canonical kappa provenance inspect cleanly in Prism Browser",
+        "steps": [
+          {
+            "control": "home-address-input",
+            "observed": true
+          },
+          {
+            "control": "home-address-submit",
+            "observed": true
+          },
+          {
+            "control": "browser-provenance-toggle",
+            "observed": true
+          },
+          {
+            "control": "browser-home-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "c970ee8553b3556046751e6e494c55bc57084d521e84483e474d1096cf185ab8"
+      },
+      {
+        "id": "J-03-hiding-app-drawer",
+        "postcondition": "Hiding App Drawer opens with focus trap, filters registered Prisms, and restores focus on Escape/close",
+        "steps": [
+          {
+            "control": "dock-drawer-toggle",
+            "observed": true
+          },
+          {
+            "control": "drawer-search-input",
+            "observed": true
+          },
+          {
+            "control": "drawer-close-btn",
+            "observed": true
+          },
+          {
+            "control": "fav-btn-browser",
+            "observed": true
+          },
+          {
+            "control": "fav-btn-explorer",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "5e68f7cef0471430a11a3f07966ca7d420cf20a8d9a223f8b2c06f071423f059"
+      },
+      {
+        "id": "J-04-explorer-zero-default-discovery",
+        "postcondition": "Subscribing to a news stream discovers embedded PrismApp under Apps with Discovered-via provenance",
+        "steps": [
+          {
+            "control": "exp-source-input",
+            "observed": true
+          },
+          {
+            "control": "exp-add-source-btn",
+            "observed": true
+          },
+          {
+            "control": "exp-quick-uor-btn",
+            "observed": true
+          },
+          {
+            "control": "exp-cat-all",
+            "observed": true
+          },
+          {
+            "control": "exp-cat-apps",
+            "observed": true
+          },
+          {
+            "control": "exp-cat-media",
+            "observed": true
+          },
+          {
+            "control": "exp-cat-reading",
+            "observed": true
+          },
+          {
+            "control": "exp-cat-streams",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "183a30869553c4312ecc699062cc3847f2eef04479aec2fcb0c27796658b4e2f"
+      },
+      {
+        "id": "J-05-install-and-pin-favorites",
+        "postcondition": "Installed Prism appears in Hiding App Drawer, pins/unpins in Favorites Dock, and W3C Media Session pauses cleanly",
+        "steps": [
+          {
+            "control": "exp-cat-apps",
+            "observed": true
+          },
+          {
+            "control": "drawer-pin-toggle",
+            "observed": true
+          },
+          {
+            "control": "dock-home-btn",
+            "observed": true
+          },
+          {
+            "control": "noti-media-pause",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "0cf55c700da0414894125c44321ca9308d69e0b28703e8b6776dc1f009b6ab85"
+      },
+      {
+        "id": "J-06-media-playback-light-dark-a11y",
+        "postcondition": "Both themes preserve WCAG >=4.5:1 contrast, reduced-motion applies cleanly, and notification channels respect mute",
+        "steps": [
+          {
+            "control": "set-theme-light",
+            "observed": true
+          },
+          {
+            "control": "set-theme-dark",
+            "observed": true
+          },
+          {
+            "control": "set-contrast-btn",
+            "observed": true
+          },
+          {
+            "control": "set-motion-btn",
+            "observed": true
+          },
+          {
+            "control": "set-mute-stream-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "4afab971213cdf16e82dcc6017cb1e99ea261d18329c3647b375ee47c20466a6"
+      },
+      {
+        "id": "J-07-profile-custody-onboarding",
+        "postcondition": "Local Ed25519 custody key stored in IndexedDB uor-identity-custody-v1 and profile/org/contact graph updated",
+        "steps": [
+          {
+            "control": "prof-create-key-btn",
+            "observed": true
+          },
+          {
+            "control": "prof-handle-input",
+            "observed": true
+          },
+          {
+            "control": "prof-save-btn",
+            "observed": true
+          },
+          {
+            "control": "prof-org-input",
+            "observed": true
+          },
+          {
+            "control": "prof-org-btn",
+            "observed": true
+          },
+          {
+            "control": "prof-contact-input",
+            "observed": true
+          },
+          {
+            "control": "prof-contact-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "751ee3e793a8809ff2ed0ddc42230d6cdc2abbcd9cc63fb1681b04b4387d051d"
+      },
+      {
+        "id": "J-08-agent-delegation-settings",
+        "postcondition": "Prepared/registered Ed25519 agent delegation binds contributor or operator scopes cleanly",
+        "steps": [
+          {
+            "control": "set-agent-alias-input",
+            "observed": true
+          },
+          {
+            "control": "set-agent-pk-input",
+            "observed": true
+          },
+          {
+            "control": "set-agent-role-select",
+            "observed": true
+          },
+          {
+            "control": "set-agent-delegate-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "22f94d3087a6abf95c81fa83ba37740865e97d08da52c4c93f77ed4cf01a81c5"
+      },
+      {
+        "id": "J-09-pwa-offline-sovereignty",
+        "postcondition": "Service Worker serves calm Home Panel & Settings cleanly under network offline condition",
+        "steps": [
+          {
+            "control": "set-refresh-health-btn",
+            "observed": true
+          },
+          {
+            "control": "set-clear-cache-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "086cb7953adcc3fd24e300806c9daf3a69d941bb6c25fd163808575f819a66f8"
+      },
+      {
+        "id": "J-10-install-scm-stakeholder-app",
+        "postcondition": "Maintainer installs #scm from uor://uor.foundation catalog and views sorted/filtered release proposals",
+        "steps": [
+          {
+            "control": "exp-quick-uor-btn",
+            "observed": true
+          },
+          {
+            "control": "scm-validity-filter",
+            "observed": true
+          },
+          {
+            "control": "scm-sort",
+            "observed": true
+          },
+          {
+            "control": "scm-search",
+            "observed": true
+          },
+          {
+            "control": "scm-sign-top-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "4156a3bb3929b750ea533360e26f31bfa5312d74cafc92b023e6325ac01f2151"
+      },
+      {
+        "id": "J-11-in-prism-compiler",
+        "postcondition": "In-Prism Compiler projects live MCP graph and bundle manifests without leaving Prism Console",
+        "steps": [
+          {
+            "control": "comp-run-btn",
+            "observed": true
+          },
+          {
+            "control": "comp-copy-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "41bf0f74b69be58b5f7f53a609df179a366f0e553b587931d17417a8d225dfa9"
+      },
+      {
+        "id": "J-12-schema-generated-forms",
+        "postcondition": "Dynamic form projected from consoleSchema operationVocabulary runs evaluateGraphDelta and submitGraphDelta cleanly",
+        "steps": [
+          {
+            "control": "studio-op-select",
+            "observed": true
+          },
+          {
+            "control": "studio-payload-input",
+            "observed": true
+          },
+          {
+            "control": "studio-eval-btn",
+            "observed": true
+          },
+          {
+            "control": "studio-submit-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "fc6104dc40078b2976a8567af200cbdbf5cea00fff7fd9fcda80c7ac16ac821d"
+      },
+      {
+        "id": "J-13-in-prism-testnet-j01-j14",
+        "postcondition": "In-Prism Testnet passes 14/14 User Journeys, verifies AAA/AA contrast and 0 drifted handlers",
+        "steps": [
+          {
+            "control": "testnet-run-btn",
+            "observed": false
+          },
+          {
+            "control": "testnet-ratchet-btn",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-14-cross-os-user-interop",
+        "postcondition": "Projects canonical prism/user identity isomorphic over uor://uor/prisms/namespace-identity",
+        "steps": [
+          {
+            "control": "noti-profile-btn",
+            "observed": true
+          },
+          {
+            "control": "pdrawer-nav-profile",
+            "observed": true
+          },
+          {
+            "control": "prof-interop-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "301c1f0de5e77458a0ab23ae5085df08c11c0479ad7b53b5ebbf8a87a0e36f97"
+      },
+      {
+        "id": "J-15-profile-drawer-quick-controls",
+        "postcondition": "Quick drawer syncs with Settings",
+        "steps": [
+          {
+            "control": "noti-profile-btn",
+            "observed": true
+          },
+          {
+            "control": "pdrawer-dnd-toggle",
+            "observed": true
+          },
+          {
+            "control": "pdrawer-theme-dark",
+            "observed": true
+          },
+          {
+            "control": "pdrawer-nav-settings",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "0d4e58088e41c1cbb9b653ab6ea70d84301419efc8686d35a32ef3c8666d0052"
+      },
+      {
+        "id": "J-16-account-custody-and-assistants",
+        "postcondition": "Non-destructive vault & assistants",
+        "steps": [
+          {
+            "control": "pdrawer-nav-account",
+            "observed": true
+          },
+          {
+            "control": "acct-vault-list",
+            "observed": true
+          },
+          {
+            "control": "set-agent-delegate-btn",
+            "observed": true
+          },
+          {
+            "control": "acct-export-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "238c43fb144011d677dfb3e1da584754c2489091a2963436c3a411aac0e58d8d"
+      },
+      {
+        "id": "J-17-profile-photo-and-humane-ux",
+        "postcondition": "Photo synced across Bar & Drawer",
+        "steps": [
+          {
+            "control": "pdrawer-nav-profile",
+            "observed": true
+          },
+          {
+            "control": "prof-photo-upload-btn",
+            "observed": true
+          },
+          {
+            "control": "prof-visibility-select",
+            "observed": true
+          },
+          {
+            "control": "prof-save-btn",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "4c22adae610a034c8cc13a2172ed095dcf898d65c209bb1cd775c34882bf1d01"
+      },
+      {
+        "id": "J-18-semantic-browser-rendering",
+        "postcondition": "Semantic reader renders interactive links with zero default JSON dump",
+        "steps": [
+          {
+            "control": "home-address-input",
+            "observed": true
+          },
+          {
+            "control": "browser-view-reader",
+            "observed": true
+          },
+          {
+            "control": "browser-view-links",
+            "observed": true
+          },
+          {
+            "control": "browser-view-source",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "e4b3fd8aa15d29c85830b5ee9ed062222a9c1c234e2c51362b8810189cff914b"
+      },
+      {
+        "id": "J-19-no-redundant-launcher-chrome",
+        "postcondition": "Profile and settings accessible via right drawer only",
+        "steps": [
+          {
+            "control": "prism-favorites-dock",
+            "observed": true
+          },
+          {
+            "control": "noti-profile-btn",
+            "observed": true
+          },
+          {
+            "control": "prism-profile-drawer",
+            "observed": true
+          },
+          {
+            "control": "personal-subnav",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "58c543664f55172c05699d0e017e6d5e5b5af419f60ad4b493d8add74e444ef5"
+      },
+      {
+        "id": "J-20-admission-stub-and-component-intent",
+        "postcondition": "Ranks 13-15 present and core Prisms carry intentContract",
+        "steps": [
+          {
+            "control": "uorc-rule-table-v1",
+            "observed": true
+          },
+          {
+            "control": "console-ui-model",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "fb64410a49790f56eae202b6874bf9a8a5cd41c5233f0e087b976ff7d8024972"
+      },
+      {
+        "id": "J-21-hoare-triple-persistence-and-protocol-closure",
+        "postcondition": "Schema fields live, real kappas, zero local OIDC stubs",
+        "steps": [
+          {
+            "control": "studio-schema-fields",
+            "observed": false
+          },
+          {
+            "control": "prof-save-btn",
+            "observed": false
+          },
+          {
+            "control": "acct-link-google-btn",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-22-wasm-admission-planted-defect-rejection",
+        "postcondition": "Linked WASM kernel rejects planted defects via dynamic Rule Table",
+        "steps": [
+          {
+            "control": "evaluateGraphDelta",
+            "observed": true
+          },
+          {
+            "control": "uorc-rule-table-v1",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "30b26fff633c79ad18eed12e0ef79625c7acf73104cf30bb93abd05ab4fe16cf"
+      },
+      {
+        "id": "J-23-mcp-oauth-cimd-compliance",
+        "postcondition": "CIMD supported, registration_endpoint absent, DCR returns 410, SSRF blocked 400, Rank 19 enforced",
+        "steps": [
+          {
+            "control": "/.well-known/oauth-authorization-server",
+            "observed": true
+          },
+          {
+            "control": "/oauth/client-metadata.json",
+            "observed": true
+          },
+          {
+            "control": "/oauth/authorize",
+            "observed": true
+          },
+          {
+            "control": "/oauth/token",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "360a786179c8f01855ad90e1c700b5d1231357e0ec6d52ff3230797a3ff77fa7"
+      },
+      {
+        "id": "J-24-race-free-causal-consistency-and-preview",
+        "postcondition": "Preview serves 200 OK without DHT fallback and promotion confirms Rekor causal write cleanly",
+        "steps": [
+          {
+            "control": "/?candidate=preview",
+            "observed": false
+          },
+          {
+            "control": "#scm",
+            "observed": false
+          },
+          {
+            "control": "submitReleaseSignature",
+            "observed": false
+          },
+          {
+            "control": "waitForCausalWrite",
+            "observed": false
+          },
+          {
+            "control": "preparePromotionStatement",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-25-self-hosted-mcp-runtime-and-jwks",
+        "postcondition": "JWKS returns opaque namespace OKP Ed25519 keys with ETag and MCP executes 21-rank verification server-side",
+        "steps": [
+          {
+            "control": "/.well-known/jwks.json",
+            "observed": true
+          },
+          {
+            "control": "/mcp#prism_verify_testnet",
+            "observed": true
+          },
+          {
+            "control": "/mcp#prism_compile",
+            "observed": true
+          },
+          {
+            "control": "/mcp#prism_verify_causal_state",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "589dbffb6a81421bf8658d6aa0a121b03d6b3b8851c66fd1b2410d9d426f69da"
+      },
+      {
+        "id": "J-26-zero-trust-user-isolation-and-threat-model",
+        "postcondition": "Unauthenticated user/agent discovery returns 401, cross-user access returns 403, and static/UI bundles leak zero personal identifiers",
+        "steps": [
+          {
+            "control": "#account",
+            "observed": true
+          },
+          {
+            "control": "/mcp#userAgents",
+            "observed": true
+          },
+          {
+            "control": "/mcp#roleBindings",
+            "observed": true
+          },
+          {
+            "control": "/mcp#resources/read",
+            "observed": true
+          },
+          {
+            "control": "/proposals.json",
+            "observed": true
+          },
+          {
+            "control": "/mcp-snapshot.json",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "0b83ccc8d621935aa027275d4b60cea71ecca98ffb4e70e40e8b8a0d9c1f54e2"
+      },
+      {
+        "id": "J-27-capability-grant-and-stream-sharing",
+        "postcondition": "Explicit address-book & stream capability grants unlock scoped resources while rejecting wildcards over /agents/",
+        "steps": [
+          {
+            "control": "/mcp#prism_issue_capability_grant",
+            "observed": true
+          },
+          {
+            "control": "/mcp#X-UOR-Capability",
+            "observed": true
+          },
+          {
+            "control": "/artifacts/edge-translator-shim.js#semverIsPatch",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "77b4151cc6e2d0a8f03a59c6f96f601ef18e12c8325c2d637ef23d30077fd7e8"
+      },
+      {
+        "id": "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+        "postcondition": "Linked OIDC accounts authenticate via Bearer token cleanly and prismSummaries emits zero 1.34.0 drift",
+        "steps": [
+          {
+            "control": "#account#acct-oidc-link-btn",
+            "observed": false
+          },
+          {
+            "control": "/oauth/authorize#ksel",
+            "observed": false
+          },
+          {
+            "control": "/mcp#who_am_i",
+            "observed": false
+          },
+          {
+            "control": "/mcp#prismSummaries",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "MJ-38",
+        "postcondition": "Browser and MCP execute identical GraphQL over HTTP & stateless κ-sealed checkpoints survive 3s cache expiration",
+        "steps": [
+          {
+            "control": "/graphql",
+            "observed": true
+          },
+          {
+            "control": "execute_graphql",
+            "observed": true
+          },
+          {
+            "control": "prism_flow_run",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "10ef4c1ce8ca0f5cc2791a17a53286a94a70877e47d05d41981c083a30fe4a20"
+      },
+      {
+        "id": "J-26-durable-rekor-draft-scm-handoff",
+        "postcondition": "Durable Rekor drafts load in #scm, auto-rebase against live workspace revision on sign, and cleanly submit to #scm",
+        "steps": [
+          {
+            "control": "scm-drafts-refresh-btn",
+            "observed": false
+          },
+          {
+            "control": "workspaceDrafts",
+            "observed": false
+          },
+          {
+            "control": "signAndSubmitDraft",
+            "observed": false
+          },
+          {
+            "control": "submitGraphDelta",
+            "observed": false
+          },
+          {
+            "control": "dismissWorkspaceDraft",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-27-namespace-sovereign-personal-scm",
+        "postcondition": "Personal namespace drafts publish E2EE private-by-default directly to uor://{handle} without touching uor://uor/containers, and published personal Prisms resolve, compile, and run first-class",
+        "steps": [
+          {
+            "control": "scm-scope-personal-btn",
+            "observed": true
+          },
+          {
+            "control": "scm-personal-refresh-btn",
+            "observed": true
+          },
+          {
+            "control": "prepareNamespaceCommitStatement",
+            "observed": true
+          },
+          {
+            "control": "publishNamespaceCommit",
+            "observed": true
+          },
+          {
+            "control": "namespacePrisms",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "da299d3483cde8524b68841c96caf8150190263c090eee7e71b8ae5994d2e7fa"
+      },
+      {
+        "id": "J-28-personal-prism-app-launch",
+        "postcondition": "Published personal Prisms populate #drawer-personal-grid, pin to Home/Dock, decrypt via x-uor-draft-key in #browser, and launch interactively inside App Stage",
+        "steps": [
+          {
+            "control": "drawer-personal-grid",
+            "observed": true
+          },
+          {
+            "control": "browser-view-app",
+            "observed": true
+          },
+          {
+            "control": "prism_render_media",
+            "observed": true
+          },
+          {
+            "control": "prism_run_app",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "b5bb93a25ee9fc44700ce0d850dc9dfc3d810be4bf123808e53ae05cadeeb282"
+      },
+      {
+        "id": "J-29-zero-host-web-agent-release-handoff",
+        "postcondition": "Web-only MCP agents stage arbitrarily large UI/model files in <=38.5KB UOR chunks and #scm rebuilds and stages the complete UORC bundle + kernel-head inside the browser",
+        "steps": [
+          {
+            "control": "prism_workspace_draft(put_artifact)",
+            "observed": false
+          },
+          {
+            "control": "prism_workspace_draft(put)",
+            "observed": false
+          },
+          {
+            "control": "workspaceDrafts",
+            "observed": false
+          },
+          {
+            "control": "workspaceDraftArtifact",
+            "observed": false
+          },
+          {
+            "control": "submitGraphDelta",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-30-guided-onboarding-account-creation",
+        "postcondition": "Fresh sovereign handle resolves to enrolled Ed25519 key in Rekor after reload and duplicate handle leaves first binding intact",
+        "steps": [
+          {
+            "control": "home-start-onboarding-btn",
+            "observed": true
+          },
+          {
+            "control": "onb-handle-input",
+            "observed": true
+          },
+          {
+            "control": "onb-check-handle-btn",
+            "observed": true
+          },
+          {
+            "control": "onb-create-account-btn",
+            "observed": true
+          },
+          {
+            "control": "registerUserAccount",
+            "observed": true
+          },
+          {
+            "control": "whoAmI",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "7c39a6b1f1dfbd9b7a90015de2f707070c9fd03d704a5060dc35b90962c48ea7"
+      },
+      {
+        "id": "J-31-onboarding-profile-publish",
+        "postcondition": "Committed profile reopens from Rekor and enforces visibility filtering for unrelated or private readers",
+        "steps": [
+          {
+            "control": "onb-tab-2",
+            "observed": true
+          },
+          {
+            "control": "onb-bio-input",
+            "observed": true
+          },
+          {
+            "control": "onb-visibility-select",
+            "observed": true
+          },
+          {
+            "control": "onb-save-profile-btn",
+            "observed": true
+          },
+          {
+            "control": "updateUserAccount",
+            "observed": true
+          },
+          {
+            "control": "resolveResource",
+            "observed": true
+          }
+        ],
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "37fc90544d19e5febccdcb905ef2a2ebdd7f3ce8f29ce3ef2036f9cafb80e068"
+      },
+      {
+        "id": "J-32-onboarding-oidc-link-and-verify",
+        "postcondition": "Provider id_token verifies issuer, audience, subject, and nonce; unproved email stays contact data; unlink immediately revokes MCP session",
+        "steps": [
+          {
+            "control": "onb-tab-3",
+            "observed": false
+          },
+          {
+            "control": "onb-prov-google-btn",
+            "observed": false
+          },
+          {
+            "control": "onb-oidc-email-input",
+            "observed": false
+          },
+          {
+            "control": "onb-link-oidc-btn",
+            "observed": false
+          },
+          {
+            "control": "updateUserAccount",
+            "observed": false
+          },
+          {
+            "control": "acct-oidc-link-btn",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      },
+      {
+        "id": "J-33-onboarding-assistant-connect",
+        "postcondition": "Delegated assistant acts on authorized owner scope, denies cross-user access, and loses access after revocation",
+        "steps": [
+          {
+            "control": "onb-tab-4",
+            "observed": false
+          },
+          {
+            "control": "onb-copy-mcp-btn",
+            "observed": false
+          },
+          {
+            "control": "onb-gen-agent-btn",
+            "observed": false
+          },
+          {
+            "control": "onb-register-agent-btn",
+            "observed": false
+          },
+          {
+            "control": "userAgents",
+            "observed": false
+          },
+          {
+            "control": "onb-finish-btn",
+            "observed": false
+          }
+        ],
+        "status": "incomplete",
+        "sessionPassed": false,
+        "reason": "Missing independent review"
+      }
+    ],
+    "releaseReady": false
+  }
+}

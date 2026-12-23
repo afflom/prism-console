@@ -1,0 +1,322 @@
+{
+ "type": "prism.release-trust.v1",
+ "before": "95154a6264e23e00b8c6fa115d8f8edace38ebb435b3c342df25ec52deb92cf0",
+ "after": "312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062",
+ "bytes": 8344480,
+ "change": 2270,
+ "ledgers": 2250,
+ "sameAsTheTestsOwnDecision": 2250,
+ "sameWithTheRuleOff": 2250,
+ "otherAnswerThanBefore": 40,
+ "releaseBeforeAndAfter": {
+  "grant": [
+   [
+    4
+   ],
+   [
+    4
+   ]
+  ],
+  "grant, then revocation in a second batch": [
+   [
+    3
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: the request fails": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: status 500": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: status 400": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: not JSON": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: null": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: an object": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: an empty list": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: another record": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: a record without its content": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: a record without its body": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: a record without its place in the log": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: an unreadable body": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "second batch: a shorter list": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "the index fails": [
+   [
+    3
+   ],
+   [
+    3
+   ]
+  ],
+  "failure, then a complete refresh with the revocation": [
+   [
+    4,
+    3
+   ],
+   [
+    3,
+    3
+   ]
+  ],
+  "failure, then a complete refresh without one": [
+   [
+    4,
+    4
+   ],
+   [
+    3,
+    4
+   ]
+  ],
+  "complete, then a failed refresh": [
+   [
+    3,
+    4
+   ],
+   [
+    3,
+    3
+   ]
+  ],
+  "a stranger revokes": [
+   [
+    4
+   ],
+   [
+    4
+   ]
+  ],
+  "a stranger leaves a record without content": [
+   [
+    4
+   ],
+   [
+    4
+   ]
+  ],
+  "a stranger leaves another kind of record": [
+   [
+    4
+   ],
+   [
+    4
+   ]
+  ],
+  "a stranger leaves a record with a broken key": [
+   [
+    4
+   ],
+   [
+    4
+   ]
+  ],
+  "a grant of another version": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "a grant with a similar name": [
+   [
+    4
+   ],
+   [
+    3
+   ]
+  ],
+  "a revocation of another version": [
+   [
+    3
+   ],
+   [
+    3
+   ]
+  ],
+  "a revocation that names a role": [
+   [
+    3
+   ],
+   [
+    3
+   ]
+  ],
+  "a grant of another role": [
+   [
+    3
+   ],
+   [
+    3
+   ]
+  ]
+ },
+ "modelChoices": {
+  "an old release for 10 minutes at most": [
+   [
+    4,
+    4,
+    4,
+    4
+   ],
+   [
+    4,
+    4,
+    null,
+    null
+   ]
+  ],
+  "the site must list a digest": [
+   [
+    5
+   ],
+   [
+    null
+   ]
+  ],
+  "certificate: a role alone": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "certificate: an issuer alone": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "certificate: both": [
+   [
+    6
+   ],
+   [
+    6
+   ]
+  ],
+  "certificate: neither": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ],
+  "certificates next to DNS keys": [
+   [
+    null
+   ],
+   [
+    6
+   ]
+  ]
+ },
+ "rules": {
+  "decide": 40,
+  "silent": []
+ },
+ "refusedModels": [
+  "an incomplete read counts",
+  "any similar grant",
+  "another certificate rule",
+  "certificates next to DNS keys",
+  "another fallback order",
+  "a limit on old releases",
+  "another path",
+  "a refresh above the bound",
+  "the first version of the rules"
+ ]
+}

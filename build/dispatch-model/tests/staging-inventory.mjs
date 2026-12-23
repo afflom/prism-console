@@ -187,10 +187,18 @@ const witnessFields=['allPassed','userAdmissible','userContradictions','orphans'
   'closureGates','operationsKappa','batteryRevision','ruleTableKappa','specVersion','admissionKernelVersion',
   'standardsVerified','standardsFailed','standardsVerifiedCount','capabilityBijectionVerified','antiMockVerified','observerPatternActive'];
 
+const privateMode=process.argv.includes('--private-storage');
+const stores=[];
+if(privateMode){
+  assert.ok(stable);
+  assert.equal(priorSha,process.argv.includes('--studio-review')?'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660':'433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706');
+}
 let worldCounter=0;
 async function createWorld(portable,author,approver){
   const fixtures=await import(new URL('./fixtures.mjs',import.meta.url).href+'?si='+(++worldCounter));
-  const rawLedger=globalThis.fetch;
+  const store=privateMode?(await import('./inventory-storage.mjs')).privateInventory():null;
+  if(store)stores.push(store);
+  const rawLedger=store?.direct??globalThis.fetch;
   // Support GET /api/v1/log/entries/<uuid> (used by ledger.head during release.closure)
   // on top of fixtures.mjs's POST /retrieve and /index/retrieve endpoints.
   const ledger=async(url,init={})=>{
@@ -204,19 +212,20 @@ async function createWorld(portable,author,approver){
     }
     return rawLedger(url,init);
   };
-  globalThis.fetch=ledger;
+  globalThis.fetch=store?.deny??ledger;
   const compiled=portable?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
-  const kernel={...decoded,compiled,chunkManifest:new Map(),trustedKeys:new Set(),
+  let worker=host;
+  let kernel={...decoded,...store?.bindings,compiled,chunkManifest:new Map(),trustedKeys:new Set(),
     publisherDirectory:fixtureDirectory(
       {subject:'uor://afflom/agents/pr45',publicKey:{raw:author.pub},role:'maintainer'},
       {subject:'uor://afflom',publicKey:{raw:approver.pub},role:'maintainer'})};
   let id=0;
   const call=async(name,args,headers={})=>{
-    globalThis.fetch=ledger;
+    globalThis.fetch=store?.deny??ledger;
     const url=new URL('https://prism.uor.foundation/mcp');
     const req=new Request(url,{method:'POST',headers:{'content-type':'application/json',...headers},
       body:JSON.stringify({jsonrpc:'2.0',id:++id,method:'tools/call',params:{name,arguments:args}})});
-    const res=await host.runKernelRequest(kernel,null,req,url);
+    const res=await worker.runKernelRequest(kernel,null,req,url);
     const body=JSON.parse(await res.text());
     return {status:res.status,body:body.result?.structuredContent??body,isError:body.result?.isError===true};
   };
@@ -225,11 +234,18 @@ async function createWorld(portable,author,approver){
     const payload=Buffer.from(JSON.stringify(statement));
     const pem=crypto.createPublicKey(pair.priv).export({type:'spki',format:'pem'});
     const dsse={payloadType:type,payload:Buffer.from(payload.toString('base64')).toString('base64'),
-      signatures:[{keyid:'',sig:Buffer.from(crypto.sign(null,pae(payload),pair.priv).toString('base64')).toString('base64'),
+      signatures:[{keyid:store?pair.pub:'',sig:Buffer.from(crypto.sign(null,pae(payload),pair.priv).toString('base64')).toString('base64'),
         publicKey:Buffer.from(pem).toString('base64')}]};
     const entry={apiVersion:'0.0.2',kind:'intoto',spec:{content:{hash:{algorithm:'sha256',value:sha(Buffer.from(canonical(dsse)))},
       payloadHash:{algorithm:'sha256',value:sha(payload)},envelope:dsse}}};
     const reply=await ledger('https://rekor.sigstore.dev/api/v1/log/entries',{method:'POST',body:JSON.stringify(entry)});
+    if(store&&Buffer.byteLength(JSON.stringify(entry))>524288){
+      assert.equal(reply.status,400);
+      assert.deepEqual(await reply.json(),{error:'PRIVATE_LEDGER_REQUEST_FAILED'});
+      assert.equal(await readEntry('3f28651b144fe93c'+sha(payload)),null);
+      return null;
+    }
+    assert.ok(reply.ok);
     return Object.keys(await reply.json())[0];
   };
   const state=async()=>{
@@ -237,12 +253,21 @@ async function createWorld(portable,author,approver){
     return {version:data.workspace.version,revision:data.workspace.revision};
   };
   const readEntry=async uuid=>{
-    globalThis.fetch=ledger;
+    globalThis.fetch=store?.deny??ledger;
     const res=await ledger('https://rekor.sigstore.dev/api/v1/log/entries/retrieve',{method:'POST',body:JSON.stringify({entryUUIDs:[uuid]})});
     const rows=await res.json();
     return rows.find(r=>Object.hasOwn(r,uuid))?.[uuid]??null;
   };
-  return {call,gql,logDirect,state,readEntry,directory:kernel.publisherDirectory,writes:()=>fixtures.capturedPosts.length};
+  const reopen=store?async()=>{
+    await store.reopen();
+    // A distinct module URL discards the previous translator's data cache.
+    worker=await loadHost(priorBundle.assets['/artifacts/edge-translator-shim.js'].bodyText+'\n// isolate '+worldCounter);
+    assert.notEqual(worker,host);
+    const fresh=await worker.decodeKernelBundle(JSON.parse(raw),null,priorBundle.manifest.sha256,0,new Set(),'test');
+    const compiled=portable?{parsed:worker.parseWasmPortable(fresh.wasmBytes)}:await worker.compileKernel(fresh.wasmBytes);
+    kernel={...fresh,...store.bindings,compiled,chunkManifest:new Map(),trustedKeys:new Set(),publisherDirectory:kernel.publisherDirectory};
+  }:null;
+  return {call,gql,logDirect,state,readEntry,reopen,directory:kernel.publisherDirectory,writes:store?.writes??(()=>fixtures.capturedPosts.length)};
 }
 
 function errorOf(res){
@@ -480,11 +505,20 @@ async function runEngine(portable){
     // Direct-log into an isolated world and confirm closure refuses it too.
     const iso=await createWorld(portable,author,approver);
     const uuid=await iso.logDirect(stmt,author);
-    const clRes=(await iso.call('prism_verify_countersign_closure',{candidateUuid:uuid},asAuthor)).body;
-    assert.equal(clRes.verified,false,`${name}: closure verified=true`);
-    assert.equal(clRes.allClosed,false,`${name}: closure allClosed=true`);
+    let closure;
+    if(uuid===null){
+      // Private storage refuses oversized direct fixture injections before
+      // closure can run. Never count this as a closure verdict.
+      assert.ok(privateMode&&observed>300);
+      closure={directEntryRejected:true,closureVerified:null};
+    }else{
+      const clRes=(await iso.call('prism_verify_countersign_closure',{candidateUuid:uuid},asAuthor)).body;
+      assert.equal(clRes.verified,false,`${name}: closure verified=true`);
+      assert.equal(clRes.allClosed,false,`${name}: closure allClosed=true`);
+      closure={closureVerified:clRes.verified};
+    }
     cases.push({case:name,expectedParts:fullInventory.length,observedParts:observed,
-      accepted:false,refusalCode:err.code,reason:err.message,closureVerified:clRes.verified,
+      accepted:false,refusalCode:err.code,reason:err.message,...closure,
       ledgerWrites:w.writes()-w0,activeBefore:r0,activeAfter:(await w.state()).revision});
   }
 
@@ -638,6 +672,7 @@ async function runEngine(portable){
   return {engine:label,resumable,expectedParts:fullInventory.length,bundleParts:bundlePartCount,staleChunkIndex:staleIdx,cases};
 }
 
+try{
 const engines=[];
 for(const portable of [false,true]){
   const result=await runEngine(portable);
@@ -655,8 +690,10 @@ const record={
   installedBundleSha256:priorSha,
   reviewedCandidateSha256:candidateSha,
   reviewedCandidateBlake3:candidateBlake3,
-  scope:'isolated fixture ledgers, disposable Ed25519 keys, external fetch disabled',
+  scope:privateMode?'isolated private SQLite storage, disposable Ed25519 keys, global fetch disabled':'isolated fixture ledgers, disposable Ed25519 keys, external fetch disabled',
   engines
 };
 if(outPath)fs.writeFileSync(outPath,JSON.stringify(record,null,2)+'\n');
 console.log(JSON.stringify(record,null,2));
+
+}finally{await Promise.all(stores.map(s=>s.close()))}

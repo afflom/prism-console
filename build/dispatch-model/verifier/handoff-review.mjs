@@ -55,8 +55,7 @@ export function handoffPart(source,drivers){
  assert.ok(drivers.controller[at-1].endsWith('const handoffModel=')&&drivers.controller[at+1].startsWith(';function isReceipt('));
  return [JSON.stringify(model)];
 }
-// Exact bodies of the remaining callbacks, in order. They stay counted as
-// application code until someone other than the author reviews them.
+// All images must match the ordered bodies, even outside the reviewed pair.
 export const helpers=[
  ['requireMatch','cf222368417fe697e4e3850d9ab236d1a73112b59e95c6fa4d78d90077ac8f0a'],
  ['isReceipt','64c40a4e8620d4208916fba8ce758ed6faa14e51406602a8212c341a1fb3f407'],
@@ -112,7 +111,17 @@ export const helpers=[
  ['stageParts','6866f955f3e9618485449f94333f403d70b1f16edd605ec6f9c47c3e67ecd2d7'],
  ['(anonymous)','ad9707ab8ccb35f5d806114ab8e8da8b75e50b06b539333283c10ad8ea1a9afc']
 ];
-export function matchHandoffHelpers(row){
+// Independent review on #8, issuecomment-7983254588. The complete image
+// also binds the callers, model projections and values outside these bodies.
+const reviewedHandoffs=new Set([
+ '1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
+ '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'
+]);
+export function matchHandoffHelpers(row,bundle){
  assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
+ if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
+   row.classification={category:'generic-interpreter',moveTo:null,
+     note:'Reviewed handoff rule interpreter and protocol adapters'};
+ }
 }
