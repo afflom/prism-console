@@ -38,7 +38,6 @@ export function addLimit(source,change,{op,label,min,max,model,path=[],key,after
    const match={$equal:[input('input.op'),op]},value=input('input.value');
    plan.bindings.find(([key])=>key==='allowed')[1].$get[0].$data[op]=[];
    const rows=plan.checks.find(c=>c.error==='UNSUPPORTED_EDIT').unless.$all,last=rows.at(-1).$any;
-   if(rows.some(r=>r.$let?.[0][0]==='limitRange'))return tableLimit(plan,rows,op,[min,max,[model,...path],key]);
    if(last?.[0].$not?.$equal?.[1]===first){
      // One test reads every range, including the signing limit's. With one
      // test per limit the checks would pass the compiler's size limit.
@@ -56,43 +55,6 @@ export function addLimit(source,change,{op,label,min,max,model,path=[],key,after
    decision[1]=prior.$equal?.[1]===first?{$branch:[{$any:[match,prior]},{$branch:[match,target,outcome]},decision[1].$branch[2]]}:
      {$branch:[match,target,decision[1]]};
  });
-}
-
-// From the fourth limit on, one table names each limit's range, place and key.
-// The compiler limits the size of the edit plan, and a row adds nothing to it.
-function tableLimit(plan,rows,op,row){
- const shared=rows.find(r=>r.$let?.[0][0]==='limitRange').$let[0][1].$get[0].$data;
- const named=name=>({$equal:[input('input.op'),name]}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const row_={$get:[{$data:shared},input('input.op')]},decision=plan.value.$branch;
- if(!Object.values(shared).some(r=>r.length===4)){
-   const ops=Object.keys(shared);
-   // Read each limit's place out of the branches, then drop those branches.
-   const rest=(function read(node){
-     const [test,yes,no]=node.$branch,name=test.$equal?.[1];
-     if(test.$any){read(yes);return read(no)}
-     if(!ops.includes(name))return node;
-     const place=(name,{target,key,value})=>{assert.deepEqual([target.$get.slice(0,2),value],[[input('root'),'runtime'],input('input.value')]);shared[name].push(target.$get.slice(2),key)};
-     place(name,yes);
-     if(no.$branch)return read(no);
-     // The last of two joined limits has no test of its own.
-     place(ops.find(name=>shared[name].length===2&&no.target.$get.includes({setReviewPartLimit:'handoffReview'}[name])),no);
-   })(decision[1]);
-   assert.ok(rest&&ops.every(name=>shared[name].length===4));
-   for(const list of [decision[0].$any,plan.bindings.find(([key])=>key==='nonTextEdit')[1].$any]){
-     const kept=list.filter(x=>!ops.some(name=>same(x,named(name))));assert.equal(kept.length,list.length-ops.length);
-     list.splice(0,list.length,...kept,{$present:row_});
-   }
-   const limit=input('limitRow');
-   decision[1]={$let:[['limitRow',row_],{$branch:[{$present:limit},{target:{$reduce:{from:{$item:[limit,2]},as:'step',where:true,initial:{$get:[input('root'),'runtime']},select:{$get:[input('step.current'),input('step')]}}},key:{$item:[limit,3]},value:input('input.value')},rest]}]};
- }
- // Every copy of the table gets the new row.
- let copies=0;
- (function visit(x){
-   if(!x||typeof x!=='object')return;
-   if(x.$data?.setDraftFrameLimit?.length===4){x.$data={...shared,[op]:row};copies++;return}
-   Object.values(x).forEach(visit);
- })(plan);
- assert.equal(copies,4);
 }
 
 // Decoded source and library in, edited in place. Compose it with the other

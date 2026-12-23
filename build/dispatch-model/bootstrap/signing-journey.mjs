@@ -10,12 +10,49 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {marker,field,projection,limits} from '../verifier/signing-journey.mjs';
 import {marker as handoffMarker} from '../verifier/handoff-review.mjs';
+import {shape} from '../verifier/name-uses.mjs';
 import {shortLocals} from './local-names.mjs';
 import {addLimit,changer} from './handoff-review.mjs';
 const local=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const pack=x=>Buffer.from(JSON.stringify(x)),hash=x=>createHash('sha256').update(x).digest('hex');
 const input=$input=>({$input}),op='setWriteAttempts',[min,max]=limits;
 
+// The code that this step replaces, as compared by tests/signing-journey.mjs.
+// A size pass before this step may spell its local names differently.
+const replaced='22a507d2695d11647ed753b6b0b142e2629add6a9ceb14ef9c4348883883e4c0';
+// Add one more bounded number to the edit plan. Its size is limited, so every
+// direct setting shares one table for its range, its model and its key.
+function addWriteLimit(plan){
+ const name=input('input.op'),value=input('input.value'),match={$equal:[name,op]},get=(...keys)=>({$get:keys}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ plan.bindings.find(([key])=>key==='allowed')[1].$get[0].$data[op]=[];
+ plan.checks.find(c=>c.error==='UNSUPPORTED_EDIT').unless.$all.find(c=>c.$let?.[0]?.[0]==='limitRange').$let[0][1].$get[0].$data[op]=[min,max];
+ const decision=plan.value.$branch,other=plan.bindings.find(([key])=>key==='nonTextEdit')[1].$any;
+ // Two lists say which operations set a value. Each is a map or a set of tests.
+ for(const list of [decision[0].$any??[decision[0]],other]){
+   const map=list.find(t=>t.$present?.$get?.[0].$data&&same(t.$present.$get[1],name))?.$present.$get[0].$data;
+   if(map&&list!==decision[0].$any)map[op]=true;else list.push(match);
+ }
+ const models=[],visit=x=>{if(!x||typeof x!=='object')return;if(x.$data?.setDraftFrameLimit==='draftSigning')models.push(x.$data);Object.values(x).forEach(visit)};
+ visit(decision[1]);
+ let fields;
+ if(models.length){
+   const find=x=>{if(!x||typeof x!=='object')return;if(x.$data?.setDraftFrameLimit==='maxBytes')fields=x.$data;Object.values(x).forEach(find)};find(decision[1]);
+   for(const model of models)model[op]='signingJourney';
+   assert.ok(fields);fields[op]='attempts';return;
+ }
+ // Two joined limits come first, then the signing limit, then the rest.
+ let at=decision[1].$branch;
+ while(!same(at[0].$any?.[1],{$equal:[name,'setReviewPartLimit']}))at=at[2].$branch;
+ const [limits,split,rest]=at,[refresh,release,review]=split.$branch,[draft,frame,fallback]=rest.$branch,table={},keys={};
+ assert.deepEqual(limits.$any,[refresh,{$equal:[name,'setReviewPartLimit']}]);
+ for(const [test,action] of [[refresh,release],[draft,frame],[match,{target:get(input('root'),'runtime','signingJourney'),key:'attempts',value}]]){
+   const model=action.target.$get[2];assert.deepEqual(action,{target:get(input('root'),'runtime',model),key:action.key,value});
+   table[test.$equal[1]]=model;keys[test.$equal[1]]=action.key;
+ }
+ assert.deepEqual(Object.keys(table),['setReleaseRefresh','setDraftFrameLimit',op]);
+ const model=get({$data:table},name);
+ at.splice(0,3,{$present:model},{target:get(input('root'),'runtime',model),key:get({$data:keys},name),value},{$branch:[limits.$any[1],review,fallback]});
+}
 // Decoded source and library in, edited in place. Install it after the handoff
 // review, whose checks it uses.
 export function installSigningJourney(source,lib,host){
@@ -27,16 +64,13 @@ export function installSigningJourney(source,lib,host){
  const parts=lib.drivers.controller,from='async function waitForCausalWrite(',to='export async function loadPlatformData(';
  const at=parts.findIndex(p=>typeof p==='string'&&p.includes(from)),text=parts[at],start=text.indexOf(from),end=text.indexOf(to);
  assert.ok(end>start&&text.split(from).length===2);
- const prior=text.slice(start,end),read=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'});
- const kept=Object.fromEntries(read(prior).body.map(n=>[n.id?.name,prior.slice(n.start,n.end)]));
- // These six already hold no choice of their own, so they stay as they are.
- const slot='987654321',code=local('src/signing-journey.js').replace(/@(\w+)@/g,(_,name)=>kept[name]).replace(marker,slot),dense=code.replaceAll('\n','');
- const tree=text=>JSON.stringify(read(text),(k,v)=>['start','end'].includes(k)?undefined:v);
- assert.equal(tree(dense),tree(code));
+ assert.equal(hash(shape(text.slice(start,end))),replaced,'The console code here is not the code that was compared');
+ const slot='987654321',code=local('src/signing-journey.js').replace(marker,slot),dense=code.replaceAll('\n','');
+ assert.equal(shape(dense),shape(code));
  const [head,tail,...more]=shortLocals(dense).text.split(slot);assert.ok(tail&&!more.length);
  parts.splice(at,1,text.slice(0,start)+head,marker,tail+text.slice(end));
  const change=changer(source,lib,host);
- addLimit(source,change,{op,label:`Tries for a signed write (${min}–${max})`,min,max,model:'signingJourney',path:['retry'],key:'attempts',after:'setDraftFrameLimit'});
+ addLimit(source,(service,apply)=>change(service,service==='compiler.editDecision'?addWriteLimit:apply),{op,label:`Tries for a signed write (${min}–${max})`,min,max,model:'signingJourney',key:'attempts',after:'setDraftFrameLimit'});
  let passed=0;
  change('compiler.assetDocuments',output=>(function visit(x){
    if(!x||typeof x!=='object')return;
@@ -48,17 +82,17 @@ export function installSigningJourney(source,lib,host){
    let branch=output.value.$map.select.$branch;
    while(branch[0].$equal?.[1]!==handoffMarker)branch=(branch[0].$equal?.[0]?.$type?branch[1]:branch[2]).$branch;
    branch[2]={$branch:[{$equal:[input('piece'),marker]},field,branch[2]]};
-   // The compiler refuses any other rule set before it emits the console.
-   const rules=field.$json,retry={$get:[rules,'retry']};
-const same={$equal:[{$blake3:{$canonical:{$with:[rules,{retry:{$with:[retry,{attempts:model.retry.attempts}]}}]}}},host.blake3Hex(Buffer.from(canonical(model)))]};
-   // A service has eight checks at most, so this one joins the projection's.
-   output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.push(same);
+   // The compiler refuses any other rule set before it emits the console. A
+   // service has eight checks at most, so this one joins the projection's.
+   output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.push({$equal:[{$blake3:{$canonical:{$with:[field.$json,{attempts:model.attempts}]}}},host.blake3Hex(Buffer.from(canonical(model)))]});
  });
 }
 
+const option=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1]};
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const raw=readFileSync('build/release-selection.json');
- assert.equal(hash(raw),JSON.parse(local('../../docs/evidence/release-selection-native.json')).after);
+ // --bundle takes a later integrated image. The default is the compared one.
+ const raw=readFileSync(option('--bundle')??'build/release-selection.json');
+ if(!option('--bundle'))assert.equal(hash(raw),JSON.parse(local('../../docs/evidence/release-selection-native.json')).after);
  const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
  const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
@@ -76,6 +110,6 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  assert.ok(first.wasmBase64===bundle.wasmBase64);
  parse(bundle.assets['/manager-app.js'].bodyText,{ecmaVersion:'latest',sourceType:'module'});
  const child=pack(bundle);assert.ok(child.length<8388608);
- writeFileSync('build/signing-journey.json',child);
+ writeFileSync(option('--out')??'build/signing-journey.json',child);
  console.log(hash(child),child.length,child.length-raw.length);
 }

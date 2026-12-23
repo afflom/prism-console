@@ -14,9 +14,10 @@ import {marker} from '../verifier/signing-journey.mjs';
 const flag=name=>process.argv.includes('--'+name),portable=flag('portable'),engine=portable?'portable':'native',clone=structuredClone;
 const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).toString('base64'),digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.assets['/manager-app.js'].bodyText;
-const priorRaw=read('release-selection');
 // --source compares the source file before the compiler has built an image.
-const early=flag('source'),name=flag('combined')?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+// --combined takes the integrated #8 image of the day, without and with it.
+const early=flag('source'),combined=flag('combined'),name=combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+const priorRaw=read(combined?'stream-clock':'release-selection');
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
 const model=early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
 const inline=JSON.stringify(model);
@@ -28,8 +29,9 @@ if(early){
 }else texts[1]=app(JSON.parse(imageRaw));
 
 // 1. The compiler reproduces its image, and Prism edits the one open number.
-let run,edited=null,refusedEdits=[],child,compile;
-if(!early){
+let run,edited=null,refusedEdits=[],child,compile;const refusedModels={};
+// Only the first of the four processes repeats this part.
+if(!early&&!process.argv.some(a=>a.startsWith('--part='))){
  const image=JSON.parse(imageRaw),host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {wasmBytes,assets}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
  run=await boot(host,wasmBytes,assets,portable);
@@ -38,12 +40,28 @@ if(!early){
  assert.equal(sha(JSON.stringify((await compile({expectedSource,view:'bundle'})).bundle)),sha(imageRaw));
  child=(await compile({expectedSource,view:'bundle',edits:[edit]})).bundle;
  fs.writeFileSync('build/'+name+'-'+engine+'.json',JSON.stringify(child));
- assert.deepEqual(JSON.parse(child.assets[sourcePath].bodyText).runtime.signingJourney,{...model,retry:{...model.retry,attempts:3}});
+ assert.deepEqual(JSON.parse(child.assets[sourcePath].bodyText).runtime.signingJourney,{...model,attempts:3});
  for(const change of [0,7,-1,1.5,'3',null,true,{},[]].map(value=>({...edit,value})).concat([{...edit,path:'/x'},{...edit,control:'plan'}])){
   const r=await run({action:'rebuild_workspace',context:{expectedSource,view:'edit',edits:[change]}});
   assert.ok(r.isError,JSON.stringify(change));refusedEdits.push(r.structuredContent.code);
  }
  for(const value of [1,5])await compile({expectedSource,view:'edit',edits:[{...edit,value}]});
+ // The limits share one table. Each keeps its own range and its own place.
+ const source=JSON.parse(image.assets[sourcePath].bodyText),{runtime}=source;
+ for(const [op,low,high,read] of [['setDraftFrameLimit',65536,98304,r=>r.draftSigning.maxBytes],['setReviewPartLimit',1024,38500,r=>r.handoffReview.limits.partBytes],['setReleaseRefresh',60,300,r=>r.releaseSelection.refreshSeconds],...runtime.edgeCalls?[['setStreamKeepalive',15000,30000,r=>r.edgeCalls.streamKeepaliveMs]]:[]]){
+  for(const value of portable?[low-1]:[low-1,high+1,low+.5,String(low)])await assert.rejects(compile({expectedSource,view:'edit',edits:[{op,value}]}),undefined,op+' '+value);
+  // The portable engine is slow, so it stops at the edit itself.
+  if(portable)await compile({expectedSource,view:'edit',edits:[{op,value:high}]});
+  else for(const value of [low,high]){const {checkpoint,...reply}=await compile({expectedSource,view:'bundle',edits:[{op,value}]});assert.equal(read(JSON.parse(reply.bundle.assets[sourcePath].bodyText).runtime),value,op)}
+ }
+ // The compiler refuses other rules even when the source carries them.
+ for(const [text,change] of (portable?list=>list.slice(0,2):list=>list)(Object.entries({
+  'approval is not needed':m=>{m.steps.quorum=m.steps.quorum.replace('|is ruling.promotable true','')},'another request':m=>{m.requests.deploy+=' '},'more tries than allowed after a failure':m=>{m.retry.stop=50},
+  'a hidden proposal':m=>{m.queue.filters.eligible.push('present none')},'another statement type':m=>{m.staging.predicate+='x'}}))){
+  const other=structuredClone(source);change(other.runtime.signingJourney);const next=new Map(assets);next.set(sourcePath,{body:Buffer.from(JSON.stringify(other))});
+  const r=await (await boot(host,wasmBytes,next,portable))({action:'rebuild_workspace',context:{view:'bundle'}});
+  assert.ok(r.isError,text);refusedModels[text]=r.structuredContent.code;
+ }
 }
 
 // 2. Take the journeys out of each console with everything they call. The
@@ -393,7 +411,7 @@ if(!early){
  assert.deepEqual(await tries(before),edited.installed);
 }
 const report={type:'prism.signing-journey.comparison.v1',engine,before:sha(priorRaw),after:early?null:sha(imageRaw),bytes:imageRaw?.length,change:early?null:imageRaw.length-priorRaw.length,
- edit:early?undefined:{op:'setWriteAttempts',value:3,child:sha(JSON.stringify(child)),refused:refusedEdits,tries:edited},
+ edit:early?undefined:{op:'setWriteAttempts',value:3,child:sha(JSON.stringify(child)),refused:refusedEdits,tries:edited},refusedModels,
  cases:portable?'valid journeys':'every record',compared:totals.same,accepted:totals.accepted,refused:totals.refused,refusedInOtherWords:words.length,rules:portable?undefined:{deciding:decide.changed,repeatedElsewhere:decide.silent}};
 if(flag('update'))fs.writeFileSync('../../docs/evidence/'+name+'-'+engine+'.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,1));

@@ -1,7 +1,8 @@
 {
  "type":"prism.signing.journey.v1",
+ "attempts":6,
  "retry":{
-  "attempts":6,"stop":5,"firstMs":400,"longestMs":10000,
+  "stop":5,"firstMs":400,"longestMs":10000,
   "again":["Approval required","not found","not yet","unindexed","stale","HTTP 429","HTTP 500","HTTP 502","HTTP 503","HTTP 504","Rekor err","outbound_fetch_error","aborted"]
  },
  "staging":{
@@ -31,26 +32,26 @@
  },
  "access":["!present sessionLocked","!present custodyUnissued","present issuance.certificate.subject","present custody.keyPair.privateKey"],
  "requests":{
-  "signing":["query($p:String!,$r:String){releaseSigningPayloads(proposal:$p,role:$r)}","releaseSigningPayloads"],
-  "countersign":["mutation($p:String!,$u:String!){prepareArtifactCountersignStatement(proposal:$p,artifactUuid:$u)}","prepareArtifactCountersignStatement"],
-  "countersigned":["mutation($p:String!,$u:String!,$d:JSON!){countersignReleaseArtifact(proposal:$p,artifactUuid:$u,dsseEnvelope:$d)}"],
-  "approval":["mutation($p:String!){prepareReleaseApprovalStatement(proposal:$p)}","prepareReleaseApprovalStatement"],
-  "approve":["mutation($p:String!,$d:JSON!){submitReleaseSignature(proposal:$p,dsseEnvelope:$d)}","submitReleaseSignature"],
-  "promotion":["mutation($p:String!){preparePromotionStatement(proposal:$p)}","preparePromotionStatement"],
+  "signing":"query releaseSigningPayloads proposal:p! role:r",
+  "countersign":"mutation prepareArtifactCountersignStatement proposal:p! artifactUuid:u!",
+  "countersigned":"mutation countersignReleaseArtifact proposal:p! artifactUuid:u! dsseEnvelope:d*!",
+  "approval":"mutation prepareReleaseApprovalStatement proposal:p!",
+  "approve":"mutation submitReleaseSignature proposal:p! dsseEnvelope:d*!",
+  "promotion":"mutation preparePromotionStatement proposal:p!",
   "queue":["{ workspace { revision } releaseProposals }"],
-  "deploy":["mutation($p:String!,$d:JSON!){deployApprovedRelease(proposal:$p,dsseEnvelope:$d)}","deployApprovedRelease"],
-  "dismiss":["mutation($id:String!,$dk:String){dismissWorkspaceDraft(draftId:$id,draftKey:$dk)}"],
-  "prisms":["query($ns:String!,$dk:String){namespacePrisms(namespace:$ns,draftKey:$dk)}","namespacePrisms"],
-  "commit":["query($ns:String,$pm:JSON,$ops:JSON,$ver:String,$sum:String,$vis:String,$dk:String){prepareNamespaceCommitStatement(namespace:$ns,prismModel:$pm,operations:$ops,version:$ver,summary:$sum,visibility:$vis,draftKey:$dk)}","prepareNamespaceCommitStatement"],
-  "publish":["mutation($d:JSON!,$ns:String,$did:String){publishNamespaceCommit(dsseEnvelope:$d,namespace:$ns,draftId:$did)}","publishNamespaceCommit"],
+  "deploy":"mutation deployApprovedRelease proposal:p! dsseEnvelope:d*!",
+  "dismiss":"mutation dismissWorkspaceDraft draftId:id! draftKey:dk",
+  "prisms":"query namespacePrisms namespace:ns! draftKey:dk",
+  "commit":"query prepareNamespaceCommitStatement namespace:ns prismModel:pm* operations:ops* version:ver summary:sum visibility:vis draftKey:dk",
+  "publish":"mutation publishNamespaceCommit dsseEnvelope:d*! namespace:ns draftId:did",
   "workspace":["{ workspace { version revision } }","workspace"],
   "history":["{ releaseProposals }","releaseProposals"],
-  "stage":["mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}","stageReleaseArtifact"],
-  "head":["mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!,$mk:String!,$cmk:String!,$v:String){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt,modelKappa:$mk,compressionModelKappa:$cmk,version:$v)}","prepareKernelHead"],
-  "delta":["query($expectedRevision:String,$summary:String,$operations:JSON!,$stagedArtifacts:JSON){prepareGraphDeltaStatement(expectedRevision:$expectedRevision,summary:$summary,operations:$operations,stagedArtifacts:$stagedArtifacts)}","prepareGraphDeltaStatement"],
-  "versionedDelta":["query($targetVersion:String,$expectedRevision:String,$summary:String,$operations:JSON!,$stagedArtifacts:JSON){prepareGraphDeltaStatement(targetVersion:$targetVersion,expectedRevision:$expectedRevision,summary:$summary,operations:$operations,stagedArtifacts:$stagedArtifacts)}","prepareGraphDeltaStatement"],
-  "submit":["mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}","submitGraphDelta"],
-  "drafts":["query($dk:String){workspaceDrafts(draftKey:$dk)}","workspaceDrafts"]
+  "stage":"mutation stageReleaseArtifact dsseEnvelope:d*!",
+  "head":"mutation prepareKernelHead kernelSha256:ks! kernelBlake3:kb! kernelBundleBlake3:kbb! bytes:b#! kernelChunks:kc*! requiredChunkTags:rt*! blobTagSha256:bt! modelKappa:mk! compressionModelKappa:cmk! version:v",
+  "delta":"query prepareGraphDeltaStatement expectedRevision:expectedRevision summary:summary operations:operations*! stagedArtifacts:stagedArtifacts*",
+  "versionedDelta":"query prepareGraphDeltaStatement targetVersion:targetVersion expectedRevision:expectedRevision summary:summary operations:operations*! stagedArtifacts:stagedArtifacts*",
+  "submit":"mutation submitGraphDelta dsseEnvelope:d*!",
+  "drafts":"query workspaceDrafts draftKey:dk"
  },
  "steps":{
   "maintainer":"Unlock your enrolled Maintainer Ed25519 custody key first.|present custody.keyPair.privateKey|present custody.publicKeyRaw",
@@ -142,14 +143,15 @@
   "draftsFailed":"Drafts check: {error}"
  },
  "keep":["Published","Publish failed:"],
+ "owner":{"prism":"uor://uor.foundation/prisms/scm","patterns":"uor://uor/patterns/validated/","role":"maintainer"},
  "controls":{
-  "page":["PageProposals->SelectedPage","Queue->Queue","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/artifact-closure-verification","releaseProposals","J-10-install-scm-stakeholder-app","maintainer"],
-  "open":["OpenPersonalPrismApp->AppStageActive","PersonalPrismPublished->AppStage","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/namespace-sovereign-workspace-and-scm","prism_render_media|prism_run_app","J-28-personal-prism-app-launch","maintainer"],
-  "run":["RunPersonalPrism->WasmSandboxResult","PersonalPrismPublished->Executed","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/namespace-sovereign-workspace-and-scm","prism_run_app","J-27-namespace-sovereign-personal-scm","maintainer"],
-  "publish":["PublishPersonalPrism->NamespaceLedger","DraftQueued->PersonalPrismPublished","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/namespace-sovereign-workspace-and-scm","publishNamespaceCommit","J-27-namespace-sovereign-personal-scm","maintainer"],
-  "dismiss":["DismissWorkspaceDraft->DraftTombstoned","DraftQueued->DraftDismissed","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/durable-web-client-draft-handoff","dismissWorkspaceDraft","J-26-durable-rekor-draft-scm-handoff","maintainer"],
-  "submit":["SignWorkspaceDraft->CandidateProposal","DraftQueued->CandidateSubmitted","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/durable-web-client-draft-handoff","submitGraphDelta","J-26-durable-rekor-draft-scm-handoff","maintainer"],
-  "rebuild":["RebuildRevision->BuildReview","DraftQueued->DraftReviewed","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/durable-web-client-draft-handoff","prism_compile","J-29-zero-host-web-agent-release-handoff","maintainer"]
+  "page":"PageProposals->SelectedPage Queue->Queue artifact-closure-verification releaseProposals J-10-install-scm-stakeholder-app",
+  "open":"OpenPersonalPrismApp->AppStageActive PersonalPrismPublished->AppStage namespace-sovereign-workspace-and-scm prism_render_media|prism_run_app J-28-personal-prism-app-launch",
+  "run":"RunPersonalPrism->WasmSandboxResult PersonalPrismPublished->Executed namespace-sovereign-workspace-and-scm prism_run_app J-27-namespace-sovereign-personal-scm",
+  "publish":"PublishPersonalPrism->NamespaceLedger DraftQueued->PersonalPrismPublished namespace-sovereign-workspace-and-scm publishNamespaceCommit J-27-namespace-sovereign-personal-scm",
+  "dismiss":"DismissWorkspaceDraft->DraftTombstoned DraftQueued->DraftDismissed durable-web-client-draft-handoff dismissWorkspaceDraft J-26-durable-rekor-draft-scm-handoff",
+  "submit":"SignWorkspaceDraft->CandidateProposal DraftQueued->CandidateSubmitted durable-web-client-draft-handoff submitGraphDelta J-26-durable-rekor-draft-scm-handoff",
+  "rebuild":"RebuildRevision->BuildReview DraftQueued->DraftReviewed durable-web-client-draft-handoff prism_compile J-29-zero-host-web-agent-release-handoff"
  },
  "views":{
   "prism":["article",{"className":"card"},

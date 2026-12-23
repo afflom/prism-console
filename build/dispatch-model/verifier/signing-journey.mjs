@@ -9,15 +9,15 @@ export const field={$json:{$get:[input('ui'),'signingJourney']}};
 export const projection={$get:[input('root'),'runtime','signingJourney']};
 export const limits=[1,6];
 // The rules as reviewed, with the one editable number at its default.
-const rules='01e3f5ad4021ef4a16a878ad7793134aa1cce22b8bc09d4c947abcc381631e5b',compiled='cd8128cf255dbae2425b311490557a9ad768b93783d724ff650c72b72cca9737';
+const rules='d3c1f2b6b86db54cdf78aa55b1705ce91855a82cb3f55da4ac5ee511d5383612',compiled='b9be3f52eddc66eb33f2941367f1d856b4b44195e43b4db8f01851406ba4fcfb';
 export const branch={$branch:[{$equal:[input('piece'),marker]},field,input('piece')]};
 export function signingJourneyPart(source,drivers){
  const model=source.runtime.signingJourney,count=drivers.controller.filter(p=>p===marker).length;
  if(!model&&!count)return [];
  assert.equal(count,1,'Missing or repeated signing projection');
- const {attempts}=model.retry;
+ const {attempts}=model;
  assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
- assert.equal(sha(canonical({...model,retry:{...model.retry,attempts:6}})),rules,'Unreviewed signing rules');
+ assert.equal(sha(canonical({...model,attempts:6})),rules,'Unreviewed signing rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -26,7 +26,7 @@ export function signingJourneyPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
  const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
- assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{retry:{$with:[{$get:[field.$json,'retry']},{attempts:6}]}}]}}},'The compiler does not check the rules');
+ assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
  assert.equal(check[1],compiled,'The compiler checks other rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
@@ -41,19 +41,19 @@ export const helpers=[
  ['journeyText','e2322f678390df01f33b378eaa6c1747ca26851416314df4a96318f2291af2dd'],
  ['(anonymous)','64d3317ccda7505a08d5dd0d8e75a025c3091fc55899598a439d91fe02b946ea'],
  ['(anonymous)','48d74e04888c93748e9b1df534a5868c1e522f335c50ba7b796322bf730ec7d3'],
- ['journeyView','0ec27d5de69a262296f08cf701063e8f5014b7b5effe308e03a8df93eb1b371a'],
+ ['journeyView','14550e5ac1100a678eaf7ca33451e3336bf5058448759f1fcafcec3313cd17c0'],
  ['(anonymous)','5a3c168a0d7df5ade7bdfe62ee69b554903086997061edd6fcd710416bab7ea2'],
- ['(anonymous)','aad1482b0d79b04d657ef52fd4fda54d7286bcfa75d418b14e805d30f330d803'],
+ ['(anonymous)','dd520963dce3477370360aea73f4a4dd5b3f1f3e6224f428fc2b338e263b94a6'],
  ['(anonymous)','0c51e04a9193009b91523292557cf141cb5ed70731d3705e10beb9c0adcd020c'],
  ['journeyStatus','f1c3e53c8810012c2a7296e2e5614c83c6eb21e1a80cf80cf49f61a3bcb0f93a'],
  ['(anonymous)','c4281ba930ff572780ac43080e377a4159850286db591fc2308933dfcd0c4224'],
- ['journeyAsk','dd50f3bbb642fb2b85818a40e09ebc22a01227836eaeeb043946675a58815bd2'],
+ ['journeyAsk','bc5604095289fe8526a0462548aef9114d50cc5e94be2d14df70a66814b1be60'],
  ['journeyWrite','ac206dd9b088f1fd7e9d1dd41e8f27665dfe3767e387fe4bcb5ba4c1080d9f0f'],
  ['(anonymous)','83dcc53f889375b55a5cf108933ef168a6c9e790f824dbc8690d5a8d58d7c180'],
  ['signedEnvelope','0bdae1b322615258379d87e4b03add2d0e3c0c9ac874e2baeb06c694751ba8a5'],
  ['draftOptions','0ce62d83358c2664168d4a5cb0c80061516fc9185046598b9fb38d0ead3d0f91'],
  ['journeyOwner','90bc5d805a88d762d883c1f14c6c3f07cdb1a97dafa54701130cd1d94fa7f09f'],
- ['waitForCausalWrite','efdfe3c42e580ff5eba515f2086954584f0404d17083df278d557b6537324aea'],
+ ['waitForCausalWrite','34db31dd48d485722e27168c42d51160a143dbe73ff6667aac04bf77640cc387'],
  ['(anonymous)','f9b1697ac83af5e2a85b228aff0362e40485369326bb4d01c65d5d647265aacf'],
  ['(anonymous)','02da9d2bb0f520b0dd65a8ef99d818b6284bff5fdd0413e49a59f207aa28dfe9'],
  ['countersignParts','60d8729b0a02d34365da029458eb2516e17d547bfdcf497ca805c7e0a57ab8c6'],

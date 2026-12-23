@@ -22,7 +22,10 @@ for(const [name,value] of Object.entries(view.attributes??{}))node.setAttribute(
 if(view.text!=null)node.textContent=journeyText(view.text,facts);
 if(view.json)node.textContent=JSON.stringify(Object.fromEntries(Object.entries(view.json).map(([name,path])=>[name,graphValue(facts,path)])),null,2);
 node.append(...children.flatMap(child=>journeyView(child,facts,named)));
-if(view.control)bindButtonData(node,...signing.controls[view.control]);
+if(view.control){
+const [change,state,pattern,service,journey]=signing.controls[view.control].split(' '),{prism,patterns,role}=signing.owner;
+bindButtonData(node,change,state,prism,patterns+pattern,service,journey,role);
+}
 if(view.row)bindRow(node,view.row[0],Object.fromEntries(Object.entries(view.row[1]).map(([name,path])=>[name,named[path]??graphValue(facts,path)])));
 return [node];
 }
@@ -30,8 +33,18 @@ function journeyStatus(node){
 return (name,facts)=>{if(node)node.textContent=journeyText(signing.messages[name],facts)};
 }
 async function journeyAsk(name,values={},options={requireAuth:true}){
-const [query,field]=signing.requests[name],data=await gql(query,values,options);
+const request=signing.requests[name];
+if(Array.isArray(request)){
+const [query,field]=request,data=await gql(query,values,options);
 return field?data?.[field]:data;
+}
+const [kind,field,...parts]=request.split(' '),inputs=[],used=[];
+for(const part of parts){
+const [,name,value,type,needed]=part.match(/^(\w+):(\w+)([*#]?)(!?)$/);
+inputs.push('$'+value+':'+({'*':'JSON','#':'Int'}[type]??'String')+needed);
+used.push(name+':$'+value);
+}
+return (await gql(kind+'('+inputs+'){'+field+'('+used+')}',values,options))?.[field];
 }
 async function journeyWrite(name,values,onRetry){
 return waitForCausalWrite(()=>journeyAsk(name,values),{onRetry});
@@ -46,7 +59,7 @@ function journeyOwner(){
 return state.issuance?.certificate?.subject?.split('/').slice(0,3).join('/');
 }
 async function waitForCausalWrite(fn,opts={}){
-const {attempts,stop,again,firstMs,longestMs}=signing.retry;
+const {attempts,retry:{stop,again,firstMs,longestMs}}=signing;
 const ctrl=opts.controller||{credits:1,minCredits:1,maxCredits:1,consecutiveFailures:0};
 for(let attempt=1;;attempt++){
 try{
@@ -135,9 +148,9 @@ note('signingFailed',{error:err.message});
 throw err;
 }
 }
-@changeKey@
-@patchSeries@
-@patchNumber@
+function changeKey(op){return JSON.stringify([op.prism,op.op,op.payload?.id??op.uri??null]);}
+function patchSeries(row){const op=row.operations?.[0];return JSON.stringify([row.proposerUri,row.targetVersion,op?.op,op?.prism,op?.payload?.id]);}
+function patchNumber(row,rows){return rows.filter(p=>patchSeries(p)===patchSeries(row)&&proposalLogIndex(p)<=proposalLogIndex(row)).length;}
 function reviewDecision(row,quorum){
 const {queue,terms}=signing,count=new Set((row.approvals??[]).map(a=>a.approverUri).filter(Boolean)).size;
 const blocked=!journeyIs(queue.open,row)||queue.empty.some(path=>graphValue(row,path)?.length);
@@ -162,7 +175,7 @@ requireMatch(!conflicts.length,journeyText(errors.conflict,{operations:JSON.stri
 requireMatch(confirm(journeyText(errors.rebase,{draft,head,operations:JSON.stringify(draft.operations,null,2)})),errors.cancelled);
 }
 let queueOffset=0,queueFilter='',queueRequest=0;
-@proposalPage@
+function proposalPage(rows,key,size){if(queueFilter!==key){queueOffset=0;queueFilter=key}queueOffset=Math.min(queueOffset,Math.floor(Math.max(0,rows.length-1)/size)*size);return rows.slice(queueOffset,queueOffset+size);}
 function queueControls(list){
 const nav=document.createElement('nav'),{pageSize}=config.scmReview;
 nav.setAttribute('aria-label','Proposal pages');
@@ -184,7 +197,7 @@ const log=row=>Number(proposalLogIndex(row)||0),sorts={log:(a,b)=>log(a)-log(b),
 return proposalPage(rows.sort((a,b)=>way*sorts[key](a,b)),JSON.stringify([filter,order,query]),config.scmReview.pageSize);
 }
 let renderedProposals=[];
-@reviewedProposal@
+function reviewedProposal(id){const rows=visibleProposals();if(!sameRecord(rows,renderedProposals))return null;return rows.find(p=>actionableProposal(p)&&(!id||p.candidateUuid===id))||null;}
 async function signReviewedRow(event,row){
 const button=event.currentTarget;
 if(!event.isTrusted||!actionableProposal(row)||state.sessionLocked||button.disabled)return;
@@ -204,7 +217,7 @@ if(!subject||!key)return null;
 const signature=await crypto.subtle.sign('Ed25519',key,UOR_TE.encode(signing.terms.keyLabel+subject));
 return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',signature)));
 }
-@cmpSemver@
+function cmpSemver(a,b){const pa=String(a||'0.0.0').split('.').map(x=>Number(x)||0);const pb=String(b||'0.0.0').split('.').map(x=>Number(x)||0);for(let i=0;i<3;i++){if(pa[i]!==pb[i])return pa[i]- pb[i];}return 0;}
 async function dismissScmDraft(id,sealed=true){
 const note=journeyStatus(el('scm-drafts-status'));
 try{
