@@ -6,13 +6,14 @@ import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {releaseReview as original} from '../src/release-review.mjs';
 import {operationImage} from '../verifier/operation-review.mjs';
-import {decisionImage,sharedEditorImage} from '../verifier/proposal-decisions.mjs';
+import {decisionImage,sharedEditorImage,sharedFormsImage} from '../verifier/proposal-decisions.mjs';
 import {parse} from 'acorn';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
 const base64=text=>Buffer.from(text).toString('base64');
 const file=process.argv[2];
-const fixtures={'--shared-editor':['shared-editor',sharedEditorImage],'--proposal-decisions':['proposal-decisions',decisionImage],'--operation-review':['operation-review',operationImage]};
+const combined=file==='--shared-editor'||file==='--shared-forms';
+const fixtures={'--shared-forms':['shared-forms',sharedFormsImage],'--shared-editor':['shared-editor',sharedEditorImage],'--proposal-decisions':['proposal-decisions',decisionImage],'--operation-review':['operation-review',operationImage]};
 if(file)assert.ok(Object.hasOwn(fixtures,file));
 const [name,pin]=file?fixtures[file]:['release-models'];
 const raw=readFileSync('build/'+name+'.json');
@@ -37,8 +38,9 @@ function observe(obj,path=''){
 const renamed=process.argv[3]==='--rename';
 assert.equal(process.argv.length,renamed?4:file?3:2);
 const field=renamed?'uploadedParts':'stagedArtifacts';
+const otherField=renamed?'stagedArtifacts':'uploadedParts';
 if(renamed){
- assert.equal(file,'--shared-editor');
+ assert.ok(combined);
  const fields=protocol.candidate.fields;
  assert.equal(fields.at(-1),'stagedArtifacts');
  fields[fields.length-1]=field;
@@ -81,6 +83,13 @@ for(const kind of ['chunk','kernel-head']){
    predicateType:'https://uor.foundation/predicates/'+(chunk?'uorc-chunk':'edge-kernel-head')+'/v1',predicate};
  const reply=prepare(statement,fields);
  await gate.countersign(reply,proposal,item);
+ if(combined){
+  // A matching item only in the other collection is not a selection.
+  const stale={...item,artifactUuid:'7'.repeat(80)};
+  await gate.countersign(reply,{...proposal,[otherField]:[stale]},item);
+  await assert.rejects(gate.countersign(reply,{...proposal,[otherField]:[item],[field]:[stale]},item));
+  await assert.rejects(gate.countersign(reply,{...proposal,[otherField]:[item],[field]:undefined},item));
+ }
  for(const edit of [d=>d.subject.reverse(),d=>d.subject[1].name+='x',d=>d.predicateType+='x',
    d=>d.predicate.extension=true,d=>d.predicate={}]){
    const doc=structuredClone(statement);
@@ -138,6 +147,41 @@ for(const route of ['scm','mcp']){
    await assert.rejects(compare(proposal,changed));
  }
  console.log(route,'reviewed kernel proposal matched, 10 changes refused');
+}
+
+if(combined){
+ // Exercise the public authorization entry. Keep a second collection in
+ // the draft, but only the configured one belongs in the signed predicate.
+ for(const route of ['scm','mcp']){
+  let signs=0;
+  async function check(selection,alternate,refresh=()=>{}){
+   const input={...structuredClone(vars),[field]:structuredClone(selection),[otherField]:structuredClone(alternate)};
+   const review={route,kind:'kernel',signer:'fixture',version:'1.52.0',vars:input,receipt};
+   const latest={...review,vars:structuredClone(input)};
+   await reviewer.authorize(structuredClone(proposal),review,async()=>{
+    refresh(latest.vars);
+    return {revision:parent,version:review.version};
+   },()=>latest,(bytes,doc)=>{
+    signs++;
+    assert.equal(bytes,proposal.paeBase64);
+    assert.deepEqual(doc,predicate);
+    assert.ok(!Object.hasOwn(doc,otherField));
+   });
+  }
+  const stale=structuredClone(artifacts);
+  stale[0].sha256=sha('older kernel');
+  await check(artifacts,stale);
+  assert.equal(signs,1);
+  for(const invalid of [undefined,[],stale,artifacts.slice(1),[...artifacts].reverse()]){
+   await assert.rejects(check(invalid,artifacts));
+   assert.equal(signs,1);
+  }
+  await assert.rejects(check(artifacts,stale,draft=>{
+   [draft[field],draft[otherField]]=[draft[otherField],draft[field]];
+  }));
+  assert.equal(signs,1);
+ }
+ console.log(field,'selected across both routes, 12 pre-signing and 4 countersignature substitutions refused');
 }
 
 if(pin){

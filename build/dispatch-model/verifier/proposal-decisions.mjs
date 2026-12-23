@@ -19,3 +19,9 @@ export const sharedEditorConsumer='4ade89834e5ce9392f3d5a3c08de84380eb32093397ba
 export const sharedEditorImage='816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487';
 export const sharedFormsImage='77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8';
 export const sharedEditorImages=Object.freeze([sharedEditorImage,sharedFormsImage]);
+
+// Both the reviewer and its nested operation check now read decision.artifacts.
+export const sharedArtifactSites=[
+ ['recordAccountAction','releaseReview',sharedEditorConsumer,'generic-interpreter',['releaseReview']],
+ ['recordAccountAction','checkOperations','b60d17c65d7eb7ca4aa27f580cf02c46a61184479a7d57bff34f0dcd5917ccf1','generic-host',['releaseReview']]
+];

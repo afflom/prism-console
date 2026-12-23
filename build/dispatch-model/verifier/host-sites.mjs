@@ -1,4 +1,4 @@
-import {sharedEditorImages,sharedFormsImage,decisionSites} from './proposal-decisions.mjs';
+import {sharedArtifactSites,sharedEditorImages,sharedFormsImage,decisionSites} from './proposal-decisions.mjs';
 import {readbackContextImage,readbackContext} from './journey-readback.mjs';
 import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choiceEditor,removed as choiceGone,rewritten as choiceAnew} from './editor-choices.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
@@ -618,6 +618,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  if(path==='/manager-app.js'&&(sharedEditorImages.includes(digest)||digest===streamIssuanceImage))matchSites(rows,tree,issuanceSites);
  if(path==='/manager-app.js'&&[operationImage,grantUiImage,decisionImage,readbackContextImage,...sharedEditorImages,proposalEditorImage].includes(digest))matchSites(rows,tree,sharedEditorImages.includes(digest)?operationSites.filter(s=>s[1]!=='checkOperations'):operationSites);
  if(path==='/manager-app.js'&&[decisionImage,readbackContextImage,proposalEditorImage,...sharedEditorImages].includes(digest)){
+  if(sharedEditorImages.includes(digest))matchSites(rows,tree,sharedArtifactSites);
   matchSites(rows,tree,sharedEditorImages.includes(digest)?decisionSites.filter(s=>s[1]!=='releaseReview'):decisionSites);
  }
  if(path==='/artifacts/edge-translator-shim.js'&&[grantPolicyImage,grantVersionImage,operationImage,decisionImage,readbackContextImage,...sharedEditorImages,proposalEditorImage,grantUiImage].includes(digest))matchSites(rows,tree,grantSites);

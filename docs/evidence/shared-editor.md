@@ -46,3 +46,35 @@ and 38 open, including six issuer exchange callbacks. The verifier refused 18
 location and digest changes and five helper edits. Chromium exercised both
 pages with defaults and renamed fields, missing custody, duplicate keys,
 denial and verified signatures. The browser intercepted all requests.
+
+## Independent artifact selection check
+
+Rebuilt both the shared editor and shared forms with the native and portable
+engines. The two emitted reviewers agree with the previously reviewed source
+except for the staged file lookup in `checkOperations`. The public reviewer
+and the nested check now use the same model setting. The earlier decision
+build refused a valid request after a field rename.
+
+Run after building both images from the dispatch-model directory.
+
+```sh
+node tests/shared-editor.mjs
+for image in shared-editor shared-forms
+do
+  node tests/release-artifact-review.mjs "--$image"
+  node tests/release-artifact-review.mjs "--$image" --rename
+done
+```
+
+Each run supplied both field names, with conflicting kernel data. SCM
+and MCP selected the configured collection, and the other collection
+was absent from the signed statement. Twelve invalid selections or
+changes before signing did not reach the simulated signer. Four invalid
+artifact selections failed countersignature checks. These are local
+fixtures with a signing recorder.
+
+The independent review binds the two exact callbacks on these images.
+The shared editor refused four digest or owner-location changes.
+It has 754 reviewed and 44 open callbacks. The forms build has 762
+reviewed and 36 open. Both passed 17 script chunks and 86 checks on
+each engine. Neither result is a publisher acceptance.
