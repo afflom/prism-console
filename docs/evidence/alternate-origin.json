@@ -1,0 +1,23 @@
+{
+  "scope": "Isolated OAuth fixture only",
+  "image": "6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998",
+  "manifestSha256": "0ef477aef1114ce3a675aac18df0c8331e03026afdaaf50c0a8cbeac6e542c58",
+  "slotOpens": 3,
+  "ledgerHeaders": 4,
+  "discoveryPaths": [
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server",
+    "/oauth/client-metadata.json",
+    "/oauth-protected-resource.json",
+    "/oauth-authorization-server.json",
+    "/.well-known/jwks.json"
+  ],
+  "disabledRefusals": 9,
+  "wrongBindings": 5,
+  "accountSubjects": 2,
+  "replayRefusals": 2,
+  "stableResourceRefusals": 2,
+  "ledgerWrites": 0,
+  "liveChatGPTVerified": false
+}

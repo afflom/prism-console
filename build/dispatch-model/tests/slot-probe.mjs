@@ -52,7 +52,7 @@ export async function slotProbe(path,tmp,origin,raw,review=false){
  const root=resolve(path);
  const read=name=>readFileSync(join(root,name));
  const manifest=read('SHA256SUMS'),manifestSha256=sha(manifest);
- assert.equal(manifestSha256,review==='peer'?'c42ff65992ca29f6ac59833b4339d55d074d7f4c123eeeb966591915594138d3':review==='oauth'?'bdcc3f0ffcb81b058d025051920039d087d6e2bfa56ab9bf9800d8e091caed7b':review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
+ assert.equal(manifestSha256,review==='alternate'?'0ef477aef1114ce3a675aac18df0c8331e03026afdaaf50c0a8cbeac6e542c58':review==='peer'?'c42ff65992ca29f6ac59833b4339d55d074d7f4c123eeeb966591915594138d3':review==='oauth'?'bdcc3f0ffcb81b058d025051920039d087d6e2bfa56ab9bf9800d8e091caed7b':review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
  for(const line of manifest.toString().trim().split('\n')){
    const [pin,name]=line.split('  ');
    assert.equal(sha(read(name)),pin);

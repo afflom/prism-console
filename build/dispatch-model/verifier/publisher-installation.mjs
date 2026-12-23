@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {readTestnetOrigin} from './testnet-origin.mjs';
 import {images} from './publisher-images.mjs';
 import {parent,recoverParent} from './publisher-parent.mjs';
 import {bundleReferences} from './publisher-head.mjs';
@@ -52,9 +53,11 @@ export function checkReceiptFields(request,receiptBytes,trustedReceiptSha256){
 }
 
 export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
+ return verifyReceipt(installationRequest(bytes),receiptBytes,trustedReceiptSha256);
+}
+function verifyReceipt(request,receiptBytes,trustedReceiptSha256){
  assert.match(trustedReceiptSha256,/^[a-f0-9]{64}$/);
  assert.ok(sha(receiptBytes)===trustedReceiptSha256,'Unauthenticated receipt bytes');
- const request=installationRequest(bytes);
  checkReceiptFields(request,receiptBytes,trustedReceiptSha256);
  const {publisher,imageSha256}=request;
  const {ledgerSha256,slotSha256,recoveryReportSha256}=JSON.parse(receiptBytes);
@@ -66,18 +69,47 @@ export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
 // Isolated discovery rehearsal only. The operator receipt pin is unchanged.
 export function isolatedRequest(bytes){
  const request=describe(bytes,'d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91');
- const origin='https://bridge.test';
+ const origin=JSON.parse(JSON.parse(bytes).assets['/oauth/client-metadata.json'].bodyText).client_uri;
  return {...request,authorization:{origin,clientId:origin+'/oauth/client-metadata.json',
    redirectUri:origin+'/oauth/callback',resource:origin+'/mcp'}};
 }
 
 export function peerRequest(bytes){
  const request=describe(bytes,'b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa');
- const origin='https://bridge.test';
+ const origin=JSON.parse(JSON.parse(bytes).assets['/oauth/client-metadata.json'].bodyText).client_uri;
  const {interop}=JSON.parse(JSON.parse(bytes).assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
  assert.equal(interop.audience,origin);
  assert.equal(interop.binding,'PRISM_IDENTITY_PEER');
  request.bindings[interop.binding]='publisher-anchored identity authorities';
  return {...request,interop,authorization:{origin,clientId:origin+'/oauth/client-metadata.json',
    redirectUri:origin+'/oauth/callback',resource:origin+'/mcp'}};
+}
+
+// Supply the reviewed model and image pins independently of the slot.
+// This path is deliberately separate from the historical operator request.
+export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
+ const {origin,peerAudience,client}=readTestnetOrigin(modelBytes,modelSha256);
+ assert.match(imageSha256,/^[a-f0-9]{64}$/);
+ const request=describe(bytes,imageSha256);
+ const {assets}=JSON.parse(bytes);
+ const read=path=>JSON.parse(assets[path].bodyText);
+ const {interop}=read('/artifacts/prism-workspace-source.json').runtime;
+ assert.equal(interop.audience,peerAudience);
+ assert.equal(interop.binding,'PRISM_IDENTITY_PEER');
+ assert.equal(interop.publisher,request.publisher);
+ const oauth=read('/artifacts/oauth-protocol-model.json');
+ assert.deepEqual(oauth.selfClientMetadata,client);
+ assert.deepEqual(read('/oauth/client-metadata.json'),client);
+ assert.equal(oauth.authorizationServerMetadata.issuer,origin);
+ assert.deepEqual(oauth.protectedResourceMetadata.authorization_servers,[origin]);
+ assert.equal(oauth.protectedResourceMetadata.resource,origin+'/mcp');
+ request.bindings[interop.binding]='publisher-anchored identity authorities';
+ return {...request,modelSha256,interop,authorization:{origin,clientId:client.client_id,
+   redirectUri:client.redirect_uris[0],resource:oauth.protectedResourceMetadata.resource}};
+}
+
+export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256){
+ const request=modeledRequest(bytes,modelBytes,pins);
+ assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed request');
+ return verifyReceipt(request,receiptBytes,trustedReceiptSha256);
 }

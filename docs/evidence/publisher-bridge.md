@@ -654,3 +654,44 @@ returned 401, a missing binding returned 503, and holder, expiration,
 signer and revocation faults returned 403 on each worker. Header counts
 may vary with browser refreshes. No live account, endpoint or release
 authorization is represented.
+
+### Shared installation request for a reviewed Testnet origin
+
+The publisher supplies the HTTPS origin, peer audience and public client
+metadata in the format of tests/review-origin.json. The audience must
+match the isolated origin. Discovery, the registered client and the MCP
+resource stay on that origin. Keep all secrets outside this model.
+The two examples use reserved test domains and disposable accounts.
+
+From build/dispatch-model, after producing publisher-studio-review.json,
+run the following regression. For an actual installation, obtain the
+reviewed model, image and request digests independently. Inspect the
+unsigned request before packaging. The first package command prints
+the request and its digest without creating a directory.
+
+```sh
+model=tests/review-origin.json
+m=8829fb49d2aeab4b7460cd7739fa1db7dac3660ee42228f67af85dee5f07f10c
+image=build/review-slot.json
+i=6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998
+r=4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672
+node bootstrap/isolated-oauth.mjs --model "$model" "$m" "$image"
+node bootstrap/package-slot.mjs build/review-v1 --model "$model" "$m" "$image" "$i"
+node bootstrap/package-slot.mjs build/review-v1 --model "$model" "$m" "$image" "$i" "$r"
+node tests/slot-oauth.mjs build/review-v1 --alternate
+node tests/modeled-installation.mjs
+```
+
+For #27, #30, #34 and #46 use verifier/publisher-installation.mjs
+`modeledRequest(imageBytes,modelBytes,pins)` and
+`verifyModeledInstallation(imageBytes,modelBytes,pins,receiptBytes,trustedReceiptSha256)`.
+Supply modelSha256, imageSha256 and requestSha256 in pins. Authenticate the
+receipt digest independently of the slot. Verify the package manifest
+before loading any code. The old verifyInstallation pin remains unchanged.
+
+[Alternate OAuth run](alternate-origin.json) exercised three opens,
+two subjects and four ledger headers with zero ledger writes.
+The 14 negative controls include cross-origin receipts, swapped models,
+a foreign audience and stable origin. The original --peer still builds
+b8160a92 and retains the previous discovery results. Neither fixture
+identifies an actual publisher deployment. External OpenID remains disabled.

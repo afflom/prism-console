@@ -5,19 +5,28 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
-import {installationRequest,rehearsalRequest,isolatedRequest,peerRequest} from '../verifier/publisher-installation.mjs';
+import {installationRequest,rehearsalRequest,isolatedRequest,peerRequest,modeledRequest} from '../verifier/publisher-installation.mjs';
 import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
+const custom=process.argv[3]==='--model';
+const [modelPath,modelSha256,imagePath,imageSha256,requestSha256]=process.argv.slice(4);
+if(custom)assert.ok(process.argv.length===8||process.argv.length===9);
 const review=process.argv.includes('--studio-review');
-const peer=process.argv.includes('--peer');
+const peer=custom||process.argv.includes('--peer');
 const isolated=peer||process.argv.includes('--isolated-oauth');
 assert.ok(!(isolated&&review));
-const bytes=readFileSync(peer?'build/isolated-peer.json':isolated?'build/isolated-oauth.json':review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
-const request=Buffer.from(canonical(peer?peerRequest(bytes):isolated?isolatedRequest(bytes):review?rehearsalRequest(bytes):installationRequest(bytes)));
+const bytes=readFileSync(custom?imagePath:peer?'build/isolated-peer.json':isolated?'build/isolated-oauth.json':review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
+const request=Buffer.from(canonical(custom?
+ modeledRequest(bytes,readFileSync(modelPath),{modelSha256,imageSha256}):peer?peerRequest(bytes):isolated?isolatedRequest(bytes):review?rehearsalRequest(bytes):installationRequest(bytes)));
 const currentRequest='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
-const expected=peer?'a64a393ceb854105394207fedfff308d7ff9e8e7c11c3af4e5389c5e68bce6f5':isolated?'5619c6acf25a9afa5c17b02942dc91b519fd9d4867f439a0414d390ef2fe3061':review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
+if(custom&&!requestSha256){
+ console.log(request.toString());
+ console.log(sha(request));
+ process.exit(0);
+}
+const expected=custom?requestSha256:peer?'a64a393ceb854105394207fedfff308d7ff9e8e7c11c3af4e5389c5e68bce6f5':isolated?'5619c6acf25a9afa5c17b02942dc91b519fd9d4867f439a0414d390ef2fe3061':review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
 assert.equal(sha(request),expected);
 let slot=readFileSync('publisher/slot.mjs','utf8');
 if(review||isolated){

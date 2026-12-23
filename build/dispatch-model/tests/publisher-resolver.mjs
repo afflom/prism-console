@@ -27,8 +27,10 @@ export const studioPin='433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d
 export const controlPin='122632bf5cd65e6da4338ff88c6a1accc119af42e59992e76079a449e075320d';
 
 export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false,checkSlot,studio=false){
+ const origin=studio==='alternate'?'https://review.test':'https://bridge.test';
+ const domain=new URL(origin).hostname;
  const reference=parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage;
- const pins=new Map([[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
+ const pins=new Map([['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
  assert.ok(pins.has(studio),'Unknown Studio build');
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pins.get(studio),
    expectedAssetCount:42,expectedParentRevision:parent.revision});
@@ -63,8 +65,8 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
    const u=new URL(url);
    if(u.origin==='https://dns.google'&&u.pathname==='/resolve'){
      const name=u.searchParams.get('name');
-     if(name==='_uor.bridge.test')return Response.json({Answer:[{data:'v=uor1;ipns='+ipns+';auth=ed25519:'+auth}]});
-     if(name==='_dnslink.bridge.test')return Response.json({Answer:[]});
+     if(name==='_uor.'+domain)return Response.json({Answer:[{data:'v=uor1;ipns='+ipns+';auth=ed25519:'+auth}]});
+     if(name==='_dnslink.'+domain)return Response.json({Answer:[]});
    }
    // The old entry point reads its certificate directory over IPNS. Serve
    // only the selected fixture here, never a request header or private service.
