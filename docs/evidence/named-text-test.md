@@ -8,8 +8,10 @@ adds one service, `text.present`, and the others use it.
 |---|---|---|---|
 | Before, `--progress-browser` | `70a6db96…` | 8,356,814 | 31,793 |
 | After, `--text-present` | `f7b8c7a8…` | 8,309,973 | **78,634** |
+| `--peer-address` | `760e202a…` | 8,358,531 | 30,076 |
+| After, `--peer-text` | `2fa6b525…` | 8,311,690 | **76,917** |
 
-It frees 46,841 bytes. The two evidence documents need about 29,100, so about 49,500 are left for
+It frees 46,841 bytes on both. The two evidence documents need about 29,100, so about 47,800 are left for
 the parts of #8 that are still open.
 
 ## What it changes
@@ -28,6 +30,10 @@ lists `text.present` too, so the context has another digest. Editing that servic
 for all 107 at once.
 
 ## Proof
+
+The full test ran on the first pair, `70a6db96` and `f7b8c7a8`. On `2fa6b525` I checked less: writing the
+copies out gives back the source of `760e202a`, both engines reproduce it, and the staging and ownership
+checks and the release review pass.
 
 [Test](../../build/dispatch-model/tests/named-text-test.mjs) and [report](named-text-test.json):
 
@@ -57,8 +63,9 @@ From `build/dispatch-model`, after the steps up to `--progress-browser` in
 
 ```sh
 node --max-old-space-size=2400 bootstrap/measured-operands.mjs --text-present
+node --max-old-space-size=2400 bootstrap/measured-operands.mjs --peer-text      # on 760e202a
 node --max-old-space-size=2600 tests/named-text-test.mjs
 ```
 
 The test runs four parts at once and needs about 8 GB. `installTextTest(source,lib,host)` also works
-on a later image, so it can go last. On `d2d1f9b2` it left 87,969 bytes.
+on a later image, so it can go last. 

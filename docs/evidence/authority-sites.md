@@ -576,3 +576,144 @@ later verification kept the total at two and changed the profile tab
 from skipped to verified. The peer checks also refused all 16 substitutions.
 The verifier rejected three consumer changes, two guest service changes
 and two tab substitutions. No callbacks were reclassified.
+
+The [progress index](authority-runtime/70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266-index.json)
+has SHA-256 c5245da96d576e733aceba918d9020f729f7dafdc5bbb9fed16680f37a5d67f6.
+Both engines reproduced all 42 outputs and isolated generations 79c137b7
+and 375e9121. Chromium submitted 158 forms and 40 direct fields.
+Admission counted 701 application and 166 generic callbacks at this
+revision and refused 21 unresolved groups.
+
+### Common identity projection rules and span table
+
+With build/progress-browser.json available, CHROMIUM set to the browser
+executable and wasm-tools on PATH, run these commands in build/dispatch-model.
+
+```sh
+node bootstrap/measured-operands.mjs --peer-rules
+node tests/identity-projection.mjs --peer-rules
+node tests/identity-browser.mjs --peer-rules
+node tests/identity-browser.mjs --peer-rules --edited
+node tests/peer-rules.mjs
+node bootstrap/measured-operands.mjs --shared-span
+node tests/shared-span.mjs
+```
+
+The existing compiler builds the new guard before the policy changes.
+The two consumers use the same runtime.interop record for the authenticated
+holder, account and resource queries, profile view, peer address pattern
+and active state. The browser also reads the expected contract type there.
+The guard pins these seven fields and still permits the bounded freshness
+edit. Production review checks the guard, policy, emitted declarations
+and exact consumer functions. No helper approval carries over.
+
+Both engines produced the following images. At both lifetimes Chromium
+rejected 16 altered receipts and exercised signed revocation, unavailability
+and recovery. Seven policy substitutions failed in each projection, four
+consumer substitutions failed and a changed compiler guard failed.
+
+| Image | SHA-256 |
+| --- | --- |
+| peer-rules | d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb |
+| peer-rules-edited (15 seconds) | d114e694c3ab7218b310921caf3d6e196382dad5fc99f1b09c7af1cf5c64b821 |
+| shared-span (30 seconds) | 79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7 |
+
+The last build shares the two identical ASCII constants in
+compiler.spanCharacter. It uses 8,356,513 bytes, saving 2,065 and leaving
+32,094 before evidence replacement. Expanding the binding recovers the
+entire parent source and library. The installer refused a changed entry
+in one or both tables. Exposing the existing function slot in memory on
+parent and child returned the right value for every byte from 0 through
+127 and INVALID_SPAN_BYTE for 11 invalid inputs on each engine.
+
+The [peer policy index](authority-runtime/d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb-index.json)
+has SHA-256 6875129eacfb3cd8b951677bd6b951934ec5c64cf1694800be96d761d74c8bce.
+Both engines reproduced 42 outputs and the same two isolated descendants
+(6db0a9a7 and 58fd9786). Chromium submitted all 158 forms and 40 fields.
+The inventory counted 701 application and 166 generic callbacks and
+strict admission refused 21 unresolved groups.
+
+### Peer address admission correction
+
+Do not stage d238fe2f or 79e31cf6. In the signed transaction probe
+the latter failed BRITTLE_ADMISSION_PATTERN_FORBIDDEN on chunk index 4
+of nine for /manager-app.js. The same dynamic regular expression was
+introduced on d238fe2f. Both remain reproductions of intermediate steps.
+
+With build/shared-span.json available, run these from build/dispatch-model.
+
+```sh
+node bootstrap/measured-operands.mjs --peer-address
+node tests/peer-address.mjs
+node tests/identity-browser.mjs --peer-address
+```
+
+The new compiler replaces peerPattern with a data record describing the
+prefix, initial and subsequent characters, maximum host length and allowed
+paths. The worker and browser use identical component checks. Both engines
+produced build/peer-address.json with SHA-256
+760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65
+(8,358,531 bytes, 30,076 free). Each consumer matched the reference
+grammar on 345 cases, including the 128-character maximum, path alternatives,
+ASCII characters and invalid types. Chromium refused all 16 receipt
+substitutions and handled revocation, unavailability and recovery.
+The two new functions remain counted as application callbacks. The earlier
+peer-rules compiler also refused seven altered policy fields on both engines.
+
+For regression comparison the [shared table index](authority-runtime/79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7-index.json)
+has SHA-256 cf9649b68d18b651e775b9e19820569de49301ef67b193e4066c5c075bcfe99a.
+The pre-correction build reproduced 42 outputs and both descendants
+(030e3b42 and 2c7c37e6) on both engines, and submitted all 158 forms
+and 40 fields. Strict admission refused 21 groups. These checks do not
+cover the separate JS admission failure during signed staging.
+
+The [corrected address index](authority-runtime/760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65-index.json)
+has SHA-256 ab412efef496d4776e8c033d87dce6baca6f455c12f3b565aba5973a4c69d26c
+and worker SHA-256 66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f.
+Both engines regenerated 42 outputs and the same two isolated descendants
+(312b66ad and eaf6b9fd). Chromium submitted all 158 forms and 40 direct
+fields. Before further independent review the count was 703 application
+and 166 generic callbacks. Strict admission refused 21 groups. In the
+#34 signed staging fixture all nine browser parts passed. Of 173 parts
+over 40 non-evidence assets only runtime-capabilities.json failed, at rank 30.
+
+### Independent helper review on the corrected address build
+
+The [runtime admission report](authority-runtime/peer-address-admission.json)
+lists the remaining work under `targets`, with one row per nonempty
+application group. The corrected build has 665 application callbacks
+in 21 such groups and 204 generic callbacks. Its 831 Wasm functions
+have no inherited entries. Both engines rejected ranks 30 and 32 on
+the actual declaration and on the respective negative controls.
+The declaration digest and rule revision match the recorded publisher
+evaluation. No fresh submission was made.
+
+I checked the 22 browser and 16 worker helper occurrences previously
+reviewed on 398d347a. All 38 bodies matched. Only the enclosing
+`runCrossOsUserInteropCheck` changed. It now reads queries and profile
+and contract values from the identity model. The reviewed expression
+inside it only formats one byte as two hex digits. The peer validation,
+account handling and progress decisions remain in the application count.
+
+From build/dispatch-model with the two images available, run
+
+```sh
+node tests/compare-authority.mjs build/peer-address.json
+node tests/authority-helpers.mjs --peer-address
+image=760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65
+edge=66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f
+reports=../../docs/evidence/authority-runtime
+index=ab412efef496d4776e8c033d87dce6baca6f455c12f3b565aba5973a4c69d26c
+node tests/runtime-admission.mjs --successor=build/peer-address.json \
+  --image-pin="$image" --edge-pin="$edge" --reports="$reports" \
+  --index="$reports/$image-index.json" --index-pin="$index" --require-acceptance
+```
+
+The last command writes the report and exits nonzero on the 21
+remaining groups. For future reviews, pass candidate file paths to
+`compare-authority.mjs` with the pinned `build/identity-browser.json`
+available. It lists changed enclosing declarations and stops on a
+missing, altered or ambiguous helper. It never updates classifications.
+The reviewed image, browser and worker must all match. A change to
+the enclosing image alone removed all 38 approvals, and moving any
+occurrence outside its owner failed in each applicable inventory.

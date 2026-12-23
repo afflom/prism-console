@@ -9,12 +9,23 @@ import {installIdentityBrowser} from './identity-browser.mjs';
 import {installHandleBrowser} from './handle-browser.mjs';
 import {installProgressBrowser} from './progress-browser.mjs';
 import {installTextTest} from './named-text-test.mjs';
+import {installPeerRules} from './peer-rules.mjs';
+import {factorSpan} from './factor-span.mjs';
+import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
  ['--text-present',['progress-browser','text-present',installTextTest,
    '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
+ ['--peer-text',['peer-address','peer-text',installTextTest,
+   '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']],
+ ['--peer-address',['shared-span','peer-address',installPeerAddress,
+   '79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
+ ['--shared-span',['peer-rules','shared-span',factorSpan,
+   'd238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb','79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7']],
+ ['--peer-rules',['progress-browser','peer-rules',installPeerRules,
+   '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb']],
  ['--progress-browser',['handle-browser','progress-browser',installProgressBrowser,
    'fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6','70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266']],
  [undefined,['served-directory','factored-directory',factorOperands,
@@ -36,7 +47,7 @@ const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
 const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
-install(source,lib,host);
+const finish=install(source,lib,host);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -46,13 +57,20 @@ async function build(bytes,portable=false){
  assert.equal(r.structuredContent.releaseReady,false);
  return r.structuredContent.bundle;
 }
-const first=await build(wasmBytes);
+let compiler=wasmBytes;
+const bridge=install===installPeerRules||install===installPeerAddress;
+if(bridge){
+ compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
+ finish();
+ assets.set(sourcePath,{body:pack(source)});
+}
+const first=await build(compiler);
 const kernel=Buffer.from(first.wasmBase64,'base64');
 const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=['/artifacts/edge-translator-shim.js'];
+const unchanged=bridge?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 assert.ok(child.length<8388608);

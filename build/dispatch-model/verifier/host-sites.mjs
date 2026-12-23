@@ -103,8 +103,13 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    ['429af85f9de656797ad3c0a7f2cd0faa1eb95d3b674224dece52977111e8559d','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408'],
    ['182a2cb4063d3675f11e5b0c6dddb4a8b7e3a3623c25c6f76d8a9521a7ada41e','cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f']
  ]).get(browser);
- const authority=edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
-   authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+ // The corrected peer image has a different worker. Keep its approval
+ // separate from the earlier four. No approval for either intermediate.
+ const corrected=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
+   edge==='66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f'&&
+   createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65';
+ const authority=corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
+   authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex')));
  const clock=approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage;
  if(authority||clock){

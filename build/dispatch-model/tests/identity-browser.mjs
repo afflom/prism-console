@@ -7,11 +7,23 @@ import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
 import './fixtures.mjs';
 import {observe} from './slot-peer-browser.mjs';
 import {createHash} from 'node:crypto';
+const address=process.argv.includes('--peer-address');
+const shared=process.argv.includes('--peer-rules');
 const edited=process.argv.includes('--edited');
 const isolated=process.argv.indexOf('--isolated');
 const progress=process.argv.includes('--progress')?(await import('./progress-browser.mjs')).progressProbe():null;
-assert.ok([edited,isolated!==-1,progress].filter(Boolean).length<=1);
+assert.ok([address,shared||edited,isolated!==-1,progress].filter(Boolean).length<=1);
 function standardImage(){
+ if(address){
+   const raw=readFileSync('build/peer-address.json');
+   assert.equal(createHash('sha256').update(raw).digest('hex'),'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65');
+   return JSON.parse(raw);
+ }
+ if(shared){
+   const raw=readFileSync(edited?'build/peer-rules-edited.json':'build/peer-rules.json');
+   assert.equal(createHash('sha256').update(raw).digest('hex'),edited?'d114e694c3ab7218b310921caf3d6e196382dad5fc99f1b09c7af1cf5c64b821':'d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb');
+   return JSON.parse(raw);
+ }
  if(progress){
    const raw=readFileSync('build/progress-browser.json');
    assert.equal(createHash('sha256').update(raw).digest('hex'),'70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266');

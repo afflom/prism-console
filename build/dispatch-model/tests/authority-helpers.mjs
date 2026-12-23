@@ -24,11 +24,16 @@ const changedOwners=new Map([
  ['checkedGraphOperations','f0476c5d29a116642f4168e8737f8d9d6b0972574f7a6372ed699204114d62e8'],
  ['releaseReview','3480f8c67c5f901395417fc8a6b259bb2914850caf1685bb4816914ac1c6e4d1']
 ]);
-for(const name of ['served-directory','factored-directory','issuer-controls','identity-browser']){
- const identity=name==='identity-browser';
+const peer=process.argv[2]==='--peer-address';
+assert.equal(process.argv.length,peer?3:2);
+for(const name of peer?['peer-address']:['served-directory','factored-directory','issuer-controls','identity-browser']){
+ const identity=peer||name==='identity-browser';
  const ownersForImage=new Map(changedOwners);
- if(identity)ownersForImage.set('runCrossOsUserInteropCheck','ce7b74246d56c2335c238aa76a626cb5afa22c68a38063da6cd959ecac1044f4');
+ if(identity)ownersForImage.set('runCrossOsUserInteropCheck',peer?
+   '1a5f91dc68ce30db801e31a593e13a96627bc51858425df7bcaef00608e04da7':
+   'ce7b74246d56c2335c238aa76a626cb5afa22c68a38063da6cd959ecac1044f4');
  const bundle=read('build/'+name+'.json');
+ if(peer)assert.equal(sha(JSON.stringify(bundle)),'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65');
  const {callbacks,decisions}=runtimeReview(bundle);
  let reviewed=0;
  for(const {path,rows} of callbacks.modules){
@@ -38,6 +43,15 @@ for(const name of ['served-directory','factored-directory','issuer-controls','id
        const hits=group.callbacks.filter(c=>c.name===fn);
        assert.equal(hits.length,1);
        assert.equal(hits[0].reviewed,undefined);
+     }
+   }
+   if(peer){
+     const application=path===edge?['peerAddress','projectionActor','projectionRequest']:
+       ['peerAddress','progressMatches','renderAccountProgress','accountProgressReceipt','isValidHandleLocal','checkHandleLive'];
+     for(const fn of application){
+       const hits=rows.flatMap(r=>r.callbacks).filter(c=>c.name===fn);
+       assert.equal(hits.length,1,fn);
+       assert.equal(hits[0].reviewed,undefined,fn);
      }
    }
    const baseline=previous.modules.find(m=>m.path===path);
@@ -83,7 +97,7 @@ for(const name of ['served-directory','factored-directory','issuer-controls','id
  }
  assert.equal(reviewed,38);
  const {modelTargetCallbacks,genericCallbacks}=decisions.counts;
- assert.equal(modelTargetCallbacks,(identity?701:699)-reviewed);
+ assert.equal(modelTargetCallbacks,(peer?703:identity?701:699)-reviewed);
  assert.equal(genericCallbacks,166+reviewed);
  assert.equal(modelTargetCallbacks+genericCallbacks,callbacks.totals.libraryAndMixed);
  console.log(name,{reviewed,modelTargetCallbacks,genericCallbacks});
