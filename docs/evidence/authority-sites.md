@@ -1105,3 +1105,19 @@ withdrew all 155 classifications including 26 storage callbacks.
 There are 303 generic and 606 application callbacks. This leaves 19
 nonempty application groups. This evidence is local to the specified
 build and does not change the release declaration.
+
+### Directory transaction inventory before the editor change
+
+The [six reports](authority-runtime/36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de-index.json)
+have index SHA-256 `78d19a1add0926dcd42cf41a1bf60b0878274320366863694e15bc524ba500a1`.
+Replay the peer-address admission command with the image and edge pins
+from this index and build/directory-transaction.json. The
+[admission result](authority-runtime/directory-transaction-admission.json)
+records the declaration digest, rule revision and both engines' verdicts.
+
+Chromium submitted 158 bindings and all 40 direct controls. Native and
+portable produced matching isolated successors 499ccf43 and 4e13b774.
+All 832 Wasm functions were generated. On these bytes 206 callbacks
+were generic and 671 remained application logic. Strict admission
+refused 21 nonempty groups. Both engines rejected ranks 30 and 32
+and runtime.accepted failed.
