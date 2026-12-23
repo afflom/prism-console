@@ -4,10 +4,10 @@
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from './canonical.mjs';
-import {reviewQueue} from './stable-release.mjs';
+import {reviewCompactQueue,reviewQueue} from './stable-release.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
-export function selectServingBytes({route,review,directory,required},archive,candidate,queue){
+export function selectServingBytes({route,review,directory,required,transport},archive,candidate,queue){
  const old=Buffer.from(archive);
  assert.equal(sha(old),route.archiveSha256,'Unavailable recovery installation');
  if(route.mode==='archive'){
@@ -19,13 +19,28 @@ export function selectServingBytes({route,review,directory,required},archive,can
  assert.equal(route.parentRevision,review.request.expectedRevision);
  assert.equal(route.version,review.request.targetVersion);
  assert.equal(queue.candidateUuid,route.candidateUuid);
- const release=reviewQueue(review.request,directory,queue,required);
- assert.equal(release.promotionVerified,true,'Promotion required before serving');
- assert.equal(release.candidateRevision,route.revision);
- assert.equal(release.inventorySha256,route.inventorySha256);
- assert.equal(release.releaseKappa,route.releaseKappa);
  const raw=Buffer.from(candidate);
- assert.equal(sha(raw),review.bundleSha256,'Wrong reviewed installation');
+ let release;
+ if(transport!==undefined){
+   assert.equal(sha(raw),review.bundleSha256,'Wrong reviewed installation');
+   release=reviewCompactQueue(raw,review.request,directory,transport,queue,required);
+   assert.equal(release.promotionVerified,true,'Promotion required before serving');
+   assert.equal(release.candidateRevision,route.revision);
+   assert.equal(release.inventorySha256,route.inventorySha256);
+   assert.equal(release.releaseKappa,route.releaseKappa);
+   assert.ok(typeof route.compactInventorySha256==='string'&&sha(transport.bytes)===route.compactInventorySha256,
+     'Wrong compact inventory digest');
+ }else{
+   release=reviewQueue(review.request,directory,queue,required);
+   assert.equal(release.promotionVerified,true,'Promotion required before serving');
+   assert.equal(release.candidateRevision,route.revision);
+   assert.equal(release.inventorySha256,route.inventorySha256);
+   assert.equal(release.releaseKappa,route.releaseKappa);
+   assert.equal(sha(raw),review.bundleSha256,'Wrong reviewed installation');
+ }
+ if(route.receiver!==undefined){
+   assert.equal(release.receiver,route.receiver,'Wrong receiver contract');
+ }
  const doc=JSON.parse(raw);
  assert.deepEqual(doc.chunkManifest,{},'Mutable asset lookup forbidden');
  assert.equal(doc.manifest.sha256,sha(Buffer.from(doc.wasmBase64,'base64')));

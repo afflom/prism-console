@@ -583,3 +583,47 @@ before any inventory submission. It produced no receipt for the runtime
 row. Changing the transport cannot supply that missing receipt. A real
 1.51.0 submission also requires original controller 7.8.0 emissions and
 seals. Neither simulation supplies publisher signatures.
+
+## Compact first-upgrade transport and serving-gate pinning
+
+`verifier/serving-gate.mjs` (`selectServingBytes`) now accepts an optional
+`transport` object alongside explicit `route.receiver` and
+`route.compactInventorySha256` (the SHA-256 of the canonical
+`uor.release.staged-inventory.v1` transport document), leaving the
+existing full-inventory path unchanged when `transport` is omitted:
+
+- `route.mode === 'archive'` continues returning the pinned `1.51.0`
+  recovery bytes without consulting mutable lookup or candidate state.
+- When `transport` is supplied, `route.mode === 'reviewed'` checks the
+  candidate digest before running `reviewCompactQueue`, requires verified
+  promotion, matches `revision`, `inventorySha256`, `releaseKappa`,
+  `compactInventorySha256`, and explicit `route.receiver`, and keeps
+  existing `chunkManifest`, kernel digest, and single `kernel-head` checks.
+
+`verifier/stable-command.mjs` (`comparePrepared` and CLI `queue` mode)
+now supports an optional `config.readCompactTransport(bundleSha256, request)`
+callback: when provided, it verifies the queue via `reviewCompactQueue`
+under explicit `receiver: '1.51.0'`, confirms `selectServingBytes` keeps
+`mode: 'archive'` pinned to the retained `1.51.0` rollback bytes, serves
+the candidate only under `mode: 'reviewed'` with verified promotion and
+exact `compactInventorySha256`, and refuses serving when `promotion` is
+removed.
+
+Verified offline in `tests/stable-release.mjs` (disposable signatures and
+synthetic evidence only; no live signing or cutover, and preserving the
+installed `7.8.0` receiver size, closure, and rank-30 findings above):
+
+- Pre-promotion `mode: 'archive'` returns the exact `1.51.0` rollback
+  bytes while `mode: 'reviewed'` refuses `Insufficient approvals` and
+  `Promotion required before serving`.
+- Post-promotion `mode: 'reviewed'` with `receiver: '1.51.0'` and
+  `transport` returns the exact candidate bytes; `mode: 'archive'`
+  restores the exact `1.51.0` rollback bytes.
+- Refused `7` compact serving-gate negative controls (wrong
+  `compactInventorySha256`, wrong `inventorySha256`, wrong `receiver`,
+  missing mandatory receipt, tampered `transport.bytes`, wrong candidate
+  bytes, revoked promotion) plus `2` `comparePrepared` transport refusals.
+- `comparePrepared` with `readCompactTransport` passed the simulated
+  `1.51.0 -> 1.52.0` transition with `readParentCalls === 0`,
+  `transport: 'compact'`, `receiver: '1.51.0'`, `promotionVerified: true`,
+  and all `42` assets matched.

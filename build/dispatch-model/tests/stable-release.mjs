@@ -532,6 +532,82 @@ activeReceipts=receipts;
 await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin}),/Parent statement mismatch/);
 activeReceipts=admittedReceipts;
 console.log('Transition 1.51.0 -> 1.52.0 with pinned pre-activation parent passed');
+
+// First-upgrade 1.51.0 compact transport through serving-gate and comparePrepared.
+import {selectServingBytes} from '../verifier/serving-gate.mjs';
+const admittedIndex=inventoryTransport(admittedRaw,admittedInventory);
+const admittedIndexChunks=admittedIndex.parts.map(signParentPart);
+const admittedLookup=new Map([...admittedReceipts,...admittedIndexChunks].map(r=>[r.artifactUuid,r]));
+const admittedTransport={
+ bytes:admittedIndex.bytes,
+ chunkIds:admittedIndexChunks.map(r=>r.artifactUuid),
+ lookup:admittedLookup,
+ receiver:'1.51.0'
+};
+const admittedCompact=compactRows(admittedRaw,admittedInventory,directory,admittedTransport,'1.51.0');
+assert.equal(admittedCompact.length,12);
+const compactCore={...admittedCore,stagedArtifacts:admittedCompact};
+const compactRk=b3(canonical(compactCore)),compactUuid=uuid(compactRk);
+const admittedCompactQueue={
+ candidateUuid:compactUuid,
+ candidate:statement('release-candidate','/release/'+compactRk,{...compactCore,releaseKappa:compactRk},0),
+ approvals:[statement('release-approval','/approval/'+compactUuid,
+   {type:'uor.release.approval.v1',candidateUuid:compactUuid,releaseKappa:compactRk,targetVersion:'1.52.0',candidateRevision:admittedCandRev,decision:'approved'},1)],
+ promotion:statement('channel-promotion','/promotion/'+compactUuid,
+   {type:'uor.channel.promotion.v1',candidateUuid:compactUuid,releaseKappa:compactRk,targetVersion:'1.52.0',channel:'stable',predecessorRevision:live.revision,targetRevision:admittedCandRev},2)
+};
+const compactGateReview={request:prepared.request,candidateUuid:compactUuid,bundleSha256:sha(admittedRaw)};
+const compactArchiveRoute={mode:'archive',archiveSha256:sha(parentArchiveBytes)};
+const compactInventorySha256=sha(admittedTransport.bytes);
+const compactReviewedRoute={
+ mode:'reviewed',
+ archiveSha256:sha(parentArchiveBytes),
+ candidateUuid:compactUuid,
+ parentRevision:live.revision,
+ version:'1.52.0',
+ revision:admittedCandRev,
+ releaseKappa:compactRk,
+ inventorySha256:sha(canonical(admittedInventory)),
+ receiver:'1.51.0',
+ compactInventorySha256
+};
+// Pre-promotion: archive route serves pinned 1.51.0 bytes; reviewed route fails closed.
+const compactNoVote={...admittedCompactQueue,approvals:[],promotion:undefined};
+const compactNoPromo={...admittedCompactQueue,promotion:undefined};
+assert.ok(selectServingBytes({route:compactArchiveRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,compactNoVote).equals(parentArchiveBytes));
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,compactNoVote),/Insufficient approvals/);
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,compactNoPromo),/Promotion required/);
+// Post-promotion: reviewed route serves candidate bytes; archive route restores rollback bytes.
+assert.ok(selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,admittedCompactQueue).equals(admittedRaw));
+assert.ok(selectServingBytes({route:compactArchiveRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,admittedCompactQueue).equals(parentArchiveBytes));
+// Seven negative controls on compact serving-gate selection.
+assert.throws(()=>selectServingBytes({route:{...compactReviewedRoute,compactInventorySha256:sha('wrong')},review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,admittedCompactQueue),/Wrong compact inventory digest/);
+assert.throws(()=>selectServingBytes({route:{...compactReviewedRoute,inventorySha256:sha('wrong')},review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,admittedCompactQueue));
+assert.throws(()=>selectServingBytes({route:{...compactReviewedRoute,receiver:'7.9.0'},review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,admittedCompactQueue),/Wrong receiver contract/);
+const missingLookup=new Map(admittedLookup);
+assert.ok(missingLookup.delete(admittedInventory[4].artifactUuid));
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:{...admittedTransport,lookup:missingLookup}},parentArchiveBytes,admittedRaw,admittedCompactQueue),/Wrong ledger receipt/);
+const badTransportBytes=Buffer.concat([admittedTransport.bytes,Buffer.from(' ')]);
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:{...admittedTransport,bytes:badTransportBytes}},parentArchiveBytes,admittedRaw,admittedCompactQueue),/Inventory document mismatch/);
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,parentArchiveBytes,admittedCompactQueue),/Wrong reviewed installation/);
+assert.throws(()=>selectServingBytes({route:compactReviewedRoute,review:compactGateReview,directory,required:1,transport:admittedTransport},parentArchiveBytes,admittedRaw,compactNoPromo),/Promotion required before serving/);
+// comparePrepared with readCompactTransport on simulated 1.51.0 -> 1.52.0 transition.
+const compactConfig={
+ ...transitionConfig,
+ readQueue:async()=>admittedCompactQueue,
+ readCompactTransport:async()=>admittedTransport
+};
+readParentCalls=0;
+const compactActivated=await comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:compactConfig,requestBytes,parentPin});
+assert.equal(readParentCalls,0);
+assert.equal(compactActivated.receiver,'1.51.0');
+assert.equal(compactActivated.transport,'compact');
+assert.equal(compactActivated.promotionVerified,true);
+assert.equal(compactActivated.compactInventorySha256,compactInventorySha256);
+assert.equal(compactActivated.assets,42);
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:{...compactConfig,readCompactTransport:async()=>({...admittedTransport,lookup:missingLookup})},requestBytes,parentPin}),/Wrong ledger receipt/);
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:{...compactConfig,readCompactTransport:async()=>({...admittedTransport,receiver:'7.9.0'})},requestBytes,parentPin}),/Receiver differs/);
+console.log('Compact 1.51.0 serving-gate and comparePrepared checks passed (7 serving-gate + 2 comparePrepared refusals)');
 const bridge=process.argv.indexOf('--parent-intake');
 if(bridge>=0){
  const {parentIntake}=await import(process.argv[bridge+1]);

@@ -8,7 +8,8 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-import {compareStable,prepareStable,reviewQueue,parentStatements} from './stable-release.mjs';
+import {compareStable,prepareStable,reviewCompactQueue,reviewQueue,parentStatements} from './stable-release.mjs';
+import {selectServingBytes} from './serving-gate.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const release=root=>import(pathToFileURL(resolve(root,'verifier/release-evidence-handoff.mjs')));
@@ -86,13 +87,38 @@ export async function comparePrepared({raw,review,directory,config,requestBytes,
  assert.equal(request.receiver,'1.51.0');
  assert.ok(Buffer.from(canonical(request)).equals(requestBytes),'Unsigned request changed');
  const queue=await config.readQueue();
- const release=reviewQueue(request,directory,queue,config.requiredApprovals);
+ const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(raw),request):undefined;
+ const release=transport!==undefined
+   ?reviewCompactQueue(raw,request,directory,transport,queue,config.requiredApprovals)
+   :reviewQueue(request,directory,queue,config.requiredApprovals);
  assert.equal(release.receiver,'1.51.0');
+ const gateReview={request,candidateUuid:queue.candidateUuid,bundleSha256:sha(raw)};
+ const archiveRoute={mode:'archive',archiveSha256:retained.live.bundleSha256};
+ assert.ok(selectServingBytes({route:archiveRoute,review:gateReview,directory,required:config.requiredApprovals,transport},retained.rollback,raw,queue).equals(retained.rollback),
+   'Pinned archive route did not preserve recovery bytes');
+ const compactInventorySha256=transport!==undefined?sha(transport.bytes):undefined;
+ const reviewedRoute={
+   mode:'reviewed',
+   archiveSha256:retained.live.bundleSha256,
+   candidateUuid:queue.candidateUuid,
+   parentRevision:request.expectedRevision,
+   version:request.targetVersion,
+   revision:release.candidateRevision,
+   releaseKappa:release.releaseKappa,
+   inventorySha256:release.inventorySha256,
+   receiver:release.receiver,
+   ...(compactInventorySha256!==undefined?{compactInventorySha256}:{}),
+ };
+ assert.ok(selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport},retained.rollback,raw,queue).equals(raw),
+   'Reviewed serving gate did not select candidate bytes');
+ assert.throws(()=>selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport},retained.rollback,raw,{...queue,promotion:undefined}),
+   /Promotion required before serving/);
  const {browser,mcp}=await config.readActivated();
  assert.notEqual(browser.version,retained.live.version,'Activated browser stayed on parent version');
  assert.notEqual(mcp.version,retained.live.version,'Activated MCP stayed on parent version');
  const assets=compareStable(raw,release,browser,mcp,{receipts,directory,receiver:request.receiver});
- return {...release,parentSha256:parentPin,assets};
+ return {...release,parentSha256:parentPin,assets,transport:transport!==undefined?'compact':'full',
+   ...(compactInventorySha256!==undefined?{compactInventorySha256}:{})};
 }
 export async function verifyActivated(config,pin,requestBytes,parentPin){
  const inputs=await verifiedInputs(config,pin);
@@ -131,11 +157,16 @@ if(process.argv[1]===import.meta.filename){
      console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver,parentSha256:parent.sha256}));
    }else{
      assert.ok(!extra);
-     const request=await prepare(config,pin);
+     const inputs=await verifiedInputs(config,pin);
+     const {request}=await replayPrepared({...inputs,config});
      const bytes=Buffer.from(canonical(request));
      assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
      const queue=await config.readQueue();
-     console.log(JSON.stringify(reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals)));
+     const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(inputs.raw),request):undefined;
+     const result=transport!==undefined
+       ?reviewCompactQueue(inputs.raw,request,config.reviewInputs.directory,transport,queue,config.requiredApprovals)
+       :reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals);
+     console.log(JSON.stringify(result));
    }
  }
 }
