@@ -1,5 +1,6 @@
 import {marker,surfaceParts} from './surface-bindings.mjs';
 import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
+import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
@@ -70,17 +71,22 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers);
- const controller=drivers.controller.map(row=>{
-   if(row===marker)return ['surfaceBindings',bindings];
-   if(row===handoffMarker)return ['handoffReview',rules];
-   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
-   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
-   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
-   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
-   if(typeof row==='string')return ['library',row];
-   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+ const [accountProfile]=accountProfilePart(source,drivers);
+ const controller=drivers.controller.flatMap(row=>{
+   if(row===marker)return [['surfaceBindings',bindings]];
+   if(row===handoffMarker)return [['handoffReview',rules]];
+   if(row===accountProfileMarker){
+     assert.ok(accountProfile);
+     return [['accountProfile',accountProfile]];
+   }
+   if(row==='@prism:browserBindings@')return [['driverModel',blocks.browserBindings+manifestProgram(source)]];
+   if(row==='@prism:rowEffects@')return [['driverModel',blocks.rowEffects]];
+   if(row==='@prism:eventInputs@')return [['driverModel',blocks.eventInputs]];
+   if(row==='@prism:stateWrites@')return [['driverModel',blocks.stateWrites]];
+   if(typeof row==='string')return [['library',row]];
+   if(row.field==='ui')return [['modelKappa',ui.modelKappa]];
    assert.deepEqual(row,{field:'interactionGraph'});
-   return ['interactionGraph',render];
+   return [['interactionGraph',render]];
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
  return controller;

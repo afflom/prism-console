@@ -2,6 +2,7 @@
 // A marker, function name or a self-declared classification is insufficient.
 import assert from 'node:assert/strict';
 import {branch as handoff} from './handoff-review.mjs';
+import {marker as accountProfileMarker} from './account-profile.mjs';
 export const marker='@prism:surfaceBindings@';
 const expected={
  verifyEmissionBeforeRender:['origin'],
@@ -43,7 +44,24 @@ export function surfaceParts(source,drivers){
  assert.equal(pieces.join(''),text);
  let branch=controller.value.$map.select.$branch;
  while(!branch[0].$equal?.[0]?.$type)branch=branch[2].$branch;
- assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},source.runtime.handoffReview?handoff:{$input:'piece'}]});
+ assert.deepEqual(branch[1]?.$branch?.[0],{$equal:[{$input:'piece'},marker]});
+ assert.deepEqual(branch[1]?.$branch?.[1],{$input:'surfacePorts'});
+ const seen={handoff:false,account:false};
+ let tail=branch[1]?.$branch?.[2];
+ while(tail?.$branch){
+  assert.ok(Array.isArray(tail.$branch)&&tail.$branch.length===3);
+  const [condition,value,...rest]=tail.$branch;
+  assert.equal(rest.length,1);
+  if(condition?.$equal?.[1]==='@prism:handoffReview@'){
+   assert.equal(seen.handoff,false);assert.deepEqual(value,handoff.$branch[1]);seen.handoff=true;
+  }else if(condition?.$equal?.[1]===accountProfileMarker){
+   assert.equal(seen.account,false);assert.deepEqual(value,{$input:'accountProfilePorts'});seen.account=true;
+  }else assert.fail('Unexpected controller projection branch');
+  tail=rest[0];
+ }
+ assert.deepEqual(tail,{$input:'piece'});
+ assert.equal(seen.handoff,!!source.runtime.handoffReview);
+ assert.equal(seen.account,!!source.models['/artifacts/console-ui-model.json'].configuration.accountProfile);
  return [text];
 }
 
