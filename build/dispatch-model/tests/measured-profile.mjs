@@ -33,7 +33,31 @@ for(const [name,sha] of [
    assert.throws(()=>runtimeReview(altered),assert.AssertionError);
    refused++;
  }
- if(profile(base))reject(s=>profile(s).editable.selectionPolicy='unknown');
+ if(profile(base)){
+   reject(s=>profile(s).editable.selectionPolicy='unknown');
+   const op='setAccountGuestLabel';
+   const schema=s=>s.graph.contextSchema.properties.edits.items;
+   const plan=s=>s.runtime.services['compiler.editDecision'].output;
+   function find(node,predicate){
+     if(!node||typeof node!=='object')return;
+     if(predicate(node))return node;
+     for(const child of Object.values(node)){
+       const hit=find(child,predicate);
+       if(hit)return hit;
+     }
+   }
+   reject(s=>{
+     const menu=find(s.models[ui].document,n=>n.attributes?.id==='workspace-target');
+     menu.children=menu.children.filter(n=>n.attributes?.value!==op);
+   });
+   reject(s=>s.graph.authoring.fields[op].edit.op='setDndLabel');
+   reject(s=>schema(s).properties.op.enum.push(op));
+   reject(s=>schema(s).allOf.find(c=>c.if?.properties?.op?.const==='defineContract').then.properties.value.items.enum.push(op));
+   reject(s=>delete plan(s).bindings.find(([name])=>name==='allowed')[1].$get[0].$data[op]);
+   reject(s=>find(plan(s).value,n=>n.$present?.$get?.[0]?.$data?.[op]).$present.$get[0].$data[op]='dnd');
+   reject(s=>find(plan(s).value,n=>n.key?.$get?.[0]?.$data?.[op]).target.$get[3]='storage');
+   reject(s=>find(plan(s).checks,n=>n.$any?.[0]?.$not?.$equal?.[1]==='setAccountSelectionPolicy').$any.pop());
+ }
  if(base.runtime.signingJourney)reject(s=>s.runtime.signingJourney.attempts=7);
  const length=chain(base).length;
  for(let i=1;i<length;i++){
