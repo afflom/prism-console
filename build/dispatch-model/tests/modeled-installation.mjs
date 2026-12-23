@@ -10,10 +10,15 @@ import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 import {modeledRequest,verifyModeledInstallation,verifyInstallation,peerRequest} from '../verifier/publisher-installation.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=x=>Buffer.from(canonical(x));
-const model=readFileSync('tests/review-origin.json'),raw=readFileSync('build/review-slot.json');
-const pins={modelSha256:'8829fb49d2aeab4b7460cd7739fa1db7dac3660ee42228f67af85dee5f07f10c',
- imageSha256:'6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998',
+const ownership=process.argv.includes('--ownership');
+const prior={imageSha256:'6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998',
  requestSha256:'4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672'};
+const corrected={imageSha256:'31f2e08775bd2c5b9ecf1fe37d7bee8404cdf4e71ed51e9e095979d781000744',
+ requestSha256:'1b4000fb2b6f1662949dab8685e6653132c798b36ba0c4e3fc788ab4b89a08e3'};
+const imagePath=ownership?'build/ownership-slot.json':'build/review-slot.json';
+const model=readFileSync('tests/review-origin.json'),raw=readFileSync(imagePath);
+const pins={modelSha256:'8829fb49d2aeab4b7460cd7739fa1db7dac3660ee42228f67af85dee5f07f10c',
+ ...(ownership?corrected:prior)};
 const other=readFileSync('build/isolated-peer.json'),bridge=readFileSync('tests/bridge-origin.json');
 const request=modeledRequest(raw,model,pins);
 assert.equal(sha(pack(request)),pins.requestSha256);
@@ -27,6 +32,15 @@ const valid=receipt(request),foreign=receipt(peerRequest(other));
 const check=(proof,p=pins)=>verifyModeledInstallation(raw,model,p,proof,sha(proof));
 assert.equal(check(valid).imageSha256,pins.imageSha256);
 assert.equal(check(valid).origin,'https://review.test');
+if(ownership){
+ // The origin and fixture ledger are identical across the two images.
+ const before=readFileSync('build/review-slot.json'),oldPins={...pins,...prior};
+ const old=receipt(modeledRequest(before,model,oldPins));
+ assert.equal(verifyModeledInstallation(before,model,oldPins,old,sha(old)).origin,check(valid).origin);
+ assert.throws(()=>check(old),/Receipt differs/);
+ assert.throws(()=>verifyModeledInstallation(before,model,oldPins,valid,sha(valid)),/Receipt differs/);
+ console.log('Same-origin receipt substitutions refused in both directions.');
+}
 assert.throws(()=>check(foreign),/Receipt differs/);
 assert.throws(()=>check(valid,{...pins,requestSha256:sha('wrong')}),/Wrong reviewed request/);
 assert.throws(()=>verifyModeledInstallation(raw,model,pins,valid,sha('stale')),/Unauthenticated/);
@@ -55,7 +69,7 @@ const dir=mkdtempSync(join(tmpdir(),'modeled-receipt-'));
 try{
  const input=join(dir,'receipt.json'),output=join(dir,'verified.json');
  writeFileSync(input,valid,{mode:0o600});
- const env={PRISM_TESTNET_MODEL:'tests/review-origin.json',PRISM_TESTNET_IMAGE:'build/review-slot.json',
+ const env={PRISM_TESTNET_MODEL:'tests/review-origin.json',PRISM_TESTNET_IMAGE:imagePath,
    PRISM_MODEL_PIN:pins.modelSha256,PRISM_IMAGE_PIN:pins.imageSha256,PRISM_REQUEST_PIN:pins.requestSha256,
    PRISM_RECEIPT_PIN:sha(valid)};
  function invoke(change={},destination=output){

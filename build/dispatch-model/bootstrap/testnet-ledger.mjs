@@ -7,6 +7,7 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
 const builds=[
+ ['--studio-ownership','studio-ownership','341c2a63c7ca847c9bff7b45439cd1f22f5fa7d89586e8397c0f2fd85dfc01c7','0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d'],
  ['--edge-calls','edge-calls','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408','281b14b7f36527ae53a9737c75474b9814e4ae62bd5d2b107a8ac44ee6fb2972'],
  ['--studio','studio','f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7','433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706'],
  ['--studio-owned','studio-owned','784e60c946690b87c1471dc952fac5c7b7dfcde9632807ef63bc297c94b4a6d2','6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe'],
