@@ -1,0 +1,34 @@
+[
+  {
+    "engine": "native",
+    "node": "v24.22.3",
+    "denied": [
+      "fs.read",
+      "fs.write",
+      "child",
+      "worker",
+      "addons",
+      "wasi"
+    ],
+    "sourceReadsRefused": 3,
+    "subprocessRefused": true,
+    "bytes": 8329358,
+    "sha256": "cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f"
+  },
+  {
+    "engine": "portable",
+    "node": "v24.22.3",
+    "denied": [
+      "fs.read",
+      "fs.write",
+      "child",
+      "worker",
+      "addons",
+      "wasi"
+    ],
+    "sourceReadsRefused": 3,
+    "subprocessRefused": true,
+    "bytes": 8329358,
+    "sha256": "cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f"
+  }
+]
