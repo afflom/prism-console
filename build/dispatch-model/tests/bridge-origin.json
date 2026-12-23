@@ -1,0 +1,22 @@
+{
+  "type": "prism.testnet.origin.v1",
+  "origin": "https://bridge.test",
+  "peerAudience": "https://bridge.test",
+  "client": {
+    "client_id": "https://bridge.test/oauth/client-metadata.json",
+    "client_name": "Prism Console (UOR Foundation)",
+    "client_uri": "https://bridge.test",
+    "redirect_uris": [
+      "https://bridge.test/oauth/callback"
+    ],
+    "grant_types": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "response_types": [
+      "code"
+    ],
+    "token_endpoint_auth_method": "none",
+    "scope": "uor:read uor:mutate uor:publish uor:admin"
+  }
+}

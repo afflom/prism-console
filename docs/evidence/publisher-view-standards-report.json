@@ -1,0 +1,70 @@
+[
+  {
+    "name": "publisher-combined-view",
+    "sha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+    "engine": "native",
+    "codes": [
+      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+      "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+      "NON_GRAPHICAL_AUTHORING_FORBIDDEN"
+    ],
+    "details": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "allPassed": false
+  },
+  {
+    "name": "publisher-combined-view",
+    "sha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+    "engine": "portable",
+    "codes": [
+      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+      "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+      "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+      "NON_GRAPHICAL_AUTHORING_FORBIDDEN"
+    ],
+    "details": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "allPassed": false
+  }
+]

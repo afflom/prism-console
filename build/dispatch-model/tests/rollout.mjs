@@ -43,7 +43,8 @@ if(process.argv[2]==='read'){
 }
 const {candidate}=await import('./candidate-path.mjs');
 const installations=['compose','interface','route','cuts','sealed','protocol','named-routes','rebind','form-contract','page-authoring'];
-const target=installations.find(name=>process.argv.includes('--'+name+'-seed'))??candidate;
+const bridge=process.argv.includes('--publisher-bridge');
+const target=bridge?'handoff-files':installations.find(name=>process.argv.includes('--'+name+'-seed'))??candidate;
 const workspace=!!target;
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'prism-testnet-'));
 const active=path.join(dir,'active.json'),temp=path.join(dir,'next.json');
@@ -78,7 +79,16 @@ try {
  const next=fs.readFileSync(installations.includes(target)?'build/'+target+'-seed.json':workspace?'build/'+target+'-child.json':revision?'build/revision.json':'build/bundle.json');
  const seed=JSON.parse(fs.readFileSync('verifier/policy.json')).seedSha256;
  let pin=seed;
- if(['page-authoring','form-contract','rebind'].includes(target)){
+ if(bridge){
+   pin='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
+   assert.equal(before.bundle,'4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01');
+   // Reopen from a fresh process after a torn staging write. Only the
+   // committed file may determine which version boots.
+   fs.writeFileSync(temp,next.subarray(0,Math.floor(next.length/2)),{flag:'wx'});
+   assert.deepEqual(read(),before);
+   assert.equal(sha(fs.readFileSync(active)),before.bundle);
+   fs.unlinkSync(temp);
+ }else if(['page-authoring','form-contract','rebind'].includes(target)){
    const {installation}=await import('./'+target+'-inputs.mjs');
    const check=JSON.parse(fs.readFileSync('build/'+target+'-assembly.json')).installation;
    assert.deepEqual([sha(next),check.bundle,check.kernel,check.assets],[installation,installation,JSON.parse(next).manifest.sha256,42]);
@@ -184,6 +194,11 @@ try {
  assert.throws(()=>write(old,before.bundle,before.bundle),/Stale activation/);
  assert.throws(()=>write(old.subarray(1),during.bundle,before.bundle),/Modified activation/);
  assert.equal(sha(fs.readFileSync(active)),during.bundle);
+ if(bridge){
+   fs.writeFileSync(temp,old.subarray(0,Math.floor(old.length/2)),{flag:'wx'});
+   assert.equal(sha(fs.readFileSync(active)),during.bundle);
+   fs.unlinkSync(temp);
+ }
  write(old,during.bundle,before.bundle);
  const after=read();assert.deepEqual(after,before);
  portable.after=read('portable');assert.deepEqual(portable.after,before);

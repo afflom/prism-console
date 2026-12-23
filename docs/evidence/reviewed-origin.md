@@ -1,0 +1,135 @@
+# Isolated replay origin
+
+Use the [ownership ledger](ownership-installation.md) as input. From
+`build/dispatch-model`, set JOURNEYS to the absolute path of the same
+directory on #27 at cb6a679. The projection module is checked against its
+SHA-256 before import. Use a fresh output directory for each build.
+
+The model selects the resource and issuer comparisons in
+`protocol.replay`, including the trailing slash vector. The build checks
+the two original operands before replacing them and rebuilds the service
+layout if present. It retains the unrelated negative resource vector.
+The bound model keeps runtime issuer discovery separate from the OAuth
+fallback document. Both examples use a reserved test domain.
+The second contains public keys from an expired disposable process.
+No matching private keys are needed for replay.
+
+```sh
+fallback=ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8
+bound=4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90
+node bootstrap/reviewed-origin.mjs tests/peer-origin.json "$fallback" "$JOURNEYS" build/replay-fallback
+node bootstrap/reviewed-origin.mjs tests/replay-bound-origin.json "$bound" "$JOURNEYS" build/replay-bound
+node tests/reviewed-replay.mjs tests/peer-origin.json "$fallback" build/replay-fallback/visible.json \
+  a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385 \
+  0b713bcc661d7599b03fd53a74af99daf556eba4725e86ed3ae95754cf88640c
+node tests/reviewed-replay.mjs tests/replay-bound-origin.json "$bound" build/replay-bound/visible.json \
+  dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6 \
+  48ee867439671cf8e9c1b7864eb270ac1eeee95c4fa0a2c97799fb82dc05226c
+```
+
+The last two arguments are the SHA-256 of the final image and canonical
+unsigned request. The base bundle precedes the profile visibility fix.
+Only the final image and request form a pair. Using fresh public keys
+changes the bound request and package manifest.
+
+On native and portable engines MCP and GraphQL agreed on all eleven
+checks for both images. Ten passed. The existing
+[declaration failure](capability-transcript.md) keeps `runtime.accepted`
+false. Substituting either the stable or unrelated issuer also failed
+`issuer.binding`. OAuth authorization accepted the modeled resource with
+and without a trailing slash and refused both other origins with HTTP 400
+`invalid_target`. The earlier 2b032237 control failed both origin checks
+even with matching discovery.
+
+These are offline checks. The Foundation operator must review the actual
+origin, public keys, clients, image and request independently before
+packaging. No signed resolver, installed slot or receipt is implied.
+
+## Operator gateway
+
+For a modeled issuer package use the [Foundation operator procedure](publisher-bridge.md#foundation-operator-procedure)
+for private storage, backup, resolver configuration and recovery. Use the
+actual reviewed image and its ordered parts in place of the older fixed
+image. After separate review of the three input pins, package it using
+
+```sh
+node bootstrap/package-slot.mjs "$NEW_DIRECTORY" --model-grants \
+  "$PUBLIC_MODEL" "$MODEL_PIN" "$IMAGE" "$IMAGE_PIN" "$REQUEST_PIN"
+```
+
+Have the operator independently authenticate the resulting manifest and
+provision the ledger exactly once. Use one immutable, read-only package
+directory per version. A trusted Node gateway needs
+`publisher/gateway.mjs` and `verifier/slot-package.mjs` in their relative
+locations outside the package. Mount it on the isolated route only.
+
+```js
+import {mountTestnet} from './publisher/gateway.mjs';
+const gateway = await mountTestnet({
+  packageDirectory,
+  pins: {origin, imageSha256, ledgerSha256, slotSha256, requestSha256, packageManifestSha256},
+  resolveActive,
+  bindings: {database, directory, identityPeer, openid: {keys}}
+});
+export default {fetch: request => gateway.fetch(request)};
+```
+
+All variables come from private host configuration. The host supplies
+`resolveActive(origin)` from its authenticated, current signed resolver
+configuration. It must verify the selected image and ordered parts and
+return exactly the six fields shown in `pins` from the active deployment.
+Reject stale, unsigned, unavailable or revoked selections. Echoing the
+expected pins would defeat this check. The adapter consumes the operator's
+verified selection and cannot issue it. No request header, URL parameter
+or data served by the slot may supply that configuration.
+
+The directory is the publisher directory object. The identity peer uses
+the publisher's namespace, local and peer authorities. The issuer keys are
+nonextractable private key pairs matching the reviewed public model.
+Drain requests and call `await gateway.close()` before retiring a worker.
+Use a fresh process for replacement or rollback. Do not publish host
+errors, private directory material, keys, resolver records or raw receipts.
+
+Run `node tests/publisher-gateway.mjs build/replay-bound/visible.json`
+for a disposable exercise. The same test accepts the earlier 2b032237
+control. Each creates a fresh local package and opens the gateway twice.
+It verifies discovery, key publication and MCP ledger identity. It changes
+each selection field before startup and during service, checks a switch
+during startup and exercises missing bindings, a different ledger, invalid
+package pins, resolver errors, cross-origin requests and shutdown.
+The isolated resolver and local observations cannot establish installation
+or recovery on Foundation infrastructure.
+
+## Retain the #10 member across a #46 decision
+
+The private gateway process holds a mutable reference to the mounted
+gateway and exposes only a fetch handler that looks up the current
+reference. The initial slot snapshots the directory. A page refresh
+cannot update it.
+
+1. Have the holder read GraphQL userAccount and MCP who_am_i from the
+   retained enrollment. Use #46's observeMemberSession in the holder
+   process. Check that account and effective role are both member.
+2. The operator verifies the detached approval from the authorized
+   steward for this installation, enrolled subject, public key and
+   proposed certificate. Directory construction alone grants no approval.
+   Keep the verified directory private. Only the operator can call
+   `gateway = await gateway.reopen(approvedDirectory)`.
+3. The old gateway stops accepting work, waits for in-flight dispatches
+   and closes storage before reopening. Replacement fixes the original
+   database, ledger, origin, slot, image, request, package and resolver.
+   The operator can change only the directory. On failure leave the
+   route unavailable and investigate privately. Never expose reopen as
+   an HTTP method.
+4. After the replacement returns, have the holder reopen the same profile
+   in a fresh session. Check that GraphQL still reports member and that
+   MCP reports maintainer for the same subject and key. Keep the J-30
+   record intact and return redacted session observations separately.
+
+For a local test append the absolute path of #46's build/dispatch-model
+directory at 31ae9ba6 to the publisher-gateway command above. It uses
+a fresh test account with an initially empty directory, a disposable
+fixture approval and two replacements. The second removes the fixture
+certificate. It exercises the #46 session verifier with real kernel
+responses. It does not access the retained browser profile or establish
+steward approval on Foundation infrastructure.

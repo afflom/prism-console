@@ -1,0 +1,112 @@
+{
+  "type": "prism.release-handoff.receipt-isolation.v1",
+  "scope": "Isolated disposable candidate inventory and fixture ledger on native and portable engines. No hosted publisher contacted.",
+  "hostedInstallationVerified": false,
+  "releaseReady": false,
+  "installedBundleSha256": "2b0322378581f74030ed89302dee1c676ede0bb971afc9bac57ddbb3ab59c211",
+  "engines": [
+    {
+      "engine": "native",
+      "disposableRecords": 16,
+      "bundleParts": 4,
+      "cases": {
+        "receipt_absent_from_ledger": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifactUuid not anchored in Rekor transparency log (Rank 36)"
+        },
+        "receipt_for_another_file": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Rekor chunk payload digest or path does not match stagedArtifact (Rank 36)"
+        },
+        "head_receipt_absent_from_ledger": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifactUuid not anchored in Rekor transparency log (Rank 36)"
+        },
+        "headless_control_masked": {
+          "admitted": false,
+          "stage": "prepare",
+          "writes": 0,
+          "codes": [
+            "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+          ],
+          "message": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory"
+        },
+        "complete_disposable_control": {
+          "admitted": true,
+          "stage": "submit",
+          "writes": 1
+        }
+      }
+    },
+    {
+      "engine": "portable",
+      "disposableRecords": 16,
+      "bundleParts": 4,
+      "cases": {
+        "receipt_absent_from_ledger": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifactUuid not anchored in Rekor transparency log (Rank 36)"
+        },
+        "receipt_for_another_file": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Rekor chunk payload digest or path does not match stagedArtifact (Rank 36)"
+        },
+        "head_receipt_absent_from_ledger": {
+          "admitted": false,
+          "stage": "submit",
+          "writes": 0,
+          "codes": [
+            "ADMISSION_REJECTED",
+            "OUT_OF_BAND_STAGING_FORBIDDEN"
+          ],
+          "message": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifactUuid not anchored in Rekor transparency log (Rank 36)"
+        },
+        "headless_control_masked": {
+          "admitted": false,
+          "stage": "prepare",
+          "writes": 0,
+          "codes": [
+            "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+          ],
+          "message": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory"
+        },
+        "complete_disposable_control": {
+          "admitted": true,
+          "stage": "submit",
+          "writes": 1
+        }
+      }
+    }
+  ],
+  "redaction": "No keys, bearers, raw handles, receipts, or local paths are recorded."
+}
