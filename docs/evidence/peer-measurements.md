@@ -132,3 +132,22 @@ All 35 exercised journeys passed with the peer active. Revocation
 failed J-14 and its J-13 aggregate. This uses local transport and
 disposable authorities. J-29 and J-32 are absent. No hosted verdict
 or release authorization follows from these observations.
+
+## Combined platform and live preview
+
+Repeat the durable comparison on the [combined build](https://github.com/afflom/prism-console/blob/bc4d1b5/docs/evidence/compiler-parts.md).
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --approval --durable --bundle build/combined-live.json \
+  --evidence build/peer-combined-live.json
+node tests/combined-peer-review.mjs
+```
+
+On Chromium 156.0.8078.79 and Node v24.22.3, the public observations
+matched [the previous run](peer-persistence.json) exactly except for
+the bundle and kernel hashes. The comparison checks those hashes
+separately and allows browser and Node versions to vary. It rejects
+a missing hash, persistence record, probe set or review. This covers
+35 of 37 journeys with the peer active and 33 after revocation. The
+provider and signed successor journeys still require independent runs.
