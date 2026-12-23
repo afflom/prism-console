@@ -11,11 +11,15 @@ import {publisherResolver,controlPin} from './publisher-resolver.mjs';
 import {capturedPosts,fixtureFetch} from './fixtures.mjs';
 const attached=process.argv.includes('--parent-evidence');
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await parentStaging(readFileSync(process.argv.includes('--parent-control')?'build/publisher-parent-control.json':imageFile),process.argv[2]);
-export async function parentStaging(raw,verifier,exercise){
+export async function parentStaging(raw,verifier,exercise,selected){
  const control=process.argv.includes('--parent-control');
- const pinnedImage=control?controlPin:releasePin;
+ if(selected!==undefined){
+   assert.match(selected,/^[0-9a-f]{64}$/);
+   assert.ok(!control&&!attached&&!exercise);
+ }
+ const pinnedImage=selected??(control?controlPin:releasePin);
  const {stageInputs}=await import(verifier);
- assert.ok(control||attached||process.argv.includes('--view')||process.argv.includes('--testnet'));
+ assert.ok(selected||control||attached||process.argv.includes('--view')||process.argv.includes('--testnet'));
  const sha=x=>createHash('sha256').update(x).digest('hex');
  const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 
@@ -25,7 +29,7 @@ export async function parentStaging(raw,verifier,exercise){
  const certificate={subject,publicKey:{raw:publicKeyRaw},issuer:'uor://uor.foundation',role:'maintainer',
   revoked:false,attestedClaims:[{role:'maintainer',issuer:'uor://uor'}]};
  assert.equal(capturedPosts.length,0);
- const fixture=await publisherResolver(raw,fixtureFetch,false,[{certificate}],'fixture-directory');
+ const fixture=await publisherResolver(raw,fixtureFetch,false,[{certificate}],'fixture-directory',undefined,selected?{receiverPin:selected}:false);
  const send=await fixture.open('parent');
  let id=0;
  async function call(name,args){
@@ -120,8 +124,13 @@ export async function parentStaging(raw,verifier,exercise){
   {path:'/artifacts/standards-conformance-witness.json',index:0,code:'UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN'},
   {path:'/artifacts/capability-conformance-transcript.json',index:0,code:'UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN'}
  ];
- assert.deepEqual(refused,control?[]:attached?expectedFailures.slice(0,1):expectedFailures);
- assert.equal(rows.length,control?397:attached?398:396);
+ if(selected){
+   assert.equal(rows.length,Array.from(stageInputs(raw)).length+1);
+   assert.equal(rows.filter(row=>!row).length,refused.length);
+ }else{
+   assert.deepEqual(refused,control?[]:attached?expectedFailures.slice(0,1):expectedFailures);
+   assert.equal(rows.length,control?397:attached?398:396);
+ }
  assert.equal(rows[0].kind,'kernel-head');
  const accepted=rows.filter(Boolean);
  assert.equal(new Set(accepted.map(r=>r.artifactUuid)).size,rows.length-refused.length);

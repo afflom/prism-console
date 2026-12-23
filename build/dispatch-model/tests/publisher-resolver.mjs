@@ -39,6 +39,11 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  pins.set('reviewed-fallback','a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385');
  pins.set('issuer-signing','3ebc4732dfd080c195132f09b1a5a8394e5e05e408f8d49721c895b996b1e0aa');
  pins.set('issuer-peer','9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6');
+ if(studio?.receiverPin){
+   assert.equal(parentOnly,'fixture-directory');
+   assert.match(studio.receiverPin,/^[a-f0-9]{64}$/);
+   pins.set(studio,studio.receiverPin);
+ }
  if(studio?.fixtureIssuer) pins.set(studio,studio.fixtureIssuer);
  assert.ok(pins.has(studio),'Unknown Studio build');
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pins.get(studio),
