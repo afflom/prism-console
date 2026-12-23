@@ -17,12 +17,19 @@ const operations=['renderAccountProgress','accountProgressReceipt','checkHandleL
 // Everything below these names is replaced, the rest is the served code.
 const given=['state','document','el','txt','mkEl','gql','crypto','localStorage','navigator','config','loadExistingCustody','custodyGetAllVaultKeys','custodyPutMeta','recordAccountAction','saveProfileLocal','renderAvatarWidgets','renderAccountView','renderProfileFields','renderOnboardingWizard','renderHome','renderCustodySummary','pushNotification','setOnboardingStep','loadConnectedAgents','signPaeB64','uorSha256Hex','markLinked','markContact','Date'];
 const skip=['handoffModel','workspaceGuards','releaseChecks','handoffIdentity','privateHeader','privateUpload','recoveredPrivatePart','committedPrivatePart','confirmedBytes','confirmedHeader','accounts','signing'];
-if(flows){skip.push('accountSync','accountRun');skip.splice(skip.indexOf('signing'),1);given.push(...apart,...identityParts)}
+if(flows){skip.splice(skip.indexOf('signing'),1);given.push(...apart,...identityParts)}
 function load(bundle,rules){
  const text=bundle.assets['/manager-app.js'].bodyText,all=new Map();
  for(const n of parse(text,{ecmaVersion:'latest',sourceType:'module'}).body){const d=n.declaration??n;all.set(d.id?.name??d.declarations?.[0]?.id?.name,d)}
  const picked=[],queue=[...operations],seen=new Set([...given,...skip]);
  for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),code=name==='setup'&&rules?'const setup='+JSON.stringify(rules)+';':text.slice(n.start,n.end);picked.push(code);
+  // Model literals are data. Names in their strings are not browser imports.
+  if(n.type==='VariableDeclaration'&&n.declarations.length===1){
+   const value=n.declarations[0].init;
+   if(value&&['ObjectExpression','ArrayExpression'].includes(value.type)){
+    try{JSON.parse(text.slice(value.start,value.end));continue}catch{}
+   }
+  }
   for(const id of code.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id)&&/Function|Variable/.test(all.get(id).type))queue.push(id)}
  const data=picked.filter(c=>c.startsWith('const')||c.startsWith('let')),code=picked.filter(c=>!data.includes(c));
  return new Function(...given,[...data,...code].join('\n')+'\nreturn {'+operations+'};');
@@ -75,7 +82,7 @@ async function play(make,p){
  const world={state,Date:class extends Date{constructor(){super(1e12)}},document:{querySelectorAll:q=>{say('query',q);return tabs}},el:id=>p.missing.includes(id)?null:{replaceChildren:(...x)=>say('children',id,x)},txt:(...x)=>say('text',...x),mkEl:(...x)=>x,
   gql:async(q,v,o)=>{say('gql',q,v,o);const name=q.match(/\{(\w+)\(/)?.[1]??'userAccount';
    return reply(name==='checkHandleAvailability'?{[name]:p.available}:name.startsWith('prepare')?{[name]:statement()}:{[name]:clone(p.answer)})},
-  crypto:{randomUUID:()=>'00000000-0000-4000-8000-000000000000',subtle:{generateKey:async(...x)=>{say('generate',...x);return reply({publicKey:'public',privateKey:'fresh'})},exportKey:async(...x)=>{say('export',...x);return new Uint8Array(44).fill(7).buffer},sign:async(a,k,b)=>{say('sign',a,k,new Uint8Array(b));return new Uint8Array([1,2,3]).buffer}}},
+  crypto:{subtle:{generateKey:async(...x)=>{say('generate',...x);return reply({publicKey:'public',privateKey:'fresh'})},exportKey:async(...x)=>{say('export',...x);return new Uint8Array(44).fill(7).buffer},sign:async(a,k,b)=>{say('sign',a,k,new Uint8Array(b));return new Uint8Array([1,2,3]).buffer}}},
   localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='status'||p.full)throw Error('full')}},navigator:{clipboard:p.clipboard==='none'?undefined:{writeText:p.clipboard==='odd'?5:async x=>{say('copy',x);if(p.clipboard==='denied')throw Error('Denied {it}')}}},config:{onboarding:{enrolled:'step-2'}},
   loadExistingCustody:async()=>{say('custody');return reply(p.loaded==='same'?state.custody:p.loaded?{publicKeyRaw:'other',keyPair:{privateKey:'p2'}}:null)},custodyGetAllVaultKeys:async(...x)=>{say('vault',...x);return reply(['v'])},custodyPutMeta:async(...x)=>{say('meta',...x);await reply()},
   signPaeB64:async x=>{say('pae',x);return reply('signature')},uorSha256Hex:async b=>{await reply();return 'nonce:'+Buffer.from(b).toString()}};
