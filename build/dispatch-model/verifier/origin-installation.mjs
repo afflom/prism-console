@@ -95,6 +95,15 @@ export function trustOriginInstallation(files,pins){
  assert.ok(!installations.has(pins.imageSha256),'This installation is already named');
  installations.set(pins.imageSha256,{files,pins:stated(pins),proved:false});
 }
+// Only expose a model after this process has verified its installation.
+export function reviewedObserverOrigin(image){
+ const entry=installations.get(sha(image));
+ if(!entry)return;
+ assert.ok(entry.proved,'Verify the installation before observing it');
+ const {files:{model},pins}=entry;
+ const reviewed=readOriginModel(model,pins.modelSha256,pins.changes);
+ return {origin:reviewed.origin,jwksPath:reviewed.openid?.jwksPath};
+}
 export function originAssembly(image,operations,subject){
  const entry=installations.get(sha(image));
  if(!entry)return;

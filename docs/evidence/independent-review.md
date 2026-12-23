@@ -575,3 +575,35 @@ and evidence order. Collect with the same two child files followed by the
 independently reopened review JSON and refusal array. Verify takes those
 four files plus the detached envelope for the publisher request. Keep
 the entire stage directory private, including both signing requests.
+
+### Isolated origin observations
+
+The on-demand installation needs its reviewed public origin model during
+both reconstruction and standards observation. From build/dispatch-model,
+use the pinned toolchain above and a directory that only the operator can
+read. The five origin arguments are the same files as the reviewer uses.
+
+```sh
+node tests/factor-probes.mjs --workspace "$ROOT" "$CHILD" \
+  --origin "$BASE" "$MODEL" "$REQUEST" "$RECEIPT" "$PINS" \
+  --edits "$EDITS" issuer navigation passkey-observation stage-observation \
+  capability-replay factor-observe
+node tests/issuer-origin.mjs "$CHILD" \
+  "build/workspace-probes/$CHILD_SHA256/issuer-report.json" "$ORIGIN"
+```
+
+The worker uses a local ledger and disposable credentials. Its OAuth
+discovery responses, resource indicators, client registration, token issuer
+and issuer key path must match the independently verified model. The
+runtime-capabilities artifact and the staged emission receipt retain the
+stable publisher endpoint. Neither field proves activation at that address.
+The isolated issuer fixture serves the two disposable public keys on the
+separate key path used by the publisher package. The client key set remains
+on the default path.
+
+The focused passkey observer checks the existing relying party, reload and
+ten rejected assertions. The stage observer signs the first 38,000 source
+bytes and captures the submitted envelope. These observations cover the
+inputs consumed by the standards verifier. Run the full onboarding and
+transactions journeys separately. The archive contains verifier inputs
+and test code. Keep the reports and the installation files private.

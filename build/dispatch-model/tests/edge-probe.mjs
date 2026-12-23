@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {testAuthorities} from './identity-peers.mjs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
-import {mockTokeninfo} from './fixtures.mjs';
+import {mockTokeninfo,probeLedger} from './fixtures.mjs';
 import {createHash} from 'node:crypto';
 const lifecycle=process.argv[6]==='lifecycle';
 const profile=lifecycle?fs.readFileSync('tests/chatgpt-client.json','utf8'):null;
@@ -17,6 +17,7 @@ const doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const kernel=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'test');
 kernel.publisherDirectory=fixtureDirectory();
+if(doc.assets['/artifacts/edge-translator-shim.js'].bodyText.includes('workspaceLedger('))Object.assign(kernel,probeLedger());
 const engine=process.argv[5]??'native';
 if(!['native','portable'].includes(engine))throw Error('Unsupported execution engine');
 kernel.compiled=engine==="portable"?{parsed:host.parseWasmPortable(kernel.wasmBytes)}:{mod:await WebAssembly.compile(kernel.wasmBytes)};
@@ -68,7 +69,7 @@ process.on('message',async ({id,url,method,headers,body,fixture,grant,peerFault,
  try{
   if(process.memoryUsage().heapUsed>256*1024*1024)globalThis.gc?.();
   const path=new URL(url);
-  if(path.origin!=='https://prism.uor.foundation')throw Error('Wrong origin');
+  if(path.origin!==(process.argv[7]??'https://prism.uor.foundation'))throw Error('Wrong origin');
   const req=new Request(path,{method,headers,body});
   const bound=(lifecycle||process.argv[3]==='provider-fixture')&&['/oauth/token','/mcp'].includes(path.pathname);
   const res=await host.runKernelRequest(bound?{...kernel,issuerBinding}:kernel,null,req,path);

@@ -74,3 +74,17 @@ globalThis.fetch = async (url, init = {}) => {
 
 // Keep a direct reference when another test replaces global fetch.
 export const fixtureFetch=globalThis.fetch;
+export function probeLedger(){
+ const ledgerId=crypto.randomBytes(32).toString('hex');
+ return {ledgerId,workspaceLedger:{async fetch(request){
+   const {pathname}=new URL(request.url);
+   if(request.url!=='https://ledger.invalid'+pathname||request.headers.get('x-prism-ledger')!==ledgerId)throw Error('Wrong local ledger');
+   const headers={'x-prism-ledger':ledgerId};
+   if(pathname==='/identity'&&request.method==='GET')return Response.json({ledgerSha256:ledgerId},{headers});
+   if(request.method!=='POST'||!['/api/v1/index/retrieve','/api/v1/log/entries/retrieve','/api/v1/log/entries'].includes(pathname))throw Error('Unsupported ledger request');
+   const reply=await fixtureFetch('https://rekor.sigstore.dev'+pathname,{method:'POST',body:await request.text()});
+   const response=new Response(reply.body,reply);
+   response.headers.set('x-prism-ledger',ledgerId);
+   return response;
+ }}};
+}

@@ -9,10 +9,16 @@ function decode(s){
  assert.equal(bytes.toString('base64url'),s);
  return bytes;
 }
-export function reviewIssuer(report,inspection,policy){
+export function reviewIssuer(report,inspection,policy,expectedOrigin='https://prism.uor.foundation'){
  assert.equal(report.bundleSha256,inspection.bundleSha256);
  assert.equal(report.scope,'isolated publisher keys and SQLite');
  assert.deepEqual(report.discovery,policy.discovery);
+ const issuer=new URL(policy.discovery.issuer);
+ assert.equal(issuer.origin,expectedOrigin,'Unexpected issuer origin');
+ assert.equal(issuer.protocol,'https:');
+ assert.equal(issuer.origin,policy.discovery.issuer);
+ for(const key of ['authorization_endpoint','token_endpoint','userinfo_endpoint','jwks_uri'])
+   assert.equal(new URL(policy.discovery[key]).origin,issuer.origin);
  assert.deepEqual(report.refused,['unconfigured','publisher','no storage','no signing key','ambiguous client','client_id','redirect_uri',
    'code_challenge_method','code_challenge','response_type','scope','duplicate nonce','wrong verifier','signature','callback',
    'revoked consent','storage offline',...['RS256','EdDSA'].flatMap(k=>['concurrent duplicate','spent after reopen','id as bearer','revoked identity'].map(x=>k+' '+x))]);
@@ -35,7 +41,7 @@ export function reviewIssuer(report,inspection,policy){
    const claims=JSON.parse(decode(p));
    const {iat,auth_time}=claims,sub='uor://issuer-fixture';
    assert.ok(Number.isSafeInteger(iat)&&Number.isSafeInteger(auth_time)&&iat>=auth_time&&iat-auth_time<policy.codeSeconds&&auth_time>0);
-   assert.deepEqual(claims,{iss:'https://prism.uor.foundation',sub,iat,auth_time,exp:iat+policy.sessionSeconds,aud:client,nonce:r.nonce});
+   assert.deepEqual(claims,{iss:issuer.origin,sub,iat,auth_time,exp:iat+policy.sessionSeconds,aud:client,nonce:r.nonce});
    assert.deepEqual(r.userinfo,{sub});
  }
  assert.equal(nonces.size,2);
