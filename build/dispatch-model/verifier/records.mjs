@@ -51,9 +51,9 @@ import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false,studioImage=false){
+export function openInspector(wat,slots,baseImports){
  const outputs=Object.entries(slots).map(([name,index])=>'(export "inspect.'+name+'" (func '+index+'))');
- const bytes=parseWat(wat.slice(0,-1)+outputs.join('\n')+')');
+ const bytes=parseWat(wat.trimEnd().slice(0,-1)+'\n'+outputs.join('\n')+')');
  const table=[null],store=v=>v==null?0:table.push(v)-1,get=i=>table[i];
  const string=i=>String(get(i)??'');
  const type=i=>{
@@ -93,6 +93,10 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  };
  const exports=new WebAssembly.Instance(new WebAssembly.Module(bytes),{uor_host:host}).exports;
  memory=exports.memory;
+ return {exports,memory,store,get,decode};
+}
+export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false,studioImage=false){
+ const {exports,memory,store,get,decode}=openInspector(wat,slots,baseImports);
  let cases=0;
  cases+=inspectPlans(memory,store,get,name=>exports['inspect.'+name],source);
  cases+=inspectOperands(memory,store,get,name=>exports['inspect.'+name]);

@@ -78,18 +78,59 @@ export function examples(handleDigest){
  add('same account, one left','account',batch(doc([entry({...applicant,linkedIdentities:[link('google-1')]},3)])),{...latest,...two,handle:'second'},nextSubject('google-2',['google-2']));
  return cases;
 }
-export function inspectOwnership(memory,store,get,lookup,handleDigest){
+export function failClosedExamples(){
+ const cases=[],add=(name,service,reply,context,check)=>cases.push({name,service,reply,context:state(context),check});
+ const one={pendingIdentity:pending('google-1')};
+ const first={...one,accountProof:8,oidcSubject:'google-1'},latest={...first,accountProof:9,handle:'first'};
+ const wrongPredicate={'record-1':{logIndex:1,attestation:{data:Buffer.from(JSON.stringify({
+   predicateType:'https://uor.foundation/predicates/other/v1',
+   predicate:{type:'uor.user-account.v1',...holder}})).toString('base64')}}};
+ for(const [stage,context] of [['identity',first],['account',latest]]){
+   for(const [label,reply] of [
+     ['malformed json',batch({ok:true,status:200,bodyText:'{bad'})],
+     ['non-array json',batch(doc({}))]
+   ])
+     add(stage+' index '+label,'accounts',reply,context,refused(/ownership lookup failed/));
+   for(const [label,reply] of [
+     ['http 500',batch({ok:false,status:500})],
+     ['http 503',batch({ok:true,status:503})],
+     ['empty result',batch({})],
+     ['missing results',{}],
+     ['malformed json',batch({ok:true,status:200,bodyText:'{bad'})],
+     ['non-array json',batch(doc({}))],
+     ['empty array',batch(doc([]))],
+     ['empty record',batch(doc([{}]))],
+     ['wrong predicateType',batch(doc([wrongPredicate]))],
+     ['missing handle',batch(doc([entry({...holder,handle:''})]))],
+     ['missing subject',batch(doc([entry({...holder,subject:''})]))]
+   ])
+     add(stage+' second-read '+label,'account',reply,context,refused(/ownership lookup failed/));
+ }
+ return cases;
+}
+function runCases(cases,memory,store,get,lookup,collect=false){
  const segment=new Uint8Array(memory.buffer,start,size),prior=segment.slice(),view=new DataView(memory.buffer);
+ const failures=[];
  let n=0;
  try{
-   for(const {name,service,reply,context,check} of examples(handleDigest)){
+   for(const {name,service,reply,context,check} of cases){
      segment.fill(0);
      for(const [key,address] of Object.entries(words))view.setInt32(address,numbers.includes(key)?context[key]??0:store(structuredClone(context[key])),true);
      const output=get(lookup('response.'+service)(store(structuredClone(reply))));
      const after=Object.fromEntries(Object.entries(words).map(([key,address])=>{const v=view.getInt32(address,true);return [key,numbers.includes(key)?v:get(v)]}));
-     try{check(output,after)}catch(e){assert.fail('Provider ownership: '+name+' '+e.message.slice(0,340))}
+     try{check(output,after)}catch(e){
+       const error=e.message.slice(0,340);
+       if(!collect)assert.fail('Provider ownership: '+name+' '+error);
+       failures.push({name,service,error});
+     }
      n++;
    }
  }finally{segment.set(prior)}
- return n;
+ return collect?{total:n,passed:n-failures.length,failed:failures.length,failures}:n;
+}
+export function inspectOwnership(memory,store,get,lookup,handleDigest){
+ return runCases(examples(handleDigest),memory,store,get,lookup,false);
+}
+export function inspectOwnershipFailClosed(memory,store,get,lookup,options={}){
+ return runCases(failClosedExamples(),memory,store,get,lookup,Boolean(options.collect));
 }

@@ -303,6 +303,27 @@ The reviewer process also ran against a local package of this image, with manife
 
 **Known gap in the image:** the ownership rule refuses when the ledger index does not answer. But if the index lists records and the next request, which reads them, fails, the image treats the identity as unlinked and publishes the account. This happened for an error status, a missing reply and an unreadable body. The review confirms that the image matches its source, and does not hide or fix this.
 
+#### Fail-closed ownership review check
+
+[`tests/account-ownership-review.mjs`](../../build/dispatch-model/tests/account-ownership-review.mjs) runs the existing 37 baseline ownership cases together with 26 additional fail-closed cases from [`verifier/account-ownership.mjs`](../../build/dispatch-model/verifier/account-ownership.mjs) (`failClosedExamples` / `inspectOwnershipFailClosed`), covering both proof branches (`first` and `latest`):
+
+- 4 malformed/non-array 200 ledger-index replies on `response.accounts` (`{bad`, `{}`)
+- 22 unavailable, malformed, empty, or incomplete second-read replies on `response.account` (HTTP 500, HTTP 503, `{}`, missing `results`, `{bad`, non-array `{}`, `[]`, `[{}]`, wrong `predicateType`, empty `handle`, empty `subject`)
+
+Every case requires `IDENTITY_PROOF_REQUIRED`, an error matching `/ownership lookup failed/`, and `phase === 0`. The test loads any image through `printWat` and `openInspector` (shared from [`verifier/records.mjs`](../../build/dispatch-model/verifier/records.mjs)), leaving `574b3a3e` and all operator/reviewer pins unchanged. **Local fixture check only; no publisher was contacted.**
+
+| Image | Origin | Baseline (37) | Fail-closed (26) | Result |
+| --- | --- | ---: | ---: | --- |
+| `574b3a3e…` | `#35@0c72a14` (baseline Studio) | 37 pass | 0 pass / 26 fail | Reproduces gap (`--expect-gap`) |
+| `341c2a63…` | `#8@e660ef88` (`compact-scopes --lexical --ownership`) | 37 pass | 26 pass / 0 fail | Pass |
+| `0305ecf7…` | `#35@2f614371` (`testnet-ledger --studio-ownership`) | 37 pass | 26 pass / 0 fail | Pass |
+
+```sh
+node tests/account-ownership-review.mjs <574b3a3e image> --expect-gap
+node tests/account-ownership-review.mjs <341c2a63 image>
+node tests/account-ownership-review.mjs <0305ecf7 image>
+```
+
 The edit operations `setReviewPartLimit` and `setStudioPaths` have no independent replay, so they are refused with the seven above.
 
 ### Review with the operator's accounts
