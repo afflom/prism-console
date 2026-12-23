@@ -1,4 +1,4 @@
-// Verify the executeMachine callback reduction (7 -> 2, -5 callbacks) on both
+// Verify the executeMachine callback reduction (7 -> 3, -4 callbacks) on both
 // native and portable engines while confirming pinned host-sites.mjs functions
 // (hash, escape) and serveGraphPreview / runSavedMachine stay bit-for-bit intact.
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ portableSource.library='blake3:'+portableHost.blake3Hex(pack(portableLib));
 portableDecoded.assets.set('/artifacts/prism-workspace-source.json',{body:pack(portableSource)});
 portableDecoded.assets.set('/artifacts/prism-runtime-library.json',{body:pack(portableLib)});
 const {boot}=await import('./runtime.mjs');
-const portableRun=await boot(portableHost,portableDecoded.wasmBytes,portableDecoded.assets,{portable:true});
+const portableRun=await boot(portableHost,portableDecoded.wasmBytes,portableDecoded.assets,true);
 const portableResult=await portableRun({action:'rebuild_workspace',context:{view:'bundle'}});
 assert.ok(!portableResult.isError,JSON.stringify(portableResult.structuredContent).slice(0,800));
 const portableBytes=pack(portableResult.structuredContent.bundle);
@@ -44,7 +44,7 @@ const nativeSha=sha(nativeBytes);
 const portableSha=sha(portableBytes);
 assert.equal(nativeSha,portableSha,'native and portable rebuilds diverged');
 
-// 1. Inventory callback count drop on serveGraphPreview entry (24 -> 19, -5 from executeMachine).
+// 1. Inventory callback count drop on serveGraphPreview entry (24 -> 20, -4 from executeMachine).
 const beforeInv=edgeCallbackInventory(base);
 const afterInv=edgeCallbackInventory(nativeBundle);
 const beforeRow=beforeInv.rows.find(r=>r.entry==='serveGraphPreview');
@@ -54,16 +54,17 @@ assert.ok(beforeRow&&afterRow);
 const executeSlice=(bundle)=>{
   const text=bundle.assets[edgePath].bodyText;
   const start=text.indexOf('async function executeMachine');
-  const end=text.indexOf('// Only the preceding internal compiler reply');
+  assert.equal(start,text.lastIndexOf('async function executeMachine'));
+  const end=text.indexOf('async function runSavedMachine(',start);
   assert.ok(start!==-1&&end!==-1);
   return text.slice(start,end);
 };
 
-// Check exact callback deltas: only executeMachine + get remain among executeMachine's callbacks.
+// Check exact callback deltas: only executeMachine, deny and get remain among executeMachine's callbacks.
 const beforeNames=beforeRow.callbacks.map(c=>[c.name,c.sha256]);
 const afterNames=afterRow.callbacks.map(c=>[c.name,c.sha256]);
-assert.equal(beforeRow.library-afterRow.library,5,`Expected -5 callbacks in serveGraphPreview entry, got ${beforeRow.library} -> ${afterRow.library}`);
-assert.equal(beforeInv.library-afterInv.library,5,'Expected total edge library callbacks to drop by exactly 5');
+assert.equal(beforeRow.library-afterRow.library,4,`Expected -4 callbacks in serveGraphPreview entry, got ${beforeRow.library} -> ${afterRow.library}`);
+assert.equal(beforeInv.library-afterInv.library,4,'Expected total edge library callbacks to drop by exactly 4');
 
 // Pinned functions and untouched siblings must keep exact SHA-256 digests.
 for(const [name,expectedSha] of [
@@ -79,12 +80,12 @@ for(const [name,expectedSha] of [
   assert.equal(hit.sha256,expectedSha,`Digest changed for untouched callback ${name}`);
 }
 
-// Exactly 2 callbacks inside executeMachine: executeMachine and get.
+// Three callbacks remain including the callable import guard.
 const execIdx=afterRow.callbacks.findIndex(c=>c.name==='executeMachine');
 const runIdx=afterRow.callbacks.findIndex(c=>c.name==='runSavedMachine');
 assert.ok(execIdx!==-1&&runIdx!==-1&&runIdx>execIdx);
 const execCallbacks=afterRow.callbacks.slice(execIdx,runIdx).map(c=>c.name);
-assert.deepEqual(execCallbacks,['executeMachine','get']);
+assert.deepEqual(execCallbacks,['executeMachine','deny','get']);
 
 // 2. Exercise the real emitted executeMachine from the rebuilt bundle.
 const emitted=await import('data:text/javascript;base64,'+Buffer.from(executeSlice(nativeBundle)+'\nexport {executeMachine};').toString('base64'));
@@ -141,9 +142,29 @@ await assert.rejects(
   /Transition requested host access\./
 );
 await assert.rejects(
-  emitted.executeMachine(machines,{prism:'alpha',state:'Idle',event:'start'},async imports=>imports.uor_host.fetch),
+  emitted.executeMachine(machines,{prism:'alpha',state:'Idle',event:'start'},async imports=>imports.uor_host.fetch()),
   /Transition requested host access\./
 );
+
+// The linker must be able to resolve every imported function even though
+// transitions must never call one. Exercise the entire generated table.
+const hostModule=await import('data:text/javascript;base64,'+Buffer.from(nativeBundle.assets[edgePath].bodyText+
+  '\nexport {executeMachine,instantiateKernel,compileKernel,parseWasmPortable};').toString('base64'));
+const kernel=Buffer.from(nativeBundle.wasmBase64,'base64');
+const actual=JSON.parse(nativeBundle.assets['/artifacts/console-ui-model.json'].bodyText).builtInPrisms;
+const {prism,facets:{uml}}=actual[0];
+const {from:state,event,to}=uml.transitions[0];
+const linked=[];
+for(const portable of [false,true]){
+  const compiled=portable?{parsed:hostModule.parseWasmPortable(kernel)}:await hostModule.compileKernel(kernel);
+  if(!portable)assert.ok(compiled.mod);
+  const result=await hostModule.executeMachine(actual,{prism,state,event},imports=>hostModule.instantiateKernel(compiled,imports));
+  assert.equal(result.nextState,to);
+  assert.ok(result.checked>0);
+  linked.push(result.checked);
+}
+assert.equal(linked[0],linked[1]);
+if(option('image'))fs.writeFileSync(option('image'),nativeBytes);
 
 // 3. Double-apply refusal (idempotency guard).
 assert.throws(()=>installEdgeMachineCallbacks(portableSource,portableLib),/Expected exactly 1 executeMachine match/);
@@ -162,7 +183,7 @@ const report={
   entryCallbacks:{before:beforeRow.library,after:afterRow.library,delta:afterRow.library-beforeRow.library},
   totalEdgeLibraryCallbacks:{before:beforeInv.library,after:afterInv.library,delta:afterInv.library-beforeInv.library},
   pinnedFunctionsUnchanged:['serveGraphPreview','escape','runSavedMachine','hash','compareIsolated','runWorkspaceFlow'],
-  executeMachineChecks:9,
+  executeMachineChecks:9,linkedTableChecks:linked,
   doubleApplyRefused:true,
   sourceStats:stats,
   callbackDeltasRecorded:beforeNames.length-afterNames.length

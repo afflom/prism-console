@@ -919,18 +919,32 @@ node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/edge-e
 
 ### `executeMachine` callback reduction
 
-The standalone [`edge-machine-callbacks` slice](../../build/dispatch-model/bootstrap/edge-machine-callbacks.mjs) replaces the five unnecessary nested callbacks inside `executeMachine` (`machines.find`, `uml.transitions.some`, the `deny` arrow wrapper, `transitions.map`, and `transitions.find`) with plain loops, a `Set`, and an inline `Proxy` `get()` trap that throws immediately on property access. It adds zero bindings, zero checks, and leaves all pinned and sibling functions (`serveGraphPreview`, `escape`, `runSavedMachine`, `hash`, `compareIsolated`, `runWorkspaceFlow`), `verifier/protocol.mjs`, `host-sites.mjs`, and `clock-effects-sites.json` untouched.
+The [transform](../../build/dispatch-model/bootstrap/edge-machine-callbacks.mjs)
+replaces four array callbacks with loops. WebAssembly reads host properties
+to link 31 imports. The proxy returns a callable guard that throws if invoked.
+Throwing on property access prevented even a valid transition from running.
+The transform recognizes the original body and its exact compacted digest.
 
-The [evidence record](edge-machine-callbacks.json) (built from `handoff-files-seed.json`, `41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d`) verifies:
+| Input | Output | Bytes | Total edge library callbacks |
+| --- | --- | ---: | ---: |
+| [Seed](edge-machine-callbacks.json) | `ee8e41a7` | 8,358,968 | 190 → 186 |
+| [Clock and effects](clock-machine-review.json) | `dff33217` | 8,342,931 | 199 → 195 |
 
-- Child bundle `ad983a49b8d83e308c87fd906002bc4ed57641778be0a65ce5dd7a16eb238964` (`8,358,915` bytes, `+305` bytes), byte-identical on `native` and `portable`.
-- `executeMachine` callbacks drop **`7 → 2` (`-5`)**, leaving only `executeMachine` and `get`; the `serveGraphPreview` inventory entry drops **`24 → 19`** and total edge library callbacks drop **`190 → 185`**.
-- All **6** untouched functions (`serveGraphPreview`, `escape`, `runSavedMachine`, `hash`, `compareIsolated`, `runWorkspaceFlow`) retain their exact SHA-256 digests.
-- **9** checks against the real emitted `executeMachine` (`UNKNOWN_PRISM`, `UNKNOWN_STATE`, `UNKNOWN_EVENT`, `TRANSITION_UNAVAILABLE`, two valid transitions, mismatch throw, and both call and property-read host-access refusals) plus double-apply refusal passed.
-- `tests/stage.mjs --bundle build/edge-machine-callbacks.json` passed **86/86** native + **86/86** portable.
+Both images rebuilt identically on native and portable engines. Each
+engine checked 81 transition entries through the emitted kernel loader
+and passed 86 staging checks per image. Nine focused controls covered
+invalid requests, two valid transitions, a table mismatch and two forbidden
+host calls. The transform refused a second application. The six sibling
+digests stayed fixed. The preview count fell from 24 to 20 and the machine
+count from seven to three (`executeMachine`, `deny`, `get`).
+These are isolated rebuilds. Neither inherits publisher approval.
+
+Use the [combined image](clock-effects.md) for the second input.
 
 ```sh
-node --max-old-space-size=1900 bootstrap/edge-machine-callbacks.mjs --bundle build/handoff-files-seed.json --out build/edge-machine-callbacks.json
-node --max-old-space-size=1900 tests/edge-machine-callbacks.mjs --bundle build/handoff-files-seed.json --out ../../docs/evidence/edge-machine-callbacks.json
-node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/edge-machine-callbacks.json
+for input in handoff-files-seed clock-effects
+do
+  node --expose-gc tests/edge-machine-callbacks.mjs --bundle "build/$input.json" --out "build/$input-review.json" --image "build/$input-machine.json"
+  node --expose-gc tests/stage.mjs --bundle "build/$input-machine.json"
+done
 ```

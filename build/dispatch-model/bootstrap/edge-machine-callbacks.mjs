@@ -1,5 +1,5 @@
-// Eliminate the 5 unnecessary nested callbacks inside executeMachine
-// (machines.find, transitions.some, deny arrow, transitions.map, transitions.find)
+// Eliminate the 4 unnecessary nested callbacks inside executeMachine
+// (machines.find, transitions.some, transitions.map, transitions.find)
 // without touching pinned host-sites.mjs / clock-effects-sites.json functions
 // (serveGraphPreview, runSavedMachine, compareIsolated), verifier/protocol.mjs,
 // or compiler.edgeHost bindings and checks.
@@ -47,7 +47,8 @@ const NEW_EXECUTE_MACHINE=`async function executeMachine(machines,request,instan
   let hasEvent=false;
   for(const t of uml.transitions){if(t.event===event){hasEvent=true;break;}}
   if(!hasEvent)return {error:'UNKNOWN_EVENT'};
-  const host=new Proxy(Object.create(null),{get(){throw Error('Transition requested host access.');}});
+  const deny=()=>{throw Error('Transition requested host access.')};
+  const host=new Proxy(Object.create(null),{get:()=>deny});
   const {workspace_transition}=(await instantiate({uor_host:host})).exports;
   let checked=0,nextState;
   for(const [i,machine] of machines.entries()){
@@ -73,31 +74,30 @@ export function installEdgeMachineCallbacks(source,lib){
   assert.ok(source&&lib?.drivers?.edgeHost,'Missing source or edgeHost driver');
   const pieces=lib.drivers.edgeHost;
   assert.ok(Array.isArray(pieces),'edgeHost must be an array of string pieces');
-  let matches=0;
-  let pieceIndex=-1;
-  for(let i=0;i<pieces.length;i++){
-    const piece=pieces[i];
+  // Accept exactly the original or reviewed lexical form. Link imports to
+  // a callable that refuses invocation, since Wasm resolves them at link time.
+  const matches=[];
+  for(const [index,piece] of pieces.entries()){
     if(typeof piece!=='string')continue;
-    let from=0;
-    while(true){
-      const at=piece.indexOf(OLD_EXECUTE_MACHINE,from);
-      if(at===-1)break;
-      matches++;
-      pieceIndex=i;
-      from=at+OLD_EXECUTE_MACHINE.length;
+    for(const match of piece.matchAll(/async function executeMachine\(/g)){
+      const start=match.index,end=piece.indexOf('async function runSavedMachine(',start);
+      const old=piece.startsWith(OLD_EXECUTE_MACHINE,start)?OLD_EXECUTE_MACHINE:piece.slice(start,end);
+      if(old===OLD_EXECUTE_MACHINE||end>start&&createHash('sha256').update(old).digest('hex')===
+        '70ac213e98225c24a4a00ae1ae460899343928473b1fca5eb2bcb3751ad5b051')matches.push({index,old});
     }
   }
-  assert.equal(matches,1,`Expected exactly 1 executeMachine match in edgeHost, found ${matches}`);
-  pieces[pieceIndex]=pieces[pieceIndex].replace(OLD_EXECUTE_MACHINE,NEW_EXECUTE_MACHINE);
+  assert.equal(matches.length,1,'Expected exactly 1 executeMachine match in edgeHost');
+  const [{index:pieceIndex,old}]=matches;
+  pieces[pieceIndex]=pieces[pieceIndex].replace(old,NEW_EXECUTE_MACHINE);
   assert.ok(!pieces[pieceIndex].includes('machines.find('));
   assert.ok(!pieces[pieceIndex].includes('uml.transitions.some('));
   assert.ok(!pieces[pieceIndex].includes('transitions.map('));
   assert.ok(!pieces[pieceIndex].includes('transitions.find('));
   return {
     pieceIndex,
-    bytesBefore:OLD_EXECUTE_MACHINE.length,
+    bytesBefore:old.length,
     bytesAfter:NEW_EXECUTE_MACHINE.length,
-    byteDelta:NEW_EXECUTE_MACHINE.length-OLD_EXECUTE_MACHINE.length
+    byteDelta:NEW_EXECUTE_MACHINE.length-old.length
   };
 }
 
