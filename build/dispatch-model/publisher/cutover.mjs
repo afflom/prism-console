@@ -17,7 +17,7 @@ async function openImage(bytes){
  const compiled=await host.compileKernel(decoded.wasmBytes);
  return {host,decoded:{...decoded,manifest:doc.manifest},compiled};
 }
-export function openCutover({origin,snapshot,selectServingBytes}){
+export function openCutover({origin,snapshot,selectServingBytes,onServed}){
  const site=new URL(origin);
  assert.ok(site.protocol==='https:'&&site.origin===origin);
  assert.equal(typeof snapshot,'function');
@@ -56,6 +56,10 @@ export function openCutover({origin,snapshot,selectServingBytes}){
          new Response(null,{status:404});
      }
      if(select().key!==entry.key)return unavailable();
+     // Optional publisher audit. Hash the loaded bytes used for dispatch,
+     // never the candidate descriptions or a mutable remote asset list.
+     if(onServed)onServed({installation:entry.key,kernelSha256:sha(decoded.wasmBytes),
+       assets:Object.fromEntries([...assets].map(([path,a])=>[path,sha(a.body)]))});
      const headers=new Headers(reply.headers);
      headers.set('cache-control','no-store');
      headers.set('x-prism-installation',entry.key);
