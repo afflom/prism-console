@@ -36,6 +36,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  for(const [,label,,output] of effectLedgers)pins.set(label,output);
  pins.set('issuer-bound','2b0322378581f74030ed89302dee1c676ede0bb971afc9bac57ddbb3ab59c211');
  pins.set('issuer-reviewed','dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6');
+ pins.set('reviewed-fallback','a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385');
  pins.set('issuer-signing','3ebc4732dfd080c195132f09b1a5a8394e5e05e408f8d49721c895b996b1e0aa');
  pins.set('issuer-peer','9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6');
  if(studio?.fixtureIssuer) pins.set(studio,studio.fixtureIssuer);
