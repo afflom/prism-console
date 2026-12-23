@@ -48,3 +48,11 @@ export const issuerFormSites=[
  ['ISSUER','sign','0c4f433d4f4305958438d1dfadbb957aed856b4749174596bcd2fae44c3b0148','generic-crypto',['runConsentDialog']],
  ['ISSUER','dispatch','92bae00d86120202ccf219034680f92dfd20cdd471672862653de3a24ff4c048','generic-interpreter',['runConsentDialog']]
 ];
+// Spent-code redemption, token exchange and identity routing (--issuer-exchange).
+export const exchangeRules='7ba74dd54b55a9ae610c34fc197b2ecd3b87be017a44ad1270b41acaaf813703';
+export const exchangeGuard='cb0557d8ff1492bbe6a02bae1a439f71c600a493f2d3359d24f09d2b136242ac';
+export const exchangeHelpers=[
+ ['redeemIdentityCode','a738524637999e7370b744056e970504b109a31a219d0c891741034f683f8209'],
+ ['exchangeIdentityCode','ffc1d58828f9b0bef336ed813b1551a6f4960d03e81d5107177f49b1d3957c8e'],
+ ['identityRequest','827a6885d1dcef3050a4aa2d806127458e20e07549734c477b326e11e912e69b']
+];
