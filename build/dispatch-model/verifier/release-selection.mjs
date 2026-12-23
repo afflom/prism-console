@@ -118,7 +118,7 @@ export function matchReleaseHelpers(rows,tree,runtime){
 
 // Verify the actual consumer as well as the declaration. A rebound library
 // must not substitute a literal export or timer. This grants no classification.
-export function verifyEdgeConsumer(runtime,rows){
+export function verifyEdgeConsumer(runtime,rows,tree,text){
  const routed='548bcce6dc702fc880283fa93637d3f2302f0f236d19894f62ceb5cac865f3d3';
  const effects=rows.filter(row=>row.entry==='execEffect').flatMap(row=>row.callbacks);
  if(Object.hasOwn(runtime.edgeEffectPolicy??{},'routes')||effects.some(c=>c.sha256===routed)){
@@ -131,5 +131,11 @@ export function verifyEdgeConsumer(runtime,rows){
  const consumers=rows.filter(row=>row.entry==='runKernelRequest')
    .flatMap(row=>row.callbacks).filter(cb=>cb.name==='runKernelRequest');
  assert.equal(consumers.length,1);
+ if(consumers[0].sha256==='338ddef6486cbb2629cbe66c7e0e7db3a7b4b6b7b3a0a0d392f6da8dd8d86fce'){
+   const limits=tree.body.filter(node=>node.declarations?.some(d=>['MAX_EFFECT_STEPS','MAX_REQUEST_STEPS'].includes(d.id.name)));
+   assert.equal(limits.length,1);
+   assert.equal(text.slice(limits[0].start,limits[0].end),'const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;','Changed request budget');
+   return;
+ }
  assert.equal(consumers[0].sha256,'549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58','Changed edge call consumer');
 }

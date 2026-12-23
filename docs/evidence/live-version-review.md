@@ -42,3 +42,60 @@ proposal and operations in the queue. The initial attempt with an
 unissued member failed. The success used a disposable directory entry
 for the browser's own enrolled key with contributor scope. The ledger
 was in memory. The rebased proposal was left in the queue.
+
+## Readback after promotion
+
+The initial submission succeeded but the built-in graph and personal
+diagnostics compared the new workspace against the installed compilation
+parent. The first change below separates those checks. A live revision
+above the installed floor must match exactly one promoted proposal at
+that revision and version. The enrolled user's graph submission must
+name that revision and the next minor version. Personal publication
+saves only a digest of the prior head and checks it after reload.
+
+```sh
+node --max-old-space-size=2700 bootstrap/measured-operands.mjs --live-readback
+node tests/live-readback.mjs
+node --max-old-space-size=2700 bootstrap/measured-operands.mjs --live-continuity
+node tests/live-continuity.mjs
+```
+
+Both engines reproduced 4550c7e6 and then f56572cc. On 4550c7e6 the
+enrolled Chromium browser confirmed the private draft, rebased parent,
+queue operations and dismissal before and after peer revocation.
+Eleven handoff substitutions failed.
+
+The second change covers MJ-38. Direct GraphQL and MCP must agree
+on the live workspace. After promotion both returned 1.53.0 while
+the checkpoint specification remained 1.52.0. The browser requires
+a matching live head and promoted queue entry for a changed workspace.
+It retains the original checkpoint version, barrier, restore and
+tamper checks. Seven transport controls exercised request ordering.
+Eight altered browser statements and two request budget changes
+failed the inventory checks. These declarations identify application
+code only. The inventory increased from 909 to 912 callbacks, with
+no additional generic review assignments.
+
+## J-24 approval on the live parent
+
+On f56572cc the combined approval driver observed no candidate preview
+after promotion. The queue filter still required the installed parent.
+When a session has a confirmed approval, the new reader checks the
+live version and revision against the promoted history before filtering
+the queue. It re-reads the head after the preview before reporting the
+approval. Anonymous previews retain the installed baseline.
+
+```sh
+node --max-old-space-size=2700 bootstrap/measured-operands.mjs --live-approval
+node tests/live-approval.mjs
+node tests/signing-adapter-review.mjs build/live-approval.json
+node tests/effect-dispatch-review.mjs 40000 build/live-approval.json
+```
+
+Both engines produced 8,351,943 bytes, SHA-256
+`130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a`.
+The emitted J-24 function accepted a confirmed preview on both
+parents. It refused four changes to the version or revision during
+preview, a stale preview response, a stale queue entry and two invalid
+histories. The signing adapter rejected 80 alterations and the dispatcher
+detected all 62 policy mutations. These controls do not activate a release.

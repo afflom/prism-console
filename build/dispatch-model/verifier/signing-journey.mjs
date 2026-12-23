@@ -130,7 +130,7 @@ export const helpers=[
 // The function before them makes and stores a new account key. It is not projected.
 // The same code, before and after the pass that shortens names.
 export const custodyKey=[committedCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
-export function matchSigningHelpers(row,tree,served=false){
+export function matchSigningHelpers(row,tree,served=false,variant){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
  // Besides functions, the group holds the projected rules and the page state.
@@ -138,5 +138,5 @@ export function matchSigningHelpers(row,tree,served=false){
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
- assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(helpers):helpers,'Changed signing helper');
+ assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(helpers,false,false,variant):helpers,'Changed signing helper');
 }

@@ -4,7 +4,7 @@ import {verifyBrowserChecks} from './browser-checks.mjs';
 import {verifyProgressBrowser} from './progress-browser.mjs';
 import {handlePart,verifyHandleBrowser} from './handle-browser.mjs';
 import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
-import {verifyServedSuccessor} from './served-successor.mjs';
+import {successorInventory} from './served-successor.mjs';
 import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
 import {workspaceEditorPart,matchEditorHelpers} from './workspace-editor.mjs';
 import {browsingPart,matchBrowsingHelpers} from './browsing.mjs';
@@ -157,7 +157,8 @@ export function classifyCallbacks(bundle){
    }
    const handoff=path==='/manager-app.js'?readDoc(bundle,'prism-workspace-source').runtime.handoffReview:null;
    const projected=Boolean(handoff?.successor);
-   const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text,projected,Boolean(handoff?.steps?.commit));
+   const inventory=path==='/manager-app.js'&&successorInventory(tree,text,projected,Boolean(handoff?.steps?.commit));
+   const served=Boolean(inventory);
    if(projected)assert.ok(served,'Missing successor consumer');
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);
@@ -207,10 +208,10 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing)matchBrowsingHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules)matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'));
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree,readDoc(bundle,'prism-workspace-source').runtime);
-   if(path==='/artifacts/edge-translator-shim.js')verifyEdgeConsumer(readDoc(bundle,'prism-workspace-source').runtime,rows);
+   if(path==='/artifacts/edge-translator-shim.js')verifyEdgeConsumer(readDoc(bundle,'prism-workspace-source').runtime,rows,tree,text);
    reviewPrimitiveSites(bundle,path,rows,tree);
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];

@@ -62,3 +62,34 @@ node tests/browsing.mjs 3600 --rules
 node tests/setup-refusals.mjs --browsing
 node tests/composed-review.mjs --browsing-paths
 ```
+
+## Independent integration check
+
+Rebuilt both browsing steps from 3ac7860 with the live graph generators
+also present in the checkout. The browsing build starts at combined-setup.
+It does not apply the live graph edits. Native and portable produced the
+same 8,355,752 bytes on the second step. All 3,600 comparison sessions
+matched, and all 367 changes affected the result. The ownership review
+preserved 132 browser and 64 worker sites and rejected every moved site
+and 38 release field changes.
+
+Supply that browsing-paths.json to #27 at 484d879. From its
+`build/dispatch-model` directory run
+
+```sh
+node --max-old-space-size=2560 tests/cross-os-identity.mjs --measurements \
+  --personal --approval --bundle build/browsing-paths.json --evidence build/browsing-peer.json
+```
+
+All 12 identity scenarios matched on Chromium and both kernels. Chromium
+used the native kernel for the private application, pinned drawer entry,
+bound transition and signed approval. There were no page errors. The
+active run passed 26 probes and 34 journeys. Revocation withdrew J-14
+and J-13, leaving 25 probes and 32 journeys. Both runs rejected all 13
+altered records. J-26 draft rebase, J-29 release and J-32 provider linking
+were absent. The ledger was disposable and deployment was intercepted.
+
+Keep the three groups open. This check confirms equivalent behavior.
+Application decisions remain in the functions identified above, and the
+media label still needs correction. The full inventory on this build
+counts 594 application callbacks in 16 nonempty groups.
