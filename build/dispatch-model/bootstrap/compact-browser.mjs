@@ -63,7 +63,7 @@ function substitute(text,entries){
  }
  return out+text.slice(at);
 }
-export function compactBrowser(text,controller){
+export function compactBrowser(text,controller,keep=[]){
  const tree=parseModule(text),reverse=Object.create(null),edits=[];
  for(const i of [2,4,6]){
    const block=controller[i],offset=text.indexOf(block);
@@ -72,7 +72,7 @@ export function compactBrowser(text,controller){
    for(const fn of tree.body){
      if(fn.type!=='FunctionDeclaration'||fn.start<offset||fn.end>offset+block.length)continue;
      const owner=fn.id.name;
-     if(['recordAccountAction','observeAccount','requireMatch','releaseReview','observeHandoff','observeJourney'].includes(owner))continue;
+     if(keep.includes(owner)||['recordAccountAction','observeAccount','requireMatch','releaseReview','observeHandoff','observeJourney'].includes(owner))continue;
      const names=new Set();
      visit(fn,n=>{if(n.type==='Identifier')names.add(n.name)});
      const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

@@ -366,3 +366,41 @@ all 13 cases and resumable upload on both engines. This test changes the
 interface and evidence in a disposable candidate, resulting in 398 records
 including 221 bundle chunks. The full inline inventory still hits the
 payload limit. Only the smaller complete control reaches the queue.
+
+### Space for the compact inventory service
+
+The optional edge pass renames 211 locals in 48 complete functions within
+static driver segments. Host imports, generated signing and issuer bindings
+and the four independently reviewed helper owners remain unchanged.
+The AST comparison and reverse check recover the original program. The
+[decision counts](scopes-edge.json) remain unchanged. This pass recovers
+9,268 bytes across the driver and emitted translator. On 96fe351c the two
+evidence bodies have 44,467 escaped bytes available. Both engines rebuilt
+all 42 outputs and compiled nine guests. Both also reproduced the bundle
+without access to the checkout or child processes.
+
+From the 5d101955 build above, run
+
+```sh
+node --max-old-space-size=2400 bootstrap/compact-edge-scopes.mjs
+node tests/compact-browser.mjs --edge
+node --expose-gc tests/stage.mjs --bundle build/compact-edge.json
+node --max-old-space-size=2400 tests/integrated-runtime.mjs --edge-scopes
+node --max-old-space-size=2300 tests/runtime-isolation.mjs --edge-scopes
+```
+
+For [combined coverage](edge-scopes-coverage.json), from #48 at 32903eb
+with ADMISSION as above and SLOT pointing to #35's f200541f package, run
+
+```sh
+node --max-old-space-size=2400 bootstrap/head-coverage.mjs --bundle "$ADMISSION/build/compact-edge.json" --out build/edge-coverage.json
+node --expose-gc tests/stage.mjs --bundle build/edge-coverage.json
+node --max-old-space-size=2300 tests/head-coverage.mjs "$SLOT" build/edge-coverage.json
+```
+
+Both engines passed 86 checks on each image. On the combined 9b244e6c
+build, 220 signed chunks passed in four batches with seven refusals per
+engine. The 8,347,463-byte combined build leaves 41,558 escaped bytes for
+both evidence bodies. The 12,023-byte planning margin still has to absorb
+the compact submission service and any changes to the evidence. These
+results do not establish hosted runtime acceptance or a stable release.
