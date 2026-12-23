@@ -40,8 +40,11 @@ export function originFiles(value,{origin,identity,root}){
  assert.deepEqual(ledger,identity,'The receipt names another ledger');
  return ['--origin',...paths];
 }
-export function operatorInputs(value){
- only(value,['type','origin','identity','directory','subject','root','release','accounts','references','testnet'],['installation']);
+export function operatorInputs(value,{rootStage=false}={}){
+ // Before activation the successor and its Testnet do not exist. Require
+ // both together on all later stages, and validate any supplied pair.
+ const pending=rootStage&&!Object.hasOwn(value,'testnet');
+ only(value,['type','origin','identity','directory','subject','root','release','accounts','references',...(pending?[]:['testnet'])],['installation']);
  assert.equal(value.type,'prism.review.operator.v1');
  const {origin,identity,directory,subject,root,release,accounts,references,testnet,installation}=value;
  publisherLedger(identity);reviewerCertificate(directory,subject);
@@ -51,26 +54,29 @@ export function operatorInputs(value){
  only(accounts,['owner','reviewer']);
  const owner=account(accounts.owner,true),reviewer=account(accounts.reviewer);
  assert.equal(new Set([owner.key.x,reviewer.key.x,trustedReviewer(directory,subject)]).size,3,'The owner, the reader and the signer need separate keys');
- only(references,['first','second','assembler']);
- reference(references.first,'edit');reference(references.second,'edit');reference(references.assembler,'assembler');
+ only(references,['first','assembler',...(pending?[]:['second'])]);
+ reference(references.first,'edit');reference(references.assembler,'assembler');
+ const base={origin,identity,directory,subject,root,release,owner,reviewer,...references,...installation?{originArgs:originFiles(installation,{origin,identity,root})}:{}};
+ if(pending)return base;
+ reference(references.second,'edit');
  only(testnet,['name','head','instance']);
  assert.ok(typeof testnet.name==='string'&&testnet.name.trim()===testnet.name&&testnet.name&&!testnet.name.startsWith('-'),'Provide the Testnet name');
  assert.match(String(testnet.head),receipt,'Provide the reviewed Testnet head');
  assert.match(String(testnet.instance),/^blake3:[0-9a-f]{64}$/,'Provide the Testnet instance');
- return {origin,identity,directory,subject,root,release,owner,reviewer,...references,testnet,...installation?{originArgs:originFiles(installation,{origin,identity,root})}:{}};
+ return {...base,testnet};
 }
-export function openOperator(file){
+export function openOperator(file,options){
  const path=fs.realpathSync(resolve(file)),dir=dirname(path),within=relative(checkout,path);
  assert.ok(within.startsWith('..'+sep)||isAbsolute(within),'Keep the operator file outside the checkout');
  if(process.platform!=='win32')for(const item of [path,dir])assert.equal(fs.statSync(item).mode&0o077,0,'Only the operator may read '+item);
  const at=stage=>join(dir,'independent-review-'+stage+'.json');
- return {inputs:operatorInputs(JSON.parse(fs.readFileSync(path))),
+ return {inputs:operatorInputs(JSON.parse(fs.readFileSync(path)),options),
   store:(stage,record)=>fs.writeFileSync(at(stage),JSON.stringify(record,null,2)+'\n',{mode:0o600}),
   load:stage=>JSON.parse(fs.readFileSync(at(stage)))};
 }
 // Each stage opens a new connection, so it identifies the ledger again.
-export function operatorRun(file,send){
- const {inputs,store,load}=openOperator(file);
+export function operatorRun(file,send,options){
+ const {inputs,store,load}=openOperator(file,options);
  return {...inputs,store,load,posts:[],observations:'build/workspace-probes/'+inputs.release,replay:async()=>{},
   open:async()=>remote(inputs,send)};
 }

@@ -558,7 +558,9 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 
 Run `node tests/review-transition.mjs STAGE CONFIG [FILES...]` from
 build/dispatch-model. Use the private operator configuration described above.
-Keep the original installation identity in CONFIG throughout. Run lineage,
+Keep the original installation identity in CONFIG throughout. If the
+successor does not yet exist, omit both references.second and testnet in
+the first four stages. Supply both from successor onward. Run lineage,
 evidence, save (with the returned reviewer envelope), then reopen at the
 original installation. For successor, supply the verified child identity
 JSON and its receipt bytes as the first two files. Use a fresh operator

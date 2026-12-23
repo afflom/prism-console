@@ -67,7 +67,8 @@ export function collect(session,child,observations,refusals){
 const read=file=>JSON.parse(readFileSync(file));
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [stage,config,...args]=process.argv.slice(2);
- const session=operatorRun(config,network);
+ const rootStage=['lineage','evidence','save','reopen'].includes(stage);
+ const session=operatorRun(config,network,{rootStage});
  const final=['successor','collect','verify'].includes(stage);
  const child=final?{installation:read(args.shift()),receipt:readFileSync(args.shift())}:undefined;
  if(stage==='collect'||stage==='verify'){

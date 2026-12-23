@@ -60,6 +60,19 @@ if(dir){
  const at=(prefix,n)=>prefix+'-'+sha(prefix+n)+'@'+sha('record'+n),valid=()=>structuredClone(operatorFile({owner,reviewer,
    directory:fixtureDirectory({subject:reviewerSubject,role:'maintainer',publicKey:{raw:signer.x}}),
    first:at('edit',1),second:at('edit',2),assembler:at('assembler',3),head:sha('head'),running:{bundleBlake3:'blake3:'+sha('instance')}},'review'));
+ test('only root stages accept a missing successor and Testnet together',()=>{
+   const pending=valid();
+   delete pending.testnet;
+   const options={rootStage:true};
+   assert.throws(()=>operatorInputs(pending,options),/Unknown operator input second/);
+   delete pending.references.second;
+   assert.equal(operatorInputs(pending,options).first,pending.references.first);
+   assert.throws(()=>operatorInputs(pending),/Missing operator input testnet/);
+   pending.testnet=valid().testnet;
+   assert.throws(()=>operatorInputs(pending,options),/Missing operator input second/);
+   pending.references.second='--untrusted';
+   assert.throws(()=>operatorInputs(pending,options),/full edit reference/);
+ });
  test('accepts complete operator inputs',()=>{
    const {release,testnet,signer}=operatorInputs(valid());
    assert.equal(release,manager);assert.equal(testnet.name,'review');assert.equal(signer,undefined);
