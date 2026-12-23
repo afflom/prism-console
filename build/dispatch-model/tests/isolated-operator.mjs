@@ -17,6 +17,8 @@ import {withWorkspaceSession} from '/r/build/dispatch-model/verifier/workspace-e
 const sha=x=>createHash('sha256').update(x).digest('hex');
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde');
 assert.deepEqual(Object.keys((await import('node:os')).networkInterfaces()),['lo']);
+fs.mkdirSync('/root/.pki',{recursive:true,mode:0o700});
+fs.cpSync('/test-nss','/root/.pki/nssdb',{recursive:true});
 const base=fs.readFileSync('/p/build/dispatch-model/build/issuer-transport.json');
 assert.equal(sha(base),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const signer=generateKeyPairSync('ed25519');
