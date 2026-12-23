@@ -9,8 +9,12 @@ import {chromium} from 'playwright';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
-const file='build/handoff-files-child.json';
+import {workerReviewImage} from '../verifier/signing-journey.mjs';
+const reviewed=process.argv.includes('--worker-review');
+const file=reviewed?'build/worker-review.json':'build/handoff-files-child.json';
+const prefix=reviewed?'build/worker-review-flow':'build/flow';
 const digest=createHash('sha256').update(readFileSync(file)).digest('hex');
+if(reviewed)assert.equal(digest,workerReviewImage);
 const dir=mkdtempSync(tmpdir()+'/mj38-'),database=dir+'/private.db';
 const draftKey=randomBytes(32).toString('base64url');
 function identity(subject){
@@ -124,7 +128,7 @@ try{
   assert.deepEqual(state.steps.map(x=>x.state),['Queued','Queued']);
   report.flowParity={credits:state.credits,steps:state.steps.length,checkpoint:state.checkpointKappa.slice(7,19)};
   if(process.argv.includes('--graphql-only')){
-    writeFileSync('build/flow-graphql-report.json',JSON.stringify(report,null,2)+'\n');
+    writeFileSync(prefix+'-graphql-report.json',JSON.stringify(report,null,2)+'\n');
   }else{
     const reference=await request({operation:'save',headers:owner.headers,args:[{op:'setFlowPolicy',field:'initialCredits',value:2}]});
     const flowId='private-'+randomBytes(8).toString('hex');
@@ -175,6 +179,6 @@ try{
     assert.equal(db.prepare('SELECT count(*) AS n FROM flow_deliveries').get().n,1);
     for(const marker of [draftKey,flowId,effect.message])assert.ok(!readFileSync(database).includes(marker));
     report.refusals=['REVISION_UNAVAILABLE','OBSOLETE_HEAD','DELIVERY_CONFLICT','INVALID_SEAL'];
-    writeFileSync('build/flow-resume-report.json',JSON.stringify(report,null,2)+'\n');
+    writeFileSync(prefix+'-resume-report.json',JSON.stringify(report,null,2)+'\n');
   }
 }finally{await worker?.terminate();await browser.close();db.close();rmSync(dir,{recursive:true})}

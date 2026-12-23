@@ -254,3 +254,36 @@ changed functions failed verification. The emitted worker passed the
 alternate rule, replay isolation, RPC refusal, cache and stream controls.
 The session replay used local host substitutes and reported no findings.
 These checks do not establish hosted behavior or release admission.
+
+## Worker review on the signing reader
+
+The separate --worker-review input starts at d8319ec2. It changes
+the worker and leaves the controller bytes alone. Both engines built
+8,069,661 bytes with SHA-256
+`de539338004304a4a37bbef9949dc629beb62756700512d79d4795f924ca2fe6`.
+Use the reader-signing fixture and run from build/dispatch-model
+
+```sh
+node bootstrap/measured-operands.mjs --worker-review
+node tests/worker-review.mjs
+node --expose-gc tests/stage.mjs --bundle build/worker-review.json
+node tests/worker-dispatch-review.mjs 4000 --image=worker-review
+node tests/worker-dispatch-review.mjs --image=worker-review --refusals
+```
+
+The [review model](../../build/dispatch-model/models/worker-review.json)
+supplies the preview query method, fields, export and view checks,
+revision eligibility and output names, starting phase, permit and
+dispatch exports, draft key spelling, write limit and reply checks.
+The adapter still checks the bytes of saved assets, canonical key
+encoding, authentication, permission and confirmation. Raising the
+modeled write limit cannot authorize a second draft write.
+
+All 656 existing reviews matched. The four changed sites under
+serveGraphPreview remain open for independent review. The test refused
+three altered functions, four rule changes and a stale compiler guard.
+Each engine passed 16 script chunks and 86 admission controls.
+The replay exercised the alternate model, including an independently
+named permit that denied the operation. All eleven worker mutations
+were detected. The replay uses isolated host substitutes. The enrollment
+build and the earlier publisher checks have a different worker.

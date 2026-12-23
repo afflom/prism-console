@@ -1,3 +1,4 @@
+import {workerReviewImage} from '../verifier/signing-journey.mjs';
 // Independent review of the three worker groups serveGraphPreview,
 // runKernelRequest and renderBootstrapAnchorHtml. This branch wrote none of
 // them. Every answer is worked out again here from the models and compared.
@@ -14,11 +15,11 @@ const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!/^--(
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js';
 // The common input, the build with the corrected recovery page, and on top of
 // it the build with the worker's decisions in the model.
-const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',modeled=name==='edge-dispatch';
+const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',modeled=name==='edge-dispatch'||name==='worker-review';
 const raw=readFileSync('build/'+name+'.json');
 assert.equal(sha(raw),{'issuer-transport':'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','recovery-page':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e',
  'shared-browser':'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb',
- 'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
+ 'worker-review':workerReviewImage,'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
 const image=JSON.parse(raw),original=image.assets[edge].bodyText;
 const source=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText),{runtime}=source;
 // Changes that the comparisons below must notice, each in a reviewed adapter
@@ -67,11 +68,13 @@ for(const [i,[,from]] of changes.entries())assert.equal(original.split(from).len
 const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'}).body;
 if(parts[0]==='--refusals'){
  const {spawn}=await import('node:child_process'),shard=args.filter(a=>/^\d+$/.test(a)).map(Number),queue=[...changes.keys()].filter(i=>i%(shard[1]??1)==(shard[0]??0));let refused=0;
+ assert.ok((!shard.length||shard.length===2&&shard[0]<shard[1])&&queue.length,'Empty or invalid refusal shard');
+ const expected=queue.length;
  await Promise.all([0,1,2].map(async()=>{for(let i;(i=queue.shift())!==undefined;){
   const run=spawn(process.execPath,[process.argv[1],'1500',changes[i][0],'--change='+i,'--image='+name]);let out='';run.stderr.on('data',d=>out+=d);
   const code=await new Promise(r=>run.on('close',r));if(code===1&&!/SyntaxError|ReferenceError/.test(out))refused++;else console.log('Not refused',i,changes[i][1],out.slice(0,400));
  }}));
- console.log({refused});process.exit(refused===[...changes.keys()].filter(i=>i%(shard[1]??1)==(shard[0]??0)).length?0:1);
+ console.log({refused});process.exit(refused===expected?0:1);
 }
 // Each reviewed or open function occurs in this worker, at its place.
 if(change===undefined&&!modeled){
@@ -515,5 +518,37 @@ if(modeled&&(on('--rows'))){
   assert.deepEqual(await go([{op:'cache_del'},{op:'fetch',method:'POST',url:ledger.origin+ledger.index}]),{c:{reference:{a:1},candidate:{a:1}}});assert.deepEqual(back[0],{ok:7});assert.equal(asked[0].origin,'https://o.test');
   assert.equal(await go([{op:'fetch',method:'POST',url:ledger.origin+ledger.entries}]),'Effect not permitted in replay');
   await go([],true);assert.equal(JSON.parse(asked[0].bodyText).params.name,'first');saw('rows replay');}
+}
+if(name==='worker-review'&&on('--rows')){
+ const {review,preview}=rowsOf();
+ Object.assign(review.preview,{record:'doc',list:'versions',operation:'other_preview',identity:'id',revision:'rev',method:'PUT'});
+ const host=await withRows({review,preview:{...preview,candidate:{length:1,characters:'c'},revision:{length:1,characters:'r'},panel:['checked']}});
+ const {shell,status,revision}=runtime.edgeDisplay.preview;
+ const invoke=()=>host.serveGraphPreview({assets:new Map([[shell,{body:Buffer.from('<body>')}]])},'cid',new URL('https://a.test/?candidate=c'),'GET');
+ let rows={workspace:{},releaseProposals:[]},method;
+ host.swap.createHostEnv(plain);
+ host.swap.runKernelRequest(async(a,b,r)=>{method=r.method;return Response.json({data:rows})});
+ host.swap.instantiateKernel(async()=>({exports:{other_preview:(id,data)=>{
+  assert.deepEqual([id.h,data.h],['c',rows]);
+  return {h:{id:'c',rev:'r'}};
+ }}}));
+ assert.equal((await invoke()).status,status.unavailable);
+ rows={doc:{},versions:[]};
+ const response=await invoke();
+ assert.deepEqual([method,response.headers.get(revision),await response.text()],['PUT','r','<body>checked']);
+ review.comparison.eligible={other:true};
+ review.comparison.failures.revision='Different revision';
+ const changed=await withRows({review});
+ await assert.rejects(changed.compareIsolated({},{bundle:{wasmBase64:'AA=='}},{}),/Different revision/);
+ Object.assign(review.flow,{dispatch:'dispatch',permit:'allow',state:{phase:'begin'}});
+ const flow=await withRows({review}),protocol=runtime.workspaceProtocol;
+ const req={method:protocol.method,pathname:protocol.endpoint,headers:{},bodyText:JSON.stringify({jsonrpc:protocol.version,id:1,method:protocol.call,params:{name:'test',arguments:{}}})};
+ let phases=[];
+ const api={dispatch:(call,args)=>{phases.push(args.h.state.phase);return {h:{invoke:{name:'test',arguments:{}},state:{}}}},
+  allow:()=>({h:{error:'Denied by permit'}})};
+ const reply=await flow.runWorkspaceFlow({},'',null,req,plain(),api);
+ assert.deepEqual(phases,['begin']);
+ assert.equal((await reply.json()).result.structuredContent.code,'Denied by permit');
+ saw('rows worker review');
 }
 console.log(seen);
