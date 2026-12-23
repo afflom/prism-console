@@ -34,6 +34,7 @@ export function authorityRequests({runtime,graph}){
  }
  include(ranges.length===1,windows);
  include(Object.hasOwn(runtime,'accountControl'),{setProfilePhotoSize:128});
+ include(runtime.accountControl?.type==='prism.account.control.v3',{setProfileInitials:3});
  include(Object.hasOwn(runtime.edgeDisplay??{},'offline'),{setBootstrapTitle:'Observation'},'text');
  return requests;
 }

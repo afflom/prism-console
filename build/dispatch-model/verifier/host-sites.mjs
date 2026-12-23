@@ -151,7 +151,49 @@ const accountReaders=[
  ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders].flatMap(row=>row[4]))];
+// Exact combined controller only. tests/browsing-display.mjs isolates
+// rendering and navigation from the actions the rendered controls invoke.
+const displayReaders=[
+ ['renderHome','renderDrawer','acef9304405157903fa6b1ffd33c70f4f84c2297c4df5ea1a0d6426692b44d03','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','935dc777917aefba245a484e97ca413cca939f1a24831c257ec03f43b6019c58','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','5951564890313f66bb445835097a79cb855c93a44d5858d2c542c60404dd5878','generic-display',['renderDrawer']],
+ ['renderHome','g','aaef41fc7014766d344fdbd0d86727c9c08d3976651ce91fe2092bde393928eb','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','9997534c7ee6d759eb996b9c20b1d0bf20c8af2d693ce9a53408d139b583b9d0','generic-display',['renderDrawer']],
+ ['renderHome','closeDrawer','1446420d2b34463938be10c1faf8e1aaa2724b0e7e8486ff4f633552b3794ca8','generic-display',['closeDrawer']],
+ ['APP_STREAM_TYPES','syncMediaSession','076b37da7d7d08724febc04034c239b58a59da90bce56ef9e5b16afcabf84fb5','generic-display',['syncMediaSession']],
+ ['APP_STREAM_TYPES','renderExplorer','29129a0435acd27b5cb29923b42470b5397aa1b621befc78809b76e5f998fa3f','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','6f1cf54e1f645ea5999e835813f2100673d2a31deea300025fb4cb39f2e1fc0d','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','0c8c63bb6fa3403663c8e86aa0f6e920de828303e70b73bec14b739088660dfd','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','bcfb67cddb8f3edfb72a167c575784a9a356c5ec7300cbeb090e64afc826b24a','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','4818a48bba042a01ebfbb7ec908efdac38684b5adbc7f739e7cc9ae9e6ffbc5c','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','23aad7c74cc4ebc1a680bbc35065c22eb03daa7e4d972dcd6e51e29b1db43903','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','71c1c0a044526b0f5be4805c6e3aed2f6af2b110192fec1f1358621eeb0b71cc','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','extractUorUris','ac3ab0a4729ce0e46638d072148d689b4a59d347b3120365253b30e2fdaa32d5','generic-display',['extractUorUris']],
+ ['APP_STREAM_TYPES','mkUorBtn','34362726e6bdaceff9666f3f2f6bd52fab44da57312b4dc0cf965cf1799cab42','generic-display',['mkUorBtn']],
+ ['APP_STREAM_TYPES','browseVisit','bca773c8d1535851ff7086d02d309a8c0c062a5a178f4651f951ed96d00fc5ab','generic-display',['browseVisit']],
+ ['APP_STREAM_TYPES','browseLinks','05302d1faed29958715346f33e91ca7221942ac46c19e3c6c6a5324144a37b16','generic-display',['browseLinks']],
+ ['APP_STREAM_TYPES','(anonymous)','b89599f9a2b42c425a9b21e6c53169400313bb1864b6bdcf1069b99f3f5d0224','generic-display',['browseLinks']],
+ ['APP_STREAM_TYPES','browseCards','1f933636d51731ccad23cf25be764606aa74f1175f125d5bd33422e5bfc46985','generic-display',['browseCards']],
+];
+// Measurement readers only. Source implementations and test sequencing stay open.
+const probeReaders=[
+ ['browserSamples','probePick','ba61095cb42b8672eb94289945b6434ecd57a4dd0f7bee1034d66f0b0073166f','generic-interpreter',['probePick']],
+ ['browserSamples','(anonymous)','c9dfc26f7788a5ed3799270b5d14a409df40ad1863e51eccacd99ca553919b8e','generic-interpreter',['probePick']],
+ ['browserSamples','probeFetch','986acea3c73576608f22fc0ae9c2f0d7cfbc462b41a97e4f15ab3fa826c9a9e2','generic-transport',['probeFetch']],
+ ['browserSamples','probeGraph','8f987b550b3de69b866e80687eeb1bdc7fafe1550606dbda7211c3c5e4bb2a63','generic-transport',['probeGraph']],
+ ['browserSamples','probePort','73e8c72c4df680ad627868ac1785abe302f79c39b84e5b707c0feea922ded304','generic-interpreter',['probePort']],
+ ['browserSamples','e','1f75cdd057b39217253668e65bbd993ecf44dcc0004f0ac2d50947ca8ab63ac7','generic-interpreter',['probePort']],
+ ['browserSamples','(anonymous)','97addef6ef6c700380e7baa806e9d9b0cfee16220d8235b1691e831a7bc405ca','generic-interpreter',['probePort']],
+ ['browserSamples','(anonymous)','3ac34838f1c34e6d0ac70b694aee382a7c508235ecc407770a13f0340d1cea2e','generic-interpreter',['probePort']],
+ ['browserSamples','browserSamples','0d7d478b361654ec529fce32eb39efc34d9b0a237292ef990214bed995b485dc','generic-interpreter',['browserSamples']],
+ ['browserSamples','j','809f450c49c2bba7c1d5826562d60a9f9e72104d5818db75b80e242d3c38242d','generic-interpreter',['browserSamples']],
+ ['browserSamples','probeProject','01823771159acc8a930c223a76369f1e05aaddd5fc64d27dc038d21279470aea','generic-interpreter',['probeProject']],
+ ['browserSamples','g','b94eff1cb9f56f66a6b437593866c792af537e27fa1c4ea5b0e5ac75ad9b9821','generic-interpreter',['probeProject']],
+ ['browserSamples','evaluateBrowserProbe','30169701cf09ceca62ffa251e8fc28b314beeb806301c70bb7891d804478f9fb','generic-interpreter',['evaluateBrowserProbe']],
+ ['browserSamples','g','f514a97b8b25df058c6c7b2d11276fe5fb240c06a80556b89f48d52a2d47c1b4','generic-interpreter',['evaluateBrowserProbe']],
+ ['browserSamples','(anonymous)','612a14f89a5da03e6394fdc42fc97ebac1d9d11abd16d16067c6b4591180cbfa','generic-interpreter',['evaluateBrowserProbe']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders,...displayReaders,...probeReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -200,6 +242,14 @@ export const reviewedRuleImages=Object.freeze([
  '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  ...responseImages
 ]);
+// Only these images were compared in tests/queue-controls-review.mjs.
+const queueImages=new Set([
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+ '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
+ // Its browser module is byte for byte the one of the image above.
+ reviewedIssuerImage
+]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
 const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',...responseImages]);
@@ -220,7 +270,8 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
- if(viewed)matchSites(rows,tree,accountReaders);
+ if(path==='/manager-app.js'&&['b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',reviewedIssuerImage].includes(digest))matchSites(rows,tree,probeReaders);
+ if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -234,7 +285,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      ]);
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
-     reviewSigningAdapters(rows,tree);
+     reviewSigningAdapters(rows,tree,queueImages.has(digest));
      if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
@@ -391,17 +442,21 @@ function reviewIdentityReaders(path,rows,tree){
 // Review in tests/signing-adapter-review.mjs. Only the shared rule,
 // display and transport adapters. Custody, selection, workflow order
 // and the choice of which action to sign remain application decisions.
-function reviewSigningAdapters(rows,tree){
+function reviewSigningAdapters(rows,tree,queue){
  const group=rows.find(r=>r.entry==='ensureLocalCustodyKey');
  assert.equal(group.classification.category,'model-target');
  const sites=[
    ['journeyIs','generic-interpreter'],['journeyStep','generic-interpreter'],
    ['journeyText','generic-display'],['journeyView','generic-display'],['journeyStatus','generic-display'],
    ['journeyAsk','generic-transport'],['journeyWrite','generic-transport'],['signedEnvelope','generic-crypto'],
-   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport']
+   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport'],
+   // Pagination and numeric version comparison only. Which proposals qualify
+   // and which row can be signed stay with the application.
+   ...queue?[['proposalPage','generic-display'],['cmpSemver','generic-display']]:[]
  ].map(([owner,category])=>[owner,insideOwner(tree,owner,group.callbacks),category]);
  const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   queue?'edbc93a386b78d84f7bbdbecf0629d6b622bd64dfc38586b32675129791dd996':
    '85ff550d84d0e299f3f33894a1234a3a94cf6ca94bca161afeebfd549d3e69e9','Changed signing adapter inventory');
  for(const [owner,hits,category] of sites){
    assert.equal(hits[0]?.name,owner);

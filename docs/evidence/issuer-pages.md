@@ -1,0 +1,85 @@
+# The issuer's pages and grant rules in the model
+
+`--issuer-pages` continues from [browser-probes](browser-probes.md)
+`b758f28b`. It gives
+`bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5`,
+8,312,299 bytes, with 76,308 left before the evidence documents. Both engines
+rebuild it byte for byte. The browser module doesn't change.
+
+## What moved
+
+`runtime.issuer` gets three more sections, 54 values in total. They are in
+[issuer-pages.json](../../build/dispatch-model/models/issuer-pages.json).
+
+| Section | Values |
+| --- | --- |
+| `algorithms` | the key type, smallest RSA size and hash of each signature algorithm |
+| `grants` | the resource, token endpoint, content type, methods, size limits, refused client secrets, loopback names, cleanup batch and the four served paths |
+| `pages` | the texts, styles, security policy, key store name and account query of the sign-in page and the consent page |
+
+The compiler accepts only these values (`INVALID_ISSUER_POLICY`), as it already
+does for the request rules. The three lifetimes stay the only editable numbers.
+Discovery is still the last check, so moving the image to another origin works
+as before.
+
+The two pages now come from one function, `issuerDocument`. It escapes each
+text, and only the two script elements with the nonce run.
+
+## What stays in the code
+
+- The formats of the tokens and codes: `prism_oidc1`, `uor1`, `uor_code1`,
+  `uor_rt1`, and the length of their random parts.
+- The OAuth error names, and which check gives which error.
+- The storage keys and the order of the reads and writes in a transaction.
+- The order of the steps on the two pages, and their HTML elements.
+
+## Results
+
+- **Same behavior:** 12,000 random sessions give the same answers, headers,
+  pages, storage writes and errors as the parent image. They cover the signing
+  keys, both pages with their scripts, access and refresh tokens, code exchange
+  and the routes. The pages ran on a small stand-in for the browser.
+- **Each value matters:** all 54 changes to the model change a session.
+- **Refused:** the release review refuses 16 altered functions and 3 rules that
+  were changed in the source and the worker together. The compiler refuses 3
+  altered rules on both engines.
+- **Release checks:** 86 staging checks per engine and the ownership review pass.
+- **Not run:** Chromium, and a live client.
+
+## Independent review of four functions
+
+`issuerClient`, `issuerForm`, `issuerUserInfo` and `finishGrant` were written on
+the other side and don't change here. [issuer-review.mjs](../../build/dispatch-model/tests/issuer-review.mjs)
+computes each answer again from the rules, with separate code and Node's own
+signatures, for the current rules and for another set. 9 callbacks are accepted
+on this image only.
+
+- `issuerClient` accepts one registration with a listed algorithm and a plain
+  https return address.
+- `issuerForm` accepts only listed fields, each once, not empty and not too long.
+- `issuerUserInfo` accepts a token of this issuer for this address, within its
+  lifetime, whose account is still in the directory.
+- `finishGrant` gives both tokens their own random part and stores only digests.
+
+## Still open
+
+The author can't review the rest. These wait for someone else: `issuerText`,
+`issuerDocument`, `issuerKeys`, `browserConsent`, `consentDocument`,
+`runConsentDialog`, `renderConsent`, `openGrant`, and the four functions where
+one limit or path now comes from the model: `redeemIdentityCode`,
+`exchangeIdentityCode`, `transactGrant` and `identityRequest`. The 12 small
+helpers inside the two page scripts are the same, but the scripts around them
+changed, so their earlier review isn't carried over. That leaves 45 open
+callbacks in this group, and 539 in 15 groups on this image.
+
+## Replay from build/dispatch-model
+
+```sh
+node bootstrap/measured-operands.mjs --issuer-pages
+node tests/issuer-pages.mjs 12000
+node tests/issuer-pages.mjs --rules
+node tests/issuer-review.mjs
+node tests/setup-refusals.mjs --issuer-pages
+node tests/setup-refusals.mjs --issuer-pages --compiler
+node tests/composed-review.mjs --issuer-pages
+```

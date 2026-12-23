@@ -1,3 +1,4 @@
+import {installAccountViews} from './account-views.mjs';
 import {installEdgeResponse} from './edge-response.mjs';
 import {installLivePreview} from './live-preview.mjs';
 import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
@@ -48,6 +49,7 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--account-views',['combined-live','account-views',installAccountViews,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f']],
  ['--edge-response',['combined-live-preview','edge-response',installEdgeResponse,'6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']],
  ['--combined-live-preview',['combined-paths','combined-live-preview',installCombinedPreview,
    '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8','6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce']],
@@ -170,7 +172,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIssuerPages||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installIssuerPages||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -183,7 +185,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=[installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=[installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installAssistantRegistration,installAccountViews].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

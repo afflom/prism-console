@@ -60,3 +60,67 @@ node tests/setup-refusals.mjs --browser-probes
 node tests/setup-refusals.mjs --browser-probes --compiler
 node tests/composed-review.mjs --browser-probes
 ```
+
+## Independent integration review
+
+The verifier starts the self-test group at the projected `probes`
+declaration whenever the model is present. Previously the group
+began at `browserSamples`, so the new source adapters were attributed
+to the preceding account group. The full account section is identical
+across this change. It retains 82 application callbacks. The self-test
+has 64 on b758f28b and 56 on 515d805d. No self-test callback is
+reclassified by this correction.
+
+Both engines reproduced both images. A separate 12,000-session replay
+found zero behavioral differences. The [display comparison](browsing.md)
+checked the nine owners on both images against their previous bodies.
+All 64 Chromium display sessions passed. The composed review verified 180
+browser and 70 worker sites and rejected their relocations and 38 changed
+release fields on each image. Three earlier worker reviews stay out because
+of changes to the preview and bootstrap code.
+
+| Distribution | Application | Generic | Open groups |
+|---|---:|---:|---:|
+| 6d0bb02f | 541 | 426 | 15 |
+| 515d805d | 544 | 423 | 15 |
+| b758f28b | 552 | 423 | 15 |
+
+```sh
+node tests/browsing-display.mjs --browser-probes
+node tests/composed-review.mjs --combined-response
+node tests/composed-review.mjs --browser-probes
+```
+
+For the durable comparison use the browser runner at 7ce849a with
+b758f28b as build/browser-probes.json. Keep the private report outside
+version control.
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --approval --durable --bundle build/browser-probes.json \
+  --evidence build/peer-probes.json
+```
+
+Chromium 151.0.7922.34 and Node v22.23.2 reproduced all 12 identity
+scenarios without page errors. SQLite reopens verified 6, 9 and 15 signed
+entries. The active run passed 26 probes and 35 journeys. Revocation left
+25 probes and 33 journeys. Each rejected 17 altered records. The scope,
+persistence, probes and review matched the earlier public peer-persistence
+record. The kernel SHA-256 was
+`ef9d766f013e16e86cd8e283c3187bb265625d8b0a03cee6557c9bbea3394cb1`.
+This is a local publisher storage test. J-29 and J-32 remain unobserved.
+
+## Independent measurement reader review
+
+On b758f28b, probeFetch and probeGraph pass through request inputs and
+select the requested result. The other five owners read paths, sequence
+ports, project values and evaluate supplied conditions. The review covers
+15 of 64 callbacks in browserSamples, including nested functions. Each
+requires the exact image, callback digest and owner location. It excludes
+the source implementations, intent fault injection and Testnet sequence.
+
+Run `node tests/probe-readers.mjs` on that build to exercise the emitted
+readers with synthetic transport responses, missing values, unknown
+sources, ordered and parallel steps, and malformed checks. Run
+`node tests/composed-review.mjs --browser-probes` to check the individual
+locations, rejected substitutions and the remaining inventory.

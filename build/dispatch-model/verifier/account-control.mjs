@@ -1,3 +1,4 @@
+import {viewGuard} from './account-views.mjs';
 // Check that the account, assistant and profile decisions of the console come
 // from the source model, and that only the listed code applies them.
 import assert from 'node:assert/strict';
@@ -85,7 +86,29 @@ registration.helpers.splice(helpers.findIndex(([name])=>name==='registerAssistan
  ['registerAssistantToAccount','e0aa3d18e06afa0d8e69b710c7a290d71168edcc24f09b54c91b4391f5629700'],
  ['(anonymous)','ad57f4e94ef87a40ce9a24c8d6332197fb6a681eddd1d72a06c61a8f6d22ba61'],
  ['generateAndRegisterAgent','56a8865e56dc0c623ab4f3895495477bf42871531d4d4ae56bfc402af20bbf02']);
+// v3 keeps the account and registration checks. Only the display
+// functions and their nested callbacks may differ from the v2 inventory.
+const views={
+ rules:'0076dcdcfd4913fccdbfba965680b512d98defdc2b1570c8693cd1e1e2e96f4b',
+ compiled:'19689b5f150c99594709a8bf84eca1628a02d35fcd89936cc69dae83a9321fc4',
+ helpers:registration.helpers.slice()
+};
+views.helpers[40]=['setOnboardingStep','4a0280909d644b85ad989853f2fc80b3fb4941d5198150036f8e2300039af90b'];
+views.helpers[43]=['renderOnboardingWizard','356ee1c481bb31d8c9775332d67172dd09420a504689fec15b3f05ca19035e14'];
+views.helpers[45]=['renderProfileFields','14425548d744d34056f87895ff86280ccb25bdceb60ac70c50c0c042089878ad'];
+views.helpers[46]=['(anonymous)','e338bdcacc2be442b512e4c80a75ca1eb50e870a609375639d0d0fd2fa84cff9'];
+views.helpers[47]=['(anonymous)','abbf86e5a14ac928eaf85dcd4308f9c99457e0936945382c49391342a648a21a'];
+views.helpers[48]=['handleAvatarFile','f1792e812a548e3100cf21d7927dcb942b3ea393a95784cb523c63d03785a1de'];
+views.helpers[49]=['onload','a2d7b510dc1f050bd811e30697496e2188093494ee805e82e3ee78c16893f84a'];
+views.helpers[50]=['onload','3f71e4d042a477db05db18fac125e64047c22aa90ab0d77fe07082eaaec86b85'];
+views.helpers[51]=['renderAccountView','1192943dc4620ec926316a9e8ebab9f4a1ce04d5b4f6eb2e72c50d488d7e1d7e'];
+views.helpers[52]=['(anonymous)','f8ca6f5a1ff35ec8c25b47dacefb4456a364ad733ee1f7524886a2ac3896e812'];
+views.helpers[53]=['(anonymous)','d41c121bd5b98b4fe94134b5fc2939ae3344766122176f11f35f4e636a561aa5'];
+views.helpers[54]=['(anonymous)','08e8fa9c8790a7a555ad9fc24f5e5dec7cab8698153f8f6f8c139e0bcfac47f0'];
+views.helpers[55]=['(anonymous)','661f47186253c12b2add4543599e6d4ff6c2f3464662e98da3ba639af742a234'];
+views.helpers[56]=['(anonymous)','54c6a24a0db9b9772d636ebcda4fa92ee12416d3621a3d8e3500d2531ddbc837'];
 function version(model){
+ if(model.type==='prism.account.control.v3')return views;
  if(model.type==='prism.account.control.v2')return registration;
  assert.equal(model.type,'prism.account.control.v1','Unknown account control version');
  return {rules,compiled,helpers};
@@ -96,7 +119,13 @@ export function accountControlPart(source,drivers){
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated account projection');
  const {photoPixels}=accountControl,pins=version(accountControl);
  assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
- assert.equal(sha(canonical({...accountControl,photoPixels:160})),pins.rules,'Unreviewed account rules');
+ const defaults={...accountControl,photoPixels:160};
+ if(pins===views){
+   const n=accountControl.initialsLength;
+   assert.ok(Number.isSafeInteger(n)&&n>=1&&n<=4,'Profile initials out of range');
+   defaults.initialsLength=2;
+ }
+ assert.equal(sha(canonical(defaults)),pins.rules,'Unreviewed account rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -105,7 +134,7 @@ export function accountControlPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The account rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-2),fixed(pins.compiled),'The compiler does not check the account rules');
+ assert.deepEqual(checks.at(-2),(pins===views?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
  assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
  return [JSON.stringify(accountControl)];
 }

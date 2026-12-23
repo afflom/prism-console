@@ -164,12 +164,13 @@ export function classifyCallbacks(bundle){
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);
    const overlapsModel=node=>ranges.some(([a,b])=>node.start<b&&node.end>a);
+   const starts=markers.map(([entry])=>opening(bundle,entry));
    const rows=[];
    let current=null,index=0;
    for(const statement of tree.body){
      const root=statement.declaration??statement;
      const key=root.id?.name??root.declarations?.[0]?.id?.name;
-     if(key&&key===opening(bundle,markers[index]?.[0])){
+     if(key&&key===starts[index]){
        const [entry,role]=markers[index];
        const classification=classifications[path]?.[entry];
        assert.ok(classification,'Unclassified module entry '+path+' '+entry);

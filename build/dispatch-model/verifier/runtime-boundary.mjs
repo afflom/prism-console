@@ -49,11 +49,12 @@ export function boundary(bundle){
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    const model=(path==='/manager-app.js'?[parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(doc('prism-workspace-source')),...surfaceParts(doc('prism-workspace-source'),lib.drivers),...accountProfilePart(doc('prism-workspace-source'),lib.drivers)]:[parts.host,parts.issuerBindings,...signingParts(doc('prism-workspace-source').runtime,lib.drivers)])
      .map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0&&start===text.lastIndexOf(piece));return [start,start+piece.length]});
+   const starts=markers.map(([entry])=>opening(bundle,entry));
    const rows=[];
    for(const statement of tree.body){
      const root=statement.declaration??statement;
      const key=root.id?.name??root.declarations?.[0]?.id?.name;
-     if(key&&key===opening(bundle,markers[rows.length]?.[0])){
+     if(key&&key===starts[rows.length]){
        const [entry,role]=markers[rows.length];
        rows.push({entry,role,start:statement.start,line:statement.loc.start.line,library:0,mixed:0});
      }
