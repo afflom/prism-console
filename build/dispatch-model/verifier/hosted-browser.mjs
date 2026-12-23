@@ -88,6 +88,14 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.identityLinks,0);
    assert.equal(observed.inModel,0);
    break;
+ case 'J-27-capability-grant-and-stream-sharing':
+   assert.equal(observed.wildcard,'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN');
+   assert.deepEqual(observed.versions,[true,false,false,false,false]);
+   assert.deepEqual(observed.proofs,[
+     {result:'AgentInbox',statuses:[200,403,200,403,403,403,403]},
+     {result:'Issued',statuses:[200,403,200,403,200,200,403]}
+   ]);
+   break;
  case 'J-27-namespace-sovereign-personal-scm':
    assert.equal(observed.workspace,model('/artifacts/prism-workspace-source.json').parentRevision);
    assert.equal(observed.visibility,'private');
@@ -236,13 +244,13 @@ function checkStep(e,id,session,control,ledger,spec,bundle){
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
-   if(id==='J-25-self-hosted-mcp-runtime-and-jwks'){
+   if(id==='J-25-self-hosted-mcp-runtime-and-jwks'||id==='J-27-capability-grant-and-stream-sharing'){
      assert.equal(e.kind,'request');
      assert.equal(e.path,spec.path);
-     assert.equal(e.method,control==='/.well-known/jwks.json'?'GET':'POST');
+     assert.equal(e.method,spec.path==='/mcp'?'POST':'GET');
      assert.equal(e.httpStatus,200);
      assert.equal(e.ok,true);
-     if(e.method==='GET')assert.equal(e.responseDigest,sha(bundle.assets[control].bodyText));
+     if(e.method==='GET')assert.equal(e.responseDigest,sha(bundle.assets[spec.path].bodyText));
      return;
    }
    if(id==='J-26-zero-trust-user-isolation-and-threat-model'){

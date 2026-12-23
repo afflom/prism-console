@@ -19,7 +19,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const store={writeCanonical:save,writeNamed:(_,doc)=>save(doc)};
  return {
    installation,
-   combine({rows,engine,files:more},{studio=false,queue=false,personal=false}={}){
+   combine({rows,engine,files:more},{studio=false,queue=false,personal=false,grants=false}={}){
      assert.equal(engine,peer.engine);
      for(const [id,data] of more){
        assert.equal(sha(data),id);
@@ -36,7 +36,8 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
        'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
        'J-22-wasm-admission-planted-defect-rejection','J-23-mcp-oauth-cimd-compliance',
        ...(separateNamespace(bundleBytes)?[machineJourney]:[]),
-       'J-26-zero-trust-user-isolation-and-threat-model','MJ-38',
+       'J-26-zero-trust-user-isolation-and-threat-model',
+       ...(grants?['J-27-capability-grant-and-stream-sharing']:[]),'MJ-38',
        ...(personal?['J-27-namespace-sovereign-personal-scm','J-28-personal-prism-app-launch']:[]),
        'J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
      assert.deepEqual(report.observed,ids);

@@ -83,6 +83,9 @@ const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JS
 const namespace=bundle.assets['/.well-known/jwks.json'].bodyText;
 const workspace=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 const results={
+ 'J-27-capability-grant-and-stream-sharing':{wildcard:'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN',
+   versions:[true,false,false,false,false],proofs:[{result:'AgentInbox',statuses:[200,403,200,403,403,403,403]},
+     {result:'Issued',statuses:[200,403,200,403,200,200,403]}]},
  'J-27-namespace-sovereign-personal-scm':{workspace:workspace.parentRevision,visibility:'private',sealed:true,
    published:true,ownerMatches:true,systemWrites:0},
  'J-28-personal-prism-app-launch':{pinned:true,verified:true,sandbox:'',nextState:'Bound',matches:true},
@@ -137,9 +140,9 @@ function stepProof(id,session,control){
    return {...base,operation:control,ledgerSha256,httpStatus:ok?200:401,ok,method:spec.path==='/mcp'?'POST':'GET',
      requestDigest:sha(control),responseDigest:sha(id+control)};
  }
- if(id.startsWith('J-25-'))return {...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
+ if(id.startsWith('J-25-')||id.startsWith('J-27-capability'))return {...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
    method:control.startsWith('/mcp#')?'POST':'GET',requestDigest:sha(control),
-   responseDigest:control.startsWith('/mcp#')?sha(id+control):sha(namespace)};
+   responseDigest:control.startsWith('/mcp#')?sha(id+control):sha(bundle.assets[spec.path].bodyText)};
  if(id.startsWith('J-23-')&&['/oauth/authorize','/oauth/token'].includes(control))
    return {...base,operation:control,ledgerSha256,httpStatus:400,ok:false,method:control==='/oauth/token'?'POST':'GET',
      requestDigest:sha(control),responseDigest:sha(id+control)};
@@ -237,6 +240,13 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
  const decisions=structuredClone(results['J-22'].decisions);
  Object.assign(decisions[1],patch);
  incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
+}
+for(let i=0;i<14;i++){
+ const spec=graph.find(g=>g.id.startsWith('J-27-capability'));
+ const proofs=structuredClone(results[spec.id].proofs);
+ const statuses=proofs[Math.floor(i/7)].statuses;
+ statuses[i%7]=statuses[i%7]===200?403:200;
+ incomplete(row(spec,{}, {},{proofs}));
 }
 for(const patch of [{workspace:sha('other')},{visibility:'public'},{sealed:false},{published:false},{ownerMatches:false},{systemWrites:1}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-27-namespace')),{}, {},patch));
