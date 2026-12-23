@@ -121,7 +121,7 @@ export async function handoff(config,pin,submission){
    assert.ok(final.equals(submission.final),'Different sealed distribution');
    assert.ok(payload.equals(submission.payload),'Different reviewer request');
    const {review}=await verifySubmission(context,raw,trust,{files,final,envelope:submission.envelope});
-   return {raw:final,review,directory};
+   return {raw:final,review,directory,identified:context.identified,materialized:identify(final.toString(),context.component)};
  }
  const checked=await reviewEvidence(context,raw,files,final);
  assert.deepEqual(checked.capabilities.failed,[]);

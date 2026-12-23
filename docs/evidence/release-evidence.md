@@ -530,3 +530,77 @@ and rejected the earlier standards and capability reports. Both local
 images failed runtime.accepted. Ranks 28, 30 and 32 still refused them.
 These figures measure capacity only. No attached witness, signed
 submission or stable deployment was produced by this check.
+
+### Served J-29 handoff on an isolated installation
+
+Use a **separately reviewed successor**. The application being observed
+cannot satisfy its own browser requirement by supplying an assertion of
+success. A rebuild receipt remains pending. The original graph, checkpoint,
+Testnet response, catalog and replay links are checked before the browser
+requests an attachment. Its initial assembly readback stays blocked if this
+request or any later comparison fails.
+
+The gateway accepts an optional `operator.successor` on startWorkspace
+(or `successor` on mountTestnet). Supply `{config,pin,sealed,envelope}`
+from the independent verification command above. All four are private
+operator inputs. The gateway reruns verifiedRelease before serving evidence
+and compares the reviewer directory with the active directory. This runs
+the same issuer, signature, observation, journey, two-body comparison and
+final admission checks as release preparation. Do not point the review
+back at the installation being mounted. A directory reopen drops the
+attachment. Reverify with the current directory on the next mount.
+
+A same-origin authenticated maintainer can POST the exact parent, original
+review subject digest and rebuilt bundle SHA-256 to `/reviewed-successor`.
+The handler checks who_am_i against the active ledger. It returns only the
+two body texts, their original and final bindings and the independently
+reviewed standards results. Missing approval returns 404. Private references,
+signatures and directory contents are never served by this route.
+
+The controller transform in bootstrap/reviewed-successor.mjs is applied
+after the modeled handoff review. It keeps the original Testnet replay,
+replaces the two pending texts in a copy, checks the bundle and review
+subject digests and rechecks the standards rows before switching the
+staging input and assembly readback together. No releaseReady flag is
+turned on. The staging code consumes the new per-asset digests and bundle
+identity. The graph signal and queue readback use that same identity.
+
+#### Reproduce the isolated controls
+
+Use absolute dispatch-model directories for STABLE (#38 feec77b) and
+BRIDGE (the #35 build with issuedCertificates support in the disposable
+workspace helper, including build/replay-bound/visible.json and
+build/publisher-studio-ownership.json). Set CHILD to the private rebuilt
+821b46ac distribution and SERVED to a new private output path. Use the
+197b975a handoff files and #33 report from the evidence checks above.
+Set CHROMIUM to the local executable.
+
+```sh
+node tests/handoff-inputs.mjs "$PWD" "$STABLE" "$BRIDGE"
+node tests/publisher-gateway.mjs "$BRIDGE/build/replay-bound/visible.json"
+node tests/successor-access.mjs "$BRIDGE"
+node tests/build-reviewed-successor.mjs "$BRIDGE/build/replay-bound/visible.json" "$SERVED"
+node tests/served-successor.mjs "$SERVED" "$CHILD" "$STABLE"
+```
+
+The browser rehearsal extracts the emitted attachment, standards and
+readback code. Its isolated response uses the recorded witness and #33's
+in-memory completed-runtime control, checked against the independent
+190b3614 transcript digest. The actual report fails runtime.accepted.
+The test exercises a synthetic signed queue separately with disposable
+keys and the #38 inventory verifier. It does not call the live submit
+action or supply a hosted browser observation, approval or release.
+
+Both engines emitted the same 8,369,008-byte serving image
+e39ffbcf3d86e36887aeacf12eab298531e21bcb9651ba108ff4e8579918db33.
+The real slot admitted the disposable maintainer for the access check.
+Anonymous, contributor, revoked, wrong-origin and wrong-ledger attempts
+failed, and an unconfigured slot returned no evidence. In Chromium the
+12 requests included ten refusals (pending 821b46ac, five binding changes,
+two altered documents, the actual failed transcript even with both hashes
+recomputed, and an omitted verification). The rehearsal copy had SHA-256
+b0681dce1ee6387bfd8ac7d70d923debcaa300301cf232f4f6786a33a876ba87.
+The standards check, assembly readback, telemetry and 398 signed inventory
+records matched. Using the pending bundle digest or dropping the head
+failed queue review. The isolated receiver still needs a separately
+admitted successor for the complete hosted J-29 submission.
