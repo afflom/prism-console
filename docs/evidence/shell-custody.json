@@ -9,14 +9,14 @@
         "kind": "publisher-testnet",
         "publisher": "uor://uor.foundation",
         "installationSha256": "4d8a4ae13b11a123e80a83725a985a5dcbd04b0ae083905048fbdb2ff272bc7d",
-        "ledgerSha256": "04ec58011e554e7e9b5e93fd55217b5ad6ea12c59525d8f563a23dd498343c49"
+        "ledgerSha256": "481427ed332aaedbe53ccf3f5c05dcea990f0da45d8290c37fb83ce4ebea6bc1"
       },
       "slotSha256": "c8a4ffb0f5e864c8a33fd63111c1c98b41ea3390a2e062d863ff46c569235879",
       "requestSha256": "c8f6ec0e899e4ca1c87d7e86b87e54603d0280c9fd9bcbb68d30fea17d4b8658",
       "packageManifestSha256": "37e57298135489b6f280532594e572b278a15ffb91adfd3c22f0173db4d5aa5a",
       "origin": "https://bridge.test"
     },
-    "reviewSha256": "0edc859ce66b45886c9bb585880072fcbc3b062c160c9e724f01abd0b29aa76a",
+    "reviewSha256": "c85b1ae1ba1cd89275f8ac3e495045b9a793ec36668e205dc81e338fade3bfa6",
     "expected": [
       "J-01-cold-home-boot",
       "J-02-address-bar-resolve",
@@ -117,6 +117,7 @@
       "J-20-admission-stub-and-component-intent",
       "J-22-wasm-admission-planted-defect-rejection",
       "J-23-mcp-oauth-cimd-compliance",
+      "J-26-zero-trust-user-isolation-and-threat-model",
       "MJ-38",
       "J-30-guided-onboarding-account-creation",
       "J-31-onboarding-profile-publish"
@@ -128,7 +129,6 @@
       "J-21-hoare-triple-persistence-and-protocol-closure",
       "J-24-race-free-causal-consistency-and-preview",
       "J-25-self-hosted-mcp-runtime-and-jwks",
-      "J-26-zero-trust-user-isolation-and-threat-model",
       "J-27-capability-grant-and-stream-sharing",
       "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
       "J-26-durable-rekor-draft-scm-handoff",
@@ -158,6 +158,7 @@
       "J-20-admission-stub-and-component-intent",
       "J-22-wasm-admission-planted-defect-rejection",
       "J-23-mcp-oauth-cimd-compliance",
+      "J-26-zero-trust-user-isolation-and-threat-model",
       "MJ-38",
       "J-30-guided-onboarding-account-creation",
       "J-31-onboarding-profile-publish"
@@ -186,7 +187,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "9031df20dbf0143e6712b43fd5cda2ed23b6840d0c63668876456163e05f0ec3"
+        "receipt": "0d0925cd42ab2736f4966e51f0d2e6f4bbffe075fa160f692c6b6974117a3561"
       },
       {
         "id": "J-02-address-bar-resolve",
@@ -211,7 +212,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "6c164fde40c3b10a53f1f9edc5f6ddb2c5fc8f6eb98dd0baeaf361957c490536"
+        "receipt": "b58037951367ce184f691b4c0fc9d2998e09d129b16aca6f5ceb494dea98d874"
       },
       {
         "id": "J-03-hiding-app-drawer",
@@ -240,7 +241,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "9a5858ef10fe8736c7b9b061a1e99a72216a792ee98cdcc21e5f6c37da356c75"
+        "receipt": "80540c1275709d211b2db4844b81794ba2cb9c73e634e616f1b8857548e90e90"
       },
       {
         "id": "J-04-explorer-zero-default-discovery",
@@ -281,7 +282,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "8b6be5108f9527081e5dda43d0ef953899de26a6276525d7aac938484064b924"
+        "receipt": "773b306d7f6161adccb8d99120e0ec5e0efa7094d112524569931d3cd7c1a547"
       },
       {
         "id": "J-05-install-and-pin-favorites",
@@ -306,7 +307,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "670275b9fc67fd122d1d6231f66f286f168cd879343a115685608f5ee1445809"
+        "receipt": "943527d6d423d97f03350f707ec5fbbb2204f0e8a7180e7b5b5e65a2b2e64e0d"
       },
       {
         "id": "J-06-media-playback-light-dark-a11y",
@@ -335,7 +336,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "8e98b4fe878dd8f3f7e6a0235c72cb43ca11348ebe10202d59264e92b292c9eb"
+        "receipt": "269bba297ed9ffe6f0125cdfcf71ab266d38910014b1ac396437e26844230020"
       },
       {
         "id": "J-07-profile-custody-onboarding",
@@ -372,7 +373,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "1def1b96f88eb8992f0ff2c48301156a98afdfa89863dfa986bdfad01e0053dd"
+        "receipt": "62f04a1d6da17aa5a1ece985bcccea20c317754792f03600ebc4e1d84bb95b6f"
       },
       {
         "id": "J-08-agent-delegation-settings",
@@ -397,7 +398,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "07710edc9fe2aff03373bbc18e07979cc4b320957c0e966b4511a1f636ac1562"
+        "receipt": "48adf5a103f39cf9da2c5f8b61bff457170b63533e850e394acaa7635220ac76"
       },
       {
         "id": "J-09-pwa-offline-sovereignty",
@@ -414,7 +415,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "02b86505b127417bee20144c2e724c5305dc60536c0f6883da1178250146254d"
+        "receipt": "5d3fb7e7ac9283a59176ddf554c38b0ee896baeb6e05a24af6489f22ca379670"
       },
       {
         "id": "J-10-install-scm-stakeholder-app",
@@ -460,7 +461,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "3ae04ab2f72b1a8f183dad992000ee134ee60dd644483802ec789ca35bdb1506"
+        "receipt": "7bbd06adc3fd572c16dc2dec0a40ed136ee4f6397792261d91403ab9a1bd2f27"
       },
       {
         "id": "J-12-schema-generated-forms",
@@ -523,7 +524,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "85ad4d440efadcf82a9746d25dba3935d5922a2e18b838a75db46d6fc0e38a25"
+        "receipt": "04198ddde9bef06cf48bd1dac9ad0ecc28d5cda08ee68852056b0fca1d71d5f1"
       },
       {
         "id": "J-15-profile-drawer-quick-controls",
@@ -548,7 +549,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "be3d36930708cfb8aa67b203f31d76e4fe9b5d230d77f695baca8862d03a7e71"
+        "receipt": "05ffb66aa43d0083bf04f5acb81386b53b8a1f151e745b2a66650f2358646462"
       },
       {
         "id": "J-16-account-custody-and-assistants",
@@ -573,7 +574,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "09bb7963402e0fa6467813c3cc237cd1375d245e526f5cfbb471faced00c631b"
+        "receipt": "147b76b56bd814f6511584a821f2689d53969881261e8aa1b461cc5ae0f32495"
       },
       {
         "id": "J-17-profile-photo-and-humane-ux",
@@ -598,7 +599,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "abff2ba75a24fbafaab0c41e2983ccb15b658e4bbdaabc39be9200efe8a807f4"
+        "receipt": "7aee4e28e44b70b1a11960835c045839b956639a2c556366766b63a40541b8b7"
       },
       {
         "id": "J-18-semantic-browser-rendering",
@@ -623,7 +624,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "e451b489913e1fcf920fa2f7760bd9dd1360b053929181a916e7612677925de4"
+        "receipt": "a033dff4b01b6a6ba617ab1ed77a0cc4b7d5838926f1b2654b77921670e39668"
       },
       {
         "id": "J-19-no-redundant-launcher-chrome",
@@ -648,7 +649,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "9d85df8c234f3a39fa35a567816709a548c0239a937396cd6dee159a59bf461f"
+        "receipt": "bfabc10173eddf9e4259147521c9737ea2a16e8917bcb07f806981034b527600"
       },
       {
         "id": "J-20-admission-stub-and-component-intent",
@@ -665,7 +666,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "85b55767b44c38cddfc84a46c8aea3432f534b80d73efa1420fcd47dd1ad2183"
+        "receipt": "d00e30179d7469b712f497596e2c2293c4716f2a8d0cfaa4a626dc61033f72f9"
       },
       {
         "id": "J-21-hoare-triple-persistence-and-protocol-closure",
@@ -703,7 +704,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "1a458553fab0eed2cc39ff5a63cc35c5df0b57bbe0f42e5bd3030b5552e57cd8"
+        "receipt": "af2e48c4b452ecc028aa01a22186f020ea6075e249366ca634fb59d3b68f6688"
       },
       {
         "id": "J-23-mcp-oauth-cimd-compliance",
@@ -728,7 +729,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "a106e555d126720c09d593a6730de479bee1a5bd189bc0f426f73e7ae7a53bce"
+        "receipt": "fce75ad43a3b1fa931bc3bf6adcb3111c764f3cca60b1b8c58e18659a379dcd3"
       },
       {
         "id": "J-24-race-free-causal-consistency-and-preview",
@@ -790,32 +791,32 @@
         "steps": [
           {
             "control": "#account",
-            "observed": false
+            "observed": true
           },
           {
             "control": "/mcp#userAgents",
-            "observed": false
+            "observed": true
           },
           {
             "control": "/mcp#roleBindings",
-            "observed": false
+            "observed": true
           },
           {
             "control": "/mcp#resources/read",
-            "observed": false
+            "observed": true
           },
           {
             "control": "/proposals.json",
-            "observed": false
+            "observed": true
           },
           {
             "control": "/mcp-snapshot.json",
-            "observed": false
+            "observed": true
           }
         ],
-        "status": "incomplete",
-        "sessionPassed": false,
-        "reason": "Missing independent review"
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "6425130afa64ee0bc245a12dd768d40a7cdebec3b6548c6893d747b18d741a8f"
       },
       {
         "id": "J-27-capability-grant-and-stream-sharing",
@@ -882,7 +883,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "1888e33c0618e06ab7777164937b2243d95e8e6267989cff2a34ee4a78e58f56"
+        "receipt": "aad6cd45df0d4b9a532f73958d61ae864f4cbfbe97a1c706d8eeea22bd9b30cf"
       },
       {
         "id": "J-26-durable-rekor-draft-scm-handoff",
@@ -1027,7 +1028,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "1e115470c6b01a2c4ab0c8e2e874d83ba6bb0aaae73f1e365f39900814eda725"
+        "receipt": "25b753fbc3109ac8ca099eddcccfec5e5267cbf076223f70f540d91a541309ff"
       },
       {
         "id": "J-31-onboarding-profile-publish",
@@ -1060,7 +1061,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "bf83f9b82f7054facb4b4a53aef7b65ba57e6e8ca47e834c1ecdc24a9f1e2f5b"
+        "receipt": "d497bff0f451de777c8f06b5ff8402ae303035128b3eca3d748078001ec5f06e"
       },
       {
         "id": "J-32-onboarding-oidc-link-and-verify",
