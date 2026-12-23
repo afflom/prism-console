@@ -164,3 +164,48 @@ preview field failed verification. The original 158 forms and all 41
 direct controls submitted in Chromium. The preview handler passed four
 responses and 24 refusals on each engine. The active recovery script
 and outer handlers remain in scope for runtime admission.
+
+### Independent callback review on the two live graph builds
+
+Use the combined-paths parent (352aa7f3), both live images above and
+routed-headers for the older custody control. From `build/dispatch-model`
+with Chromium available run
+
+```sh
+for image in combined-live-preview edge-response
+do
+  node tests/effect-dispatch-review.mjs 40000 "build/$image.json"
+  node tests/signing-adapter-review.mjs "build/$image.json"
+  node tests/display-adapter-review.mjs "build/$image.json"
+  node tests/custody-commit.mjs "--$image"
+done
+node tests/live-sites.mjs
+```
+
+The [site comparison](../../build/dispatch-model/tests/live-sites.mjs)
+starts with the 218 individually reviewed callbacks on the exact parent.
+It compares complete declarations, checks each named and nested site,
+and independently checks the worker inventory. Model inputs must match
+outside release.preview and, on the second image, the new preview and
+offline display fields and compiler.editDecision. Entirely generic groups
+must retain their callback digests and categories.
+
+| Build | Prior sites retained | Held for review | Generic callbacks | Application callbacks |
+| --- | ---: | ---: | ---: | ---: |
+| 66516554 | 204 | 14 | 364 | 578 |
+| 51b916f5 | 203 | 15 | 363 | 579 |
+
+These site counts include the independently checked consent and display
+helpers. Moving any retained callback outside its owner failed the review.
+The first image changed releaseReview (two sites), runKernelRequest
+(nine) and serveGraphPreview (three). The second also changed
+renderBootstrapAnchorHtml (one). The verifier keeps those sites in
+application scope. Both inventories account for all 942 callbacks.
+
+On each image, 40,000 effects exercised all 62 policy changes. The
+signing review covered 20 requests, 96 schedules and 80 refusals.
+Each engine passed four preview cases and 24 refusals. The Chromium
+custody test now loads the emitted account setup rules. Both builds
+refused eight modified controllers and six mixed controllers. Eight
+write failures and two failed reads stopped safely. Four disposable
+keys signed after reload. Neither review establishes release acceptance.

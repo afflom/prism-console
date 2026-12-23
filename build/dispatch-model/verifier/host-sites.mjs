@@ -166,9 +166,15 @@ export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495
 // --browsing-paths compare their unchanged owners, and
 // tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
 const reviewedBrowsingImage='a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7';
+// tests/live-sites.mjs compares the complete owners on each image with
+// 352aa7f3. No nested site is carried over from a changed owner.
+const liveImages=new Set([
+ '6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce',
+ '51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'
+]);
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
- reviewedBrowsingImage
+ reviewedBrowsingImage,...liveImages
 ]);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
@@ -181,9 +187,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if(digest===reviewedBrowsingImage&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
+ const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,workerHelpers);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
@@ -191,6 +198,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // The three earlier editor helpers were replaced. Two enclosing
      // functions also changed, even where a nested digest helper did not.
      const changed=new Set(['checkedGraphOperations','runCrossOsUserInteropCheck']);
+     if(live)changed.add('releaseReview');
      matchSites(rows,tree,[
        ...browserSites.filter(([entry])=>entry!=='rebuildWorkspace'),
        ...guardedSites,...combinedSites.filter(site=>!inEdge(site)&&site[4].every(owner=>!changed.has(owner)))
@@ -200,7 +208,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      reviewSigningAdapters(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
+     const selected=[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,
+       ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
+     matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
+       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
      reviewSelection(bundle,rows,tree);
    }
    return;
@@ -255,7 +266,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  }
  if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
 }
-export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
+export function reviewHostSites(rows,tree,display){
+ // The editable offline page changed the caller of esc.
+ matchSites(rows,tree,display?.offline?sites.filter(([entry])=>entry!=='renderBootstrapAnchorHtml'):sites);
+}
 function insideOwner(tree,owner,hits){
  const declarations=tree.body.filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
