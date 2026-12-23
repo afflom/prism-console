@@ -126,6 +126,9 @@ export const helpers=[
  ['(anonymous)','85ca5683121e9952c2eb67bb63f9ad4e6681bfcde99b55822314a41851349643'],
  ['(anonymous)','d8ed9dcb0e37902806ee9dedf100a534d45c2b57b99b8bb722f25d5c11becd8a']
 ];
+// The function before them makes and stores a new account key. It is not projected.
+// The same code, before and after the pass that shortens names.
+export const custodyKey=['1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
 export function matchSigningHelpers(row,tree,served=false){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
@@ -133,5 +136,6 @@ export function matchSigningHelpers(row,tree,served=false){
  assert.deepEqual(kept.filter((_,i)=>(part[i].declaration??part[i]).type!=='FunctionDeclaration'),['signing','queueOffset,queueFilter,queueRequest','filteredCount','renderedProposals','scmNamespaceScope'],'Signing rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
+ assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(helpers):helpers,'Changed signing helper');
 }

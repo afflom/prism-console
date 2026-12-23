@@ -22,6 +22,8 @@ const variants=new Map([
    '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
  ['--peer-text',['peer-address','peer-text',installTextTest,
    '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']],
+ ['--routed-text',['routed-headers','routed-text',installTextTest,
+   '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']],
  ['--routed-headers',['effect-routes','routed-headers',factorHeaders,
    '34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9']],
  ['--headers',['peer-address','json-headers',factorHeaders,
