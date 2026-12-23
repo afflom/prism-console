@@ -5,14 +5,17 @@ readbacks into `runtime.journeyReadback`: the requests and their options, the
 conditions, the notes of each step, the names of the stored marks and the texts.
 They cover the account, namespace, app stage and SCM handoff readbacks, the
 workspace continuity probe, the review check and the counts of a report.
-`models/journey-readback.json` has 92 named groups of conditions, and 590
+`models/journey-readback.json` has 92 named groups of conditions, and 601
 conditions and values in total.
 
 | Variant | SHA-256 | Bytes left |
 |---|---|---:|
-| `--journey-readback` | `467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a` | 49,166 |
+| `--journey-readback` | `15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0` | 48,238 |
+| `--ordered-readback` | `c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67` | 40,512 |
 
-Native and portable rebuild it byte for byte. The worker is the parent's.
+Native and portable rebuild both byte for byte. The worker is the parent's.
+These replace `467eb63f…` and `d020162a…`, which staging refuses. The
+[correction](#staging-correction-for-the-readback-model) has the details.
 
 ## What is still code
 
@@ -37,26 +40,30 @@ refused. The comparison counts them apart, as `earlier`.
   is now the one of the condition. `stageAction` leaves no mark there and
   returns.
 
-## Checks on `467eb63f…`
+## Checks on `15a11c4a…`
 
 - `tests/journey-readback.mjs 12000` compares 89,079 sessions with `e78f20a3…`
   in requests, stored marks, notes, texts and results: 12,000 random sessions,
   and every value of up to 12 complete runs of each story, damaged in nine ways.
   88,193 are equal and 886 differ only as listed above.
-- `--rules` changes each of the 590 conditions and values in turn. 570 changes
-  show in a session. The other 20 are named in the test with the reason: another
+- `--rules` changes each of the 601 conditions and values in turn. 581 changes
+  show in a session or in the comparison of the shapes. The other 20 are named in the test with the reason: another
   condition refuses the same replies. Any other silent change fails the test.
-- 29 altered functions and two altered rules are refused by the release review,
+- 30 altered functions and two altered rules are refused by the release review,
   and two altered rule sets by the compiler on both engines.
-- 86 fixture staging checks on each engine. See the [script staging correction](#staging-correction-for-the-readback-model).
+- 86 fixture staging checks on each engine, and all 15 script parts pass
+  staging on both.
 - `tests/composed-review.mjs --journey-readback`: all other declarations and the
-  worker are those of the parent. 238 browser and 108 worker sites carry over and
-  no moved site passes. The digest helper in `checkPersonalStatement` loses its
+  worker are those of the parent. No moved site passes. The digest helper in `checkPersonalStatement` loses its
   approval, because the function around it changed.
 - The queue, display and measurement reviews in Chromium run the same emitted
   code on this image.
 
 ## Independent review of the emitted helpers
+
+This review was made on `467eb63f`. `readbackRule` changed in the correction, so
+its two sites are open again on `15a11c4a` and `c02bcefe`. The two of the new
+`readbackShape` are open too. The other eleven keep their approval.
 
 On 467eb63f the verifier at a790e87 found 480 open callbacks. The
 independent review below covers 13 of them. The resulting counts are
@@ -139,13 +146,30 @@ signatures or network. The signed transaction rehearsal remains separate.
 | Issuer transport `e78f20a3` | 15 | Passed |
 | Guarded ordered browser `0f1db844` | 15 | Passed |
 | Ordered readbacks `d020162a` | 15 | Refused only the controller part at index 6 |
+| Readbacks `467eb63f` | 15 | Refused only the controller part at index 6 |
+| Corrected readbacks `15a11c4a` | 15 | Passed |
+| Corrected ordered readbacks `c02bcefe` | 15 | Passed |
 
-From `build/dispatch-model`, the first command passes. The second must
-exit unsuccessfully on this historical input. Retain the failed build
-as a comparison when replacing the pattern rules.
+The six patterns are now six `shapes` in the model. A shape has a `prefix`, the
+allowed `first` character, the allowed `chars`, and the `least` and `most`
+length after the prefix. `readbackShape` applies them. The bootstrap step
+refuses a readback source that names the pattern constructor.
+
+`tests/journey-readback.mjs --rules` compares the emitted check with the six
+former patterns on 7,706 values: every length up to 90, every character up to
+U+00FF at the start, middle and end, eight wrong characters at every position,
+line ends and text after the last character, other prefixes, and values that are
+not text. They agree on all of them. The test also changes each field of each
+shape and sees every change.
+
+`467eb63f` and `d020162a` stay as negative controls. This branch no longer builds
+them. Commit `7d36747` does, with the same two options. Copy them to other names,
+because the corrected builds use the same files. The `--drawer-collection` step
+still names `d020162a` as its parent and has to be built again on `c02bcefe`.
 
 ```sh
 node --expose-gc tests/stage.mjs --bundle build/latest-order.json
+node --expose-gc tests/stage.mjs --bundle build/journey-readback.json
 node --expose-gc tests/stage.mjs --bundle build/ordered-readback.json
 ```
 
@@ -160,29 +184,29 @@ measurements on the selected distribution.
 | Output | Measured value |
 |---|---|
 | Parent | `0f1db844` |
-| Distribution SHA-256 | `d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96` |
-| Kernel SHA-256 | `9db8497faa4b868c83a5f837b0f8ab17ad42f72fb2a61cebae72a1364c4851f2` |
-| Source | `blake3:d347d1e4f2f9254236e01be5b343f3431059a71b9a66b81bdd0ee8d8c5c09abd` |
-| Size before evidence | 8,347,167 bytes, with 41,440 bytes available |
+| Distribution SHA-256 | `c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67` |
+| Kernel SHA-256 | `7b754fb36f6c5a25aae1eca99584a16c52bc687d849c5f6888e514271105b91e` |
+| Source | `blake3:fa695cecf31ea23e41473b3ff569d3d7e26d846161d674d0f24727ca24296b9b` |
+| Size before evidence | 8,348,095 bytes, with 40,512 bytes available |
 
 For planning, each evidence placeholder occupies 207 escaped bytes.
 The earlier `e78f20a3` witness and transcript occupied 20,943 and 8,592
 escaped bytes in the release evidence rehearsal. Replacing the placeholders
-with bodies of those lengths would leave 12,319 bytes. The actual size
+with bodies of those lengths would leave 11,391 bytes. The actual size
 depends on the evidence generated for this image.
 
 Native and portable builds matched byte for byte across all 42 assets.
 The worker stayed unchanged. The routing and readback checks cover
-ten routes, 140 refused inventory mutations, thirteen reader callbacks
+ten routes, 140 refused inventory mutations, the reader callbacks
 and 89,079 paired readback sessions. In 886 sessions the new rules
 refused earlier as described above. No other differences were observed.
 Chromium preserved the latest document in all 15 overlap cases.
 
 The composition check verifies both sets of reviewed helpers, refuses
-moving any of 262 browser and 108 worker sites and rejects 38 changes to
+moving any of 264 browser and 108 worker sites and rejects 38 changes to
 fixed release fields. It compares the direct review to a private snapshot
 before using the snapshot for repeated callback mutations. The integrated
-image has 507 application sites and 531 generic sites across its 1,038
+image has 507 application sites and 533 generic sites across its 1,040
 library and mixed callbacks. The common control has a different inventory.
 
 From `build/dispatch-model`, use the existing [ordered browser

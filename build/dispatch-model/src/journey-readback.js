@@ -16,7 +16,7 @@ function readbackRule(facts,text){
  const [test,path,name,other]=text.split(' '),value=graphValue(facts,path);
  switch(test){
   case'equal':return value===graphValue(facts,name);
-  case'like':return typeof value==='string'&&RegExp(readback.patterns[name]).test(value);
+  case'like':return typeof value==='string'&&readbackShape(value,readback.shapes[name]);
   case'integer':return Number.isInteger(value);
   case'whole':return Number.isSafeInteger(value)&&value>=0;
   case'over':return value>graphValue(facts,name);
@@ -32,6 +32,13 @@ function readbackRule(facts,text){
   case'one':return value.filter(readbackRow(name,facts)).length===1;
  }
  return journeyIs(text,facts);
+}
+// The text after the prefix has a length and allowed characters. Admission
+// refuses a script that makes its patterns at run time.
+function readbackShape(value,{prefix='',first,chars,least,most}){
+ const text=value.slice(prefix.length);
+ return value.startsWith(prefix)&&text.length>=least&&!(text.length>most)&&
+  (!first||first.includes(text[0]))&&(!chars||text.split('').every(c=>chars.includes(c)));
 }
 function readbackIs(name,facts){
  const known={...facts,config,terms:readback.terms,active:privateIdentity()};

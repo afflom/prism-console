@@ -45,8 +45,8 @@ const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity]
 // The issuer step on the account views, and on their query transport.
 const joinedReader=process.argv[2]==='--ordered-readback';
 const paged={
- '--ordered-readback':['ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96','latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
- '--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],'--journey-readback':['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],observed=joinedReader||process.argv[2]==='--journey-readback',reordered=process.argv[2]==='--browsing-order';
+ '--ordered-readback':['ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67','latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
+ '--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],'--journey-readback':['journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],observed=joinedReader||process.argv[2]==='--journey-readback',reordered=process.argv[2]==='--browsing-order';
 const hasOrder=joinedReader||reordered;
 const views=transport||process.argv[2]==='--combined-account-views';
 const probed=views||!!paged||process.argv[2]==='--browser-probes',answered=probed||process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
@@ -96,7 +96,7 @@ if(views){
    }
  }
 }
-const readerReview={readbackRule:2,readbackRow:2,readbackText:1,readbackStep:1,readbackPick:2,
+const readerReview={readbackRow:2,readbackText:1,readbackStep:1,readbackPick:2,
  readbackSlot:1,readbackAsk:1,readbackInit:1,readbackSend:1,readbackCall:1};
 if(observed){
  // The readback step changes only its own declarations. Every approval stays
@@ -447,7 +447,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?266:observed?255:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?264:observed?253:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?108:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);

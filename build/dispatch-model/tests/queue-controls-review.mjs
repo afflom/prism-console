@@ -29,7 +29,7 @@ function emitted(file,pin){
 }
 const input=emitted('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');
 for(const [name,pin] of [
- ['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a'],
+ ['journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0'],
  ['combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'],
  ['account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],
  ['combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],

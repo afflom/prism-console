@@ -27,8 +27,8 @@ const variants=[
  ['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4'],
  ['latest-navigation','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0'],
  ['latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
- ['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a'],
- ['ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96'],
+ ['journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0'],
+ ['ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67'],
  ['drawer-collection','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482'],
  ['recovery-page','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e'],
 ];

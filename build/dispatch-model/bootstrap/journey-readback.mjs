@@ -16,6 +16,8 @@ export function changeReadbacks(parts){
  const start='const accountPage=',at=parts.flatMap((p,i)=>typeof p==='string'&&p.includes(start)?[i]:[]);
  assert.equal(at.length,1);
  const code=shortLocals(local('src/journey-readback.js').replace(/^ *\/\/.*\n/gm,'').replaceAll(/\n */g,'')).text,left=new Set(replaced);
+ // Admission refuses a served script that makes a pattern at run time.
+ assert.ok(!code.includes('RegExp'),'Runtime pattern in the readbacks');
  // The part ends just before a projected value.
  const text=parts[at[0]];assert.ok(text.endsWith('='));
  let out='',from=0;

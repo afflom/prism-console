@@ -44,13 +44,13 @@
   "account.readback.v1": "account",
   "release.preview.v1": "review"
  },
- "patterns": {
-  "page": "^[^]{36}$",
-  "record": "^[a-f0-9]{80}$",
-  "revision": "^[a-f0-9]{64}$",
-  "kappa": "^blake3:[a-f0-9]{64}$",
-  "name": "^[a-z][a-z0-9-]{0,47}$",
-  "filled": "^[^]"
+ "shapes": {
+  "page": {"least": 36, "most": 36},
+  "record": {"chars": "0123456789abcdef", "least": 80, "most": 80},
+  "revision": {"chars": "0123456789abcdef", "least": 64, "most": 64},
+  "kappa": {"prefix": "blake3:", "chars": "0123456789abcdef", "least": 64, "most": 64},
+  "name": {"first": "abcdefghijklmnopqrstuvwxyz", "chars": "abcdefghijklmnopqrstuvwxyz0123456789-", "least": 1, "most": 48},
+  "filled": {"least": 1}
  },
  "terms": {
   "system": "uor://uor",

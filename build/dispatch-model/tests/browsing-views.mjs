@@ -33,7 +33,7 @@ const account=inspect('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904f
 assert.deepEqual(account.input,base.input);
 const transport=inspect('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d');
 assert.deepEqual(transport.input,base.input);
-const readback=inspect('journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a');
+const readback=inspect('journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0');
 assert.deepEqual(readback.input,base.input);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{

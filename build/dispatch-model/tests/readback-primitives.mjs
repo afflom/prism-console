@@ -10,8 +10,8 @@ const sha=raw=>createHash('sha256').update(raw).digest('hex');
 const ordered=process.argv.includes('--ordered-readback');
 const raw=readFileSync(ordered?'build/ordered-readback.json':'build/journey-readback.json');
 assert.equal(sha(raw),ordered
- ?'d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96'
- :'467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a');
+ ?'c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67'
+ :'15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0');
 const {assets}=JSON.parse(raw);
 const {runtime}=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText);
 const model=runtime.journeyReadback;
@@ -25,7 +25,7 @@ const extract=name=>{
  return code;
 };
 const calls=[],data=new Map();
-const readback={patterns:{pattern:'^x+$'},fields:{pair:['x','y']},reasons:{ok:'detail'},
+const readback={shapes:{pattern:{prefix:'x',chars:'x',least:0}},fields:{pair:['x','y']},reasons:{ok:'detail'},
  texts:{detail:'arbitrary'},queries:{sample:['query','field']},requests:structuredClone(model.requests)};
 const env={readback,
  readbackIs:(name,facts)=>name==='ok'&&(facts.row??facts).valid===true,
@@ -39,8 +39,9 @@ const env={readback,
 };
 const names=['readbackRule','readbackRow','readbackStep','readbackText','readbackPick','readbackSlot',
  'readbackAsk','readbackInit','readbackSend','readbackCall'];
-assert.deepEqual(names,readbackSiteOwners);
-const api=Function(...Object.keys(env),['graphValue',...names].map(extract).join('\n')+
+// readbackRule changed after the review. It is exercised here, not approved.
+assert.deepEqual(names.slice(1),readbackSiteOwners);
+const api=Function(...Object.keys(env),['graphValue','readbackShape',...names].map(extract).join('\n')+
  '\nreturn {'+names.join(',')+'}').apply(null,Object.values(env));
 const {readbackRule:rule,readbackPick:pick,readbackStep:step}=api;
 for(const [op,yes,no] of [

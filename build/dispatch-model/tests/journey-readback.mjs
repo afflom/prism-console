@@ -267,11 +267,34 @@ if(!args.includes('--rules')){
  console.log({sessions,different,earlier});console.log(ends);process.exit(different?1:0);
 }
 
+// ---- the shapes accept what the patterns they replace accepted
+const patterns={page:/^[^]{36}$/,record:/^[a-f0-9]{80}$/,revision:/^[a-f0-9]{64}$/,kappa:/^blake3:[a-f0-9]{64}$/,name:/^[a-z][a-z0-9-]{0,47}$/,filled:/^[^]/};
+const all=parse(next.assets['/manager-app.js'].bodyText,{ecmaVersion:'latest',sourceType:'module'}).body,script=next.assets['/manager-app.js'].bodyText;
+const shapeCode=['graphValue','readbackShape','readbackRule'].map(name=>{const n=all.find(n=>n.id?.name===name);return script.slice(n.start,n.end)}).join('\n');
+const like=shapes=>{const rule=new Function('readback',shapeCode+'\nreturn readbackRule')({shapes});return (value,name)=>rule({value},'like value '+name)};
+// Every length up to 90, every character of the first page of Unicode at the
+// start, in the middle and at the end, other prefixes, and other types.
+const samples=name=>{
+ const start=name==='kappa'?'blake3:':'',size={page:36,record:80,revision:64,kappa:64,name:48,filled:1}[name],list=[null,undefined,0,36,true,[],['a'.repeat(size)],{length:size}];
+ for(let n=0;n<=90;n++)list.push(start+'a'.repeat(n),'a'.repeat(n));
+ for(let c=0;c<256;c++)for(const at of new Set([0,size>>1,size-1]))list.push(start+'a'.repeat(at)+String.fromCharCode(c)+'a'.repeat(size-1-at));
+ for(let at=0;at<size;at++)for(const c of ['g','A','~','-','0','\n','\u0430','\ud83d'])list.push(start+'a'.repeat(at)+c+'a'.repeat(size-1-at));
+ for(const tail of ['\n','\r','\u2028','\ud83d\ude00','\0'])list.push(start+'a'.repeat(size)+tail,start+'a'.repeat(size-1)+tail,start+tail+'a'.repeat(size-1));
+ for(const p of ['BLAKE3:','blake3','lake3:','~blake3:','blake3::','sha256:'])list.push(p+'a'.repeat(size));
+ return list;
+};
+const corpus=Object.keys(patterns).flatMap(name=>samples(name).map(value=>[value,name,typeof value==='string'&&patterns[name].test(value)]));
+const wrong=shapes=>{const is=like(shapes);return corpus.filter(([value,name,want])=>is(value,name)!==want).length};
+assert.deepEqual(Object.keys(model.shapes),Object.keys(patterns));assert.equal(wrong(model.shapes),0);
+console.log(corpus.length,'values, the shapes agree with the patterns');
+
 // ---- change each rule and value in turn
 const edits=[];(function visit(x,path){
  if(Array.isArray(x)&&path[0]==='rules'){x.forEach((v,i)=>edits.push([[...path,i].join('.')+' '+v,'.'+[...path,i].join('.'),m=>path.reduce((o,k)=>o[k],m).splice(i,1)]));return}
  if(x&&typeof x==='object')return Object.entries(x).forEach(([k,v])=>visit(v,[...path,k]));
- edits.push([path.join('.')+' = '+x,'.'+path.join('.'),m=>{const into=path.slice(0,-1).reduce((o,k)=>o[k],m),k=path.at(-1);into[k]=typeof x==='boolean'?!x:typeof x==='number'?x+1:'~'+x}]);
+ edits.push([path.join('.')+' = '+x,'.'+path.join('.'),m=>{const into=path.slice(0,-1).reduce((o,k)=>o[k],m),k=path.at(-1);into[k]=typeof x==='boolean'?!x:typeof x==='number'?x+1:
+  // The other characters of a name refuse any addition to its first one.
+  k==='first'&&path[0]==='shapes'?x.slice(1):'~'+x}]);
 })(model,[]);
 // Note which values each run reads. Only those runs can show a changed value,
 // and a condition is read only when all the conditions before it hold.
@@ -281,7 +304,9 @@ const watched=load(next,watch(model)),result=async(make,p)=>{try{return JSON.str
 for(current=0;current<runs.length;current++){const p=runs[current]();if(p)await result(watched,p)}
 const silent=[];let tried=0;
 for(const [k,[label,path,edit]] of edits.entries()){
- if(k%of!==part)continue;tried++;const m=clone(model);edit(m);const weak=load(next,m),using=readers.get(path)??[],step=[7919,7907,7901].find(n=>using.length%n)??1;let seen=false;
+ if(k%of!==part)continue;tried++;const m=clone(model);edit(m);
+ if(path.startsWith('.shapes.')){if(!wrong(m.shapes))silent.push(label);continue}
+ const weak=load(next,m),using=readers.get(path)??[],step=[7919,7907,7901].find(n=>using.length%n)??1;let seen=false;
  for(let i=0;i<using.length&&!seen;i++){const at=using[i*step%using.length],p=runs[at]();if(!known.has(at))known.set(at,await result(second,p));seen=await result(weak,p)!==known.get(at)}
  if(!seen)silent.push(label);
 }

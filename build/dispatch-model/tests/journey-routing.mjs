@@ -19,8 +19,8 @@ function load(name,pin){
 }
 const parent=load('issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {ui,runtime,script,config}=process.argv.includes('--ordered-readback')
- ?load('ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96')
- :load('journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a');
+ ?load('ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67')
+ :load('journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0');
 assert.deepEqual(ui.userJourneys,parent.ui.userJourneys);
 assert.equal(ui.userJourneys.length,37);
 assert.equal(config.modelKappa,ui.modelKappa);
