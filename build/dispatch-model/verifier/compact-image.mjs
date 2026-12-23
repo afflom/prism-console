@@ -7,8 +7,8 @@ import {canonical} from './canonical.mjs';
 import {digest} from './lowering.mjs';
 import {catalogDigest} from './core.mjs';
 import {reviewStudioScopes} from './studio-scopes.mjs';
-import {changedRules,sharedRules,sharedImage,isCombined,combinedImage,loweredRules,presencePort,restoreCombined} from './combined-image.mjs';
-export {combinedImage,sharedImage,isCombined};
+import {browserParent,browserRules,changedRules,sharedRules,sharedImage,isCombined,combinedImage,loweredRules,presencePort,restoreCombined} from './combined-image.mjs';
+export {combinedImage,sharedImage,isCombined,browserParent};
 
 export const compactImage='317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584';
 // The same runtime with provider ownership, the modeled handoff and Studio paths.
@@ -38,7 +38,8 @@ export const studioLayouts={...compactLayouts,
 // The combined build changes four of these. Its other rules read the same.
 export const combinedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(changedRules).map(([service,row])=>[service,row[2]]))};
 const sharedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(sharedRules).map(([service,row])=>[service,row[2]]))};
-export const imageRules=studio=>studio===sharedImage?sharedLayouts:studio===combinedImage?combinedLayouts:studio?studioLayouts:compactLayouts;
+const browserLayouts={...studioLayouts,...Object.fromEntries(Object.entries(browserRules).map(([service,row])=>[service,row[2]]))};
+export const imageRules=studio=>studio===browserParent?browserLayouts:studio===sharedImage?sharedLayouts:studio===combinedImage?combinedLayouts:studio?studioLayouts:compactLayouts;
 export const inventoryPort={type:10,derive:'projection',service:'admission.inventory',kinds:'vvvv',action:'return',context:[],
  dependencies:['codec.unpack'],observers:{parse:{target:6,signature:'v',result:'value'},text:{target:19,signature:'v01',result:'value'},
    encode:{target:22,signature:'v0',result:'value'}},layouts:['3f3e83e14ac1cd76c4855ef1ce5c986142ecc798feeec60b8f46f28e440b0b87']};
@@ -84,7 +85,9 @@ const completeReads={
 const ownershipRules=studio=>studio===ownedImage||isCombined(studio)?{...ownership,...completeReads}:ownership;
 const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...Object.values(combinedLayouts),...Object.values(sharedLayouts),...[changed,ownership,completeReads].flatMap(Object.values).map(([,layout])=>layout),...inventoryPort.layouts]);
 // Operators in these rules are reviewed with the digest of the whole rule.
-export const reviewedRule=port=>port.layouts?.length===1&&reviewed.has(port.layouts[0]);
+export const reviewedRule=(port,studio)=>port.layouts?.length===1&&(
+ reviewed.has(port.layouts[0])||
+ (studio===browserParent&&Object.hasOwn(browserLayouts,port.service)&&browserLayouts[port.service]===port.layouts[0]));
 export function checkCompactServices(rows,studio=false){
  // The Studio build also shortens names here. Its installed digest differs.
  const layouts=studio?['f9c73e40090fe656a6a8df78b99547ce9819659fe522e557db042e3b9281963c']:inventoryPort.layouts;
@@ -92,7 +95,8 @@ export function checkCompactServices(rows,studio=false){
   assert.equal(rows.at(-1).service,presencePort.service,'Unexpected final service');
   assert.equal(rows.at(-2).service,inventoryPort.service,'Unexpected inventory service');
  }else assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
- assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),studio?studioOrders[studio]:serviceOrder,'Services differ from the reviewed image');
+ const expected=studio===browserParent?'1752534819b79fb8ed70cfb1cc42601868def3f3ebc1dcaf9186197d8f023e9e':studio?studioOrders[studio]:serviceOrder;
+ assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),expected,'Services differ from the reviewed image');
 }
 export function compactPorts(declared,rules,studio=false){
  for(const [slot,[service,layout,change]] of Object.entries(studio?{...changed,...ownershipRules(studio)}:changed)){

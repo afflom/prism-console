@@ -1,6 +1,6 @@
 import {combinedOriginModels} from './combined-origin-models.mjs';
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {sharedImage,isCombined,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
+import {browserParent,sharedImage,isCombined,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -76,6 +76,7 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
 // the base adapter. Never take a driver from a proposed successor.
 export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  const base=sha(baseBytes);
+ assert.notEqual(base,browserParent,'No reviewed browser installation');
  if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
  const installed=sha(image);
  if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
@@ -107,7 +108,13 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  if(!kernelOnly)assert.match(subject.bundle,/^[0-9a-f]{64}$/);
  assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const studio=studioBuild(installation),compact=!!studio||installation===compactImage;
+ // The combined measurement has a reviewed parent only. It cannot supply
+ // an origin, adapter or successor until those profiles are reviewed.
+ if(installation===browserParent){
+   assert.deepEqual(operations,[],'Unexpected browser parent edit');
+   assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
+ }
+ const studio=installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;

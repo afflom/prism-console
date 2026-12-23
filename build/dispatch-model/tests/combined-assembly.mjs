@@ -1,5 +1,6 @@
 // Assemble the combined image from the reviewed Studio rules, without its
 // kernel, its compiler or any receipt. Name one part to run it alone:
+//  --combined-browser  check the 72effce9 parent and its refusals
 //  --shared-browser   select 51a56416 instead of e78f20a3
 //  --parent    the selected parent, all 42 assets
 //  --origin    the same at bridge.test, then with the isolated ledger adapter
@@ -13,23 +14,28 @@ import records from '../models/compiler-release-lineage.json' with {type:'json'}
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
 import {assembleOriginKernel,verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {readOriginModel} from '../verifier/modeled-origin.mjs';
-import {restoreNames,combinedImage as issuerImage,sharedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
-import {baseRules,changedRules as issuerRules,sharedRules,restoreCombined as restoreImage} from '../verifier/combined-image.mjs';
+import {reviewedRule,restoreNames,combinedImage as issuerImage,sharedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
+import {browserParent,browserRules,baseRules,changedRules as issuerRules,sharedRules,restoreCombined as restoreImage} from '../verifier/combined-image.mjs';
 import {callsPresence,presence,restore} from '../verifier/combined-names.mjs';
 import {digest} from '../verifier/lowering.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
 const shared=process.argv[2]==='--shared-browser';
-const combinedImage=shared?sharedImage:issuerImage,changedRules=shared?sharedRules:issuerRules;
+const browser=process.argv[2]==='--combined-browser';
+const combinedImage=browser?browserParent:shared?sharedImage:issuerImage;
+const changedRules=browser?browserRules:shared?sharedRules:issuerRules;
 const restoreCombined=(rules,rows,before)=>restoreImage(rules,rows,before,combinedImage);
-const args=process.argv.slice(shared?3:2),on=name=>!args.length||args.includes(name);
+const args=process.argv.slice(shared||browser?3:2);
+const checks=['--parent','--refusals'];
+if(browser)assert.ok(args.every(x=>checks.includes(x)),'Only the combined parent has been reviewed');
+const on=name=>args.length?args.includes(name):!browser||checks.includes(name);
 const known=['--parent','--origin','--draft-1','--draft-2','--refusals','--base'],basePath=args[args.indexOf('--base')+1];
 assert.ok(args.every(x=>known.includes(x)||args.includes('--base')&&x===basePath),'Unknown part');
-const seed=readFileSync(shared?'build/shared-browser.json':'build/issuer-transport.json');
+const seed=readFileSync(browser?'build/combined-browser.json':shared?'build/shared-browser.json':'build/issuer-transport.json');
 assert.equal(sha(seed),combinedImage);
 const image=JSON.parse(seed),source=()=>asset(image,'workspace-source'),library=()=>asset(image,'runtime-library');
-const kernel=shared?'e7c27c75e1f4072b16b7e6d7c374a4f1ada317fc775014a0fba5ccd7c3b21c52':'b5f190b95c8b1cef5cd5e5dc2752b52354743301725d5596f022105d62f9bf9f';
+const kernel=browser?'fbef8f3377b504e197f3dbee73d3f04a6fd1c7a0bbe1f046249055c64f2e486d':shared?'e7c27c75e1f4072b16b7e6d7c374a4f1ada317fc775014a0fba5ccd7c3b21c52':'b5f190b95c8b1cef5cd5e5dc2752b52354743301725d5596f022105d62f9bf9f';
 const pin='4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90',changes=['modeled-replay','separate-issuer'];
 const modelBytes=readFileSync('tests/replay-bound-origin.json'),model=readOriginModel(modelBytes,pin,changes);
 const first=[records[0],replaceWidth(source().runtime.services['compiler.chunks'])];
@@ -126,7 +132,18 @@ if(on('--refusals')){
  console.log('refused',count);
  // Another kernel, bundle or history is refused at the end.
  const wrong='0'.repeat(64);
- assert.throws(()=>assembleOriginKernel(seed,modelBytes,pin,[],kernel,changes),/kernel hash mismatch/);
+ if(browser){
+   for(const service of ['compiler.controller','compiler.edgeHost']){
+     const port={service,layouts:[browserRules[service][2]]};
+     assert.ok(reviewedRule(port,browserParent));
+     assert.ok(!reviewedRule(port,sharedImage)&&!reviewedRule(port,issuerImage));
+     assert.ok(!reviewedRule({...port,service:'ledger.head'},browserParent));
+   }
+   assert.throws(()=>verifyFormDistribution(seed,undefined,[],{bundle:combinedImage,kernel:wrong}),/kernel hash mismatch/);
+   assert.throws(()=>verifyFormDistribution(seed,undefined,first,{bundle:combinedImage,kernel}),/Unexpected browser parent edit/);
+   assert.throws(()=>verifyInstalledOrigin(seed,seed,modelBytes,pin,[],{bundle:combinedImage,kernel},changes),/No reviewed browser installation/);
+   assert.throws(()=>assembleOriginKernel(seed,modelBytes,pin,[],kernel,changes),/no reviewed base/);
+ }else assert.throws(()=>assembleOriginKernel(seed,modelBytes,pin,[],kernel,changes),/kernel hash mismatch/);
  assert.throws(()=>verifyFormDistribution(seed,undefined,[],{bundle:wrong,kernel}),/Independent distribution differs/);
  assert.throws(()=>verifyOriginDistribution(Buffer.concat([seed,Buffer.from(' ')]),modelBytes,pin,[],{bundle:wrong,kernel},changes),/no reviewed base/);
 }

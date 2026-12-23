@@ -144,3 +144,33 @@ assembly rebuilt the kernel and distribution at each step. Its 285
 alterations cover the rules, slot layouts and local names. It also tried
 a wrong kernel, bundle and history. These are disposable assembly tests.
 They cannot sign, stage or authorize the successor.
+
+## Ordered browser with the editor, worker and smaller template
+
+Build [the combined browser](combined-browser.md), then run these checks
+from `build/dispatch-model` with the two historical inputs also available.
+
+```sh
+node tests/combined-assembly.mjs --combined-browser
+node tests/combined-assembly.mjs --shared-browser --parent
+node tests/combined-assembly.mjs --parent
+```
+
+The combined parent is 7,996,987 bytes with SHA-256
+`72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800`.
+Independent assembly from its models reproduced kernel
+`fbef8f3377b504e197f3dbee73d3f04a6fd1c7a0bbe1f046249055c64f2e486d`,
+832 functions, 81 transition cases and the distribution with all 42 assets.
+
+Compared with 51a56416, two services changed. The controller at slot 590
+checks the ordered browser and editor models. The edge host at slot 589
+checks and emits the dispatch model. The comparison preserves all other
+service digests and the reviewed Studio slot order. The kernel template
+retains the [four data ranges](unused-data.md). The combined test runs the
+285 rule, name and slot refusals, checks the scope of the two new rule
+digests and rejects a wrong kernel, distribution, history, unreviewed edit
+or installation. Both earlier parents still reproduce their pinned bytes.
+
+These checks cover the exact parent. An isolated installation and its
+operator edits need their own matching adapter, kernel and distribution
+comparisons. No provider activity or publisher approval is implied.

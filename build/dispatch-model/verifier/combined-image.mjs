@@ -38,12 +38,20 @@ const openCatalog=rule=>{
  return {...rule,actions:{...rule.actions,actions:expandPlans({...rule.actions.actions,expandPlan:plan},terms)}};
 };
 export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
-export const isCombined=image=>image===combinedImage||image===sharedImage;
+export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+export const isCombined=image=>image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
  'compiler.controller':[changedRules['compiler.controller'][0],'8c2529aa49c877e8e02c26dbc8856e65b9a84fd670a9ef6dfbf924ac3c997313','75f27ff0f1c1c47356a8f2c69467dfd0265e9af566dd77077131f904760d02fb'],
  'compiler.assetDocuments':[changedRules['compiler.assetDocuments'][0],'6cf33b15d5688d666c9c57bb94b70671795a359a565b34d4ecf24645558e2bd9','dd5fee3d870cd740d1823efd6a9fb35e872b00e447b46b6b24cffbd7d804b9ce'],
+};
+// The ordered browser changes the browsing and editor guards. The worker
+// adds its dispatch guard and projection. Both stay in their Studio slots.
+const edgeLayout='82b60cc45305d55a6a23fd78427e53b7cbf41f0f23b6ae335392d6dac26d3efb';
+export const browserRules={...sharedRules,
+ 'compiler.controller':[sharedRules['compiler.controller'][0],'a61ed22fe6f197a5b980cfd8ad235162f423976d105499df5f00de12167d0994','a5064506a6f218107fa5e20f4daaa8829c68f80f43f86f88e389b606f70208d4'],
+ 'compiler.edgeHost':[sharedRules['compiler.edgeHost'][0],edgeLayout,edgeLayout],
 };
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
@@ -51,7 +59,7 @@ export const sharedRules={...changedRules,
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=image===sharedImage?sharedRules:changedRules;
+ const pins=image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');
