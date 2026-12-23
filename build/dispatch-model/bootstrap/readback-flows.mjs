@@ -11,10 +11,17 @@ import {shortLocals} from './local-names.mjs';
 const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 export function installReadbackFlows(source,lib,host){
+ return installReadbackFlowsWith(source,lib,host);
+}
+export function installReadbackDefault(source,lib,host){
+ const {defaultKind}=JSON.parse(file('models/readback-default.json'));
+ return installReadbackFlowsWith(source,lib,host,defaultKind);
+}
+function installReadbackFlowsWith(source,lib,host,defaultKind){
  const old=source.runtime.journeyReadback;
  assert.ok(old&&!Object.hasOwn(old,'flows'));
  const {flows,flowWrites}=JSON.parse(file('models/readback-flows.json'));
- const model={...old,flows,flowWrites};
+ const model=defaultKind===undefined?{...old,flows,flowWrites}:{...old,flows,flowWrites,defaultKind};
  const hash=m=>host.blake3Hex(Buffer.from(canonical(m)));
  const {change}=controllerProjection(source,lib,host);
  const checkIndex=source.runtime.browserProbes?3:2;
@@ -25,7 +32,13 @@ export function installReadbackFlows(source,lib,host){
  });
  const parts=lib.drivers.controller,i=parts.indexOf(marker)+1;
  assert.ok(i>0);
- const raw=file('src/readback-flows.js');
+ let raw=file('src/readback-flows.js');
+ if(defaultKind!==undefined){
+  const prior="case'callJourney':{\nconst readers={delegation:observeDelegation,handoff:observeHandoff,personal:observePersonal,account:observeAccount,review:observeReview};\nreturn (readers[readback.kinds[a]]??observeContinuity)(b,c,d);\n}";
+  const next="case'callJourney':{\nconst readers={delegation:observeDelegation,handoff:observeHandoff,personal:observePersonal,account:observeAccount,review:observeReview,continuity:observeContinuity};\nconst kind=Object.hasOwn(readback.kinds,a)?readback.kinds[a]:undefined;\nconst target=Object.hasOwn(readers,kind)?readers[kind]:Object.hasOwn(readers,readback.defaultKind)?readers[readback.defaultKind]:undefined;\nif(!target)throw Error('Unknown readback journey '+a);\nreturn target(b,c,d);\n}";
+  assert.equal(raw.split(prior).length,2,'callJourney arm not found');
+  raw=raw.replace(prior,next);
+ }
  assert.ok(!raw.includes('RegExp'),'Staging refuses a pattern that is made at run time');
  const compact=shortLocals(raw.replace(/^ *\/\/.*\n/gm,'').replaceAll(/\n */g,'')).text;
  const recDecl='function recordAccountAction(';
