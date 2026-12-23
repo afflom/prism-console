@@ -73,11 +73,18 @@ export function installStudioPaths(source,lib,host){
  parts[parts.indexOf(code)]=code.replace(start+end,guard+end).replace(old,old.replace('(path[0]',"(d.style==='compact'&&path[0]"));
 }
 if(import.meta.main){
- const raw=readFileSync('build/short-scopes.json');
- assert.equal(hash(raw),'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584');
+ const ownership=process.argv.includes('--ownership');
+ const raw=readFileSync(ownership?'build/service-edge.json':'build/short-scopes.json');
+ assert.equal(hash(raw),ownership?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584');
  const base=JSON.parse(raw),host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
  const [source,lib]=[sourcePath,library].map(p=>JSON.parse(base.assets[p].bodyText));
+ if(ownership){
+   const {installProviderOwnership}=await import('./provider-ownership.mjs');
+   const {compactScopes}=await import('./compact-scopes.mjs');
+   installProviderOwnership(source,lib,host);
+   compactScopes(source,lib,host,true);
+ }
  installStudioPaths(source,lib,host);
  source.library='blake3:'+host.blake3Hex(pack(lib));
  assets.set(sourcePath,{body:pack(source)});
@@ -88,6 +95,6 @@ if(import.meta.main){
  assert.equal(result.structuredContent.releaseReady,false);
  const child=pack(result.structuredContent.bundle);
  assert.ok(child.length<8388608);
- writeFileSync('build/studio-paths.json',child);
+ writeFileSync(ownership?'build/studio-owned.json':'build/studio-paths.json',child);
  console.log(hash(child),child.length);
 }

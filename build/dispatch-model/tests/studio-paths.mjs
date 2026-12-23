@@ -5,8 +5,10 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {loadHost,boot,sourcePath,fixtureDirectory} from './runtime.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const raw=readFileSync('build/studio-paths.json'),doc=JSON.parse(raw);
-assert.equal(hash(raw),'f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7');
+const owned=process.argv.includes('--ownership');
+const prefix=owned?'build/studio-owned':'build/studio-paths';
+const raw=readFileSync(prefix+'.json'),doc=JSON.parse(raw);
+assert.equal(hash(raw),owned?'784e60c946690b87c1471dc952fac5c7b7dfcde9632807ef63bc297c94b4a6d2':'f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7');
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const edits=[{op:'setStudioPaths',value:'full'}];
@@ -42,7 +44,7 @@ if(process.argv.includes('--browser')){
      assert.deepEqual(JSON.parse(await page.locator('#comp-output').textContent()).operations,[edit]);
    }
    assert.deepEqual(errors,[]);
-   writeFileSync('build/studio-paths-browser.json',JSON.stringify({image:hash(raw),chromium:browser.version(),edits},null,2)+'\n');
+   writeFileSync(prefix+'-browser.json',JSON.stringify({image:hash(raw),chromium:browser.version(),edits},null,2)+'\n');
  }finally{await browser.close()}
 }else{
  const portable=process.argv.includes('--portable');
@@ -73,11 +75,11 @@ if(process.argv.includes('--browser')){
  const oldKappa=JSON.parse(doc.assets[ui].bodyText).modelKappa;
  const emitted=doc.assets['/manager-app.js'].bodyText.replaceAll(oldKappa,modelKappa);
  assert.ok(bundle.assets['/manager-app.js'].bodyText===emitted);
- assert.equal(hash(bytes),'daddd6bdceb5de91383c73feb0f909fdce777194e41f024821f8f92ebfdc2dcd');
+ assert.equal(hash(bytes),owned?'3418f76c658fba8a7a962cb07e0dafee05f9220fb3e36500f35d023a6a40d367':'daddd6bdceb5de91383c73feb0f909fdce777194e41f024821f8f92ebfdc2dcd');
  assert.equal(bundle.manifest.sha256,doc.manifest.sha256);
  const revert=await run('edit',[...edits,{op:'setStudioPaths',value:'compact'}]);
  assert.ok(!revert.isError,revert.structuredContent.code);
  const engine=portable?'portable':'native';
- writeFileSync('build/studio-paths-'+engine+'.json',bytes);
+ writeFileSync(prefix+'-'+engine+'.json',bytes);
  console.log(engine,hash(bytes),rejected);
 }

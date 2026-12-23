@@ -142,7 +142,7 @@ export function installProviderOwnership(source,lib,host){
   {
     const rule=services['response.accounts'];
     const responseBinding=rule.output.$let[0][1];
-    const idsBinding=rule.output.$let[1][1];
+    const idsBinding=rule.output.$let[1];
     const body=rule.output.$let.at(-1);
     const response=input('response');
     const failed=all(
@@ -164,7 +164,7 @@ export function installProviderOwnership(source,lib,host){
     rule.output={
       $let:[
         ['response',responseBinding],
-        ['ids',idsBinding],
+        idsBinding,
         branch(
           failed,
           transition({mode:'ready'},

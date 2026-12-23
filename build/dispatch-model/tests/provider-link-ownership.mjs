@@ -2,6 +2,8 @@
 // that another account's latest record still links. Runs on both engines with
 // isolated fixture accounts and mock tokeninfo; this is not hosted evidence.
 import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
@@ -9,7 +11,20 @@ import {capturedPosts,mockTokeninfo} from './fixtures.mjs';
 import {buildProviderOwnership} from '../bootstrap/provider-ownership.mjs';
 import {googleIssuer,sha256Hex,subjectDigest,emailDigest} from '../verifier/provider-link.mjs';
 
-const baseRaw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
+// Optional #35 checkout supplies both the Studio image and private storage.
+const index=process.argv.indexOf('--studio-private');
+const bridge=index>0?resolve(process.argv[index+1]):null;
+const baseRaw=fs.readFileSync(bridge?resolve(bridge,'build/publisher-studio.json'):new URL('../build/handoff-files-child.json',import.meta.url));
+if(bridge)assert.equal(sha256Hex(baseRaw),'433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706');
+const store=bridge?(await import(pathToFileURL(resolve(bridge,'tests/inventory-storage.mjs')))).privateInventory():null;
+const posts=store?.writes??(()=>capturedPosts.length);
+const mockFetch=globalThis.fetch;
+if(store)globalThis.fetch=(url,init)=>{
+  const {origin}=new URL(url);
+  if(!['https://oauth2.googleapis.com','https://openidconnect.googleapis.com'].includes(origin))return store.deny();
+  return mockFetch(url,init);
+};
+try{
 const base=JSON.parse(baseRaw);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const fixedRaw=await buildProviderOwnership(base,host);
@@ -17,7 +32,7 @@ const fixed=JSON.parse(fixedRaw);
 const makeKernel=async (bundle,portable)=>{
   const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
   const compiled=portable?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
-  return {publisherDirectory:fixtureDirectory(),...decoded,compiled,chunkManifest:new Map(),trustedKeys:new Set()};
+  return {...store?.bindings,publisherDirectory:fixtureDirectory(),...decoded,compiled,chunkManifest:new Map(),trustedKeys:new Set()};
 };
 const makeBearer=(subject,publicKeyRaw,privateKey)=>{
   const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -88,7 +103,7 @@ const linkedCount=async (transport,account)=>
 
 const report={
   type:'prism.provider-link.ownership.v1',
-  scope:'Isolated fixture ledger and mock tokeninfo on both engines; per-engine synthetic inputs keep the shared fixture store independent; no hosted observation',
+  scope:bridge?'Private SQLite and mock tokeninfo with the Studio Testnet translator. No hosted observation.':'Isolated fixture ledger and mock tokeninfo on both engines; per-engine synthetic inputs keep the shared fixture store independent; no hosted observation',
   baseBundleSha256:crypto.createHash('sha256').update(baseRaw).digest('hex'),
   fixedBundleSha256:crypto.createHash('sha256').update(fixedRaw).digest('hex'),
   code:'IDENTITY_PROOF_REQUIRED',
@@ -115,7 +130,7 @@ for(const portable of [false,true]){
 // Fixed image: refuse another account while linked, allow after unlink, preserve A.
 for(const portable of [false,true]){
   const engine=portable?'portable':'native';
-  const writesStart=capturedPosts.length;
+  const writesStart=posts();
   const transport=await apiTransport(await makeKernel(fixed,portable));
   const a=await transport.enroll('own-fix-a-'+engine);
   const b=await transport.enroll('own-fix-b-'+engine);
@@ -127,11 +142,11 @@ for(const portable of [false,true]){
   let login=await transport.who(tokenA);
   assert.equal(login.sc?.authenticated,true);
   assert.equal(login.sc?.uri,a.subject);
-  const writesBefore=capturedPosts.length;
+  const writesBefore=posts();
   const duplicate=await link(transport,b,[subject],email);
   assert.ok(duplicate.result.errors,'second account accepted the linked provider subject');
   assert.equal(duplicate.result.errors[0].extensions?.code,'IDENTITY_PROOF_REQUIRED');
-  const conflictWrites=capturedPosts.length-writesBefore;
+  const conflictWrites=posts()-writesBefore;
   assert.equal(conflictWrites,0,'refused conflict wrote a ledger entry');
   assert.equal(await linkedCount(transport,b),0);
   assert.equal(await linkedCount(transport,a),1);
@@ -215,8 +230,15 @@ for(const portable of [false,true]){
     firstAccountKeyAfterUnlink:{status:aKey.status,subject:subjectDigest(aKey.sc?.uri)},
     previousOwnerProviderTokenNow:{subject:subjectDigest(oldNow.sc?.uri),notOriginalOwner:oldNow.sc?.uri!==a.subject},
     multiIdentityLoop:{linked:2,secondIdentityLogin:true,atomicConflictRefused:true,afterRefusalVerified:0},
-    ledgerWrites:capturedPosts.length-writesStart
+    ledgerWrites:posts()-writesStart
   });
 }
-fs.writeFileSync(new URL('../build/provider-link-ownership.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
+if(store){
+  assert.equal(capturedPosts.length,0);
+  assert.ok(report.engines.every(e=>e.ledgerWrites>0));
+  assert.equal(report.fixedBundleSha256,'6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe');
+}
+const output=bridge?'studio-private-ownership':'provider-link-ownership';
+fs.writeFileSync(new URL('../build/'+output+'.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,2));
+}finally{globalThis.fetch=mockFetch;await store?.close()}

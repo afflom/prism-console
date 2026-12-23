@@ -606,3 +606,44 @@ refused both nested overflows, accepted finite replacements, preserved
 the edited batch through signing and recorded no page errors. This
 earlier integration excludes the later inventory and publisher work.
 It cannot replace the operator package.
+
+### Studio and provider ownership
+
+From the service-edge.json build above, use #35
+[e068876](https://github.com/afflom/prism-console/blob/e068876/docs/evidence/publisher-bridge.md)
+as BRIDGE (absolute build/dispatch-model path). Keep the original
+studio-paths.json from the prior experiment for the negative control.
+
+```sh
+node --max-old-space-size=2350 bootstrap/studio-paths.mjs --ownership
+node --max-old-space-size=2350 tests/studio-paths.mjs --ownership
+node --max-old-space-size=2350 tests/studio-paths.mjs --ownership --portable
+CHROMIUM=/usr/bin/chromium node tests/studio-paths.mjs --ownership --browser
+cmp build/studio-owned-{native,portable}.json
+node --expose-gc tests/stage.mjs --bundle build/studio-owned.json
+node --expose-gc tests/stage.mjs --bundle build/studio-owned-native.json
+export ADMISSION="$PWD"
+(cd "$BRIDGE" && node --max-old-space-size=2350 bootstrap/testnet-ledger.mjs --studio "$ADMISSION/build/studio-paths.json")
+(cd "$BRIDGE" && node --max-old-space-size=2350 bootstrap/testnet-ledger.mjs --studio-owned "$ADMISSION/build/studio-owned.json")
+node --max-old-space-size=2350 bootstrap/provider-ownership.mjs --bundle "$BRIDGE/build/publisher-studio.json" --out build/ownership-studio.json
+cmp build/ownership-studio.json "$BRIDGE/build/publisher-studio-owned.json"
+node --max-old-space-size=2350 tests/provider-link-ownership.mjs --studio-private "$BRIDGE"
+```
+
+The ownership transform keeps the second response.accounts binding intact.
+Its references survive compaction even when the binding is already named
+a. Installing ownership before the final compaction and adding the private
+translator last gives exactly the same 8,373,641 bytes (6fc8df34) as applying
+ownership to the private 433e8309 control.
+
+[Private SQLite and mock tokeninfo](studio-private-ownership.json) reproduced
+duplicate ownership on 433e8309 on both engines. Each fixed engine refused
+the conflict with zero writes, preserved the original login, allowed a new
+owner after unlinking and refused a partial update in the multi-provider loop.
+The original #12 fixture still built b2e7824c and passed on both engines.
+These isolated runs do not authorize real account use or replace operator pins.
+
+[Chromium](studio-owned-browser.json) edited the 8,367,301-byte Studio
+editor 784e60c9. The full-path child 3418f76c uses 8,367,292 bytes.
+Both images passed all 86 staging checks per engine. Evidence space and
+independent runtime admission remain open.
