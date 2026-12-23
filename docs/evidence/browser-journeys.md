@@ -349,3 +349,17 @@ stayed incomplete under rehashed traces. The slot recorded one local
 enrollment. The total header count can vary with browser startup requests.
 This fixture uses b8160a92. It cannot fill the anonymous J-14 refusal on
 b0e2a65d or supply a publisher receipt.
+
+### Durable graph handoff review
+
+For J-26 durable draft handoff, capture the prior revision in `initial`
+and the reviewed workspace revision in `parent`. Store only SHA-256
+digests of the draft and queued proposal IDs in `draftReceiptSha256`
+and `queuedReceiptSha256`. The two receipts must differ. Include the
+four ordered graph readback steps from the SCM diagnostic in `checks`.
+The reviewer requires private durable storage, an actual rebase onto the
+reviewed parent, matching operations in the queue and absence after dismissal.
+
+The disconnected paired review refused 399 altered inputs, including a
+false value for each graph readback assertion. These controls do not
+demonstrate a hosted rebase.

@@ -80,6 +80,19 @@ function verifyOutcome(id,observed,bundle,bytes){
      for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
    }
    break;
+ case 'J-26-durable-rekor-draft-scm-handoff':{
+   // Independently bind the rebase to the reviewed workspace. Keep raw
+   // private draft and proposal identifiers out of browser evidence.
+   const parent=model('/artifacts/prism-workspace-source.json').parentRevision;
+   assert.equal(observed.parent,parent);
+   distinct(observed.initial,parent);
+   distinct(observed.draftReceiptSha256,observed.queuedReceiptSha256);
+   assert.deepEqual(observed.checks,[
+     {step:'draft',private:true,durable:true},{step:'revision',parentMatches:true,rebased:true},
+     {step:'queue',sameOperations:true},{step:'dismiss',absent:true}
+   ]);
+   break;
+ }
  case 'J-26-zero-trust-user-isolation-and-threat-model':
    assert.deepEqual(observed.anonymous,[401,401,401]);
    assert.deepEqual(observed.cross,[403,403]);

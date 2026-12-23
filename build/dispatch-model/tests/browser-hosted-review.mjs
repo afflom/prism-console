@@ -104,6 +104,10 @@ const results={
    ruleTable:bundle.manifest.ruleTableKappa,source:bundle.manifest.sourceBlake3,defects:52,total:52,
    causal:{causalBypassActive:true,cacheEvicted:true,workspaceVersion:workspace.version,revision:workspace.parentRevision,
      proposalUuid:'0'.repeat(80),found:false,currentLogIndex:0,confirmed:false}},
+ 'J-26-durable-rekor-draft-scm-handoff':{parent:workspace.parentRevision,initial:sha('prior revision'),
+   draftReceiptSha256:sha('draft receipt'),queuedReceiptSha256:sha('proposal receipt'),checks:[
+     {step:'draft',private:true,durable:true},{step:'revision',parentMatches:true,rebased:true},
+     {step:'queue',sameOperations:true},{step:'dismiss',absent:true}]},
  'J-26-zero-trust-user-isolation-and-threat-model':{anonymous:[401,401,401],cross:[403,403],
    routes:[{path:'/proposals.json',status:401,disclosed:0},{path:'/mcp-snapshot.json',status:200,disclosed:0}],
    rebuilt:sha(raw),identityLinks:0,inModel:0},
@@ -250,6 +254,21 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
 }
 for(const patch of [{versions:[true,true,false,false,false]},{patchRule:{operation:'versionAllows',policy:['same','same','greater']}}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-27-capability')),{}, {},patch));
+{
+ const spec=graph.find(g=>g.id.startsWith('J-26-durable'));
+ const handoff=results[spec.id];
+ for(const patch of [{parent:sha('another workspace')},{initial:handoff.parent},
+   {draftReceiptSha256:handoff.queuedReceiptSha256},{queuedReceiptSha256:null},{checks:[]}]){
+   incomplete(row(spec,{}, {},patch));
+ }
+ for(const [i,check] of handoff.checks.entries()){
+   for(const key of Object.keys(check).filter(key=>key!=='step')){
+     const checks=structuredClone(handoff.checks);
+     checks[i][key]=false;
+     incomplete(row(spec,{}, {},{checks}));
+   }
+ }
+}
 for(let i=0;i<14;i++){
  const spec=graph.find(g=>g.id.startsWith('J-27-capability'));
  const proofs=structuredClone(results[spec.id].proofs);
