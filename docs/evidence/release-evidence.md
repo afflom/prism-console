@@ -415,3 +415,25 @@ The bundle used 8,361,811 bytes. Replacing both pending bodies gives
 27,210 bytes for escaped JSON. The measured transcript used 8,592,
 leaving 18,618 for the standards witness. This isolated measurement
 cannot attest to a hosted run or authorize a release.
+
+### Integrated runtime sizing
+
+Use the corrected #8 measured-owner.json from da85bb1d with the factor
+seed and earlier capability report available. Set RUNTIME to its absolute
+build/dispatch-model directory. Use the native wasm-tools 1.258.0 matching
+the catalog before starting the standards probes.
+
+```sh
+cp "$RUNTIME/build/measured-owner.json" build/owner-fixed.json
+export PRISM_MEASURE_IMAGE=owner-fixed
+node tests/capability-transcript-review.mjs owner-fixed
+node tests/release-image-review.mjs owner-fixed
+node tests/factor-probes.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The measured transcript takes 8,592 escaped bytes on 1b420669, leaving
+21,258 for the witness. Admission refused ranks 28, 30 and 32. The last
+command checks the freshly projected witness and independently rechecked
+transcript on a copy in memory. It does not save a distribution or issue
+an approval. The transcript still reports runtime.accepted as failed.
