@@ -362,10 +362,11 @@ function verifyFacts(id,f,subject,load,reviewStage,expectedRebuilt=subject.image
      linkedSession:digest(f.linkedSession),revokedSession:f.linkedSession,afterUnlink:401});
    break;
  case 'J-33-onboarding-assistant-connect':
+   assert.ok(['live','disposable-sdk'].includes(f.assistant));
    distinct(f.owner,f.agent,f.other);
    same(f,{owner:f.owner,agent:f.agent,other:f.other,delegation:digest(f.delegation),
      reconnectedDelegation:f.delegation,revokedDelegation:f.delegation,ownerAllowed:true,
-     crossUserDenied:true,revokedDenied:true,assistant:'live'});
+     crossUserDenied:true,revokedDenied:true,assistant:f.assistant});
    break;
  default: same(f,{});
  }
@@ -440,6 +441,9 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      for(const run of [session,readback]){
        if(!sessions.has(run.id))sessions.set(run.id,new Set());
        sessions.get(run.id).add(id);
+     }
+     if(id==='J-33-onboarding-assistant-connect'&&record.facts.assistant==='disposable-sdk'){
+       return {...result,reason:'Disposable SDK checks passed. Live assistant required.'};
      }
      return {...result,...provider,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
    }catch{

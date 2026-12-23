@@ -137,3 +137,26 @@ Limits of a hosted run:
   It opens new MCP sessions, and drafts are read from the ledger listing.
 - OAuth tokens on any host still name `https://prism.uor.foundation/mcp`. The
   worker refuses another audience. No request is sent to that address.
+
+## Disposable browser and SDK on the reviewed issuer package
+
+Build dd10b701 as described in #35 at 45417c9. From build/dispatch-model
+on #27, set BRIDGE to the absolute #35 build/dispatch-model directory.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/delegation-demand.mjs "$BRIDGE"
+node tests/mcp-delegation-rehearsal.mjs
+```
+
+The installation request supplies the client identifier, redirect, resource
+and issuer. The command rejects changes to each under rehashed receipts.
+The hosted command can omit --base-url for this request. An explicit
+origin must match. Legacy requests without authorization are local only.
+
+Two clean Chromium contexts inspected the same delegation before revoking
+it. The independent SDK process used its own key, edited the owner's draft,
+failed to edit an unrelated draft and lost access on reconnect after
+revocation. The disposable run checked 92 ledger headers. Re-sealed receipts
+with a different delegation or a missing denial failed review. The browser
+reviewer still reports J-33 incomplete pending a live assistant connection.
+No live identity or private session material is included here.

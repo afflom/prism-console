@@ -1,7 +1,6 @@
-// J-33 against a running installation, over the network. Every input is a file
-// except the address:
+// J-33 against a running installation, over the network. The reviewed request supplies the origin.
 //
-//   node tests/mcp-delegation-hosted.mjs --base-url https://<testnet origin> \
+//   node tests/mcp-delegation-hosted.mjs \
 //     --image <bundle.json> --request <installation-request.json> --receipt <receipt.json> \
 //     --receipt-digest <file> --ledger-digest <file> --identities <identities.json> [--write <report.json>]
 //
@@ -27,7 +26,7 @@ export function target(address){
  return {base:url.origin,scope:local?'local-rehearsal':'publisher-testnet'};
 }
 export function configuration(option){
- const where=target(option('base-url')),files={};
+ const files={};
  for(const name of inputs){
    assert.ok(option(name),'Missing --'+name);
    files[name]=fs.readFileSync(option(name));
@@ -35,6 +34,9 @@ export function configuration(option){
  }
  const digest=name=>files[name].toString().trim();
  const installed=verifyReceipt({...files,receiptSha256:digest('receipt-digest'),ledgerSha256:digest('ledger-digest')});
+ const where=target(option('base-url')??installed.origin);
+ if(installed.origin)assert.equal(where.base,installed.origin,'Wrong installation origin');
+ else assert.equal(where.scope,'local-rehearsal','Missing reviewed authorization');
  let people;try{people=JSON.parse(files.identities)}catch{throw Error('Identities are not JSON')} // the parser quotes its input
  const [alice,bob]=['account','unrelated'].map(name=>{
    const {handle,privateKey}=people[name]??{};
@@ -52,6 +54,7 @@ export function installation(base,ledgerSha256){
  const carried=headers=>[...headers].filter(([name])=>!hop.test(name));
  return {seen,async current(request){
    if(seen.failure)throw seen.failure;
+   if(target(base).scope==='publisher-testnet')assert.equal(new URL(request.url).origin,base);
    const {pathname,search}=new URL(request.url),body=Buffer.from(await request.arrayBuffer());
    try{
      const response=await network(base+pathname+search,{method:request.method,headers:carried(request.headers),redirect:'error',cache:'no-store',
@@ -63,8 +66,16 @@ export function installation(base,ledgerSha256){
    }catch(error){throw seen.failure=error}
  }};
 }
-export async function hostedDelegation({base,scope,installed,alice,bob,manifest,secrets}){
+export async function hostedDelegation({base,scope,installed,alice,bob,manifest,secrets,browser}){
+ const where=target(base);
+ assert.equal(scope,where.scope);
+ if(scope==='publisher-testnet'){
+   assert.equal(base,installed.origin,'Wrong installation origin');
+   assert.deepEqual(installed.authorization,{origin:base,clientId:base+'/oauth/client-metadata.json',
+     resource:base+'/mcp',redirectUri:base+'/oauth/callback'},'Missing reviewed authorization');
+ }
  const worker=installation(base,installed.ledger.ledgerSha256),{seen}=worker;
+ worker.authorization=installed.authorization;
  let result;
  try{
    // The first request is anonymous and read-only. It checks the ledger before
@@ -73,7 +84,7 @@ export async function hostedDelegation({base,scope,installed,alice,bob,manifest,
      const {checkHandleAvailability:handle}=await person.use(worker).gql('query($h:String!){checkHandleAvailability(handle:$h)}',{h:person.handle},false);
      assert.equal(handle.available,true,'Test identity '+person.handle+' is already used. Supply new ones');
    }
-   result=await delegationJourney({engine:'network',manifest,alice,bob,worker});
+   result=await delegationJourney({engine:'network',manifest,alice,bob,worker,browser});
  }catch(error){throw seen.failure??error}
  const {version}=JSON.parse(fs.readFileSync('node_modules/@modelcontextprotocol/sdk/package.json'));
  const report={type:'prism.mcp-delegation.hosted.v1',scope,

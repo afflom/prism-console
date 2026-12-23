@@ -22,5 +22,19 @@ export function verifyReceipt({image,request,receipt,receiptSha256,ledgerSha256}
    requestSha256:sha(request),bundleSha256:imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
  assert.ok(Buffer.from(canonical(expected)).equals(receipt),'Receipt differs from the installation request');
  const ledger=publisherLedger({kind:'publisher-testnet',publisher,installationSha256:receiptSha256,ledgerSha256});
- return {imageSha256,receiptSha256,ledger};
+ if(!Object.hasOwn(asked,'authorization'))return {imageSha256,receiptSha256,ledger};
+ const {origin}=asked.authorization;
+ const site=new URL(origin);
+ assert.ok(origin===site.origin&&site.protocol==='https:'&&!site.port&&!site.hostname.endsWith('.')&&
+   !site.hostname.endsWith('.workers.dev')&&site.hostname!=='prism.uor.foundation');
+ assert.deepEqual(asked.authorization,{origin,clientId:origin+'/oauth/client-metadata.json',
+   resource:origin+'/mcp',redirectUri:origin+'/oauth/callback'});
+ assert.equal(asked.interop.audience,origin);
+ const client=JSON.parse(bundle.assets['/oauth/client-metadata.json'].bodyText);
+ assert.equal(client.client_id,asked.authorization.clientId);
+ assert.deepEqual(client.redirect_uris,[asked.authorization.redirectUri]);
+ const oauth=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ assert.equal(oauth.authorizationServerMetadata.issuer,origin);
+ assert.equal(oauth.protectedResourceMetadata.resource,asked.authorization.resource);
+ return {imageSha256,receiptSha256,ledger,origin,authorization:asked.authorization,requestSha256:sha(request),slotSha256};
 }

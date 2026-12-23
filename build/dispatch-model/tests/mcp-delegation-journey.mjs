@@ -1,18 +1,18 @@
 // The J-33 journey. The caller supplies the worker, so the same scenarios run
 // against an isolated worker (mcp-delegation.mjs) or over the network
-// (mcp-delegation-hosted.mjs). Tokens name the published endpoint in both cases.
+// (mcp-delegation-hosted.mjs). Modeled installations supply verified OAuth endpoints.
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {createHash,createPublicKey,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import http from 'node:http';
 import {isDeepStrictEqual} from 'node:util';
 const loopbackFetch=globalThis.fetch; // the fixture module replaces fetch
-const origin='https://prism.uor.foundation',endpoint=origin+'/mcp';
+const legacy='https://prism.uor.foundation';
 const sha=v=>createHash('sha256').update(v).digest('hex');
 const fingerprint=key=>'sha256:'+sha(key);
 const now=()=>Math.floor(Date.now()/1000);
 
-function agentProcess(loopback){
+function agentProcess(loopback,endpoint){
  const child=fork('tests/mcp-delegation-client.mjs',[endpoint,loopback],{env:{},stdio:['ignore','inherit','inherit','ipc'],
    execArgv:['--permission','--allow-fs-read=tests/mcp-delegation-client.mjs','--allow-fs-read=node_modules','--allow-fs-read=package.json']});
  let id=0;const pending=new Map();
@@ -31,7 +31,7 @@ export function account(handle,privateKey=generateKeyPairSync('ed25519').private
  const subject='uor://'+handle,draftKey=randomBytes(32).toString('base64url');
  const request=worker=>async(name,args,authenticated=true)=>{
    const payload='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:now()})).toString('base64url');
-   const response=await worker.current(new Request(endpoint,{method:'POST',headers:{'content-type':'application/json','x-uor-draft-key':draftKey,
+   const response=await worker.current(new Request(worker.authorization?.resource??legacy+'/mcp',{method:'POST',headers:{'content-type':'application/json','x-uor-draft-key':draftKey,
      ...authenticated?{authorization:'Bearer '+payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url')}:{}},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
    const {result,error}=await response.json();
@@ -63,7 +63,7 @@ export function account(handle,privateKey=generateKeyPairSync('ed25519').private
  }};
 }
 const standards=['iso.19450','omg.uml-2.5','w3c.wasm-core-1.0'];
-const briefing=(owner,title)=>{
+const draftModel=(endpoint,owner,title)=>{
  const uri=owner+'/prisms/briefing';
  return {prism:'briefing',uri,title,operator:uri+'/operator',version:'0.1.0',visibility:'private',facets:{
    humanStakeholder:{goal:'Read the briefing'},machineStakeholder:{goal:'Serve the edition'},concerns:[{id:'scope',title:'Limit sharing'}],
@@ -80,7 +80,10 @@ const identity=({authenticated,uri,owner,role,isDelegatedAgent,isMaintainer,auth
 
 // `writes` counts ledger entries where the caller can see the ledger. Without it
 // a refusal records null and the readbacks show that nothing changed.
-export async function delegationJourney({engine,manifest,alice,bob,worker,restart=async()=>{},writes}){
+export async function delegationJourney({engine,manifest,alice,bob,worker,restart=async()=>{},writes,browser}){
+ const origin=worker.authorization?.origin??legacy;
+ const endpoint=worker.authorization?.resource??origin+'/mcp';
+ const briefing=(owner,title)=>draftModel(endpoint,owner,title);
  const traffic=[];
  const server=http.createServer(async(req,res)=>{
    try{
@@ -92,14 +95,14 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const loopback='http://127.0.0.1:'+server.address().port;
- const agent=agentProcess(loopback);
+ const agent=agentProcess(loopback,endpoint);
  try{
    await agent.ready;await restart();
    const owner=alice.use(worker),unrelated=bob.use(worker);
    await owner.enroll();await unrelated.enroll();
    const {publicKeyRaw}=await agent.send('key');
    const alias='helper',grant={agentAlias:alias,agentPublicKeyRaw:publicKeyRaw,role:'contributor',revoked:false};
-   const out={engine,account:alice.subject,unrelated:bob.subject,agent:alice.subject+'/agents/'+alias,
+   const out={engine,account:alice.subject,otherAccount:bob.subject,agent:alice.subject+'/agents/'+alias,
      agentKey:fingerprint(publicKeyRaw),accountKey:fingerprint(alice.publicKeyRaw)};
    const attempt=async(name,args)=>{
      const before=writes?.(),reply=await agent.send('call',{name,args});
@@ -116,7 +119,9 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
    const anonymous=await agent.send('connect',{mode:'anonymous'});
    const published=(await agent.send('discover')).tools.map(t=>t.name).sort();
    const undelegated=await agent.send('connect',{key:alice.draftKey}),unknown=await whoAmI();
-   const agents=await owner.delegate([grant]);
+   if(browser)await browser.register(grant,owner);
+   const snapshot=browser?await owner.agents():await owner.delegate([grant]);
+   const agents=snapshot.filter(a=>!a.revoked);
    assert.deepEqual(agents.map(({agentAlias,agentPublicKeyRaw,role,revoked})=>({agentAlias,agentPublicKeyRaw,role,revoked})),[grant]);
    await restart();await agent.send('connect',{key:alice.draftKey});
    const delegated=await whoAmI(),available=(await agent.send('discover')).tools.map(t=>t.name).sort();
@@ -128,7 +133,8 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
    out.identity={beforeDelegation:unknown,delegated,claimedOwner};
 
    // 1b. The remote-assistant path. The agent signs its own OAuth authorization.
-   const verifier=randomBytes(48).toString('base64url'),client_id=origin+'/oauth/client-metadata.json',redirect_uri=origin+'/oauth/callback';
+   const verifier=randomBytes(48).toString('base64url'),client_id=worker.authorization?.clientId??origin+'/oauth/client-metadata.json',
+     redirect_uri=worker.authorization?.redirectUri??origin+'/oauth/callback';
    const iat=now();
    const {code}=await agent.send('authorizeCode',{sub:out.agent,aud:endpoint,client_id,redirect_uri,scope:'uor:read',iat,exp:iat+86400,
      refresh_exp:iat+2592000,pkce_s256:createHash('sha256').update(verifier).digest('base64url')});
@@ -177,18 +183,27 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
      enrollAnother:await administer([grant,{agentAlias:'second',agentPublicKeyRaw:other,role:'contributor',revoked:false}]),
      reconcileRelease:await attempt('prism_reconcile_patch',{operations:[]})
    };
-   out.administrative.agentsUnchanged=isDeepStrictEqual(await owner.agents(),agents);
+   out.administrative.agentsUnchanged=isDeepStrictEqual(await owner.agents(),snapshot);
 
    // 3. Revoke through the account, then try the open session, a replayed
    // bearer, new sessions on a cold worker and the earlier OAuth grant.
    await agent.send('retain');
-   const revoked=await owner.delegate(agents.map(a=>({...a,revoked:true})));
+   if(browser){
+     await agent.send('connect',{key:alice.draftKey});
+     const fresh=await whoAmI();
+     assert.deepEqual(fresh,delegated);
+     await browser.reconnect(grant,owner);
+     await browser.revoke(grant);
+   }
+   const revoked=browser?(await owner.agents()).filter(a=>a.agentAlias===alias):
+     await owner.delegate(agents.map(a=>({...a,revoked:true})));
    assert.equal(revoked.length,1);assert.equal(revoked[0].revoked,true);
    const denied=async()=>({whoAmI:await whoAmI(),
      read:await attempt(...query('{ userAgents }')),
      workspace:await attempt('prism_workspace_draft',{action:'list',owner:alice.subject}),
      privileged:await attempt('prism_mutate',{operations:[]}),
      edit:await attempt(...draft('put',{prismModel:briefing(alice.subject,'After revocation')}))});
+   if(browser)await browser.revoked(revoked[0]);
    out.revoked={openSession:await denied()};
    await restart();
    await agent.send('connect',{key:alice.draftKey});out.revoked.reconnected=await denied();
