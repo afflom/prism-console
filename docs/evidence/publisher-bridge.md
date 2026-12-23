@@ -385,3 +385,12 @@ CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2400 tests/publ
 ```
 
 [The packaged replay](slot-lifecycle.json) opened three fresh worker threads for the initial page, the disposable browser directory and the reconnect. All 202 observed MCP responses identified the same private ledger. The two authenticated sessions reproduced the same source and checkpoint and each refused nine altered observations. Fourteen entries persisted in SQLite. Ten accepted transitions covered provision, start, upgrade, rollback, stop, retirement and replacement. A rejected start left the retired head intact. Seven browser executions matched direct MCP readbacks across three distinct bundles, including the unchanged peer. The resolver, account and storage were local fixtures. This result supplies no publisher installation receipt.
+
+### Cold lifecycle after the receipt fix
+
+The [f200541f package run](f200541f/slot-lifecycle.json) repeated the #17
+sequence above with the new manifest. It exercised ten transitions, seven
+paired browser and MCP observations, three cold slot openings and 202
+ledger response headers. The retired start was refused and the peer stayed
+unchanged. This is a disposable resolver run. Hosted verification and a
+Foundation receipt remain outstanding.
