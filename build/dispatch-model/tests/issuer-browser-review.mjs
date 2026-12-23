@@ -1,0 +1,107 @@
+// Exercise the two rendered consent pages with real browser clicks and an
+// ephemeral browser key. Every request is intercepted, including redirects.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {chromium} from 'playwright';
+import {loadHost,sourcePath} from './runtime.mjs';
+
+const bytes=readFileSync('build/issuer-transport.json');
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+const {assets}=JSON.parse(bytes);
+const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
+const host=await loadHost(assets['/artifacts/edge-translator-shim.js'].bodyText+
+ '\nexport {ISSUER,consentDocument,renderConsent};');
+assert.deepEqual(host.ISSUER.pages,issuer.pages);
+const origin='https://issuer.example.test',redirect_uri='https://client.example.test/callback';
+const client_id='display-test',state='state-A',challenge='a'.repeat(43);
+const request=new URL(issuer.discovery.authorization_endpoint);
+request.search=new URLSearchParams({client_id,redirect_uri,state,scope:'openid',response_type:'code',
+ code_challenge_method:'S256',code_challenge:challenge});
+const pages={
+ signIn:()=>host.consentDocument(request,[{client_id,redirect_uri,algorithm:'EdDSA'}]),
+ consent:()=>host.renderConsent({title:'Authorize <sample>',claims:{client_id,redirect_uri,state,
+   resource:origin+'/mcp',scope:'mcp:read',code_challenge:challenge},
+   fields:[['client_id','Client'],['redirect_uri','Destination'],['scope','Scope']],
+   actions:[{target:'allow',event:'click',decision:'approve',label:'Allow'},
+     {target:'cancel',event:'click',decision:'deny',label:'Cancel'}],accessSeconds:60,refreshSeconds:90})
+};
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+try{
+ const page=await browser.newPage({serviceWorkers:'block'});
+ page.setDefaultTimeout(6000);
+ const errors=[],unexpected=[],policies=new Set();
+ let redirects=0,lookups=0;
+ const {signIn,consent}=issuer.pages;
+ assert.equal(consent.script.store,signIn.script.store);
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.origin===origin){
+     if(url.pathname==='/setup')return route.fulfill({body:'<title>Fixture</title>',contentType:'text/html'});
+     if(req.method()==='POST'&&url.href===new URL(consent.script.endpoint,origin).href){
+       assert.deepEqual(req.postDataJSON(),{query:consent.script.query});
+       lookups++;
+       return route.fulfill({json:{data:{whoAmI:{authenticated:true,uri:'uor://sample'}}}});
+     }
+     const key=url.pathname.slice(1);
+     if(Object.hasOwn(pages,key)){
+       const response=pages[key]();
+       assert.equal(response.status,200);
+       const headers=Object.fromEntries(response.headers);
+       policies.add(headers['content-security-policy']);
+       return route.fulfill({headers,body:await response.text()});
+     }
+   }
+   if(url.origin+url.pathname===redirect_uri){
+     redirects++;
+     return route.fulfill({contentType:'text/html',body:'<title>Returned</title>'});
+   }
+   unexpected.push(url.pathname);return route.abort();
+ });
+ const open=key=>page.goto(origin+'/'+key);
+ for(const key of Object.keys(pages)){
+   await open(key);
+   await page.getByText(issuer.pages[key].script.missing,{exact:true}).waitFor();
+   assert.ok(await page.locator('#allow').isDisabled());
+ }
+ await open('setup');
+ const pub=await page.evaluate(async name=>{
+   const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+   const {x}=await crypto.subtle.exportKey('jwk',pair.publicKey);
+   const opened=indexedDB.open(name,1);
+   opened.onupgradeneeded=()=>opened.result.createObjectStore('keys');
+   const db=await new Promise((yes,no)=>{opened.onsuccess=()=>yes(opened.result);opened.onerror=()=>no(opened.error)});
+   const tx=db.transaction('keys','readwrite');
+   for(const i of [1,2])tx.objectStore('keys').put({keyPair:pair,publicKeyRaw:x,uri:'uor://sample'},i);
+   await new Promise((yes,no)=>{tx.oncomplete=yes;tx.onabort=()=>no(tx.error)});
+   db.close();return x;
+ },signIn.script.store);
+ for(const key of Object.keys(pages))for(const deny of [true,false]){
+   await open(key);
+   await page.waitForFunction(()=>!document.querySelector('#allow').disabled);
+   assert.equal(await page.locator('select option').count(),1);
+   assert.equal(await page.locator('h1').textContent(),key==='signIn'?signIn.heading:'Authorize <sample>');
+   if(key==='consent')assert.deepEqual(await page.locator('dd').allTextContents(),[client_id,redirect_uri,'mcp:read']);
+   const button=deny?(key==='signIn'?'button[value=deny]':'#cancel'):'#allow';
+   await Promise.all([page.waitForURL(url=>url.origin+url.pathname===redirect_uri),page.locator(button).click()]);
+   const params=new URL(page.url()).searchParams;
+   assert.equal(params.get('state'),state);
+   if(deny){
+     assert.equal(params.get('error'),'access_denied');assert.equal(params.has('code'),false);continue;
+   }
+   const [prefix,encoded,signature]=params.get('code').split('.');
+   const identity=key==='signIn';
+   assert.equal(prefix,identity?'prism_oidc1':'uor_code1');
+   const claims=JSON.parse(Buffer.from(encoded,'base64url'));
+   assert.deepEqual([claims.client_id,claims.redirect_uri,identity?claims.key:claims.publicKeyRaw,
+     identity?claims.challenge:claims.pkce_s256],[client_id,redirect_uri,pub,challenge]);
+   if(!identity)assert.deepEqual([claims.sub,claims.aud,claims.scope],['uor://sample',origin+'/mcp','mcp:read']);
+   const publicKey=await crypto.subtle.importKey('raw',Buffer.from(pub,'base64url'),'Ed25519',false,['verify']);
+   const message=(identity?'prism_oidc1.':'uor1.')+encoded;
+   assert.ok(await crypto.subtle.verify('Ed25519',publicKey,Buffer.from(signature,'base64url'),Buffer.from(message)));
+ }
+ assert.deepEqual([redirects,lookups,policies.size],[4,2,6]);
+ assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
+ console.log('Both pages passed missing custody, duplicate key, denial and signed approval with intercepted requests');
+}finally{await browser.close()}

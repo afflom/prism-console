@@ -238,3 +238,72 @@ in a container without external networking. It conferred no public authority.
 
 Starting with #31 at 9c2e05b, the pins file for dd10b701 must also carry
 `"changes":["kept-audience","modeled-replay","separate-issuer"]`.
+
+### Discovery from the compiler and private checkpoint
+
+The [read-only preflight](combined-hosted-preflight.json) used initialize
+and tools/list at the hosted endpoint. Version 1.51.0 advertised 29 tools.
+The action lists omitted prism_compile.rebuild_workspace and the draft
+actions save_revision, open_revision and run_testnet. No credential or
+write was needed. To repeat the check from build/dispatch-model run
+`node tests/self-generation-hosted.mjs --preflight`. Set NODE_USE_ENV_PROXY=1
+when the host requires the environment proxy.
+
+The agent now reads the named width binding in the returned chunk planner.
+The second process looks up the policy binding in the privately reopened
+operation. Its edit path is relative to the returned service expression.
+The historical path is available only to comparison fixtures. The agent
+read permissions exclude those fixtures, build outputs and model files.
+
+```sh
+node tests/chunk-policy-discovery.mjs
+node --test tests/self-generation-session.mjs
+CHROMIUM=/usr/bin/chromium node tests/self-generation-hosted.mjs --self-test
+```
+
+The first check uses build/combined-account-views.json. It moves the
+planner and policy bindings, verifies the intended width in both layouts
+and refuses nine malformed, missing or ambiguous inputs. Eleven session
+tests passed. The local self-test exercised two generations and rejected
+24 invalid configurations, redirects and the wrong owner. It sent zero
+credentials to the wrong ledger. Its test signature does not constitute
+a hosted generation or release receipt.
+
+## Two generations on the combined issuer build
+
+On 23 December 2026 a delegated contributor agent discovered the edit
+locations in the installed model and reopened checkpoint. The browser
+recovered the saved operations, provisioned a named testnet and started
+the first child. A fresh agent process used that child to compile a
+dependent change that the installed parent refused. It upgraded the
+testnet, observed `TESTNET_HEAD_CHANGED` for a stale run request and rolled back.
+After signing in again, Chromium ran the restored first kernel at the
+new head. The test used disposable identities and an in-memory ledger.
+
+Run from `build/dispatch-model` with the measured `build/issuer-transport.json`
+and Playwright Chromium installed. Set `CHROMIUM` to use a specific executable.
+The run used Node 22.23.2 and Chrome for Testing 151.0.7922.34 on Linux.
+
+```sh
+node --expose-gc --max-old-space-size=2640 tests/self-generation.mjs --issuer-transport
+```
+
+| Observation | Digest |
+| --- | --- |
+| Installed manager SHA-256 | `e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536` |
+| First bundle SHA-256 | `3f3d103442af9bb8e6bfb4d6bf7f22fff12878d5a74442b481fa369a107dcfa7` |
+| First and restored kernel SHA-256 | `a6b8c1ae07051daad4f229a45d6929294346668196b9856db80882ef63e605cc` |
+| Second bundle BLAKE3 | `ad64d9e25e2555256406f7c3222184a336561a20f0291f01f4932504eb5cb283` |
+| Second kernel SHA-256 | `cd8f65805951bec7b4b1d3d6e54490d29e201bf10fe5914e3bb3f63015730021` |
+
+The same preflight used for hosted discovery ran in memory against
+this manager in native and portable mode. Both reported version 1.52.0,
+29 tools and all seven required actions. Removing only `rebuild_workspace`,
+`save_revision`, `open_revision` and `run_testnet` from discovery made
+both checks fail with those four omissions and the same tool count.
+
+Both development options (`--issuer-transport` and `--combined-account-views`)
+pin the starting bytes and report `releaseReady: false`. They skip the
+historical fixture's lineage replay and never replace its evidence.
+Run without an option for the original lineage check. Hosted persistence,
+provider sign-in and publisher admission require separate evidence.

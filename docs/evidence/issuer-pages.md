@@ -99,3 +99,31 @@ node tests/setup-refusals.mjs --issuer-transport
 node tests/setup-refusals.mjs --issuer-transport --compiler
 node tests/composed-review.mjs --issuer-transport
 ```
+
+## Independent integration on e78f20a3
+
+The combined build includes the delegated account transport and issuer
+model. Both engines reproduced d9ba3c6f and then e78f20a3. Chromium
+opened the actual responses from the new issuer code with their headers
+and ran the embedded scripts. Each page handled an empty key store, then
+a duplicate entry for one temporary browser key. Each denial returned
+the original state and no code. Each approval returned a signature
+verified separately against the ephemeral public key and request fields.
+
+The test intercepts every browser request. The account lookup uses a
+disposable response. No external provider participates in this check.
+Do not use it as the Google sign-in observation.
+
+The same 15 measurement adapters match byte for byte across b758f28b,
+5a7c0e23, d9ba3c6f and e78f20a3. The combined review checked 239 browser
+and 79 worker sites, rejected all relocations and refused 38 altered
+release fields. The issuer comparison matched 6,000 sessions and the
+independent verifier refused 19 function and rule substitutions.
+
+After building the images above, run these additional commands from
+build/dispatch-model with Chromium available.
+
+```sh
+node tests/issuer-browser-review.mjs
+node tests/probe-sources-review.mjs --issuer-transport
+```
