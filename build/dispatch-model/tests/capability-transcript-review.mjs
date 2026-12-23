@@ -6,6 +6,9 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -20,6 +23,7 @@ import {
 
 const subjects={
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
+ 'publisher-studio-ownership':'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d',
  'compact-browser':'5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d',
  'short-scopes':'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584',
  'lexical':'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc',
@@ -30,7 +34,8 @@ const subjects={
  'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'
 };
 const image=process.argv[2]??'handoff-files-child';
-assert.ok(Object.hasOwn(subjects,image)&&process.argv.length<=3,'Unknown capability review image');
+const privateLedger=image==='publisher-studio-ownership';
+assert.ok(Object.hasOwn(subjects,image)&&process.argv.length<=(privateLedger?4:3),'Unknown capability review image');
 const prefix=image==='handoff-files-child'?'':image+'-';
 const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
 const bundle=JSON.parse(raw);
@@ -86,12 +91,37 @@ const createStorage=()=>{
     const task=last.then(perform);last=task.catch(()=>{});return task;
   }};
 };
+// Use the publisher storage implementation on private-ledger images. Each
+// engine gets a fresh database, even when the translator is shared.
+const ledgers=new Map();
+if(privateLedger){
+  const storage=process.argv[3]?pathToFileURL(resolve(process.argv[3],'publisher/storage.mjs')):
+    new URL('../publisher/storage.mjs',import.meta.url);
+  const {initialize,openStorage}=await import(storage);
+  const dir=fs.mkdtempSync(join(tmpdir(),'prism-capabilities-'));
+  const cleanup=()=>fs.rmSync(dir,{recursive:true,force:true});
+  process.once('exit',cleanup);
+  for(const engine of ['native','portable']){
+    const path=join(dir,engine+'.sqlite'),ledgerId=sha256(image+'-'+engine);
+    initialize(path,ledgerId);
+    const db=openStorage(path,ledgerId);
+    const entry={calls:0,close:db.close,binding:{ledgerId,workspaceLedger:{async fetch(request){
+      assert.equal(request.headers.get('x-prism-ledger'),ledgerId);
+      const response=await db.service.fetch(request);
+      assert.equal(response.headers.get('x-prism-ledger'),ledgerId);
+      entry.calls++;
+      return response;
+    }}}};
+    ledgers.set(engine,entry);
+  }
+}
 const kernels={};
 for(const engine of ['native','portable']){
   const assets=new Map();
   resetAssets(assets);
   const compiled=engine==='portable'?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
   kernels[engine]={assets,compiled,kernel:{
+    ...ledgers.get(engine)?.binding,
     publisherDirectory:fixtureDirectory(),compiled,assets,chunkManifest:new Map(),trustedKeys:new Set(),
     issuerBinding:{publisher:'uor://uor.foundation',storage:createStorage()},
   }};
@@ -866,6 +896,11 @@ const result={
     capturedObservation:'docs/evidence/capability-hosted-observation.json'},
   rejected,
 };
+for(const [engine,ledger] of ledgers){
+  await ledger.close();
+  assert.ok(ledger.calls>0,engine+' did not exercise its private ledger');
+  console.log(engine,'private ledger replies',ledger.calls);
+}
 fs.writeFileSync(new URL('../build/'+prefix+'capability-conformance-transcript.json',import.meta.url),candidateText);
 fs.writeFileSync(new URL('../build/'+prefix+'capability-transcript-report.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
 console.log('Capability transcript review passed: 11 checks on both engines, '+

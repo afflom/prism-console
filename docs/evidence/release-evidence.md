@@ -388,3 +388,30 @@ second issuer on identical image bytes failed. With the namespace key
 digest alone the same image retained fallback metadata. The single-route
 control recorded eight calls per open and both consent flows passed.
 These checks used isolated storage and disposable identities.
+
+### Measuring the Studio build with private storage
+
+Use #35 at 0f4e58c2 and follow its docs/evidence/ownership-installation.md
+to produce the Studio manager. Set BRIDGE to that checkout's absolute
+build/dispatch-model path. From this branch's build/dispatch-model,
+start with the contributor child produced by first-build.mjs and the
+installed test dependencies. The first review generates the earlier
+report used to check that evidence from a different image fails.
+
+```sh
+node tests/capability-transcript-review.mjs
+cp "$BRIDGE/build/publisher-studio-ownership.json" build/
+node tests/capability-transcript-review.mjs publisher-studio-ownership "$BRIDGE"
+node tests/release-image-review.mjs publisher-studio-ownership
+```
+
+For 0305ecf7 the two engines used separate temporary SQLite databases.
+The runner checked the ledger identity on each request and reply. It
+covered 11 checks and 35 advertised capabilities and rejected 21 altered
+reports. The candidate failed `runtime.accepted`. Ranks 28, 30 and 32
+refused the image before evidence attachment.
+
+The bundle used 8,361,811 bytes. Replacing both pending bodies gives
+27,210 bytes for escaped JSON. The measured transcript used 8,592,
+leaving 18,618 for the standards witness. This isolated measurement
+cannot attest to a hosted run or authorize a release.
