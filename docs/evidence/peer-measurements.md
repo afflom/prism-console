@@ -175,3 +175,21 @@ The comparison pins the origin, both distributions, kernel and scope.
 It compares the persistence, probes and review with peer-persistence.json.
 The preflight and browser replay share bytes, with separate authorities
 and ledgers. J-29, the real Google step and release admission remain open.
+
+### Account views with browser probes
+
+Use the [#8 combined build](https://github.com/afflom/prism-console/blob/54c0e8f/docs/evidence/account-views.md)
+as build/combined-account-views.json.
+
+```sh
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/combined-account-views.json --evidence build/peer-combined-account-views.json
+node tests/combined-peer-review.mjs --combined-account-views
+```
+
+The distribution 5a7c0e23 with kernel 724c5599 produced the same public
+observations as the baseline. SQLite retained 6, 9 and 15 entries across
+the three restarts. The active account passed 35 of 37 journeys with
+26 probes. After revocation, 33 passed with 25 probes. Each run rejected
+17 alterations. The disposable installation cannot establish the real
+Google or successor results. Private run records stay local.
