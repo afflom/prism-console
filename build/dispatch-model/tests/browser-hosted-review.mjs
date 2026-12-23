@@ -248,6 +248,8 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
  Object.assign(decisions[1],patch);
  incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
 }
+for(const patch of [{versions:[true,true,false,false,false]},{patchRule:{operation:'versionAllows',policy:['same','same','greater']}}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-27-capability')),{}, {},patch));
 for(let i=0;i<14;i++){
  const spec=graph.find(g=>g.id.startsWith('J-27-capability'));
  const proofs=structuredClone(results[spec.id].proofs);

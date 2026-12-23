@@ -30,7 +30,20 @@ export async function slotGrants({bundleBytes,origin,installation,files,engine,e
        const path='/artifacts/edge-translator-shim.js';
        const source=await page.evaluate(async path=>(await fetch(path)).text(),path);
        assert.ok(source===JSON.parse(bundleBytes).assets[path].bodyText);
-       const host=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {semverIsPatch};').toString('base64'));
+       const selection=JSON.parse(JSON.parse(bundleBytes).assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.releaseSelection;
+       const exports=selection?'versionAllows,releaseModel':'semverIsPatch';
+       const host=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {'+exports+'};').toString('base64'));
+       // Newer translators project the patch rule from the operator signer.
+       let allows=host.semverIsPatch;
+       let patch={};
+       if(selection){
+         assert.deepEqual(host.releaseModel,selection);
+         const operators=selection.signers.filter(row=>row.keys==='operator');
+         assert.deepEqual(operators,[{keys:'operator',version:['same','same','greater']}]);
+         const policy=operators[0].version;
+         allows=(current,next)=>host.versionAllows(policy,current,next);
+         patch={patchRule:{operation:'versionAllows',policy}};
+       }
        const rpc=async(method,params,actor,cap)=>page.evaluate(async ({method,params,bearer,cap})=>{
          const response=await fetch('/mcp',{method:'POST',headers:{'content-type':'application/json',
            ...(bearer?{authorization:bearer}:{}),...(cap?{'x-uor-capability':cap}:{})},
@@ -105,10 +118,10 @@ export async function slotGrants({bundleBytes,origin,installation,files,engine,e
         assert.equal((await access(peer,cap)).status,200);
         proofs.push({statuses,result});
        }
-       const versions=['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>host.semverIsPatch('1.51.0',v));
+       const versions=['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>allows('1.51.0',v));
        assert.deepEqual(versions,[true,false,false,false,false]);
        await rec.flush();
-       return {rec,observed:{proofs,wildcard:wildcard.value.code,versions}};
+       return {rec,observed:{proofs,wildcard:wildcard.value.code,versions,...patch}};
      }finally{await ctx.close()}
    };
    const first=await inspect(1),second=await inspect(2);

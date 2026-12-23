@@ -9,8 +9,13 @@ import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,
 
 export const machineJourney='J-25-self-hosted-mcp-runtime-and-jwks';
 export function separateNamespace(bundleBytes){
- const oauth=JSON.parse(JSON.parse(bundleBytes).assets['/artifacts/oauth-protocol-model.json'].bodyText);
- return oauth.openidConfiguration.jwks_uri===oauth.authorizationServerMetadata.issuer+'/oauth/identity/jwks.json';
+ // A bound issuer may override the fallback OAuth document. This selects
+ // the test only. J25 still checks the actual namespace body and ETag.
+ const {assets}=JSON.parse(bundleBytes);
+ const oauth=JSON.parse(assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ const {issuer}=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
+ const path=oauth.authorizationServerMetadata.issuer+'/oauth/identity/jwks.json';
+ return issuer?.binding==='PRISM_OPENID'&&issuer.discovery.jwks_uri===path;
 }
 export const navigationIds=['J-23-mcp-oauth-cimd-compliance','J-20-admission-stub-and-component-intent','J-22-wasm-admission-planted-defect-rejection',
  'J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',

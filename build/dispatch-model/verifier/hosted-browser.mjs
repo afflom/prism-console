@@ -91,6 +91,12 @@ function verifyOutcome(id,observed,bundle,bytes){
  case 'J-27-capability-grant-and-stream-sharing':
    assert.equal(observed.wildcard,'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN');
    assert.deepEqual(observed.versions,[true,false,false,false,false]);
+   if(model('/artifacts/prism-workspace-source.json').runtime.releaseSelection){
+     const selection=model('/artifacts/prism-workspace-source.json').runtime.releaseSelection;
+     const operators=selection.signers.filter(row=>row.keys==='operator');
+     assert.deepEqual(operators,[{keys:'operator',version:['same','same','greater']}]);
+     assert.deepEqual(observed.patchRule,{operation:'versionAllows',policy:operators[0].version});
+   }else assert.equal(observed.patchRule,undefined);
    assert.deepEqual(observed.proofs,[
      {result:'AgentInbox',statuses:[200,403,200,403,403,403,403]},
      {result:'Issued',statuses:[200,403,200,403,200,200,403]}
