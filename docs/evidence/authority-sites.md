@@ -188,3 +188,31 @@ photo request uses 128 pixels. On the latter image the direct request
 SHA-256 was 5ead90e6554ddf55fbb22e63b1739599e1b1ac6e0c1d6ec0fd4ec70de0612a97.
 These are request observations. Each new field and its menu option must
 also survive the omission checks in runtime-admission.mjs.
+
+### Current maintainer and account composition
+
+Use the same admission command with these values for the
+[combined index](authority-runtime/732f305fd5b7afc76e43d848e09e530650d028a107abb90e23b8ec08aa75d802-index.json).
+
+```sh
+image=build/authority-eligible.json
+digest=732f305fd5b7afc76e43d848e09e530650d028a107abb90e23b8ec08aa75d802
+edge=020a6a8f1a77754703f74dd738d5cf296bed8b9617ad11b1fb975e34a64ca032
+pin=b9d6350456d0e767cbb837a473253d137d4f65a93199f0b25a4c28547c705a35
+dir=../../docs/evidence/authority-runtime
+node tests/runtime-admission.mjs --successor="$image" --image-pin="$digest" --edge-pin="$edge" \
+  --reports="$dir" --index="$dir/$digest-index.json" --index-pin="$pin"
+node tests/authority-composition.mjs --account-eligibility
+```
+
+Both engines rebuilt 42 outputs and reproduced both isolated generations
+(f0dcee7c and 9a239b7b). Replaying all 158 forms and 38 direct requests
+against the independently pinned reports passed, including the five new
+omission checks for source and menu bindings. The two local verdicts agree
+with the published evaluation for the same declaration and rule revision.
+Requiring acceptance still stops on 21 unresolved groups. This image has
+692 application callbacks and 166 generic callbacks. No group was promoted.
+
+Each authority operation also ran separately and all four ran together.
+The combined edit produced the same 8,366,808 bytes on both engines with
+SHA-256 c7d8b1d60ec43ceccce76812c1bbb52bb3ceb2309683868d58be880381cae162.

@@ -5,9 +5,11 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath,fixtureDirectory} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-const raw=readFileSync('build/authority-trust.json');
+const eligible=process.argv.includes('--account-eligibility');
+const imageName=eligible?'authority-eligible':'authority-trust';
+const raw=readFileSync('build/'+imageName+'.json');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(raw),'a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1');
+assert.equal(sha(raw),eligible?'732f305fd5b7afc76e43d848e09e530650d028a107abb90e23b8ec08aa75d802':'a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1');
 const edge='/artifacts/edge-translator-shim.js';
 const bundle=JSON.parse(raw),host=await loadHost(bundle.assets[edge].bodyText);
 const {wasmBytes,assets}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
@@ -68,6 +70,6 @@ for(const portable of [false,true]){
    console.log(portable?'portable':'native',operations.map(e=>e.op).join(','),sha(bytes),bytes.length);
  }
 }
-assert.equal(sha(native.at(-1)),'42b75873b792c08750132b6bf424d5aa6d3808e81e62055de86d236d61a5ed41');
+assert.equal(sha(native.at(-1)),eligible?'c7d8b1d60ec43ceccce76812c1bbb52bb3ceb2309683868d58be880381cae162':'42b75873b792c08750132b6bf424d5aa6d3808e81e62055de86d236d61a5ed41');
 for(const bytes of [raw,native.at(-1)])assert.equal(runtimeReview(JSON.parse(bytes)).bundleSha256,sha(bytes));
-writeFileSync('build/authority-trust-edited.json',native.at(-1),{flag:'wx'});
+writeFileSync('build/'+imageName+'-edited.json',native.at(-1),{flag:'wx'});
