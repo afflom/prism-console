@@ -659,3 +659,10 @@ ASCII characters and invalid types. Chromium refused all 16 receipt
 substitutions and handled revocation, unavailability and recovery.
 The two new functions remain counted as application callbacks. The earlier
 peer-rules compiler also refused seven altered policy fields on both engines.
+
+For regression comparison the [shared table index](authority-runtime/79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7-index.json)
+has SHA-256 cf9649b68d18b651e775b9e19820569de49301ef67b193e4066c5c075bcfe99a.
+The pre-correction build reproduced 42 outputs and both descendants
+(030e3b42 and 2c7c37e6) on both engines, and submitted all 158 forms
+and 40 fields. Strict admission refused 21 groups. These checks do not
+cover the separate JS admission failure during signed staging.
