@@ -1,3 +1,4 @@
+import {installHandoffTransaction} from './handoff-transaction.mjs';
 import {installIdentityObservations} from './identity-observations.mjs';
 import {installAuthorityParts} from './authority-parts.mjs';
 import {installSuccessorPolicy} from './successor-policy.mjs';
@@ -22,6 +23,8 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--handoff-transaction',['identity-observations','handoff-transaction',installHandoffTransaction,
+   '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1']],
  ['--identity-observations',['authority-text','identity-observations',installIdentityObservations,'d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354']],
  ['--authority-text',['authority-parts','authority-text',installTextTest,'91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548']],
  ['--authority-parts',['successor-policy','authority-parts',installAuthorityParts,'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a','91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2']],

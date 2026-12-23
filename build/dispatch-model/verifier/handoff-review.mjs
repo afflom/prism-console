@@ -47,13 +47,21 @@ export function handoffPart(source,drivers){
  const {partBytes}=model.limits;
  assert.ok(Number.isSafeInteger(partBytes)&&partBytes>=1024&&partBytes<=38500,'Review part limit out of range');
  const {successor,...base}=model;
+ const commit=Object.hasOwn(model.steps,'commit');
+ if(commit){
+   assert.ok(successor,'Missing successor model');
+   const guard=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+   assert.deepEqual(guard.unless.$all[1],{$equal:[{$blake3:{$canonical:{$get:[input('ui'),'handoffReview','steps']}}},
+     '129c53406fe74957bc8a08e9cfc4dfcc616de7d9b0006605eff9a61fcba11153']},'Changed transaction guard');
+ }
  if(Object.hasOwn(model,'successor')){
    assert.equal(sha(canonical(successor)),'d2570c106d22f325072d3102536fd84caec703995268ed4652e5483ee76243da','Changed successor policy');
    const guard=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
    assert.deepEqual(guard.unless.$all[0],{$equal:[{$blake3:{$canonical:{$get:[input('ui'),'handoffReview','successor']}}},
      'dd0ce5a2b988256ea7237a81029bd38cc2f1da24fd5df851ba9a3d2e96626d04']},'Changed successor guard');
  }
- assert.equal(sha(canonical({...base,limits:{...model.limits,partBytes:38500}})),rules,'Unreviewed handoff rules');
+ assert.equal(sha(canonical({...base,limits:{...model.limits,partBytes:38500}})),commit?
+   'f519cc3a986d19153777d59e577e9dc556cc9e2373ac5e04521b19c23057ebc5':rules,'Unreviewed handoff rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -138,7 +146,7 @@ export function matchHandoffHelpers(row,bundle,served=false){
      {op:'token',prefix:'uor://',alphabet:'abcdefghijklmnopqrstuvwxyz0123456789._-'}]}]);
    selected=helpers.map(pair=>pair[0]==='stageParts'?[pair[0],'9899cb9f916b169a3aa65425762a383d598c659e0999cfa3df47c2a5e00aa5a4']:pair);
  }
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(selected,projected):selected,'Changed handoff helper');
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(selected,projected,Boolean(source.runtime.handoffReview.steps.commit)):selected,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
    row.classification={category:'generic-interpreter',moveTo:null,
