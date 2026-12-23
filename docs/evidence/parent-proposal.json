@@ -1,0 +1,51 @@
+{
+  "scope": "Archived 1.51.0 receiver, isolated ledger and synthetic control. No live submission.",
+  "bundleSha256": "122632bf5cd65e6da4338ff88c6a1accc119af42e59992e76079a449e075320d",
+  "controller": "7.8.0",
+  "verified": 397,
+  "inventorySha256": "6cd003939f0fac869c5682ff7efe08b13ed8651cad74935e7991aee0fbe76c50",
+  "inventoryBytes": 33273,
+  "indexVerified": true,
+  "attempts": [
+    {
+      "label": "draft",
+      "inline": 12,
+      "payloadBytes": 15994,
+      "envelopeBytes": 21563,
+      "httpStatus": 200,
+      "code": "HOARE_TESTNET_WITNESS_REQUIRED"
+    },
+    {
+      "label": "parent Testnet",
+      "inline": 12,
+      "payloadBytes": 16503,
+      "envelopeBytes": 22239,
+      "httpStatus": 200,
+      "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    },
+    {
+      "label": "synthetic compact",
+      "inline": 12,
+      "payloadBytes": 16635,
+      "envelopeBytes": 22415,
+      "httpStatus": 400,
+      "code": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+    },
+    {
+      "label": "synthetic inline",
+      "inline": 397,
+      "payloadBytes": 441702,
+      "envelopeBytes": 589171,
+      "httpStatus": 400,
+      "code": "Payload >= 85 KB"
+    }
+  ],
+  "candidateWrites": 0,
+  "unchanged": {
+    "workspace": {
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11"
+    },
+    "releaseProposals": []
+  }
+}

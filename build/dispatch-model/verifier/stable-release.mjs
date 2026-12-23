@@ -266,10 +266,6 @@ export function reviewCompactQueue(raw,request,directory,transport,queue,require
 // Archived 1.51.0 staging is a distinct issuer contract. Rebuild each
 // signed statement from candidate bytes, never from the offered receipts.
 // No automatic downgrade in inventory(), prepareStable() or queue review.
-export function* parentStatements(raw){
- const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
- const kernelSha256=sha(wasm),kernelBlake3=b3(wasm);
- assert.equal(bundle.manifest.sha256,kernelSha256);
  const rtKappa=b3(Buffer.from('uor://uor/prisms/admission-controller@7.8.0'));
  function emission(outputBlake3,mediaType,graphqlOp,target){
    return {type:'uor.emission-receipt.v1',origin:'graphql-api',
@@ -278,15 +274,34 @@ export function* parentStatements(raw){
      emissionTagSha256:sha(['uor-emission-v1',outputBlake3,mediaType,outputBlake3,graphqlOp].join(':'))};
  }
  const seal=(path,digest,tag,receipt)=>sha(['uor-admitted-stage-v1',path,digest,tag,receipt.emissionTagSha256,rtKappa].join(':'));
- const kernelChunks=[];
- for(const part of stageInputs(raw)){
+
+function parentChunk(part){
    const {path,blake3,contentType,tagSha256}=part;
    const statement=JSON.parse(Buffer.from(part.payloadBase64,'base64'));
    const emissionReceipt=emission(blake3,contentType,'encodeUorcStage',path);
    const admissionSealSha256=seal(path,blake3,tagSha256,emissionReceipt);
    Object.assign(statement.predicate,{emissionReceipt,rtKappa,admissionSealSha256});
-   if(path===kernelPath)kernelChunks.push({tagSha256,blake3});
-   yield {path,statement,tagSha256,blake3,emissionReceipt,admissionSealSha256};
+   return {path,statement,tagSha256,blake3,emissionReceipt,admissionSealSha256};
+}
+export function parentIndexReadback(part,receipt,directory){
+ assert.equal(part.path,inventoryPath);
+ const expected=parentChunk(part);
+ const observed=open(receipt.envelope,directory).statement;
+ assert.match(receipt.artifactUuid,/^[a-f0-9]{80}$/);
+ assert.equal(sha(canonical(observed)),sha(canonical(expected.statement)),'Wrong parent inventory statement');
+ return {kind:'chunk',predicateSha256:sha(canonical(expected.statement.predicate)),artifactUuid:receipt.artifactUuid,
+   label:inventoryPath,path:inventoryPath,blake3:expected.blake3,tagSha256:expected.tagSha256,
+   emissionReceipt:expected.emissionReceipt,admissionSealSha256:expected.admissionSealSha256};
+}
+export function* parentStatements(raw){
+ const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
+ const kernelSha256=sha(wasm),kernelBlake3=b3(wasm);
+ assert.equal(bundle.manifest.sha256,kernelSha256);
+ const kernelChunks=[];
+ for(const part of stageInputs(raw)){
+   const chunk=parentChunk(part);
+   if(chunk.path===kernelPath)kernelChunks.push({tagSha256:chunk.tagSha256,blake3:chunk.blake3});
+   yield chunk;
  }
  const path='kernel-head.json',tagSha256=sha(scope+'uor-edge-kernel-head-v1');
  const blobTagSha256=sha(scope+'uor-edge-kernel-blob-v1:'+kernelSha256);

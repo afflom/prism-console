@@ -83,3 +83,31 @@ inventory bytes and inline references. The preview and a distinct vote alone
 both failed stable comparison. After simulated signed promotion, altered HTML
 failed and the two restored fixture surfaces matched all 42 assets. No live
 submission or publisher action was performed.
+
+## First upgrade from archived 1.51.0
+
+Use the [#35 fixture instructions](https://github.com/afflom/prism-console/blob/739c1ef/docs/evidence/parent-control.md)
+to build the synthetic 122632bf control. From this branch in build/dispatch-model,
+set BRIDGE to the absolute path of #35 build/dispatch-model at 739c1ef.
+
+```sh
+node --max-old-space-size=2900 tests/parent-proposal.mjs "$BRIDGE" --parent-control
+```
+
+The [receiver report](parent-proposal.json) covers signed requests using a
+disposable maintainer and the original archived receiver. The test checks
+all 397 ordered statements, verifies the extra signed index against its
+independent 7.8.0 encoding and rejects a swapped record. The 7.9.0 verifier
+continues to reject 7.8.0 records.
+
+The graph draft lacks a Testnet witness. Adding the archived Testnet result
+alone still lacks standards evidence. For the final two transport controls
+only, the test uses synthetic standards and capability values from the #8
+fixture scenario. The receiver prepares both requests. Submission rejects
+the compact form on artifact closure and the inline form on payload size.
+Neither writes a candidate or changes the active workspace.
+
+The new receiver tested in #48 cannot retroactively change these checks.
+First upgrade still requires a publisher-supported path for the installed
+receiver to verify the full distribution. No approval or promotion was
+attempted. The synthetic distribution is unsuitable for release.
