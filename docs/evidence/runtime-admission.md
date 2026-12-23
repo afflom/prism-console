@@ -1060,3 +1060,28 @@ This comparison verifies that the browser displays the policy the compiler
 emitted. It cannot establish either runtime claim. The independent inventory,
 authoring observations and publisher evaluation are still required. The
 altered input stays in memory and never enters the release evidence.
+
+### Independent compile coverage
+
+Run `node --max-old-space-size=2800 tests/compile-coverage.mjs` with
+build/combined-live.json, then `node tests/compile-targets-review.mjs`
+with the earlier handoff-files-child control. Native and portable
+reproduced the 832 modeled functions and both negative flags on 6d0bb02f.
+Both engines also compiled the same input with both flags asserted in
+memory. The independent receipt review refused that input because the
+application inventory is incomplete. The test also rejects changed counts,
+mixed bodies, missing or malformed flags, stale rule tables, changed
+emitted capabilities, missing pins, omitted controls and missing isolation
+observations. It never installs the altered input.
+
+The receipt verifier checks the emitted model digest after removing the
+source's previous modelKappa, reconstructs the function and handler counts,
+and checks both flags against the source. The rule table repeats only
+inPrismRuntimeComplete. A positive flag additionally requires a complete
+inventory and the three independently reviewed inputs that precede
+generation. Pass `--reports=DIR`, `--bindings-pin=SHA256`,
+`--fields-pin=SHA256` and `--isolation-pin=SHA256` to
+tests/integrated-runtime.mjs with the successor arguments. The reviewer
+must supply the pins independently of the candidate. This keeps generation
+independent of its own report. The six-report admission check and publisher
+evaluation still apply. No positive subject has passed them.

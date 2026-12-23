@@ -74,7 +74,13 @@ for(const portable of [false,true]){
  const reply=await run({action:'rebuild_workspace',context:{view:'bundle',expectedSource:bundle.manifest.sourceBlake3}});
  assert.ok(!reply.isError,reply.structuredContent?.code);
  assert.ok(JSON.stringify(reply.structuredContent.bundle)===raw,'Installed compiler failed to reproduce its image');
- const report=reviewCompileTargets(raw,reply.structuredContent);
+ let evidence;
+ if(successor&&option('reports')){
+   const names=['bindings','fields','isolation'];
+   evidence={pins:Object.fromEntries(names.map(k=>[k,option(k+'-pin')])),
+     reports:Object.fromEntries(names.map(k=>[k,readFileSync(option('reports')+'/'+reportScope+'-'+k+'.json')]))};
+ }
+ const report=reviewCompileTargets(raw,reply.structuredContent,evidence);
  assert.equal(report.outputs,42);
  results.push({outputs:report.outputs,subject:report.reviewSubjectBlake3,targets});
  console.log(portable?'portable':'native',report.outputs,models.length);
