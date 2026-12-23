@@ -320,13 +320,16 @@ for(const path of ['/manager-app.js',edge]){
      }
    }
    if(paged&&path===edge){
-     // tests/worker-dispatch-review.mjs reviews these. Each one stands alone in
-     // its function, and that function is the same on the image before this step.
+     // tests/worker-dispatch-review.mjs and tests/edge-identity-review.mjs review
+     // these. Each stands alone in its function. On pre-issuer parents, --issuer-pages
+     // changed the five enclosing ISSUER holders for reviewedEdgeIdentity.
      const source=moduleReview(issuerParent,path);
      for(const [entry,name,sha256,category,[holder]] of [...reviewedDispatch,...reviewedEdgeIdentity].filter(r=>r[0]===row.entry)){
        const place=t=>holder==='default'?t.body.find(n=>n.type==='ExportDefaultDeclaration'):t.body.find(n=>n.id?.name===holder);
        const node=place(tree),before=place(source.tree);
-       assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
+       const issuerChanged=!(reordered||observed)&&entry==='ISSUER'&&reviewedEdgeIdentity.some(r=>r[0]===entry&&r[1]===name&&r[2]===sha256);
+       if(issuerChanged)assert.notEqual(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
+       else assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
        const hits=row.callbacks.filter(c=>c.name===name&&c.sha256===sha256&&
          (c.line>node.loc.start.line||c.line===node.loc.start.line&&c.column>=node.loc.start.column)&&
          (c.line<node.loc.end.line||c.line===node.loc.end.line&&c.column<node.loc.end.column));
@@ -448,7 +451,7 @@ for(const path of ['/manager-app.js',edge]){
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
  const browserSites=joinedReader?264:observed?253:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
- const workerSites=paged?108:answered?70:ruled?72:58;
+ const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
  const fixed=structuredClone(bare);
@@ -479,7 +482,7 @@ for(const path of ['/manager-app.js',edge]){
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>check(path,changed,tree),/Unreviewed host helper serveGraphPreview/);
    }
-   if(paged&&['runKernelRequest','renderBootstrapAnchorHtml'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
+   if(paged&&['runKernelRequest','renderBootstrapAnchorHtml','INTEROP','ISSUER'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>check(path,changed,tree),new RegExp('Unreviewed host helper '+entry));
