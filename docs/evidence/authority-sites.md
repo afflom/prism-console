@@ -876,3 +876,27 @@ on #34 stopped on the sixth browser chunk. At byte 228,000 this build
 splits the public authority after `uor://uor.foun`. The publisher
 rejected the fragment as unauthorized user discovery. Do not use this
 intermediate image as a distribution.
+
+### Preserve authorities during browser staging
+
+```sh
+node bootstrap/measured-operands.mjs --authority-parts
+node tests/authority-parts.mjs
+```
+
+Native and portable regeneration from 9571739d produced
+91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2
+(8,358,540 bytes, 30,067 free). The partition model describes the
+prefix and alphabet for an indivisible token in /manager-app.js.
+The browser now moves an interior boundary to the start of the token.
+A token too large for a part stops staging. The publisher's privacy
+checks are unchanged.
+
+Applying this plan to the original failing bytes moves the entire
+public authority to the seventh chunk. At widths 38,000 and 38,500
+the test shifted every internal boundary of five names, including
+a private name and a lookalike. All 160 cases preserved the bytes
+and agreed with an independent match over the complete text. The
+independent staging plan also reproduced each browser chunk on both
+images. Changing the prefix or alphabet failed review. This change
+does not transfer the earlier review of stageParts to the new helper.

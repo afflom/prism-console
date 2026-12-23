@@ -1,3 +1,4 @@
+import {installAuthorityParts} from './authority-parts.mjs';
 import {installSuccessorPolicy} from './successor-policy.mjs';
 import {installEffectRoutes} from './effect-routes.mjs';
 import {installCustodyCommit} from './custody-commit.mjs';
@@ -20,6 +21,7 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--authority-parts',['successor-policy','authority-parts',installAuthorityParts,'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a','91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2']],
  ['--successor-policy',['custody-commit','successor-policy',installSuccessorPolicy,
    'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e','9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a']],
  ['--custody-commit',['routed-headers','custody-commit',installCustodyCommit,

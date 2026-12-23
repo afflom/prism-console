@@ -129,8 +129,16 @@ const reviewedHandoffs=new Set([
  '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'
 ]);
 export function matchHandoffHelpers(row,bundle,served=false){
- const projected=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.handoffReview.successor;
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(helpers,projected):helpers,'Changed handoff helper');
+ const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ const projected=source.runtime.handoffReview.successor;
+ const paths=source.graph.authoring.partitions.files.filter(f=>f.path==='/manager-app.js');
+ let selected=helpers;
+ if(paths.length){
+   assert.deepEqual(paths,[{path:'/manager-app.js',steps:[{op:'utf8'},
+     {op:'token',prefix:'uor://',alphabet:'abcdefghijklmnopqrstuvwxyz0123456789._-'}]}]);
+   selected=helpers.map(pair=>pair[0]==='stageParts'?[pair[0],'9899cb9f916b169a3aa65425762a383d598c659e0999cfa3df47c2a5e00aa5a4']:pair);
+ }
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(selected,projected):selected,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
    row.classification={category:'generic-interpreter',moveTo:null,
