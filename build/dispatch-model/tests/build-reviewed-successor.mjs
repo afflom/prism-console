@@ -24,13 +24,13 @@ async function build(portable){
  const {bundle,releaseReady}=reply.structuredContent;
  assert.equal(releaseReady,false);
  const script=bundle.assets['/manager-app.js'].bodyText;
- assert.ok(script.includes('await attachSuccessor(release)'));
+ assert.ok(script.includes('await attachSuccessor(release,replayLedgers.get(answer))'));
  const bytes=pack(bundle);
  assert.ok(bytes.length<8388608);
  console.log(portable?'portable':'native',sha(bytes),bytes.length);
  return bytes;
 }
 const built=await build(false);
-assert.equal(sha(built),'e39ffbcf3d86e36887aeacf12eab298531e21bcb9651ba108ff4e8579918db33');
+assert.equal(sha(built),'013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9');
 assert.ok(built.equals(await build(true)));
 writeFileSync(out,built,{flag:'wx',mode:0o600});

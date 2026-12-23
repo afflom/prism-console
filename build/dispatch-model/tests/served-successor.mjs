@@ -19,9 +19,9 @@ const [served,child,stable]=process.argv.slice(2);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const image=readFileSync(served);
-assert.equal(sha(image),'e39ffbcf3d86e36887aeacf12eab298531e21bcb9651ba108ff4e8579918db33');
+assert.equal(sha(image),'013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9');
 const script=JSON.parse(image).assets['/manager-app.js'].bodyText;
-const names=['UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest','sameRecord','requireMatch','attachSuccessor','testnetReview','handoffModel','handoffRule','reviewStep','graphValue','coversStandards','admittedSuccessors','assemblyReadback'];
+const names=['UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest','sameRecord','requireMatch','attachSuccessor','testnetReview','handoffModel','handoffRule','reviewStep','graphValue','coversStandards','admittedSuccessors','admittedReceipt','assemblyReadback','b64e','proposalReview','releaseReview','reviewProtocol'];
 const code=parse(script,{ecmaVersion:'latest',sourceType:'module'}).body.filter(n=>names.includes(n.id?.name??n.declarations?.[0]?.id?.name)).map(n=>script.slice(n.start,n.end));
 assert.equal(code.length,names.length);
 const pending=readFileSync(child);
@@ -32,7 +32,7 @@ function inspect(raw){
  const component=assembleComponent(asset('prism-runtime-library').kernel,asset('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
  const identified=identify(raw.toString(),component),s=identified.reviewSubject;
  const outputs=Object.fromEntries(Object.entries(assets).map(([path,a])=>[path,b3(a.bodyText??Buffer.from(a.bodyBase64,'base64'))]));
- const receipt={...identified,parentRevision:s.parentRevision,kernel:{sha256:s.kernelSha256},outputs,bundleBlake3:s.bundleBlake3,releaseReady:false};
+ const receipt={...identified,parentRevision:s.parentRevision,kernel:{sha256:s.kernelSha256,blake3:b3(Buffer.from(candidate.wasmBase64,'base64'))},outputs,bundleBlake3:s.bundleBlake3,releaseReady:false};
  return {candidate,component,identified,catalog:asset('standards-catalog'),assembly:{reviewedChild:sha(raw)},receipt};
 }
 const raw=readFileSync('build/handoff-files-child.json');
@@ -41,7 +41,8 @@ const context=inspect(raw),{identified,component,receipt}=context;
 const {reviewSubject:s,reviewSubjectBlake3}=identified;
 const observation=JSON.parse(readFileSync('../../docs/evidence/standards-report.json'));
 const witness=projectWitness(context,observation);
-const rows=standardsRows(observation,context.catalog,witnessPolicy(context.candidate.assets));
+const {verifications:rows}=JSON.parse(witness.body);
+assert.deepEqual(rows.map(({executionMode,...row})=>row),standardsRows(observation,context.catalog,witnessPolicy(context.candidate.assets)));
 const failed=readFileSync('build/capability-conformance-transcript.json','utf8');
 const {report,completedRuntimeFixture:fixture}=JSON.parse(readFileSync('build/capability-transcript-report.json'));
 assert.deepEqual(checkTranscript(context,raw,report,failed).failed,['runtime.accepted']);
@@ -66,9 +67,13 @@ const lookup={parentRevision:s.parentRevision,reviewSubjectBlake3,bundleSha256:s
 const transport={...lookup,documents,standards:{verifications:rows,verifiedCount:rows.length,
  independent:true,allPassed:rows.every(r=>r.failedChecks===0),failedChecks:0,contradictions:[]},
  finalBundleSha256:sha(bytes),finalReviewSubjectBlake3:materialized.reviewSubjectBlake3};
+const {directory,receipts,signed}=await rehearsalInventory(stable,bytes);
+const {reviewStage}=await browserOptions({stable,directory,browser:{successorBytes:bytes}},raw,{});
+const stagedArtifacts=reviewStage(receipts);
+assert.equal(stagedArtifacts.length,receipts.length);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const origin='https://isolated.test';
-let answer,reads=0;
+let answer,reads=0,ledger='a'.repeat(64);
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
  await page.route('**/*',route=>{
@@ -79,18 +84,19 @@ try{
    assert.equal(req.headers().authorization,'Bearer disposable');
    reads++;
    if(answer)assert.deepEqual(req.postDataJSON(),lookup);
-   return route.fulfill({status:answer?200:404,contentType:'application/json',body:JSON.stringify(answer??{})});
+   return route.fulfill({status:answer?200:404,headers:{'x-prism-ledger':ledger},contentType:'application/json',body:JSON.stringify(answer??{})});
  });
  await page.goto(origin);
  await page.addScriptTag({content:code.join('\n')+'\nasync function buildBearer(){return "Bearer disposable"}'});
  // Isolate the emitted post-replay block. The fixture supplies no Testnet
  // verdict or signing session. It cannot exercise the enclosing submit call.
- const start=script.indexOf('const attached=await attachSuccessor(release);');
+ const start=script.indexOf('const attached=await attachSuccessor(release,replayLedgers.get(answer));');
  const end=script.indexOf('}return[...batch,',start);
  assert.ok(start>0&&end>start);
  await page.addScriptTag({content:`
  const handoffActions=new Map(),privateIdentity=()=>'fixture',accountMarker=()=>null;
  async function readback(release){
+   const answer={};replayLedgers.set(answer,"a".repeat(64));
    const {contract:c}=testnetReview,pinned=release.receipt.reviewSubjectBlake3,current=()=>release.receipt.reviewSubjectBlake3;
    const operations=[],batch=[],payload={},project=(o,fields)=>Object.fromEntries(Object.entries(fields).map(([key,path])=>[key,graphValue(o,path)]));
    release.plan={uploadCount:2};
@@ -103,7 +109,7 @@ try{
  }`});
  const load=async(raw,receipt)=>page.evaluate(({text,receipt})=>{window.input={bundle:JSON.parse(text),receipt}}, {text:raw.toString(),receipt});
  const attach=()=>page.evaluate(async()=>{
-   const {receipt,bundle}=await attachSuccessor(window.input);
+   const {receipt,bundle}=await attachSuccessor(window.input,"a".repeat(64));
    return {id:receipt.reviewSubjectBlake3,bundle:receipt.bundleBlake3,sha:await uorSha256Hex(UOR_TE.encode(JSON.stringify(bundle))),ready:receipt.releaseReady};
  });
  await load(pending,inspect(pending).receipt);
@@ -125,10 +131,24 @@ try{
  await assert.rejects(attach(),/Independent verification pending/);
  answer=transport;
  assert.deepEqual(await attach(),{id:materialized.reviewSubjectBlake3,bundle:b3(bytes),sha:sha(bytes),ready:false});
+ for(const wrong of [null,42,'{']){
+   answer=structuredClone(transport);
+   answer.documents[0]=wrong;
+   await assert.rejects(attach(),/Independent verification pending/);
+ }
+ answer=transport;
+ ledger='b'.repeat(64);
+ await assert.rejects(attach(),/Independent verification pending/);
+ ledger='a'.repeat(64);
  const readback=()=>page.evaluate(()=>readback(window.input));
  answer=structuredClone(transport);
  answer.standards.verifications.pop();
- await assert.rejects(readback(),/Independent standards evidence/);
+ await assert.rejects(readback(),/Independent verification pending/);
+ for(const [name,value] of Object.entries({verifiedCount:0,allPassed:false,failedChecks:1,contradictions:['changed'],independent:false})){
+   answer=structuredClone(transport);
+   answer.standards[name]=value;
+   await assert.rejects(readback(),/Independent verification pending/);
+ }
  answer=transport;
  const {pending:initial,entry,payload}=await readback();
  assert.equal(initial.blocked,true);
@@ -137,15 +157,12 @@ try{
  assert.equal(entry.bundle,b3(bytes));
  assert.equal(payload.kernelBundleBlake3,b3(bytes));
  assert.equal(payload.standardsVerifiedCount,rows.length);
- assert.equal(reads,12);
- console.log('Chromium transport',sha(bytes),reads,'requests, ten refusals, no release authorization');
+ await exerciseAuthorization(page,payload,stagedArtifacts);
+ assert.equal(reads,21);
+ console.log('Chromium transport',sha(bytes),reads,'requests, 19 refusals, no release authorization');
 }finally{await browser.close()}
 
 // Independent #38 rehearsal. Sign only fixture rows, never send a proposal.
-const {directory,receipts,signed}=await rehearsalInventory(stable,bytes);
-const {reviewStage}=await browserOptions({stable,directory,browser:{successorBytes:bytes}},raw,{});
-const stagedArtifacts=reviewStage(receipts);
-assert.equal(stagedArtifacts.length,receipts.length);
 const original=await browserOptions({stable,directory,browser:{}},raw,{});
 assert.throws(()=>original.reviewStage(receipts),assert.AssertionError);
 const {reviewQueue}=await import(join(stable,'verifier/stable-release.mjs'));
@@ -175,3 +192,59 @@ changed.operations.at(-1).payload.kernelBundleBlake3=b3(raw);
 assert.throws(()=>reviewQueue(changed,directory,queue,1),assert.AssertionError);
 assert.throws(()=>reviewQueue({...request,stagedArtifacts:stagedArtifacts.slice(1)},directory,queue,1),assert.AssertionError);
 console.log('Rehearsal only:',receipts.length,'signed records and queue verified, pending digest and missing head refused');
+
+// Use the emitted protocol and reviewer up to a disposable signing callback.
+// A prepared statement is built independently of the call to authorize.
+// The fixture key and signature never leave the page.
+async function exerciseAuthorization(page,telemetry,stagedArtifacts){
+ const results=await page.evaluate(async({telemetry,stagedArtifacts})=>{
+   const {candidate,namespace,suffix,envelope,policy}=reviewProtocol;
+   const {receipt}=window.input;
+   const original=receipt.bundleBlake3;
+   const bytes=t=>UOR_TE.encode(t),sha=t=>uorSha256Hex(bytes(t)),digest=t=>releaseDigest(bytes(t));
+   const changes=[{op:'upsert_concern',payload:{id:'rehearsal'}}];
+   const {contract,expected}=testnetReview;
+   const payload={...contract.signal.payload,...telemetry};
+   for(const field of contract.telemetry)payload[field]=field==='operationsKappa'?digest(canonJsonStr(changes)):expected[field];
+   const operations=[...changes,{...contract.signal,payload}];
+   const vars={expectedRevision:receipt.parentRevision,targetVersion:candidate.defaultVersion,summary:'Rehearsal',operations,stagedArtifacts};
+   const version=candidate.baseVersion,head={revision:vars.expectedRevision,version};
+   const review={route:'scm',kind:'kernel',vars,version,receipt,signer:'fixture'};
+   const tag=await sha(namespace+suffix),core={type:candidate.type,namespace,...vars,
+     candidateRevision:await sha(canonJsonStr({baseRevision:vars.expectedRevision,operations}))};
+   const releaseKappa=digest(canonJsonStr(core)),predicate={...core,releaseKappa};
+   const subject=[{name:namespace,digest:{sha256:tag}},
+     {name:namespace+candidate.path+releaseKappa,digest:{sha256:await sha(canonJsonStr(predicate))}}];
+   const text=JSON.stringify({_type:envelope,subject,predicateType:candidate.predicateType,predicate});
+   const type=policy.payloadType,pae=bytes('DSSEv1 '+bytes(type).length+' '+type+' '+bytes(text).length+' '+text);
+   const prepared={admissible:true,ledgerTag:tag,candidateRevision:core.candidateRevision,targetVersion:vars.targetVersion,
+     releaseKappa,payloadType:type,payloadBase64:b64e(bytes(text)),paeBase64:b64e(pae)};
+   const key=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+   let calls=0;
+   const sign=async(data,verified)=>{
+     calls++;
+     if(data!==prepared.paeBase64||!sameRecord(verified,predicate))throw Error('Changed signing input');
+     return crypto.subtle.verify('Ed25519',key.publicKey,await crypto.subtle.sign('Ed25519',key.privateKey,pae),pae);
+   };
+   const run=(input,current=()=>input,read=async()=>head)=>proposalReview().authorize(prepared,input,read,current,sign);
+   const refused=[];
+   for(const [name,invoke] of [
+     ['copy',()=>run(structuredClone(review))],
+     ['pending',()=>run({...review,receipt:{...receipt,releaseReady:false,bundleBlake3:'pending'}})],
+     ['asserted ready',()=>run({...review,receipt:{...receipt,releaseReady:true}})],
+     ['replacement',()=>run(review,()=>structuredClone(review))],
+     ['before',()=>{receipt.bundleBlake3='other';return run(review)}],
+     ['during',()=>run(review,()=>review,async()=>{receipt.bundleBlake3='other';return head})]
+   ]){
+     try{await invoke()}catch(e){refused.push([name,e.message])}
+     finally{receipt.bundleBlake3=original}
+   }
+   return {refused,ok:await run(review),calls,ready:receipt.releaseReady};
+ },{telemetry,stagedArtifacts});
+ assert.equal(results.ok,true);
+ assert.equal(results.ready,false);
+ assert.equal(results.calls,1);
+ assert.equal(results.refused.length,6);
+ for(const [,message] of results.refused)assert.match(message,/Release receipt (changed|mismatch)/);
+ console.log('Browser authorization reached one disposable signer and refused six receipt substitutions');
+}
