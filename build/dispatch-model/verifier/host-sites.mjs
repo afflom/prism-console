@@ -1,7 +1,7 @@
 import {decisionImage} from './proposal-decisions.mjs';
 import {grantSites} from './grant-policy.mjs';
 import {operationImage,grantUiImage,operationSites} from './operation-review.mjs';
-import {sharedBrowserSites,sharedWorkerSites} from './shared-sites.mjs';
+import {sharedBrowserSites,sharedWorkerSites,readbackPortSites} from './shared-sites.mjs';
 import {reviewedRefreshSites,reviewedEntrySites} from './entry-refresh-sites.mjs';
 import {graphVersionImage,grantVersionImage,versionSites} from './graph-version.mjs';
 import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setupFlowPin} from './setup-flows.mjs';
@@ -614,7 +614,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  if(path==='/manager-app.js'&&[operationImage,grantUiImage,decisionImage].includes(digest))matchSites(rows,tree,operationSites);
  if(path==='/artifacts/edge-translator-shim.js'&&[grantPolicyImage,grantVersionImage,operationImage,decisionImage,grantUiImage].includes(digest))matchSites(rows,tree,grantSites);
  if(digest===grantUiImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===issuerUiImage){
-   if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,reviewedRefreshSites);}
+   if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,reviewedRefreshSites);matchSites(rows,tree,readbackPortSites);}
    if(path==='/artifacts/edge-translator-shim.js'){matchSites(rows,tree,sharedWorkerSites);matchSites(rows,tree,reviewedEntrySites);}
  }
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){

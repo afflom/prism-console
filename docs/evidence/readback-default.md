@@ -42,3 +42,29 @@ The worker is byte-identical to `combined-browser` (`72effce9`). Only
 - `tests/stage.mjs --bundle build/readback-default.json` (native and
   `--portable`): 16 chunks, `refusals []`, 86 checks each.
 - `tests/readback-flows.mjs`: prior `eccf7716` variant remains unchanged.
+
+## Independent port review
+
+On f6d000dc run these from build/dispatch-model after restoring the
+shared worker, grant, version, operation, proposal and both UI variants.
+
+```sh
+node tests/readback-ports.mjs
+node tests/readback-ports.mjs --family
+node tests/readback-ports.mjs --ui
+node tests/shared-enrollment.mjs
+```
+
+The single fallback and five journey mappings come from the guarded
+model. The installed interpreter forwards 16 operations. For each of
+the six possible fallbacks the test checked five direct routes and
+five unmapped, inherited or invalid inputs. An unknown fallback with no
+own reader failed. Digest and placement substitutions were refused.
+Ports were local recorders. The active identity was reread even with a
+conflicting caller value. Selection of that identity remains open.
+
+The exact readbackAct digest above is now bound to its own declaration
+on 5c182ab6, 05dc6390, 7514e4cb, f68290ec, 1d51b81a, 14b40ff4 and
+5f626c4c. The timer has a separate approval. At this revision the
+shared input retained 735 approvals with 80 open, rejecting 62 site
+substitutions and a moved listener. The proposal build has 64 open.

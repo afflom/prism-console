@@ -26,3 +26,7 @@ export const sharedWorkerSites=[
  ['INTEROP','(anonymous)','5bb19e9c69b3a3cd0c6abeaebf3fea3a07dde3ce81dcf726acf51b8ec115a8d2','generic-interpreter',['projectionRequest']],
  ['runKernelRequest','runKernelRequest','da69c78ca4ad96b9942334c4ea3f18479b088921a0504d8a7c81f9a2515e4d10','generic-interpreter',['runKernelRequest']]
 ];
+// Dispatch is selected by the pinned journeyReadback kinds and defaultKind.
+export const readbackPortSites=[
+ ['recordAccountAction','readbackAct','16aecb41867d886eb8c00972d19abe4721cc737b1855b4d22fac6cb3de4bf8fa','generic-interpreter',['readbackAct']]
+];
