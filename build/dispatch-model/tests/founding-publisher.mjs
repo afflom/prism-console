@@ -4,7 +4,7 @@ import {generateKeyPairSync, sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha256Hex as sha, keyFingerprint, subjectDigest as subjectHash} from '../verifier/foundation-membership.mjs';
-import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
+import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, observeMemberSession, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
 const fixture = JSON.parse(readFileSync('../../docs/evidence/founding-access.json'));
 assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
 const pack = x => Buffer.from(canonical(x));
@@ -275,4 +275,39 @@ for (const mutate of [
   mutate(altered);
   assert.throws(()=>verifyModeled(altered), assert.AssertionError);
 }
-console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement and modeled packages');
+// Member-session observation comparison happens before role reduction.
+{
+  const pair = generateKeyPairSync('ed25519');
+  const raw = pair.publicKey.export({format:'jwk'}).x;
+  const enrolled = {handle: 'session-member', keyFingerprint: keyFingerprint(raw)};
+  const subject = 'uor://' + enrolled.handle;
+  const otherKeyRaw = generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}).x;
+  const account = {userAccount: {handle: enrolled.handle, publicKeyRaw: raw, role: 'member'}};
+  const who = {authenticated: true, uri: subject, publicKeyRaw: raw, role: 'member',
+    isMaintainer: false, isDelegatedAgent: false};
+  const before = observeMemberSession(account, who, enrolled);
+  assert.deepEqual(before, {
+    accountRead: {source:'graphql.userAccount', found:true, role:'member',
+      subjectDigest: subjectHash(subject), keyFingerprint: enrolled.keyFingerprint},
+    effectiveRoleRead: {source:'mcp.who_am_i', authenticated:true, role:'member', isMaintainer:false,
+      isDelegatedAgent:false},
+  });
+  const after = observeMemberSession(account, {...who, role:'maintainer', isMaintainer:true,
+    isDelegatedAgent:undefined}, enrolled);
+  assert.equal(after.effectiveRoleRead.role, 'maintainer');
+  assert.equal(after.effectiveRoleRead.isDelegatedAgent, undefined);
+  assert.equal(after.accountRead.role, 'member');
+  for (const [label, changedWho, changedAccount] of [
+    ['another handle', {...who, uri:'uor://another-member'}, account],
+    ['another key with maintainer role', {...who, publicKeyRaw: otherKeyRaw,
+      role:'maintainer', isMaintainer:true}, account],
+    ['unauthenticated', {...who, authenticated:false}, account],
+    ['different graphql handle', who, {userAccount:{...account.userAccount, handle:'another-member'}}],
+    ['different graphql key', who, {userAccount:{...account.userAccount,
+      publicKeyRaw: otherKeyRaw}}],
+    ['graphql role maintainer', who, {userAccount:{...account.userAccount, role:'maintainer'}}],
+  ]) {
+    assert.throws(() => observeMemberSession(changedAccount, changedWho, enrolled), assert.AssertionError, label);
+  }
+}
+console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement, modeled package and member session observations');

@@ -455,6 +455,47 @@ export const MODELED_PACKAGE = Object.freeze({
   entryPointSha256: 'aea9b19dc91cea58579da6d3907eb890e13f0a4790188ed7e24bad034d9fb95c',
   origin: 'https://review.test',
 });
+// Collect the two separate observations for one authenticated member session.
+// The raw who_am_i subject and public key are compared with the enrolled
+// handle and key fingerprint before the reply is reduced to role fields.
+export function observeMemberSession(accountReply, whoReply, enrollment) {
+  assert.ok(enrollment && typeof enrollment === 'object', 'Missing enrolled member');
+  assert.ok(typeof enrollment.handle === 'string' && enrollment.handle.length > 0,
+    'Missing enrolled member handle');
+  assert.equal(isDigest(enrollment.keyFingerprint), true, 'Missing enrolled member key fingerprint');
+  const expectedSubject = 'uor://' + enrollment.handle;
+  assert.ok(whoReply && typeof whoReply === 'object' && !Array.isArray(whoReply),
+    'Missing MCP who_am_i reply');
+  assert.equal(whoReply.authenticated, true, 'Session is not authenticated');
+  assert.equal(whoReply.uri, expectedSubject, 'MCP who_am_i subject differs from enrolled handle');
+  assert.equal(typeof whoReply.publicKeyRaw, 'string', 'MCP who_am_i public key missing');
+  assert.equal(keyFingerprint(whoReply.publicKeyRaw), enrollment.keyFingerprint,
+    'MCP who_am_i key differs from enrolled key');
+  const account = accountReply?.userAccount ?? accountReply?.account ?? accountReply;
+  assert.ok(account && typeof account === 'object' && !Array.isArray(account),
+    'Missing GraphQL userAccount reply');
+  assert.equal(account.handle, enrollment.handle, 'GraphQL userAccount handle differs from enrolled handle');
+  if (account.subject !== undefined)
+    assert.equal(account.subject, expectedSubject, 'GraphQL userAccount subject differs from enrolled handle');
+  const accountKey = account.publicKeyRaw ?? account.publicKey?.raw;
+  assert.equal(typeof accountKey, 'string', 'GraphQL userAccount public key missing');
+  assert.equal(accountKey, whoReply.publicKeyRaw, 'GraphQL userAccount key differs from MCP who_am_i key');
+  assert.equal(keyFingerprint(accountKey), enrollment.keyFingerprint,
+    'GraphQL userAccount key differs from enrolled key');
+  assert.equal(account.role, 'member', 'GraphQL userAccount role must remain member');
+  const effectiveRoleRead = {
+    source: 'mcp.who_am_i', authenticated: true, role: whoReply.role,
+    isMaintainer: whoReply.isMaintainer,
+  };
+  if (whoReply.isDelegatedAgent !== undefined) effectiveRoleRead.isDelegatedAgent = whoReply.isDelegatedAgent;
+  return {
+    accountRead: {
+      source: 'graphql.userAccount', found: true, role: 'member',
+      subjectDigest: subjectDigest(expectedSubject), keyFingerprint: enrollment.keyFingerprint,
+    },
+    effectiveRoleRead,
+  };
+}
 export function reviewPublisherAccess(input, trust) {
   return reviewPublisherAccessFor(OPERATOR_PACKAGE, input, trust);
 }
