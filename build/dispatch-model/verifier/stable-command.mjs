@@ -25,7 +25,32 @@ export function concernFor(raw,review){
    bundleSha256:sha(raw),bundleBytes:raw.length,bundleBlake3:'blake3:'+Buffer.from(blake3(raw)).toString('hex'),
    reviewSubjectBlake3:review.reviewSubjectBlake3}};
 }
-async function prepareWithContext(config,pin){
+export function parentSnapshot(live,rollback){
+ assert.ok(Buffer.isBuffer(rollback)&&rollback.length>0,'Missing rollback bytes');
+ assert.equal(live?.version,'1.51.0','Parent snapshot must be 1.51.0');
+ assert.equal(live.bundleSha256,sha(rollback),'Rollback digest differs from live parent');
+ const snapshot={type:'prism.stable.pre-activation-parent.v1',
+   live:{version:live.version,revision:live.revision,bundleSha256:live.bundleSha256,kernelSha256:live.kernelSha256,directory:live.directory},
+   rollbackSha256:sha(rollback)};
+ const bytes=Buffer.from(canonical(snapshot));
+ return {snapshot,bytes,sha256:sha(bytes)};
+}
+export function openParentSnapshot(retained,parentPin){
+ assert.match(String(parentPin),/^[a-f0-9]{64}$/,'Missing pre-activation parent pin');
+ const {snapshotBytes,rollback}=retained??{};
+ assert.ok(Buffer.isBuffer(snapshotBytes)&&sha(snapshotBytes)===parentPin,'Pre-activation parent snapshot digest mismatch');
+ const snapshot=JSON.parse(snapshotBytes);
+ assert.ok(Buffer.from(canonical(snapshot)).equals(snapshotBytes),'Pre-activation parent snapshot is not canonical');
+ assert.equal(snapshot.type,'prism.stable.pre-activation-parent.v1','Unexpected parent snapshot type');
+ const {live,rollbackSha256}=snapshot;
+ assert.equal(live?.version,'1.51.0','Parent snapshot must be 1.51.0');
+ assert.ok(Buffer.isBuffer(rollback)&&rollback.length>0,'Missing rollback bytes');
+ assert.equal(sha(rollback),rollbackSha256,'Rollback digest differs from snapshot');
+ assert.equal(live.bundleSha256,rollbackSha256,'Rollback digest differs from live parent');
+ assert.ok(parentSnapshot(live,rollback).bytes.equals(snapshotBytes),'Unexpected parent snapshot fields');
+ return {live,rollback};
+}
+async function verifiedInputs(config,pin){
  const {verifiedRelease}=await release(config.releaseRoot);
  const {raw,review,directory}=await verifiedRelease(config.reviewInputs,pin,config.sealed,config.envelope);
  const digest=sha(raw);
@@ -35,28 +60,43 @@ async function prepareWithContext(config,pin){
  execFileSync(process.execPath,[resolve(import.meta.dirname,'../tests/parent-readback.mjs'),
    resolve(config.bridge),'--selected',resolve(config.sealed,'final.json'),digest,'--require-complete'],
    {cwd:resolve(import.meta.dirname,'..'),env:{},stdio:['ignore','ignore','pipe']});
+ return {raw,review,directory};
+}
+export async function replayPrepared({raw,review,directory,config,parent}){
+ const digest=sha(raw);
  const rehearsal=await config.readRehearsal(digest);
  const receipts=await config.readReceipts(digest);
  const operations=[concernFor(raw,review)];
- const {live,rollback}=await config.readParent();
+ const {live,rollback}=parent??await config.readParent();
  assert.deepEqual(live.directory,directory,'Publisher directory changed');
+ const snapshot=parentSnapshot(live,rollback);
  const request=prepareStable({receiver:'1.51.0',raw,receipts,directory,review,rehearsal,live,rollback,operations,
    summary:'Review Prism 1.52.0 contributor runtime '+digest});
- return {request,raw,directory,receipts};
+ return {request,raw,directory,receipts,parent:snapshot};
 }
 export async function prepare(config,pin){
- return (await prepareWithContext(config,pin)).request;
+ const inputs=await verifiedInputs(config,pin);
+ return (await replayPrepared({...inputs,config})).request;
 }
-export async function verifyActivated(config,pin,requestBytes){
- const {request,raw,directory,receipts}=await prepareWithContext(config,pin);
+export async function comparePrepared({raw,review,directory,config,requestBytes,parentPin}){
+ assert.match(String(parentPin),/^[a-f0-9]{64}$/,'Missing pre-activation parent pin');
+ assert.equal(typeof config.readRetainedParent,'function','Missing readRetainedParent');
+ const retained=openParentSnapshot(await config.readRetainedParent(parentPin),parentPin);
+ const {request,receipts}=await replayPrepared({raw,review,directory,config,parent:retained});
  assert.equal(request.receiver,'1.51.0');
  assert.ok(Buffer.from(canonical(request)).equals(requestBytes),'Unsigned request changed');
  const queue=await config.readQueue();
  const release=reviewQueue(request,directory,queue,config.requiredApprovals);
  assert.equal(release.receiver,'1.51.0');
  const {browser,mcp}=await config.readActivated();
+ assert.notEqual(browser.version,retained.live.version,'Activated browser stayed on parent version');
+ assert.notEqual(mcp.version,retained.live.version,'Activated MCP stayed on parent version');
  const assets=compareStable(raw,release,browser,mcp,{receipts,directory,receiver:request.receiver});
- return {...release,assets};
+ return {...release,parentSha256:parentPin,assets};
+}
+export async function verifyActivated(config,pin,requestBytes,parentPin){
+ const inputs=await verifiedInputs(config,pin);
+ return comparePrepared({...inputs,config,requestBytes,parentPin});
 }
 export async function inspect(root,raw,pin,report){
  const {inspectGeneration}=await release(root);
@@ -77,21 +117,25 @@ if(process.argv[1]===import.meta.filename){
    const report=extra?JSON.parse(readFileSync(extra)).report:undefined;
    console.log(JSON.stringify(await inspect(input,readFileSync(path),pin,report),null,2));
  }else{
-   assert.ok(!extra&&['prepare','queue','compare'].includes(mode));
+   assert.ok(['prepare','queue','compare'].includes(mode));
    const {default:config}=await import(pathToFileURL(resolve(input)));
    if(mode==='compare'){
-     console.log(JSON.stringify(await verifyActivated(config,pin,readFileSync(path))));
+     assert.ok(extra,'Missing pre-activation parent pin');
+     console.log(JSON.stringify(await verifyActivated(config,pin,readFileSync(path),extra)));
+   }else if(mode==='prepare'){
+     const inputs=await verifiedInputs(config,pin);
+     const {request,parent}=await replayPrepared({...inputs,config});
+     const bytes=Buffer.from(canonical(request));
+     writeFileSync(path,bytes,{mode:0o600,flag:'wx',flush:true});
+     if(extra)writeFileSync(extra,parent.bytes,{mode:0o600,flag:'wx',flush:true});
+     console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver,parentSha256:parent.sha256}));
    }else{
+     assert.ok(!extra);
      const request=await prepare(config,pin);
      const bytes=Buffer.from(canonical(request));
-     if(mode==='prepare'){
-       writeFileSync(path,bytes,{mode:0o600,flag:'wx',flush:true});
-       console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver}));
-     }else{
-       assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
-       const queue=await config.readQueue();
-       console.log(JSON.stringify(reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals)));
-     }
+     assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
+     const queue=await config.readQueue();
+     console.log(JSON.stringify(reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals)));
    }
  }
 }

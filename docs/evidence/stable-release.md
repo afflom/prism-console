@@ -420,11 +420,14 @@ directory and detached envelope path. It also supplies read-only calls.
 | readRehearsal(finalSha256) | Independent recovery history with auditEntries, auditHeadDigest, parentRevision, finalBundleSha256, restoredBundleSha256, inventorySha256 and kernelSha256 |
 | readReceipts(finalSha256) | #30 ordered publisher receipts, head first, with artifactUuid and signed envelope |
 | readParent() | Fresh live version, revision, bundleSha256, kernelSha256 and directory under live, plus rollback Buffer |
+| readRetainedParent(parentSha256) | Pre-activation parent snapshot bytes (`snapshotBytes`, canonical `prism.stable.pre-activation-parent.v1` pinned by `parentSha256`) and `rollback` Buffer for post-activation `compare` replay |
+| readActivated() | Fresh post-activation `browser` and `mcp` session views (each carrying `session`, `version`, `revision`, `kernelSha256`, `bundleSha256`, and all 42 `assets`) |
 | readQueue() | Signed candidate, candidateUuid, approval envelopes and any promotion envelope |
 
 ```sh
-node verifier/stable-command.mjs prepare "$pin" "$OPERATOR" "$NEW_REQUEST"
+node verifier/stable-command.mjs prepare "$pin" "$OPERATOR" "$NEW_REQUEST" "$PARENT_SNAPSHOT"
 node verifier/stable-command.mjs queue "$pin" "$OPERATOR" "$NEW_REQUEST"
+node verifier/stable-command.mjs compare "$pin" "$OPERATOR" "$NEW_REQUEST" "$PARENT_PIN"
 ```
 
 Both commands repeat #34 verification, isolate the archived receiver
@@ -464,14 +467,26 @@ across `prepareStable`, `inspectCandidate`, `reviewQueue`, `compactRows`,
 - `compactRows()` validates optional `transport.receiver` and dispatches
   `parentIndexReadback()` / `parentInventory()` for `"1.51.0"` while keeping
   the existing 4-argument `"7.9.0"` path unchanged.
-- `verifier/stable-command.mjs` adds `verifyActivated(config, pin, requestBytes)`
-  and CLI mode `compare`, binding post-activation verification to the
-  independently reviewed `"1.51.0"` first-upgrade request and calling
+- `verifier/stable-command.mjs` adds `parentSnapshot()`, `openParentSnapshot()`,
+  `replayPrepared()`, `comparePrepared()`, `verifyActivated(config, pin, requestBytes, parentPin)`,
+  and CLI mode `compare`. Pre-submission `prepare` and `queue` still call fresh
+  `config.readParent()` and require `1.51.0`; `prepare` optionally writes the
+  canonical `prism.stable.pre-activation-parent.v1` snapshot (`$PARENT_SNAPSHOT`)
+  and prints `parentSha256`. Post-activation `compare` verifies that snapshot
+  against the independently supplied `$PARENT_PIN` via
+  `config.readRetainedParent(parentPin)`, never calls `config.readParent()`,
+  requires fresh `config.readActivated()` `browser` and `mcp` views to have
+  advanced beyond `1.51.0`, and calls
   `compareStable(..., { receipts, directory, receiver: "1.51.0" })`.
 
 Local fixture tests in `tests/stable-release.mjs` (disposable keys, no
 publisher writes) verified both `"7.9.0"` and `"1.51.0"` across full and
 compact queues, 42-asset browser/MCP readbacks, switched/unsupported
 receiver refusals, switched-receipt refusals, mixed head/chunk refusals
-on both receivers, and cross-receiver compact index/chunk refusals.
+on both receivers, cross-receiver compact index/chunk refusals, and a
+simulated `1.51.0` -> `1.52.0` live transition (confirming fresh `prepare`
+fails after activation, `comparePrepared` succeeds with `readParentCalls === 0`,
+and wrong/missing pins, non-canonical or `1.52.0` snapshots, tampered rollback
+or request bytes, un-advanced `1.51.0` views, altered `/index.html`, and
+`7.9` receipts on `1.51.0` all fail closed).
 `.github/acceptance.test.mjs` passed 13/13.

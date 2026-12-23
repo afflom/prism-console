@@ -366,6 +366,134 @@ other.assets['/index.html'][0]^=1;
 assert.throws(()=>compareStable(raw,parentPromoted,view,other,{receipts:parentReceipts,directory,receiver:'1.51.0'}),/index.html/);
 other.assets['/index.html'][0]^=1;
 console.log('Receiver 1.51.0 full, compact, mixed-receipt refusals and 42-asset checks passed');
+
+// Transition 1.51.0 -> 1.52.0 using an independently pinned pre-activation
+// parent snapshot for post-activation replay while fresh readParent() advances.
+import {concernFor,parentSnapshot,openParentSnapshot,replayPrepared,comparePrepared} from '../verifier/stable-command.mjs';
+const admittedBundle=JSON.parse(raw);
+for(const evidencePath of ['/artifacts/standards-conformance-witness.json','/artifacts/capability-conformance-transcript.json']){
+ admittedBundle.assets[evidencePath]={
+   contentType:'application/json',
+   bodyText:JSON.stringify({type:'uor.fixture-control-evidence.v1',kernelSha256:sha(wasm)})
+ };
+}
+const admittedRaw=Buffer.from(JSON.stringify(admittedBundle));
+const admittedEmitted=Array.from(parentStatements(admittedRaw));
+const admittedHeadRow=admittedEmitted.find(x=>x.path==='kernel-head.json');
+const admittedChunkRows=admittedEmitted.filter(x=>x.path!=='kernel-head.json');
+const admittedReceipts=[admittedHeadRow,...admittedChunkRows].map(x=>signStatement(x.statement));
+const admittedInventory=parentInventory(admittedRaw,admittedReceipts,directory);
+const admittedReview={
+ signatureVerified:true,
+ finalAdmission:{
+   allPassed:true,
+   contradictions:[],
+   evaluations:[27,28,29,30,31,32,33,34,38,39,40,41,42].map(rank=>({rank,admissible:true}))
+ },
+ capabilities:{failed:[]},
+ finalBundleSha256:sha(admittedRaw),
+ reviewSubjectBlake3:b3('fixture-control-review-subject')
+};
+const transDir=mkdtempSync(join(tmpdir(),'prism-transition-'));
+let admittedAuditEntries,admittedAuditHead,parentArchiveBytes,parentClosure;
+try{
+ const slot=createIsolatedSlotManager({slotDir:transDir,auditLogPath:join(transDir,'history')});
+ parentArchiveBytes=reconstructParent151();
+ parentClosure=slot.initialize(parentArchiveBytes,'1.51.0').closure;
+ const next={bundleBytes:admittedRaw,expectedActiveSha256:sha(parentArchiveBytes),expectedBundleSha256:sha(admittedRaw),
+   expectedKernelSha256:sha(wasm),expectedParentRevision:live.revision,expectedAssetCount:42,slotName:'review',version:'1.52.0'};
+ slot.simulateInterruptedWrite({...next,label:'interrupt'});
+ slot.stageAndActivate(next);
+ slot.rollback({targetBundleBytes:parentArchiveBytes,expectedActiveSha256:sha(admittedRaw),expectedTargetSha256:sha(parentArchiveBytes),
+   expectedTargetKernelSha256:parentClosure.kernelSha256,slotName:'review',version:'1.51.0'});
+ admittedAuditEntries=slot.readAuditLog();
+ admittedAuditHead=verifyRecovery(admittedRaw,parentArchiveBytes,{version:'1.51.0',revision:live.revision,...parentClosure},admittedAuditEntries);
+}finally{rmSync(transDir,{force:true,recursive:true})}
+const admittedRehearsal={
+ finalBundleSha256:sha(admittedRaw),
+ parentRevision:live.revision,
+ restoredBundleSha256:sha(parentArchiveBytes),
+ auditEntries:admittedAuditEntries,
+ auditHeadDigest:admittedAuditHead,
+ inventorySha256:sha(canonical(admittedInventory)),
+ kernelSha256:admittedInventory[0].sha256
+};
+let readParentCalls=0;
+let currentLive={version:'1.51.0',revision:live.revision,bundleSha256:sha(parentArchiveBytes),kernelSha256:parentClosure.kernelSha256,directory};
+let retainedRecord=null,activeQueue=null,activeReceipts=admittedReceipts,activeViews=null;
+const transitionConfig={
+ requiredApprovals:1,
+ readRehearsal:async d=>{assert.equal(d,sha(admittedRaw));return admittedRehearsal},
+ readReceipts:async d=>{assert.equal(d,sha(admittedRaw));return activeReceipts},
+ readParent:async()=>{readParentCalls++;return {live:currentLive,rollback:parentArchiveBytes}},
+ readRetainedParent:async()=>retainedRecord,
+ readQueue:async()=>activeQueue,
+ readActivated:async()=>activeViews
+};
+// Pre-submission prepare reads fresh 1.51.0 parent state and captures snapshot.
+const prepared=await replayPrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig});
+assert.equal(readParentCalls,1);
+assert.equal(prepared.request.receiver,'1.51.0');
+assert.equal(prepared.parent.snapshot.live.version,'1.51.0');
+const requestBytes=Buffer.from(canonical(prepared.request));
+const parentPin=prepared.parent.sha256;
+retainedRecord={snapshotBytes:prepared.parent.bytes,rollback:parentArchiveBytes};
+assert.deepEqual(openParentSnapshot(retainedRecord,parentPin).live,currentLive);
+const admittedOps=[concernFor(admittedRaw,admittedReview)];
+const admittedCandRev=sha(canonical({baseRevision:live.revision,operations:admittedOps}));
+const admittedCore={type:'uor.graph.delta-candidate.v1',namespace,expectedRevision:live.revision,targetVersion:'1.52.0',
+ summary:prepared.request.summary,operations:admittedOps,stagedArtifacts:admittedInventory,candidateRevision:admittedCandRev};
+const admittedRk=b3(canonical(admittedCore)),admittedUuid=uuid(admittedRk);
+activeQueue={
+ candidateUuid:admittedUuid,
+ candidate:statement('release-candidate','/release/'+admittedRk,{...admittedCore,releaseKappa:admittedRk},0),
+ approvals:[statement('release-approval','/approval/'+admittedUuid,
+   {type:'uor.release.approval.v1',candidateUuid:admittedUuid,releaseKappa:admittedRk,targetVersion:'1.52.0',candidateRevision:admittedCandRev,decision:'approved'},1)],
+ promotion:statement('channel-promotion','/promotion/'+admittedUuid,
+   {type:'uor.channel.promotion.v1',candidateUuid:admittedUuid,releaseKappa:admittedRk,targetVersion:'1.52.0',channel:'stable',predecessorRevision:live.revision,targetRevision:admittedCandRev},2)
+};
+// Transition live host from 1.51.0 -> 1.52.0.
+const admittedAssets=Object.fromEntries(Object.entries(admittedBundle.assets).map(([path,item])=>[path,
+ Buffer.from(item.bodyText??item.bodyBase64,item.bodyText===undefined?'base64':'utf8')]));
+currentLive={version:'1.52.0',revision:admittedCandRev,bundleSha256:sha(admittedRaw),kernelSha256:sha(wasm),directory};
+activeViews={
+ browser:{session:'browser-after',version:'1.52.0',revision:admittedCandRev,kernelSha256:sha(wasm),bundleSha256:sha(admittedRaw),assets:admittedAssets},
+ mcp:{session:'mcp-after',version:'1.52.0',revision:admittedCandRev,kernelSha256:sha(wasm),bundleSha256:sha(admittedRaw),assets:structuredClone(admittedAssets)}
+};
+// Fresh prepare must reject now that live is 1.52.0.
+await assert.rejects(()=>replayPrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig}));
+// Post-activation comparePrepared must use retained 1.51.0 snapshot and NOT call readParent().
+readParentCalls=0;
+const activated=await comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin});
+assert.equal(readParentCalls,0);
+assert.equal(activated.receiver,'1.51.0');
+assert.equal(activated.promotionVerified,true);
+assert.equal(activated.parentSha256,parentPin);
+assert.equal(activated.assets,42);
+// Negative controls on pre-activation parent pinning and post-activation reads.
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin:sha('wrong')}),/digest mismatch/);
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin:'bad'}),/Missing pre-activation parent pin/);
+const tamperedSnapBytes=Buffer.from(JSON.stringify(prepared.parent.snapshot,null,2));
+retainedRecord={snapshotBytes:tamperedSnapBytes,rollback:parentArchiveBytes};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin:sha(tamperedSnapBytes)}),/not canonical/);
+const v152SnapBytes=Buffer.from(canonical({...prepared.parent.snapshot,live:{...prepared.parent.snapshot.live,version:'1.52.0'}}));
+retainedRecord={snapshotBytes:v152SnapBytes,rollback:parentArchiveBytes};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin:sha(v152SnapBytes)}),/must be 1\.51\.0/);
+assert.throws(()=>parentSnapshot(currentLive,parentArchiveBytes),/must be 1\.51\.0/);
+retainedRecord={snapshotBytes:prepared.parent.bytes,rollback:Buffer.concat([parentArchiveBytes,Buffer.from(' ')])};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin}),/Rollback digest differs/);
+retainedRecord={snapshotBytes:prepared.parent.bytes,rollback:parentArchiveBytes};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes:Buffer.concat([requestBytes,Buffer.from(' ')]),parentPin}),/Unsigned request changed/);
+const savedViews=activeViews;
+activeViews={browser:{...savedViews.browser,version:'1.51.0'},mcp:savedViews.mcp};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin}),/stayed on parent version/);
+activeViews={browser:savedViews.browser,mcp:{...savedViews.mcp,assets:{...savedViews.mcp.assets,'/index.html':Buffer.from('tampered')}}};
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin}),/index\.html/);
+activeViews=savedViews;
+activeReceipts=receipts;
+await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig,requestBytes,parentPin}),/Parent statement mismatch/);
+activeReceipts=admittedReceipts;
+console.log('Transition 1.51.0 -> 1.52.0 with pinned pre-activation parent passed');
 const bridge=process.argv.indexOf('--parent-intake');
 if(bridge>=0){
  const {parentIntake}=await import(process.argv[bridge+1]);
