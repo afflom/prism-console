@@ -1,3 +1,4 @@
+import {sharedBrowser,issuerTransport} from './combined-origin.mjs';
 // Independent J-29 title, peer lifetime and directory projections. The signed-in SDK and browser are
 // observers of the result. Neither supplies bytes to the reconstruction.
 import assert from 'node:assert/strict';
@@ -64,8 +65,9 @@ export function directorySuccessor(image,pin,context){
 // The independent operator assembler supplies the entire successor.
 // Both the installation and successor pins are fixed by the test reviewer.
 export function operatorSuccessor(image,context,bytes){
- assert.equal(sha(bytes),'e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830');
- return project(image,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde',context,()=>JSON.parse(bytes));
+ const shared=sha(image)===sharedBrowser.projected;
+ assert.equal(sha(bytes),shared?'afcd3f268a6c8c694d352bca1cc234305b9f4484b35d67903c8082235a34132b':'e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830');
+ return project(image,shared?sharedBrowser.projected:issuerTransport.projected,context,()=>JSON.parse(bytes));
 }
 function project(image,pin,context,distribution){
  assert.equal(sha(image),pin,'Different installation');

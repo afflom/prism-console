@@ -1066,3 +1066,39 @@ use `node tests/provider-demand.mjs --shared-browser --serve "$GOOGLE_CLIENT_ID"
 and the launcher's exact printed arguments. Keep both proofs, the
 profile and the exported installation local. Preflight earns no
 verified-link credit.
+
+### J-29 on the shared browser
+
+Use #8 at b5d8a15 for BRIDGE and #38 at 7adfa85 for STABLE. Set both
+to absolute build/dispatch-model directories. Copy both public inputs
+from the fixture into BRIDGE/build. Run from #27 with Chromium configured.
+
+```sh
+node tests/shared-browser-fixture.mjs
+export PRISM_DISPOSABLE_IMAGE_SHA256=b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6
+node tests/operator-stage-inputs.mjs "$BRIDGE" "$STABLE" --shared-browser
+node tests/agent-handoff-demand.mjs --shared-browser "$BRIDGE"
+```
+
+The source assembler and delegated SDK agreed on 8,357,016 bytes with
+SHA-256 `afcd3f268a6c8c694d352bca1cc234305b9f4484b35d67903c8082235a34132b`.
+The four operations apply the two lineage records, with compiler chunk
+widths 32768 and 24576 respectively. All 14 substitutions and 12 changed
+plans failed. The SDK saved 27 private records, checked 34 responses
+and received HTTP 401 after revocation and restart. A fresh Chromium
+profile reconstructed five files from 26 parts over 38 ledger responses.
+The retained maintainer checked six more. No submitGraphDelta was observed.
+
+The SHA-256 of the ordered staging stream uses path, NUL, payloadBase64
+and newline per part. Each of these streams contains 396 parts.
+
+| Unsigned input | Ordered SHA-256 |
+|---|---|
+| Selected browser | `ea605e315128f210c02b5dc4278cce5e7279d1d16592c81bc615e31adf977b88` |
+| Disposable installation | `001f3c1910cd21e6a8a888ff45e749ddc7505ee95234570cace7aff0a513641c` |
+| Four-operation successor | `235b6675ef6e77c0b0d388d38af66ce40610b46193fc352564f1bfcb6b4042d1` |
+| Title-only control | `5f1f17d4f777413eb6a4613dba5e7bb3241f15ba60c8e0fae21a47b4465dd213` |
+
+The comparison refused all three alternate streams, the wrong successor,
+a missing successor and the installation as successor. These are unsigned
+comparisons. They supply no publisher staging receipts.
