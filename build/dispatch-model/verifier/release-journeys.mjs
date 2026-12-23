@@ -1,6 +1,6 @@
 // Inputs are the reviewer's own reports after raw replay, never candidate
 // telemetry. Bind exact bytes, including environment and refusal details.
-import {requirePublisherReplay} from './publisher-machine.mjs';
+import {compareJourneyInstallations,requirePublisherReplay} from './publisher-machine.mjs';
 import {checkJourneyLedgers} from './publisher-ledger.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -63,4 +63,5 @@ export function checkJourneyShape(candidate,digest,reports,signed,authenticatedL
  assert.deepEqual(b.sessionPassed.toSorted(),policy.browser.toSorted());
  assert.equal(b.releaseReady,true);
  checkJourneyLedgers(b,m,authenticatedLedger);
+ compareJourneyInstallations(b.environment,m.environment);
 }

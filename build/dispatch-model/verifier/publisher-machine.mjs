@@ -48,9 +48,28 @@ export function publisherExpectations(bundle,origin,jwksSha256,admission){
  return {origin,metadata:[server,openid,resource],jwks,standards:[admission.allPassed,codes]};
 }
 
-export function verifyPublisherTrace(report,ledger,origin){
+// A receipt pins the image. Several serving packages can share that image.
+// Accept an older receipt without package data only on its original path.
+function packageIdentity(source){
+ const fields=['requestSha256','packageManifestSha256','slotSha256'];
+ if(!Object.hasOwn(source,'requestSha256')&&!Object.hasOwn(source,'packageManifestSha256'))return {};
+ assert.ok(typeof source.origin==='string'&&source.origin,'Missing package origin');
+ for(const key of fields){
+   assert.match(source[key],/^[a-f0-9]{64}$/,key);
+   assert.notEqual(source[key],'0'.repeat(64),key);
+ }
+ return Object.fromEntries(fields.map(key=>[key,source[key]]));
+}
+
+export function compareJourneyInstallations(browser,machine){
+ assert.equal(browser.origin,machine.origin,'Journey origins differ');
+ assert.deepEqual(packageIdentity(browser),packageIdentity(machine),'Journey packages differ');
+}
+
+export function verifyPublisherTrace(report,ledger,origin,installation={}){
  assert.equal(report.scope,'publisher-testnet','Machine run is not a publisher Testnet observation');
- assert.deepEqual(report.environment,{ledger:publisherLedger(ledger),origin});
+ const environment={ledger:publisherLedger(ledger),origin,...packageIdentity(installation)};
+ assert.deepEqual(report.environment,environment);
  for(const call of [
    ...(report.inventory.parts??[report.inventory.calls]).flat(),
    ...report.observations.flatMap(r=>[...r.handshake,...r.evidence.flatMap(e=>e.calls)]),
@@ -64,6 +83,7 @@ export function verifyPublisherTrace(report,ledger,origin){
      'MJ-20':['/.well-known/jwks.json']}[row.id];
    if(paths)assert.deepEqual(row.evidence[1].calls.map(c=>[c.method,c.http]),paths.map(path=>['GET '+path,200]));
  }
+ return environment;
 }
 
 // installation is the result of #35 verifyModeledInstallation. The key
@@ -77,12 +97,12 @@ export async function reviewPublisherMachine(bytes,raw,{installation,jwksSha256,
  assert.equal(ledger.installationSha256,installation.receiptSha256);
  assert.equal(sha(raw),captureSha256,'Unreviewed machine capture');
  const bundle=JSON.parse(bytes),report=JSON.parse(raw);
- verifyPublisherTrace(report,ledger,origin);
+ const environment=verifyPublisherTrace(report,ledger,origin,installation);
  assert.equal(report.kernelSha256,bundle.manifest.sha256);
  const admission=await replayAdmission(bytes);
  const expectations=publisherExpectations(bundle,origin,jwksSha256,admission);
  const verdict=review(report,bytes,policy,undefined,expectations);
- const result=Buffer.from(canonical({...summarize(report,verdict,[]),environment:{ledger,origin},captureSha256,jwksSha256}));
+ const result=Buffer.from(canonical({...summarize(report,verdict,[]),environment,captureSha256,jwksSha256}));
  const proof=Object.freeze({captureSha256});
  verified.set(proof,sha(result));
  return {result,proof};

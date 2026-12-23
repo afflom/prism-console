@@ -322,3 +322,24 @@ Both engines ran 11 checks covering 35 capabilities. The 21 mutation
 controls passed on each image. The transcripts differ and both reject
 prior reports. Neither image passes runtime.accepted. The room measured
 here does not establish that a complete fresh witness will fit or pass.
+
+### One installation for browser and machine replay
+
+A ledger and installation request can be shared by different serving
+packages. For a packaged run, use #35's bindSlotPackage result as the
+verified installation on both sides. Include requestSha256,
+packageManifestSha256 and slotSha256 alongside origin and ledger in the
+machine capture environment. The reviewer compares all three digests
+with its independently supplied installation, carries them into the
+machine summary and requires the same values in #27's browser report.
+A packaged report cannot be paired with a historical report that lacks
+the package identity. The signed report hashes and raw machine replay
+are still required.
+
+From build/dispatch-model run `node tests/journey-installation.mjs` to
+exercise the identity checks with disposable values. A separate combined
+rehearsal used #35's corrected Studio manager 0305ecf7, --model-ownership
+with temporary issuer keys, and --model-shell. Two opens each matched
+five shell paths and eight calls for MJ-19, MJ-20 and MJ-48. Chromium
+completed both consent flows. These checks cover three machine cases
+and package compatibility only. They supply no publisher receipt.
