@@ -80,18 +80,21 @@ const isStream=([file,entry,,hash])=>file==='/manager-app.js'&&entry==='APP_STRE
 const prior=reviewedStreamCollection.map(([entry,name,hash,category,[owner]])=>
  ['/manager-app.js',entry,name,hash,{category,owner}]);
 assert.deepEqual(before.approvals.filter(isStream),prior);
-assert.deepEqual(after.approvals,before.approvals.filter(a=>!isStream(a)));
-assert.equal(after.open,before.open+prior.length);
+assert.equal(after.open,before.open);
 const substitutions=new Map([
  ['k=>k[a.key]!==c[a.key]','m=>m[a.key]!==e[a.key]'],
  ['(){pushNotification(a.event,browseText(a.message,{stream:c}))}',
   '(){pushNotification(a.event,browseText(a.message,{stream:e}))}']
 ].map(([a,b])=>[sha(a),sha(b)]));
-for(const [,name,hash] of reviewedStreamCollection){
+assert.deepEqual(after.approvals,before.approvals.map(site=>{
+ const [file,entry,name,hash,approval]=site;
+ return isStream(site)?[file,entry,name,substitutions.get(hash)??hash,approval]:site;
+}));
+for(const [,name,hash,category,[owner]] of reviewedStreamCollection){
  const hits=after.stream.filter(c=>c.sha256===(substitutions.get(hash)??hash));
  assert.equal(hits.length,1,name+' '+hash);
  assert.equal(hits[0].name,name);
- assert.equal(hits[0].reviewed,undefined);
+ assert.deepEqual(hits[0].reviewed,{category,owner});
 }
 assert.equal(reviewedStreamCollection.filter(s=>substitutions.has(s[2])).length,2);
 
@@ -112,4 +115,4 @@ async function captured(image){
  return t.events;
 }
 assert.deepEqual(await captured(child),await captured(parent));
-console.log(after.approvals.length,'unchanged reviews,',after.open,'open, six identical stream sites and two renamed captures');
+console.log(after.approvals.length,'reviews,',after.open,'open, six identical stream sites and two renamed captures');

@@ -13,7 +13,7 @@ import {accountFlowImage,reviewedAccountFlows,reviewedAccountDisplay,reviewedAcc
 import {reviewedSigningHelpers} from './signing-helpers-review.mjs';
 import {reviewedInteractionHelpers} from './interaction-helpers-review.mjs';
 import {reviewedProbeHelpers} from './probe-helpers-review.mjs';
-import {reviewedStreamCollection} from './stream-collection-review.mjs';
+import {reviewedStreamCollection,routedStreamCollection} from './stream-collection-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {reviewedDispatchSites} from './edge-dispatch-sites.mjs';
 import {helpers as flowHelpers} from './editor-flows.mjs';
@@ -158,7 +158,13 @@ const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
-const streamCollectionImages=new Set([streamCollection,stageImage,browserOrderImage,combinedBrowserImage,displaySessionImage]);
+const streamCollectionImages=new Set([streamCollection,stageImage,browserOrderImage,combinedBrowserImage,displaySessionImage,
+ combinedEditorImage,combinedSessionImage,sessionPinsImage]);
+const routedStreamImages=new Set([
+ streamRouteImage,readerFlowImage,stagePortsImage,combinedFlowsImage,combinedPortsImage,signingFlowsImage,
+ readerSessionImage,readerResetImage,readerActionsImage,readerOwnerImage,readerMediaImage,readerSigningImage,
+ namespacePageImage,stagePlanImage,stageTransitionImage,cutoverImage
+]);
 export const streamCollectionSiteOwners=[...new Set(reviewedStreamCollection.map(site=>site[4][0]))];
 const orderedSites=[
  ['browseFlow','generic-interpreter',[
@@ -514,6 +520,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  }
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);
+ if(path==='/manager-app.js'&&routedStreamImages.has(digest))matchSites(rows,tree,routedStreamCollection);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
