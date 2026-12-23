@@ -18,8 +18,8 @@ function titleReview(candidate,inspection,model,component){
  titleReviews.set(key,checked);
  return checked;
 }
-// Project the saved title onto every dependent asset without using the guest.
-export function titleDistribution(candidate,previousSource,model){
+// Recompute the shared source bindings without invoking the guest.
+export function sourceDistribution(candidate,previousSource,model){
  const body=JSON.stringify(model),source=digest(body);
  const child=structuredClone(candidate);
  child.manifest.sourceBlake3=source;
@@ -30,14 +30,20 @@ export function titleDistribution(candidate,previousSource,model){
  child.assets['/artifacts/prism-workspace-source.json'].bodyText=body;
  for(const id of ['edge-kernel-manifest','uor-kernel-bundle-manifest'])
    update('/artifacts/'+id+'.json',d=>d.sourceBlake3=source);
+ const worker=child.assets['/sw.js'];
+ worker.bodyText=worker.bodyText.replaceAll(previousSource,source);
+ update('/artifacts/prism-app-bundle-manifest.json',d=>d.entries['/sw.js']=digest(worker.bodyText));
+ return {child,update};
+}
+// Project the saved title onto every dependent asset without using the guest.
+export function titleDistribution(candidate,previousSource,model){
+ const {child,update}=sourceDistribution(candidate,previousSource,model);
  const html=child.assets['/index.html'];
  assert.match(html.bodyText,/<title>Prism Console<\/title>/);
  html.bodyText=html.bodyText.replace('<title>Prism Console</title>','<title>'+model.title+'</title>');
- const worker=child.assets['/sw.js'];
- worker.bodyText=worker.bodyText.replaceAll(previousSource,source);
  update('/manifest.webmanifest',d=>d.name=model.title);
  update('/artifacts/prism-app-bundle-manifest.json',d=>{
-   for(const path of ['/index.html','/manifest.webmanifest','/sw.js'])d.entries[path]=digest(child.assets[path].bodyText);
+   for(const path of ['/index.html','/manifest.webmanifest'])d.entries[path]=digest(child.assets[path].bodyText);
  });
  return child;
 }

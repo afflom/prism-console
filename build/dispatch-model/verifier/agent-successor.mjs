@@ -1,18 +1,48 @@
-// Independent J-29 title projection. The signed-in SDK and browser are
+// Independent J-29 title and peer lifetime projections. The signed-in SDK and browser are
 // observers of the result. Neither supplies bytes to the reconstruction.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {assembleComponent} from './component.mjs';
 import {canonical} from './canonical.mjs';
-import {titleDistribution} from './handoff.mjs';
+import {sourceDistribution,titleDistribution} from './handoff.mjs';
 import {identify,matchReview} from './subject.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const digest=b=>'blake3:'+Buffer.from(blake3(Buffer.from(b))).toString('hex');
 
 export function titleSuccessor(image,pin,context){
- assert.equal(sha(image),pin,'Different installation');
  assert.deepEqual(context.edits,[{op:'setTitle',value:'SCM Δ'}]);
+ return project(image,pin,context,(seed,baseSource,source)=>{
+   source.title=context.edits[0].value;
+   return titleDistribution(seed,baseSource,source);
+ });
+}
+// Reconstruct the two projections directly from the installed source.
+// Neither a compiler response nor a plan supplies the expected values.
+export function peerSuccessor(image,pin,context){
+ assert.deepEqual(context.edits,[{op:'setPeerFreshness',value:15}]);
+ return project(image,pin,context,(seed,baseSource,source)=>{
+   const policy=source.runtime.interop;
+   assert.equal(policy.maxAgeSeconds,30);
+   const prior=JSON.stringify(policy);
+   policy.maxAgeSeconds=context.edits[0].value;
+   const {child,update}=sourceDistribution(seed,baseSource,source);
+   const browser='/manager-app.js',worker='/artifacts/edge-translator-shim.js';
+   for(const [path,name] of [[browser,'identityPolicy'],[worker,'INTEROP']]){
+     const asset=child.assets[path],prefix='const '+name+'=';
+     const parts=asset.bodyText.split(prefix+prior+';');
+     assert.equal(parts.length,2,'Expected one installed policy in '+path);
+     asset.bodyText=parts.join(prefix+JSON.stringify(policy)+';');
+   }
+   update('/artifacts/prism-app-bundle-manifest.json',app=>{
+     assert.equal(app.entries[browser],digest(seed.assets[browser].bodyText));
+     app.entries[browser]=digest(child.assets[browser].bodyText);
+   });
+   return child;
+ });
+}
+function project(image,pin,context,distribution){
+ assert.equal(sha(image),pin,'Different installation');
  const seed=JSON.parse(image);
  const doc=name=>JSON.parse(seed.assets['/artifacts/'+name+'.json'].bodyText);
  const source=doc('prism-workspace-source'),policy=source.graph.handoff;
@@ -21,8 +51,7 @@ export function titleSuccessor(image,pin,context){
  assert.equal(context.expectedSource,baseSource);
  const kernel=Buffer.from(seed.wasmBase64,'base64');
  assert.equal(sha(kernel),seed.manifest.sha256);
- source.title=context.edits[0].value;
- const bundle=titleDistribution(seed,baseSource,source);
+ const bundle=distribution(seed,baseSource,source);
  const bytes=Buffer.from(JSON.stringify(bundle));
  const component=assembleComponent(doc('prism-runtime-library').kernel,source,kernel);
  const checked=identify(bytes.toString(),component);

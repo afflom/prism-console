@@ -1,7 +1,7 @@
 // Disposable contributor SDK -> private SCM. No publisher connection.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
-import {titleSuccessor} from '../verifier/agent-successor.mjs';
+import {titleSuccessor,peerSuccessor} from '../verifier/agent-successor.mjs';
 import {spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,9 +11,12 @@ import {installation} from './mcp-delegation-hosted.mjs';
 import {assistantBrowser} from './delegation-browser.mjs';
 import {captureDraftReadback} from './handoff-demand.mjs';
 
-const root=resolve(process.argv[2]);
-const replay=process.argv.length===5;
-assert.ok(replay||process.argv.length===3,'Supply BRIDGE and optionally EVIDENCE STABLE');
+const args=process.argv.slice(2);
+const peer=args[0]==='--peer-freshness';
+if(peer)args.shift();
+const replay=args.length===3;
+assert.ok(replay||args.length===1,'Supply [--peer-freshness] BRIDGE [EVIDENCE STABLE]');
+const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  const {origin,image,installed,memberProfile}=slot;
@@ -51,9 +54,9 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    assert.equal(who.publicKeyRaw,publicKeyRaw);
    console.log('Delegated SDK connected');
    const context={view:'handoff',expectedSource:JSON.parse(image).manifest.sourceBlake3,includeUploads:true,
-     edits:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
+     edits:peer?[{op:'setPeerFreshness',value:15}]:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
      operations:[{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]};
-   successor=titleSuccessor(image,slot.imageSha256,context);
+   successor=(peer?peerSuccessor:titleSuccessor)(image,slot.imageSha256,context);
    const observed=await call('prism_compile',{action:'rebuild_workspace',
      context:{view:'bundle',expectedSource:context.expectedSource,edits:context.edits}});
    assert.equal(observed.releaseReady,false);
@@ -70,6 +73,11 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
      p=>p.binding.publisher='uor://other',p=>p.finish.arguments.draftId='other',
      p=>p.finish.arguments.artifactManifest[0].blake3='other',p=>p.bundleBytes++
    ];
+   if(peer)substitutions.push(
+     p=>p.checkpoint.operations[0].value=30,
+     p=>p.outputs['/manager-app.js']='other',
+     p=>p.outputs['/artifacts/edge-translator-shim.js']='other'
+   );
    for(const change of substitutions){
      const wrong=structuredClone(plan);
      change(wrong);
@@ -124,7 +132,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  if(replay){
    // Reuse the receiver and receipt verifier in their own process. A
    // partial inventory must propagate the independent CLI's failing status.
-   const evidence=resolve(process.argv[3]),stable=resolve(process.argv[4]);
+   const evidence=resolve(args[1]),stable=resolve(args[2]);
    const dir=mkdtempSync(resolve(tmpdir(),'prism-agent-successor-'));
    try{
      const file=resolve(dir,'bundle.json');

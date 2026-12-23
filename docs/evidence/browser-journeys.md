@@ -657,3 +657,52 @@ positions (176 asset parts, 221 distribution parts and the head),
 capability transcript. The reader returned no inventory digest and
 exited with status 1. The queue stayed unchanged. The result covers
 only this isolated edit and supplies no hosted approval or submission.
+
+### J-29 delegated runtime policy edit
+
+The `--peer-freshness` case changes the lifetime of signed identity
+observations from 30 seconds to 15. The contributor uses the MCP SDK
+to submit `setPeerFreshness` to the workspace compiler. An independent
+reader takes the model from the pinned installation and computes the
+expected source, browser and worker policies, manifests, service worker
+and review subject. This edit changes seven assets and leaves the
+kernel bytes intact. The SDK result must match the complete expected
+distribution before the first private SCM write.
+
+Use the `build/dispatch-model` directories at `859151e7` for BRIDGE,
+`bb2b7424` for EVIDENCE and `afb65a09` for STABLE. Build the isolated
+handoff image as described in BRIDGE's `docs/evidence/isolated-identity.md`.
+The first command also uses the earlier address image to check that
+the original title projection still matches. Run the commands from
+this branch's `build/dispatch-model` with dependencies installed in
+that directory and Chromium available.
+
+```sh
+node tests/agent-successor.mjs "$BRIDGE/build/isolated-address.json" "$BRIDGE/build/isolated-handoff.json"
+export PRISM_DISPOSABLE_IMAGE_SHA256=7aed16fbc0b612dfc280ce97622bcde83b25beca3faad01ebc23d7e727593c6d
+node tests/agent-handoff-demand.mjs --peer-freshness "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The independent test reproduced both the title distribution and
+the policy distribution. It refused a stale source, a repeated edit and
+four missing or duplicated policy projections. The policy distribution
+matches the native and portable rebuilds on the isolated installation.
+Its SHA-256 is `26ae3dc29c775da88b7e7ed1fde2daeacda86c63a9a4c84d25688c66565b3a2c`
+and its review subject is
+`blake3:26be1c3cf7deb9be59bac9f08e724b34bb8b5bfaedfe518cea1e66b483c1ef96`.
+
+The delegated SDK reproduced all 8,325,860 bytes, rejected 13 altered
+successors and 12 altered upload plans and saved 25 parts plus the
+private draft header. After revocation and restart the same client
+received HTTP 401 when it retried the write. The retained maintainer
+profile recovered the five files in SCM, reproduced the review subject
+and retained its role. The run checked 33 agent responses, 36 browser
+responses and six responses on the resumed maintainer session.
+
+The [archived receiver](agent-peer-staging.json) verified 394 of 397
+positions. It refused the runtime declaration at 98, standards witness
+at 175 and capability transcript at 176. The second command above
+therefore exited with status 1 and no inventory digest. Omitting
+EVIDENCE and STABLE stops after private readback. The disposable
+ledger and test keys were removed. This exercise covers a private
+draft only. The hosted journey and actual submission remain open.
