@@ -27,8 +27,8 @@ export const DISPLAY = Object.freeze({
 
 export const EDITABLE_KEYS = Object.freeze(['assistants', 'dnd', 'guest', 'selectionPolicy', 'streams', 'updates']);
 export function validateDisplayText(value, message = 'Invalid account display text') {
-  assert.ok(typeof value === 'string' && value.length > 0 && value.length <= 96 &&
-    !/[\u0000-\u001f<>]/.test(value), message);
+  assert.ok(typeof value === 'string' && value.length > 0 && Buffer.byteLength(value, 'utf8') <= 96 &&
+    !/[\u0000-\u001f\u007f<]/.test(value), message);
   return value;
 }
 export function validateGuestLabel(value) {
@@ -179,6 +179,66 @@ export function accountProfileProgram(source) {
   return program;
 }
 
+// A generated profile adapter is insufficient if the editor cannot reach it.
+// Check the six independent paths through the menu, schema and edit decision.
+function reviewProfileEdits(source) {
+  const ui = source.models['/artifacts/console-ui-model.json'];
+  const fields = {setDndLabel:'dnd', setStreamsLabel:'streams', setUpdatesLabel:'updates',
+    setAssistantsLabel:'assistants', setAccountSelectionPolicy:'selectionPolicy', setAccountGuestLabel:'guest'};
+  const only = (items, label) => {
+    assert.equal(items.length, 1, 'Missing or repeated ' + label);
+    return items[0];
+  };
+  const menus = [];
+  function visit(nodes) {
+    for (const node of nodes) {
+      if (node?.attributes?.id === 'workspace-target') menus.push(node);
+      if (Array.isArray(node?.children)) visit(node.children);
+    }
+  }
+  visit(ui.document);
+  const menu = only(menus, 'workspace target');
+  assert.equal(menu.element, 'select');
+  const schema = source.graph.contextSchema.properties.edits.items;
+  const contracts = only(schema.allOf.filter(x => x.if?.properties?.op?.const === 'defineContract'),
+    'contract definition').then.properties.value.items.enum;
+  const plan = source.runtime.services['compiler.editDecision'].output;
+  const allowed = only(plan.bindings.filter(([key]) => key === 'allowed'), 'allowed edit map')[1].$get[0].$data;
+  const [condition, branch] = plan.value.$branch;
+  const [dispatch, opInput] = only((condition.$any ?? [condition]).filter(x =>
+    x.$present?.$get?.[0]?.$data?.setDndLabel === 'dnd'), 'account dispatch').$present.$get;
+  assert.deepEqual(opInput, {$input:'input.op'});
+  for (const [op, key] of Object.entries(fields)) {
+    const field = source.graph.authoring.fields[op];
+    assert.ok(field?.label?.trim(), 'Missing field ' + op);
+    assert.deepEqual(field, {label:field.label, type:'text', edit:{op}});
+    const option = only(menu.children.filter(n => n.attributes?.value === op), op);
+    assert.deepEqual(option, {element:'option', attributes:{value:op}, children:[field.label]});
+    for (const list of [schema.properties.op.enum, contracts]) only(list.filter(x => x === op), op);
+    assert.deepEqual(allowed[op], []);
+    assert.equal(dispatch.$data[op], key);
+  }
+  const policy = only(plan.checks.filter(c => c.error === 'UNSUPPORTED_EDIT'), 'edit guard');
+  const guard = only(policy.unless.$all.filter(c =>
+    c.$any?.[0]?.$not?.$equal?.[1] === 'setAccountSelectionPolicy'), 'selection policy guard');
+  assert.deepEqual(guard, {$any:[
+    {$not:{$equal:[{$input:'input.op'}, 'setAccountSelectionPolicy']}},
+    ...Object.keys(SELECTION_ORDERS).map(value => ({$equal:[{$input:'input.value'}, value]}))
+  ]});
+  const writes = [];
+  function inspect(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.target?.$get?.[2] === 'accountProfile' || node.key?.$get?.[0]?.$data?.setAccountGuestLabel)
+      writes.push(node);
+    for (const child of Object.values(node)) inspect(child);
+  }
+  inspect(branch);
+  assert.deepEqual(only(writes, 'profile edit destination'), {
+    target:{$get:[{$input:'ui'}, 'configuration', 'accountProfile', 'editable']},
+    key:{$get:[{$data:fields}, {$input:'input.op'}]}, value:{$input:'input.value'}
+  });
+}
+
 export function accountProfilePart(source, drivers) {
   const model = source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile;
   const hits = drivers.controller.flatMap((piece, index) => piece === marker ? [index] : []);
@@ -190,6 +250,7 @@ export function accountProfilePart(source, drivers) {
   assert.ok(drivers.controller[index + 1]?.startsWith('async function buildBearer('),
     'Account profile marker must precede the bearer signer');
   const code = accountProfileProgram(source);
+  reviewProfileEdits(source);
   const controller = source.runtime.services['compiler.controller'].output;
   const binding = controller.bindings.find(([name]) => name === 'accountProfilePorts');
   assert.deepEqual(binding?.[1], {$join: [code, '']}, 'Account profile program does not come from the model binding');
