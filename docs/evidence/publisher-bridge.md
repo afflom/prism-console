@@ -439,3 +439,37 @@ byte. [Two SQLite ledgers](publisher-studio-owned-ledger.json) passed cold
 reopen, 19 reads, two writes and six refusals on the local resolver with
 zero public workspace requests. This does not update operator pins or
 demonstrate real provider enrollment.
+
+### Queue recovery from private SQLite
+
+Use the earlier 433e8309 control for an independent comparison to #48.
+Build head-coverage.json as in [head coverage](head-coverage.md) and put
+it in build/. Set STABLE to the build/dispatch-model directory of #38
+at 5b14c33. Start from the Studio build without ownership in this test.
+
+```sh
+node --max-old-space-size=2900 tests/staging-inventory.mjs \
+  --bundle build/publisher-studio.json --private-storage --queue-faults \
+  --compact-review "$STABLE/verifier/stable-release.mjs" --evidence build/private-cold.json
+```
+
+[Native and portable](private-cold.json) each passed 19 cases and upload
+resumption. Each valid full submission wrote one candidate. After closing
+and reopening SQLite and loading a fresh translator module, the queue
+reported ready_to_sign and closure covered all 398 records, digest
+db090e47bd3af75ad13c666da0f3f6ffcdbc19aa7196b0998dac633066629e78.
+There were 12 inline references, a 33,356-byte index, a 15,482-byte
+payload and a 20,879-byte envelope. The active revision stayed unchanged.
+
+All refused submissions wrote zero candidates. Three additional direct
+fixture insertions of deliberately malformed full inventories exceeded
+the storage adapter's 524,288-byte request limit. The test checks HTTP
+400 and absence on readback, and records null for closure in those cases.
+They are storage refusals. The original fixture suite still reports
+the separate closure refusals. Its 13 cases and upload resumption matched
+the #48 report with the six queue fault cases excluded.
+
+The kernel used disposable identities and the private service binding.
+Global fetch was disabled. This harness exercises the kernel entry point
+and SQLite adapter in one process. Hosted restart, voting and installation
+remain unverified.
