@@ -1673,3 +1673,36 @@ head comparison](https://github.com/afflom/prism-console/blob/c06336d5/docs/evid
 checked preparation with an explicit 1.52.0 target. The artificial overflow
 case is a separate later-graph concern. This finding neither changes the
 runtime declarations nor supplies publisher evidence or approval.
+
+## Enrollment installation review for 3eb80adf
+
+The [unbound input](enrollment-review.json) is the enrollment image from
+#8 at d7462db, SHA-256 `3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1`.
+Repeat the combined browser measurement commands with
+`PRISM_MEASURE_IMAGE=enrollment` and build/enrollment.json. Use
+`node tests/reader-boundary.mjs --enrollment` and
+`node tests/enrollment-boundary.mjs --enrollment` for the import and
+stale action controls. The #27 isolated installation and the later
+combined enrollment worker have different hashes and need separate evidence.
+
+| Measured document | SHA-256 | Escaped bytes |
+| --- | --- | ---: |
+| [Standards witness](enrollment/standards-conformance-witness.json) | `99e892c5a10c5f67df0cb6e42e4fd20e3041b9aea59d948815ce3cb855861e91` | 20,943 |
+| [Capability transcript](enrollment/capability-conformance-transcript.json) | `1d6b89ac0a0c95d733575f03e5713307f4951fdb8fd3446deb5eb29308519072` | 8,592 |
+
+[Measured refusal](enrollment-measurement.json) on both engines covered
+36 positive and 79 negative standards cases. Of 11 checks for 35
+capabilities, only `runtime.accepted` failed. All 21 transcript mutations
+failed. The isolated staging test recorded 173 signatures, 172 writes,
+one refusal and 16 rejected changes across 40 assets.
+
+Replacing 414 bytes of placeholders in the 8,149,568-byte input yields
+8,178,689 bytes with 209,918 remaining. Both documents cleared rank 28.
+Ranks 30 and 32 refused the incomplete runtime and graphical authoring
+declarations. All twelve signed negative cases failed admission.
+
+On the unchanged input, the archived 1.51.0 receiver in #38 at 132f0f2
+accepted 388 of 391 posts. The accepted rows hash to
+`59fb485dd0c9bf5fd19418aed448fed77af1447bedf940979f9ff0cdebff694d`.
+Runtime capabilities and the two pending documents failed at 100, 174
+and 175. There was no inventory, queue change or live submission.

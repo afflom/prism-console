@@ -8,8 +8,10 @@ import {parse} from 'acorn';
 import {loadHost} from './runtime.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const raw=readFileSync('build/reader-signing.json');
-assert.equal(sha(raw),'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0');
+const combined=process.argv[2]==='--enrollment';
+assert.equal(process.argv.length,combined?3:2);
+const raw=readFileSync(combined?'build/enrollment.json':'build/reader-signing.json');
+assert.equal(sha(raw),combined?'3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1':'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0');
 const {assets,manifest,wasmBase64}=JSON.parse(raw);
 const {kernel,drivers}=JSON.parse(assets['/artifacts/prism-runtime-library.json'].bodyText);
 const binary=Buffer.from(wasmBase64,'base64');
