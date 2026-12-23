@@ -15,9 +15,9 @@ import {reviewCapabilityVectors,clientFixtureSha256} from './capability-vectors.
 import {readReviewedEdits,reviewWorkspaceObservation} from './workspace-observation.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const payloadType='application/vnd.in-toto+json';
+export const payloadType='application/vnd.in-toto+json';
 const resource=(name,bytes)=>({name,digest:{sha256:sha(bytes)}});
-function signingBytes(payload){
+export function signingBytes(payload){
  return Buffer.concat([Buffer.from('DSSEv1 '+Buffer.byteLength(payloadType)+' '+payloadType+' '+payload.length+' '),payload]);
 }
 function text(bytes){
@@ -70,7 +70,7 @@ function statementFor(context,raw,files,final){
    predicateType:'https://uor.foundation/predicates/prism-evidence-review/v1',predicate};
 }
 // Prism's DSSE envelope fields are also used by its graphical release tools.
-function authenticateReview(envelope,expected,publicKey){
+export function authenticateReview(envelope,expected,publicKey){
  assert.equal(publicKey.type,'public','Expected an independently provisioned public key');
  assert.equal(publicKey.asymmetricKeyType,'ed25519');
  assert.equal(envelope.payloadType,payloadType);
