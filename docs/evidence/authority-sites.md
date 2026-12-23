@@ -1155,3 +1155,16 @@ dispatcher and the [20 signing adapters](signing-journey.md#independent-review-o
 Run `node tests/composed-review.mjs --issuer-registration` and repeat
 with `--issuer-browser-checks`. Both runs refused moves of each of the
 126 browser and 58 worker sites and 38 fixed release substitutions.
+
+### Combined issuer and browser checks
+
+The [six-report index](authority-runtime/5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757-index.json)
+has SHA-256 ebcc44986d647dbea69813913237d0c663ed266fefbd000f436f1c130225e178.
+The [admission report](authority-runtime/issuer-browser-checks-admission.json)
+includes the dispatcher and signing adapter reviews. It found 551
+application callbacks and 358 generic callbacks. Strict admission
+refused 16 groups. The 832 generated functions inherited no Wasm.
+Chromium submitted all 158 bindings and 40 direct controls. Native
+and portable both reproduced 3403b995 and 88a47686 in sequence and
+in separate processes. Integrated runtime checked 42 cases and nine
+refusals per engine. The runtime.accepted result remains false.
