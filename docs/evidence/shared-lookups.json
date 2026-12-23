@@ -1,0 +1,43 @@
+{
+  "type": "prism.shared-lookups.v1",
+  "before": "59bc5508d9fc5edf3b17b8e115550ff01492472f8f3a74e33c97f070751ea026",
+  "after": "6144c49f45489b7f102d2574b3eb2a5c6e8bb001497f2d97038724b35b37af78",
+  "bytes": 8334735,
+  "change": -15772,
+  "services": 25,
+  "lookups": 38,
+  "assetsChanged": [
+    "/artifacts/prism-workspace-source.json",
+    "/simd-lowering-manifest.json",
+    "/artifacts/edge-kernel-manifest.json",
+    "/artifacts/uor-kernel-bundle-manifest.json",
+    "/artifacts/standards-catalog.json",
+    "/artifacts/prism-runtime-library.json",
+    "/index.html",
+    "/sw.js",
+    "/artifacts/prism-app-bundle-manifest.json",
+    "/artifacts/standards-conformance-witness.json",
+    "/artifacts/capability-conformance-transcript.json"
+  ],
+  "targets": 9,
+  "damaged": {
+    "same": 44,
+    "outcomes": {
+      "built": 20,
+      "INVALID_CONTEXT_BINDING": 3,
+      "MISSING_APP_TARGET": 3,
+      "INVALID_SPAN_RULE": 3,
+      "EXPECTED_UNSIGNED_INTEGER": 2,
+      "INVALID_CASE_FOLD": 2,
+      "INVALID_INTRINSIC_BINDING": 2,
+      "INVALID_DIAGNOSTICS": 2,
+      "VECTOR_ABI_MISMATCH": 1,
+      "MISSING_MODEL_EXPORT": 1,
+      "UNKNOWN_PROJECTION": 1,
+      "INVALID_TRANSITION": 1,
+      "INVALID_INTRINSIC_SIGNATURE": 1,
+      "INVALID_LENGTH_WRITER": 1,
+      "INVALID_ROW_EFFECT": 1
+    }
+  }
+}
