@@ -158,6 +158,17 @@ Each observation carries the checked ledger header and its own evidence digest. 
 
 The same disconnected test now refuses 59 alterations in total, including 24 provider changes. The provider cases include a stale proof, crossed sessions, an unrelated owner, a changed contact, a different ledger and a denial caused by expiration. No provider account or live installation participated.
 
+#### Shared projection from #12 reports
+
+[`projectProviderLinkReport`](../../build/dispatch-model/verifier/provider-recovery.mjs) bridges #12's `prism.provider-link.hosted.v1` format (`sha256:`+16 hex identifiers for `owner`, `providerSubject`, `contact`, and `verifiedEmail`) into #27's `prism.provider-recovery.v1` format (domain-bound 64-hex opaque fingerprints keyed to the exact `journeyReceipt` and `ledgerSha256`). It accepts only `scope: "publisher-testnet"` reports with `mode: "supplied-origin"`, matching `candidateSha256`, `publisher`, `installationSha256`, `ledgerSha256`, zero off-ledger responses, no tokens/bearers/emails, valid `#12` `trace` seals on all five events, distinct session/attempt/proof/browser/trace IDs, and both HTTP 401 link-revoked denials. Original `#12` event `trace` digests are preserved verbatim.
+
+```sh
+node tests/provider-link-reconcile.mjs
+node tests/provider-link-reconcile.mjs --provider-link <path/to/verifier/provider-link.mjs> --isolated <path/to/docs/evidence/provider-link-hosted.json>
+```
+
+Using disposable synthetic inputs (no new live sign-in or hosted credit), the same five sealed events passed both `#12`'s `checkProviderLinkReport` and `#27`'s `checkProviderRecovery` via `projectProviderLinkReport`. Both the synthetic isolated fixture and `#12`'s `4e5455e2` `docs/evidence/provider-link-hosted.json` were refused **8/8** times (directly, via projection, after relabeling `scope`, and after relabeling `scope`/`mode`/`ledger` without matching event ledger headers), alongside **28/28** negative mutations. `.github/acceptance.test.mjs` passed 13/13.
+
 ### Independent browser sessions
 
 Use a fresh browser context and unique opaque session digest for each action and each readback across the entire review. A complete 37-journey review needs 74 distinct contexts. The verifier checks for reuse among otherwise valid observations after checking each trace. It marks every affected journey incomplete and withholds its receipts and successful steps. This keeps the result independent of submission order. Unique digests alone cannot prove clean storage. The reviewer must check the actual context creation records.
