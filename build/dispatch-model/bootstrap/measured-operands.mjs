@@ -146,6 +146,7 @@ function installSharedEnrollment(source,lib,host){
  return ()=>{stream();for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--grant-ui',['operation-review','grant-ui',installIssuerUi,'f68290ecd837d1bfa3ca01547acc4a20dd3d4326f0a7b5ee02eb737511b686cf','5f626c4cd653be5a5c01ea8e9032e3e433224e3485f15c979753ba5e3c3d1f8b']],
  ['--operation-review',['grant-version','operation-review',installOperationReview,'7514e4cb0fbcd4ab3abc55641dd8d5fa66d76f23d242d5427fe633be4cdfe8ff','f68290ecd837d1bfa3ca01547acc4a20dd3d4326f0a7b5ee02eb737511b686cf']],
  ['--grant-version',['grant-policy','grant-version',installGraphVersion,'05dc63908db6b320234c700c4ea0a74e06cb1955ba9e86293ccb5fcf3ef0b807','7514e4cb0fbcd4ab3abc55641dd8d5fa66d76f23d242d5427fe633be4cdfe8ff']],
  ['--grant-policy',['shared-enrollment','grant-policy',installGrantPolicy,'5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2','05dc63908db6b320234c700c4ea0a74e06cb1955ba9e86293ccb5fcf3ef0b807']],

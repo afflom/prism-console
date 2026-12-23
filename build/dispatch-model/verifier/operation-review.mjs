@@ -6,3 +6,4 @@ export const operationReview={
 };
 export const operationGuard=structuredClone(graphGuard);
 operationGuard.$equal[1]=operationReview.policy;
+export const grantUiImage='5f626c4cd653be5a5c01ea8e9032e3e433224e3485f15c979753ba5e3c3d1f8b';

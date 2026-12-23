@@ -1,5 +1,6 @@
+import {operationImage,grantUiImage} from '../verifier/operation-review.mjs';
 // Verify --issuer-ui on shared-enrollment (5c182ab6):
-// exact source/worker diff, controller unchanged, all 702 prior reviews retained,
+// exact source/worker diff, controller unchanged, all prior reviews except the rewritten sign helper retained,
 // all 8 ISSUER UI callbacks left open, default & renamed model behavior across
 // all 5 functions (including browserConsent and runConsentDialog security guards),
 // tampered-helper refusal, and native/--portable INVALID_ISSUER_POLICY refusals.
@@ -11,7 +12,7 @@ import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {issuerUiImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
-import {uiGuard,uiHelpers,uiRules} from '../verifier/issuer-pages.mjs';
+import {grantUiGuard,uiGuard,uiHelpers,uiRules} from '../verifier/issuer-pages.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -21,8 +22,9 @@ const load=(name,pin)=>{
  assert.equal(sha(raw),pin,name);
  return JSON.parse(raw);
 };
-const parent=load('shared-enrollment',sharedEnrollmentImage);
-const child=load('issuer-ui',issuerUiImage);
+const joined=process.argv[2]==='--grant-ui';
+const parent=joined?load('operation-review',operationImage):load('shared-enrollment',sharedEnrollmentImage);
+const child=joined?load('grant-ui',grantUiImage):load('issuer-ui',issuerUiImage);
 const source=JSON.parse(child.assets[sourcePath].bodyText);
 const parentSource=JSON.parse(parent.assets[sourcePath].bodyText);
 const workerText=child.assets[edge].bodyText;
@@ -35,7 +37,7 @@ const controls=[
  u=>u.consent.schemes.tls='ftp:'
 ];
 
-if(process.argv[2]==='--compiler'){
+if(process.argv[joined?3:2]==='--compiler'){
  const host=await loadHost(workerText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');
  for(const edit of controls){
@@ -57,7 +59,7 @@ if(process.argv[2]==='--compiler'){
 assert.equal(child.assets[page].bodyText,parent.assets[page].bodyText);
 assert.equal(sha(canonical(source.runtime.issuer.ui)),uiRules);
 const uiCheck=r=>r.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_ISSUER_POLICY');
-assert.equal(sha(canonical(uiCheck(source.runtime))),uiGuard);
+assert.equal(sha(canonical(uiCheck(source.runtime))),joined?grantUiGuard:uiGuard);
 const stripped=structuredClone(source);
 delete stripped.runtime.issuer.ui;
 stripped.runtime.services['compiler.edgeHost'].output.checks.find(c=>c.error==='INVALID_ISSUER_POLICY').unless=
@@ -85,7 +87,7 @@ for(const [name,pin] of uiHelpers){
  assert.ok(!afterDecls.get(name).includes('RegExp'),name+' must not construct RegExp');
 }
 
-// 3. Review inventory: all 702 prior reviews retained (including the 3 edge-identity anonymous callbacks).
+// 3. Review inventory: all prior reviews except the rewritten sign helper retained (including the 3 edge-identity anonymous callbacks).
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
@@ -102,7 +104,7 @@ const openUiNames=after.openIssuer.map(([n])=>n);
 for(const name of ['issuerDocument','browserConsent','redirect','consentDocument','runConsentDialog','sign','dispatch','renderConsent']){
  assert.ok(openUiNames.includes(name),name+' must stay open');
 }
-assert.equal(after.openIssuer.length,19);
+assert.equal(after.openIssuer.length,joined?15:19);
 
 // 4. Tampered helper refusal on every one of the 5 changed functions.
 for(const [name] of uiHelpers){
@@ -310,4 +312,4 @@ async function runDialog(opts){
  assert.equal(dlgExp.status.textContent,customIssuer.pages.consent.script.expired);
 }
 
-console.log(JSON.stringify({image:issuerUiImage,bytes:child.assets?readFileSync('build/issuer-ui.json').length:0,uiRules,uiGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:uiHelpers.length}));
+console.log(JSON.stringify({image:joined?grantUiImage:issuerUiImage,bytes:readFileSync(joined?'build/grant-ui.json':'build/issuer-ui.json').length,uiRules,uiGuard:joined?grantUiGuard:uiGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:uiHelpers.length}));

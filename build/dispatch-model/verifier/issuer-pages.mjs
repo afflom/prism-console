@@ -22,6 +22,7 @@ export const reviewedIssuerFunctions=[
 // Document, browser consent, dialog and redirect choices (--issuer-ui on shared-enrollment).
 export const uiRules='57b2f07a0efa69748058271a2529998ecf80a43e5665075c5b3b5440fcaa193b';
 export const uiCompiled='e73b102a73e3bf0e52feeeefc76d8d7df325760aa58b5a53f3eaa54f05cc0d6e';
+export const grantUiGuard='3aadf1fc123d64dde819f23d918ce59560612e68510c34befa6e1bbc138d4d91';
 export const uiGuard='8b1028a388f99aa1effa19c313d81f8689c31a3a2a9013a9f1cf5f0c3f6d5800';
 export const uiHelpers=[
  ['issuerDocument','7e54dbc64e01fde6967add2884b5350925d59ae972c4aca0917866e84a98ec7c'],

@@ -1,3 +1,4 @@
+import {grantUiImage} from '../verifier/operation-review.mjs';
 // Exercise the two rendered consent pages with real browser clicks and an
 // ephemeral browser key. Every request is intercepted, including redirects.
 import assert from 'node:assert/strict';
@@ -7,12 +8,13 @@ import {chromium} from 'playwright';
 import {issuerUiImage} from '../verifier/signing-journey.mjs';
 import {loadHost,sourcePath} from './runtime.mjs';
 
-const ui=process.argv[2]==='--issuer-ui';
+const joined=process.argv[2]==='--grant-ui';
+const ui=joined||process.argv[2]==='--issuer-ui';
 assert.equal(process.argv.length,ui?3:2);
 const edge='/artifacts/edge-translator-shim.js';
-const bytes=readFileSync(ui?'build/issuer-ui.json':'build/issuer-transport.json');
+const bytes=readFileSync(joined?'build/grant-ui.json':ui?'build/issuer-ui.json':'build/issuer-transport.json');
 const sha=data=>createHash('sha256').update(data).digest('hex');
-assert.equal(sha(bytes),ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+assert.equal(sha(bytes),joined?grantUiImage:ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {assets}=JSON.parse(bytes);
 const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
 if(!ui){
