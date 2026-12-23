@@ -335,3 +335,54 @@ The separate [stream build](stream-collection.md) still reproduced
 matched and the five superseded response controls passed. Both images
 retained the same 511 approved sites and 365 open callbacks. The editor
 and stream counts describe different variants and cannot be added.
+
+## Choices, locks and places in the model
+
+`--editor-policy` is an optional step on `e74f6a43`. It moves what the
+[independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-8004507098)
+of the editor flows still found in code. `--combined-editor` is the same step
+on the combined browser. Both have the same editor rules and functions.
+
+| | `--editor-policy` | `--combined-editor` |
+|---|---|---|
+| Parent | `e74f6a43` | `72effce9` |
+| Image | `a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246` | `6ac03e7025e4f0f271ccf3030e9ea71063a2ef21c1a4fde2ffc933766b90b1d1` |
+| Bytes | 8,339,146, which is 2,528 more | 7,999,515, which is 2,528 more |
+| Free | 49,461 | 389,092 |
+
+`models/editor-policy.json` holds the additions and the flows that change.
+
+| Review point | Now |
+|---|---|
+| 1. `showCommands` picks the offered commands, the default and the apply button | The `menu` flow. It and `apply` share the `commands` flow, so there is one rule for what is offered. The function is gone |
+| 2. `lockEditor` decides what locks and what follows | The `locked` and `released` flows with `places.editor` and `places.locks`. The function is gone. A row can name a flow to run after its act, also when the act fails |
+| 3. `deskAct` holds default places and the call method | `places.status`, `places.output` and `method`. No name is both a flow and an act, which `tests/editor-policy.mjs` checks |
+| 4. `hex` holds the letter form of an edit ID, `selectedFields` a field | `spelled` takes the length and the allowed letters from the flow. The field is `places.fields` |
+| 5. `deskPut` can write anywhere | It writes a plain fact, or one of the 11 fields in `writes`. It refuses anything else, `__proto__` and the four names that the interpreter sets |
+| 6. The other five are adapters | Not changed |
+
+These stay in the interpreter as fixed meaning: a list of rules in `if`
+means any of them, `by` ends the flow with the first action that applies,
+`each` runs the row for each item, `let` writes in order, `caught` and
+`refuse` cover the act and its values, and `after` always runs. `key`,
+`sha256`, `transition`, `linked` and `confirmed` call named functions with
+their own reviews or rules.
+
+### Checks
+
+- `tests/workspace-editor.mjs --editor-policy` compares it with `e78f20a3`, from
+  before the flows. All 8,000 random and 68 ordered sessions send, check, show
+  and keep the same things. One broken reply gets another reason.
+- Each of 1,177 changes of a rule or value gives another result in some session.
+  The compiler refused all 8 other rule sets, and the review all 36 altered
+  functions. Results are in `editor-policy.json`.
+- `tests/editor-policy.mjs`: two functions gone, six changed. Every flow names
+  known acts and operators, none is unused, and every write is listed.
+- Both engines rebuilt both images. Each passed 15 script parts and 86 stage
+  checks.
+
+`deskShow` and `selectedFields` had a review. They changed, so their three
+callbacks are open again. That leaves 326 open on `a930909e` and 337 on
+`6ac03e70`, one more than on each parent, with 48 in this group. Someone
+other than the author has to review them. I didn't run Chromium, the
+independent assembly or a live client on these images.

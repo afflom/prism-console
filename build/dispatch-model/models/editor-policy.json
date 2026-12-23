@@ -1,0 +1,62 @@
+{
+ "type":"prism.workspace.editor.policy.v1",
+ "method":"tools/call",
+ "places":{"status":"workspace-status","output":"comp-output","fields":"workspace-field","editor":"workspace-editor","locks":"input,select,textarea,button"},
+ "writes":["digests.catalog","digests.library","digests.outputs","editor.base","editor.busy","editor.preview","editor.prior","editor.reference","editor.review","editor.testnetRegistry","editor.updateCommands"],
+ "flows":{
+  "click":[
+   {"if":"present editor.busy","return":""},
+   {"let":{"action":["at","authoring.actions","asked"]},"check":"known"},
+   {"by":"action","of":["renderCommands"]},
+   {"if":"!present action.handoff","do":"clear"},
+   {"by":"action","of":["selectForm","redraw","reset"]},
+   {"let":{"mode":["at","authoring.modes",["at",["split","form","'/"],"=0"]],"choice":"index"}},
+   {"if":["present editor.contract","present mode.multiple"],"let":{"choice":["chosen"]}},
+   {"let":{"edited":["json",["list","form","choice","raw","to"]]},"do":"locked","caught":"failed"}
+  ],
+  "locked":[
+   {"let":{"held":["open","desk.places.editor","desk.places.locks"],"editor.busy":"=true"},"do":["hold","held","=true"]},
+   {"do":"work","after":"released"}
+  ],
+  "released":[
+   {"do":["hold","held","=false"]},
+   {"let":{"editor.busy":"=false"}},
+   {"if":"present listed","do":"menu"}
+  ],
+  "renderCommands":[
+   {"if":"present editor.updateCommands","do":"menu"}
+  ],
+  "menu":[
+   {"let":{"name":["trim",["field","'workspace-net-name"]],"from":"editor.testnetRegistry","row":["find","from.instances","'name","name"]},"do":"commands"},
+   {"let":{"open":["within",["options","'workspace-net-event"],"commands"],"picked":["field","'workspace-net-event"],"kept":["includes","open","picked"]},"do":["offer","'workspace-net-event","open"]},
+   {"if":"is kept false","let":{"picked":["at","open","=0"]},"do":["fill","'workspace-net-event","picked"]},
+   {"do":["allow","'workspace-net-apply",["flag","picked"]]}
+  ],
+  "commands":[
+   {"let":{"commands":"from.newInstanceCommands"}},
+   {"if":"present row","let":{"commands":"row.availableCommands"}}
+  ],
+  "apply":[
+   {"if":["is ownerMoved true","is headMoved true"],"do":["show","registry"]},
+   {"check":"unmoved"},
+   {"let":{"from":"registry","row":"current"},"do":"commands"},
+   {"let":{"offered":["has","commands","event"]},"check":"command"},
+   {"let":{"command":["at","commands","event"]}},
+   {"if":"present command.revision","do":"attach"},
+   {"do":["store",["join","desk.registry.put",{"draftId":"name","expectedRevision":["or","current.head","desk.registry.fresh"],"operations":["list",{"event":"event","instance?":"built.bundleBlake3","reference?":"reference"}]}]],"as":"sent"},
+   {"let":{"rekorUuid":"sent.rekorUuid"},"do":["remember","cursorKey","rekorUuid"]},
+   {"do":["read",{"receipt":"rekorUuid"}],"as":"registry"},
+   {"let":{"switched":["differs","registry.owner","owner"]},"check":"owner"},
+   {"let":{"editor.testnetRegistry":"registry","row":["find","registry.instances","'name","name"]},"do":["show","registry"]},
+   {"if":"present row","let":{"rejected":["includes","row.rejected","rekorUuid"]}},
+   {"check":"accepted","do":["say","'recorded"]}
+  ],
+  "open":[
+   {"let":{"parts":["split","entered","'@"],"digits":["after","parts.0","=5"],"prefixed":["text","'edit-","digits"],"spelled":["spelled","digits","=64","'0123456789abcdef"],"reference":"entered","blake3":["text","'blake3:","digits"]},"check":"entered"},
+   {"if":"!is parts.length 1","check":"enteredRecord"},
+   {"if":"is parts.length 1","do":"locate"},
+   {"do":"reopen","as":"result"},
+   {"check":"restored","return":"result"}
+  ]
+ }
+}
