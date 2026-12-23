@@ -1,6 +1,7 @@
 import {marker,surfaceParts} from './surface-bindings.mjs';
 import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
 import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
+import {marker as accountControlMarker,accountControlPart} from './account-control.mjs';
 import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Attribute module text to its actual input, independently of handler counts.
@@ -72,11 +73,12 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
- const [accountProfile]=accountProfilePart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers);
  const controller=drivers.controller.flatMap(row=>{
    if(row===marker)return [['surfaceBindings',bindings]];
    if(row===handoffMarker)return [['handoffReview',rules]];
    if(row===signingMarker)return [['signingJourney',signing]];
+   if(row===accountControlMarker)return [['accountControl',accountControl]];
    if(row===accountProfileMarker){
      assert.ok(accountProfile);
      return [['accountProfile',accountProfile]];

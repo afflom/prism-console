@@ -1,3 +1,4 @@
+import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
 import {verifyAuthorityHosts} from './authority-hosts.mjs';
 import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening,matchReleaseHelpers} from './release-selection.mjs';
@@ -109,7 +110,7 @@ function modelRanges(bundle,path){
  const lib=doc('prism-runtime-library'),source=doc('prism-workspace-source');
  const parts=sections(source,lib.drivers);
  if(path==='/manager-app.js')
-   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers)]
+   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers)]
      .map(piece=>{const start=piece&&bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const startHost=bundle.assets[path].bodyText.indexOf(parts.host);
  const hostParts=[parts.host];
@@ -168,6 +169,7 @@ export function classifyCallbacks(bundle){
      row.classification=reviewSurfaceHelpers(row,text,tree);
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'),bundle);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree,readDoc(bundle,'prism-workspace-source').runtime);

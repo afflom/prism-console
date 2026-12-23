@@ -1,0 +1,76 @@
+# Account and assistant rules in an editable model
+
+`delegationResults` holds the assistant check, the identity removal, the account rows and the
+profile fields. Its texts, requests, checks and rows were code. They are now in
+[one model](../../build/dispatch-model/models/account-control.json) that Prism projects into the
+console. What the user sees and what is sent stays the same.
+
+| Image | SHA-256 | Bytes | Left for both documents |
+|---|---|---|---|
+| Before, [release-trust](release-trust.md) | `312b87db…` | 8,344,480 | 44,127 |
+| After, `--account-control` | `d6caf937…` | 8,356,155 | 32,452 |
+
+Both evidence documents need 29,535, so they still fit, with 2,917 to spare.
+
+Files: [code](../../build/dispatch-model/src/account-control.js),
+[transform](../../build/dispatch-model/bootstrap/account-control.mjs),
+[pins](../../build/dispatch-model/verifier/account-control.mjs),
+[test](../../build/dispatch-model/tests/account-control.mjs), [report](account-control.json).
+
+## What can be edited
+
+`setProfilePhotoSize` sets the side of a stored profile photo, 96 to 320 pixels. The compiler
+refuses 5 values outside that and 6 changed rule sets, such as an operator as the test
+assistant or no check on the account's owner. Everything else in the model is fixed on purpose.
+
+## Proof
+
+- **Same behavior:** 8,000 random cases of 13 kinds, with failed, changed, late and duplicate
+  replies. Requests, writes, rows, messages and results equal those of `312b87db`.
+- **Every rule matters:** change any of the 280 rules and values in the model, and some case differs.
+- **Edits work:** a release compiled with 256 pixels draws the photo at 256.
+- **Changes are caught:** each of the 24 functions was changed in the library and in the
+  served file, and the release review refused every one.
+- **The release still works:** both engines reproduce the image and pass 86 staging checks each.
+  #31's ownership checks (37 and 26, at `a945f6c5`) pass. JOURNEY
+- **Not run:** Chromium, and a live identity provider or assistant.
+
+The three rules I dropped (`status 200` twice, `passed` once) could never decide: another rule of
+the same step already refuses those cases.
+
+## For the reviewer
+
+The group stays open. It had 43 callbacks and has 59, because shared lookups are now small
+functions of their own. Please check the decisions in **bold**: they are still code.
+Hashes are in the report.
+
+| Function | Callbacks | Kind | What it does |
+|---|---|---|---|
+| `accountIs` | 1 | generic | Looks a named rule up in the model |
+| `accountStep` | 1 | generic | Stops with the model's own error if a rule of the step fails |
+| `accountText` | 1 | generic | Fills a text of the model |
+| `accountView` | 3 | generic | Draws one row of the model and binds its button |
+| `accountList` | 2 | generic | Draws a list, or its empty row |
+| `accountRole` | 1 | generic | Shows a role by its label |
+| `accountLocked` | 1 | state | **True without an unlocked key.** Used to disable the revoke button |
+| `linkedRows` | 2 | state | The linked identities, or none if the account has no list |
+| `delegatedQuery` | 1 | transport | One request with the test bearer: no cookies, cache or redirect, and the model's timeout. **Any status but 200 must be a refusal without data** |
+| `readOwnAccount` | 1 | state | Reads the account and applies the `current` rule |
+| `markContact` | 2 | state | Remembers that a contact was added, for the readback |
+| `markLinked` | 2 | state | Remembers one verified link and a digest of its token |
+| `unlinkOidcIdentity` | 8 | order | **Order of the removal:** read, check the live session, check the owner again, write, check what came back, then prove the old session is refused |
+| `testTemporaryAssistant` | 8 | order | **Order of the test:** new key, add, read as the assistant, try a foreign namespace, always revoke, then prove the refusal. The check for “still active” (`held`) is code |
+| `observeDelegation` | 3 | order | Reads the account again and applies the rule for that receipt |
+| `registerAssistantToAccount` | 2 | state | **Replaces an assistant that has the same name or the same key.** An unknown role becomes the first in the model |
+| `generateAndRegisterAgent` | 1 | browser | Makes a key pair, registers it, then downloads it once |
+| `setOnboardingStep` | 1 | browser | Selects one setup tab |
+| `change listener` | 1 | browser | Remembers who changed the audience choice |
+| `restoreAudience` | 1 | state | Keeps an unsaved choice only for the same account |
+| `renderOnboardingWizard` | 2 | browser | Fills empty fields and draws the model's lists |
+| `renderProfileFields` | 3 | browser | Fills the profile form and its preview |
+| `handleAvatarFile` | 3 | browser | Crops to a square of the model's size |
+| `renderAccountView` | 7 | browser | Draws keys, claims, links and assistants |
+| `loadConnectedAgents` | 1 | state | Reads assistants. **A failed read shows none**, as before |
+
+To run it: `node tests/account-control.mjs` in `build/dispatch-model`, about four minutes. It needs
+`build/release-trust.json` and `build/account-control.json` from `bootstrap/measured-profile.mjs`.

@@ -1,0 +1,234 @@
+{
+ "type": "prism.account-control.comparison.v1",
+ "before": "312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062",
+ "after": "d6caf9377d62b18078dc29c9561944f76e4cd7680d4f21a1238f248e1b22fb77",
+ "cases": 8000,
+ "kinds": {
+  "assistant": 1358,
+  "step": 432,
+  "profile": 450,
+  "wizard": 426,
+  "agents": 448,
+  "register": 482,
+  "unlink": 1328,
+  "generate": 418,
+  "observe": 890,
+  "account": 458,
+  "query": 435,
+  "mark": 431,
+  "photo": 444
+ },
+ "outcomes": {
+  "account: done": 458,
+  "agents: nothing": 448,
+  "assistant: Assistant read confirmed, unrelated namespace denied and revocation verified.": 780,
+  "assistant: refused Revocation unconfirmed. Check probe-* under Account before retrying.": 98,
+  "assistant: refused Temporary assistant check incomplete. No active test assistant was observed.": 217,
+  "assistant: refused Unlock the account and run one assistant test at a time.": 263,
+  "generate: done": 417,
+  "generate: refused fault": 1,
+  "mark: done": 431,
+  "observe: Delegation readback confirmed.": 167,
+  "observe: Delegation readback incomplete.": 551,
+  "observe: nothing": 172,
+  "photo: done": 444,
+  "profile: done": 450,
+  "query: done": 39,
+  "query: refused": 396,
+  "register: done": 196,
+  "register: refused Enter a valid Ed25519 publicKeyRaw.": 286,
+  "step: done": 432,
+  "unlink: done": 503,
+  "unlink: refused Account changed.": 24,
+  "unlink: refused Identity changed. Reload your account.": 222,
+  "unlink: refused Identity removal unconfirmed.": 429,
+  "unlink: refused Unlock the same account.": 146,
+  "unlink: refused fault": 4,
+  "wizard: done": 426
+ },
+ "rules": {
+  "decide": 280,
+  "silent": []
+ },
+ "bytes": 8356155,
+ "change": 11675,
+ "edit": {
+  "op": "setProfilePhotoSize",
+  "range": [
+   96,
+   320
+  ],
+  "refused": [
+   "UNSUPPORTED_EDIT",
+   "UNSUPPORTED_EDIT",
+   "UNSUPPORTED_EDIT",
+   "UNSUPPORTED_EDIT",
+   "UNSUPPORTED_EDIT"
+  ]
+ },
+ "refusedModels": {
+  "an operator as the test assistant": "BAD_CONTROLLER_PROJECTION",
+  "no check on the owner": "BAD_CONTROLLER_PROJECTION",
+  "a photo above the bound": "BAD_CONTROLLER_PROJECTION",
+  "other evidence": "BAD_CONTROLLER_PROJECTION",
+  "another request": "BAD_CONTROLLER_PROJECTION",
+  "another role": "BAD_CONTROLLER_PROJECTION"
+ },
+ "callbacks": {
+  "before": 43,
+  "after": 59
+ },
+ "functions": [
+  {
+   "name": "accountIs",
+   "bytes": 63,
+   "sha256": "e9134e3929d14f8b4def1cb3c673ccb8ae10ea6e4db53a4ea9c35ab24f3968e4",
+   "callbacks": 1
+  },
+  {
+   "name": "accountStep",
+   "bytes": 180,
+   "sha256": "9bd6d5a6390c7ba49811cb2d53259dfd87b57faca2747efa1d72668421fbddb4",
+   "callbacks": 1
+  },
+  {
+   "name": "accountText",
+   "bytes": 67,
+   "sha256": "fb7e2d89b44fbf3f797710d2c03c07e1edb67e9277ca896f275610d67fae592b",
+   "callbacks": 1
+  },
+  {
+   "name": "accountView",
+   "bytes": 347,
+   "sha256": "15ec8ab7e4a888780f1b8c00c852e85ff41f61f29031216ef26dc792a0fa6de8",
+   "callbacks": 3
+  },
+  {
+   "name": "accountList",
+   "bytes": 123,
+   "sha256": "1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047",
+   "callbacks": 2
+  },
+  {
+   "name": "accountRole",
+   "bytes": 67,
+   "sha256": "c0c1f10ac959e0280a619171c8fcf660ffdfb07b914eb0634a2a0f0de6a8dfff",
+   "callbacks": 1
+  },
+  {
+   "name": "accountLocked",
+   "bytes": 99,
+   "sha256": "2b1119087ca2bfd55f48847c8c03b233ec8b70831efa1154a0ad5fbe2d8d4004",
+   "callbacks": 1
+  },
+  {
+   "name": "linkedRows",
+   "bytes": 115,
+   "sha256": "55d053830a0873371ad9d2b3c00ea1cf927cb7400ea23b8f4791ba00f33aaa18",
+   "callbacks": 2
+  },
+  {
+   "name": "delegatedQuery",
+   "bytes": 796,
+   "sha256": "168761248ac921b3decc8fbbc1cc3b8716c42fb80d6549daf52a910c3ad7cd8f",
+   "callbacks": 1
+  },
+  {
+   "name": "readOwnAccount",
+   "bytes": 312,
+   "sha256": "d03a3c04b0b0878dbb8e4a88ba003b0367507b4879210f3766c8139b429e30a3",
+   "callbacks": 1
+  },
+  {
+   "name": "markContact",
+   "bytes": 259,
+   "sha256": "66cf2317edb0a92dc92f154210534bc0f77715101c281d26be45a24d9a6e92ac",
+   "callbacks": 2
+  },
+  {
+   "name": "markLinked",
+   "bytes": 409,
+   "sha256": "677ca0736859e35796cf445146f663ee9299d0ff0ec42a4cf36039224cb036e0",
+   "callbacks": 2
+  },
+  {
+   "name": "unlinkOidcIdentity",
+   "bytes": 1280,
+   "sha256": "f15f70e90238f19c265952304218cbc3ca7e89739db5d819b90ff8020e200cec",
+   "callbacks": 8
+  },
+  {
+   "name": "testTemporaryAssistant",
+   "bytes": 1998,
+   "sha256": "297756cf4297abd71dbcff1baa2fd759c8eabbbf895561e1186ece759748f29a",
+   "callbacks": 8
+  },
+  {
+   "name": "observeDelegation",
+   "bytes": 737,
+   "sha256": "51c7d6cfce332ed819c9016c50ac673754da92271f317eb9af3b443f7a33e186",
+   "callbacks": 3
+  },
+  {
+   "name": "registerAssistantToAccount",
+   "bytes": 536,
+   "sha256": "cbc45b54fed99843d031a68046b538dfcdfc019f4f4228578a6e36e72937ebc9",
+   "callbacks": 2
+  },
+  {
+   "name": "generateAndRegisterAgent",
+   "bytes": 865,
+   "sha256": "64965a5c6c59a7fc7a809237458d2e5658c3dd8dcf8b334e319a3f3527980558",
+   "callbacks": 1
+  },
+  {
+   "name": "setOnboardingStep",
+   "bytes": 419,
+   "sha256": "950e1e3ffdb45a6e9c9ffce32a97fe59c9c472ef70a6f6cb2413292f50ae484d",
+   "callbacks": 1
+  },
+  {
+   "name": "change listener",
+   "bytes": 162,
+   "sha256": "a062e610f303d1f582b9f9a851c142d007300ffa9883b9341c5665dfa6ae1824",
+   "callbacks": 1
+  },
+  {
+   "name": "restoreAudience",
+   "bytes": 188,
+   "sha256": "159968d29502c82dfe455f0f9c6fc1558a3c582a17ea46c5647f3d1e61c18fd1",
+   "callbacks": 1
+  },
+  {
+   "name": "renderOnboardingWizard",
+   "bytes": 584,
+   "sha256": "f0c7062351ac1024a1d9b3a687593eb7f0bf0ce28a542e1587d28035a86bdf25",
+   "callbacks": 2
+  },
+  {
+   "name": "renderProfileFields",
+   "bytes": 733,
+   "sha256": "a9648a1b28df2441d7dca5a2876e3d48759b23184811224da686f88c0d45592d",
+   "callbacks": 3
+  },
+  {
+   "name": "handleAvatarFile",
+   "bytes": 500,
+   "sha256": "effd6884021c6082ba9493128bec4f3ea2b6afb44a21fa8d701c0cfcb778a459",
+   "callbacks": 3
+  },
+  {
+   "name": "renderAccountView",
+   "bytes": 780,
+   "sha256": "b4beb944f5e4de8dff9b8fe2329b39934cd0dc0eae334e7a288ddcfac1cebd49",
+   "callbacks": 7
+  },
+  {
+   "name": "loadConnectedAgents",
+   "bytes": 359,
+   "sha256": "e01d871c764208a4bc3ab6a104303821745eb5155918166af056196ac9c9608a",
+   "callbacks": 1
+  }
+ ],
+ "changedFunctionsRefused": 24
+}

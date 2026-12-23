@@ -1,0 +1,103 @@
+// Check that the account, assistant and profile decisions of the console come
+// from the source model, and that only the listed code applies them.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
+export const marker='@prism:accountControl@',op='setProfilePhotoSize',limits=[96,320];
+const model={$get:[input('ui'),'accountControl']},size={$get:[input('ui'),'accountControl','photoPixels']};
+export const field={$json:model},projection={$get:[input('root'),'runtime','accountControl']};
+export const branch=rest=>({$branch:[{$equal:[input('piece'),marker]},field,rest]});
+export const fixed=digest=>({$all:[{$equal:[size,{$integer:size}]},{$atLeast:[size,limits[0]]},{$atLeast:[limits[1],size]},{$equal:[{$blake3:{$canonical:{$with:[model,{photoPixels:160}]}}},digest]}]});
+// The rules as written, with the one editable number at its default.
+export const rules='23bd7813a2173540fc2b31c5e66c244b949dc25946f6f84b39254d3eb9e2770e',compiled='b66961999becce8bd72a7d8cf462bd52da64d8b3660b42d7baf43a1a879adfe5';
+// Exact bodies of the callbacks in this group. They stay counted until someone
+// other than the author reviews them.
+export const helpers=[
+ ['accountIs','e9134e3929d14f8b4def1cb3c673ccb8ae10ea6e4db53a4ea9c35ab24f3968e4'],
+ ['accountStep','9bd6d5a6390c7ba49811cb2d53259dfd87b57faca2747efa1d72668421fbddb4'],
+ ['accountText','fb7e2d89b44fbf3f797710d2c03c07e1edb67e9277ca896f275610d67fae592b'],
+ ['accountView','15ec8ab7e4a888780f1b8c00c852e85ff41f61f29031216ef26dc792a0fa6de8'],
+ ['(anonymous)','b9f0969dd36b9e428763e46b1e06c58a82b9d89d6fd203a7575a6a64c7b600b3'],
+ ['(anonymous)','fe2fc3d505fc94fe266c49d6669668b7975252264030b0adf623e9b502e924d2'],
+ ['accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047'],
+ ['(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d'],
+ ['accountRole','c0c1f10ac959e0280a619171c8fcf660ffdfb07b914eb0634a2a0f0de6a8dfff'],
+ ['accountLocked','2b1119087ca2bfd55f48847c8c03b233ec8b70831efa1154a0ad5fbe2d8d4004'],
+ ['linkedRows','55d053830a0873371ad9d2b3c00ea1cf927cb7400ea23b8f4791ba00f33aaa18'],
+ ['(anonymous)','93f9b400eedf6b0cf51028490ea712c67a303bfe2663036eb4a7bcc03da5dbef'],
+ ['delegatedQuery','168761248ac921b3decc8fbbc1cc3b8716c42fb80d6549daf52a910c3ad7cd8f'],
+ ['readOwnAccount','d03a3c04b0b0878dbb8e4a88ba003b0367507b4879210f3766c8139b429e30a3'],
+ ['markContact','66cf2317edb0a92dc92f154210534bc0f77715101c281d26be45a24d9a6e92ac'],
+ ['(anonymous)','f6fcb8701ddffe096999c352bd7c37ed457a9ed26afe92a98c6247f433ebc9b9'],
+ ['markLinked','677ca0736859e35796cf445146f663ee9299d0ff0ec42a4cf36039224cb036e0'],
+ ['(anonymous)','999e3162894b3e68d979ad3a1880a67ac02cf273bd1b8304b6f33504b65f8d9e'],
+ ['unlinkOidcIdentity','f15f70e90238f19c265952304218cbc3ca7e89739db5d819b90ff8020e200cec'],
+ ['(anonymous)','cae3e2c4d5a1c9ec98eecc130b9fd2f5dc801c659f7d96e67757c5f011929337'],
+ ['k','1e2cd7d5947a8795badb1ba32cae50a0f00870116f23ccdf81ed1f9c67abb6d7'],
+ ['subject','197a6ce18f04931f0b72d4dff1eb092e4dfd6196dbbcdd9d32b8c99f13e5a5f4'],
+ ['proof','9cd11e63b96b3145290185d9c699c355202f434bab4a77b135b3caf60ae14443'],
+ ['(anonymous)','090369568fdc821fdcc585018532a9996a5d2a6570b2e60fecf20761fdf4d526'],
+ ['(anonymous)','afddf95608ad764532f0cef1c4756f075ceb8a678ad558407f839a05a8fd2652'],
+ ['(anonymous)','96cf36da59e42678be8acae54aba096e46a2357a18f74bf42ad82b6fcdefdaae'],
+ ['testTemporaryAssistant','297756cf4297abd71dbcff1baa2fd759c8eabbbf895561e1186ece759748f29a'],
+ ['i','b59690f7ef5cb93e915c33c7b82c8fa8d612d2516b3e47914bd0896514f808c0'],
+ ['n','81e5a7d9b3a269fea9a0f040debaa7c8427574c4ed08fc1e2546bdd8e1357d2f'],
+ ['(anonymous)','c1f6470081ee4b6167a2aebf0143d83f9a7db5fdc73c31c24cda5eea16428c79'],
+ ['j','85f0fdb7b64bbcd1df889ec34174f96ea926deb9251260183656f06f56e9ce3d'],
+ ['(anonymous)','f3788401622df4c007a55c20247c5fdc87a8025f5b10e1d53011bc62d33ae200'],
+ ['(anonymous)','435d024a2d62ef9b870ec5ff4b5dd5f2fbfea4109fe50056a7cd792ac8fbef7a'],
+ ['(anonymous)','bebaece573a024848a2d45c367b57ae05086db3f90fe8a646ad440835ce994db'],
+ ['observeDelegation','51c7d6cfce332ed819c9016c50ac673754da92271f317eb9af3b443f7a33e186'],
+ ['(anonymous)','e221f145ab872f191080cb349a5265714f2c782e5397fb902dff4c19a37a8595'],
+ ['(anonymous)','eb477de9dd90fc7e2bbd24b9ed3e3d8620f301c3dfd7aca31c2efe0deccf7a7b'],
+ ['registerAssistantToAccount','cbc45b54fed99843d031a68046b538dfcdfc019f4f4228578a6e36e72937ebc9'],
+ ['(anonymous)','02758965d033a976a668e85b559a032cb586498777a05bff24a2f960626597f0'],
+ ['generateAndRegisterAgent','64965a5c6c59a7fc7a809237458d2e5658c3dd8dcf8b334e319a3f3527980558'],
+ ['setOnboardingStep','950e1e3ffdb45a6e9c9ffce32a97fe59c9c472ef70a6f6cb2413292f50ae484d'],
+ ['(anonymous)','72f189288df71a47e57948f08f9c9900c954faca805d047380c69f3f9836c807'],
+ ['restoreAudience','159968d29502c82dfe455f0f9c6fc1558a3c582a17ea46c5647f3d1e61c18fd1'],
+ ['renderOnboardingWizard','f0c7062351ac1024a1d9b3a687593eb7f0bf0ce28a542e1587d28035a86bdf25'],
+ ['(anonymous)','9ddf00ffbf7230b011aba5ca01104aff9774284573d5e81874bfb0c0f8f42fc0'],
+ ['renderProfileFields','a9648a1b28df2441d7dca5a2876e3d48759b23184811224da686f88c0d45592d'],
+ ['(anonymous)','a5b199928500c81a57d840dc56f22a4b413a13f0b0f625546f04551c32e9e67b'],
+ ['(anonymous)','748f88339ca5b2638ea30bad0d1251de50357af048a9e7c4457623df7e26fd0c'],
+ ['handleAvatarFile','effd6884021c6082ba9493128bec4f3ea2b6afb44a21fa8d701c0cfcb778a459'],
+ ['onload','70b747e51ac2c5427d190624407af3d5e6e5e78dddcf1b750d344ba4671cfd72'],
+ ['onload','f2c9c41a0d54337d71ee4f3c836470ab7cb3c84cda684e88b38d3fb961736d5e'],
+ ['renderAccountView','b4beb944f5e4de8dff9b8fe2329b39934cd0dc0eae334e7a288ddcfac1cebd49'],
+ ['(anonymous)','25bedc9a85b346f444a26b0aa4095a98d4f96fbb01333389d28085061da0baf7'],
+ ['(anonymous)','d5dd4974aa7d7253011fe739663f527f28c8252f3880dbfa4c3440c25b2300a0'],
+ ['(anonymous)','390813efaaea5a24076340d8891b093a72561f5c44ffcf3a1b90bbcec81e81ba'],
+ ['(anonymous)','469427fcc3e33e82b134725d3e37fc30bbcd095281191d05b6ee4c6d51fe221b'],
+ ['(anonymous)','94f8f01872dad2d0cb27533ce2bc1e9960d9384181a18b843103e0b751be277d'],
+ ['(anonymous)','e01683d37c7bfacbfd3c2ebe7895078b6673455603d42f82d1482f082ae9569a'],
+ ['loadConnectedAgents','e01d871c764208a4bc3ab6a104303821745eb5155918166af056196ac9c9608a']
+];
+export function accountControlPart(source,drivers){
+ const {accountControl}=source.runtime,at=drivers.controller.indexOf(marker);
+ if(!accountControl&&at<0)return [];
+ assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated account projection');
+ const {photoPixels}=accountControl;
+ assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
+ assert.equal(sha(canonical({...accountControl,photoPixels:160})),rules,'Unreviewed account rules');
+ const found=[];
+ (function visit(x){
+  if(!x||typeof x!=='object')return;
+  if(Object.hasOwn(x,'accountControl'))found.push(x.accountControl);
+  Object.values(x).forEach(visit);
+ })(source.runtime.services['compiler.assetDocuments']);
+ assert.deepEqual(found,[projection],'The account rules do not come from the source model');
+ const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
+ assert.deepEqual(checks.at(-2),fixed(compiled),'The compiler does not check the account rules');
+ assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
+ return [JSON.stringify(accountControl)];
+}
+export function matchAccountHelpers(row,tree){
+ // Besides functions, the group holds the projected rules and the page state.
+ const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join()),from=names.indexOf('delegationResults'),to=names.indexOf('measureContrast'),part=tree.body.slice(from,to);
+ assert.ok(from>0&&to>from);
+ assert.deepEqual(part.flatMap((n,i)=>(n.declaration??n).type==='FunctionDeclaration'?[]:[names[from+i]??n.type]),['delegationResults','checkingAssistant','accounts','pendingAudience','ExpressionStatement'],'Account rules outside the source model');
+ assert.deepEqual([row.mixed,row.model],[0,0]);
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed account helper');
+}

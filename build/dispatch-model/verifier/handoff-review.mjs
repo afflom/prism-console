@@ -1,6 +1,7 @@
 // Check that the compiler supplies the release review rules, and that only
 // reviewed code applies them. A marker, a comment or a local copy of the rules
 // does not qualify.
+import {projection as accountProjection} from './account-control.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
@@ -30,11 +31,11 @@ const rules='5400c8931cee51279606aeb07a4c89cfc398eaa8cdf41133a3deed50e3602e32';
 const input=$input=>({$input});
 export const branch=runtime=>({$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},runtime.signingJourney?signingBranch:input('piece')]});
 const projection={$get:[input('root'),'runtime','handoffReview']};
-// The asset service without its one added field, for the existing layout pins.
+// The asset service without its added fields, for the existing layout pins.
 export function pinnedAssets(source){
  const service=source.runtime.services['compiler.assetDocuments'];
  if(!source.runtime.handoffReview)return service;
- return JSON.parse(JSON.stringify(service).replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),''));
+ return JSON.parse(JSON.stringify(service).replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),''));
 }
 export function handoffPart(source,drivers){
  const model=source.runtime.handoffReview,count=drivers.controller.filter(p=>p===marker).length;
