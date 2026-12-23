@@ -204,7 +204,10 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',clean=
       if(!spec.path||spec.path.split('?')[0]!==url.pathname)continue;
       if(spec.path.includes('?')&&spec.path!==url.pathname+url.search)continue;
       const selector=key.split('#')[1];
-      if(selector&&selector!==tool&&selector!=='X-UOR-Capability'&&selector!=='ksel'&&selector!=='semverIsPatch')continue;
+      const anonymousField=tool==='execute_graphql'&&method==='POST'&&!request.headers().authorization&&
+        ['userAgents','roleBindings'].includes(selector)&&
+        req.params?.arguments?.query?.replace(/\s/g,'')==='{'+selector+'}';
+      if(selector&&selector!==tool&&!anonymousField&&selector!=='X-UOR-Capability'&&selector!=='ksel'&&selector!=='semverIsPatch')continue;
       if(selector==='X-UOR-Capability'&&!request.headers()['x-uor-capability'])continue;
       if(selector==='ksel'&&!url.searchParams.has('ksel'))continue;
       matching.push([key,spec]);

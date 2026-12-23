@@ -80,6 +80,14 @@ function verifyOutcome(id,observed,bundle,bytes){
      for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
    }
    break;
+ case 'J-26-zero-trust-user-isolation-and-threat-model':
+   assert.deepEqual(observed.anonymous,[401,401,401]);
+   assert.deepEqual(observed.cross,[403,403]);
+   assert.deepEqual(observed.routes,[{path:'/proposals.json',status:401,disclosed:0},{path:'/mcp-snapshot.json',status:200,disclosed:0}]);
+   assert.equal(observed.rebuilt,sha(bytes));
+   assert.equal(observed.identityLinks,0);
+   assert.equal(observed.inModel,0);
+   break;
  case 'J-23-mcp-oauth-cimd-compliance':
  case 'J-20-admission-stub-and-component-intent':
  case 'J-22-wasm-admission-planted-defect-rejection':
@@ -196,6 +204,15 @@ function checkStep(e,id,session,control,ledger,spec){
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
+   if(id==='J-26-zero-trust-user-isolation-and-threat-model'){
+     const status=control==='/mcp-snapshot.json'?200:401;
+     assert.equal(e.kind,'request');
+     assert.equal(e.path,spec.path);
+     assert.equal(e.method,spec.path==='/mcp'?'POST':'GET');
+     assert.equal(e.httpStatus,status);
+     assert.equal(e.ok,status===200);
+     return;
+   }
    // These two requests deliberately use invalid inputs. A success is a failure.
    if(id==='J-23-mcp-oauth-cimd-compliance'&&['/oauth/authorize','/oauth/token'].includes(control)){
      assert.equal(e.kind,'request');

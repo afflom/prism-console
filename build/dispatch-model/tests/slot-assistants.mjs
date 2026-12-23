@@ -20,9 +20,12 @@ export async function slotAssistants({bundleBytes,installation,origin,memberDir,
    const spec=journeySpec(bundleBytes,id),account=id.startsWith('J-16');
    const agent=generateKeyPairSync('ed25519'),publicKeyRaw=agent.publicKey.export({format:'jwk'}).x;
    const alias=account?'vault-helper':'profile-helper',owner='uor://'+memberHandle;
-   const granted=async(page,rec,expected)=>{
+   const authorize=()=>{
      const message='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-     const authorization='Bearer '+message+'.'+sign(null,Buffer.from(message),agent.privateKey).toString('base64url');
+     return 'Bearer '+message+'.'+sign(null,Buffer.from(message),agent.privateKey).toString('base64url');
+   };
+   const granted=async(page,rec,expected)=>{
+     const authorization=authorize();
      const response=await page.request.post(origin+'/mcp',{headers:{authorization},data:{
        jsonrpc:'2.0',id:8,method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ whoAmI userAgents }'}}}});
      rec.observeHeaders(new Headers(response.headers()));
@@ -86,6 +89,11 @@ export async function slotAssistants({bundleBytes,installation,origin,memberDir,
          }finally{await file.delete()}
        }
        if(!write){
+         if(!account){
+           const {slotIsolation}=await import('./slot-isolation.mjs');
+           rows.push(await slotIsolation({origin,subject,bundleBytes,store,engine,authorize,granted,
+             privateValues:[memberHandle,owner,before[0],publicKeyRaw]}));
+         }
          await list.getByRole('button',{name:'Revoke'}).click();
          await list.getByText(alias).waitFor({state:'detached'});
          await granted(page,rec,false);

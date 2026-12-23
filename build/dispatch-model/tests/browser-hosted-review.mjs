@@ -81,6 +81,9 @@ const ruleTable=JSON.parse(bundle.assets['/artifacts/uorc-rule-table-v1.json'].b
 const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).parentRevision,
  simdVerified:true,admissible:!codes.length,codes});
 const results={
+ 'J-26-zero-trust-user-isolation-and-threat-model':{anonymous:[401,401,401],cross:[403,403],
+   routes:[{path:'/proposals.json',status:401,disclosed:0},{path:'/mcp-snapshot.json',status:200,disclosed:0}],
+   rebuilt:sha(raw),identityLinks:0,inModel:0},
  'J-23':{auth:JSON.parse(bundle.assets['/oauth-authorization-server.json'].bodyText),
    client:JSON.parse(bundle.assets['/oauth/client-metadata.json'].bodyText),
    registration:410,authorization:400,token:400,error:'invalid_request',
@@ -116,6 +119,11 @@ function stepProof(id,session,control){
  const common={type:'prism.browser.step-evidence.v1',id,session,control};
  const spec=specs.get(control);
  const base={...common,...spec};
+ if(id==='J-26-zero-trust-user-isolation-and-threat-model'&&spec.kind==='request'){
+   const ok=control==='/mcp-snapshot.json';
+   return {...base,operation:control,ledgerSha256,httpStatus:ok?200:401,ok,method:spec.path==='/mcp'?'POST':'GET',
+     requestDigest:sha(control),responseDigest:sha(id+control)};
+ }
  if(id.startsWith('J-23-')&&['/oauth/authorize','/oauth/token'].includes(control))
    return {...base,operation:control,ledgerSha256,httpStatus:400,ok:false,method:control==='/oauth/token'?'POST':'GET',
      requestDigest:sha(control),responseDigest:sha(id+control)};
@@ -229,6 +237,8 @@ for(const [control,patches] of [
  ['acct-vault-list',[{kind:'control',tag:'button',event:'click',nonEmpty:false},{visible:false}]],
  ['uorc-rule-table-v1',[{responseDigest:sha('stale')},{path:'/index.html'}]],
  ['#scm',[{fragment:'#account'}]],
+ ['/mcp#roleBindings',[{httpStatus:200,ok:true},{httpStatus:403},{ok:true},{method:'GET'}]],
+ ['/proposals.json',[{httpStatus:200,ok:true},{httpStatus:403},{ok:true},{method:'POST'}]],
  ['/oauth/authorize',[{httpStatus:200,ok:true},{httpStatus:403},{ok:true},{method:'POST'}]],
  ['/oauth/token',[{httpStatus:200,ok:true},{httpStatus:500},{ok:true},{method:'GET'}]],
  ['/.well-known/oauth-authorization-server',[{kind:'control',event:'click',tag:'button',nonEmpty:false},{path:'/oauth/token'}]],
