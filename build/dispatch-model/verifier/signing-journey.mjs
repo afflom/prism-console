@@ -135,6 +135,7 @@ export const custodyKey=[committedCreation,flowCreation,'1a3dff77c2d942f58bda3ab
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
+export const cutoverImage='9cd89c0fa91e79fbd56410ab898f821f41a5f06990d05970af5d7426e5b62b5e';
 export const namespacePageImage='d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88';
 export const stagePlanImage='1979e06385122dc48b65ecbc303bd885a62d5e229861ed898ee7084a73bdfbbc';
 export const readerSigningImage='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
@@ -166,7 +167,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===namespacePageImage?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),(image===namespacePageImage||image===cutoverImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
