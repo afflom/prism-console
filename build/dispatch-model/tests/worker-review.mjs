@@ -80,9 +80,11 @@ function inspect(image){
  const {callbacks,decisions}=runtimeReview(image);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
  const pending=callbacks.modules.find(m=>m.path===edge).rows.find(r=>r.entry==='serveGraphPreview').callbacks.filter(c=>!c.reviewed).map(c=>c.name);
- return {reviewed,pending,open:decisions.counts.modelTargetCallbacks};
+ const interop=callbacks.modules.find(m=>m.path===edge).rows.find(r=>r.entry==='INTEROP').callbacks.filter(c=>!c.reviewed).map(c=>c.name);
+ return {reviewed,pending,interop,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inspect(parent),after=inspect(child);
 assert.deepEqual(after,before);
+assert.deepEqual(after.interop,['projectionActor','projectionRequest','n','(anonymous)']);
 assert.deepEqual(after.pending,['serveGraphPreview','compareIsolated','runWorkspaceFlow','I']);
 console.log(Object.keys(selected.helpers).length,'altered helpers,',controls.length,'model changes and stale compiler guard refused',after.reviewed.length,'retained,',after.open,'open');

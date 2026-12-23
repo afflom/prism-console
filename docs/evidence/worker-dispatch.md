@@ -296,3 +296,41 @@ The isolated Chromium and MCP test
 private flow, reopened its head after restarting, confirmed the first
 step and advanced to the last step. It verified exactly one delivery
 and refused an obsolete head, conflicting delivery and invalid seal.
+
+## Identity projection review
+
+From the same signing reader d8319ec2, use the following commands in
+build/dispatch-model with a fresh output. This variant includes the
+three worker rules above. It keeps the page unchanged.
+
+```sh
+node bootstrap/measured-operands.mjs --projection-review
+node tests/worker-review.mjs --projection-review
+node tests/identity-exchange-review.mjs 6000 build/projection-review.json --projection-review
+node tests/worker-dispatch-review.mjs 4000 --image=projection-review
+node --expose-gc tests/stage.mjs --bundle build/projection-review.json
+node tests/worker-review.mjs --projection-review --compiler
+```
+
+Both engines produced 8,072,407 bytes with SHA-256
+`efe670991b4f842ad424cc2d640cb3107317eb9471ecf06b652f6d4b3418f97c`.
+They checked 16 chunks and 86 admission cases each. The exact inventory
+retains 656 reviews with 195 open. The four INTEROP callbacks still
+need independent review.
+
+The actor table determines which GraphQL queries and fields supply
+the subject, key and revocation state. The worker consults the model
+for exchange order, missing input responses, lifetime lookahead and
+verified reply fields. The first snapshot stays in scope until the
+second actor read. An earlier trial lost that snapshot, so the test
+requires a valid exchange before exercising any changes.
+
+The worker and page each matched 6,000 independent cases including
+1,512 verified worker replies and 1,028 verified page results. The
+harness separately changed five model values to demonstrate their
+effect. A statement valid on receipt failed after the second read
+when the required lifetime increased. Of 155 changes to the shared
+identity policy, only the external binding name was invisible to
+both consumers in this harness. The separate 4,000-case dispatch
+comparison reported no differences. Changed helper bodies, rule
+documents and a stale compiler guard all failed verification.
