@@ -210,10 +210,16 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree,readDoc(bundle,'prism-workspace-source').runtime.accountControl);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree,Boolean(readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor.flows));
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing)matchBrowsingHelpers(tree,text,readDoc(bundle,'prism-workspace-source').runtime.browsing);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing){
+     const {browsing,services}=readDoc(bundle,'prism-workspace-source').runtime;
+     matchBrowsingHelpers(tree,text,browsing,services['compiler.driverModule']);
+   }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browserProbes)matchProbeHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.journeyReadback)matchReadbackHelpers(tree,text);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules)matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'),readDoc(bundle,'prism-workspace-source').runtime.interactionRules);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules){
+     const {interactionRules,services}=readDoc(bundle,'prism-workspace-source').runtime;
+     matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'),interactionRules,services['compiler.driverModule']);
+   }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant,sha(JSON.stringify(bundle)));
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,readDoc(bundle,'prism-workspace-source').runtime.edgeDisplay,readDoc(bundle,'prism-workspace-source').runtime.issuer);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree,readDoc(bundle,'prism-workspace-source').runtime);

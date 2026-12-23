@@ -1,4 +1,4 @@
-import {combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,6 +12,7 @@ const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const images=process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
+  :process.argv.includes('--display-session')?[['display-session',displaySessionImage]]
   :process.argv.includes('--browser-order')?[['browser-order',browserOrderImage]]
   :process.argv.includes('--drawer-order')?[['drawer-order',orderedRefreshImage]]
   :process.argv.includes('--stage-commit')
@@ -39,7 +40,8 @@ async function exercise(name,pin){
  const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
- const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};';
+ const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
+  (name==='display-session'?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -129,8 +131,62 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
+ if(name==='display-session'){
+  const results=await page.evaluate(()=>globalThis.sessionProbe());
+  for(const [mode,result] of Object.entries(results)){
+   assert.deepEqual(result,{locked:mode.startsWith('locked')||mode==='late',visible:Array(4).fill(mode==='before'||mode==='after'),
+     system:true,pins:true,stored:true,personal:mode==='before'||mode==='after'?1:0},mode);
+  }
+  console.log('Both lock buttons cleared all views, late reads stayed hidden and unlock restored the owner');
+ }
  assert.deepEqual(errors,[]);
  await context.close();
  console.log(name,observed.rows.length,'listeners,',Object.keys(observed.rowControls).length,
   'row controls,',declarations,'omissions rejected,',cases.length,'faults attributed');
+}
+
+// Inject only into an isolated local tab, after its real listeners have been
+// installed. Keep the action interpreter, setters, renderers and DOM intact.
+async function sessionProbe(){
+ const item={uri:'uor://example/owner-app',title:'OwnerApp',prism:'OwnerApp',visibility:'private',version:'1'};
+ const system=JSON.stringify(state.installedPrisms.filter(a=>!a.personal));
+ const pins=[item.uri],store=browse.stores.pins;
+ state.personalPins=pins;
+ localStorage.setItem(store,JSON.stringify(pins));
+ state.sessionLocked=false;
+ state.custodyUnissued=false;
+ state.custody={publicKeyRaw:'fixture-identity',keyPair:{privateKey:true}};
+ state.issuance={certificate:{subject:'uor://example/key'}};
+ ensureLocalCustodyKey=async()=>state.custody;
+ deriveDraftKey=async()=>null;
+ let gate;
+ const reply=async()=>{if(gate)await gate.promise;return {containers:[item]}};
+ journeyAsk=reply;
+ gql=async()=>({namespacePrisms:await reply()});
+ const results={};
+ const views=['drawer-personal-grid',browse.home.dock,browse.home.apps,'scm-personal-prisms-list'];
+ function sample(mode){
+  results[mode]={locked:state.sessionLocked,visible:views.map(id=>el(id).innerHTML.includes(item.title)),
+   system:system===JSON.stringify(state.installedPrisms.filter(a=>!a.personal)),
+   pins:JSON.stringify(state.personalPins)===JSON.stringify([item.uri]),
+   stored:localStorage.getItem(store)===JSON.stringify([item.uri]),
+   personal:state.installedPrisms.filter(a=>a.personal).length};
+  if(state.sessionLocked&&el('scm-personal-status').textContent)throw Error('Stale page status');
+ }
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+ renderCustodySummary();
+ await refreshPersonalNamespacePrisms();
+ sample('before');
+ gate=Promise.withResolvers();
+ const page=refreshPersonalNamespacePrisms(),drawer=syncPersonalPrismsIntoDrawer();
+ await settle();
+ el('acct-lock-btn').click();await settle();
+ sample('locked');
+ gate.resolve();gate=null;
+ await Promise.all([page,drawer]);sample('late');
+ el('acct-unlock-btn').click();await settle();await settle();
+ sample('after');
+ el('pdrawer-lock-btn').click();await settle();
+ sample('lockedAgain');
+ return results;
 }

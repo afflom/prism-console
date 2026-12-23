@@ -1,3 +1,4 @@
+import {usesDisplaySession} from './driver-instructions.mjs';
 // Check that the interaction runtime reads its decisions from the source model,
 // and that only the listed code applies them.
 import assert from 'node:assert/strict';
@@ -152,7 +153,7 @@ export function interactionRulesPart(source,drivers){
  assert.ok(drivers.controller[at-1].endsWith('const flowRules=')&&drivers.controller[at+1].startsWith(';function flowStep('));
  return [JSON.stringify(interactionRules)];
 }
-export function matchInteractionHelpers(row,interactionRules){
+export function matchInteractionHelpers(row,interactionRules,driver){
  // The flows, their named values and the row controls come from the model already.
  if(interactionRules?.servicePolicies){
   assert.deepEqual([row.mixed,row.model],[1,84]);
@@ -160,5 +161,7 @@ export function matchInteractionHelpers(row,interactionRules){
   return;
  }
  assert.deepEqual([row.mixed,row.model],[2,84]);
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed interaction helper');
+ const expected=usesDisplaySession(driver)?helpers.map(pair=>pair[0]==='installInteractions'
+  ?[pair[0],'89d235c1f11fdd475bcdeea0e5a29bf0822523b89f4a90a5bdc45054874456e7']:pair):helpers;
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),expected,'Changed interaction helper');
 }

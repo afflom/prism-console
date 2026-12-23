@@ -1,4 +1,4 @@
-import {driverInstructionLayout} from './driver-instructions.mjs';
+import {displaySessionLayout,driverInstructionLayout,usesDisplaySession} from './driver-instructions.mjs';
 import {composePins} from './compose.mjs';
 import {policyPins} from './policy.mjs';
 import {recoveryPins} from './recovery.mjs';
@@ -33,7 +33,8 @@ export function installDecisions(lib,edits,history=[]){
  lib.drivers.drawer.cases=cases([...history,...edits]);
 }
 export function decisionPorts(ports,kernel,rules,receipts=false,reviewedController,recovery=false,policy=false,compose=false,describePin=composePins.describeControl,compactDrivers=false){
- const driverPin=compactDrivers?driverInstructionLayout:policy?policyPins.driverModule:recovery?recoveryPins[driver]:receipts?'f826dc0373a4c1fa0c4782a7b28df6289da43fa90d5acab8e6b50e1ac7e02a8d':originalPin;
+ const compactPin=usesDisplaySession(rules[driver])?displaySessionLayout:driverInstructionLayout;
+ const driverPin=compactDrivers?compactPin:policy?policyPins.driverModule:recovery?recoveryPins[driver]:receipts?'f826dc0373a4c1fa0c4782a7b28df6289da43fa90d5acab8e6b50e1ac7e02a8d':originalPin;
  assert.equal(digest(rules[driver]),driverPin);
  const controller=ports['compiler:compiler.controller'];
  const controllerPin=reviewedController??'d1a7445627cc38d89864fd138451641dbdad8358d5627a6447f4d88e6b677172';

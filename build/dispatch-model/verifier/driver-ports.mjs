@@ -1,5 +1,5 @@
 import {marker as signingMarker,signingParts} from './draft-signing.mjs';
-import {expandDriverGroups} from './driver-instructions.mjs';
+import {expandDriverGroups,usesDisplaySession} from './driver-instructions.mjs';
 import {edgeProtocol} from './protocol.mjs';
 import {signedPieces} from './compact-image.mjs';
 import {recoveryBinding} from './recovery.mjs';
@@ -118,7 +118,9 @@ export function sections(source,drivers){
        else if(op==='parameter'){
          assert.ok(Number.isInteger(value)&&value>=0&&value<arity);terms.push('p'+value);
        }else if(op==='reference'){
-         assert.ok(refs.includes(value));terms.push(value==='memory'?'u8m':value);
+         const session=value==='drawerRequest'&&key==='stateWrites'&&name==='sessionLocked'&&
+          usesDisplaySession(source.runtime.services['compiler.driverModule']);
+         assert.ok(session||refs.includes(value));terms.push(value==='memory'?'u8m':value);
        }else{
          assert.ok(Object.hasOwn(words,op),op);
          const form=words[op],inputs=[...form.matchAll(/@(\d)/g)];

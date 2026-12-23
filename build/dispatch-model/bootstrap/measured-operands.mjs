@@ -1,3 +1,4 @@
+import {installDisplaySession} from './display-session.mjs';
 import {installDrawerOrder} from './drawer-order.mjs';
 import {installStageCommit} from './stage-commit.mjs';
 import {installNamespaceRefresh} from './namespace-refresh.mjs';
@@ -104,6 +105,8 @@ const variants=new Map([
  // The steps for buttons, identity and account setup on the combined image.
  ['--recovery-page',['issuer-transport','recovery-page',installRecoveryPage,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e']],
+ ['--display-session',['browser-order','display-session',installDisplaySession,
+   '8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc','1550aa33a687512589f4c3e5cf1600846d42d695957a93b08a03d13e09935754']],
  ['--browser-order',['stage-commit','browser-order',installDrawerOrder,
    'a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364','8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc']],
  ['--drawer-order',['namespace-refresh','drawer-order',installDrawerOrder,

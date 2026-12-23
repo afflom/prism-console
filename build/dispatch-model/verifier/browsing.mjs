@@ -1,3 +1,4 @@
+import {usesDisplaySession,displaySessionDrawer} from './driver-instructions.mjs';
 // Check that the home screen, explorer and browser read their decisions from the
 // source model, and that only the listed code applies them.
 import assert from 'node:assert/strict';
@@ -131,7 +132,9 @@ const guardedNavigation=new Map([
  [labelled.rules,'758cf52ec05540b5496a3e2cfed6a8054d30cf2a1713629f4f89c5aed864851f'],
  [ordered.rules,'903cf4eb27f3f5584d84f73875f09b92d730cd9edd6fcc1cb10caa52da96d358']
 ]);
-export function matchBrowsingHelpers(tree,text,browsing){
+export function matchBrowsingHelpers(tree,text,browsing,driver){
+ const session=usesDisplaySession(driver);
+ if(session)assert.equal(sha(canonical(browsing)),browserOrder.rules,'Unexpected session display model');
  const navigation=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name==='openBrowserUri');
  assert.equal(navigation.length,1,'Changed browsing helper openBrowserUri');
  const [{start,end}]=navigation;
@@ -151,6 +154,7 @@ export function matchBrowsingHelpers(tree,text,browsing){
    known.set('openBrowserUri',digest);
    names.push('drawerRequest');
    for(const [name,hash] of Object.entries(orderedDrawer?drawerOrderDigests:collectionDigests))known.set(name,hash);
+   if(session)known.set('drawerRequest',displaySessionDrawer);
   }
   const found=new Map();
   for(const n of tree.body){
