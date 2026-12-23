@@ -81,3 +81,23 @@ leaving 32 passes. MJ-38 checked workspace 1.53.0 on direct GraphQL
 and MCP while retaining the installed 1.52.0 checkpoint specification.
 J-24 failed without the approval driver. J-29 and J-32 were missing.
 These runs use disposable authorities and do not certify a hosted ledger.
+
+## Approval and preview after promotion
+
+Use [live-preview from #8](https://github.com/afflom/prism-console/blob/700889c/docs/evidence/live-version-review.md#preview-after-a-graph-promotion).
+The [public projection](peer-graph-approval.json) retains the order of
+the signing operations and the browser measurements.
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --approval --bundle build/live-preview.json --evidence build/peer-preview-run.json
+jq '{bundleSha256,kernelSha256,scope,browserEngine,node,probes,review}' build/peer-preview-run.json
+```
+
+After promotion and rebase the real preview response carried the
+candidate UUID and revision. Two signatures verified. One hidden
+approval read caused a refusal before retry. The driver intercepted
+deployment. The active run passed all 35 exercised journeys, including
+J-24. With the peer revoked only J-14 and its J-13 aggregate failed.
+Both runs rejected 17 alterations each. J-29 and J-32 were absent
+from both runs. The ledger and keys were disposable.
