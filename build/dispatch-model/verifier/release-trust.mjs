@@ -1,9 +1,9 @@
-// Exact rules and callbacks of the second version of the edge release rules.
+// Exact rules and callbacks of the later versions of the edge release rules.
 // They stay counted as application code until someone else reviews them.
-export const active=runtime=>runtime?.releaseSelection?.type==='prism.release.selection.v2';
-export const rules='21f71634dc27496f22ad5302bd9824d9e106b0bb818dd9bc4fa27642a5fffd42';
-export const check='b16cf720cce4e85bc305fe5d5e5068bae7acc12e0d62a1f603736585eec5b54a';
-export const helpers={
+const second={
+ rules:'21f71634dc27496f22ad5302bd9824d9e106b0bb818dd9bc4fa27642a5fffd42',
+ check:'b16cf720cce4e85bc305fe5d5e5068bae7acc12e0d62a1f603736585eec5b54a',
+ helpers:{
  rekorPostJson:[
   ['rekorPostJson','855994d66ddcff9b227a736d6c6c03fe9ed6624510f83e17e6f19bb8a0f03335'],
   ['rekorFetchSortedEntries','596193bf3a287e83832d0e6b217279b028360818b52fd484990db2b960e84260'],
@@ -45,4 +45,34 @@ export const helpers={
   ['resolveChunkedAsset','3eaf83bb75c18064ee5a9d935a353221e8baa12be753e1b29e22517485206bd4'],
   ['(anonymous)','cc0de2bc330b4b8110900419f01163ed297bd4ca3731d119443615ea24cf6877']
  ]
+ }
 };
+// The third version changes two rules and one function. Only a current
+// maintainer of the publisher directory counts, and the site needs a digest.
+const third={rules:'39693e171aa33bddac0d9178aaea62d57e0955a965664bc63910380a445923e1',check:'b8d164d6ccd98f7e3d8213fbcf02502ddeb02ee36454d526bbf8bf6129b2a58e',helpers:{...second.helpers,DELEGATION_LEDGER_SUFFIX:[
+ ['versionAllows','c557113afe7ddbf48e59711ce9e3448201af50b68009effcb332d32092d5cb96'],
+ ['(anonymous)','86cd7aa079b4b2a9752d371c6d79fc5aed9bd36fa875be3e06e8c0225bdcabf1'],
+ ['(anonymous)','71812f9cb092dc928dc7d3d8c9bcecdf82d70a46a8925333853627390931cc4f'],
+ ['(anonymous)','80915be982ca7bef990f05fdd75f5b604d860f0cbad8d2760baa8886f1ea5463'],
+ ['firstVerified','ff0533753c3e9513a7bf96d21c4ea36c599aab8c4ee9396da77bb6b61e0303f3'],
+ ['recordSigner','b127aee4d941dbcbffe4a6c3e45a5d2d91a27112afa084b0eebe253d02f4b679'],
+ ['statementFits','79233b42a27598caeadb56802e6abb830864515dd43137729d94537c226ab2a4'],
+ ['resolveDelegatedOperatorKeys','b65092c761172cf1e614b86826f005a2d57d394f756ffdee1101ae045f389ff4'],
+ ['(anonymous)','15a721d2253420166048209949936f683822380e822ea7f48709a79b9ed1fca5'],
+ ['(anonymous)','eb6330ad8df6f0f106c08839d03a9b3b283f34e565b08793bf5240db2f96f5d0'],
+ ['resolveEdgeKernel','bb10d8e9139adf515e56175589164d6ca175aa2c0c258d1a0dfdf1c8a3477dff'],
+ ['x','848d27b74ba09f8730265a846ecb2e3d1c4708f178be68605e4c7ab1fe431829'],
+ ['(anonymous)','abed516506d992658f70901e064105a375061d01eb85a93c86bbfe4d6ff0202c'],
+ ['p','3702b10b73f8cdee500ac5c9aa3e575804bf7bd70555dd56adef22a725724e0b'],
+ ['M','b4dd80a8d22b98173ebd691da36f0f7e2fe4d6f35d0e98e294e4c394cb04d6d1'],
+ ['(anonymous)','f8df378d6376f6e2dc67fc95aa061ff37677017a1dff82f7bc0d2464d532619f'],
+ ['head','7987dc33dedd6ad348797f9fee09dfacf793f4413b043cbdf633654b6290b750'],
+ ['(anonymous)','c75a9cf445f0b5fd2adb23fd4a09db5a37fd1ab35ce1e9049cc747f50472bd61'],
+ ['(anonymous)','42a75faecf41a5e04b00507129bc493c1fd245d3e5940105497654fcddf02b66'],
+ ['release','76cd7bf84eb5a90fa59122392cfe7661c083f7a5541a2c81679509b31934f066'],
+ ['site','8172a87c0f041777977a075b5f21bfb11df154b73a1017097da48845a5d38e54'],
+ ['resolveChunkedAsset','3eaf83bb75c18064ee5a9d935a353221e8baa12be753e1b29e22517485206bd4'],
+ ['(anonymous)','cc0de2bc330b4b8110900419f01163ed297bd4ca3731d119443615ea24cf6877']
+]}};
+const versions={'prism.release.selection.v2':second,'prism.release.selection.v3':third};
+export const active=runtime=>versions[runtime?.releaseSelection?.type];

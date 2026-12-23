@@ -20,7 +20,7 @@ export function releaseModelPart(runtime){
  const {refreshSeconds}=model;
  assert.ok(Number.isSafeInteger(refreshSeconds)&&refreshSeconds>=60&&refreshSeconds<=300,'Release refresh out of range');
  const revised=trust.active(runtime);
- assert.equal(sha(canonical({...model,refreshSeconds:300})),revised?trust.rules:rules,'Unreviewed release rules');
+ assert.equal(sha(canonical({...model,refreshSeconds:300})),revised?revised.rules:rules,'Unreviewed release rules');
  if(revised)assert.ok(runtime.edgeCalls&&runtime.edgeEffectPolicy,'Release trust rules without the edge call and effect models');
  const output=runtime.services['compiler.edgeHost'].output;
  const tail=[';const releaseModel=',field];
@@ -30,7 +30,7 @@ export function releaseModelPart(runtime){
    const clock=sha(canonical(check));
    const effects=Object.hasOwn(runtime,'edgeEffectPolicy');
    if(effects){
-     assert.equal(clock,revised?trust.check:'52caff1957b91d9491e81d0137fd6b86957579c418e455a2c27e286ea6aa9392','Changed combined release and effect check');
+     assert.equal(clock,revised?revised.check:'52caff1957b91d9491e81d0137fd6b86957579c418e455a2c27e286ea6aa9392','Changed combined release and effect check');
      tail.unshift(';const edgeEffectPolicy=',{$json:{$get:[input('runtime'),'edgeEffectPolicy']}});
    }
    const editable=effects||clock==='ee07679d5cefed4fd3d5d96693cf20b35307d930ef212a412c24b0c285578eb6';
@@ -92,7 +92,7 @@ export function matchReleaseHelpers(rows,tree,runtime){
    const row=rows.find(r=>r.entry===entry);assert.deepEqual([row.mixed,row.model],[0,0]);
    return [entry,row.callbacks.map(c=>[c.name,c.sha256])];
  }));
- assert.deepEqual(found,trust.active(runtime)?trust.helpers:helpers,'Changed release helper');
+ assert.deepEqual(found,trust.active(runtime)?.helpers??helpers,'Changed release helper');
 }
 
 // Verify the actual consumer as well as the declaration. A rebound library

@@ -13,8 +13,8 @@ import {hardenProviderReads} from './provider-ownership.mjs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
 const [input,out,variant]=process.argv.slice(2);
-assert.ok(process.argv.length===5&&["--gap-control","--ownership","--ownership-wide","--identity-fields","--release-trust","--account-control"].includes(variant));
-const corrected=variant!=="--gap-control",control=variant==="--account-control",trust=control||variant==="--release-trust",exact=trust||variant==="--identity-fields",roomy=exact||variant==="--ownership-wide";
+assert.ok(process.argv.length===5&&["--gap-control","--ownership","--ownership-wide","--identity-fields","--release-trust","--account-control","--release-eligibility","--account-eligibility"].includes(variant));
+const corrected=variant!=="--gap-control",eligible=variant.endsWith("-eligibility"),control=variant.startsWith("--account-"),trust=control||variant.startsWith("--release-"),exact=trust||variant==="--identity-fields",roomy=exact||variant==="--ownership-wide";
 const pack=x=>Buffer.from(JSON.stringify(x));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const raw=readFileSync(input);
@@ -26,7 +26,7 @@ const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].b
 installAccountProfile(source,lib,host);
 if(corrected)hardenProviderReads(source,lib,host);
 if(exact)requireExactFields(source,lib,host);
-const revise=trust?installReleaseTrust(source,lib,host):()=>{};
+const revise=trust?installReleaseTrust(source,lib,host,eligible):()=>{};
 if(control)installAccountControl(source,lib,host);
 const changed=installSharedLookups(source,lib,host,roomy?wide:narrow);
 source.library='blake3:'+host.blake3Hex(pack(lib));
@@ -46,7 +46,7 @@ assert.ok(first.wasmBase64===bundle.wasmBase64);
 assert.ok(bundle.assets['/manager-app.js'].bodyText.includes(accountProfileProgram(source)));
 const child=pack(bundle);
 assert.ok(child.length<8388608);
-assert.equal(sha(child),control?'d6caf9377d62b18078dc29c9561944f76e4cd7680d4f21a1238f248e1b22fb77':trust?'312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062':exact?'95154a6264e23e00b8c6fa115d8f8edace38ebb435b3c342df25ec52deb92cf0':roomy?'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895':corrected?'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef':'9aa52b4b15a1875f57430cd1eb7def39bf0a67becd327f20a115283a303d530b');
+assert.equal(sha(child),eligible?(control?'9a4b15791f557a8fa68af4313e2b52fead33cf7688baa824c21ec66a68127e9b':'f844b1efbc220799567ba940bd39c5a02fbc678a49ee5b0bfd553c89c1a33625'):control?'d6caf9377d62b18078dc29c9561944f76e4cd7680d4f21a1238f248e1b22fb77':trust?'312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062':exact?'95154a6264e23e00b8c6fa115d8f8edace38ebb435b3c342df25ec52deb92cf0':roomy?'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895':corrected?'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef':'9aa52b4b15a1875f57430cd1eb7def39bf0a67becd327f20a115283a303d530b');
 console.log(sha(child),child.length,8388607-child.length,Object.keys(changed).length);
 assert.ok(pack(await build(kernel,true)).equals(child),'Portable rebuild drift');
 writeFileSync(out,child,{flag:'wx'});

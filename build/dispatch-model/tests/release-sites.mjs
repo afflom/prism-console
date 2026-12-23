@@ -2,7 +2,8 @@
 // its enclosing function and the constants that function still holds. The list
 // records the outcome of the independent review on both measured images.
 //   node tests/release-sites.mjs [--trust] [--update]
-// --trust lists the two edge groups with the rules of release-trust.mjs.
+// --trust lists the two edge groups with the latest rules, on the image that
+// has only them and on the one that also has the account rules.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -10,7 +11,7 @@ import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),trust=process.argv.includes('--trust'),evidence='../../docs/evidence/release-'+(trust?'trust-':'')+'sites.json';
 const groups=['rekorPostJson','DELEGATION_LEDGER_SUFFIX',...trust?[]:['requireMatch']];
-const images=trust?{'release-trust':'312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062'}:{'measured-owner':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef','measured-wide':'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'};
+const images=trust?{'release-eligibility':'f844b1efbc220799567ba940bd39c5a02fbc678a49ee5b0bfd553c89c1a33625','account-eligibility':'9a4b15791f557a8fa68af4313e2b52fead33cf7688baa824c21ec66a68127e9b'}:{'measured-owner':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef','measured-wide':'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'};
 const functions=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.declaration??n).filter(n=>n.type==='FunctionDeclaration');
 // Zero, one, booleans, null and empty text are left out. They count or reset.
 function constants(node){
@@ -53,7 +54,7 @@ function list(bundle){
 const lists=[],bundles=[];
 for(const [name,want] of Object.entries(images)){const raw=fs.readFileSync('build/'+name+'.json');assert.equal(sha(raw),want);bundles.push(JSON.parse(raw));lists.push(list(bundles.at(-1)))}
 // Both images hold the same functions, so one review can cover them.
-if(!trust)assert.deepEqual(lists[0],lists[1]);
+assert.deepEqual(lists[0],lists[1]);
 // Say which functions are still the ones listed for the first two images.
 if(trust){const known=new Set(JSON.parse(fs.readFileSync('../../docs/evidence/release-sites.json')).groups.flatMap(g=>g.functions).map(f=>f.sha256));for(const f of lists[0].flatMap(g=>g.functions))f.sameAsBefore=known.has(f.sha256)}
 // An unrelated byte change preserves all 53 functions but loses the review.

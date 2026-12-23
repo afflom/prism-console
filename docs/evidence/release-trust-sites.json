@@ -3,7 +3,8 @@
  "approved": false,
  "reviewedGroups": [],
  "images": [
-  "312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062"
+  "f844b1efbc220799567ba940bd39c5a02fbc678a49ee5b0bfd553c89c1a33625",
+  "9a4b15791f557a8fa68af4313e2b52fead33cf7688baa824c21ec66a68127e9b"
  ],
  "groups": [
   {
@@ -146,7 +147,7 @@
    "module": "/artifacts/edge-translator-shim.js",
    "group": "DELEGATION_LEDGER_SUFFIX",
    "category": "model-target",
-   "sites": 26,
+   "sites": 23,
    "functions": [
     {
      "name": "versionAllows",
@@ -256,8 +257,8 @@
     },
     {
      "name": "resolveEdgeKernel",
-     "bytes": 2977,
-     "sha256": "843fe5343f086e825d26453679dfaf8b9c3a9ead027fffcb242f0339b9eac760",
+     "bytes": 2888,
+     "sha256": "bb10d8e9139adf515e56175589164d6ca175aa2c0c258d1a0dfdf1c8a3477dff",
      "constants": [
       "1000",
       "\"/\"",
@@ -277,73 +278,58 @@
      "sites": [
       {
        "name": "resolveEdgeKernel",
-       "sha256": "843fe5343f086e825d26453679dfaf8b9c3a9ead027fffcb242f0339b9eac760",
+       "sha256": "bb10d8e9139adf515e56175589164d6ca175aa2c0c258d1a0dfdf1c8a3477dff",
        "offset": 0
       },
       {
        "name": "x",
-       "sha256": "7212b96af0a3dce495be5ffda5b706063e61a1dc375a6c328348df846969781d",
-       "offset": 337
+       "sha256": "848d27b74ba09f8730265a846ecb2e3d1c4708f178be68605e4c7ab1fe431829",
+       "offset": 338
       },
       {
        "name": "(anonymous)",
-       "sha256": "dd0a0bf0f41aea2bde36d6a39c451444ec508e3b0d136e56e9c389786c26bb16",
-       "offset": 519
+       "sha256": "abed516506d992658f70901e064105a375061d01eb85a93c86bbfe4d6ff0202c",
+       "offset": 520
       },
       {
-       "name": "(anonymous)",
-       "sha256": "d463a072a98593513b8ac453585913cf7184389da2f263296838c09d89c7c365",
-       "offset": 888
+       "name": "p",
+       "sha256": "3702b10b73f8cdee500ac5c9aa3e575804bf7bd70555dd56adef22a725724e0b",
+       "offset": 877
       },
       {
-       "name": "(anonymous)",
-       "sha256": "192b105991ec896caffc0b57bdb79ad861a5981e44ef7fb63951205d4ddf5c16",
-       "offset": 902
-      },
-      {
-       "name": "(anonymous)",
-       "sha256": "16d9868da6443967a1f4b033237122f5fd16a5c6f8fe440574b634b4d88120ec",
-       "offset": 926
-      },
-      {
-       "name": "q",
-       "sha256": "54a37132f7c424ec83633fa50db61bcd808bc520ecd59f45236a71d6c98d9468",
+       "name": "M",
+       "sha256": "b4dd80a8d22b98173ebd691da36f0f7e2fe4d6f35d0e98e294e4c394cb04d6d1",
        "offset": 960
       },
       {
-       "name": "N",
-       "sha256": "e45e5138682935691d8f8a979cfd40ffd95a3ad79ede953dba4e6e8e8768c0c8",
-       "offset": 1043
-      },
-      {
        "name": "(anonymous)",
-       "sha256": "a8cc4f71a3c856c38809cb0d5a95e38a0a49279677dfb9c6975ea3d5aa940f1a",
-       "offset": 1074
+       "sha256": "f8df378d6376f6e2dc67fc95aa061ff37677017a1dff82f7bc0d2464d532619f",
+       "offset": 990
       },
       {
        "name": "head",
-       "sha256": "13dcc66ca896f85e3b24ed5942c33dd09bf9ea2b60d087f777e2918026f4aad1",
-       "offset": 1130
+       "sha256": "7987dc33dedd6ad348797f9fee09dfacf793f4413b043cbdf633654b6290b750",
+       "offset": 1045
       },
       {
        "name": "(anonymous)",
-       "sha256": "cda282c8e2e74886c72884b7c8fd1ab7d054c4eff0c78deb704e1517457146d7",
-       "offset": 1181
+       "sha256": "c75a9cf445f0b5fd2adb23fd4a09db5a37fd1ab35ce1e9049cc747f50472bd61",
+       "offset": 1096
       },
       {
        "name": "(anonymous)",
-       "sha256": "4897c2a7436ee1db5ccab3f62d85ae66c0fb93735bfe1279af2d8165616db8da",
-       "offset": 1408
+       "sha256": "42a75faecf41a5e04b00507129bc493c1fd245d3e5940105497654fcddf02b66",
+       "offset": 1323
       },
       {
        "name": "release",
-       "sha256": "86d0ca863b567426eeebab1b447a685cf311d1f3f47732523475a72545d08bf6",
-       "offset": 2150
+       "sha256": "76cd7bf84eb5a90fa59122392cfe7661c083f7a5541a2c81679509b31934f066",
+       "offset": 2064
       },
       {
        "name": "site",
-       "sha256": "e9ae460a604c060c167a3f3af69d353f3aff39934a7ec2e9213eeea302a7a947",
-       "offset": 2193
+       "sha256": "8172a87c0f041777977a075b5f21bfb11df154b73a1017097da48845a5d38e54",
+       "offset": 2107
       }
      ],
      "sameAsBefore": false

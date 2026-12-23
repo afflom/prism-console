@@ -10,6 +10,11 @@ next refresh.
 |---|---|---|---|
 | Before, [identity-fields](identity-fields.md) | `95154a62…` | 8,342,210 | 46,397 |
 | After, `--release-trust` | `312b87db…` | 8,344,480 | 44,127 |
+| **Latest rules**, `--release-eligibility` | `f844b1ef…` | 8,344,132 | 44,475 |
+| The latest rules and the [account rules](account-control.md), `--account-eligibility` | `9a4b1579…` | 8,355,807 | 32,800 |
+
+**Two of these rules have changed since:** see [Latest rules](#latest-rules). The sections before
+it describe `312b87db`.
 
 Files: [model](../../build/dispatch-model/models/release-trust.json),
 [code](../../build/dispatch-model/src/release-trust.js),
@@ -67,25 +72,54 @@ The [test](../../build/dispatch-model/tests/release-trust.mjs) wrote this
 - Open groups and the 18 `requireMatch` functions are the same as in `823780b8`, but that
   review does not carry over to this image. Not run: Chromium, since the console is the same.
 
+## Latest rules
+
+The [independent review of `312b87db`](https://github.com/afflom/prism-console/pull/8#issuecomment-7984763939)
+asked for two changes. Version `prism.release.selection.v3` makes them and nothing else.
+
+| Rule | `312b87db` | Now |
+|---|---|---|
+| `certificates` | One matching claim made a key a maintainer. Role, issuer and revocation of the certificate itself were not read | `"role":"maintainer"`. The document goes through `readDirectory`, the same reader that decides private access, and only its current maintainers count |
+| `site.digestRequired` | `false` | `true` |
+
+A linked Google account no longer matters. A contributor with one stays a contributor, and a
+revoked maintainer is out. If one row of the directory is malformed or lists a key twice,
+nobody counts, as for private access. Certificates still count only if DNS lists no keys.
+
+[Test](../../build/dispatch-model/tests/release-eligibility.mjs) and [report](release-eligibility.json):
+
+- 1,200 random signed ledgers with random directories. The test decides by itself who may
+  sign. Every request and release equals that of `312b87db` when it gets only those keys.
+  162 ledgers give another answer than `312b87db` with the full directory.
+- 20 named cases, among them a revoked maintainer with and without a linked account, a linked
+  contributor, one key listed as revoked and as current, and a site manifest with the right,
+  no and another digest.
+- The compiler refuses seven other rule sets, among them the ones of `312b87db`.
+- Both images: reproduced on both engines, 86 staging checks on each engine, and #31's
+  ownership checks (37 and 26).
+
+**Two things to know before release:**
+
+1. **A revocation alone does not take a release down.** If a maintainer is revoked and another
+   one has a release, the next refresh picks that. If there is no other release, the edge keeps
+   the old one, because it can't tell this from an outage. That is `staleSeconds: null`, which the
+   review asked to keep until someone decides.
+2. **An older directory file no longer counts.** The published `proposals.json` must name its type
+   and publisher. If it doesn't and DNS lists no keys, no signed release is accepted.
+   I could not read the live file from here, so please check it.
+
 ## For the reviewer
 
-[release-trust-sites.json](release-trust-sites.json) lists 37 callbacks in 12 functions.
-Seven functions are byte-identical to the ones at `f70602de`. New or changed:
-`rekorFetchSortedEntries`, `recordSigner`, `statementFits`, `resolveDelegatedOperatorKeys`
-and `resolveEdgeKernel`. The list leaves out logical operators, zero, one and booleans, so
-please read the [source](../../build/dispatch-model/src/release-trust.js) too.
+[release-trust-sites.json](release-trust-sites.json) lists 34 callbacks in 12 functions of the two
+latest images. Seven functions are byte-identical to the ones at `f70602de`, and 11 to the ones in
+`312b87db`. Only `resolveEdgeKernel` is new since the last review. The list leaves out logical
+operators, zero, one and booleans, so please read the
+[source](../../build/dispatch-model/src/release-trust.js) and the
+[change to it](../../build/dispatch-model/bootstrap/release-trust.mjs) too.
 
 What stays in code, besides reading and decoding: a signature has 64 bytes or is base64 text,
 only the first signature of a record counts, a leading `v` in a version is ignored, records
 sort by log index, and 32 joined assets stay in memory.
-
-Three values are as they were, and now easy to change. **Should they change?**
-
-1. When DNS lists no keys, any certificate with a claim from `https://accounts.google.com`
-   makes its key a maintainer, whatever role the claim names. Requiring the role as well is
-   `"any":[{"role":"maintainer"}]`.
-2. `site.digestRequired: true` would refuse a site manifest without a digest.
-3. `staleSeconds` could limit an old release, at the cost of an outage when it runs out.
 
 ## Reproduce
 
@@ -94,7 +128,10 @@ From `build/dispatch-model`, after the steps in [measured-profile](measured-prof
 ```sh
 node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-machine.json build/identity-fields.json --identity-fields
 node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-machine.json build/release-trust.json --release-trust
+node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-machine.json build/release-eligibility.json --release-eligibility
+node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-machine.json build/account-eligibility.json --account-eligibility
 node tests/release-trust.mjs
+node --max-old-space-size=2400 tests/release-eligibility.mjs
 node --max-old-space-size=2400 tests/release-sites.mjs --trust
 ```
 

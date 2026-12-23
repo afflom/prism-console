@@ -14,11 +14,22 @@ const read=text=>parse(text,{ecmaVersion:'latest'}).body;
 export const replaced={rekorFetchSortedEntries:'eb734721f1913fe521374782449d8240531378b4d026e3fd6aa3ae7d2711d094',
  resolveDelegatedOperatorKeys:'7bd909022410b8749a12d24cd21c1eb68590cdecf3c30e4df652cf0029424b35',
  resolveEdgeKernel:'70ddaddcb6b6640349805348d74794ee959375d403d5541032a018423a41e285'};
-export function installReleaseTrust(source,lib,host){
+// Third version: the fallback without DNS keys reads the certificates as the
+// publisher directory does, and takes only its current maintainers.
+const anyClaim=`for(const {certificate:c} of (certDir?.issuedCertificates||[]).filter(Boolean)){
+const pk=c?.publicKey?.raw;
+if(pk&&(c.attestedClaims||[]).some(claim=>certificates.any.some(test=>Object.keys(test).every(name=>claim?.[name]===test[name]))))maintainer.add(pk);
+}`,currentMaintainer=`try{for(const {certificate:c} of readDirectory(certDir).issuedCertificates)if(c.role===certificates.role)maintainer.add(c.publicKey.raw)}catch{}`;
+export function installReleaseTrust(source,lib,host,eligible=false){
  const prior=source.runtime.releaseSelection,model={...JSON.parse(local('models/release-trust.json')),refreshSeconds:prior.refreshSeconds};
  assert.equal(prior.type,'prism.release.selection.v1');
  for(const key of ['ledger','tags','records','signers','sources'])assert.deepEqual(model[key],prior[key],key);
- const code=local('src/release-trust.js').replaceAll('\n',''),text=shortLocals(code).text,fresh=read(text),parts=lib.drivers.edgeHost;
+ let written=local('src/release-trust.js');
+ if(eligible){
+   Object.assign(model,{type:'prism.release.selection.v3',certificates:{withDnsKeys:false,role:'maintainer'},site:{digestRequired:true}});
+   assert.equal(written.split(anyClaim).length,2);written=written.replace(anyClaim,()=>currentMaintainer);
+ }
+ const code=written.replaceAll('\n',''),text=shortLocals(code).text,fresh=read(text),parts=lib.drivers.edgeHost;
  // New helpers go in front of the function that follows them.
  let pending='';
  for(const node of fresh){

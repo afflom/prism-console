@@ -9,8 +9,9 @@ console. What the user sees and what is sent stays the same.
 |---|---|---|---|
 | Before, [release-trust](release-trust.md) | `312b87db…` | 8,344,480 | 44,127 |
 | After, `--account-control` | `d6caf937…` | 8,356,155 | 32,452 |
+| With the latest [release rules](release-trust.md#latest-rules), `--account-eligibility` | `9a4b1579…` | 8,355,807 | 32,800 |
 
-Both evidence documents need 29,535, so they still fit, with 2,917 to spare.
+Both evidence documents need 29,535, so they still fit, with 3,265 to spare in the last image.
 
 Files: [code](../../build/dispatch-model/src/account-control.js),
 [transform](../../build/dispatch-model/bootstrap/account-control.mjs),
@@ -32,7 +33,7 @@ assistant or no check on the account's owner. Everything else in the model is fi
 - **Changes are caught:** each of the 24 functions was changed in the library and in the
   served file, and the release review refused every one.
 - **The release still works:** both engines reproduce the image and pass 86 staging checks each.
-  #31's ownership checks (37 and 26, at `a945f6c5`) pass. JOURNEY
+  #31's ownership checks (37 and 26, at `a945f6c5`) pass. #30's journey passes on both engines on a private copy (`8208e8eb…`).
 - **Not run:** Chromium, and a live identity provider or assistant.
 
 The three rules I dropped (`status 200` twice, `passed` once) could never decide: another rule of
