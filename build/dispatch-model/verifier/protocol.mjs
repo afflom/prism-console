@@ -107,7 +107,14 @@ export function testnetProgram(source){
  assert.deepEqual(source.graph.authoring.verification,contract);
  const graphFields=words('type admissionKernelVersion specVersion allPassed plantedDefectsCaught plantedDefectsTotal ruleTableRankCount closureGates batteryRevision ruleTableKappa plantedDefectInventory journeyExecution userOperationsEvaluated userAdmissible userContradictions operationsKappa orphans cloudEvent');
  const table=models['/artifacts/uorc-rule-table-v1.json'],kernelVersion=table.admissionKernelVersion;
- const ruleTableKappa=hash({...table,inPrismRuntimeComplete:false,patternRegistryKappa:models['/artifacts/uor-patterns-model.json'].modelKappa});
+ // Reconstruct the browser projection only. Admission separately verifies
+ // the declaration against the runtime inventory and authoring observations.
+ const caps=models['/artifacts/runtime-capabilities.json'];
+ for(const key of ['inPrismRuntimeComplete','graphicalAuthoringOnly'])
+   assert.equal(typeof caps?.[key],'boolean','Invalid runtime capability '+key);
+ assert.ok(!Object.hasOwn(table,'inPrismRuntimeComplete'),'Duplicate runtime claim');
+ const ruleTableKappa=hash({...table,inPrismRuntimeComplete:caps.inPrismRuntimeComplete,
+   patternRegistryKappa:models['/artifacts/uor-patterns-model.json'].modelKappa});
  const probes=runtime.services['testnet.inventory'].output.$cases;
  const inventory=probes.map((probe,i)=>{
    assert.equal(probe.id,'D-'+(i+1));

@@ -138,7 +138,19 @@ const workerHelpers=[
  ['serveGraphPreview','answer','2061493503f4e38d96b89213ec94e46015c68a5105551a848b58f8be47eeeff2','generic-transport',['runWorkspaceFlow']],
  ['serveGraphPreview','fail','b0911dd1012a334fc7d8a0c22eba01ff56461d68921faa143978f9e83625d754','generic-transport',['runWorkspaceFlow']],
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers].flatMap(row=>row[4]))];
+// Account rule, text and row interpreters only. The callers choosing
+// which rule to apply remain outstanding. See tests/account-readers.mjs.
+const accountReaders=[
+ ['delegationResults','accountIs','e9134e3929d14f8b4def1cb3c673ccb8ae10ea6e4db53a4ea9c35ab24f3968e4','generic-interpreter',['accountIs']],
+ ['delegationResults','accountStep','9bd6d5a6390c7ba49811cb2d53259dfd87b57faca2747efa1d72668421fbddb4','generic-interpreter',['accountStep']],
+ ['delegationResults','accountText','fb7e2d89b44fbf3f797710d2c03c07e1edb67e9277ca896f275610d67fae592b','generic-display',['accountText']],
+ ['delegationResults','accountView','15ec8ab7e4a888780f1b8c00c852e85ff41f61f29031216ef26dc792a0fa6de8','generic-display',['accountView']],
+ ['delegationResults','(anonymous)','b9f0969dd36b9e428763e46b1e06c58a82b9d89d6fd203a7575a6a64c7b600b3','generic-display',['accountView']],
+ ['delegationResults','(anonymous)','fe2fc3d505fc94fe266c49d6669668b7975252264030b0adf623e9b502e924d2','generic-display',['accountView']],
+ ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
+ ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -166,16 +178,27 @@ export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495
 // --browsing-paths compare their unchanged owners, and
 // tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
 const reviewedBrowsingImage='a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7';
-export const reviewedRuleImages=Object.freeze([
- '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
- reviewedBrowsingImage,
- '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+// tests/live-sites.mjs compares the complete owners on each image with
+// 352aa7f3. No nested site is carried over from a changed owner.
+const liveImages=new Set([
+ '6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce',
+ '51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'
+]);
+// The combined image with the preview response step, and with the self-test
+// rules. Their serveGraphPreview is not the reviewed one either.
+const responseImages=new Set([
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
 ]);
+export const reviewedRuleImages=Object.freeze([
+ '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
+ reviewedBrowsingImage,...liveImages,
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+ ...responseImages
+]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
-const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708']);
+const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',...responseImages]);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -187,18 +210,20 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
+ const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
-   // The live and response steps change serveGraphPreview itself.
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,platformImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
+ if(viewed)matchSites(rows,tree,accountReaders);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
      // The three earlier editor helpers were replaced. Two enclosing
      // functions also changed, even where a nested digest helper did not.
      const changed=new Set(['checkedGraphOperations','runCrossOsUserInteropCheck']);
+     if(live)changed.add('releaseReview');
      matchSites(rows,tree,[
        ...browserSites.filter(([entry])=>entry!=='rebuildWorkspace'),
        ...guardedSites,...combinedSites.filter(site=>!inEdge(site)&&site[4].every(owner=>!changed.has(owner)))
@@ -209,7 +234,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
+     const selected=[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,
+       ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
+     matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
+       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
      reviewSelection(bundle,rows,tree);
    }
    return;
@@ -264,7 +292,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  }
  if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
 }
-export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
+export function reviewHostSites(rows,tree,display){
+ // The editable offline page changed the caller of esc.
+ matchSites(rows,tree,display?.offline?sites.filter(([entry])=>entry!=='renderBootstrapAnchorHtml'):sites);
+}
 function insideOwner(tree,owner,hits){
  const declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner

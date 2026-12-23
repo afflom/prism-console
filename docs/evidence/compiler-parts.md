@@ -61,18 +61,55 @@ given its name and digest.
 
 - 86 staging checks on each engine, and the ownership review (37 cases, 26 that
   have to fail).
-- `tests/composed-review.mjs --combined-live`: 152 browser and 70 worker sites,
-  with the nine of the browsing readers and six worker helpers. Each one is refused when it moves.
+- `tests/composed-review.mjs --combined-live`: 152 browser and 64 worker sites,
+  with the nine of the browsing readers. Each one is refused when it moves.
   `releaseReview`, `runKernelRequest` and `serveGraphPreview` hold reviewed
   helpers and are changed by the live steps. The helpers are the same, and the
   three functions are those of `b3b26e96`.
 - The dispatcher: 40,000 random effects as expected, and all 62 changes to its
   policy have an effect. Identity: 6,000 requests and 6,000 answers as expected.
 - Account setup: 6,000 random sessions equal to the parent of that step.
-- 15 nonempty groups, 571 application callbacks.
 - #30's private handoff journey passes in full on both engines, on a private copy
   of this image (`fa3d8c8b…`). 36 altered reports were refused.
-- Not run: Chromium and a live Testnet.
+- The first review at `eb846f0` left 577 application callbacks in 15 groups.
+
+## Integration review of the same bytes
+
+The combined review checks 152 browser sites and 72 worker sites. It rejects
+all 224 relocations and all 38 substitutions of fixed release fields. The
+eight worker closures from `bccb915` also pass their behavior checks here.
+For the two closures in `serveGraphPreview`, the enclosing function matches
+the live preview build `b3b26e96`. Each closure still matches its earlier
+identity build by name and digest. These checks apply only to the pinned build.
+
+Chromium rejected eight modified and six mixed controllers, eight failed
+writes and two aborted reads. Four disposable keys signed after reload.
+This test intercepts enrollment before the network request.
+
+### Remaining application callbacks on `6d0bb02f`
+
+The inventory now counts 398 generic and 569 application callbacks. The
+table lists each nonempty group returned by `runtimeReview`. A group may
+contain both application behavior and helpers that still require review.
+The count alone cannot establish runtime or publisher acceptance.
+
+| Module | Group | Library | Mixed |
+|---|---|---:|---:|
+| Browser | `recordAccountAction` | 82 | 0 |
+| Browser | `ensureLocalCustodyKey` | 70 | 0 |
+| Browser | `delegationResults` | 59 | 0 |
+| Browser | `rebuildWorkspace` | 57 | 0 |
+| Browser | `browserSamples` | 56 | 0 |
+| Browser | `roleLabel` | 52 | 2 |
+| Browser | `runCrossOsUserInteropCheck` | 45 | 0 |
+| Worker | `ISSUER` | 39 | 0 |
+| Browser | `APP_STREAM_TYPES` | 34 | 0 |
+| Browser | `renderHome` | 29 | 0 |
+| Browser | `renderBrowserSurface` | 16 | 0 |
+| Worker | `INTEROP` | 12 | 0 |
+| Worker | `serveGraphPreview` | 9 | 0 |
+| Worker | `renderBootstrapAnchorHtml` | 4 | 0 |
+| Worker | `runKernelRequest` | 3 | 0 |
 
 ## Reproduce from build/dispatch-model
 
@@ -83,10 +120,34 @@ done
 node tests/compiler-parts.mjs
 node tests/media-labels.mjs
 node tests/platform-review.mjs 12000 build/combined-setup.json build/combined-live.json
+node tests/worker-helpers.mjs combined-live
 node tests/composed-review.mjs --combined-live
+node tests/custody-commit.mjs --combined-live
 node tests/effect-dispatch-review.mjs 40000 build/combined-live.json
 node tests/identity-exchange-review.mjs 6000 build/combined-live.json
 node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/combined-live.json
 ```
 
 The composed review also reads `platform-view.json` and `live-preview.json`.
+
+## Independent interpreter comparison
+
+Run these checks on the pinned platform-paths and shared-plans outputs.
+
+```sh
+node tests/compiler-parts-disassembly.mjs
+node --max-old-space-size=2600 tests/compiler-parts-independent.mjs
+node --max-old-space-size=2600 tests/compiler-parts-independent.mjs --portable
+```
+
+The disassembly contains one insertion in function 486, `compiler.expandPlan`.
+Removing that insertion restores the previous disassembly exactly. An
+independent traversal expanded all 41 names to a maximum depth of four.
+Removing the lookup and its table then restored the previous catalogue actions.
+For every name, the verifier refused both a self-reference and an extra operand.
+
+With the lookup retained, compiling the expanded plans on each engine produced
+the same Wasm as the named plans, SHA-256
+`67315208a975681d9b64cd37d4014880f31944e193b855a572a0eb421b695378`.
+This checks the two specific builds. The frozen interpreter change still requires
+publisher approval.

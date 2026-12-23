@@ -45,14 +45,15 @@ const platform=live?load('platform-view','3780ce3fddf01949da52b0421f7dfea365b026
 // The live steps change these holders of small byte helpers. The helpers are the
 // same, and the holders are those of the separate live image.
 const parentImage=answered?load('edge-response','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'):live?load('live-preview','b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552'):null;
-const rebased=live?['releaseReview','runKernelRequest','serveGraphPreview',...answered?['renderBootstrapAnchorHtml']:[]]:[];
+const rebased=live?['releaseReview','runKernelRequest','serveGraphPreview']:[];
 const identity=ruled?load('combined-identity','dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c'):null;
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
 // These owners changed on the combined image. tests/graph-operations-review.mjs
 // runs them, and verifier/served-successor.mjs pins their bodies.
 const renewed=['checkedGraphOperations','attachSuccessor','admittedReceipt'];
-const excluded=[...renewed,'runCrossOsUserInteropCheck'];
+// The response step changes the caller of esc on the offline page.
+const excluded=[...renewed,'runCrossOsUserInteropCheck',...answered?['renderBootstrapAnchorHtml']:[]];
 let renewedSites=0;
 const key=({name,sha256,reviewed})=>[name,sha256,reviewed.owner,reviewed.category].join('/');
 for(const path of ['/manager-app.js',edge]){
@@ -162,6 +163,20 @@ for(const path of ['/manager-app.js',edge]){
      }
      assert.equal(count,20);
    }
+   if(ruled&&path===edge&&row.entry==='serveGraphPreview'){
+     // Check the preview owner against its live parent and each nested helper against the original.
+     const initial=moduleReview(identity,path);
+     const group=initial.rows.find(g=>g.entry===row.entry);
+     for(const [i,name,kind] of [...answered?[]:[[1,'serveGraphPreview','transport'],[3,'serveGraphPreview','display']],
+       [5,'executeMachine','host'],[6,'executeMachine','host'],[9,'runSavedMachine','encoding'],
+       [10,'runSavedMachine','host'],[17,'runWorkspaceFlow','transport'],[18,'runWorkspaceFlow','transport']]){
+       const source=rebased.includes(name)?moduleReview(parentImage,path):initial;
+       assert.equal(owner(name),source.owner(name),name);
+       assert.equal(row.callbacks[i].sha256,group.callbacks[i].sha256,name);
+       assert.equal(row.callbacks[i].name,group.callbacks[i].name,name);
+       expected.push(key({...group.callbacks[i],reviewed:{owner:name,category:'generic-'+kind}}));
+     }
+   }
    if(live&&row.entry==='loadPlatformData'){
      // The same three functions as in the separate platform view image, where
      // the whole group is made of them. The field parsers keep their label.
@@ -179,15 +194,14 @@ for(const path of ['/manager-app.js',edge]){
      }
      for(const c of old.callbacks)delete c.reviewed;
    }
-   if(ruled&&path===edge&&row.entry==='serveGraphPreview'){
-     // The reviewed subset is unchanged across the two rule images.
-     const initial=moduleReview(identity,path);
-     const group=initial.rows.find(g=>g.entry===row.entry);
-     for(const [i,name,kind] of [...live?[]:[[1,'serveGraphPreview','transport'],[3,'serveGraphPreview','display']],
-       [5,'executeMachine','host'],[6,'executeMachine','host'],[9,'runSavedMachine','encoding'],
-       [10,'runSavedMachine','host'],[17,'runWorkspaceFlow','transport'],[18,'runWorkspaceFlow','transport']]){
-       assert.equal(owner(name),initial.owner(name));
-       expected.push(key({...group.callbacks[i],reviewed:{owner:name,category:'generic-'+kind}}));
+   if(live&&row.entry==='delegationResults'){
+     assert.equal(row.callbacks.length,59);
+     const names=['accountIs','accountStep','accountText','accountView','accountView','accountView','accountList','accountList'];
+     for(const [i,name] of names.entries()){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),prior.owner(name),name);
+       const category=i<2?'generic-interpreter':'generic-display';
+       expected.push(key({...old.callbacks[i],reviewed:{owner:name,category}}));
      }
    }
    if(row.entry==='execEffect'){
@@ -213,7 +227,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?(live?64:ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?11:0));
+ assert.equal(sites.length,(path===edge?(answered?64:ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?19:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -232,6 +246,11 @@ for(const path of ['/manager-app.js',edge]){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
+   }
+   if(entry==='delegationResults'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper delegationResults/);
    }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);

@@ -22,6 +22,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
+import {installCatalogLocals} from './catalog-locals.mjs';
 import {factorOperands} from './factor-operands.mjs';
 import {installIssuerControls} from './authority-controls.mjs';
 import {installIdentityBrowser} from './identity-browser.mjs';
@@ -121,6 +122,7 @@ const variants=new Map([
    'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
  ['--routed-text',['routed-headers','routed-text',installTextTest,
    '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']],
+ ['--catalog-locals',['edge-response','catalog-locals',installCatalogLocals,'51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e','6f2683025ca6b823d6dea19ac5f009157bef5bf7d99f5da6b8961e2023389eb4']],
  ['--routed-headers',['effect-routes','routed-headers',factorHeaders,
    '34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9']],
  ['--headers',['peer-address','json-headers',factorHeaders,
@@ -179,12 +181,12 @@ assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
 const unchanged=[installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
-if([factorOperands,installTextTest,installFlatPaths,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
+if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.
 if(install===installCompilerParts)assert.ok(compiler.equals(kernel));
 // This pass changes how a rule is written, not what is compiled.
-if(install===installFlatPaths)assert.equal(sha(Buffer.from(bundle.wasmBase64,'base64')),sha(wasmBytes));
+if(install===installFlatPaths||install===installCatalogLocals)assert.equal(sha(Buffer.from(bundle.wasmBase64,'base64')),sha(wasmBytes));
 assert.ok(child.length<8388608);
 console.log(sha(child),child.length,8388607-child.length);
 assert.ok(pack(await build(kernel,true)).equals(child),'Portable rebuild drift');

@@ -41,11 +41,11 @@ the compiler refuses any other version of them.
 - Eleven altered functions and two altered rules are refused by the release
   review, and an altered rule by the compiler on both engines.
 - 86 staging checks on each engine, and the ownership review.
-- `tests/composed-review.mjs --browser-probes`: 152 browser and 70 worker sites
+- `tests/composed-review.mjs --browser-probes`: 160 browser and 70 worker sites
   carry over. Two worker helpers are left out, because the live and response
   steps change `serveGraphPreview` around them.
 - The dispatcher and identity checks pass again.
-- The group stays open for independent review. 15 nonempty groups and 579
+- The group stays open for independent review. 15 nonempty groups and 572
   application callbacks are left.
 - Not run: Chromium and a live Testnet.
 

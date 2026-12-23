@@ -1041,3 +1041,22 @@ digests, and widths for each generation. The individual CLI file digests
 were 86acca1add66697df2b4d11a6d8e0497c47afde25339dd20553c0c9280ae31df
 on native and 14aa74d77197279455443fb9c4a33a25b02b365ecf3a6683a498d612bbdaf92c
 on portable.
+
+## Browser rule table during a declaration change
+
+Run `node tests/rule-table-review.mjs` from build/dispatch-model with the
+[combined build](compiler-parts.md) in build/combined-live.json. The test
+recomputes the table digest independently and checks both browser references
+against the emitted rule table.
+
+The control on `6d0bb02f` declares both capabilities false. The negative
+test changes the two flags in memory to exercise the compiler's projection.
+The old verifier always reconstructed the control digest `30432789` even
+when the compiler and browser both emitted `bbb63d4a`. Only the runtime
+completion field belongs in the rule table. A change to graphical authoring
+alone must leave that table unchanged.
+
+This comparison verifies that the browser displays the policy the compiler
+emitted. It cannot establish either runtime claim. The independent inventory,
+authoring observations and publisher evaluation are still required. The
+altered input stays in memory and never enters the release evidence.

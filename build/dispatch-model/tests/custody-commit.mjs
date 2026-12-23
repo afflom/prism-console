@@ -29,19 +29,28 @@ function read(name,digest){
    assert.equal(fallback.library,26);
  }
  const tree=ast(script),parts={};
+ // The live variants consult the emitted account model before touching
+ // local storage. Keep those checks in front of the intercepted request.
+ const inputs=script.includes('function setupStep(')?
+   [...names,'setup','setupStep','setupIs','journeyIs','journeyText','handoffRule','requireMatch','graphValue']:names;
  for(const node of tree.body){
    const key=node.id?.name??node.declarations?.[0]?.id?.name;
-   if(names.includes(key))parts[key]=script.slice(node.start,node.end);
+   if(inputs.includes(key))parts[key]=script.slice(node.start,node.end);
  }
- assert.equal(Object.keys(parts).length,names.length);
+ assert.equal(Object.keys(parts).length,inputs.length);
  const html=bundle.assets['/index.html'].bodyText;
  const model=JSON.parse(html.match(/id="uor-model"[^>]*>(.*?)<\/script>/s)[1]);
  return {parts,script,profile:model.accountProfile};
 }
 const parent=read('routed-headers','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9');
-const composed=process.argv[2]==='--transaction-editor';
+const composed=new Map([
+ ['--transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e'],
+ ['--combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'],
+ ['--combined-live-preview','6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce'],
+ ['--edge-response','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']
+]).get(process.argv[2]);
 assert.equal(process.argv.length,successor||composed?3:2);
-const current=composed?read('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e'):
+const current=composed?read(process.argv[2].slice(2),composed):
  successor?read(successor,successorImages[successor]):
  read('custody-commit','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e');
 for(const name of ['custodyGetAllVaultKeys','ensureLocalCustodyKey','enrollNewUserAccount']){
