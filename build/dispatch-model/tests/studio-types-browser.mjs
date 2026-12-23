@@ -14,7 +14,11 @@ import {capturedPosts} from './fixtures.mjs';
 const here=path=>new URL(path,import.meta.url);
 const expanded=process.argv.includes('--expanded');
 const full=process.argv.includes('--full-paths');
-const input=fs.readFileSync(here(full?'../build/studio-paths-native.json':shortScopes?'../'+scopePath:expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json'));
+const guarded=process.argv.includes('--guarded-expanded');
+assert.ok([full,guarded,shortScopes,expanded].filter(Boolean).length<=1);
+const input=fs.readFileSync(here(guarded?'../build/guarded-expanded.json':full?'../build/studio-paths-native.json':shortScopes?'../'+scopePath:expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json'));
+if(guarded)assert.equal(createHash('sha256').update(input).digest('hex'),'9d3405e869361a8d82c98dd6180fb48315689da94d64e5c681dde0c3ff7cf803');
+if(full)assert.equal(createHash('sha256').update(input).digest('hex'),'daddd6bdceb5de91383c73feb0f909fdce777194e41f024821f8f92ebfdc2dcd');
 if(shortScopes)assert.equal(createHash('sha256').update(input).digest('hex'),scopePin);
 const bundle=JSON.parse(input);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -188,7 +192,7 @@ try{
  const signal=reviewStatement(later,statement.predicate);
  assert.equal(Buffer.from(capturedPosts.at(-1).spec.content.envelope.payload,'base64').toString(),envelope.payloadBase64);
  assert.deepEqual(errors,[]);
- const report={...(full?{bundleSha256:createHash('sha256').update(input).digest('hex'),nestedOverflowsRefused:2}:shortScopes?{bundleSha256:scopePin}:{}),environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
+ const report={...(!expanded&&!shortScopes?{bundleSha256:createHash('sha256').update(input).digest('hex'),nestedOverflowsRefused:2}:shortScopes?{bundleSha256:scopePin}:{}),environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
   bundleSha256:(await import('node:crypto')).createHash('sha256').update(JSON.stringify(bundle)).digest('hex'),
   fields:labels,diff:[change],
   steps:['click Advanced Raw JSON','fill the operation list','click operation #2','click the field, select all, type 45','type yes into sampled (refused)','type none into parent (refused)',
@@ -196,7 +200,7 @@ try{
   lastAccepted:{seconds:keptSeconds,count:keptCount},serverTypeRefusal:serverVerdict.contradictions.map(c=>c.code),
   editAfterPreparation:'Graph changed. Review it again.',submittedWhileEdited:0,finalBatchDiff:semanticDiff(result,later),
   signedStatement:{operationsEqualShownList:true,appendedSignal:signal.payload.prism,candidate:answer.candidateUuid},pageErrors:errors.length};
- fs.writeFileSync(here(full?'../build/studio-paths-journey.json':shortScopes?'../build/short-studio.json':expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(here(guarded?'../build/guarded-expanded-studio.json':full?'../build/studio-paths-journey.json':shortScopes?'../build/short-studio.json':expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
  console.log('typed Studio fields in Chromium: passed');
 }finally{await browser.close()}

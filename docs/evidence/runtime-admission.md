@@ -88,6 +88,11 @@ The admission check derives both completeness flags from the reviewed boundary, 
 
 ## Follow-up to the callback review
 
+The 89efdfd3 baseline and its downstream reproductions use commit
+`0c720645334d145211a0eb18ab1cf4b24ee89f3b` before the Studio numeric
+fix. Use a separate checkout for those historical builds. The corrected
+parser produces different source, driver and bundle commitments.
+
 This separate integration includes #20 typed Studio fields, #21 cross-OS identity and #24 intent contracts alongside #2, #4, #19 and #29. The first assembly took 8,384,835 bytes. Only 4,186 escaped bytes remained for evidence, below the minimum for even the standards rows. The second pass removes trivia between JavaScript tokens and checks the syntax trees of the complete controller and edge programs before and after recompilation. The compiler itself updates the library binding. Two builds produced the same image.
 
 | Measurement | Result |
@@ -533,8 +538,10 @@ helpers. The five original occurrences were subsequently reviewed.
 [Review of the five JSON helpers](https://github.com/afflom/prism-console/pull/8#issuecomment-7973827382)
 applies to the exact 690464f9 controller with the two reviewed edge
 modules. Application callbacks now total 647 and generic callbacks 182.
-The 22 groups remain open. The new parser below changes the controller
-and requires a fresh review before classification on that image.
+The 22 groups remain open. The [refreshed parser review](https://github.com/afflom/prism-console/pull/8#issuecomment-7973992593)
+separately approved those five sites on the exact 1503394a controller
+of f26824e3. The earlier eleven approvals remain scoped to their original
+module pairs.
 
 An overflowing exponent in a nested value previously became infinity and
 then null during serialization. The parser now walks the parsed containers
@@ -578,3 +585,24 @@ numbers. The child passed 86 staging checks per engine. The editor has
 
 Native and portable emitted the same 8,357,849-byte child
 `daddd6bdceb5de91383c73feb0f909fdce777194e41f024821f8f92ebfdc2dcd`.
+
+### Rebuilding the expanded runtime with the numeric fix
+
+Use a clean checkout with the contributor seed and dependencies. The
+command below writes runtime-expanded.json. Keep 89efdfd3 in its historical
+checkout for the older installation tests.
+
+```sh
+node --max-old-space-size=2300 bootstrap/release-models.mjs --extended-integration
+cp build/runtime-expanded.json build/guarded-expanded.json
+node --expose-gc tests/stage.mjs --bundle build/guarded-expanded.json
+CHROMIUM=/usr/bin/chromium node tests/studio-types-browser.mjs --guarded-expanded
+```
+
+The packed 9d3405e8 image occupies 8,343,217 bytes and has 45,804 escaped
+bytes available for the two evidence documents. Both engines passed all
+86 staging checks. The [Chromium run](guarded-expanded-studio.json)
+refused both nested overflows, accepted finite replacements, preserved
+the edited batch through signing and recorded no page errors. This
+earlier integration excludes the later inventory and publisher work.
+It cannot replace the operator package.

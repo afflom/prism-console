@@ -33,7 +33,7 @@ for(const [image,pin] of [['compact-browser','5d1019552d35a57dc3b151bb8d0c7bbc40
    const source=Buffer.from(text.slice(offset)).subarray(0,c.bytes).toString();
    assert.equal(sha(source),c.sha256);
    assert.equal(c.kind,'library');
-   if(!guarded)assert.deepEqual(c.reviewed,{owner:'renderStudioFields',category:'generic-json'});
+   assert.deepEqual(c.reviewed,{owner:'renderStudioFields',category:'generic-json'});
    assert.ok(offset+source.length<=end);
    return [{name:c.name,sha256:c.sha256,source}];
  });

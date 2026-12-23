@@ -47,9 +47,15 @@ const studioSites=[
  ["loadPlatformData","(anonymous)","08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849","generic-json",["renderStudioFields"]],
  ["loadPlatformData","visit","409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709","generic-json",["renderStudioFields"]]
 ];
+// #8 issuecomment-7973992593 covers only the refreshed parser and
+// its four companion sites, independent of the earlier pair approvals.
+const guardedSites=studioSites.map(([entry,name,digest,category,owners])=>
+ [entry,name,name==='parseTypedValue'?'9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641':digest,category,owners]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
+ if(path==='/manager-app.js'&&browser==='1503394acf8edd2305c11f6f11a7d0ca4166a40434e8b89b919f0e30c2944b92')
+   matchSites(rows,tree,guardedSites);
  if(!reviewedPairs.some(([b,e])=>b===browser&&e===edge))return;
  if(path==='/manager-app.js'){
    matchSites(rows,tree,browserSites);

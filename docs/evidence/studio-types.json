@@ -1,9 +1,9 @@
 {
   "environment": "local fixture, disposable Ed25519 key, simulated ledger",
-  "node": "v22.24.0",
+  "node": "v24.22.3",
   "seedSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
-  "bundleSha256": "c9dc1abf6660730e326f63f807b8b5ac3ce997eb2d8c77b6a5c51b6d20f79b27",
-  "controllerSha256": "a62c7ae1f9b30d3e7dbb492c864f301ac7a68c24533deee73d155a9c03573406",
+  "bundleSha256": "6b55ba69f7c5bb2d704910cd9a8f3b591a7d08c5ebf6582d96240e392499f464",
+  "controllerSha256": "a7fe01e4da54220a36252ea79da10a64ec1b681c57e4baae0b7a7159a3e4bc94",
   "kernelSha256": "9f9ca91e4d6c895ba70a0adb3b879821a46ba348b0622876dcb95564750579df",
   "original": [
     {
@@ -187,6 +187,16 @@
     }
   ],
   "localRefusals": [
+    {
+      "field": "extra",
+      "entered": "{\"count\":1e999}",
+      "refused": "Finite numeric value required. The list keeps {}."
+    },
+    {
+      "field": "extra",
+      "entered": "[{\"deep\":[-1e999]}]",
+      "refused": "Finite numeric value required. The list keeps []."
+    },
     {
       "field": "sampled",
       "entered": "yes",
@@ -577,5 +587,5 @@
     "operationsKappa": "blake3:f56cddbae3cbede35fae74dddc06b245ed1ef655b952e8bb04dbb6a74892fab6"
   },
   "ledgerWrites": 3,
-  "checks": 110
+  "checks": 114
 }
