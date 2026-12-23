@@ -1,6 +1,7 @@
 // Compare the emitted program and review inventory against each exact parent.
 import {orderHelpers} from '../verifier/browsing.mjs';
 import assert from 'node:assert/strict';
+import {reviewedDispatch} from '../verifier/worker-dispatch.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -38,6 +39,7 @@ const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
+const dispatched=(row,c)=>!!paged&&reviewedDispatch.some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
 const paged={'--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],reordered=process.argv[2]==='--browsing-order';
 const views=transport||process.argv[2]==='--combined-account-views';
@@ -259,6 +261,21 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...group.callbacks[i],reviewed:{owner:name,category:'generic-'+kind}}));
      }
    }
+   if(paged&&path===edge){
+     // tests/worker-dispatch-review.mjs reviews these. Each one stands alone in
+     // its function, and that function is the same on the image before this step.
+     const source=moduleReview(issuerParent,path);
+     for(const [entry,name,sha256,category,[holder]] of reviewedDispatch.filter(r=>r[0]===row.entry)){
+       const place=t=>holder==='default'?t.body.find(n=>n.type==='ExportDefaultDeclaration'):t.body.find(n=>n.id?.name===holder);
+       const node=place(tree),before=place(source.tree);
+       assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
+       const hits=row.callbacks.filter(c=>c.name===name&&c.sha256===sha256&&
+         (c.line>node.loc.start.line||c.line===node.loc.start.line&&c.column>=node.loc.start.column)&&
+         (c.line<node.loc.end.line||c.line===node.loc.end.line&&c.column<node.loc.end.column));
+       assert.equal(hits.length,1,entry+' '+name);
+       expected.push(key({...hits[0],reviewed:{owner:holder,category}}));
+     }
+   }
    if(live&&row.entry==='loadPlatformData'){
      // The same three functions as in the separate platform view image, where
      // the whole group is made of them. The field parsers keep their label.
@@ -363,8 +380,8 @@ for(const path of ['/manager-app.js',edge]){
    for(const [index,c] of row.callbacks.entries()){
      if(!c.reviewed)continue;
      if(renewed.includes(c.reviewed.owner)){assert.equal(row.entry,'requireMatch');renewedSites++}
-     else{actual.push(key(c));assert.ok(!excluded.includes(c.reviewed.owner))}
-     if(path===edge&&['renderPublisherView','renderBootstrapAnchorHtml'].includes(c.reviewed.owner))continue;
+     else{actual.push(key(c));assert.ok(dispatched(row,c)||!excluded.includes(c.reviewed.owner))}
+     if(path===edge&&!dispatched(row,c)&&['renderPublisherView','renderBootstrapAnchorHtml'].includes(c.reviewed.owner))continue;
      if(!paged&&['browserConsent','runConsentDialog'].includes(c.reviewed.owner))continue;
      sites.push([row.entry,index]);
      delete c.reviewed;
@@ -372,7 +389,7 @@ for(const path of ['/manager-app.js',edge]){
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
  const browserSites=probed?239:live?184:browsed?141:ruled?132:126;
- const workerSites=paged?97:answered?70:ruled?72:58;
+ const workerSites=paged?108:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
@@ -398,6 +415,11 @@ for(const path of ['/manager-app.js',edge]){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
+   }
+   if(paged&&['runKernelRequest','renderBootstrapAnchorHtml'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));
    }
    if(entry==='delegationResults'){
      const changed=structuredClone(bare);
