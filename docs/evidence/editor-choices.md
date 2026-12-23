@@ -43,14 +43,14 @@ them are byte for byte those that were reviewed.
   the operation or the address. Run it as `--part=0/4` to `--part=3/4`.
 - `tests/editor-choices.mjs`: only the listed functions and the two rule sets
   differ. Every flow, act and value is known and used, and every write is listed.
-  674 of 686 approvals stay; the other 12 belong to functions that are gone. The
+  692 of 704 approvals stay; the other 12 belong to functions that are gone. The
   review refuses the three functions when altered, and the compiler refuses other
   rules on both engines.
 - Both engines built the same image and passed 17 script chunks and 86 checks.
 
 ## What is still open
 
-123 callbacks, against 128 on the parent. Seven are in this group:
+105 callbacks, against 110 on the parent. Seven are in this group:
 `compileLiveBundlesInPrism` (one line), `deskValue` with the two callbacks of
 `matching`, and `deskAct` with the two that `authorize` takes. They read the
 model and hand on what they get.

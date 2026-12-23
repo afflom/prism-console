@@ -1,3 +1,4 @@
+import {graphConsumer} from './graph-version.mjs';
 // #34 f2beda5 applied to the signing journey. These exact statements
 // extend the inventory only. No callback is promoted by matching them.
 import assert from 'node:assert/strict';
@@ -47,15 +48,17 @@ export const successorOwners=Object.keys(pins);
 export function verifyServedSuccessor(...args){
  return Boolean(successorInventory(...args));
 }
-export function successorInventory(tree,text,projected=false,commit=false){
+export function successorInventory(tree,text,projected=false,commit=false,versioned=false){
  if(!/admittedSuccessors|admittedReceipt|attachSuccessor|replayLedgers|reviewed-successor/.test(text))return false;
  const hash=node=>createHash('sha256').update(text.slice(node.start,node.end)).digest('hex');
- const changed=commit&&tree.body.some(node=>Object.hasOwn(live,node.id?.name)&&live[node.id.name]===hash(node));
+ const selected=versioned?{...live,releaseReview:graphConsumer}:live;
+ const changed=commit&&tree.body.some(node=>Object.hasOwn(selected,node.id?.name)&&selected[node.id.name]===hash(node));
  const extended=tree.body.some(node=>node.id?.name==='checkedParent'||(Object.hasOwn(readback,node.id?.name)&&readback[node.id.name]===hash(node)));
  assert.ok(!extended||changed,'Missing live graph review');
  const moved=tree.body.some(node=>node.id?.name==='readbackRule');
  assert.ok(!moved||extended,'Missing live graph readback');
- const expected=changed?{...transaction,...live,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
+ if(versioned)assert.ok(changed&&extended&&moved,'Missing versioned successor');
+ const expected=changed?{...transaction,...selected,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
  if(moved&&tree.body.some(node=>node.id?.name==='subscribeSource'&&hash(node)===streamRetry.helpers.subscribeSource)){
    expected.mcpCall=streamRetry.transport;
  }
@@ -71,7 +74,7 @@ export function successorInventory(tree,text,projected=false,commit=false){
    assert.equal(digest,expected[key],'Changed successor declaration '+key);
  }
  assert.deepEqual(seen,new Set(Object.keys(expected)),'Incomplete successor controller');
- return {variant:extended?{...live,...readback}:changed?{...live}:null};
+ return {variant:extended?{...selected,...readback}:changed?{...selected}:null};
 }
 // bootstrap/journey-readback.mjs replaces these. Their successors are pinned in
 // journey-readback.mjs.

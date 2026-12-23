@@ -19,3 +19,14 @@ export const helpers=[
 export const reviewedIssuerFunctions=[
  ['issuerClient','34074c99c2791514d9cdcf58576cfaa6e3ab36ae4f903b696bc6e9bff37d64af'],['issuerForm','8d11cfb01c08107049ad8939bbf9e50e9bde81cad1a2cc1027363e04d4794919'],['issuerUserInfo','bac6df51c867e3a62bf5842d28c3537fab6f34584332b698a154a3124b28ef72'],['finishGrant','3545c9dd628427500fc9ab662bd8034b85a8851d15f6f16cb87ab231de009bd9']
 ];
+// Document, browser consent, dialog and redirect choices (--issuer-ui on shared-enrollment).
+export const uiRules='57b2f07a0efa69748058271a2529998ecf80a43e5665075c5b3b5440fcaa193b';
+export const uiCompiled='e73b102a73e3bf0e52feeeefc76d8d7df325760aa58b5a53f3eaa54f05cc0d6e';
+export const uiGuard='8b1028a388f99aa1effa19c313d81f8689c31a3a2a9013a9f1cf5f0c3f6d5800';
+export const uiHelpers=[
+ ['issuerDocument','7e54dbc64e01fde6967add2884b5350925d59ae972c4aca0917866e84a98ec7c'],
+ ['browserConsent','72b5e63d802e45cba700348e672816052784e72a150b989d79f174b2583aac63'],
+ ['consentDocument','244d44fed2ea594a23cde7daf475bfd98618a25288476af769a9e7d13ec02c33'],
+ ['runConsentDialog','490b58a8c0c4cf9085ea18820203a6c0fad59f68dee728e7c2aba6375f30ea4c'],
+ ['renderConsent','b3a3e8d5ed3a6ffae555320ac2af8c15122309fa5182b06fc087e1ea47d5f8e8']
+];

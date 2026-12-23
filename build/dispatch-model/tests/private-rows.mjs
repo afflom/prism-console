@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {privateRowSites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {privateRowsImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {interactionRulesPart,matchInteractionHelpers} from '../verifier/interaction-rules.mjs';
@@ -60,20 +62,35 @@ stale.runtime.services['compiler.controller']=old.runtime.services['compiler.con
 assert.throws(()=>interactionRulesPart(stale,drivers),/compiler does not check/);
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
- const row=callbacks.modules.find(m=>m.path==='/manager-app.js').rows.find(r=>r.entry==='roleLabel');
+ const rows=callbacks.modules.find(m=>m.path==='/manager-app.js').rows;
+ const row=rows.find(r=>r.entry==='roleLabel');
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {row,reviewed,open:decisions.counts.modelTargetCallbacks};
+ return {rows,row,reviewed,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inventory(parent),after=inventory(child);
-assert.deepEqual(after.reviewed,before.reviewed);
-assert.equal(after.open,before.open);
+assert.deepEqual(after.reviewed.filter(r=>!privateRowSites.some(site=>site[2]===r[3])),before.reviewed);
+assert.equal(after.reviewed.length,before.reviewed.length+6);
+assert.equal(after.open,before.open-6);
+const page='/manager-app.js',tree=parse(child.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(child),bare=structuredClone(after.rows);
+for(const r of bare)for(const c of r.callbacks)delete c.reviewed;
+check(page,structuredClone(bare),tree);
+for(const [entry,name,hash] of privateRowSites){
+ for(const edit of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const rows=structuredClone(bare);
+  const hit=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+  assert.equal(hit.name,name);
+  edit(hit);
+  assert.throws(()=>check(page,rows,tree),/Unreviewed host helper|Moved host helper/);
+ }
+}
 const start=after.row.callbacks.findIndex(c=>c.name==='runPrivateRow');
 assert.ok(start>=0);
 for(let i=start;i<start+6;i++){
  const row=structuredClone(after.row);
- assert.ok(!row.callbacks[i].reviewed);
+ assert.equal(row.callbacks[i].reviewed.owner,privateRowSites[i-start][4][0]);
  row.callbacks[i].sha256='0'.repeat(64);
  assert.throws(()=>matchInteractionHelpers(row,source.runtime.interactionRules),/Changed interaction helper/);
 }
 assert.throws(()=>matchInteractionHelpers(before.row,source.runtime.interactionRules),/Changed interaction helper/);
-console.log('Six altered callbacks, stale helpers, five rules and stale guard refused.',after.reviewed.length,'retained,',after.open,'open');
+console.log('Twelve digest and placement changes, six altered callbacks, stale helpers, five rules and stale guard refused.',after.reviewed.length,'retained,',after.open,'open');

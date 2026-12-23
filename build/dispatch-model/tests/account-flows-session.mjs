@@ -1,7 +1,7 @@
 // Verification for --account-flows-session (prism.account.control.v7) built on
 // issuer-transport (e78f20a3): resolves the stale agents reply race flagged in
 // #8#issuecomment-8008078933 with zero JS changes vs v6 (9a772b42).
-//   node tests/account-flows-session.mjs [--portable]     CASES=8000
+//   node tests/account-flows-session.mjs [--portable] [--enrollment]     CASES=8000
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {bounds} from '../bootstrap/account-control.mjs';
 import {accountControlPart} from '../verifier/account-control.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {cutoverImage,readerSigningImage} from '../verifier/signing-journey.mjs';
+import {enrollmentImage,cutoverImage,readerSigningImage} from '../verifier/signing-journey.mjs';
 import {authorityRequests} from './authority-requests.mjs';
 
 const clone=structuredClone;
@@ -20,13 +20,14 @@ const raw=name=>fs.readFileSync('build/'+name+'.json');
 const app=b=>b.assets['/manager-app.js'].bodyText;
 const worker='/artifacts/edge-translator-shim.js';
 
-const cutover=process.argv.includes('--cutover');
+const enrollment=process.argv.includes('--enrollment');
+const cutover=enrollment||process.argv.includes('--cutover');
 const priorRaw=raw(cutover?'reader-signing':'issuer-transport'),prior=JSON.parse(priorRaw);
 const v6Raw=cutover?null:raw('account-flows-policy');
-const imageRaw=raw(cutover?'cutover':'account-flows-session'),image=JSON.parse(imageRaw);
+const imageRaw=raw(enrollment?'enrollment':cutover?'cutover':'account-flows-session'),image=JSON.parse(imageRaw);
 assert.equal(sha(priorRaw),cutover?readerSigningImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 if(!cutover)assert.equal(sha(v6Raw),'9a772b42e5310a9d6c64f08434a14d2d932efa6fe2b61aff1d6b3ebd0c2f30ad');
-assert.equal(sha(imageRaw),cutover?cutoverImage:'990129c22f749ca76ae696eaecd393e03467046524f688a6eaccfac92e00082d');
+assert.equal(sha(imageRaw),enrollment?enrollmentImage:cutover?cutoverImage:'990129c22f749ca76ae696eaecd393e03467046524f688a6eaccfac92e00082d');
 assert.ok(imageRaw.length<8388608);
 assert.equal(sha(image.assets[worker].bodyText),sha(prior.assets[worker].bodyText));
 

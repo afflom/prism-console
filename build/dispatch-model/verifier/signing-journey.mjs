@@ -1,3 +1,4 @@
+import {graphVersionImage,grantVersionImage} from './graph-version.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {namespacePage,pageHelpers,compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
 import {choicePageHelpers,editorChoicesImage,signing as choices} from './editor-choices.mjs';
@@ -136,7 +137,9 @@ export const custodyKey=[committedCreation,flowCreation,'1a3dff77c2d942f58bda3ab
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
+export const grantPolicyImage='05dc63908db6b320234c700c4ea0a74e06cb1955ba9e86293ccb5fcf3ef0b807';
 export const sharedEnrollmentImage='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
+export const issuerUiImage='14b40ff41bcf5a710d8d19b878345eea071f8dde8af1b96bff3c4699cbd0b8df';
 export const streamRetryImage='941a2dc8b11a5e8cff0b975c8e8874f9543a62f184182e033ad31aaaf1809f5b';
 export const streamSessionImage='1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c';
 export const privateRowsImage='05fb6138d196370426eb2225c036dabb8056d358d9755d7570eb6cdf276b309b';
@@ -180,7 +183,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===editorChoicesImage?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===sharedEnrollmentImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===editorChoicesImage?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===issuerUiImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;

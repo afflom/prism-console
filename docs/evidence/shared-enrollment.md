@@ -61,3 +61,71 @@ The private row and request worker compiler runs rejected all five
 and four respective changes on both engines. These are checks on
 their own source images. Receiver, installation and conformance
 results must use the matching shared image independently.
+
+## Independent assembly
+
+With the isolated #27 installation in
+build/publisher-shared-enrollment-review.json, run
+`node tests/signing-assembly.mjs --shared-enrollment`. The installation
+is 8,172,300 bytes, SHA-256
+`e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac`.
+The new worker adapter hashes to
+`125ad1ef386e8149146398dce07d33ff52a0319d9b53df4a1a04404d036d94da`.
+The controller and edge host are the only two service layouts changed
+from 54f2c2b8. Both bindings and all 42 assets passed. The rebuilt
+kernel hashes to
+`e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef`,
+the independent successor to
+`bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead`.
+The installation, origin and edit-order negative controls failed as
+expected. This comparison confers no release approval.
+
+The shared browser completed the private flow through queue, dispatch,
+cold reopening of the same dispatch, confirmation and advancement.
+After [the private row review](private-rows.md#independent-review) the
+inventory is 708 reviewed and 107 open. The [three additional stream
+retry cases](https://github.com/afflom/prism-console/pull/8#issuecomment-8012078225)
+remain open on this input. This image is for review only.
+
+## Independent account and dispatch review
+
+On the exact shared input above the inventory after this review is
+**726 reviewed and 89 open**. The image and its runtime claims are unchanged.
+The [site list](../../build/dispatch-model/verifier/shared-sites.mjs) binds
+18 additional callbacks to this image, their source digests and their
+enclosing declarations. The two changed drawer functions have new reviews.
+The earlier fixture retains its original results.
+
+| Area | Sites | Evidence |
+| --- | ---: | --- |
+| Account interpreter | 6 | v7 write restrictions, values, effects, two interpreters and the audience event listener |
+| Browser streams and drawer | 7 | [normalization and predicate](https://github.com/afflom/prism-console/pull/8#issuecomment-8011641985) and [retry review](https://github.com/afflom/prism-console/pull/8#issuecomment-8012078225) |
+| Worker | 5 | [four projection adapters](https://github.com/afflom/prism-console/pull/8#issuecomment-8011908261) and [kernel request handling](https://github.com/afflom/prism-console/pull/8#issuecomment-8011998289) |
+
+The account model specifies allowed destinations, workflow steps, role
+selection, request fields and event handling. The reviewed JS functions
+interpret those choices and invoke the existing UI, transport and storage
+operations. The listener is tied to the document change event selected by
+the model. Moving it to another event source loses the review.
+
+From build/dispatch-model with the inputs above, run
+
+```sh
+node tests/account-flows-session.mjs --enrollment
+node tests/shared-account-session.mjs
+node tests/shared-enrollment.mjs
+```
+
+On 3eb80adf the native run covered 8,000 cases and six explicit session
+tests. It detected 59 rule changes and rejected four forbidden writes,
+ten invalid model changes and 29 altered functions. The shared input has
+identical account rules and code for the tested paths. Its separate
+delayed-response test discarded successes and errors after changes to
+the session lock, credential, subject, certificate or key availability.
+It checked three signed-out entry cases, current-user readback and the
+audience listener. The requests and renderer were simulated.
+
+The shared comparison rejects 44 digest and owner substitutions across
+these sites and the four earlier worker sites, plus a changed listener
+binding. It keeps both subscribeSource and checkStream open. The
+remaining inventory comprises 65 browser and 24 worker callbacks.

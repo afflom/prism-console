@@ -9,6 +9,7 @@ import {drawerPolicy,streamRetry} from '../verifier/browsing.mjs';
 import {flowCompiled,defaultCompiled} from '../verifier/journey-readback.mjs';
 import {workerReview,requestReview} from '../verifier/edge-dispatch.mjs';
 import {workerPolicySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {sharedBrowserSites,sharedWorkerSites} from '../verifier/shared-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -52,28 +53,50 @@ assert.deepEqual(a.filter((r,i)=>r[1]!==b[i][1]).map(r=>r[0]).sort(),
 function inspect(image){
  const {callbacks,decisions}=runtimeReview(image);
  const sites=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {sites,open:decisions.counts.modelTargetCallbacks,rows:callbacks.modules.find(m=>m.path===edge).rows};
+ return {sites,open:decisions.counts.modelTargetCallbacks,modules:callbacks.modules};
 }
 const old=inspect(parent),now=inspect(child);
 const retained=old.sites.filter(([,entry,name,,site])=>!(entry==='renderHome'&&site.owner==='drawerRequest'&&['enter','session'].includes(name)));
 assert.equal(old.sites.length-retained.length,2);
-assert.deepEqual(now.sites,retained);
-assert.equal(now.open,old.open+3);
-const check=primitiveReviewSnapshot(child),tree=parseModule(child.assets[edge].bodyText);
-const bare=structuredClone(now.rows);
-for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
-const clean=structuredClone(bare);
-check(edge,clean,tree);
-// The publisher view escape is classified separately from primitiveReviewSnapshot.
-const group=rows=>rows.find(r=>r.entry==='serveGraphPreview');
-assert.deepEqual(group(clean),group(now.rows));
-for(const [entry,name,hash] of workerPolicySites){
- for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
-  const rows=structuredClone(bare);
-  const site=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+const browser='/manager-app.js',added=[...sharedBrowserSites,...sharedWorkerSites];
+const extra=new Set(added.map(s=>s[2]));
+assert.equal(extra.size,18);
+assert.deepEqual(now.sites.filter(s=>!extra.has(s[3])),retained);
+assert.equal(now.sites.length,retained.length+extra.size);
+assert.equal(now.open,old.open+3-extra.size);
+const check=primitiveReviewSnapshot(child);
+let refused=0;
+for(const [path,sites] of [[browser,sharedBrowserSites],[edge,[...workerPolicySites,...sharedWorkerSites]]]){
+ const tree=parseModule(child.assets[path].bodyText);
+ const original=now.modules.find(m=>m.path===path).rows;
+ const bare=structuredClone(original);
+ for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+ const clean=structuredClone(bare);
+ check(path,clean,tree);
+ const find=(rows,entry,hash)=>rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+ for(const [entry,name,hash,category,[owner]] of sites){
+  const site=find(original,entry,hash);
   assert.equal(site.name,name);
-  change(site);
-  assert.throws(()=>check(edge,rows,tree),/Unreviewed host helper|Moved host helper/);
+  assert.deepEqual(site.reviewed,{owner,category});
+  assert.deepEqual(find(clean,entry,hash),site);
+  for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+   const rows=structuredClone(bare);
+   change(find(rows,entry,hash));
+   assert.throws(()=>check(path,rows,tree),/Unreviewed host helper|Moved host helper/);
+   refused++;
+  }
+ }
+ if(path===browser){
+  const open=entry=>original.find(r=>r.entry===entry).callbacks.filter(c=>!c.reviewed).map(c=>c.name);
+  assert.deepEqual(open('delegationResults'),[]);
+  assert.deepEqual(open('APP_STREAM_TYPES').sort(),['checkStream','subscribeSource']);
+  const event=tree.body.find(n=>n.expression?.arguments?.[0]?.object?.property?.name==='audienceEvent');
+  event.expression.arguments[0].property.name='different';
+  assert.throws(()=>check(path,structuredClone(bare),tree),/Missing host context accounts.audienceEvent/);
+ }else{
+  // Publisher view escaping has its own classification outside this snapshot.
+  const group=rows=>rows.find(r=>r.entry==='serveGraphPreview');
+  assert.deepEqual(group(clean),group(original));
  }
 }
-console.log('Exact source and worker, six page changes and eight worker site refusals.',now.sites.length,'retained,',now.open,'open');
+console.log('Exact source and worker, six page changes,',refused,'site refusals and listener substitution.',now.sites.length,'reviewed,',now.open,'open');

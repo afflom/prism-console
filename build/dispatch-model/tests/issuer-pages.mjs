@@ -7,7 +7,8 @@ import {readFileSync} from 'node:fs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 const args=process.argv.slice(2),joined=args.includes('--transport'),rules=args.includes('--rules'),count=Number(args.find(a=>/^\d+$/.test(a))??6000);
 const edge='/artifacts/edge-translator-shim.js',b64=x=>Buffer.from(x).toString('base64url'),sha=x=>createHash('sha256').update(x).digest('hex');
-const before=JSON.parse(readFileSync(joined?'build/account-transport.json':'build/combined-account-views.json')).assets[edge].bodyText,raw=readFileSync(joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
+const grants=args.includes('--grant-policy');
+const before=JSON.parse(readFileSync(grants?'build/shared-enrollment.json':joined?'build/account-transport.json':'build/combined-account-views.json')).assets[edge].bodyText,raw=readFileSync(grants?'build/grant-policy.json':joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
 const names=['issuerKeys','consentDocument','renderConsent','openGrant','finishGrant','transactGrant','exchangeIdentityCode','redeemIdentityCode','issuerUserInfo','identityRequest'];
 const load=text=>loadHost(text+'\nexport {ISSUER,'+names.join(',')+'};');
 const real={now:Date.now,random:crypto.getRandomValues.bind(crypto)},start=1766500000;
@@ -152,7 +153,17 @@ const parts={
   return answer(await h.identityRequest(env,new Request(url,{method,headers:{authorization:'Bearer '+bearer},...(method==='GET'?{}:{body:'x'})}),url,()=>null));
  }
 };
-const kinds=Object.keys(parts);
+// Presentation does not write rows. Exercise issuance and a missing
+// binding separately so each storage rule has an observable effect.
+if(grants)parts.storage=async h=>{
+ const s=store(),binding={issuerBinding:{publisher:h.ISSUER.publisher,storage:s.storage}};
+ const decide=()=>({active:true,ends:clock+60});
+ await h.transactGrant(binding,decide,'fixture',{use:'code'});
+ let message;
+ try{await h.transactGrant({},decide,'fixture',{use:'code'})}catch(e){message=e.message}
+ return [s.writes,message];
+};
+const kinds=grants?['grant']:Object.keys(parts);
 async function session(host,n,kind=kinds[n%kinds.length]){
  seed=n*2654435761|1;clock=start+n;next();
  try{return JSON.stringify([kind,await parts[kind](host)])}catch(e){return JSON.stringify([kind,'error',e.message])}
@@ -169,12 +180,12 @@ if(!rules){
 }else{
  // Change one value of the model at a time. Some session must differ.
  const at=after.indexOf('const ISSUER=')+13,end=after.indexOf('};',at)+1,policy=JSON.parse(after.slice(at,end)),base=new Map();
- const leaves=[];(function walk(x,path){if(x&&typeof x==='object'){for(const k of Object.keys(x))walk(x[k],[...path,k])}else leaves.push([path,x])})(Object.fromEntries(['algorithms','grants','pages'].map(k=>[k,policy[k]])),[]);
+ const leaves=[];(function walk(x,path){if(x&&typeof x==='object'){for(const k of Object.keys(x))walk(x[k],[...path,k])}else leaves.push([path,x])})(grants?{grants:{session:policy.grants.session}}:Object.fromEntries(['algorithms','grants','pages'].map(k=>[k,policy[k]])),[]);
  const missed=[];
  for(const [path,value] of leaves){
   const edited=structuredClone(policy);let o=edited;for(const k of path.slice(0,-1))o=o[k];
   o[path.at(-1)]=typeof value==='number'?value+(path.at(-1)==='minBits'?512:path.at(-1)==='maxSubject'||path.at(-1)==='maxBody'?-1:1):value+'x';
-  const host=await load(after.slice(0,at)+JSON.stringify(edited)+after.slice(end)),mine=path[0]==='algorithms'?['keys']:path[0]==='pages'?[path[1]]:{maxSubject:['exchange'],sweep:['exchange'],routes:['route'],loopback:['consent']}[path[1]]??['grant'];
+  const host=await load(after.slice(0,at)+JSON.stringify(edited)+after.slice(end)),mine=grants&&path[2]==='storage'?['storage']:path[0]==='algorithms'?['keys']:path[0]==='pages'?[path[1]]:{maxSubject:['exchange'],sweep:['exchange'],routes:['route'],loopback:['consent']}[path[1]]??['grant'];
   let found=false;
   for(const kind of mine)for(let n=0;n<4000&&!found;n++){
    const key=kind+n;if(!base.has(key))base.set(key,await session(now,n,kind));

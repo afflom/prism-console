@@ -1,0 +1,51 @@
+# Issuer document, consent, dialog and redirect choices
+
+`--issuer-ui` is an optional additive step on `shared-enrollment` (`5c182ab6`).
+It moves the document, redirect, error, sign-in page, and consent dialog choices
+from the five `ISSUER` UI functions into `runtime.issuer.ui`
+([model](../../build/dispatch-model/models/issuer-ui.json)) under
+`INVALID_ISSUER_POLICY`. The controller (`/manager-app.js`) is unchanged, and
+all prior pinned images (`e78f20a3`, `61f5683c`, `d8319ec2`, `5c182ab6`) stay
+intact.
+
+| | |
+|---|---|
+| Parent | `5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2` |
+| Image | `14b40ff41bcf5a710d8d19b878345eea071f8dde8af1b96bff3c4699cbd0b8df` |
+| Bytes | 8,173,954 (+7,261 over `5c182ab6`; 214,653 free) |
+| `uiRules` | `57b2f07a0efa69748058271a2529998ecf80a43e5665075c5b3b5440fcaa193b` |
+| `uiCompiled` | `e73b102a73e3bf0e52feeeefc76d8d7df325760aa58b5a53f3eaa54f05cc0d6e` |
+| `uiGuard` | `8b1028a388f99aa1effa19c313d81f8689c31a3a2a9013a9f1cf5f0c3f6d5800` |
+| Run | `node bootstrap/measured-operands.mjs --issuer-ui` |
+
+Changed worker functions (all left open for independent review, together with
+`redirect`, the `browserConsent` submit handler, and `dispatch`):
+
+- `issuerDocument`: `7e54dbc64e01fde6967add2884b5350925d59ae972c4aca0917866e84a98ec7c`
+- `browserConsent`: `72b5e63d802e45cba700348e672816052784e72a150b989d79f174b2583aac63`
+- `consentDocument`: `244d44fed2ea594a23cde7daf475bfd98618a25288476af769a9e7d13ec02c33`
+- `runConsentDialog`: `490b58a8c0c4cf9085ea18820203a6c0fad59f68dee728e7c2aba6375f30ea4c`
+- `renderConsent`: `b3a3e8d5ed3a6ffae555320ac2af8c15122309fa5182b06fc087e1ea47d5f8e8`
+
+`issuerDocument` passes the configured `dataId` cleanly into the inline IIFE
+(`browserConsent(id='policy')`, `runConsentDialog(id='model')`) with `<`
+escaped as `\u003c`. `consentDocument` replaces the hard-coded challenge regex
+with `spelledWith(s.challenge, p.code_challenge)`. All security checks
+(`isTrusted`, expiry, `onupgradeneeded` abort, redirect URL userinfo/fragment
+rejection) and all three prior reviewed anonymous callbacks inside
+`browserConsent` and `runConsentDialog` remain unchanged.
+
+## Checks
+
+- Both native and portable engines emitted the identical `8,173,954`-byte image.
+- `tests/issuer-ui.mjs`: exact source/worker diff, controller unchanged, 725
+  of 726 prior reviews retained (`sign` inside `runConsentDialog` withdrawn
+  because `'Ed25519'` moved to `ui.algorithm`; 90 open, 19 in `ISSUER`), 5
+  tampered-helper refusals, and full default + substituted behavior tests
+  across all 5 functions (including `spelledWith` challenge, silent redirect,
+  `<` escaping, `isTrusted`, expiry, `onupgradeneeded` abort, and key
+  deduplication).
+- `tests/issuer-ui.mjs --compiler`: both engines rejected all 5 model mutations
+  with `INVALID_ISSUER_POLICY`.
+- `tests/stage.mjs --bundle build/issuer-ui.json`: native & portable both
+  passed 17 chunks and 86 checks.

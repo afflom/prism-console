@@ -1,0 +1,9 @@
+{
+  "separator": ".",
+  "components": 3,
+  "advance": 1,
+  "amount": 1,
+  "reset": [0],
+  "invalid": "Invalid version.",
+  "required": "A successor version is required."
+}
