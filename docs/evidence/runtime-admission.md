@@ -879,3 +879,17 @@ portable runs matched 42 outputs for nine targets and the two successors
 rule revision match the previous publisher inputs. Both local engines
 still refuse ranks 30 and 32. The required acceptance run stops at
 Unresolved runtime inventory. No fresh publisher release was submitted.
+
+### Additional primitive review on b0e2a65d
+
+Run `node tests/combined-primitives.mjs` against the exact combined image.
+The [19 proposed sites](combined-primitives.json) include ten byte and
+encoding helpers, four argument adapters for WebAssembly exports and
+five stream callbacks. The two nested helpers in the byte functions and
+two nested handlers in the stream are counted individually. The test
+checks both inventories for edge sites, all source bytes and locations,
+and 95 negative controls. It exercises canonical ordering, malformed
+base64url, byte boundaries, argument order, propagated failures, stream
+cancellation, abort and enqueue failure. The export adapters select
+specific exports and the stream has a fixed keepalive interval. These
+choices are included for independent review. No approval is implied.
