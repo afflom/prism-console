@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {generateKeyPairSync,createHash,sign} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {partitionLengths} from '../verifier/browser-release.mjs';
 import {loadHost,fixtureDirectory,sourcePath} from './runtime.mjs';
 import {probeLedger,capturedPosts} from './fixtures.mjs';
 const bytes=readFileSync('build/bundle.json'),bundle=JSON.parse(bytes);
@@ -24,8 +25,9 @@ async function call(name,args){
  assert.ok(!error&&!result.isError&&!result.structuredContent.errors);
  return result.structuredContent;
 }
-const encoded=await call('prism_encode_uorc_stage',{path:sourcePath,contentType:'application/json',contentBase64:source.subarray(0,38000).toString('base64'),
- chunkIndex:0,chunkCount:Math.ceil(source.length/38000)});
+const sizes=partitionLengths(sourcePath,source,38000,false);
+const encoded=await call('prism_encode_uorc_stage',{path:sourcePath,contentType:'application/json',contentBase64:source.subarray(0,sizes[0]).toString('base64'),
+ chunkIndex:0,chunkCount:sizes.length});
 assert.equal(encoded.chunks.length,1);
 const [{dssePaeBase64,payloadBase64}]=encoded.chunks;
 const signatureBase64=sign(null,Buffer.from(dssePaeBase64,'base64'),privateKey).toString('base64');

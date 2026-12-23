@@ -9,6 +9,8 @@ import {Worker} from 'node:worker_threads';
 import {canonical} from './canonical.mjs';
 import {assembleComponent} from './component.mjs';
 import {identify} from './subject.mjs';
+import {reviewIssuer} from './issuer.mjs';
+import {reviewPasskey} from './passkey.mjs';
 import {reviewProfiles} from './profile-review.mjs';
 import {compareAttachment,checkAttachmentSubjects,compareStandardsObservation,standardsRows,witnessPolicy} from './evidence-binding.mjs';
 import {reviewCapabilityVectors,clientFixtureSha256} from './capability-vectors.mjs';
@@ -86,6 +88,10 @@ export function authenticateReview(envelope,expected,publicKey){
  assert.ok(verify(null,signingBytes(payload),publicKey,signature),'Invalid review signature');
  return sha(publicKey.export({type:'spki',format:'der'}));
 }
+export function verifyObservedCredentials(issuance,proof,inspected,policy,installation){
+ reviewIssuer(issuance,inspected,policy,installation?.origin);
+ reviewPasskey(proof,inspected);
+}
 export async function reviewEvidence(context,raw,files,final,authentication){
  const statement=statementFor(context,raw,files,final);
  const signer=authentication&&authenticateReview(authentication.envelope,statement,authentication.publicKey);
@@ -98,6 +104,9 @@ export async function reviewEvidence(context,raw,files,final,authentication){
  const source=path=>path==='/artifacts/prism-machine.wasm'?context.component:context.candidate.assets[path].bodyText;
  const expected=JSON.parse(readFileSync(new URL('./policy.json',import.meta.url)));
  const profiles=reviewProfiles({installation:context.installation,inspected,expected,standards:report,candidate:context.candidate,source,issuance,proof,provenance});
+ // On reopen, independently verify the signed credentials as well as
+ // binding their exact reports to the two-engine observation.
+ verifyObservedCredentials(issuance,proof,inspected,JSON.parse(source('/artifacts/prism-workspace-source.json')).runtime.issuer,context.installation);
  assert.equal(report.type,'prism.independent.standards-observations.v1');
  const policy=witnessPolicy(context.candidate.assets);
  const rows=standardsRows(report,context.catalog,policy);

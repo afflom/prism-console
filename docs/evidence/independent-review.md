@@ -602,8 +602,14 @@ separate key path used by the publisher package. The client key set remains
 on the default path.
 
 The focused passkey observer checks the existing relying party, reload and
-ten rejected assertions. The stage observer signs the first 38,000 source
+ten rejected assertions. The stage observer signs up to the first 38,000 source
 bytes and captures the submitted envelope. These observations cover the
 inputs consumed by the standards verifier. Run the full onboarding and
 transactions journeys separately. The archive contains verifier inputs
 and test code. Keep the reports and the installation files private.
+
+On every reopen the verifier also checks both signed consent receipts
+and the passkey assertions independently of the report digests. Run
+`node tests/reopen-credentials.mjs "$CHILD" "build/workspace-probes/$CHILD_SHA256" "$ORIGIN"`
+to exercise the refusals and check the staged signature. The source
+partition ends at the last complete UTF-8 code point within 38,000 bytes.
