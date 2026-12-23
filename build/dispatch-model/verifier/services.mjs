@@ -4,7 +4,7 @@ import {ledgerBinding} from './testnet-lifecycle.mjs';
 import {expandAssetLookup,revisionMutation} from './rebind.mjs';
 import {measureMutation} from './measure.mjs';
 import {factorMutation} from './factor.mjs';
-import {corePort,isCore,evaluatorPort} from './core.mjs';
+import {catalogLayout,corePort,isCore,evaluatorPort} from './core.mjs';
 import {originSource} from './modeled-origin.mjs';
 import {assemblySlots,writerPorts,renderWriter} from './assembly-rules.mjs';
 import {readMutation} from './read-service.mjs';
@@ -23,6 +23,7 @@ import {language} from './languages.mjs';
 import {observations} from './observers.mjs';
 import {contracts} from './contracts.mjs';
 import {reviewedRule} from './compact-image.mjs';
+import {presencePorts,withoutPresence} from './combined-image.mjs';
 import {synthesize} from './plane.mjs';
 // Reference compiler for independent reconstruction with wasm-tools. Only declarative
 // projections are accepted. The assembler never reads instructions from these slots.
@@ -42,9 +43,16 @@ export function services(kernel,source,documents=false){
  const readEdits=planProfile||documents?.profile==='read-trial'?documents.edits:undefined;
  if(readEdits)documents='audit';
  const auditProfile=documents==='audit',workspace=auditProfile||documents==='workspace',publication=workspace||documents==='publication';
- const declared=documents?documentPorts(basePorts,kernel,source.runtime.services,source.runtime,documents,readEdits,planProfile,linked,diagnostic,values,writer,factor):basePorts;
+ // Read the rules of the combined image as reviewed, and lower them as installed.
+ const combined=factor?.combined,view=combined?withoutPresence(kernel,factor):{kernel,factor};
+ const declared=documents?documentPorts(basePorts,view.kernel,source.runtime.services,source.runtime,documents,readEdits,planProfile,linked,diagnostic,values,writer,view.factor):basePorts;
+ if(combined)presencePorts(declared,kernel,combined.callers);
  // The rules above are pinned as reviewed. Emit them at the reviewed origin.
- if(factor?.origin)source=originSource(source,factor.origin,kernel.functions,Object.values(declared));
+ let installed=combined?.rules;
+ if(factor?.origin){
+  if(installed)installed=originSource({...source,runtime:{...source.runtime,services:installed}},factor.origin).runtime.services;
+  source=originSource(source,factor.origin,kernel.functions,Object.values(declared));
+ }
  const {runtime,models,version}=source;
  kernel.globals.push(0); // Recursion guard for Testnet revalidation.
  assert.equal(runtime.type,'prism.runtime.projections.v1');
@@ -83,7 +91,7 @@ export function services(kernel,source,documents=false){
      if(verifiedSignature)assert.match(verifiedSignature,/^[a-f0-9]{64}$/);
      assert.equal(key,'compiler:'+definition.service);
      const text=canonicalDocument(rules[definition.service]);
-     assert.ok(definition.layouts.includes(Buffer.from(blake3(Buffer.from(text))).toString('hex')));
+     assert.ok(definition.layouts.includes(catalogLayout(Buffer.from(blake3(Buffer.from(text))).toString('hex'))));
      const entries={'compiler.start':'$workspace_init','compiler.continue':'$workspace_step','compiler.finish':'6kernel8response'};
      if(Object.hasOwn(entries,definition.service)){
        const [base,region]=kernel.data.find(([n])=>n===2097152);
@@ -231,7 +239,7 @@ export function services(kernel,source,documents=false){
    return pool.get(s);
  };
  for(const [slot,f] of methods){
-   const {inputs:names,output,action}=rules[f.service];
+   const {inputs:names,output,action}=(installed??rules)[f.service];
    const locals=[],wat=[];
    let next=0;
    assert.equal(new Set(names).size,names.length);

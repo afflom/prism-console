@@ -1,0 +1,102 @@
+// Rebuild the combined image from the reviewed Studio image's rules. The image
+// writes 247 of those rules in fewer bytes: shorter names, paths in one piece,
+// repeated operands named once, and one shared text test. Read each back in its
+// reviewed spelling, so the earlier review still decides, and lower the
+// installed rule. docs/evidence/combined-assembly.md has the comparison.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {canonical} from './canonical.mjs';
+import {digest} from './lowering.mjs';
+import {expandPlans} from './compiler-parts.mjs';
+import {callsPresence,presence,readable,restore} from './combined-names.mjs';
+
+export const combinedImage='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536';
+const bytes=readFileSync(new URL('./combined-names.json',import.meta.url));
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'ad8d6513dc77e135b967fea159d89cddd7c25675da6e04dd8d0ac01dbafedde7','Changed name table');
+const table=JSON.parse(bytes);
+const catalog='compiler.intrinsicCatalog';
+// Every rule of 0305ecf7 in slot order, with its digest.
+export const baseRules='4f32285a892049e248cfc2ca9a0492cc266903afb0a65717a4b9685d469f66e1';
+// Seven rules do something else than in 0305ecf7. Each has its digest there,
+// here, and in the spelling that the checks below read.
+export const changedRules={
+ 'release.preview':['6306ee78c6b6239f3ed3f18b82ece0b7dd465267b4a0c48351cd3d7426ee5e10','bf29691b0a839a8609ca98812e4222196a13ebdc99d9a7b6a8a2b3f3036e2df4','e50227baa8b1f0c727cb50bd0ffacb2387298ecf607673e28cd266be455134fb'],
+ 'compiler.editDecision':['ca4f79e75c1f0c519255ae2eb9600d08ddb6c0a6ffe5f96c2d9a0c9d2f49ffb9','055bdc32913d6f107d9bca590db92cf60d6567680f6b6274dc24dbe928361754','6accfa32b6986a28f3105ddd5f53ac29a0685feb2801ebadea47aea87d1ab201'],
+ 'compiler.controller':['6a6e387fc021e63de17883f9d7ade7694797fb1566d16792aa5fd36627864efe','e1fc4b59c04cda7ac195fc83bd85ba9f417f1de750f6d71ea57599026a4529e0','37471f6d73965b511716b45b2a3e156e613758886547780e4b9954a5d9d4e9a8'],
+ 'compiler.edgeHost':['44b70011a799b11ac9b19faebe38f6b2e8572887a87a3363c00de47101f011da','307708a79d84f5675ceb5f066fb8c1be50160abc3a5f10648041fdc98896fe16','307708a79d84f5675ceb5f066fb8c1be50160abc3a5f10648041fdc98896fe16'],
+ 'compiler.workspaceCheck':['c5cd0873fabf4db6a39509eb6bcfd860e53085dd5a605f545a83a198e3d3494b','347f75b61ccd45d2a20aa4b6e044ea6a78b01d3b0d05701ac7cb6126eb89ef96','61e6bd62a4a72194aa310a7cf03f729d4d01331f630aab928b29b9b538cd27ba'],
+ 'compiler.assetDocuments':['a64bc79d88e89e119dd6ec87c823a0391dbb605522102a58eaa00c926f41b8af','14aec39cda7f6555e057edaf620aafe23f8f40f23bfbb2669a43fb2cfa5e2155','b11afcd4358bb721268deb4458c68ce845086001261e6177908d4e6f780c7d1c'],
+ [catalog]:['db05190ce8a0c1ce4fb8c29e0addf6638492c9334cdb35bda2f3781e1d00a610','36f5b977309b02d0c3b3f8ac014d885c145ee0d69857220424292da61d9c9f44','8f1f5f4375932500efb42bb9d8fcbd287d7037a4e20d28be3939b96f8c5184f9']
+};
+// The same rule once its last reviewed names are back, there and here.
+const finalLayouts={'compiler.workspaceCheck':['5b724134463f164ef6162dfce4d1b28e73bdc1cd767dda423ab0c2b7e561d554','c86d9dba733b1add428ad54d284f82563abdb45648c98019953424fbab20502d']};
+export const presencePort={service:presence,kinds:'v',action:'test',context:[],dependencies:[],layouts:['e118db7f4632efcf242c4038a0069dc2e1cad15388b100f9d77b6f7dfb5fe436']};
+const presenceRow=({service,...port})=>({type:1,derive:'projection',service,...port});
+const openCatalog=rule=>{
+ const {terms,...plan}=rule.actions.actions.expandPlan;
+ return {...rule,actions:{...rule.actions,actions:expandPlans({...rule.actions.actions,expandPlan:plan},terms)}};
+};
+// Read the installed rules back. `rules` gets the reviewed spelling and `rows`
+// lose the shared text test, so that both match the reviewed Studio image.
+// `before` has the rules without edits. The caller replays an edit itself, so
+// an edited rule is read as it stands and its original has to match.
+export function restoreCombined(rules,rows,before=rules){
+ const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
+ assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
+ assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');
+ const order=[];
+ for(const row of rows.slice(0,last)){
+  const {service}=row;if(!service)continue;
+  const rule=rules[service];
+  if(row.layouts)assert.equal(row.layouts[0],digest(rule),'Changed rule '+service);
+  const calls=callsPresence(rule);
+  if(calls){assert.equal(row.dependencies.at(-1),presence);row.dependencies=row.dependencies.slice(0,-1);callers.push(service)}
+  assert.ok(!row.dependencies?.includes(presence),'Undeclared text test in '+service);
+  installed[service]=rule;
+  let next=rule;
+  if(digest(before[service])!==digest(rule)){
+   assert.ok(!Object.hasOwn(table,service)&&!Object.hasOwn(changedRules,service)&&!calls,'Unsupported edit of '+service);
+   order.push([service,digest(before[service])]);continue;
+  }
+  if(service===catalog)next=openCatalog(rule);
+  else if(Object.hasOwn(table,service)){parts[service]=restore(rule,table[service],Object.hasOwn(changedRules,service));next=parts[service].reviewed}
+  const now=digest(next),pin=Object.hasOwn(changedRules,service)&&changedRules[service];
+  if(pin)assert.deepEqual([digest(rule),now],pin.slice(1),'Changed rule '+service);
+  order.push([service,pin?pin[0]:now]);
+  rules[service]=next;if(row.layouts)row.layouts[0]=now;
+ }
+ assert.equal(digest(order),baseRules,'Rules differ from the reviewed image');
+ return {installed,parts,callers};
+}
+// The rules to lower, once the last reviewed names are back.
+export function loweredRules({installed,parts},rules){
+ return Object.fromEntries(Object.entries(rules).map(([service,rule])=>[service,
+  Object.hasOwn(parts,service)?readable(parts[service],rule):rule]));
+}
+// The image as the ports of the reviewed one describe it, one slot shorter.
+export function withoutPresence(kernel,factor){
+ const slot=kernel.functions.findIndex(row=>row.service===presence);
+ return {kernel:{...kernel,functions:kernel.functions.toSpliced(slot,1)},factor:{...factor,
+  ...(factor.recordChanges?{recordChanges:factor.recordChanges.map(change=>({...change,index:change.index-Number(change.index>slot)}))}:{})}};
+}
+// Declare the shared test in its slot, after the reviewed services and before
+// any that an edit added. Then declare each call to it.
+export function presencePorts(declared,kernel,callers){
+ const ports=Object.values(declared);
+ for(const service of callers){
+  for(const list of [ports,kernel.functions]){
+   const found=list.filter(port=>port.service===service);assert.equal(found.length,1,service);
+   found[0].dependencies.push(presence);
+  }
+ }
+ for(const [service,[prior,next]] of Object.entries(finalLayouts)){
+  const port=ports.find(row=>row.service===service);
+  assert.deepEqual(port.layouts,[prior]);port.layouts=[next];
+ }
+ const slot=kernel.functions.findIndex(row=>row.service===presence);
+ const later=kernel.functions.slice(slot+1).map(row=>'extension:'+row.service).map(key=>{
+  assert.ok(Object.hasOwn(declared,key),key);const port=declared[key];delete declared[key];return [key,port];
+ });
+ for(const [key,port] of [['extension:'+presence,structuredClone(presencePort)],...later])declared[key]=port;
+}

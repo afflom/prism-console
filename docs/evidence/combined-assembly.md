@@ -1,0 +1,100 @@
+# Independent source assembly of the combined image
+
+`verifyFormDistribution` and `verifyOriginDistribution` now accept the
+[issuer transport image](issuer-pages.md) `e78f20a3` as a reviewed base. The
+verifier assembles its kernel from the source rules, packages all 42 assets and
+gets the installed bytes. It reads no installed kernel, compiler output or
+receipt.
+
+It does the same for the disposable installation of the
+[operator run](self-generation.md) and for both operator edits on it.
+
+| Build | Bundle | Kernel, assembled |
+| --- | --- | --- |
+| Combined image | `e78f20a3` | `b5f190b9` |
+| The same at `bridge.test` | `c6a19fc9` | `e3cd5975` |
+| With the isolated ledger adapter | `d5e40d05` | `e3cd5975` |
+| First edit, `compiler.record.CompilerIdentity` | `0aab6c70` | `cc54887a` |
+| Second edit, `compiler.record.KernelIdentity` | `e2e594fb` | `2cd71fc2` |
+
+## Reproduce
+
+Run from `build/dispatch-model`. `issuer-transport.json` comes from
+`measured-operands.mjs --issuer-transport`, and the installation `d5e40d05` from
+[#27](https://github.com/afflom/prism-console/pull/27) at a69d03d. The parts are
+independent, so they can run side by side. Each takes under a minute.
+
+```sh
+node tests/combined-assembly.mjs --parent
+node tests/combined-assembly.mjs --origin
+node tests/combined-assembly.mjs --draft-1
+node tests/combined-assembly.mjs --draft-2
+node tests/combined-assembly.mjs --refusals
+node tests/combined-assembly.mjs --base build/publisher-studio-ownership.json
+```
+
+## Interface
+
+- `verifyOriginDistribution(base, model, modelSha256, operations, subject, changes)`
+  gives a full comparison when the ledger adapter is the one in the base.
+- `assembleOriginKernel(base, model, modelSha256, operations, kernelSha256, changes)`
+  gives only the kernel, for an installation with its own ledger adapter. Pass
+  the bytes to `pack` from `combinedOriginModels`. It is no verdict by itself.
+
+`operations` is the whole history on `e78f20a3`, as in `combined-drafts.mjs`.
+
+## How the earlier review still counts
+
+The last reviewed base is `0305ecf7`, with 737 rules. The combined image has
+those and one more:
+
+| Rules | Count |
+| --- | ---: |
+| Unchanged | 483 |
+| Same rule in fewer bytes | 247 |
+| Changed on purpose | 7 |
+| New: `text.present` | 1 |
+
+The 247 use shorter local names, write a path in one piece, give a repeated
+operand a name, or call `text.present` in place of its two tests.
+[combined-names.json](../../build/dispatch-model/verifier/combined-names.json)
+lists the names to give back. The verifier reads each rule back with that table.
+The digest of all 737 rules must then be the one of `0305ecf7`, with the 7 at
+their earlier digests. So a wrong table entry can't pass.
+
+A name added for a repeated operand must stand for a value that only reads or
+compares. A call to a service or an observer there is refused.
+
+**The verifier lowers the rules as they are installed**, with the shorter forms
+and the `text.present` calls. The spelling is only for reading them against the
+earlier review.
+
+The 7 changed rules are each pinned by digest:
+
+| Rule | Where its change is described |
+| --- | --- |
+| `compiler.edgeHost`, `compiler.controller` | the models that the browser and worker read, in the documents of the single steps |
+| `compiler.editDecision`, `compiler.workspaceCheck`, `compiler.assetDocuments` | the edits and checks of those models |
+| `release.preview` | [the candidate view](compact-queue.md) |
+| `compiler.intrinsicCatalog` | [named parts in the compiler's plans](compiler-parts.md) |
+
+A pin says that these are the rules on this branch. It isn't a review of what
+they do, and the publisher's approval of the interpreter change stays separate.
+
+## Refused
+
+- 285 altered inputs: one change in each of the 253 rules in the table, changes
+  with and without a matching digest, services out of order, missing or added,
+  another `text.present`, an undeclared call to it, an added name that calls a
+  service, and an edit to a rule that has to be read back.
+- Another kernel, another bundle, and one extra byte in the base.
+
+`0305ecf7` and `574b3a3e` still assemble as before.
+
+## Not covered
+
+- The isolated ledger adapter of `d5e40d05` is an input with its own pin.
+- The optional [browsing order](browsing-order.md) image isn't a reviewed base.
+- An edit to one of the 253 rules in the table, or to a rule that calls
+  `text.present`, is refused. The two operator edits touch neither.
+- Nothing here signs or accepts a release.

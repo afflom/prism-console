@@ -1,7 +1,7 @@
 import {partPins} from './relations.mjs';
 // The reference assembler still emits explicit reviewed calls. Independently
 // require the named contracts in the model to select exactly those functions.
-import {isCore,catalogFor,corePins,binaryLinks} from './core.mjs';
+import {isCore,catalogDigest,catalogFor,corePins,binaryLinks} from './core.mjs';
 import {writerPin,componentPin} from './assembly-rules.mjs';
 import assert from 'node:assert/strict';
 import {digest} from './lowering.mjs';
@@ -34,7 +34,7 @@ export function verifyLinked(kernel,rules,diagnostic=false,values=false,writer=f
  const resolver=rules['compiler.intrinsicBindings'],catalog=rules['compiler.intrinsicCatalog'];
  const core=isCore(writer);
  assert.equal(digest(resolver),core?corePins.resolver:linkedPins.resolver);
- assert.equal(digest(catalog),core?catalogFor(writer):writer==='components-trial'?componentPin:writer?writerPin:values?linkedPins.valuesCatalog:diagnostic?linkedPins.diagnosticCatalog:linkedPins.catalog);
+ assert.equal(catalogDigest(catalog),core?catalogFor(writer):writer==='components-trial'?componentPin:writer?writerPin:values?linkedPins.valuesCatalog:diagnostic?linkedPins.diagnosticCatalog:linkedPins.catalog);
  const ports=catalog.output.$let[1].$with[0].$data.ports;
  const named=Object.fromEntries(Object.entries(ports).filter(([name])=>name.startsWith('link.')));
  assert.equal(digest(named),core?corePins.api:linkedPins.api);
