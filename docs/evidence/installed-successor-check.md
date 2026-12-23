@@ -89,3 +89,14 @@ receiver requires its own 7.8.0 emission and seal. Compare the content
 and chunk tag across receivers while keeping their signatures separate.
 The compact transport still requires the complete inventory and includes
 this runtime declaration inline.
+
+## Combined account display and browser measurement replay
+
+Build [5a7c0e23 on #8](https://github.com/afflom/prism-console/blob/54c0e8f/docs/evidence/account-views.md)
+and place the file at build/combined-account-views.json. Run
+`node tests/combined-live-stage.mjs --combined-account-views` on a fresh
+disposable installation. After the first write, the worker restarted and
+reopened the ledger. The first 96 parts were recorded. Part 97 was the
+same 4,205-byte declaration with the same BLAKE3 and chunk tag as above.
+Rank 30 refused it with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN and the count
+did not increase. This unsigned input supplies no successor receipt.
