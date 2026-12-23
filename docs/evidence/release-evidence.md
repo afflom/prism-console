@@ -842,3 +842,15 @@ signed negatives failed even with successful telemetry. A separate
 821b46ac child refused 21 of 23 attachment requests and six substituted
 receipts. Its 398-record queue used disposable signatures. Neither run
 provides release authorization.
+
+### Issuer request model
+
+Select `issuer-requests` for the [493f4ccd review](issuer-requests-review.json)
+and [measurement](issuer-requests-measurement.json). Both engines passed
+36 profiles and 79 negative checks each. Including the two evidence
+bodies used 8,374,172 bytes with 14,435 remaining. The runtime
+declaration was the only refusal among 174 signed parts. The transcript
+failed runtime.accepted, and the copy failed ranks 30 and 32 with
+zero verified results. All 12 signed negative submissions failed.
+The disposable browser rehearsal refused 21 of 23 attachment requests
+and six receipt changes. The 398-record queue was synthetic.
