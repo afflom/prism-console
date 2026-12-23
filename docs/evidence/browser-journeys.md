@@ -1013,3 +1013,56 @@ publisher inventory. The maintainer's first release signature is for chunk
 zero of /artifacts/prism-workspace-source.json, before the first stage write.
 The head follows the chunks and the graph requires a separate signature.
 The browser observed no submitGraphDelta. J-29 stays incomplete.
+
+### Shared browser installation and provider checks
+
+Use the [shared browser](shared-browser.md) from #8. The candidate,
+origin projection and installation are three distinct inputs. Keep the
+earlier issuer controls in their original files. From build/dispatch-model
+use an empty destination for the two new projection files.
+
+```sh
+node bootstrap/combined-origin.mjs --shared-browser
+node bootstrap/testnet-ledger.mjs --shared-browser-bound build/shared-browser-bound.json
+node --max-old-space-size=2700 tests/combined-origin-review.mjs --shared-browser
+node tests/combined-inventory.mjs --shared-browser
+node tests/provider-demand.mjs --shared-browser --smoke
+```
+
+| Input | SHA-256 |
+|---|---|
+| Candidate | `51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb` |
+| Origin projection | `54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841` |
+| Isolated installation | `b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6` |
+| Installation kernel | `1ef6c15af64e5a86a74bc95e4dfcb9fd03995c0bb5ceac708cefc0974ae58be8` |
+| Fixture request | `19fd42d725333fecf058e649c838745f787356f84103997be7c1b122ce2195be` |
+
+The origin projection occupies 8,348,130 bytes. Isolating the ledger and
+binding J-23 to the bridge client preserves the kernel and yields 8,354,444
+bytes. Independent traversal verified the model, layouts, client and ledger.
+Each of the three inventory pairs refused all eight alterations. The provider
+launcher refused a conflicting d5e40d05 installation digest.
+
+For the retained Chromium session, set BRIDGE to the matching #8
+build/dispatch-model directory with the same installation file.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6
+node tests/retained-identity.mjs "$BRIDGE" --browser-checks --all-probes --shared-browser
+```
+
+For a fresh checkout without #8 intermediates, install the zstd CLI and
+run `node tests/shared-browser-fixture.mjs` instead of the two builds.
+The two compressed differences restore the public candidate from the
+tracked handoff-files seed and the disposable projection from that
+candidate. They contain no session data. The script verifies the parent,
+patch and result digests and refuses to overwrite a mismatched file.
+The independent origin review above still requires the intermediate
+origin projection from the first build command.
+
+Both engines reproduced b2414887. The smoke run observed 11 ledger
+responses and the first five J-32 steps. For authorized live consent,
+use `node tests/provider-demand.mjs --shared-browser --serve "$GOOGLE_CLIENT_ID"`
+and the launcher's exact printed arguments. Keep both proofs, the
+profile and the exported installation local. Preflight earns no
+verified-link credit.

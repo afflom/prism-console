@@ -1,4 +1,4 @@
-import {candidate,projected,issuerTransport} from '../verifier/combined-origin.mjs';
+import {candidate,projected,issuerTransport,sharedBrowser} from '../verifier/combined-origin.mjs';
 // Outcome matrix for the identity projection route (J-14). Three identity
 // authorities run as separate processes with their own keys and loopback HTTP
 // endpoints. Every scenario is observed by an MCP-authenticated client on the
@@ -31,7 +31,8 @@ const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
-const installedParents=new Map([[projected,candidate],[issuerTransport.projected,issuerTransport.candidate]]);
+const installedParents=new Map([[projected,candidate],[issuerTransport.projected,issuerTransport.candidate],
+ [sharedBrowser.projected,sharedBrowser.candidate]]);
 const candidateSha256=installedParents.get(sha(raw));
 if(bound){
  assert.ok(candidateSha256,'Unknown disposable installation');

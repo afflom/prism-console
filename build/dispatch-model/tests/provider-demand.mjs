@@ -15,9 +15,9 @@ import {captureJ30} from './j30-browser-capture.mjs';
 import {createSessionRecorder} from '../verifier/browser-capture.mjs';
 import {googleIssuer} from '../verifier/provider-link.mjs';
 
-const combined=['--combined-live','--issuer-transport'].includes(process.argv[2]);
+const combined=['--combined-live','--issuer-transport','--shared-browser'].includes(process.argv[2]);
 const {candidate,projected,projectionPath}=combined?
- selectedOrigin(process.argv[2]==='--issuer-transport'?['--issuer-transport']:[]):{};
+ selectedOrigin(process.argv[2]==='--combined-live'?[]:[process.argv[2]]):{};
 const [mode,audience,...extra]=process.argv.slice(combined?3:2);
 assert.ok(['--smoke','--serve'].includes(mode)&&!extra.length);
 assert.ok(mode==='--smoke'||audience,'Supply the registered Google client ID');

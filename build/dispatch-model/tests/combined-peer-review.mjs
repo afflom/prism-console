@@ -1,4 +1,4 @@
-import {candidate,projected,issuerTransport} from '../verifier/combined-origin.mjs';
+import {candidate,projected,issuerTransport,sharedBrowser} from '../verifier/combined-origin.mjs';
 // Compare only the public observations. The rest includes private run data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,8 +16,12 @@ const cases=new Map([
    kernelSha256:'724c55991b8cf1bfced84aa6319d2de4056a74f31e5e4d7552dbb3a16a705807'}]],
  ['--combined-live-origin',['installed-live',installed(candidate,projected,
    'e03df1cd090665e83e3328061269805655d17bb92b8a23417c8d0265aa94ceda')]],
+ ['--shared-browser',['shared-browser',{bundleSha256:sharedBrowser.candidate,
+   kernelSha256:'e7c27c75e1f4072b16b7e6d7c374a4f1ada317fc775014a0fba5ccd7c3b21c52'}]],
  ['--issuer-transport',['issuer-transport',{bundleSha256:issuerTransport.candidate,
    kernelSha256:'b5f190b95c8b1cef5cd5e5dc2752b52354743301725d5596f022105d62f9bf9f'}]],
+ ['--shared-browser-origin',['installed-shared',installed(sharedBrowser.candidate,sharedBrowser.projected,
+   '1ef6c15af64e5a86a74bc95e4dfcb9fd03995c0bb5ceac708cefc0974ae58be8')]],
  ['--issuer-transport-origin',['installed-issuer',installed(issuerTransport.candidate,issuerTransport.projected,
    'e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d')]]
 ]);

@@ -13,10 +13,20 @@ export const issuerTransport={
  boundPath:'build/issuer-transport-bound.json',
  projectionPath:'build/publisher-issuer-transport-bound.json'
 };
+export const sharedBrowser={
+ candidate:'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb',
+ originOnly:'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841',
+ projected:'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6',
+ requestSha256:'19fd42d725333fecf058e649c838745f787356f84103997be7c1b122ce2195be',
+ seedPath:'build/shared-browser.json',
+ boundPath:'build/shared-browser-bound.json',
+ projectionPath:'build/publisher-shared-browser-bound.json'
+};
 export function selectedOrigin(args){
+ if(args.length===1&&args[0]==='--shared-browser')return sharedBrowser;
  if(args.length===0)return {candidate,originOnly,projected,projectionPath,
    requestSha256:'59282fac085e04c250426fa37b2b41f48879551cc74d9bba805a331395649935',
    seedPath:'build/combined-live.json',boundPath:'build/combined-bound.json'};
  if(args.length===1&&args[0]==='--issuer-transport')return issuerTransport;
- throw Error('Expected no arguments or --issuer-transport');
+ throw Error('Expected no arguments, --issuer-transport or --shared-browser');
 }

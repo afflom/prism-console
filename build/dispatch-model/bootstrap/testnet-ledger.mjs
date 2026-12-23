@@ -1,4 +1,4 @@
-import {issuerTransport} from '../verifier/combined-origin.mjs';
+import {issuerTransport,sharedBrowser} from '../verifier/combined-origin.mjs';
 import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 // Separate isolated Testnet image. Never substitute this translator for stable.
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -9,6 +9,7 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
 const builds=[
+ ['--shared-browser-bound','shared-browser-bound',sharedBrowser.originOnly,sharedBrowser.projected],
  ['--issuer-transport-bound','issuer-transport-bound',issuerTransport.originOnly,issuerTransport.projected],
  ['--combined-bound','combined-bound','33a3b0cb2dd06de5bbd065b3ab9537677de5bf30cf04a8321d1f36679b92baea','ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3'],
  ...effectLedgers,
@@ -78,7 +79,7 @@ return new Response(response.body,{status:response.status,statusText:response.st
 // isolated installation must recover through the operator's signed resolver.
 replace('const man=kernel?.manifest;const isDynamic=',"if(!kernel)return Response.json({error:'TESTNET_NOT_INSTALLED'},{status:503});const man=kernel.manifest;const isDynamic=");
 lib.drivers.edgeHost[3]=code;
-if(flag==='--combined-bound'||flag==='--issuer-transport-bound'){
+if(flag==='--shared-browser-bound'||flag==='--combined-bound'||flag==='--issuer-transport-bound'){
  // Keep J-23's exact comparison, changing the origin-dependent operand
  // to the reviewed client identifier before rebuilding the UI.
  const ui=source.models['/artifacts/console-ui-model.json'];
