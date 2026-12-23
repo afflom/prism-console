@@ -272,3 +272,27 @@ name and increasing the field limit. Editing request, code and session
 lifetimes to 120, 30 and 180 seconds produced byte-identical child
 `31b44d7f683f77b68aaf9d30776492dfead34178f54814cac45045ff02cc52dd`.
 The signed proof still checks nonce length separately on this build.
+
+### Issuer profile and assistant registration installation
+
+Use the [combined build](account-control.md#registration-with-the-issuer-profile)
+and run from build/dispatch-model.
+
+```sh
+node bootstrap/testnet-ledger.mjs --issuer-registration build/issuer-registration.json
+node tests/testnet-ledger.mjs --issuer-registration
+node bootstrap/isolated-oauth.mjs --issuer-registration tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-issuer-registration.json
+node tests/identity-browser.mjs --isolated build/isolated-issuer-registration.json
+node tests/identity-browser.mjs --issuer-registration
+node tests/successor-consumer.mjs --issuer-registration
+```
+
+The 3bd77857 ledger made zero public calls on native and portable.
+The isolated installation is 8,352,664 bytes with SHA-256
+`2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520`.
+Chromium made 1,456 reads and one write and completed recovery.
+Both browser runs suppressed 12 local changes and refused 21 incorrect
+receipts. The independent successor test rejected 37 substitutions.
+The combined registration projection rejected both paired adapter
+changes and four model substitutions.
