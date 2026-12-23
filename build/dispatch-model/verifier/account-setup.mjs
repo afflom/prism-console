@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './setup-flows.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 export const marker='@prism:accountSetup@';
 const model={$get:[input('ui'),'accountSetup']};
@@ -39,7 +40,7 @@ export function accountSetupPart(source,drivers){
  const {accountSetup}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!accountSetup&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated setup projection');
- assert.equal(sha(canonical(accountSetup)),rules,'Unreviewed setup rules');
+ assert.equal(sha(canonical(accountSetup)),accountSetup.flows?flowsRules:rules,'Unreviewed setup rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -48,13 +49,14 @@ export function accountSetupPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The setup rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(source.runtime.browsing?-5:-4),fixed(compiled),'The compiler does not check the setup rules');
+ assert.deepEqual(checks.at(source.runtime.browsing?-5:-4),fixed(accountSetup.flows?flowsCompiled:compiled),'The compiler does not check the setup rules');
  assert.ok(drivers.controller[at-1].endsWith('const setup=')&&drivers.controller[at+1].startsWith(';function setupIs('));
  return [JSON.stringify(accountSetup)];
 }
 export function matchSetupHelpers(tree,text){
- const found=tree.body.filter(n=>n.type==='FunctionDeclaration'&&helpers.some(([name])=>name===n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]);
+ const helpers=helpersOf(text),found=tree.body.filter(n=>n.type==='FunctionDeclaration'&&helpers.some(([name])=>name===n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]);
  assert.deepEqual(found,helpers,'Changed setup helper');
 }
+const helpersOf=text=>text.includes('function setupAct(')?flowHelpers:helpers;
 // The pin of one function on a page that has the setup rules.
-export const setupPin=(text,name)=>text.includes('const setup=')?helpers.find(([n])=>n===name)?.[1]:undefined;
+export const setupPin=(text,name)=>text.includes('const setup=')?helpersOf(text).find(([n])=>n===name)?.[1]:undefined;
