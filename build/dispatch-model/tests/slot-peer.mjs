@@ -13,8 +13,9 @@ const pair=generateKeyPairSync('ed25519'),subject='uor://fixture-holder',key=pai
 const env={PRISM_DIRECTORY:fixtureDirectory({subject,publicKey:{raw:key},role:'contributor'})};
 const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture'}};
 const dir=mkdtempSync(join(tmpdir(),'peer-'));
-const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,'peer');
-const probe=await slotProbe(root,dir,origin,raw,'peer');
+const variant=process.argv.includes('--profile-fix')?'profile-fix':'peer';
+const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,variant);
+const probe=await slotProbe(root,dir,origin,raw,variant);
 const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
 const start=role=>new Promise((resolve,reject)=>{
  const child=fork('tests/cross-os-identity-endpoint.mjs',[role,uris[role]],{stdio:['ignore','ignore','inherit','ipc']});
@@ -100,10 +101,10 @@ const results=[];
    assert.equal(probe.writes(),3);
    const review=replay.combine(captured);
    console.log(review.observed,review.incomplete.length);
-   writeFileSync("build/peer-onboarding.json",JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
+   writeFileSync(variant==='peer'?'build/peer-onboarding.json':'build/profile-onboarding.json',JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
  }
  assert.deepEqual(resolver.unknown,[]);
- writeFileSync('build/slot-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
+ writeFileSync(variant==='peer'?'build/slot-peer-projections.json':'build/profile-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
    ...probe.evidence,matrix,browserChecks:process.argv.includes('--browser')?2:0,ledgerWrites:probe.writes(),publisherVerified:false},null,2)+'\n');
 }finally{
  for(const end of Object.values(ends))end.child.kill();
