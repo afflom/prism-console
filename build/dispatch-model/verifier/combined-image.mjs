@@ -39,10 +39,11 @@ const openCatalog=rule=>{
 };
 export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+export const sharedEnrollmentParent='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
 export const combinedEnrollmentParent='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
 export const enrollmentParent='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
 export const signingParent='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
-export const isCombined=image=>image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
+export const isCombined=image=>image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
@@ -69,13 +70,18 @@ export const combinedEnrollmentRules={...enrollmentRules,
  'compiler.controller':[enrollmentRules['compiler.controller'][0],'3ecc0375e91cb2b1b23dc0ffcae36046af45acedbd936f96eaf935c1517a23a4','eb29539734ee6e43b0927b1484e91cb2ca50cad42c4a7d196bb06bafb6eeabfb'],
  'compiler.edgeHost':[enrollmentRules['compiler.edgeHost'][0],'16648a201dec60e1e9393c122b8d521b6f21697eda091861c30c634587e0f724','16648a201dec60e1e9393c122b8d521b6f21697eda091861c30c634587e0f724']
 };
+const sharedWorker='5ac0e2c58217404f436cdc02843bedf1208a393eec2f4f48efb7616efe631d3f';
+export const sharedEnrollmentRules={...combinedEnrollmentRules,
+ 'compiler.controller':[combinedEnrollmentRules['compiler.controller'][0],'c523f72472d72007821b2d532141c0a2c8a60071ae972a9f63f3e2566bb85cfd','00d480782dfd340ce3f0e16dc9783ad91ddeb4a7bd40d8d2080cc24e088dfb65'],
+ 'compiler.edgeHost':[combinedEnrollmentRules['compiler.edgeHost'][0],sharedWorker,sharedWorker]
+};
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
 // `before` has the rules without edits. The caller replays an edit itself, so
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
+ const pins=image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');

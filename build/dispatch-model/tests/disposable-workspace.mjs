@@ -18,6 +18,7 @@ export const sessionReview='ce175d47cd622ae26c44186b2ddee417a03706d4f7da9b597cff
 export const resetReview='4fb5dfd8e12b6176b3192b6d5f17fd741f22acf5b4bac029584b30a71ef5dc71';
 const reviewedImages=new Map([
  ['f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403','publisher-enrollment-review.json'],
+ ['e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac','publisher-shared-enrollment-review.json'],
  ['9f5fe4e917bc1ae7415590a79a3d4cae12d88faae2a6f208ed555ca0613c3c95','publisher-combined-enrollment-review.json'],
  ['2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402','publisher-signing-review.json'],
  [sessionReview,'publisher-session-review.json'],

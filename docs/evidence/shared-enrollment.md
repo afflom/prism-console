@@ -61,3 +61,21 @@ The private row and request worker compiler runs rejected all five
 and four respective changes on both engines. These are checks on
 their own source images. Receiver, installation and conformance
 results must use the matching shared image independently.
+
+## Independent assembly
+
+With the isolated #27 installation in
+build/publisher-shared-enrollment-review.json, run
+`node tests/signing-assembly.mjs --shared-enrollment`. The installation
+is 8,172,300 bytes, SHA-256
+`e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac`.
+The new worker adapter hashes to
+`125ad1ef386e8149146398dce07d33ff52a0319d9b53df4a1a04404d036d94da`.
+The controller and edge host are the only two service layouts changed
+from 54f2c2b8. Both bindings and all 42 assets passed. The rebuilt
+kernel hashes to
+`e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef`,
+the independent successor to
+`bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead`.
+The installation, origin and edit-order negative controls failed as
+expected. This comparison confers no release approval.
