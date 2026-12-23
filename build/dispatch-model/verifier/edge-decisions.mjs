@@ -98,7 +98,7 @@ export function edgeCallbackInventory(bundle){
    })(statement,null);
  }
  assert.equal(index,markers.length);
- if(source.runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,source.runtime.edgeDisplay);}
+ if(source.runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,source.runtime.edgeDisplay,source.runtime.issuer);}
  verifyEdgeConsumer(source.runtime,rows,tree,text);
  reviewPrimitiveSites(bundle,edgeModule,rows,tree);
  const expected=bnd.modules.find(module=>module.path===edgeModule).rows;

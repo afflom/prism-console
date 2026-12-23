@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {helpers as pageHelpers,guard as pageGuard,rules as pageRules,sections} from './issuer-pages.mjs';
 const pin=object=>createHash('sha256').update(canonical(object)).digest('hex');
 const controlsDigest='9195ca7f1486317b072ee502eba43fcc82c3147b43625aab8f829c80d4c136f4';
 const measured={
@@ -41,7 +42,11 @@ export function verifyAuthorityHosts(bundle,tree,text){
  if(Object.hasOwn(issuer??{},'requests')){
    assert.equal(pin(issuer.requests),'6e514666efd5655568d7c79508e70c0f50fe4449238fc5d4ee79d0a073fb3e3f','Unreviewed issuer requests');
    const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_ISSUER_POLICY');
-   assert.equal(pin(checks),'f0aeb5a1fa69ecd8dd5aede15d5afe3e8bcdd5fea93c909ad4b247fa7bad9f2c','Changed issuer compiler guard');
+   // The pages and grant rules, see issuer-pages.md. All three or none.
+   const paged=sections.filter(name=>Object.hasOwn(issuer,name)).length;
+   assert.ok([0,sections.length].includes(paged),'Incomplete issuer pages');
+   if(paged)assert.equal(pin(Object.fromEntries(sections.map(name=>[name,issuer[name]]))),pageRules,'Unreviewed issuer pages');
+   assert.equal(pin(checks),paged?pageGuard:'f0aeb5a1fa69ecd8dd5aede15d5afe3e8bcdd5fea93c909ad4b247fa7bad9f2c','Changed issuer compiler guard');
    const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='ISSUER');
    assert.equal(declarations.length,1);
    const [node]=declarations;
@@ -57,6 +62,7 @@ export function verifyAuthorityHosts(bundle,tree,text){
      pending.set('exchangeIdentityCode','2f771dc9aab963fa54d807f322e9fe0bb257983cea069a7ea74e139218ef0cb8');
      pending.set('consentDocument','18452a1291b9ce40955a46de8d777ba74f29e8745877e8e85e7777a7b8ef4aec');
    }
+   if(paged)for(const [name,digest] of pageHelpers)pending.set(name,digest);
  }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');
