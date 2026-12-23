@@ -28,3 +28,18 @@ Expected manifest SHA-256 is
 The direct test checked seven exact public responses, two model bodies
 and ledger headers, and five exclusions (worker, MCP manifest, preview,
 cookie and bearer). The ordinary publisher package remains unchanged.
+
+Use #27 at 7bb5cdb to reproduce [17 journeys](offline-shell.json).
+
+```sh
+node tests/slot-peer.mjs build/peer-shell-v2 --browser --capture "$JOURNEYS" --onboarding --profile-fix --media --shell
+```
+
+The offline case relays the modeled HTTPS origin to the loopback server
+because the app registers the worker only over HTTPS. The browser blocks
+all requests during the disconnected phase. Two fresh worker installations
+served Home and Settings offline. Clearing shell data preserved an unrelated
+store and local preference. In separate contexts the browser checked the
+rule table and all nine component intents, rejected both planted defects,
+and accepted unchanged controls on either side. 20 journeys remain open.
+This is a disconnected rehearsal, with no publisher installation credit.
