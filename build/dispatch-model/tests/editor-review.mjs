@@ -69,5 +69,5 @@ assert.deepEqual(counts,{'generic-display':19,'generic-interpreter':17});
 const html=bundle.assets['/index.html'];
 const fallback=runtimeReview({...bundle,assets:{...bundle.assets,'/index.html':{...html,bodyText:html.bodyText+' '}}});
 assert.equal(remaining(fallback),93);
-assert.equal(fallback.decisions.counts.modelTargetCallbacks-report.decisions.counts.modelTargetCallbacks,composed?134:36);
+assert.equal(fallback.decisions.counts.modelTargetCallbacks-report.decisions.counts.modelTargetCallbacks,composed?155:36);
 console.log('Editor review passed. 36 reviewed callbacks, 57 remaining, 93 on an unreviewed image.');

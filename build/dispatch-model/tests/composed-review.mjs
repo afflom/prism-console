@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
+import {reviewedOwners} from '../verifier/reviewed-owners.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
@@ -33,6 +34,7 @@ function moduleReview(review,path){
 const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548');
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const composed=load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
 // These owners changed on the combined image. tests/graph-operations-review.mjs
@@ -47,9 +49,23 @@ for(const path of ['/manager-app.js',edge]){
  const alternate=path===edge?null:moduleReview(editor,path);
  const expected=[],actual=[],bare=structuredClone(rows),sites=[];
  for(const row of bare){
-   const prior=row.entry==='rebuildWorkspace'?alternate:original;
+   const isDirectory=row.entry==='PRIVATE_DIRECTORY';
+   const prior=isDirectory?moduleReview(directory,path):row.entry==='rebuildWorkspace'?alternate:original;
    const old=prior.rows.find(r=>r.entry===row.entry);
    assert.ok(old,row.entry);
+   if(isDirectory){
+     const names=['DirectoryUnavailable','directoryValue','directoryMatches','directoryFields','readDirectory','directoryEffect','acceptsGrantee'];
+     assert.equal(old.callbacks.length,names.length);
+     const kept=reviewedOwners(bundle);
+     for(const name of names)assert.ok(kept.includes(name),name);
+     for(const [i,name] of names.entries()){
+       assert.equal(owner(name),prior.owner(name),name);
+       const callback=old.callbacks[i];
+       assert.ok(!callback.reviewed);
+       const category=['DirectoryUnavailable','directoryEffect'].includes(name)?'generic-host':'generic-interpreter';
+       expected.push(key({...callback,reviewed:{owner:name,category}}));
+     }
+   }
    for(const c of old.callbacks){
      if(!c.reviewed||excluded.includes(c.reviewed.owner))continue;
      const name=c.reviewed.owner;
@@ -66,7 +82,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?16:106);
+ assert.equal(sites.length,path===edge?23:106);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -86,6 +102,7 @@ const counts=decisions.counts;
 assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callbacks.totals.libraryAndMixed);
 assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
 const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library;
+assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
 assert.equal(outstanding('requireMatch'),0);
 assert.equal(renewedSites,14);

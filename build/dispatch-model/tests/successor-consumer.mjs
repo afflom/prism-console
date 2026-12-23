@@ -15,10 +15,9 @@ const hash=x=>digest(canonical(x));
 const ledger='a'.repeat(64),kernelSha256=sha('kernel');
 const evidence=['/artifacts/standards-conformance-witness.json','/artifacts/capability-conformance-transcript.json'];
 const policy=JSON.parse(readFileSync('models/successor-review.json'));
-const combined=process.argv[2]==='--directory-transaction';
-const transaction=combined||process.argv[2]==='--handoff-transaction';
+import {pins,transaction} from './transaction-images.mjs';
 assert.equal(process.argv.length,transaction?3:2);
-const images=combined?{'directory-transaction':'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de'}:transaction?{'handoff-transaction':'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1'}:{
+const images=transaction?{[transaction]:pins[transaction]}:{
  'custody-commit':'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e',
  'successor-policy':'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a',
  ...successorImages

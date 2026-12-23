@@ -1030,3 +1030,78 @@ outputs and isolated descendants 0c179600 and 4b6761ae. Chromium submitted
 all 158 forms and 40 fields, with 1,009 options. Earlier host reviews do
 not carry over to these bytes. Strict admission failed on 22 nonempty
 groups. Both ranks still match the recorded publisher refusal.
+
+### Independent directory review on the combined editor
+
+The [combined build](workspace-editor.md#combined-editor-directory-and-handoff-review)
+has SHA-256 `263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e`.
+Retain the preceding `directory-transaction` image for the comparison.
+Run from `build/dispatch-model`.
+
+```sh
+node tests/directory-review.mjs
+node tests/directory-decisions.mjs --transaction-editor
+node tests/composed-review.mjs
+node tests/editor-review.mjs --transaction-editor
+```
+
+On this image, five functions interpret the directory model.
+`directoryValue` reads own properties, `directoryMatches` evaluates
+typed predicates and `directoryFields` projects the allowed paths.
+`readDirectory` applies these to the directory, keys, active
+certificates and legacy claims. It checks uniqueness before skipping
+revoked entries. `acceptsGrantee` applies the grant predicates,
+checks each resource and resolves a named grantee using the configured
+identity query. The error constructor and `directoryEffect` implement
+the host response. No other worker or issuer functions receive credit
+from this review.
+
+Each of 26 predicates, seven projection paths and the uniqueness
+selector affected an observation in isolation. All 34 changed
+policies failed the independent check on both engines. Both compilers
+also rejected an additional private field, a missing resource check
+and an empty active filter. The two graphical controls were present.
+Disabling both legacy claims and wildcard sharing produced the same
+distribution on both engines at
+`775ebf7fc23f168292d96c035b4fea9e1c2397471aaa779bb595064e9548d711`.
+
+To repeat the signed directory and grant tests, run the following with
+disposable working directories. No publisher credentials are used.
+
+```sh
+(
+set -eu
+root="$PWD"
+scratch=$(mktemp -d)
+for engine in native portable
+do
+  mkdir -p "$scratch/$engine/build"
+  ln -s "$root/build/transaction-editor.json" "$scratch/$engine/build/bundle.json"
+  set --
+  if [ "$engine" = portable ]; then set -- --portable; fi
+  (cd "$scratch/$engine" &&
+   node "$root/tests/directory.mjs" "$@" &&
+   node "$root/tests/grants.mjs" --sharing-only "$@")
+done
+for report in directory-report.json sharing-only.json
+do
+  cmp "$scratch/native/build/$report" "$scratch/portable/build/$report"
+done
+rm -r -- "$scratch"
+)
+```
+
+The native and portable reports were byte-identical. Three rebuilds
+on each engine matched the original public distribution. The directory
+test checked roles, revocation, duplicate keys, a misleading static
+asset and refusal to include private data in generated output. The
+sharing test exercised signed MCP grants for an inbox and stream,
+including refusal of unrelated resources and wildcard agent access.
+
+Together with the [handoff review](handoff-transaction.md), the two
+inventories agree on 106 browser and 23 worker callbacks. Relocating
+any one of those callbacks failed review. The page substitution
+withdrew all 155 classifications including 26 storage callbacks.
+There are 303 generic and 606 application callbacks. This leaves 19
+nonempty application groups. This evidence is local to the specified
+build and does not change the release declaration.
