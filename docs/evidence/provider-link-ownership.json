@@ -1,0 +1,128 @@
+{
+  "type": "prism.provider-link.ownership.v1",
+  "scope": "Isolated fixture ledger and mock tokeninfo on both engines; per-engine synthetic inputs keep the shared fixture store independent; no hosted observation",
+  "baseBundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "fixedBundleSha256": "b2e7824c1caac52c9620053e675fc0a023bfe4092ae2d6f6301b4c6fab6ce836",
+  "code": "IDENTITY_PROOF_REQUIRED",
+  "baseline": [
+    {
+      "engine": "native",
+      "duplicateAccepted": true,
+      "firstAccountVerified": 1,
+      "secondAccountVerified": 1
+    },
+    {
+      "engine": "portable",
+      "duplicateAccepted": true,
+      "firstAccountVerified": 1,
+      "secondAccountVerified": 1
+    }
+  ],
+  "engines": [
+    {
+      "engine": "native",
+      "subjectFingerprints": {
+        "primary": "sha256:bf7c7d7846fd498b",
+        "loop": [
+          "sha256:21834bdfd0528ab3",
+          "sha256:61e7ca6b831ae4c7",
+          "sha256:75077171539d0b77"
+        ],
+        "email": "sha256:7f7b31e2181779f7"
+      },
+      "duplicateRefused": {
+        "code": "IDENTITY_PROOF_REQUIRED",
+        "wrote": false,
+        "secondAccountVerified": 0,
+        "firstAccountVerified": 1
+      },
+      "firstAccountLoginAfterRefusal": {
+        "authenticated": true,
+        "subject": "sha256:29075b41367dcbc2"
+      },
+      "secondAccountKeyAfterRefusal": {
+        "authenticated": true,
+        "uri": "sha256:5afe90789f9c151b"
+      },
+      "ownerRelink": {
+        "verified": 1,
+        "login": true,
+        "profileUpdateWithContact": true
+      },
+      "unlinkThenSecondAccountLinked": {
+        "verified": 1,
+        "secondAccountLogin": true,
+        "ownerContactRetained": true
+      },
+      "firstAccountProviderLoginAfterUnlink": 401,
+      "firstAccountKeyAfterUnlink": {
+        "status": 200,
+        "subject": "sha256:29075b41367dcbc2"
+      },
+      "previousOwnerProviderTokenNow": {
+        "subject": "sha256:5afe90789f9c151b",
+        "notOriginalOwner": true
+      },
+      "multiIdentityLoop": {
+        "linked": 2,
+        "secondIdentityLogin": true,
+        "atomicConflictRefused": true,
+        "afterRefusalVerified": 0
+      },
+      "ledgerWrites": 11
+    },
+    {
+      "engine": "portable",
+      "subjectFingerprints": {
+        "primary": "sha256:51db16af7a11477d",
+        "loop": [
+          "sha256:ec0eb39d5db64791",
+          "sha256:c295852930a83f41",
+          "sha256:deadd34abf41699d"
+        ],
+        "email": "sha256:8d30c8de36b9a3d1"
+      },
+      "duplicateRefused": {
+        "code": "IDENTITY_PROOF_REQUIRED",
+        "wrote": false,
+        "secondAccountVerified": 0,
+        "firstAccountVerified": 1
+      },
+      "firstAccountLoginAfterRefusal": {
+        "authenticated": true,
+        "subject": "sha256:89c3589cf49f77b6"
+      },
+      "secondAccountKeyAfterRefusal": {
+        "authenticated": true,
+        "uri": "sha256:9406d0357285ed9f"
+      },
+      "ownerRelink": {
+        "verified": 1,
+        "login": true,
+        "profileUpdateWithContact": true
+      },
+      "unlinkThenSecondAccountLinked": {
+        "verified": 1,
+        "secondAccountLogin": true,
+        "ownerContactRetained": true
+      },
+      "firstAccountProviderLoginAfterUnlink": 401,
+      "firstAccountKeyAfterUnlink": {
+        "status": 200,
+        "subject": "sha256:89c3589cf49f77b6"
+      },
+      "previousOwnerProviderTokenNow": {
+        "subject": "sha256:9406d0357285ed9f",
+        "notOriginalOwner": true
+      },
+      "multiIdentityLoop": {
+        "linked": 2,
+        "secondIdentityLogin": true,
+        "atomicConflictRefused": true,
+        "afterRefusalVerified": 0
+      },
+      "ledgerWrites": 11
+    }
+  ],
+  "redaction": "No provider id_tokens, account bearers, raw provider subjects, handles or contact addresses are recorded."
+}

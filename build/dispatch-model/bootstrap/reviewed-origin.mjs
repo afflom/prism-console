@@ -1,0 +1,21 @@
+// Offline image and unsigned request only. No issuer secrets or ledger.
+import assert from 'node:assert/strict';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
+import {canonical} from '../verifier/canonical.mjs';
+import {projectVisibility} from './project-visibility.mjs';
+const args=process.argv.slice(2);
+assert.equal(args.length,4,'Expected public model, reviewed digest, journeys directory and fresh output directory');
+const [path,pin,journeys,dir]=args;
+const model=readFileSync(path);
+readTestnetOrigin(model,pin);
+const projection=readFileSync(join(journeys,'bootstrap/profile-visibility.mjs'));
+assert.equal(createHash('sha256').update(projection).digest('hex'),'c777b8fcd44a0f16dc390acb8335345ade1fd77f46c3e94e4f4078d0ae6bc6c0');
+mkdirSync(dir,{mode:0o700});
+execFileSync(process.execPath,['bootstrap/isolated-oauth.mjs','--reviewed-origin',path,pin,join(dir,'bundle.json')],{stdio:'inherit'});
+const {imageSha256,requestSha256,spec}=await projectVisibility(dir,journeys,model,pin);
+writeFileSync(join(dir,'request.json'),canonical(spec),{flag:'wx',mode:0o600});
+console.log({modelSha256:pin,imageSha256,requestSha256});

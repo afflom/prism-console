@@ -1,0 +1,22 @@
+{
+  "type": "prism.testnet.origin.v1",
+  "origin": "https://review.test",
+  "peerAudience": "https://review.test",
+  "client": {
+    "client_id": "https://review.test/oauth/client-metadata.json",
+    "client_name": "Isolated Review Console",
+    "client_uri": "https://review.test",
+    "redirect_uris": [
+      "https://review.test/oauth/callback"
+    ],
+    "grant_types": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "response_types": [
+      "code"
+    ],
+    "token_endpoint_auth_method": "none",
+    "scope": "uor:read uor:mutate uor:publish uor:admin"
+  }
+}

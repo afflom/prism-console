@@ -1,0 +1,27 @@
+{
+  "bundleSha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+  "bytes": 8350588,
+  "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822",
+  "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507",
+  "callbacks": {
+    "modelTargets": 24,
+    "generic": 16,
+    "modelTargetCallbacks": 685,
+    "genericCallbacks": 147
+  },
+  "active": 200,
+  "unavailable": 503,
+  "browser": "151.0.7922.34",
+  "modelEdit": {
+    "sha256": "82082c86fbdaad13baa4f72e912c9d6a12d873d0a4e540aa505abf2b7ee73e56",
+    "driverUnchanged": true,
+    "wasmUnchanged": true,
+    "operation": {
+      "op": "setPublisherTitle",
+      "value": "Publisher service overview"
+    },
+    "refusals": 4
+  },
+  "ledgerWrites": 0,
+  "hostedInstallationVerified": false
+}

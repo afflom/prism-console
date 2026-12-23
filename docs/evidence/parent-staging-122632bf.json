@@ -1,0 +1,14 @@
+{
+  "scope": "Archived 1.51.0 kernel and translator with disposable directory and in-memory ledger",
+  "bundleSha256": "122632bf5cd65e6da4338ff88c6a1accc119af42e59992e76079a449e075320d",
+  "controller": "7.8.0",
+  "graphqlVersion": "1.51.0",
+  "assemblyVersion": "1.52.0",
+  "attempts": 397,
+  "verifiedPosts": 397,
+  "acceptedRowsSha256": "6cd003939f0fac869c5682ff7efe08b13ed8651cad74935e7991aee0fbe76c50",
+  "bundleParts": 221,
+  "refused": [],
+  "queueUnchanged": true,
+  "submitted": false
+}
