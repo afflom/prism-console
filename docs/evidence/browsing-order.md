@@ -87,6 +87,23 @@ per pair found no difference, including in the injected failure cases.
 This covers the document reader. Other forms of navigation, such as
 launching an app while a document is loading, were outside the test.
 
+### Independent review of the navigation change
+
+Both builds reproduced byte for byte with native and portable execution.
+Chromium reproduced 15 stale updates on each parent and zero on either
+successor. The review compared the kernel, worker and every controller
+byte outside `openBrowserUri`. It checked that the source differs only
+by the library reference and that the library differs only inside that
+same function. Each new library matched its declared BLAKE3 digest.
+
+The verifier recognizes just the two additional pinned builds. The
+comparison checks the owner, classification and function digest at all
+337 individually reviewed sites against each parent. This includes
+239 controller sites and 98 worker sites. All callbacks inside the
+changed handler remain in the application inventory. The ordinary
+reader has two and the ordered reader has 14, including the new show
+callback. The release verdict and the common assembly input are unchanged.
+
 ## Please review
 
 The 15 functions. The steps are now separate small functions, so this image
@@ -103,6 +120,7 @@ node tests/composed-review.mjs --browsing-order
 node bootstrap/measured-operands.mjs --latest-navigation
 node bootstrap/measured-operands.mjs --latest-order
 node tests/browsing-overlap.mjs
+node tests/navigation-review.mjs
 node tests/browsing.mjs 2000 build/issuer-transport.json build/latest-navigation.json
 node tests/browsing.mjs 2000 build/browsing-order.json build/latest-order.json
 ```

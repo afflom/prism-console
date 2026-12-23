@@ -157,7 +157,11 @@ const reviewedIssuerImages=[
  '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
  'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',
  // Changes 11 functions that no review covers, and adds 4. The rest is the same.
- 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4'
+ 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
+ // tests/navigation-review.mjs compares each exact successor with its
+ // own parent. The changed openBrowserUri remains application code.
+ '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
+ '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
