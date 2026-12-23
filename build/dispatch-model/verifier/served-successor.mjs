@@ -35,6 +35,13 @@ const readback={
  checkedParent:'76d3f76c9ec037555c3b1842c29c793bce7899e8aecdc45faa1dc2715fb6867b',
  observeHandoff:'0c333f39bd52ee5fc785a5ff145409f7725c35f0fb79ce7c3c759dfcd176cb50'
 };
+// The same three statements as entries to the signing flows. The order of their
+// work is in the model, whose rules signing-flows.mjs pins.
+const flows={
+ signAndSubmitDraft:'7219a5a8c92c306a8eeee13cafb8cf95819297d85ec1c783f88946a1ecc27561',
+ signAndPromoteProposal:'9d26f8069b5bc9f7d03bc162de7f991d1bab526f305c9e729f87188e750cce36',
+ signAndPublishPersonalDraft:'c8eb77162f554012957629603f38d9ab37f8f361bf90aa9151c20ce36f7171ef'
+};
 export const successorOwners=Object.keys(pins);
 export function verifyServedSuccessor(...args){
  return Boolean(successorInventory(...args));
@@ -49,6 +56,7 @@ export function successorInventory(tree,text,projected=false,commit=false){
  assert.ok(!moved||extended,'Missing live graph readback');
  const expected=changed?{...transaction,...live,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
  if(moved)for(const name of observed)delete expected[name];
+ if(moved&&tree.body.some(node=>node.id?.name==='signAndSubmitDraft'&&hash(node)===flows.signAndSubmitDraft))Object.assign(expected,flows);
  const seen=new Set();
  for(const node of tree.body){
    const key=node.id?.name??node.declarations?.[0]?.id?.name;

@@ -11,18 +11,24 @@ import {blake3} from '@noble/hashes/blake3';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {marker} from '../verifier/signing-journey.mjs';
+import {child as flowChild,parent as flowParent,signingRules,signingText} from '../bootstrap/signing-flows.mjs';
 const flag=name=>process.argv.includes('--'+name),portable=flag('portable'),engine=portable?'portable':'native',clone=structuredClone;
 const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).toString('base64'),digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.assets['/manager-app.js'].bodyText;
 // --source compares the source file before the compiler has built an image.
 // --combined takes the integrated #8 image of the day, without and with it.
-const early=flag('source'),combined=flag('combined'),name=combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
-const priorRaw=read(combined?'clock-effects':'release-selection');
+// --flows takes the order of work in the model, against the image before it.
+const early=flag('source'),combined=flag('combined'),flows=flag('flows'),name=flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+const priorRaw=read(flows?flowParent:combined?'clock-effects':'release-selection');
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
-const model=early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
+const model=early&&flows?signingRules(JSON.parse(prior.assets[sourcePath].bodyText).runtime.signingJourney):early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
 const inline=JSON.stringify(model);
 const texts=[app(prior),null];
-if(early){
+if(early&&flows){
+ const was=JSON.stringify(JSON.parse(prior.assets[sourcePath].bodyText).runtime.signingJourney),halves=texts[0].split(was);
+ assert.equal(halves.length,2);
+ texts[1]=signingText([halves[0],marker,halves[1]]).join('').replace(marker,()=>inline);
+}else if(early){
  const start=texts[0].indexOf('async function waitForCausalWrite('),end=texts[0].indexOf('export async function loadPlatformData('),old=texts[0].slice(start,end);
  const kept=Object.fromEntries(declared(old).map(n=>[n.id?.name,old.slice(n.start,n.end)]));
  texts[1]=texts[0].slice(0,start)+fs.readFileSync('src/signing-journey.js','utf8').replace(/@(\w+)@/g,(_,n)=>kept[n]).replace(marker,()=>inline)+texts[0].slice(end);
@@ -36,7 +42,7 @@ const between=(text,[first,next]=['submitReleaseSignature','preparePromotionStat
  for(const x of at(first))for(const y of at(next)){const [low,high]=[Math.min(x,y),Math.max(x,y)];pairs++;if(!marks.some(m=>m>low&&m<high))return false}
  return pairs>0;
 };
-assert.ok(!between(texts[0]));assert.ok(between(texts[1]),'A cut could separate the requests from their confirmation');
+assert.ok(flows||!between(texts[0]));assert.ok(between(texts[1]),'A cut could separate the requests from their confirmation');
 assert.ok(!between(texts[1].replaceAll('causalConfirm ','')));
 
 // 1. The compiler reproduces its image, and Prism edits the one open number.
@@ -78,8 +84,8 @@ if(!early&&!process.argv.some(a=>a.startsWith('--part='))){
 // 2. Take the journeys out of each console with everything they call. The
 // network, the page, the account key and the three neighbouring reviews with
 // their own tests are replaced by recorders.
-const roots=['loadPlatformData','refreshScmDrafts','refreshPersonalNamespacePrisms','setScmNamespaceScope','dismissScmDraft','signAndSubmitDraft','signAndPublishPersonalDraft','signAndPromoteProposal','signReviewedRow','queueControls','reviewDecision'];
-const stubs=['el','gql','mcpCall','config','state','document','bindRow','crypto','confirm','setTimeout','console','pushNotification','loadExistingCustody','signPaeB64','reviewHandoff','checkedGraphOperations','assemblyReadback','proposalReview','checkedReviewStatement','finishGraphHandoff','checkPersonalStatement','recordPersonalCommit','mergePersonalPrisms'];
+const roots=['loadPlatformData','refreshScmDrafts','refreshPersonalNamespacePrisms','setScmNamespaceScope','dismissScmDraft','signAndSubmitDraft','signAndPublishPersonalDraft','signAndPromoteProposal','signReviewedRow','queueControls','reviewDecision',...flows?['ensureLocalCustodyKey','reviewedProposal']:[]];
+const stubs=['el','gql','mcpCall','config','state','document','bindRow','crypto','confirm','setTimeout','console','pushNotification','loadExistingCustody','signPaeB64','reviewHandoff','checkedGraphOperations','assemblyReadback','proposalReview','checkedReviewStatement','finishGraphHandoff','checkPersonalStatement','recordPersonalCommit','mergePersonalPrisms',...flows?['custodyGetAllVaultKeys','renderCustodySummary']:[]];
 function consoleOf(script){
  const names=new Map(),used=new Set();
  for(const item of declared(script)){
@@ -98,10 +104,12 @@ function consoleOf(script){
  visit(roots.map(name=>({type:'Identifier',name})));
  return [...used].sort((a,b)=>a.start-b.start).map(n=>script.slice(n.start,n.end)).join('\n');
 }
-const build=source=>{const make=new Function(...stubs,source+'\nreturn {'+roots.join(',')+'};');return world=>make(...stubs.map(name=>world[name]))};
+const build=source=>{const make=new Function(...stubs,source+'\nreturn {'+roots.join(',')+(flows?',confirmed:()=>confirmedReview,scope:()=>scmNamespaceScope':'')+'};');return world=>make(...stubs.map(name=>world[name]))};
 const sources=texts.map(consoleOf),[before,after]=sources.map(build);
 const constant=(text,name)=>{const n=declared(text).find(n=>n.type==='VariableDeclaration'&&n.declarations[0].id.name===name);return new Function('return '+text.slice(n.declarations[0].init.start,n.declarations[0].init.end))()};
 const protocol=constant(texts[0],'reviewProtocol'),configuration={scmReview:{pageSize:3,quorum:1},display:{proposals:{rebase:'needs_rebase',visible:['ready_to_sign','approved_ready_to_promote']}}};
+// The later console reads more of its configuration from the page model.
+if(flows){const {display,...others}=JSON.parse(prior.assets['/artifacts/console-ui-model.json'].bodyText).configuration;Object.assign(configuration,{...others,scmReview:configuration.scmReview,display:{...display,...configuration.display}})}
 
 // 3. The records of one account, one queue and one release.
 const id=n=>String(n).padStart(80,'0'),type=protocol.policy.payloadType,subject='uor://acme/team/people/kim',revision='r'.repeat(64),key='key-1',baseVersion=protocol.candidate.baseVersion;
@@ -147,7 +155,9 @@ class Node{
 }
 const lists=['scm-proposals-list','scm-drafts-list','scm-personal-drafts-list','scm-personal-prisms-list','scm-personal-panel','scm-scope-system-btn'];
 async function observe(make,input,journey){
- const f=clone(input),log=[],page=Object.fromEntries([...quiet,...lists].filter(name=>name!==f.faults.missing).map(name=>[name,new Node('div',name,log)])),count={};
+ // A changed rule can start a flow that never ends. Stop it there.
+ const f=clone(input),log=[];log.push=(...rows)=>{if(log.length>4000)throw Error('Endless flow');return Array.prototype.push.apply(log,rows)};
+ const page=Object.fromEntries([...quiet,...lists].filter(name=>name!==f.faults.missing).map(name=>[name,new Node('div',name,log)])),count={};
  for(const [name,value] of [['scm-validity-filter',f.queue?.filter],['scm-sort',f.queue?.order],['scm-search',f.queue?.query]])if(value!==undefined)page[name]={value};
  if(f.faults.words)page['scm-personal-status'].words=f.faults.words;
  const fail=name=>{const n=count[name]=(count[name]??0)+1,bad=f.faults.calls?.find(x=>x.call===name&&n>x.at&&n<=x.at+x.repeat);
@@ -162,14 +172,17 @@ async function observe(make,input,journey){
  const turn=()=>f.pick===3?new Promise(setImmediate):undefined;
  const world={el:name=>page[name]??null,config:configuration,state:f.state,console:{error:(...a)=>log.push(['console.error',a[0],a[1]?.message]),warn:(...a)=>log.push(['console.warn',a[0],a[1]?.message])},
   document:{createElement:tag=>new Node(tag,'',log)},bindRow:(node,port,context)=>{node.row=[port,Object.fromEntries(Object.entries(context).map(([k,v])=>[k,v instanceof Node?['node',v.tag,v.id]:v]))]},
-  crypto:{subtle:{sign:async(kind,k,data)=>{fail('seal');return Buffer.from(sha([kind,k,Buffer.from(data).toString()].join()))},digest:async(_,data)=>createHash('sha256').update(data).digest()}},
+  crypto:{subtle:{sign:async(kind,k,data)=>{fail('seal');return Buffer.from(sha([kind,k,Buffer.from(data).toString()].join()))},digest:async(_,data)=>createHash('sha256').update(data).digest(),
+    generateKey:async(...a)=>{log.push(['generate',...a]);fail('generate');return {publicKey:'public',privateKey:'private'}},exportKey:async(...a)=>{log.push(['export',...a]);return Buffer.alloc(44,5)}}},
+  custodyGetAllVaultKeys:async(next,active)=>{log.push(['vault',clone(next),active]);fail('vault');return [next]},renderCustodySummary:()=>log.push(['summary',clone(f.state)]),
   confirm:text=>{log.push(['confirm',text]);return f.confirm},setTimeout:(fn,ms)=>{log.push(['wait',ms]);if(f.pick===3)setImmediate(fn);else fn()},pushNotification:(...a)=>log.push(['notice',...a]),
-  loadExistingCustody:async()=>{log.push(['custody']);fail('custody')},
+  loadExistingCustody:async()=>{log.push(['custody']);fail('custody');return f.state.custody},
   signPaeB64:async pae=>{log.push(['sign',pae]);const k=f.state.custody?.publicKeyRaw;await turn();fail('sign');return b64(k+':'+ ++signed)},
   gql:async(query,values={},options={})=>{
    log.push(['gql',query,clone(values),clone(options)]);await turn();
    const name=query.match(/\b(releaseSigningPayloads|prepareArtifactCountersignStatement|countersignReleaseArtifact|prepareReleaseApprovalStatement|submitReleaseSignature|preparePromotionStatement|deployApprovedRelease|dismissWorkspaceDraft|namespacePrisms|prepareNamespaceCommitStatement|publishNamespaceCommit|stageReleaseArtifact|prepareKernelHead|prepareGraphDeltaStatement|submitGraphDelta|workspaceDrafts|releaseProposals|workspace)\b(?=[({ ]| *\{)/)[1];
    const all=query.includes('releaseProposals'),field=all?'releaseProposals':name;fail(field);
+   if(field==='workspace'&&count.workspace===f.faults.moved?.at)f.workspace={...f.workspace,...f.faults.moved.to};
    if(f.faults.empty===field)return f.faults.none?null:{};
    if(all&&f.faults.twice&&count.releaseProposals===2)f.proposals=[...f.proposals,...f.proposals];
    if(all)return {workspace:{...f.workspace,...count.releaseProposals===2?f.faults.parent:{}},releaseProposals:f.proposals?.map(p=>({...p,...approvedNow?f.later:{},...count.releaseProposals===2?f.faults.fresh:{}}))};
@@ -178,11 +191,12 @@ async function observe(make,input,journey){
     const v=values,blob=v.bt,predicate={kernelSha256:v.ks,kernelBlake3:v.kb,kernelBundleBlake3:v.kbb,bytes:v.b,version:v.v,blobTagSha256:blob,kernelChunks:v.kc,requiredChunkTags:v.rt,emissionReceipt:'e',admissionSealSha256:'s',...f.head.predicate};
     const statement={_type:protocol.envelope,predicateType:'https://uor.foundation/predicates/staged-edge-kernel-head/v1',subject:[{name:protocol.namespace,digest:{sha256:'headtag'}},{name:'blob',digest:{sha256:blob}}],predicate,...f.head.statement};
     const {paeBase64,...e}=envelope(statement);
+    if(f.faults.head)return {[field]:{tagSha256:'headtag',statement,...e,...{old:{paeBase64},both:{paeBase64,dssePaeBase64:paeBase64},differ:{paeBase64:'other',dssePaeBase64:paeBase64}}[f.faults.head],...f.head}};
     return {[field]:{tagSha256:'headtag',statement,...e,dssePaeBase64:paeBase64,...f.head,statement:f.head.shown??statement}};
    }
    return {[field]:{workspace:f.workspace,releaseSigningPayloads:f.signing&&{...f.signing,stagedArtifacts:f.signing.stagedArtifacts?.length===0&&f.pick===3?f.proposals[3]?.stagedArtifacts:f.signing.stagedArtifacts},prepareArtifactCountersignStatement:f.countersign,countersignReleaseArtifact:true,
     prepareReleaseApprovalStatement:f.approval,submitReleaseSignature:f.approved,preparePromotionStatement:f.promotion,deployApprovedRelease:f.deployed,dismissWorkspaceDraft:true,namespacePrisms:f.prisms,
-    prepareNamespaceCommitStatement:f.commit,publishNamespaceCommit:f.published,stageReleaseArtifact:f.stage,prepareGraphDeltaStatement:envelope({delta:canonical(values)}),submitGraphDelta:f.submitted,workspaceDrafts:f.drafts}[field]};
+    prepareNamespaceCommitStatement:f.commit,publishNamespaceCommit:f.published,stageReleaseArtifact:f.faults.records?{artifactUuid:count.stageReleaseArtifact===f.faults.records?undefined:id(800+count.stageReleaseArtifact)}:f.stage,prepareGraphDeltaStatement:envelope({delta:canonical(values)}),submitGraphDelta:f.submitted,workspaceDrafts:f.drafts}[field]};
   },
   mcpCall:async(method,{name,arguments:a},options)=>{
    log.push(['mcp',method,name,a,options]);fail('encode');
@@ -193,18 +207,18 @@ async function observe(make,input,journey){
    return f.part.bare?{chunks:[chunk]}:{structuredContent:{chunks:[chunk]}};
   },
   reviewHandoff:async(d,progress)=>{log.push(['review',d.draftId]);progress('Reading {the} revision…');fail('review');return f.release},
-  checkedGraphOperations:async(ops,r)=>{log.push(['graph',clone(ops),Boolean(r)]);if(f.faults.edit)f.build.summary=f.graph.summary='Changed while open';fail('graph');return ops},
+  checkedGraphOperations:async(ops,r)=>{log.push(['graph',clone(ops),Boolean(r)]);if(f.faults.edit)f.build.summary=f.graph.summary='Changed while open';fail('graph');return f.faults.graph?[...ops,{op:'added'}]:ops},
   assemblyReadback:(d,r)=>{log.push(['readback',d.draftId,Boolean(r)])},
-  proposalReview:()=>({countersign:async(prep,selected,row)=>{log.push(['countersign',Object.isFrozen(prep),prep.payloadBase64,selected.candidateUuid,row.artifactUuid]);await turn();fail('countersignCheck')},
+  proposalReview:()=>({graphTarget:v=>v===baseVersion?'1.53.0':v,countersign:async(prep,selected,row)=>{log.push(['countersign',Object.isFrozen(prep),prep.payloadBase64,selected.candidateUuid,row.artifactUuid]);await turn();fail('countersignCheck')},
    authorize:async(prep,intent,head,current,sign)=>{const now=current(),parent=await head();log.push(['authorize',Object.isFrozen(prep),prep.payloadBase64,clone(intent),clone(now),parent]);fail('authorize');return sign(prep.paeBase64,{verified:prep.payloadBase64})}}),
   checkedReviewStatement:async(prep,row,kind)=>{log.push(['statement',Object.isFrozen(prep),prep.payloadBase64,row.candidateUuid,kind]);fail(kind);return {releaseKappa:row.releaseKappa,predecessorRevision:row.expectedRevision,targetRevision:row.candidateRevision,targetVersion:row.targetVersion}},
   finishGraphHandoff:async(d,statement,reply,owner,r)=>{log.push(['finish',d.draftId,statement,reply,owner,Boolean(r)]);fail('finish')},
   checkPersonalStatement:async(prep,vars)=>{log.push(['personal',prep.payloadBase64,clone(vars)]);fail('personalCheck');return f.faults.owner??digest(canonical([f.state.issuance?.certificate?.subject,f.state.custody?.publicKeyRaw]))},
-  recordPersonalCommit:(owner,prep,reply)=>log.push(['recorded',owner,prep.payloadBase64,reply]),mergePersonalPrisms:items=>{log.push(['merge',items]);fail('merge')}
+  recordPersonalCommit:(owner,prep,reply,...more)=>log.push(['recorded',owner,prep.payloadBase64,reply,...flows?more:[]]),mergePersonalPrisms:items=>{log.push(['merge',items]);fail('merge')}
  };
- let out;
+ let out,api;
  try{
-  const api=make(world),uuid=f.proposals?.[f.pick]?.candidateUuid??id(f.pick+1);
+  api=make(world);const uuid=f.proposals?.[f.pick]?.candidateUuid??id(f.pick+1);
   const event=()=>{const button=new Node('button','',log);button.disabled=Boolean(f.faults.disabled);return {isTrusted:!f.faults.script,currentTarget:button}};
   const value=await {
    queue:()=>api.loadPlatformData(),
@@ -212,20 +226,31 @@ async function observe(make,input,journey){
    sign:async()=>{await api.loadPlatformData();const e=event();await api.signReviewedRow(e,f.faults.row??f.state.lastProposals[f.pick]);log.push(['button',e.currentTarget.disabled])},
    promote:async()=>{await api.loadPlatformData();return api.signAndPromoteProposal(uuid)},
    drafts:()=>api.refreshScmDrafts(f.options),prisms:()=>api.refreshPersonalNamespacePrisms(f.options),
-   scope:async()=>{api.setScmNamespaceScope(f.scope);await new Promise(setImmediate)},
+   scope:async()=>{await api.setScmNamespaceScope(f.scope);await new Promise(setImmediate)},
    dismiss:()=>f.sealed===undefined?api.dismissScmDraft('d-1'):api.dismissScmDraft('d-1',f.sealed),
+   pick:async()=>{await api.loadPlatformData();return [api.reviewedProposal(),api.reviewedProposal(id(2)),api.reviewedProposal(id(3))]},
+   refilter:async()=>{
+    await api.loadPlatformData();await page['scm-proposals-list'].children.at(-1).children[1].listeners.click();
+    for(const [name,value] of Object.entries(f.faults.choose))page[name]={value};
+    await api.loadPlatformData();
+   },
+   key:async()=>{const made=await api.ensureLocalCustodyKey();return [made.publicKeyRaw,f.state]},
    submit:()=>api.signAndSubmitDraft(f.graph),build:()=>api.signAndSubmitDraft(f.build),personal:()=>api.signAndSubmitDraft(f.personal),
    publish:async()=>{await api.refreshScmDrafts();if(f.faults.custody)f.state.custody=f.faults.custody;f.drafts={...f.drafts,drafts:[]};if(f.faults.listed)f.prisms.containers.push({uri:f.published.uri});return api.signAndPublishPersonalDraft(f.faults.bare?{...f.personal,draftId:undefined}:{...f.personal,draftId:'release-3'},f.faults.visibility)}
   }[journey]();
   out={value:value===undefined?null:clone(value)};
  }catch(error){out={error:error.message}}
  for(let n=f.pick===3?9:1;n--;)await new Promise(setImmediate);
- return {...out,log,page:Object.fromEntries(Object.entries(page).filter(([,n])=>n.view).map(([k,n])=>[k,n.view()])),state:[f.state?.lastWorkspace,f.state?.lastProposals]};
+ return {...out,log,page:Object.fromEntries(Object.entries(page).filter(([,n])=>n.view).map(([k,n])=>[k,n.view()])),state:[f.state?.lastWorkspace,f.state?.lastProposals],...flows?{kept:[api.confirmed(),api.scope()]}:{}};
 }
 // A reload of the queue refreshes the drafts beside it. Their order against
 // the rest depends on how many turns each awaits, so both are compared alone.
+// Two such refreshes can overlap, so with --flows their lines are sorted. The
+// drafts journey compares the order of one.
 const beside=r=>['scm-drafts-status','scm-scope-personal-btn','scm-personal-status','scm-scope-label','merge'].includes(r[0])||r[0]==='gql'&&/workspaceDrafts|namespacePrisms/.test(r[1]);
-const arrange=(out,journey)=>['queue','page','sign','promote'].includes(journey)?{...out,log:[...out.log.filter(r=>!beside(r)),['beside'],...out.log.filter(beside)]}:out;
+// A change of scope starts a reload of the personal list next to the rest.
+const reload=r=>['scm-personal-status','merge'].includes(r[0])||r[0]==='gql'&&r[1].includes('namespacePrisms');
+const arrange=(out,journey)=>['queue','page','sign','promote','refilter','pick'].includes(journey)?{...out,log:[...out.log.filter(r=>!beside(r)),['beside'],...flows?out.log.filter(beside).map(r=>JSON.stringify(r)).sort():out.log.filter(beside)]}:flows&&journey==='drafts'?{...out,log:[...out.log.filter(r=>!reload(r)),['reload'],...out.log.filter(reload)]}:out;
 const comparable=JSON.stringify;
 function* places(value,path=[]){
  if(path.length)yield path;
@@ -241,9 +266,11 @@ const altered=(facts,path,value)=>{
  }
  return next;
 };
-const totals={same:0,accepted:0,refused:0},words=[],reached=new Map(),samples=[];
+const share=process.argv.find(a=>a.startsWith('--part='))?.slice(7),[part,shares]=(share??'0/4').split('/').map(Number);
+const totals={same:0,accepted:0,refused:0},words=[],apart=[],reached=new Map(),samples=[];
 async function compare(input,journey,label){
- const [a,b]=[arrange(await observe(before,input,journey),journey),arrange(await observe(after,input,journey),journey)],error=a.error;
+ // One of the four processes compares. The others need the new code's answers.
+ const b=arrange(await observe(after,input,journey),journey),a=flows&&part>0?b:arrange(await observe(before,input,journey),journey),error=a.error;
  // A record that the old code could not even read stops it with an engine
  // message, which names whatever was read first. Everything else must match.
  const unreadable=/Cannot (read properties|destructure property '\w+') of [^"]+?(\(reading '\w+'\)|as it is (undefined|null)\.)|[^":]+ is not (a function|iterable)( \([^"]*\))?|Invalid character|The string to be decoded is not correctly encoded\./g;
@@ -251,7 +278,8 @@ async function compare(input,journey,label){
   let rest=comparable(b);for(const [i,piece] of pieces.entries()){const at=rest.indexOf(piece);if(i?at<1||at>160||rest.slice(0,at).includes('"'):at!==0)return false;rest=rest.slice(at+piece.length)}return true};
  // The next step, which is replaced here, refuses a receipt that is not text.
  // An account address that is not text stops both, in other engine words.
- const known=label==='submitted.candidateUuid = 7'||label==='state.issuance.certificate.subject = 7'&&a.error&&b.error;
+ const known=flows&&label==='own head without a record'&&!a.error&&b.error==='Failed staging chunk kernel-head.json'||flows&&label==="queue.query = {}"&&a.error&&b.error||label==='submitted.candidateUuid = 7'||label==='state.issuance.certificate.subject = 7'&&a.error&&b.error||flows&&/^release\.receipt\.outputs = (undefined|null)$/.test(label)&&a.error&&b.error;
+ if(known&&comparable(a)!==comparable(b))apart.push([journey+' '+label,a.error,b.error]);
  if(comparable(a)!==comparable(b)&&!known){
   if(refusedAlike())words.push([journey+' '+label,a.error,b.error]);
   else if(flag('explain')){
@@ -267,7 +295,7 @@ async function compare(input,journey,label){
  return b;
 }
 const J={queue:['workspace','proposals','queue'],page:['queue'],sign:['state','proposals.0','workspace'],promote:['state','workspace','proposals.0','signing','approval','promotion','approved','later','deployed'],
- drafts:['state','drafts'],prisms:['state','prisms'],scope:['state.issuance','scope'],dismiss:['state.custody','sealed'],submit:['state','workspace','graph','submitted','stage'],build:['state.custody','workspace','build','release','stage','submitted'],
+ drafts:['state','drafts'],prisms:['state','prisms'],scope:['state.issuance','scope'],dismiss:['state.custody','sealed'],submit:['state','workspace','graph','submitted','stage'],...flows?{key:['state.custodyUnissued','state.custody']}:{},build:['state.custody','workspace','build','release','stage','submitted'],
  personal:['state','personal','commit','published'],publish:['drafts.drafts.2','commit','published','prisms.containers']};
 for(const [journey,bases] of Object.entries(J)){
  const base=await compare(facts,journey,'valid');if(flag('show'))console.log(journey,base.log.filter(r=>quiet.includes(r[0])).map(r=>r[1]).join(' / ').slice(0,1500));assert.equal(base.error,undefined,journey+' '+base.error);
@@ -292,7 +320,7 @@ if(!portable){
  const calls={promote:['releaseSigningPayloads','prepareReleaseApprovalStatement','submitReleaseSignature','preparePromotionStatement','deployApprovedRelease','releaseProposals','approval','promotion','sign','custody','workspace'],
   submit:['workspace','submitGraphDelta','prepareGraphDeltaStatement','graph','authorize','finish','sign','custody','releaseProposals'],build:['stageReleaseArtifact','prepareKernelHead','encode','review','submitGraphDelta','sign'],
   publish:['prepareNamespaceCommitStatement','publishNamespaceCommit','dismissWorkspaceDraft','personalCheck','namespacePrisms','workspaceDrafts','seal','sign','custody'],
-  drafts:['workspaceDrafts','seal'],prisms:['namespacePrisms','seal','merge'],dismiss:['dismissWorkspaceDraft','custody','seal'],queue:['releaseProposals','workspaceDrafts'],sign:['releaseProposals','deployApprovedRelease']};
+  ...flows?{key:['custody','generate','vault']}:{},drafts:['workspaceDrafts','seal'],prisms:['namespacePrisms','seal','merge'],dismiss:['dismissWorkspaceDraft','custody','seal'],queue:['releaseProposals','workspaceDrafts'],sign:['releaseProposals','deployApprovedRelease']};
  for(const [journey,names] of Object.entries(calls))for(const call of names){
   for(const text of retry)for(const [first,repeat] of [[0,1],[0,3],[0,9],[1,2]])await compare(at(['faults/calls',[{call,at:first,repeat,text}]]),journey,call+' fails '+repeat+' after '+first+' '+text);
   for(const none of [true,false])await compare(at(['faults/empty',call],['faults/none',none]),journey,call+' empty');
@@ -354,12 +382,35 @@ if(!portable){
  for(const [k,v] of [['prepared',false],['prepared',undefined],['paeBase64','x'],['paeBase64',undefined],['dssePaeBase64',undefined],['dssePaeBase64','x'],['tagSha256','x'],['tagSha256',undefined],['payloadType','x'],['payloadType',undefined],['payloadBase64','x'],['shown',{}]])await compare(at(['head/'+k,v]),'build','head reply '+k+' '+v);
  for(const extra of [{},{listed:true},{bare:true},{owner:'other'},{visibility:'public'},{visibility:'shared'},{visibility:''}])for(const sealed of [true,false])await compare(at(['faults',extra],['personal/sealed',sealed]),'publish','publish '+JSON.stringify(extra)+sealed);
 }
+if(flows&&!portable){
+ // Cases for the order of work, each kept for part 4.
+ const own=(label,journey,...steps)=>compare(at(...steps),journey,'own '+label);
+ await own('first and named row','pick');await own('changed row','pick',['faults/swap',{call:'releaseProposals',at:1,row:{summary:'Other'}}]);
+ for(const [n,choose] of [{'scm-validity-filter':'some'},{'scm-sort':'oldest'},{'scm-search':'c'}].entries())await own('page starts again '+n,'refilter',['queue/filter','all'],['faults/choose',choose]);
+ await own('row named by another proposal','promote',['pick',1],['proposals/0/proposal',id(2)]);
+ await own('approval receipt with another letter','promote',['approved/approvalUuid','x'+id(71).slice(1)]);
+ for(let n=1;n<7;n++)for(const to of [{version:'1.53.0'},{revision:'other'}])for(const pick of [0,3])await own('head moves '+n+pick+Object.keys(to),'promote',['pick',pick],['faults/moved',{at:n,to}]);
+ for(const pick of [0,3])await own('valid '+pick,'promote',['pick',pick]);
+ for(const [name,value] of [['commit',{error:'Not now'}],['published',{published:false,error:'Not now'}]])await own(name+' with a reason','personal',[name,value]);
+ await own('draft with its own namespace','personal',['personal/targetNamespace','uor://other/team']);
+ await own('draft with its own visibility','personal',['personal/defaultVisibility','public']);
+ await own('draft with a title','personal',['personal/summary',undefined],['personal/title','A title']);
+ await own('graph review adds an operation','submit',['faults/graph',true]);
+ await own('operations and a model','submit',['graph/prismModel',{prism:'other'}]);
+ await own('reply without a wrapper','build',['part/bare',true]);
+ await own('a record for each part','build',['faults/records',99]);
+ await own('a file of three parts','build',['release/bundle/assets',{'/big.css':{contentType:'text/css',bodyText:'a'.repeat(90000)}}],['release/receipt/outputs',{'/big.css':digest('a'.repeat(90000))}],['faults/records',99]);
+ for(const head of ['old','both','differ'])await own('head signing input '+head,'build',['faults/head',head]);
+ await own('head without a type','build',['head/payloadType',null]);
+ // The old code went on without a record of the kernel head. This one stops.
+ await own('head without a record','build',['faults/records',4]);
+ for(const manifest of [{},{modelKappa:'blake3:m',compressionModelKappa:'blake3:c'}])await own('manifest '+Object.keys(manifest),'build',['release/bundle/manifest',manifest],['release/receipt/bundleBlake3',digest(JSON.stringify({...bundle,manifest}))]);
+}
 console.log(engine,JSON.stringify(totals),'other words',words.length);
-if(flag('explain'))for(const row of words.slice(0,60))console.log('  ',...row);
+if(flag('explain'))for(const row of [...words.slice(0,60),['known differences',apart.length],...apart])console.log('  ',...row);
 
 // 4. The model decides. Change one value or leave out one check, and at least
 // one case ends differently. Four processes share the values.
-const share=process.argv.find(a=>a.startsWith('--part='))?.slice(7),[part,shares]=(share??'0/4').split('/').map(Number);
 const decide={changed:0,silent:[],distinct:0};
 if(!portable){
  const others=share?[]:Array.from({length:shares-1},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],...process.argv.slice(2).filter(a=>a!=='--update'),'--part='+(i+1)+'/'+shares],{maxBuffer:1e8}));
@@ -378,10 +429,12 @@ if(!portable){
    for(const [n,rule] of rules.entries())cases.push([name+': '+rule,m=>set(m,path,rules.length===1?error+'|!present none':[error,...rules.toSpliced(n,1)].join('|'))]);
   }else if(typeof x==='string'&&(path.includes('when')||['access','open'].includes(path.at(-2))||path.includes('filters')))
    cases.push([name+': '+x,m=>set(m,path,'!present none')],[name+': never '+x,m=>set(m,path,'present none')]);
+  // A row that returns nothing only ends its flow, so let it go on.
+  else if(path.at(-1)==='return'&&x==='')cases.push([name,m=>{delete path.slice(0,-1).reduce((v,k)=>v[k],m).return}]);
   else cases.push([name,m=>set(m,path,typeof x==='number'?['orders','pages'].includes(path[1])?-x:x+1:typeof x==='boolean'?!x:x+'x')]);
  })(model,[]);
  // Equal endings are kept a few times, since each may rest on another rule.
- const seen=new Map(),distinct=samples.filter(([,journey,text,label,error])=>{const key=journey+text+(error?label:''),n=(seen.get(key)??0)+1;seen.set(key,n);return n<=5});
+ const seen=new Map(),distinct=samples.filter(([,journey,text,label,error])=>{const key=journey+text+(error||label.startsWith('own ')?label:''),n=(seen.get(key)??0)+1;seen.set(key,n);return n<=5});
  // First note which values each distinct case reads. Only those cases can
  // tell whether a changed value matters.
  const readers=new Map();let reads;
@@ -389,7 +442,7 @@ if(!portable){
  const recorder=build(sources[1].replace(inline,'globalThis.watchedModel'));
  for(const [n,[input,journey]] of distinct.entries()){
   reads=new Set();globalThis.watchedModel=watched(model,[]);
-  await observe(recorder,input,journey);
+  comparable(await observe(recorder,input,journey));
   for(const name of reads){if(!readers.has(name))readers.set(name,[]);readers.get(name).push(n)}
  }
  for(const [n,[name,change]] of cases.entries()){
@@ -411,7 +464,7 @@ if(!portable){
  }
  assert.equal(decide.changed+decide.silent.length,cases.length);
  // Each of these repeats another check, so leaving one out changes nothing.
- assert.deepEqual(decide.silent.sort(),['steps.actionable: is actionable true','steps.draft: present state.custody.keyPair.privateKey','steps.draft: same state.custody.publicKeyRaw signer','steps.selected: same selected.candidateUuid proposal','terms.system']);
+ assert.deepEqual(decide.silent.sort(),['steps.actionable: is actionable true','steps.draft: present state.custody.keyPair.privateKey','steps.draft: same state.custody.publicKeyRaw signer','steps.selected: same selected.candidateUuid proposal',...flows?[]:['terms.system']]);
 }
 // 5. The edited child stops after its own number of tries, and says so.
 if(!early){
