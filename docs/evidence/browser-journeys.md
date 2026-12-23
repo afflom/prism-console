@@ -1276,3 +1276,19 @@ and 12 altered plans. It saved 27 private records, checked 34 agent
 responses and received HTTP 401 for a revoked retry after restart.
 A new Chromium profile read five files in 26 parts over 38 ledger responses.
 The maintainer rechecked six responses. No publisher write occurred.
+
+For the independent archived receiver, append the dispatch-model directories
+from #34 at f152107 and #38 at 132f0f2 to the agent command.
+
+```sh
+node tests/agent-handoff-demand.mjs --combined-browser "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The repeat matched the same successor. The 1.51.0 archived kernel checked
+381 of 384 posts for the 1.52.0 assembly with 211 bundle parts. The hash
+of accepted rows was
+`ea814ed4d28c3d636988893ceabd8572034f6689339cdbb6b9129b40b27f2684`.
+The receiver rejected runtime-capabilities.json, standards-conformance-witness.json
+and capability-conformance-transcript.json under /artifacts/. The command
+propagated exit 1, the inventory hash was null, the queue was unchanged
+and no submission occurred. A complete publisher inventory remains open.
