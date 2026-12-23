@@ -208,3 +208,16 @@ from the recovered revision. The earlier static review.test image
 a05a62a7 also matched source
 `blake3:30b7c28ebc803cb26f2f5cb708ca9cf15b43715d5d43282d3925f26d4548fa5d`
 through both compiler engines. All six files in its package verified.
+
+For the [reader reset](browser-journeys.md#clear-the-previous-reader-before-sharing-an-isolated-workspace),
+generate `build/publisher-reset-review.json` and run
+`node tests/team-revisions.mjs --reader-reset` in a fresh shell.
+The command selects 4fb5dfd8 and checks its full image digest.
+A conflicting PRISM_DISPOSABLE_IMAGE_SHA256 or an unknown flag fails
+before a workspace is created. The same two-member checks apply to
+this build, including use of fresh issuer keys.
+
+On 23 December the 4fb5dfd8 run recovered both edits after restart,
+refused both operations by the second account and rebuilt
+`blake3:4252215a02cd1aa283eff02e29e82fb792f3d461828431b3505e8985564bc393`
+for the owner. The workspace retired and the temporary ledger was removed.

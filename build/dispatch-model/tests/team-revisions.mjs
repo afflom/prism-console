@@ -2,14 +2,19 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {withWorkspaceSession} from '../verifier/workspace-evidence.mjs';
-import {withDisposableWorkspace,sessionReview} from './disposable-workspace.mjs';
+import {withDisposableWorkspace,sessionReview,resetReview} from './disposable-workspace.mjs';
 
 // Exercise two enrolled members through the installed gateway. The SDK
 // opens a fresh session for each operation. No publisher or network fetch.
-process.env.PRISM_DISPOSABLE_IMAGE_SHA256??=sessionReview;
-assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,sessionReview);
+const args=process.argv.slice(2);
+const reset=args[0]==='--reader-reset';
+assert.deepEqual(args,reset?['--reader-reset']:[]);
+const expected=reset?resetReview:sessionReview;
+process.env.PRISM_DISPOSABLE_IMAGE_SHA256??=expected;
+assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,expected);
 await withDisposableWorkspace(async room=>{
  const url=new URL('/mcp',room.model.origin);
+ assert.equal(room.imageSha256,expected);
  assert.equal(url.href,'https://review.test/mcp');
  const call=async(input,init)=>{
   const request=new Request(input,init);
