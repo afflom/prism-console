@@ -192,12 +192,12 @@ and what each named step does.
   The first draft built a pattern at run time, which staging refuses. The rows
   now give a length and the allowed characters.
 
-### Still open
+### Initial dispatch measurement
 
-I wrote these 12 functions, so they stay counted until someone else reviews
-them: 466 open target callbacks on the parent, 501 here. No independent
-assembly, Chromium run or live client has used this build. The same step also
-built on `d020162a`, before its staging correction, with the same worker.
+Before independent review the parent had 466 open target callbacks and
+the child had 501. The original run did not cover independent assembly,
+Chromium or a live client. The same step also built on `d020162a` before
+its staging correction, with the same worker.
 
 ```
 node bootstrap/measured-operands.mjs --edge-dispatch
@@ -206,3 +206,51 @@ node tests/worker-dispatch-review.mjs --refusals --image=edge-dispatch
 node tests/edge-dispatch.mjs                 # also --rules, --functions 0/2, --compiler 0/3
 node tests/stage.mjs --bundle build/edge-dispatch.json
 ```
+
+### Independent dispatch review on 0236dabf
+
+At `dcff001` the optional worker had 421 open and 572 generic callbacks.
+Independent review moved 32 into the generic count, leaving 389 open and
+604 generic. The 993 callbacks are conserved. The shared `51a56416`
+build still uses the recovery worker and stayed at 399 open and 637 generic.
+
+The eleven function declarations contain 42 callbacks. The twelfth changed
+binding exports an object referring to `serveEntry` and adds no callback.
+The review in `verifier/edge-dispatch-sites.mjs` covers the following sites.
+
+- Three preview closures wrap a response, escape text and insert the panel.
+- Six sites in `spelledWith`, `dispatchFits` and `publicHost` apply the supplied
+  alphabet, length, path, query, facts and ordered suffix rules.
+- Four replay sites interpret the effect table, match named ledger reads
+  and carry the protocol envelope. One separate closure hashes its input.
+- Two flow closures construct RPC responses. Four kernel call adapters
+  invoke the named exports and one fallback supplies an empty body.
+- Six sites in `kernelAnswer` apply cache invalidation, response bytes,
+  stream keepalives and cleanup on cancellation or abort.
+- Five entry closures resolve a CID, interpolate the ledger origin, encode
+  JSON and match supplied route or cache conditions.
+
+Ten decisions remain in code. Preview checks the view and candidate.
+Isolated comparison selects eligible stored revisions and the reference.
+The workspace flow controls draft authorization, channel, single write
+and confirmation, with a nested key width check. Kernel dispatch special
+cases draft signing and grant completion. Entry retains routing and
+fallback choices plus four helpers for gateway HEAD handling, tag choice,
+recovery rendering and diagnostics.
+
+Run from `build/dispatch-model` with the parent and child above.
+
+```
+node tests/edge-dispatch-sites.mjs
+node tests/edge-dispatch.mjs
+node tests/edge-dispatch.mjs --rules
+node tests/edge-dispatch.mjs --functions
+node tests/worker-dispatch-review.mjs 4000 --image=edge-dispatch
+```
+
+Each of the 32 approvals refused both a moved site and a changed body.
+All 412 other reviews were preserved. Six modified rule sets and eleven
+changed functions failed verification. The emitted worker passed the
+alternate rule, replay isolation, RPC refusal, cache and stream controls.
+The session replay used local host substitutes and reported no findings.
+These checks do not establish hosted behavior or release admission.

@@ -8,6 +8,7 @@ import {reviewedAccountSetup} from './account-setup-review.mjs';
 import {reviewedAccountDisplay,reviewedAccountTransport} from './account-control-review.mjs';
 import {reviewedSigningHelpers} from './signing-helpers-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
+import {reviewedDispatchSites} from './edge-dispatch-sites.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -460,6 +461,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        // the recovery image. The enclosing renderer is still open.
        matchSites(rows,tree,reviewedDispatch,rewritten);
        matchSites(rows,tree,reviewedEdgeIdentity,rewritten);
+       if(dispatchImages.has(digest))matchSites(rows,tree,reviewedDispatchSites);
      }
      reviewSelection(bundle,rows,tree);
    }

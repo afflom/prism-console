@@ -9,8 +9,8 @@ export const field={$get:[{$input:'runtime'},'edgeDispatch']};
 export const guard=digest=>({$equal:[{$blake3:{$canonical:field}},digest]});
 // The rules as written, and their digest in the compiler.
 export const rules='98ba6ae40c45c7db52f3183f8d169a26397d76d302d5a9b8113de928473e5271',compiled='d3d7f66929f826be2582380ab41dc872bcec52481ae3230896b2bc35795bf94f';
-// Exact bodies of the functions that read the rules. They stay counted until
-// someone other than the author reviews them.
+// Pin the complete declarations. Only the independently reviewed subset in
+// edge-dispatch-sites.mjs qualifies for a callback classification.
 export const helpers=[
  ['serveGraphPreview','8d9f3c0c8c0b5e3ea84c2b4b84e18f613b3aa1b4addda89e3ee38788f9b417f3'],
  ['spelledWith','d2f241ff3704758c7882a80ded958b86f3ced3780ddfb287b85aec5c7bced3b4'],

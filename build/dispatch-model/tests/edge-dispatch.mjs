@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {reviewedDispatchSites} from '../verifier/edge-dispatch-sites.mjs';
 import {helpers,field,guard} from '../verifier/edge-dispatch.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
@@ -25,11 +26,15 @@ if(!mode){
  const body=b=>new Map([...nodes(b.assets[edge].bodyText)].map(([name,n])=>[name,b.assets[edge].bodyText.slice(n.start,n.end)])),before=body(parent),after=body(image);
  assert.deepEqual([...before.keys()].filter(name=>!after.has(name)),[]);
  assert.deepEqual([...after].filter(([name,text])=>before.get(name)!==text).map(([name])=>name).sort(),['edgeDispatch',...names].sort());
- // Every other review is the same as before, and the new functions have none.
+ // Require the exact independent review for changed owners. Preserve all other reviews.
  const reviews=b=>runtimeReview(b).callbacks.modules.flatMap(m=>m.rows.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(c=>[m.path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' '))));
  const own=line=>names.includes(line.split(' ').at(-1))&&line.startsWith(edge);
- const now=reviews(image);assert.ok(!now.some(own));assert.deepEqual(now.sort(),reviews(parent).filter(line=>!own(line)).sort());
- console.log(changed.length,'assets differ,',now.length,'reviews kept, 0 of',names.length,'functions reviewed');
+ const now=reviews(image),preserved=now.filter(line=>!own(line));
+ const expected=reviewedDispatchSites.flatMap(([entry,name,digest,category,owners])=>
+   owners.map(owner=>[edge,entry,name,digest,category,owner].join(' ')));
+ assert.deepEqual(now.filter(own).sort(),expected.sort());
+ assert.deepEqual(preserved.sort(),reviews(parent).filter(line=>!own(line)).sort());
+ console.log(changed.length,'assets differ,',preserved.length,'reviews kept,',expected.length,'dispatch sites reviewed');
 }else if(mode==='--functions'){
  // The same change in the worker and in the library, so that only the pin can notice.
  const text=image.assets[edge].bodyText,found=nodes(text);let refused=0;
