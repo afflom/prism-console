@@ -23,9 +23,15 @@ export function releaseModelPart(runtime){
  const tail=[';const releaseModel=',field];
  let extra='';
  if(Object.hasOwn(runtime,'edgeCalls')){
+   const check=output.checks.find(c=>c.error==='INVALID_RELEASE_SELECTION');
+   const clock=sha(canonical(check));
+   const editable=clock==='ee07679d5cefed4fd3d5d96693cf20b35307d930ef212a412c24b0c285578eb6';
+   if(!editable)assert.equal(clock,'9c8dfa90f8d6458c0f898a03c59adc6aeed5de015f05dec41bc601de8d6beb1f');
+   const {streamKeepaliveMs}=runtime.edgeCalls;
+   assert.ok(Number.isSafeInteger(streamKeepaliveMs)&&streamKeepaliveMs>=15000&&streamKeepaliveMs<=(editable?30000:15000));
    assert.deepEqual(runtime.edgeCalls,{type:'prism.edge.calls.v1',exports:{
      claims:'identity_claims',session:'oauth_session',permits:'oauth_permits',finalize:'draft_entry'
-   },streamKeepaliveMs:15000},'Unreviewed edge call plan');
+   },streamKeepaliveMs},'Unreviewed edge call plan');
    tail.push(';const edgeCalls=',{$json:{$get:[input('runtime'),'edgeCalls']}});
    extra=';const edgeCalls='+JSON.stringify(runtime.edgeCalls);
  }

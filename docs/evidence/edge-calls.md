@@ -38,3 +38,33 @@ Both native and portable runs rebuilt 378ec355 exactly, refused five model
 substitutions and passed the four adapter and eight stream cases. Both passed
 86 stage checks. This is an intermediate image for review, with 638 application callbacks
 still open. The parent selection build continues to reproduce its admission report.
+
+## Editable keepalive
+
+On top of 378ec355 the optional editor build adds setStreamKeepalive.
+The default is 15 seconds. The experimental control allows 15,000 through
+30,000 whole milliseconds. The release refresh remains independently
+bounded from 60 to 300 **seconds**. The editor uses the shared range table
+and selects the direct runtime targets by operation, keeping the existing
+expression and binding limits. The verifier pins each compiler check
+separately. The old compiler still accepts only the original clock.
+
+```sh
+node bootstrap/stream-clock.mjs
+CHROMIUM=/usr/bin/chromium node tests/draft-signing-browser.mjs --stream-clock
+node --expose-gc tests/stream-clock.mjs
+node --expose-gc tests/stream-clock.mjs --portable
+node tests/stream-clock-review.mjs
+node tests/call-site-comparison.mjs --stream-clock
+node --expose-gc tests/stage.mjs --bundle build/stream-clock.json
+```
+
+Chromium previewed the 20,000 ms operation. Both engines changed
+cda5d650 to 53776559, with the emitted consumer scheduling a tick at
+20,000 ms. The translator changed only in that number. Both engines
+refused malformed values and exercised the two boundaries and adjacent
+invalid values of four controls. The independent reader checked nine
+pairs of clock and refresh values, rejected 13 substitutions and matched
+the entire release model across the edit. Both stage runs passed 86 checks.
+The [35 callback comparisons](clock-sites.json) are for independent review.
+Only the fixed build has the 35 decisions.
