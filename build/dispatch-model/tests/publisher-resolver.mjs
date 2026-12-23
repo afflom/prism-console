@@ -66,6 +66,16 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
      directoryReads++;
      return new Response(proposals,{headers:{'content-type':'application/json'}});
    }
+   // The archived translator uses a single-entry GET for closure reads.
+   // Resolve the exact record from the same disposable log as batch reads.
+   if(parentOnly==='fixture-directory'&&u.origin==='https://rekor.sigstore.dev'&&(init.method??'GET')==='GET'
+     &&/^\/api\/v1\/log\/entries\/[a-f0-9]{80}$/.test(u.pathname)){
+     const id=u.pathname.split('/').pop();
+     const result=await fixtureLedger(u.origin+'/api/v1/log/entries/retrieve',
+       {method:'POST',body:JSON.stringify({entryUUIDs:[id]})});
+     const [row]=await result.json();
+     if(row?.[id])return Response.json(row);
+   }
    if(u.origin==='https://rekor.sigstore.dev'&&init.method==='POST'){
      reads++;
      if(u.pathname==='/api/v1/index/retrieve'){
