@@ -733,3 +733,37 @@ rollback restored the archived 1.51.0 bytes with SHA-256
 `4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
 Activation and serving checks use a separate admitted fixture. This run
 does not approve the combined parent or modify stable.
+
+## Live unsigned head for the combined reader and signing image
+
+On 23 December 2026 the installed 1.51.0 publisher returned a
+[1.52.0 kernel head](reader-signing-head.json) for the unbound
+[combined build](https://github.com/afflom/prism-console/blob/56533ac/docs/evidence/signing-flows.md#combine-signing-with-the-media-reader).
+The live parent revision, executable and policy pin matched before and
+after assembly. The complete statement and DSSE signing input matched
+the 7.8.0 receiver byte for byte, including the ordered references to all
+213 bundle parts. The test rejected seven altered responses. No signature,
+staging request, submission or deployment went to the live publisher.
+
+For a repeatable comparison, set BRIDGE to the absolute dispatch-model
+directory of main at ff61172c and IMAGE to the absolute image path. Run
+from this branch’s build/dispatch-model with dependencies installed.
+The first command sends public hashes and metadata to the publisher.
+The second uses the archived receiver and an in-memory ledger only.
+
+```sh
+pin=d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0
+node tests/parent-head.mjs "$BRIDGE" "$IMAGE" "$pin" --live
+node tests/parent-readback.mjs "$BRIDGE" --selected "$IMAGE" "$pin"
+```
+
+The readback verified 384 of 387 disposable records and exited with
+status 1. The receiver refused the runtime declaration at index 99,
+the pending standards witness at 172 and the pending capability
+transcript at 173. The inventory digest remained null. The browser’s
+archived GraphQL preparation returned 1.51.0 for the same request.
+
+An unsigned head cannot be promoted or used as a staging receipt. After
+the runtime declaration and evidence change, use the new distribution
+and independently selected digest for both checks. The bundle references
+change even when the kernel code stays the same.
