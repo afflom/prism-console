@@ -174,3 +174,31 @@ or installation. Both earlier parents still reproduce their pinned bytes.
 These checks cover the exact parent. An isolated installation and its
 operator edits need their own matching adapter, kernel and distribution
 comparisons. No provider activity or publisher approval is implied.
+
+### Four-edit operator draft on the isolated combined browser
+
+Use #27 at 0b8c36e and run `node tests/shared-browser-fixture.mjs --combined-browser`
+there. Copy build/combined-browser.json and build/publisher-combined-browser-bound.json
+to this checkout's build directory. Then run
+
+```sh
+node tests/combined-assembly.mjs --combined-browser --parent --draft-2 --refusals
+```
+
+The installed image must have SHA-256
+`433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f`.
+The adapter is taken only from that image. The source assembler reconstructs
+the kernel independently from 72effce9 and the two lineage and chunk-width
+pairs. It checks each dependency layout before packaging the 42 assets.
+
+| Four-edit result | Value |
+|---|---|
+| Functions | 834 |
+| Kernel SHA-256 | `a3b44d5fe05c6786e39264c1f42dc4fd493db9555f81edabf30b41ce65287796` |
+| Distribution SHA-256 | `df1b9a928986f343cba6f84d9603a4bdeb7a474c830158a5971143cd4a53b487` |
+| Bytes | 8,005,170 |
+
+The direct parent check still refuses edits. Both the origin kernel
+and installed distribution paths reject empty, partial, reversed, truncated
+and extended operation lists. The distribution path also rejects a changed
+installation. This check supplies no publisher receipt.

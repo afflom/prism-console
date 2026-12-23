@@ -28,7 +28,7 @@ const changedRules=browser?browserRules:shared?sharedRules:issuerRules;
 const restoreCombined=(rules,rows,before)=>restoreImage(rules,rows,before,combinedImage);
 const args=process.argv.slice(shared||browser?3:2);
 const checks=['--parent','--refusals'];
-if(browser)assert.ok(args.every(x=>checks.includes(x)),'Only the combined parent has been reviewed');
+if(browser)assert.ok(args.every(x=>checks.includes(x)||x==='--draft-2'),'Only the combined parent and four-edit draft have been reviewed');
 const on=name=>args.length?args.includes(name):!browser||checks.includes(name);
 const known=['--parent','--origin','--draft-1','--draft-2','--refusals','--base'],basePath=args[args.indexOf('--base')+1];
 assert.ok(args.every(x=>known.includes(x)||args.includes('--base')&&x===basePath),'Unknown part');
@@ -48,10 +48,16 @@ if(on('--parent')){
 }
 // The bound installation has its own SQLite adapter, which is reviewed apart.
 const installed=(operations,kernel,bundle)=>{
- const image=readFileSync(shared?'build/publisher-shared-browser-bound.json':'build/publisher-issuer-transport-bound.json');
+ const image=readFileSync(browser?'build/publisher-combined-browser-bound.json':shared?'build/publisher-shared-browser-bound.json':'build/publisher-issuer-transport-bound.json');
  const review=(input,subject)=>verifyInstalledOrigin(input,seed,modelBytes,pin,operations,subject,changes);
  const subject={kernel,bundle};
- assert.throws(()=>review(Buffer.concat([image,Buffer.from(' ')]),subject),/Unknown isolated installation/);
+ assert.throws(()=>review(Buffer.concat([image,Buffer.from(' ')]),subject),browser?/No reviewed browser installation/:/Unknown isolated installation/);
+ if(browser){
+  for(const edits of [[],drafts[0],operations.slice().reverse(),operations.slice(1),operations.concat(operations[0])]){
+   assert.throws(()=>verifyInstalledOrigin(image,seed,modelBytes,pin,edits,subject,changes),/Unreviewed browser successor edits/);
+   assert.throws(()=>assembleOriginKernel(seed,modelBytes,pin,edits,kernel,changes),/no reviewed base/);
+  }
+ }
  if(!operations.length)assert.throws(()=>review(image,{kernel,bundle:combinedImage}),/Installation subject differs/);
  const result=review(image,subject);
  assert.equal(result.functions,832+operations.length/2);
@@ -70,7 +76,10 @@ if(on('--origin')){
  console.log('origin',report.bundle,report.kernel,report.assets);
  console.log('installed',installed([],originKernel,shared?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde'));
 }
-const expected=shared?[
+const expected=browser?[null,[
+ 'a3b44d5fe05c6786e39264c1f42dc4fd493db9555f81edabf30b41ce65287796',
+ 'df1b9a928986f343cba6f84d9603a4bdeb7a474c830158a5971143cd4a53b487'
+]]:shared?[
  ['92cccfae4845b24f438f86fe469b30cfcfa7ee38e82bf4d22d069ab05f1817ec','6070bec64a3cd97d6197a5ec6201e62b6147bdd7fbe6d2cab6c23b6c565d6af7'],
  ['d2897e12659837b5b7f33a5eb195992b363ef8d2ab4484457ac9712de0593f5c','afcd3f268a6c8c694d352bca1cc234305b9f4484b35d67903c8082235a34132b']
 ]:[['cc54887ac8cd50427d2672dcfbaaa4124f515045cdded65dce09dff5c564481e','0aab6c70c13bd4883a07ba0777d3b84022bb50b5a5ba372477212f989d062f7c'],

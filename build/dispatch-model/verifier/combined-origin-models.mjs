@@ -11,6 +11,7 @@ import {transportFromModels} from './authoring.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
 const adapters=new Map([
+ ['72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035'],
  ['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','39ff6887a11010c52b81e96b96180c98519d8df154bf4fa8270334ea86da298c'],
  ['51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb','bb06e7e6f496f64bf8a099c46ee35569a46fc46c51d3bb9ed63e572e6d5b1378'],
  ['e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','0b87e4728550aa60bb62032e6ba6a7c27d022e80fb0c443a2145541ce09ab608']
