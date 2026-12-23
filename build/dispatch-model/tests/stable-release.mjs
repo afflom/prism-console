@@ -12,7 +12,14 @@ const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const uuid=x=>'3f28651b144fe93c'+sha(x);
 const raw=readFileSync(process.argv[2]||'build/handoff-files-child.json');
 const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
-assert.ok([installed,'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
+// Independently measured input sizes for the promoted graph preview and
+// model-driven browsing images. These pins apply to this offline test only.
+const measured=new Map([
+ ['b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552',[9,176,220]],
+ ['a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7',[10,177,220]]
+]);
+const counts=measured.get(sha(raw));
+assert.ok(counts||[installed,'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
  '1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
  'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'].includes(sha(raw)));
 const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
@@ -75,13 +82,20 @@ if(sha(raw)!==installed){
  refuse([receipts[0],prior],/Wrong staged bytes/);
  refuse(receipts.with(index,prior),/Wrong staged bytes/);
  const js='/manager-app.js',first=paths.indexOf(js);
- assert.equal(paths.filter(p=>p===js).length,9);
+ const controller=paths.flatMap((path,index)=>path===js?[index]:[]);
+ assert.equal(controller.length,counts?.[0]??9);
+ if(counts){
+   assert.deepEqual([controller.length,receipts.length-kc.length-1,kc.length],counts);
+   for(const missing of controller){
+     refuse(receipts.filter((_,i)=>i!==missing),/Wrong staged bytes|Missing staged part/);
+   }
+ }
  refuse([receipts[0],receipts[first]],/Wrong staged bytes|Missing staged part/);
  refuse(receipts.filter((_,i)=>paths[i]!==js||i===first),/Wrong staged bytes|Missing staged part/);
  const two=paths.find(path=>paths.filter(p=>p===path).length===2);
  assert.ok(two);
  refuse(receipts.filter((_,i)=>i!==paths.lastIndexOf(two)),/Wrong staged bytes|Missing staged part/);
- console.log('Refused missing and exchanged head references, stale interface, one of nine controller parts and incomplete',two);
+ console.log('Refused missing and exchanged head references, stale interface, partial controller and incomplete',two);
 }
 const changed=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
 changed.predicate.kernelBundleBlake3=b3('different');
