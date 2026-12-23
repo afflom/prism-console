@@ -482,14 +482,21 @@ async function runEngine(portable){
   }
 
   // Control B: valid complete inventory + unrelated failing admission rule.
-  {
+  if(stable){
+    const w0=w.writes(),r0=(await w.state()).revision;
+    const {res}=await submitInv(fullInventory,[{op:'upsert_concern',prism:'console-ui'}]);
+    assert.equal(res.body.error.code,-32602);
+    assert.match(res.body.error.message,/Payload >= 85 KB/);
+    await checkUnchanged('oversize-invalid-operation',w0,r0);
+    cases.push({case:'control-oversize-with-bad-operation',expectedParts:fullInventory.length,observedParts:fullInventory.length,
+      accepted:false,refusalCode:'PAYLOAD_EXCEEDS_85KB_CAP',reason:res.body.error.message,ledgerWrites:0,activeBefore:r0,activeAfter:r0});
+  }else{
     const w0=w.writes(),r0=(await w.state()).revision;
     const badOps=[{op:'upsert_concern',prism:'console-ui'}];
     const {res}=await submitInv(fullInventory,badOps);
     const err=errorOf(res);
     assert.equal(res.body.data?.submitGraphDelta?.admitted,undefined,'Control B unexpectedly admitted');
-    if(stable)assert.match(err.message,/Payload >= 85 KB/);
-    else assert.equal(err.code,'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN',`Control B wrong code: ${JSON.stringify(err)}`);
+    assert.equal(err.code,'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN',`Control B wrong code: ${JSON.stringify(err)}`);
     await checkUnchanged('control-b-valid-inventory-bad-op',w0,r0);
     cases.push({case:'control-valid-inventory-unrelated-admission-failure',expectedParts:fullInventory.length,observedParts:fullInventory.length,
       accepted:false,refusalCode:err.code,reason:err.message,ledgerWrites:w.writes()-w0,activeBefore:r0,activeAfter:(await w.state()).revision});
