@@ -5,6 +5,7 @@ import {edgeProtocol} from '../verifier/protocol.mjs';
 import {sourcePath} from './runtime.mjs';
 
 import {createHash} from 'node:crypto';
+import {decisionRows} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -13,8 +14,26 @@ assert.equal(sha(raw),'dd2c1fdb424e97594e5771c82070aea42a550437d7f20876c0ac47225
 const bundle=JSON.parse(raw);
 assert.equal(bundle.manifest.sha256,'29bc52fd2f360b09ac9b35f4618e852978d9df27f04e769704a22d79f01366fa');
 assert.equal(sha(Buffer.from(bundle.wasmBase64,'base64')),bundle.manifest.sha256);
-const counts=runtimeReview(bundle).decisions.counts;
+const review=runtimeReview(bundle);
+const counts=review.decisions.counts;
 assert.deepEqual(counts,{modelTargets:22,generic:22,modelTargetCallbacks:672,genericCallbacks:166});
+// Project a completed migration using the reviewed callbacks of this image.
+// Run the projection on a copy, without changing the measured inventory.
+const issuer=review.callbacks.modules.flatMap(m=>m.rows).find(r=>r.entry==='ISSUER');
+const helpers=issuer.callbacks.filter(c=>c.reviewed);
+assert.equal(helpers.length,12);
+const projected={...issuer,callbacks:helpers,library:helpers.length,mixed:0,
+  model:issuer.model+issuer.library+issuer.mixed-helpers.length};
+const [target,...generic]=decisionRows([projected]);
+assert.deepEqual(target,{...projected,callbacks:[],library:0});
+assert.deepEqual(generic.flatMap(r=>r.callbacks).sort((a,b)=>a.line-b.line||a.column-b.column),helpers);
+assert.equal(generic.reduce((n,r)=>n+r.library,0),helpers.length);
+const mixed={kind:'mixed'};
+const partial={...projected,callbacks:[...helpers,mixed],mixed:1,model:projected.model-1};
+assert.deepEqual(decisionRows([partial])[0],{...partial,callbacks:[mixed],library:0});
+assert.throws(()=>decisionRows([{...projected,library:helpers.length+1}]),assert.AssertionError);
+assert.throws(()=>decisionRows([{...projected,mixed:1}]),assert.AssertionError);
+assert.throws(()=>decisionRows([{...partial,callbacks:[...helpers,{...mixed,reviewed:helpers[0].reviewed}]}]),assert.AssertionError);
 const edge=bundle.assets['/artifacts/edge-translator-shim.js'].bodyText;
 const {runtime}=JSON.parse(bundle.assets[sourcePath].bodyText);
 const output=r=>r.services['compiler.edgeHost'].output;

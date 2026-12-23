@@ -145,13 +145,18 @@ export function decisionRows(rows){
    const approved=new Map(),remaining=[];
    for(const c of row.callbacks){
      if(!c.reviewed){remaining.push(c);continue}
+     assert.equal(c.kind,'library','Only library callbacks can be reviewed as host sites');
      const {category}=c.reviewed;
      if(!approved.has(category))approved.set(category,[]);
      approved.get(category).push(c);
    }
    if(!approved.size)return [row];
    const count=row.callbacks.length-remaining.length;
-   assert.ok(row.library>=count&&remaining.length);
+   // Once all application code moves into models, only reviewed host
+   // sites may remain. Keep the model row and conserve both kinds.
+   assert.equal(remaining.filter(c=>c.kind==='library').length,row.library-count);
+   assert.equal(remaining.filter(c=>c.kind==='mixed').length,row.mixed);
+   assert.equal(row.callbacks.length,row.library+row.mixed);
    return [{...row,callbacks:remaining,library:row.library-count},
      ...Array.from(approved,([category,callbacks])=>({
        entry:row.entry,role:row.role,library:callbacks.length,mixed:0,model:0,callbacks,
