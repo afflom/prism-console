@@ -434,3 +434,14 @@ receipt under a different controller. The concern derives from the
 sealed bytes, source and verified review. Queue mode compares the exact
 unsigned request bytes before checking the independent readback and the
 operator's requiredApprovals. Neither command signs, sends or promotes.
+
+### 7.9 kernel head manifest bindings
+
+`inventory()` in `verifier/stable-release.mjs` now checks that the
+reviewed bundle manifest carries non-empty `abi` and valid
+`blake3:<64-hex>` `modelKappa` / `compressionModelKappa` values, and
+requires the signed 7.9 kernel head predicate to match all three fields.
+`parentInventory()` (the archived 1.51.0 contract) is unchanged.
+`tests/stable-release.mjs` signs six negative heads with a valid
+maintainer key (each field deleted or changed) and confirms `inventory()`
+refuses all six.

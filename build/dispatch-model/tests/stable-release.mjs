@@ -85,6 +85,18 @@ if(sha(raw)!==installed){
 const changed=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
 changed.predicate.kernelBundleBlake3=b3('different');
 assert.throws(()=>inventory(raw,[{...receipts[0],envelope:signed(JSON.stringify(changed))},...receipts.slice(1)],directory),/kernelBundleBlake3/);
+for(const [field,bad] of [
+  ['modelKappa','blake3:'+'0'.repeat(64)],
+  ['compressionModelKappa','blake3:'+'0'.repeat(64)],
+  ['abi','uor.wasm-host.abi.other']
+]){
+  const missing=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
+  delete missing.predicate[field];
+  assert.throws(()=>inventory(raw,[{...receipts[0],envelope:signed(JSON.stringify(missing))},...receipts.slice(1)],directory),new RegExp(field));
+  const wrong=JSON.parse(Buffer.from(head.payloadBase64,'base64'));
+  wrong.predicate[field]=bad;
+  assert.throws(()=>inventory(raw,[{...receipts[0],envelope:signed(JSON.stringify(wrong))},...receipts.slice(1)],directory),new RegExp(field));
+}
 const live={version:'1.51.0',revision:draft.expectedRevision};
 assert.throws(()=>prepareStable({raw,live:{...live,revision:'other'}}),/Stale parent/);
 assert.throws(()=>prepareStable({raw,live,receipts,directory}),/Missing admitted review/);

@@ -67,7 +67,11 @@ export function inventory(raw,receipts,directory){
  }
  assert.equal(ledger.length,chunks.length);
  const head=receipt(first),p=head.predicate;
- const wasm=Buffer.from(JSON.parse(raw).wasmBase64,'base64');
+ const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
+ const {abi,modelKappa,compressionModelKappa}=bundle.manifest??{};
+ assert.ok(typeof abi==='string'&&abi.length>0,'Missing manifest abi');
+ assert.match(String(modelKappa),/^blake3:[0-9a-f]{64}$/,'Invalid manifest modelKappa');
+ assert.match(String(compressionModelKappa),/^blake3:[0-9a-f]{64}$/,'Invalid manifest compressionModelKappa');
  const tagSha256=sha(scope+'uor-edge-kernel-head-v1');
  assert.equal(head._type,'https://in-toto.io/Statement/v1');
  assert.equal(head.predicateType,'https://uor.foundation/predicates/staged-edge-kernel-head/v1');
@@ -80,7 +84,8 @@ export function inventory(raw,receipts,directory){
  assert.equal(p.emissionReceipt.emissionTagSha256,emissionTagSha256);
  assert.equal(p.admissionSealSha256,sha(['uor-admitted-stage-v1','kernel-head.json',b3(wasm),tagSha256,emissionTagSha256,rtKappa].join(':')));
  for(const [key,value] of Object.entries({version:'1.52.0',kernelSha256:sha(wasm),kernelBlake3:b3(wasm),
-   kernelBundleBlake3:b3(raw),bytes:wasm.length,kernelChunks,requiredChunkTags:kernelChunks.map(x=>x.tagSha256),
+   kernelBundleBlake3:b3(raw),modelKappa,compressionModelKappa,abi,bytes:wasm.length,kernelChunks,
+   requiredChunkTags:kernelChunks.map(x=>x.tagSha256),
    blobTagSha256:sha(scope+'uor-edge-kernel-blob-v1:'+sha(wasm))}))assert.deepEqual(p[key],value,key);
  assert.ok(p.emissionReceipt&&p.admissionSealSha256);
  return [{kind:'kernel-head',predicateSha256:sha(canonical(p)),artifactUuid:first.artifactUuid,label:'kernel-head.json',path:'kernel-head.json',
