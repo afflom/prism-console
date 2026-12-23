@@ -1,3 +1,4 @@
+import {installAssistantRegistration} from './assistant-registration.mjs';
 import {installDirectoryDecisions} from './directory-decisions.mjs';
 import {installHandoffTransaction} from './handoff-transaction.mjs';
 import {installIdentityObservations} from './identity-observations.mjs';
@@ -25,6 +26,7 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--assistant-registration',['transaction-editor','assistant-registration',installAssistantRegistration,'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc']],
  ['--transaction-editor',['directory-transaction','transaction-editor',installWorkspaceEditor,'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
  ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
@@ -94,7 +96,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -106,7 +108,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=bridge?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 assert.ok(child.length<8388608);

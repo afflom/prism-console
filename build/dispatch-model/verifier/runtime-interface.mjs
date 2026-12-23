@@ -193,7 +193,7 @@ export function classifyCallbacks(bundle){
      row.classification=reviewSurfaceHelpers(row,text,tree);
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'),bundle,served);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree,readDoc(bundle,'prism-workspace-source').runtime.accountControl);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
