@@ -1518,3 +1518,47 @@ A stale form failed the preview check. Modifying the reviewed plan
 failed the seal check and cleared the review. Only a second unchanged
 confirmation reached the simulated send. This replay makes no external
 request and does not report publisher acceptance.
+
+### Independent successor decision on the combined signing reader
+
+The [completed browser rehearsal](https://github.com/afflom/prism-console/blob/4aa10bf/docs/evidence/studio-handoff.md)
+confirmed that the generated operations reached both reviews on d8319ec2.
+Neither review wrote to the isolated ledger. A further confirmation saved
+27 encrypted private parts. This resolves the graphical input question
+for this route. No import button is required for this evidence.
+
+The release remains blocked. In an isolated Chromium session the actual
+attachment code requested its own unbound bytes using all three identifiers.
+
+| Lookup field | Emitted value |
+| --- | --- |
+| parentRevision | `daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f` |
+| reviewSubjectBlake3 | `blake3:fa0c12d650af035b419c2bfe9c2467044aff99289e5db940308310482392b948` |
+| bundleSha256 | `d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0` |
+
+The fixture returned 404 and attachment stopped. No independent approval
+was available for this exact lookup. A different subject, parent or
+rebuilt bundle needs its own lookup. A valid response requires the active
+ledger, current reviewer directory, signed independent review, both
+verified documents, matching hashes and final admission. The endpoint
+returns the two body texts, never a replacement authorization flag.
+A matching active maintainer passed the separate gateway access test.
+Anonymous, revoked, contributor, foreign-origin and other-ledger cases failed.
+
+Use the dependencies of the isolated successor controls above. Place the
+unbound build at build/reader-signing.json and set CHILD to the historical
+821b46ac fixture, STABLE to #38 at 132f0f2 and CHROMIUM to Chromium.
+From this branch with its prepared disposable workspace run
+
+```sh
+node tests/enrollment-boundary.mjs
+node tests/successor-access.mjs "$PWD"
+node tests/publisher-gateway.mjs "$PWD/build/replay-bound/visible.json"
+node tests/served-successor.mjs build/reader-signing.json "$CHILD" "$STABLE" --reader-signing
+```
+
+Of 24 attachment attempts 22 failed. The other two exercised historical
+synthetic evidence on the same controller. The historical rehearsal
+verified 398 signed fixture records and queue readback, refused six
+receipt substitutions, an incorrect digest and a missing head. These
+controls confer no approval on d8319ec2. No live request was made.

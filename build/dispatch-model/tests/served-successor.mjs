@@ -20,6 +20,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const image=readFileSync(served);
 const controllers=new Map([
+ ['--reader-signing','d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'],
  [undefined,'013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9'],
  ['--directory-policy','dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2'],
  ['--factored','d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89'],
@@ -46,8 +47,14 @@ assert.ok(process.argv.length<=6&&controllers.has(process.argv[5]),'Unknown cont
 assert.equal(sha(image),controllers.get(process.argv[5]));
 const script=JSON.parse(image).assets['/manager-app.js'].bodyText;
 const names=['mcpCall','UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest','sameRecord','requireMatch','attachSuccessor','testnetReview','handoffModel','handoffRule','reviewStep','graphValue','coversStandards','admittedSuccessors','admittedReceipt','assemblyReadback','b64e','proposalReview','releaseReview','reviewProtocol'];
+const joint=process.argv[5]==='--reader-signing';
+if(joint)names.push('readback','readbackIs','readbackRule','readbackShape','readbackRow','journeyIs');
 const code=parse(script,{ecmaVersion:'latest',sourceType:'module'}).body.filter(n=>names.includes(n.id?.name??n.declarations?.[0]?.id?.name)).map(n=>script.slice(n.start,n.end));
 assert.equal(code.length,names.length);
+if(joint){
+ const html=JSON.parse(image).assets['/index.html'].bodyText;
+ code.push('const config='+html.match(/id="uor-model"[^>]*>([^<]+)/)[1]+';');
+}
 const pending=readFileSync(child);
 assert.equal(sha(pending),'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9');
 function inspect(raw){
@@ -97,7 +104,7 @@ const stagedArtifacts=reviewStage(receipts);
 assert.equal(stagedArtifacts.length,receipts.length);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const origin='https://isolated.test';
-let answer,reads=0,ledger='a'.repeat(64),replayLedger=ledger,replays=0;
+let requested,answer,reads=0,ledger='a'.repeat(64),replayLedger=ledger,replays=0;
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
  await page.route('**/*',route=>{
@@ -116,6 +123,7 @@ try{
        body:JSON.stringify({jsonrpc:'2.0',id,result:{}})});
    }
    assert.equal(req.url(),origin+'/reviewed-successor');
+   requested=req.postDataJSON();
    reads++;
    if(answer)assert.deepEqual(req.postDataJSON(),lookup);
    return route.fulfill({status:answer?200:404,headers:{'x-prism-ledger':ledger},contentType:'application/json',body:JSON.stringify(answer??{})});
@@ -130,7 +138,7 @@ try{
  await page.addScriptTag({content:`
  const endpoint='/mcp',state={custody:{keyPair:{privateKey:{}}}};
  const handoffActions=new Map(),privateIdentity=()=>'fixture',accountMarker=()=>null;
- async function readback(release){
+ async function replayAttachment(release){
    const answer=await mcpCall('tools/call',{name:handoffModel.terms.testnet,arguments:{}},{requireAuth:true});
    const {contract:c}=testnetReview,pinned=release.receipt.reviewSubjectBlake3,current=()=>release.receipt.reviewSubjectBlake3;
    const operations=[],batch=[],payload={},project=(o,fields)=>Object.fromEntries(Object.entries(fields).map(([key,path])=>[key,graphValue(o,path)]));
@@ -147,6 +155,17 @@ try{
    const {receipt,bundle}=await attachSuccessor(window.input,"a".repeat(64));
    return {id:receipt.reviewSubjectBlake3,bundle:receipt.bundleBlake3,sha:await uorSha256Hex(UOR_TE.encode(JSON.stringify(bundle))),ready:receipt.releaseReady};
  });
+ if(joint){
+   // This build has no independent approval. Check its own request before
+   // running the historical transport controls on the same controller.
+   const {receipt}=inspect(image);
+   await load(image,receipt);
+   await assert.rejects(attach(),/Independent verification pending/);
+   assert.deepEqual(requested,{parentRevision:receipt.parentRevision,
+    reviewSubjectBlake3:receipt.reviewSubjectBlake3,bundleSha256:sha(image)});
+   assert.equal(reads,1);
+   console.log('Unbound candidate refused without independent approval',requested);
+ }
  await load(pending,inspect(pending).receipt);
  await assert.rejects(attach(),/Independent verification pending/);
  await load(raw,receipt);
@@ -175,7 +194,7 @@ try{
  ledger='b'.repeat(64);
  await assert.rejects(attach(),/Independent verification pending/);
  ledger='a'.repeat(64);
- const readback=()=>page.evaluate(()=>readback(window.input));
+ const readback=()=>page.evaluate(()=>replayAttachment(window.input));
  answer=structuredClone(transport);
  answer.standards.verifications.pop();
  await assert.rejects(readback(),/Independent verification pending/);
@@ -200,8 +219,8 @@ try{
  assert.equal(payload.standardsVerifiedCount,rows.length);
  await exerciseAuthorization(page,payload,stagedArtifacts);
  assert.equal(replays,9);
- assert.equal(reads,23);
- console.log('Chromium transport',sha(bytes),reads,'attachment requests, 21 refusals, no release authorization');
+ assert.equal(reads,joint?24:23);
+ console.log('Chromium transport',sha(bytes),reads,'attachment requests,',reads-2,'refusals, no release authorization');
 }finally{await browser.close()}
 
 // Independent #38 rehearsal. Sign only fixture rows, never send a proposal.
