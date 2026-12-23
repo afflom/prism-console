@@ -1,0 +1,41 @@
+{
+  "scope": "Public promoted metadata and local lossless size comparison. No candidate issued.",
+  "historical": {
+    "archiveSha256": "bac2b436fd54326036699b7882cf05045974307da0404356670b6fb0ad5b549e",
+    "archiveBytes": 759207,
+    "issuer": "7.7.0",
+    "receiver": "7.8.0",
+    "manifestPaths": 37,
+    "assetRows": 32,
+    "assetPaths": 23,
+    "kernelRows": 20,
+    "headPosition": 52,
+    "rows": 53,
+    "rowsBytes": 56692,
+    "rowsSha256": "557298543aa09bd9c8acf7fa799b9cad6a6aa5baeb70ad44dac79db8c21014ec"
+  },
+  "rejects": [
+    "issuer",
+    "asset",
+    "swapped",
+    "digest",
+    "head",
+    "seal"
+  ],
+  "measured": {
+    "inputSha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+    "inputBytes": 8350588,
+    "roundtripSha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+    "wasmBase64Characters": 2220700,
+    "manifestPaths": 42,
+    "assetParts": 175,
+    "archiveBytes": 2257993,
+    "minimumKernelParts": 60,
+    "originalMinimumKernelParts": 220,
+    "originalKernelRowsBytes": 236281,
+    "reducedKernelRowsBytes": 64301,
+    "reducedWithHistoricalAssetRowsBytes": 98399,
+    "modeledAllRowsBytes": 254613,
+    "payloadLimit": 87040
+  }
+}

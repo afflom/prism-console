@@ -122,3 +122,32 @@ request read all its inline receipts in 80 audit batches, then failed on
 size before the head read. These observations rule out missing fixture
 responses for the measured reads. They do not identify the exact failing
 internal predicate.
+
+### Promoted 1.51.0 control and detached asset sizing
+
+Read `releaseProposals` through Prism GraphQL. [The promoted record](promoted-151.json)
+retains only the candidate, revision, version, status, release digest and ordered inventory.
+Call `prism_verify_countersign_closure` with that candidateUuid, first alone and then
+with stagedArtifacts projected in order to artifactUuid, blake3, kind, path and tagSha256.
+[Both responses](promoted-151-closure.json) say verified. Only the explicit inventory
+closed, matching 53 of 53 on 7.8.0. The ID alone checked zero rows.
+
+From build/dispatch-model with the #35 dc37ea01 control run
+`node tests/promotion-shape.mjs /path/to/publisher-combined-view.json`.
+Compare build/promotion-shape.json to [the recorded output](promotion-shape.json).
+The offline test checks the archived observations, including all 7.7.0 emission tags
+and admission seals, 32 asset references across 23 of 37 manifest paths, all 20
+ordered 38,000-byte slices (short final slice) of work/bundle_v151.json and the final
+head against the Wasm and exact archive. Six altered inventories fail. The archive
+is 759,207 bytes. The 53-row array is 56,692 bytes.
+
+For sizing only, move the 42 dc37ea01 asset bodies into 175 independently hashed
+parts and reassemble them byte for byte. The reconstructed 8,350,588 bytes recover
+the original SHA-256. Even with all assets detached, the measured representation
+retains 2,220,700 Wasm base64 characters and totals 2,257,993 bytes. At historical
+width it takes 60 kernel rows. Using historical field lengths these cost 64,301
+bytes alone or 98,399 with just the old 32 asset rows, before the head. Modeling
+all 175 asset rows and the head yields 254,613 bytes against an 87,040-byte limit.
+These estimates use the old receipt layout and log index width. They neither
+identify which check refused 122632bf nor establish an accepted bootstrap route.
+No submission, vote, change to ADR 0008 or 0041 checks, or activation occurred.
