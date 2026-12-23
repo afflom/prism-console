@@ -150,7 +150,31 @@ const accountReaders=[
  ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders].flatMap(row=>row[4]))];
+// Exact combined controller only. tests/browsing-display.mjs isolates
+// rendering and navigation from the actions the rendered controls invoke.
+const displayReaders=[
+ ['renderHome','renderDrawer','acef9304405157903fa6b1ffd33c70f4f84c2297c4df5ea1a0d6426692b44d03','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','935dc777917aefba245a484e97ca413cca939f1a24831c257ec03f43b6019c58','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','5951564890313f66bb445835097a79cb855c93a44d5858d2c542c60404dd5878','generic-display',['renderDrawer']],
+ ['renderHome','g','aaef41fc7014766d344fdbd0d86727c9c08d3976651ce91fe2092bde393928eb','generic-display',['renderDrawer']],
+ ['renderHome','(anonymous)','9997534c7ee6d759eb996b9c20b1d0bf20c8af2d693ce9a53408d139b583b9d0','generic-display',['renderDrawer']],
+ ['renderHome','closeDrawer','1446420d2b34463938be10c1faf8e1aaa2724b0e7e8486ff4f633552b3794ca8','generic-display',['closeDrawer']],
+ ['APP_STREAM_TYPES','syncMediaSession','076b37da7d7d08724febc04034c239b58a59da90bce56ef9e5b16afcabf84fb5','generic-display',['syncMediaSession']],
+ ['APP_STREAM_TYPES','renderExplorer','29129a0435acd27b5cb29923b42470b5397aa1b621befc78809b76e5f998fa3f','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','6f1cf54e1f645ea5999e835813f2100673d2a31deea300025fb4cb39f2e1fc0d','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','0c8c63bb6fa3403663c8e86aa0f6e920de828303e70b73bec14b739088660dfd','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','bcfb67cddb8f3edfb72a167c575784a9a356c5ec7300cbeb090e64afc826b24a','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','4818a48bba042a01ebfbb7ec908efdac38684b5adbc7f739e7cc9ae9e6ffbc5c','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','23aad7c74cc4ebc1a680bbc35065c22eb03daa7e4d972dcd6e51e29b1db43903','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','(anonymous)','71c1c0a044526b0f5be4805c6e3aed2f6af2b110192fec1f1358621eeb0b71cc','generic-display',['renderExplorer']],
+ ['APP_STREAM_TYPES','extractUorUris','ac3ab0a4729ce0e46638d072148d689b4a59d347b3120365253b30e2fdaa32d5','generic-display',['extractUorUris']],
+ ['APP_STREAM_TYPES','mkUorBtn','34362726e6bdaceff9666f3f2f6bd52fab44da57312b4dc0cf965cf1799cab42','generic-display',['mkUorBtn']],
+ ['APP_STREAM_TYPES','browseVisit','bca773c8d1535851ff7086d02d309a8c0c062a5a178f4651f951ed96d00fc5ab','generic-display',['browseVisit']],
+ ['APP_STREAM_TYPES','browseLinks','05302d1faed29958715346f33e91ca7221942ac46c19e3c6c6a5324144a37b16','generic-display',['browseLinks']],
+ ['APP_STREAM_TYPES','(anonymous)','b89599f9a2b42c425a9b21e6c53169400313bb1864b6bdcf1069b99f3f5d0224','generic-display',['browseLinks']],
+ ['APP_STREAM_TYPES','browseCards','1f933636d51731ccad23cf25be764606aa74f1175f125d5bd33422e5bfc46985','generic-display',['browseCards']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders,...displayReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -184,14 +208,21 @@ const liveImages=new Set([
  '6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce',
  '51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'
 ]);
+// The combined image with the preview response step, and with the self-test
+// rules. Their serveGraphPreview is not the reviewed one either.
+const responseImages=new Set([
+ '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
+]);
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
  reviewedBrowsingImage,...liveImages,
- '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+ ...responseImages
 ]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
-const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']);
+const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',...responseImages]);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -206,10 +237,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
- if(viewed)matchSites(rows,tree,accountReaders);
+ if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
