@@ -915,3 +915,33 @@ both engines refused ranks 30 and 32. The declaration, rule revision
 and results matched the recorded publisher check. This historical
 comparison predates the corrected partition review and cannot establish
 staging success.
+
+### Identity observations
+
+From the [authority text build](named-text-test.md#authority-partition-build)
+in build/dispatch-model, with Chromium installed, run
+
+```sh
+node --max-old-space-size=2650 bootstrap/measured-operands.mjs --identity-observations
+node --max-old-space-size=2500 tests/identity-observations.mjs
+CHROMIUM=/usr/bin/chromium node tests/identity-browser.mjs --identity-observations
+```
+
+Both engines emitted
+99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354
+(8,319,637 bytes, 68,970 free before evidence). The compiler checks
+the identity rules along with the existing projection policy. The
+browser applies eight groups of predicates using the existing handoff
+interpreter. Account and profile binding, visibility, authentication,
+permission to request a signed check, and the returned envelope and
+statement fields are now explicit in runtime.interop.decisions.
+Authentication requires boolean true and contract views must be an
+array. The adapter still performs the GraphQL reads, computes digests,
+checks encoding and validity intervals and displays the verdict.
+These changes have no independent classification here.
+
+The tests rejected 42 missing or invalid facts, eight rule deletions
+and five browser substitutions. Native and portable compilation refused
+a missing request, contract or statement condition. Chromium verified
+the holder and refused 16 altered receipts. Revocation failed, a service
+outage returned incomplete and recovery verified the holder again.

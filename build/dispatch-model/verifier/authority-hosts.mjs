@@ -41,7 +41,8 @@ export function verifyAuthorityHosts(bundle,tree,text){
  const address=Object.hasOwn(peer??{},'peerAddress');
  if(address||Object.hasOwn(peer??{},'peerPattern')){
    const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_INTEROP_POLICY');
-   assert.equal(pin(checks),address?'8f9cd7441c40f4d667ed0e95145d8afa3f98aabf144899573fff12186c9bd2c8':'38c9ea46f178886ce0add6104efe0b373df09863cd3bcfcf5717b3f781aca3c7','Changed peer compiler guard');
+   assert.equal(pin(checks),Object.hasOwn(peer,'decisions')?
+     'dd59e7fe4178bd542949c8fca33f49edc8dac73db14dd70ded1d01cbe073e0bd':address?'8f9cd7441c40f4d667ed0e95145d8afa3f98aabf144899573fff12186c9bd2c8':'38c9ea46f178886ce0add6104efe0b373df09863cd3bcfcf5717b3f781aca3c7','Changed peer compiler guard');
    const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='INTEROP');
    assert.equal(declarations.length,1);
    const [node]=declarations;
