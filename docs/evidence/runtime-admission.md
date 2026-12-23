@@ -979,3 +979,51 @@ do
   node --expose-gc tests/stage.mjs --bundle "build/$input-machine.json"
 done
 ```
+
+## Integrated account and signing image
+
+[The actual declaration run](owner-runtime/runtime-admission.json) for
+1b420669 used the [six reviewed reports](owner-runtime/owner-review-index.json).
+Both engines reproduced 42 outputs, nine models and the same two
+successors. Chromium submitted 158 forms and 33 direct edits. The new
+write-attempt, account-selection and guest-label controls were additional
+to the prior sequence. The test still compares every retained request
+with the prior review after normalizing expectedSource.
+
+The declaration, rule revision and native and portable results matched
+the recorded publisher evaluation. There are 831 generated functions and
+zero inherited Wasm functions. The inventory lists 22 application groups. The 21 with remaining decisions contain
+670 callbacks alongside 166 generic callbacks. Runtime acceptance remains
+false. A successful comparison here means the negative declaration is
+substantiated. The acceptance command still fails.
+
+From build/dispatch-model, reproduce [the corrected image](measured-profile.md).
+Set GEN to the #36 tests/self-generation-engines.mjs with digest
+68bc1f8406496d49ec71b03125864b0b854b41701b82391ef4135d046c79ddbb.
+Use Node 24 and set CHROMIUM to the installed browser executable.
+
+```sh
+image=build/measured-owner.json
+digest=1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef
+edge=5233cefb3403e68ff830b4f7cb906c7ae9988f298bf67c94a701b0cc0f067d03
+set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge"
+node tests/compiler-service-browser.mjs --bindings "$@"
+node tests/compiler-service-browser.mjs --direct "$@"
+node tests/integrated-runtime.mjs "$@"
+node tests/runtime-isolation.mjs "$@"
+node tests/runtime-lineage.mjs "$GEN" "$@"
+node tests/isolated-generations.mjs "$@"
+node tests/index-successor.mjs "$@" --reports=build --index=build/new-review.json
+```
+
+For a new build independently review the six reports, request hashes,
+image and index before choosing a new index pin. Reports are named with
+the full image digest. To compare the checked-in observation, run
+
+```sh
+dir=../../docs/evidence/owner-runtime
+pin=4498c56189785656acf7887542acff01bd6b2e490bd836eeba000aed4fb5ea89
+set -- "$@" "--reports=$dir" "--index=$dir/owner-review-index.json" "--index-pin=$pin"
+node tests/runtime-admission.mjs "$@"
+node tests/runtime-admission.mjs "$@" --require-acceptance
+```

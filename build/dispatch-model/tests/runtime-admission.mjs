@@ -1,4 +1,5 @@
-import {clockScopes,callScopes,selectionScopes,combinedScopes,reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
+import {verifiedReports} from './successor-reports.mjs';
+import {successor,option,clockScopes,callScopes,selectionScopes,combinedScopes,reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,7 +10,10 @@ import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {verifyViews} from '../verifier/views.mjs';
 
-const raw=readFileSync(process.argv.slice(2).find(x=>!x.startsWith('--'))??'build/handoff-files-child.json'),bundle=JSON.parse(raw);
+const positional=process.argv.slice(2).filter(x=>!x.startsWith('--'));
+if(successor)assert.equal(positional.length,0,'Give only one image');
+else for(const name of ['reports','index','index-pin'])assert.equal(option(name),undefined);
+const raw=readFileSync(successor??positional[0]??'build/handoff-files-child.json'),bundle=JSON.parse(raw);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const body=p=>bundle.assets[p].bodyText;
 const read=p=>JSON.parse(body(p));
@@ -67,13 +71,15 @@ assert.equal(review.callbacks.totals.libraryAndMixed,
 // The contributor child has no integrated run. The development image has
 // independent observations for both engines and the Chromium request boundary.
 const expanded=sha(raw)==='89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236';
-const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(scoped?reportScope+'-':expanded?'expanded-':'runtime-')+name+'.json'));
+const evidence=successor?verifiedReports(option('index'),option('index-pin'),scopePin,
+  body('/artifacts/edge-translator-shim.js'),option('reports')):null;
+const record=evidence?.record??(name=>JSON.parse(readFileSync('../../docs/evidence/'+(scoped?reportScope+'-':expanded?'expanded-':'runtime-')+name+'.json')));
 const generation=record('generation');
 const integrated=sha(raw)===generation.sha256;
 function observations(bindings,isolation){
   assert.equal(bindings.bundleSha256,sha(raw));
   assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
-  assert.equal(bindings.requestsSha256,clockScopes?'daa47d96545ea45cf9288a772d6db6607d2598d2d2749e574ad0b079b43da4cd':callScopes?'23f58e22b91fab103ab29abbb38230ce6f5bbc563fcca69bef1c3f182df66cc7':selectionScopes?'f575974fdba4b3550db34fefd18034cc8567e65ee88b6e77f3caa0df5c76843a':combinedScopes?'89bbfa1d2263db693d9ca0779e63c9e351fa0c188f4f56a2db729c01a61e583b':reviewScopes?'a97bfbd79e67f21a984fb7182e939edbf0261e4c78706ff5d4debcade24e38b9':shortScopes?'58ddfe2fe3e8ffa5912dfe86d62042e65aea87d882a21b85c89496ea763c2a5a':scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.equal(bindings.requestsSha256,evidence?evidence.requests.bindings:clockScopes?'daa47d96545ea45cf9288a772d6db6607d2598d2d2749e574ad0b079b43da4cd':callScopes?'23f58e22b91fab103ab29abbb38230ce6f5bbc563fcca69bef1c3f182df66cc7':selectionScopes?'f575974fdba4b3550db34fefd18034cc8567e65ee88b6e77f3caa0df5c76843a':combinedScopes?'89bbfa1d2263db693d9ca0779e63c9e351fa0c188f4f56a2db729c01a61e583b':reviewScopes?'a97bfbd79e67f21a984fb7182e939edbf0261e4c78706ff5d4debcade24e38b9':shortScopes?'58ddfe2fe3e8ffa5912dfe86d62042e65aea87d882a21b85c89496ea763c2a5a':scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
   assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
   for(const row of isolation){
     assert.equal(row.sha256,sha(raw));
@@ -114,7 +120,7 @@ function observations(bindings,isolation){
 }
 function directObservations(record){
   assert.equal(record.bundleSha256,scopePin);
-  assert.equal(record.requestsSha256,clockScopes?'c146413e4c1bfcdc784d3dbbad8ea754860c0a1468758a79c907822eb5edb313':callScopes?'a7429d0e2e6f4ad151f89897f6a8e199d3577f225dd813d6f673d9da14379425':selectionScopes?'67438538e500d63ffb53be4d4294b2f2525f00aaaf69a32d23d49065a31afef6':combinedScopes?'0ca5ea9ceeb62d1455eb87b64a363653d9ff5784cf5ec7d35023196340c5b18a':reviewScopes?'451bcb1ca1b6323e7910e93da78cf995b3068eabbd1f24989e33a847c840e0b2':shortScopes?'4c58da2f237cf3830a48a7346e8e6a9d67c4aa7a5889d4e2f38ba3576e8b6d34':'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
+  assert.equal(record.requestsSha256,evidence?evidence.requests.fields:clockScopes?'c146413e4c1bfcdc784d3dbbad8ea754860c0a1468758a79c907822eb5edb313':callScopes?'a7429d0e2e6f4ad151f89897f6a8e199d3577f225dd813d6f673d9da14379425':selectionScopes?'67438538e500d63ffb53be4d4294b2f2525f00aaaf69a32d23d49065a31afef6':combinedScopes?'0ca5ea9ceeb62d1455eb87b64a363653d9ff5784cf5ec7d35023196340c5b18a':reviewScopes?'451bcb1ca1b6323e7910e93da78cf995b3068eabbd1f24989e33a847c840e0b2':shortScopes?'4c58da2f237cf3830a48a7346e8e6a9d67c4aa7a5889d4e2f38ba3576e8b6d34':'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
   assert.deepEqual(record.controls,directFields.map(([name])=>name));
   assert.equal(record.edits.length,directFields.length);
   for(const [index,[name,field]] of directFields.entries()){

@@ -1,4 +1,4 @@
-import {callScopes,selectionScopes,shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
+import {successor,option,callScopes,selectionScopes,shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -12,10 +12,12 @@ const raw=readFileSync(scoped?scopePath:expanded?'build/runtime-expanded.json':'
 const sha=x=>createHash('sha256').update(x).digest('hex');
 assert.equal(sha(raw),scoped?scopePin:expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b');
 const bundle=JSON.parse(raw);
-const base=JSON.parse(readFileSync('build/handoff-files-child.json'));
+const base=successor?null:JSON.parse(readFileSync('build/handoff-files-child.json'));
 const edge='/artifacts/edge-translator-shim.js';
 const program=bundle.assets[edge].bodyText;
-if(edgeScopes){
+if(successor){
+ assert.equal(sha(program),option('edge-pin'),'Different reviewed edge dispatcher');
+}else if(edgeScopes){
  const {compactEdgeScopes}=await import('../bootstrap/compact-edge-scopes.mjs');
  const parent=readFileSync('build/compact-browser.json');
  assert.equal(sha(parent),'5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d');
