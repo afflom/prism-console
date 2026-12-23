@@ -1,3 +1,5 @@
+import {installAuthorityParts} from './authority-parts.mjs';
+import {installSuccessorPolicy} from './successor-policy.mjs';
 import {installEffectRoutes} from './effect-routes.mjs';
 import {installCustodyCommit} from './custody-commit.mjs';
 import assert from 'node:assert/strict';
@@ -20,10 +22,12 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
- ['--custody-text',['custody-commit','custody-text',installTextTest,
-   'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e','6d90528018bad6742108d1e804439f0fd8ea7893616f4bbf059ec556fcbc21dc']],
- ['--custody-editor',['custody-text','custody-editor',installWorkspaceEditor,
-   '6d90528018bad6742108d1e804439f0fd8ea7893616f4bbf059ec556fcbc21dc','10835dc646b7cfe218d488c909b7652fa8353fbd2a0b0a0fade3dfc2def12de4']],
+ ['--authority-editor',['authority-text','authority-editor',installWorkspaceEditor,
+   'd96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
+ ['--authority-text',['authority-parts','authority-text',installTextTest,'91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548']],
+ ['--authority-parts',['successor-policy','authority-parts',installAuthorityParts,'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a','91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2']],
+ ['--successor-policy',['custody-commit','successor-policy',installSuccessorPolicy,
+   'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e','9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a']],
  ['--custody-commit',['routed-headers','custody-commit',installCustodyCommit,
    '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e']],
  ['--text-present',['progress-browser','text-present',installTextTest,
@@ -31,7 +35,7 @@ const variants=new Map([
  ['--peer-text',['peer-address','peer-text',installTextTest,
    '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']],
  ['--workspace-editor',['routed-text','workspace-editor',installWorkspaceEditor,
-   'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f','d2662f13e17e333a46d4e4eb11b6c40d26e0b1ff42111eef5178e852207c5f6d']],
+   'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
  ['--routed-text',['routed-headers','routed-text',installTextTest,
    '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']],
  ['--routed-headers',['effect-routes','routed-headers',factorHeaders,

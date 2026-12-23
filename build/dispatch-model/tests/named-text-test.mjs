@@ -13,11 +13,21 @@ import {canonical} from '../verifier/canonical.mjs';
 import {definition,lookup,nameTests,restoreTests,service as named,test} from '../bootstrap/named-text-test.mjs';
 import {serviceInputs} from './service-inputs.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x)),libraryPath='/artifacts/prism-runtime-library.json';
-// Four parts need about 2 GB each. To run them yourself, use --part 0 to 3 and
-// then --from with the four files that hold their answers.
-const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part'));
-const answers=part!==null?[]:at('--from')?.split(',').map(f=>fs.readFileSync(f,'utf8'))??Array.from({length:parts},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],'--part',String(i)],{maxBuffer:1e7}).then(r=>r.stdout));
-const raws=['progress-browser','text-present'].map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),read=(b,p)=>JSON.parse(b.assets[p].bodyText);
+// Each worker needs about 2 GB. Use --part from 0 through parts-1 for
+// serial runs, then --from with one file per worker in the same order.
+const routed=process.argv.includes('--routed-text');
+const parts=routed?2:4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part'));
+const cases=Number(process.env.CASES??300),rows={};
+assert.ok(Number.isSafeInteger(cases)&&cases>0);
+assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts);
+const peer=process.argv.includes('--peer-text');
+assert.ok(!(peer&&routed),'Choose one pair of images');
+const labels=routed?['routed-headers','routed-text']:peer?['peer-address','peer-text']:['progress-browser','text-present'];
+const pins=routed?['6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']:
+ peer?['760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']:
+ ['70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995'];
+const raws=labels.map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),read=(b,p)=>JSON.parse(b.assets[p].bodyText);
+assert.deepEqual(raws.map(sha),pins);
 const [source,next]=[prior,image].map(b=>read(b,sourcePath)),[library,fresh]=[prior,image].map(b=>read(b,libraryPath)),{services}=source.runtime;
 
 // 1. Undoing the pass gives back the whole source and library.
@@ -38,6 +48,44 @@ assert.deepEqual(old,library);undone.library=source.library;assert.deepEqual(und
 for(const name of names)(function visit(x){if(x&&typeof x==='object'){if(x.$project?.[0]===named)assert.ok(lookup(x.$project[1]));Object.values(x).forEach(visit)}})(next.runtime.services[name]);
 for(const [value,count] of [[{$get:[{$input:'a'},'b']},1],[{$context:'a'},1],[{$send:['a']},0],[{$observe:['a',{$input:'b'}]},0],[{$project:['a',{$input:'b'}]},0]])assert.equal(nameTests(test(value)).count,count);
 
+// A word is not necessarily a reference. For example, edge.phase 27 can
+// coincide with unrelated objects in the two allocations. Resolve handles
+// even if their numbers match and compare integer cells by value.
+const conversions=services['compiler.contextPlan'].output.bindings[0][1].$data;
+for(const k of Object.keys(library.kernel.contextCells))assert.ok(Object.hasOwn(conversions,k),k);
+function cell(k,v,env){
+ const kind=conversions[k];
+ if(kind==='nonzero')return [Number(v!==0),null];
+ if(kind!=='handle'&&kind!=='verified')return [v,null];
+ const got=env.get(v);
+ return [v,got===undefined?null:JSON.stringify(got)];
+}
+// 2. The parent only combines results. Each worker builds the two
+// counterexamples once and runs its own disjoint service partition.
+if(part===null){
+ const inputs=at('--from')?.split(',');
+ if(inputs)assert.equal(inputs.length,parts);
+ const answers=await Promise.all(Array.from({length:parts},async(_,i)=>{
+   if(inputs)return fs.readFileSync(inputs[i],'utf8');
+   const args=[...process.execArgv,process.argv[1],...(routed?['--routed-text']:peer?['--peer-text']:[]),'--part',String(i)];
+   return (await promisify(execFile)(process.execPath,args,{maxBuffer:1e7})).stdout;
+ }));
+ for(const [i,answer] of answers.entries()){
+   const result=JSON.parse(answer);
+   assert.deepEqual(Object.keys(result),names.filter((_,j)=>j%parts===i));
+   for(const n of Object.values(result))assert.ok(Number.isSafeInteger(n)&&n>=0&&n<=4*cases);
+   Object.assign(rows,result);
+ }
+ assert.equal(Object.keys(rows).length,names.length);
+ const quiet=names.filter(n=>!rows[n]);
+ const report={type:'prism.named-text-test.v1',before:sha(raws[0]),after:sha(raws[1]),bytes:raws[1].length,change:raws[1].length-raws[0].length,left:8388607-raws[1].length,tests,services:names.length,inputsPerService:cases,
+  servicesThatNoticeABrokenTest:names.length-quiet.length,others:quiet};
+ const evidence='../../docs/evidence/'+(routed?'routed-text-test':peer?'peer-text-test':'named-text-test')+'.json';
+ if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
+ console.log(JSON.stringify(report,null,1));
+ process.exit();
+}
+
 // 2. Call the services. A kernel also exports each of them by its name here.
 const host=await loadHost(prior.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {createHostEnv,instantiateKernel};');
 const copy=x=>x&&typeof x==='object'?structuredClone(x):x;
@@ -57,7 +105,7 @@ async function open(wasm,portable=false){
   if(raw.trap)answer=raw;else{const seen=env.get(raw.value);answer=seen===undefined||seen===null?{raw:raw.value}:{seen}}
   const view=new DataView(instance.exports.memory.buffer),state={};
   // A cell holds a number or a reference, and references may be numbered differently.
-  for(const [k,[kind,at]] of cells){const v=kind==='byte'?view.getUint8(at):view.getInt32(at,true);if(v){const got=kind==='byte'?null:env.get(v);state[k]=[v,got==null?null:JSON.stringify(got)]}}
+  for(const [k,[kind,at]] of cells){const v=kind==='byte'?view.getUint8(at):view.getInt32(at,true);if(v)state[k]=cell(k,v,env)}
   return [JSON.stringify(answer),state,raw];
  };
 }
@@ -75,7 +123,14 @@ function level(json){
  })(value);
  return JSON.stringify(value);
 }
-const same=([a,x],[b,y])=>level(a)===level(b)&&[...new Set([...Object.keys(x),...Object.keys(y)])].every(k=>x[k]&&y[k]&&(x[k][0]===y[k][0]||x[k][1]!==null&&level(x[k][1])===level(y[k][1])));
+const same=([a,x],[b,y])=>level(a)===level(b)&&
+ [...new Set([...Object.keys(x),...Object.keys(y)])].every(k=>x[k]&&y[k]&&
+   (x[k][1]===null&&y[k][1]===null?x[k][0]===y[k][0]:level(x[k][1])===level(y[k][1])));
+const observed=(key,num,value)=>['true',{[key]:cell(key,num,{get:()=>value})}];
+assert.ok(!same(observed('actorUri',3,'a'),observed('actorUri',3,'b')));
+assert.ok(same(observed('actorUri',3,'a'),observed('actorUri',5,'a')));
+assert.ok(!same(observed('edge.phase',3,'a'),observed('edge.phase',5,'a')));
+assert.ok(same(observed('edge.phase',27,'a'),observed('edge.phase',27,'b')));
 const before=await open(prior.wasmBase64),after=await open(image.wasmBase64);
 // Two broken compilers: the named test always fails, or always passes.
 const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture'),broken=[];
@@ -93,12 +148,12 @@ if(part===0){
   for(const value of values)assert.equal((await call(named,[value]))[2].value,Number(typeof value==='string'&&value.length>0),i+JSON.stringify(value)?.slice(0,20));
  }
 }
-const cases=Number(process.env.CASES??300),rows={};
+let attempts=0;
 for(const [i,name] of names.entries())if(i%parts===part){
  let seed=i+1;const random=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
  const make=serviceInputs(services,name,random),corpus=[],cover=new Set(),known=v=>typeof v==='string'&&make.words.has(v)?v:'*';let noticed=0;
  for(let n=0;n<cases||!noticed&&n<cases*4;n++){
-  const last=corpus.length&&(random()<.5?corpus.at(-1-Math.floor(random()*Math.min(8,corpus.length))):corpus[Math.floor(random()*corpus.length)]),how=random();
+  attempts++;const last=corpus.length&&(random()<.5?corpus.at(-1-Math.floor(random()*Math.min(8,corpus.length))):corpus[Math.floor(random()*corpus.length)]),how=random();
   const input=!last||how<.1?make.fresh():how<.25?make.vary(last[0]):make.steer(...last),args=make.inputs.map(k=>input.args[k]),log=[];
   const wanted=await before(name,args,input.context,log),got=await after(name,args,input.context);
   if(!same(wanted,got))assert.fail(name+' '+JSON.stringify(input).slice(0,900)+' '+wanted[0].slice(0,300)+' '+got[0].slice(0,300));
@@ -110,12 +165,5 @@ for(const [i,name] of names.entries())if(i%parts===part){
  }
  rows[name]=noticed;console.error(name,noticed);
 }
-if(part!==null){console.log(JSON.stringify(rows));process.exit()}
-for(const answer of await Promise.all(answers))Object.assign(rows,JSON.parse(answer));
-assert.equal(Object.keys(rows).length,names.length);
-const quiet=names.filter(n=>!rows[n]);
-const report={type:'prism.named-text-test.v1',before:sha(raws[0]),after:sha(raws[1]),bytes:raws[1].length,change:raws[1].length-raws[0].length,left:8388607-raws[1].length,tests,services:names.length,inputsPerService:cases,
- servicesThatNoticeABrokenTest:names.length-quiet.length,others:quiet};
-const evidence='../../docs/evidence/named-text-test.json';
-if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
-console.log(JSON.stringify(report,null,1));
+if(routed)console.error('Inputs',attempts);
+console.log(JSON.stringify(rows));

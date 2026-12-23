@@ -121,7 +121,7 @@ export function workspaceEditorPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The editor rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks[0],fixed(compiled),'The compiler does not check the editor rules');
+ assert.deepEqual(checks.at(-3),fixed(compiled),'The compiler does not check the editor rules');
  assert.ok(drivers.controller[at-1].endsWith('const desk=')&&drivers.controller[at+1].startsWith(';function deskStep('));
  return [JSON.stringify(workspaceEditor)];
 }

@@ -40,7 +40,9 @@ export function stagePlan(raw){
  files.push({path:bundlePath,contentType:'application/json',body:raw});
  const parts=new Map();
  for(const {path,contentType,binary,body} of files){
-   const lengths=partitionLengths(path,body,stageLimit,binary);let offset=0;
+   const protectNames=path==='/manager-app.js'&&JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText)
+     .graph.authoring.partitions.files.some(f=>f.path===path);
+   const lengths=partitionLengths(path,body,stageLimit,binary,protectNames);let offset=0;
    parts.set(path,lengths.map((length,i)=>{
      const part=body.subarray(offset,offset+=length);
      return {...stagedBytes(path,contentType,part,stageLimit,i,lengths.length).chunks[0],part};

@@ -38,6 +38,6 @@ export function installWorkspaceEditor(source,lib,host){
   while(branch[0].$equal?.[1]!=='@prism:surfaceBindings@')branch=(branch[0].$equal?.[0]?.$type?branch[1]:branch[2]).$branch;
   branch[2]={$branch:[{$equal:[input('piece'),marker]},field,branch[2]]};
   // The compiler refuses any other rule set before it emits the console.
-  output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.unshift(fixed(host.blake3Hex(Buffer.from(canonical(model)))));
+  output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.splice(-2,0,fixed(host.blake3Hex(Buffer.from(canonical(model)))));
  });
 }

@@ -845,3 +845,58 @@ The verifier rejected eight changed functions and six combinations of
 old and new writers. Historical checks passed 42 handle cases per engine
 and rejected all 35 modified signing functions. The changed storage
 adapter remains a model target pending independent review.
+
+### Successor attachment policy
+
+From the custody build in build/dispatch-model run
+
+```sh
+node bootstrap/measured-operands.mjs --successor-policy
+node --max-old-space-size=2650 tests/successor-policy.mjs
+```
+
+Both engines built
+9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a
+(8,356,955 bytes). The handoff model supplies the same-origin endpoint,
+transport options, required documents, standards fields and predicates.
+The compiler checks the canonical model digest before emitting the
+controller. A receipt must still be the object admitted in this browser
+and its contents must still match. These helpers retain their application
+classification pending independent review.
+
+The verifier rejected five consumer substitutions, sixteen changed policy
+inputs and a deleted projection guard. Both compilers refused changes
+to the destination, document order, initial conditions and capability
+checks. Setting the review part limit to 24,000 retained the policy in
+the model and emitted controller and produced the same child on both
+engines (d76d10da).
+
+The isolated Chromium receiver rehearsal succeeded, but signed staging
+on #34 stopped on the sixth browser chunk. At byte 228,000 this build
+splits the public authority after `uor://uor.foun`. The publisher
+rejected the fragment as unauthorized user discovery. Do not use this
+intermediate image as a distribution.
+
+### Preserve authorities during browser staging
+
+```sh
+node bootstrap/measured-operands.mjs --authority-parts
+node tests/authority-parts.mjs
+```
+
+Native and portable regeneration from 9571739d produced
+91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2
+(8,358,540 bytes, 30,067 free). The partition model describes the
+prefix and alphabet for an indivisible token in /manager-app.js.
+The browser now moves an interior boundary to the start of the token.
+A token too large for a part stops staging. The publisher's privacy
+checks are unchanged.
+
+Applying this plan to the original failing bytes moves the entire
+public authority to the seventh chunk. At widths 38,000 and 38,500
+the test shifted every internal boundary of five names, including
+a private name and a lookalike. All 160 cases preserved the bytes
+and agreed with an independent match over the complete text. The
+independent staging plan also reproduced each browser chunk on both
+images. Changing the prefix or alphabet failed review. This change
+does not transfer the earlier review of stageParts to the new helper.

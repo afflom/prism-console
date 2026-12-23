@@ -1,7 +1,7 @@
 {
  "type": "prism.workspace-editor.comparison.v1",
  "before": "dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f",
- "after": "d2662f13e17e333a46d4e4eb11b6c40d26e0b1ff42111eef5178e852207c5f6d",
+ "after": "f450f767812d9b55a7f9664fe326d912ed70ce170674329f27b2818c8b4d8337",
  "cases": 8000,
  "reworded": 374,
  "kinds": {
@@ -292,9 +292,9 @@
  "bytes": 8317949,
  "change": 13134,
  "realPreview": {
-  "status": "Previewed · 6c0913f1a1d03034 · Stable unchanged",
+  "status": "Previewed · 3c72ad39f8ec00aa · Stable unchanged",
   "change": "Destination · Active → Idle · 81 state and event pairs verified in the generated kernel",
-  "page": "05eee4262d5e6f1ad2e2e84017d41abf33c62375b827c5820d6de30cd0eec050"
+  "page": "b586be47b4c77ce93fe75286cfdb28673ea63d4df1bd665e76f8a5d6f6806c92"
  },
  "refusedModels": {
   "no check of the generated kernel": "BAD_CONTROLLER_PROJECTION",

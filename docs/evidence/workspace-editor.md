@@ -9,12 +9,11 @@ into the console.
 | Image | SHA-256 | Bytes | Left |
 |---|---|---|---|
 | Before, [`--routed-text`](named-text-test.md) | `dad17f6f…` | 8,304,815 | 83,792 |
-| After, `--workspace-editor` | `d2662f13…` | 8,317,949 | 70,658 |
-| [`--custody-commit`](authority-sites.md#device-key-persistence-before-enrollment) | `cc6c9f96…` | 8,354,147 | 34,460 |
-| With the text test, `--custody-text` | `6d905280…` | 8,307,306 | 81,301 |
-| With all three, `--custody-editor` | `10835dc6…` | 8,320,440 | **68,167** |
+| After, `--workspace-editor` | `f450f767…` | 8,317,949 | 70,658 |
+| Newest build, [`--authority-text`](authority-sites.md) | `d96a42f5…` | 8,311,703 | 76,904 |
+| After, `--authority-editor` | `c20e4001…` | 8,324,833 | **63,774** |
 
-The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 39,000 are left.
+The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 34,600 are left.
 
 Files: [code](../../build/dispatch-model/src/workspace-editor.js),
 [transform](../../build/dispatch-model/bootstrap/workspace-editor.mjs),
@@ -51,9 +50,12 @@ yet. `ui.configuration.authoring` keeps the actions and modes it already held.
   kernel, return `BAD_CONTROLLER_PROJECTION`.
 - **Changes are caught:** each of the 43 functions was changed in the library and in the served
   file together. The release review refused every one. None of the 14 old functions was pinned.
-- **The release still works:** both engines reproduce every image above. `d2662f13` and `10835dc6`
+- **The release still works:** both engines reproduce every image above. `f450f767` and `c20e4001`
   pass 86 staging checks per engine and #31's ownership checks (37 and 26, at `a945f6c5`).
-JOURNEY
+- **#30's journey** at `d1c7c07d` completes on both engines on a private copy of an earlier build of
+  this step, `d2662f13…`: 394 staged records, 7 refused submissions and 9 refused private reviews. Its console is
+  the same as in `f450f767`, byte for byte. Only the compiler's check of the model moved.
+  One recorded text differs, as [before this step](named-text-test.md).
 - **Not run:** Chromium, and a live Testnet.
 
 **Stricter in one way:** where two values must be equal, two missing values no longer count as
@@ -91,15 +93,11 @@ ones. Decisions in **bold** are still code. Hashes are in the report.
 
 ## Reproduce
 
-From `build/dispatch-model`, with `build/routed-headers.json` built as in
-[authority-sites](authority-sites.md):
+From `build/dispatch-model`, with the parents built as in [authority-sites](authority-sites.md):
 
 ```sh
-node --max-old-space-size=2600 bootstrap/measured-operands.mjs --routed-text
-node --max-old-space-size=2600 bootstrap/measured-operands.mjs --workspace-editor
-node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-commit
-node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-text
-node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-editor
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --workspace-editor   # on --routed-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --authority-editor   # on --authority-text
 node --max-old-space-size=2200 tests/workspace-editor.mjs
 ```
 
