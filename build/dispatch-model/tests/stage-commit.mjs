@@ -59,7 +59,7 @@ if(compiler){
  console.log('Both engines refused',controls.length,'changed stage models');
  process.exit(0);
 }
-function open({tree,text,pick,config,model:browse}){
+function open({tree,text,pick,config,model:browse},fixture={}){
  const names=['browseSigner','browseRecord','browseFirst','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
   'browseStep','browseIs','journeyIs','handoffRule','graphValue','sameRecord','canonJsonStr'];
  if(owner&&text.includes('drawerRequest.reader()'))names.push('drawerRequest');
@@ -86,8 +86,13 @@ function open({tree,text,pick,config,model:browse}){
    calls.push([query,args]);
    return 'r' in args?hold(receipts):args.u==='uor://read'?hold(reads):{resolveResource:{uri:args.u}};
   }};
+ Object.assign(env,fixture);
  const api=Function(...Object.keys(env),code+'\nreturn {read:openBrowserUri,launch:openPersonalAppStage,step:stepPersonalAppEvent}')(...Object.values(env));
  return {...api,state:env.state,calls,receipts,events,reads,effects,page};
+}
+if(media){
+ const {reviewStagePorts}=await import('./stage-port-behavior.mjs');
+ await reviewStagePorts(child,open);
 }
 const tick=()=>new Promise(done=>setImmediate(done));
 const receipt=verified=>({verifyEmissionReceipt:{verified,sourceModelKappa:'k',computedContentBlake3:'digest'}});

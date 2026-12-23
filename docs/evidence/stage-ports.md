@@ -241,3 +241,28 @@ drawerRequest.reader. The display test rejects 52 altered or moved sites.
 The inventory checks that the 19 launch and eight event sites remain
 open and unchanged. There are 572 local approvals and 301 open sites
 on this image. This count alone cannot demonstrate release eligibility.
+
+## Replay the remaining launch and event decisions
+
+Run `node tests/stage-commit.mjs --reader-media` for the pinned image
+above. The [behavior replay](../../build/dispatch-model/tests/stage-port-behavior.mjs)
+loads the emitted launch and event functions and changes one stage port
+at a time in memory. Each of the 29 settings must change the observed
+request, response selection, state or display as specified. A second
+comparison switches the next-state fields, log length, messages and
+the order of observation and display. Reset still selects the requested
+state even when the executor supplies another result.
+
+These comparisons use controlled transport and verification replies.
+They exercise how the adapters consume a model. They do not demonstrate
+a graphical edit or acceptance of an altered source. Run the separate
+`node tests/stage-commit.mjs --reader-media --compiler` check for the
+compiler's refusal of changed models.
+
+The launch adapter starts render, execution and optional lookup together.
+A failed lookup becomes a missing document. The event adapter selects
+reset for a non-null reset argument and otherwise advances. The model
+supplies the fields and values for both paths. The adapter also checks
+current navigation and credential ownership before applying a result.
+These responsibilities remain visible for independent review. No local
+classifications change from this replay.
