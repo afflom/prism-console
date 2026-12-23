@@ -6,10 +6,11 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
-import {candidate,originOnly} from '../verifier/combined-origin.mjs';
+import {selectedOrigin} from '../verifier/combined-origin.mjs';
+const {seedPath,boundPath,candidate,originOnly}=selectedOrigin(process.argv.slice(2));
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const raw=readFileSync('build/combined-live.json');
+const raw=readFileSync(seedPath);
 assert.equal(sha(raw),candidate);
 const model=readTestnetOrigin(readFileSync('tests/replay-bound-origin.json'),
  '4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90');
@@ -83,5 +84,5 @@ assert.equal(sha(bytes),originOnly);
 assert.ok(bytes.length<8388608);
 assert.ok(pack(await build(Buffer.from(child.wasmBase64,'base64'))).equals(bytes));
 assert.deepEqual(JSON.parse(child.assets['/oauth/client-metadata.json'].bodyText),client);
-writeFileSync('build/combined-bound.json',bytes,{flag:'wx',mode:0o600});
+writeFileSync(boundPath,bytes,{flag:'wx',mode:0o600});
 console.log(originOnly,bytes.length);

@@ -7,7 +7,8 @@ import {canonical} from '../verifier/canonical.mjs';
 import {originSource,originAssets,readOriginModel,stable} from '../verifier/modeled-origin.mjs';
 import {modeledRequest} from '../verifier/publisher-installation.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {candidate,originOnly,projected,projectionPath} from '../verifier/combined-origin.mjs';
+import {selectedOrigin} from '../verifier/combined-origin.mjs';
+const {requestSha256,seedPath,boundPath,candidate,originOnly,projected,projectionPath}=selectedOrigin(process.argv.slice(2));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 const libPath='/artifacts/prism-runtime-library.json',edge='/artifacts/edge-translator-shim.js';
@@ -21,8 +22,8 @@ function pinned(path,pin){
  assert.equal(source.library,'blake3:'+Buffer.from(blake3(pack(lib))).toString('hex'));
  return {raw,b,source,lib};
 }
-const base=pinned('build/combined-live.json',candidate);
-const bound=pinned('build/combined-bound.json',originOnly);
+const base=pinned(seedPath,candidate);
+const bound=pinned(boundPath,originOnly);
 const slot=pinned(projectionPath,projected);
 const bytes=readFileSync('tests/replay-bound-origin.json');
 const modelSha256='4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90';
@@ -49,7 +50,7 @@ assert.equal(adapter.split(readFileSync('src/testnet-ledger.js','utf8')).length,
 lib.drivers.edgeHost[3]=adapter;
 assert.ok(pack(lib).equals(pack(slot.lib)),'Unexpected change outside the isolated adapter');
 const request=modeledRequest(slot.raw,bytes,{modelSha256,imageSha256:projected});
-assert.equal(sha(canonical(request)),'59282fac085e04c250426fa37b2b41f48879551cc74d9bba805a331395649935');
+assert.equal(sha(canonical(request)),requestSha256);
 console.log('Independent origin, layouts, client and ledger checked',sha(canonical(request)));
 const host=await loadHost(slot.b.assets[edge].bodyText);
 const kernel=await host.decodeKernelBundle(slot.b,null,slot.b.manifest.sha256,0,new Set(),'fixture');

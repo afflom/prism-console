@@ -916,3 +916,40 @@ cp -n build/publisher-combined-bound.json "$BRIDGE/build/"
 export PRISM_DISPOSABLE_IMAGE_SHA256=ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3
 node tests/retained-identity.mjs "$BRIDGE" --browser-checks --all-probes --combined-live
 ```
+
+### Disposable issuer transport for the operator review
+
+Start with build/issuer-transport.json from #8 at 5a9de49. Use a fresh
+build directory for the bound outputs. The original combined-live
+commands still select 6d0bb02f.
+
+```sh
+node bootstrap/combined-origin.mjs --issuer-transport
+node bootstrap/testnet-ledger.mjs --issuer-transport-bound build/issuer-transport-bound.json
+node --max-old-space-size=2700 tests/combined-origin-review.mjs --issuer-transport
+```
+
+The first step changes e78f20a3 to c6a19fc9 at bridge.test. The second
+keeps kernel e3cd5975, binds the isolated SQLite adapter and sets the
+J-23 comparison to the model's exact client ID. The resulting image
+is 8,322,173 bytes. Native and portable rebuilds both reproduced
+`d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde`.
+The fixture request hashes to
+`98d526a5452c080484510db092bec5e80997902af2fc2edb86edc41e69fac9c6`.
+An actual disposable run generates fresh issuer keys and pins its own
+request. No public publisher or production identity is involved.
+
+Use the matching #8 bridge with the d5e40d05 entry in
+tests/disposable-workspace.mjs. Place the image in that checkout's
+build directory and set BRIDGE to its build/dispatch-model directory.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde
+node tests/retained-identity.mjs "$BRIDGE" --browser-checks --all-probes --issuer-transport
+```
+
+Chromium passed all 26 public probes on the retained member profile,
+including the ordered J-14 authority reads. The enrollment checked
+63 responses and three restarts with no off-ledger responses. These
+checks cover the isolated image. They leave the full journey record
+and the real provider requirements open.
