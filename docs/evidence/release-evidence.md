@@ -1740,3 +1740,39 @@ receiver in #38 at 132f0f2. The accepted rows hash to
 Positions 100, 174 and 175 failed on runtime capabilities, standards
 witness and capability transcript. No inventory, queue change or live
 submission resulted.
+
+## Receiver check with the measured documents
+
+A second isolated run replaced only the two pending bodies in 5c182ab6
+with the [standards witness](shared-enrollment/standards-conformance-witness.json)
+and [capability transcript](shared-enrollment/capability-conformance-transcript.json)
+above. The comparison checked the original review subject, both document
+digests and the complete resulting bytes against the measurement. The
+8,195,814-byte copy had SHA-256
+`435083fc461ff70f08fbae2e5c2bd7e59784c86f2456573a02d33e9705674e8b`.
+
+| Receiver input | Verified | Bundle parts | Missing record positions |
+| --- | ---: | ---: | --- |
+| Original shared image | 388 of 391 | 215 | 100, 174, 175 |
+| Shared image with measured documents | 391 of 392 | 216 | 100 |
+
+The only missing path was `/artifacts/runtime-capabilities.json`.
+The archived publisher rejected it with `HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN`.
+The 391 accepted rows had SHA-256
+`17839d5b8b3b5a1a73b532a279a24469b701dc0d4db9a5bb94a5f1beb9f3b403`.
+No inventory was issued. The queue was unchanged.
+
+A receiver receipt confirms storage. The transcript itself reports
+`runtime.accepted` failed and `allChecksPassed` false. The measured
+copy therefore remains ineligible for submission. After the runtime
+changes, regenerate both documents against the new subject.
+
+Run from this branch's build/dispatch-model. BRIDGE and STABLE are the
+absolute dispatch-model directories at ff61172c (main) and c06336d5
+(#38). IMAGE is the exact shared-enrollment.json from #8. The test uses
+a disposable signer and in-memory ledger. It checks that the underlying
+readback exits with an incomplete inventory and deletes its temporary files.
+
+```sh
+node tests/shared-receiver-refusal.mjs "$BRIDGE" "$STABLE" "$IMAGE"
+```
