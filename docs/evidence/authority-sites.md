@@ -517,3 +517,12 @@ matching reply reach the custody stub. No enrollment was submitted.
 The test also refused three marker changes, three grammar or extraction
 changes and four browser consumer changes. This new image does not
 inherit any of the earlier whole-image approvals.
+
+The [handle browser index](authority-runtime/fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6-index.json)
+has SHA-256 486c905b4210336d89be90cae7f438145943b8e3989360ed1c94a53ecde79bf0.
+Native and portable regeneration agreed on 42 outputs and both descendants
+(48ca64d6 and 245b74f7). The isolated runs refused three source reads
+and subprocess access and recorded zero fetch attempts. Chromium submitted
+158 of 158 forms and 40 of 40 direct fields. The inventory at 06eea4c
+counts 701 application and 166 generic callbacks. Strict admission
+refused 21 unresolved groups and runtime.accepted remained false.
