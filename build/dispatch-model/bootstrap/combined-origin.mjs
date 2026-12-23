@@ -5,14 +5,19 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
+import {combinedModel} from './combined-model.mjs';
 import {selectedOrigin} from '../verifier/combined-origin.mjs';
-const {seedPath,boundPath,candidate,originOnly}=selectedOrigin(process.argv.slice(2));
+const args=process.argv.slice(2),custom=args.includes('--model');
+if(custom){
+ assert.deepEqual(args.slice(0,2),['--combined-browser','--model']);
+ assert.equal(args.length,5);
+}
+const {seedPath,boundPath,candidate,originOnly}=selectedOrigin(custom?args.slice(0,1):args);
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const raw=readFileSync(seedPath);
 assert.equal(sha(raw),candidate);
-const model=readTestnetOrigin(readFileSync('tests/replay-bound-origin.json'),
+const model=custom?combinedModel(args[2],args[3]):combinedModel('tests/replay-bound-origin.json',
  '4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90');
 const {origin,peerAudience,client}=model;
 const current='https://prism.uor.foundation';
@@ -80,9 +85,9 @@ source.runtime.issuer.discovery=discovery(source.runtime.issuer.discovery);
 assets.set(sourcePath,{body:pack(source)});
 const child=await build(compiler);
 const bytes=pack(child);
-assert.equal(sha(bytes),originOnly);
+if(!custom)assert.equal(sha(bytes),originOnly);
 assert.ok(bytes.length<8388608);
 assert.ok(pack(await build(Buffer.from(child.wasmBase64,'base64'))).equals(bytes));
 assert.deepEqual(JSON.parse(child.assets['/oauth/client-metadata.json'].bodyText),client);
-writeFileSync(boundPath,bytes,{flag:'wx',mode:0o600});
-console.log(originOnly,bytes.length);
+writeFileSync(custom?args[4]:boundPath,bytes,{flag:'wx',mode:0o600});
+console.log(sha(bytes),bytes.length);

@@ -1317,3 +1317,46 @@ The test rejects the three other streams paired with the four-edit
 successor. It also rejects a title edit, an absent successor and the
 installed image paired with the correct stream. All inputs are unsigned.
 No parts were sent to a publisher.
+
+### Unsigned request for a second reserved origin
+
+This [unsigned request](combined-review-request.json) uses the public
+[review.test model](../../build/dispatch-model/tests/combined-review-origin.json)
+with a bound OpenID issuer and /oauth/identity/jwks.json. The starting
+image is 72effce9. This exercises packaging only. It predates the reader
+session fix and must stay isolated from real accounts. No host, credentials,
+grant store, directory or ledger is provisioned by these commands.
+
+Run from build/dispatch-model with new output paths. The digests below
+are specific to this fixture. For another reviewed model, verify each
+new digest independently before passing it to the next command.
+
+```sh
+node tests/shared-browser-fixture.mjs --combined-browser
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/combined-review-bound.json
+b=9de8dd4a1074086adce748fe0f4b7c2017fb6ddb29c489889a90dc61fb8d9aa2
+image=build/publisher-combined-review.json
+i=a05a62a710f8338e9d42bd22c498307e9e6d6ddd1ec62e81c4b3211cd1ebd782
+r=622f5bfe5508779d24f55628a5f58e61b1413b125e26837d61788f685172d1a1
+node bootstrap/combined-origin.mjs --combined-browser --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/combined-review-slot --model "$model" "$m" "$image" "$i"
+node tests/combined-review-request.mjs
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r"
+node bootstrap/package-slot.mjs build/combined-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/combined-review-slot && sha256sum -c SHA256SUMS)
+```
+
+The first package command prints the request without creating the slot.
+The image contains 8,002,598 bytes in 211 bundle parts. Both engines
+agreed on MCP and GraphQL replay and refused two wrong issuers and two
+wrong resources each. Four additional checks rejected a missing issuer,
+wrong model digest, wrong input image digest and crossed client. All six
+package files verified, including the 1.51.0 recovery archive.
+
+A team installation needs a publisher-assigned HTTPS origin, matching public
+client and peer audience, public issuer model, isolated bindings and an
+independently authenticated installation receipt. The origin must be
+reachable before a second agent can test a fresh private workspace session.

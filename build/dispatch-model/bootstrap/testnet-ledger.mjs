@@ -1,3 +1,4 @@
+import {combinedModel} from './combined-model.mjs';
 import {combinedBrowser,issuerTransport,sharedBrowser} from '../verifier/combined-origin.mjs';
 import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 // Separate isolated Testnet image. Never substitute this translator for stable.
@@ -20,11 +21,18 @@ const builds=[
  ['--studio-owned','studio-owned','784e60c946690b87c1471dc952fac5c7b7dfcde9632807ef63bc297c94b4a6d2','6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe'],
  ['--studio-review','studio-review','4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc','574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660']
 ];
+const options=process.argv.slice(2),custom=options.includes('--model');
+if(custom){
+ assert.equal(options.length,7);
+ assert.equal(options[0],'--combined-browser-bound');
+ assert.equal(options[2],'--model');
+}
+const model=custom?combinedModel(options[3],options[4]):null;
 const choices=builds.filter(([flag])=>process.argv.includes(flag));
 assert.ok(choices.length<=1);
 const [flag,label,input,output]=choices[0]??[null,'testnet',images.view[1],images.testnet[1]];
 const raw=readFileSync(flag?process.argv[process.argv.indexOf(flag)+1]:'build/publisher-combined-view.json');
-assert.equal(sha(raw),input);
+assert.equal(sha(raw),custom?options[5]:input);
 const image=JSON.parse(raw),library='/artifacts/prism-runtime-library.json',edge='/artifacts/edge-translator-shim.js';
 const host=await loadHost(image.assets[edge].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
@@ -110,7 +118,12 @@ if(dispatched||flag==='--shared-browser-bound'||flag==='--combined-bound'||flag=
  const checks=ui.userJourneys.find(j=>j.id==='J-23-mcp-oauth-cimd-compliance').probe.checks;
  assert.deepEqual(checks[0],['clientId','equals','https://prism.uor.foundation/oauth/client-metadata.json']);
  const client=source.models['/artifacts/oauth-protocol-model.json'].selfClientMetadata;
- assert.equal(client.client_id,'https://bridge.test/oauth/client-metadata.json');
+ if(custom){
+  assert.deepEqual(client,model.client);
+  assert.equal(source.runtime.interop.audience,model.peerAudience);
+  assert.equal(source.runtime.issuer.discovery.issuer,model.origin);
+  assert.equal(source.runtime.issuer.discovery.jwks_uri,model.origin+model.openid.jwksPath);
+ }else assert.equal(client.client_id,'https://bridge.test/oauth/client-metadata.json');
  checks[0][2]=client.client_id;
 }
 source.library='blake3:'+host.blake3Hex(pack(lib));
@@ -125,6 +138,9 @@ assert.equal(child.wasmBase64,image.wasmBase64);
 parse(child.assets[edge].bodyText,{ecmaVersion:'latest',sourceType:'module'});
 const bytes=pack(child);
 assert.ok(bytes.length<8388608);
-assert.equal(sha(bytes),output);
-writeFileSync('build/publisher-'+label+'.json',bytes);
+if(custom)writeFileSync(options[6],bytes,{flag:'wx',mode:0o600});
+else{
+ assert.equal(sha(bytes),output);
+ writeFileSync('build/publisher-'+label+'.json',bytes);
+}
 console.log(sha(bytes),bytes.length);
