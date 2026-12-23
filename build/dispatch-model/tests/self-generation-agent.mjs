@@ -9,21 +9,70 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {policyPath,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
 
-const {endpoint,loopback,keyFile,draftKey}=JSON.parse(process.argv[2]);
+const {endpoint,loopback,keyFile,draftKey,expectedLedger}=JSON.parse(process.argv[2]);
 if(!existsSync(keyFile))writeFileSync(keyFile,JSON.stringify(generateKeyPairSync('ed25519').privateKey.export({format:'jwk'})),{mode:0o600});
 const jwk=JSON.parse(readFileSync(keyFile,'utf8')),privateKey=createPrivateKey({key:jwk,format:'jwk'});
+if(expectedLedger!==undefined){
+ assert.match(String(expectedLedger),/^[0-9a-f]{64}$/,'Invalid expected ledger digest');
+ assert.notEqual(new URL(endpoint).hostname.replace(/\.$/,''),'prism.uor.foundation','Agent must connect to an isolated installation, not stable');
+}
 const bearer=()=>{
  const payload='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url');
 };
+let ledgerRefusal=null,ledgerResponses=0,ledgerProbe=null;
+const checkLedgerResponse=response=>{
+ if(response.type==='opaqueredirect'||response.redirected||(response.status>=300&&response.status<400))
+   throw Error('Unexpected redirect from installation');
+ if(expectedLedger!==undefined){
+   if(response.headers.get('x-prism-ledger')!==expectedLedger)
+     throw Error('Worker ledger differs from expected installation');
+   ledgerResponses++;
+ }
+ return response;
+};
+const targetUrl=url=>loopback?loopback+url.pathname+url.search:url;
+const ensureLedgerProbe=async()=>{
+ if(expectedLedger===undefined)return;
+ if(!ledgerProbe){
+   ledgerProbe=(async()=>{
+     const url=new URL(endpoint);
+     try{
+       const response=await fetch(targetUrl(url),{
+         method:'POST',
+         headers:{'content-type':'application/json',accept:'application/json, text/event-stream'},
+         body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}}),
+         redirect:'manual'
+       });
+       checkLedgerResponse(response);
+       assert.equal(response.status,200,'Installation did not answer anonymous probe');
+       await response.arrayBuffer();
+     }catch(error){
+       ledgerRefusal??=error;
+       throw error;
+     }
+   })();
+ }
+ await ledgerProbe;
+};
 // Without a loopback the client speaks to the endpoint itself.
-const exchange=(input,init)=>{
+const exchange=async(input,init)=>{
+ if(ledgerRefusal)throw ledgerRefusal;
  const url=new URL(input),headers=new Headers(init?.headers);
  assert.equal(url.origin,new URL(endpoint).origin,'Unexpected outbound request');
+ await ensureLedgerProbe();
+ if(ledgerRefusal)throw ledgerRefusal;
  headers.set('authorization','Bearer '+bearer());headers.set('x-uor-draft-key',draftKey);
- return fetch(loopback?loopback+url.pathname+url.search:url,{...init,headers,redirect:'error'});
+ try{
+   const response=await fetch(targetUrl(url),{...init,headers,redirect:expectedLedger!==undefined?'manual':'error'});
+   return checkLedgerResponse(response);
+ }catch(error){
+   if(expectedLedger!==undefined)ledgerRefusal??=error;
+   throw error;
+ }
 };
 async function session(work){
+ await ensureLedgerProbe();
  const client=new Client({name:'prism-compiler-agent',version:'1.0.0'});
  await client.connect(new StreamableHTTPClientTransport(new URL(endpoint),{fetch:exchange}));
  const request=async(name,args)=>{
@@ -42,8 +91,11 @@ async function session(work){
  try{
    const {uri,owner,role,isDelegatedAgent}=await call('who_am_i',{});
    const rebuild=context=>({action:'rebuild_workspace',context});
-   return {identity:{uri,owner,role,isDelegatedAgent},...await work({call,refusal,rebuild,
-     compile:context=>call('prism_compile',rebuild(context)),draft:args=>call('prism_workspace_draft',args)})};
+   const result=await work({call,refusal,rebuild,
+     compile:context=>call('prism_compile',rebuild(context)),draft:args=>call('prism_workspace_draft',args)});
+   if(ledgerRefusal)throw ledgerRefusal;
+   return {identity:{uri,owner,role,isDelegatedAgent},...result,
+     ...(expectedLedger!==undefined?{session:{ledgerSha256:expectedLedger,responses:ledgerResponses}}:{})};
  }finally{await client.close()}
 }
 const record=({source,name,columns})=>({op:'defineProjection',value:{contract:'factor.record.v1',source,name,columns}});

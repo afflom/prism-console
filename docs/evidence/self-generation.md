@@ -85,3 +85,31 @@ node --test tests/self-generation-publisher.mjs
 - a publisher-issued certificate for the reviewer key, and a hosted version of the journey that records the ledger each session observed
 
 The agent script connects straight to the endpoint when its configuration has no `loopback` value. That path has not been exercised. Both children still fail release admission, as their parent does, and nothing here was signed, staged or activated.
+
+## 4. Session recording and packaged-slot rehearsal
+
+**This is an offline SQLite slot rehearsal. The hosted acceptance test is still open.** The [session helper](../../build/dispatch-model/verifier/self-generation-session.mjs) adds ledger-checked connection wrappers, `#17`-style read-only protocol checks, outside-repo `0600` private handoff guards, and read-only MCP retrieval for both saved revisions without modifying `#31`'s independent rebuild verifiers.
+
+- `createSessionConnection` probes `POST /mcp` (`tools/list`) anonymously before sending credentials, refuses redirects and the stable host, checks `x-prism-ledger` on every response through `observeSession`, and latches closed on the first mismatch.
+- `tests/self-generation-agent.mjs` accepts an optional `expectedLedger` (with no `verifier/` imports), runs the same anonymous `tools/list` probe before sending credentials, latches closed on redirect or ledger mismatch, and returns `{ ledgerSha256, responses }` so `combineAgentSessions` aggregates both fresh agent sessions into the `agent` record.
+- `writePrivateHandoff` / `readPrivateHandoff` keep full revision references, `draftKey`, and reviewer key material strictly outside the repository with mode `0600`, blocking in-tree paths, `..member` names, symlinks pointing back inside, and `0644` files.
+- `retrieveAndVerifyGeneration` uses an allowlisted read-only MCP session (`who_am_i`, `prism_compile.rebuild_workspace`, `prism_workspace_draft.{open_revision,list,run_testnet}`) to retrieve and verify each saved revision with zero ledger writes.
+
+The [packaged slot record](self-generation-slot.json) rehearsed the full chain against `#35`'s `574b3a3e` package (`SHA256SUMS` `112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f`) using Node.js `v22.23.2`, Chrome `151.0.7922.34`, disposable keys, an offline signed DNS + Rekor resolver (`3,133` reads, `0` escaped reads), and a single SQLite ledger across seven cold `slot.mjs` worker opens:
+
+| Stage / Session | Recorded responses | Observed bundle SHA-256 | Kernel SHA-256 | Ledger writes |
+| --- | ---: | --- | --- | ---: |
+| `agent` (2 fresh `--permission` runs) | 25 | manager `574b3a3e` (parent refusals: 3) | `78614c1c` | — |
+| `browser` (fresh Chrome profile + reload) | 28 | first `085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3` | `2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955` | — |
+| `first-review` (MCP retrieval) | 5 | `085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3` (8,361,969 B, 42 assets) | `2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955` | 0 |
+| `second-review` (MCP retrieval + Testnet replay) | 7 | `11879d1d2e29de7dabb353a94e9e9b7577a3e7f6dd379f100865c0eb60996a91` (8,362,867 B, 42 assets) | `02e73ecb42e430f63f3c44415701acd30f8e74920f3deef06dc28a3e4f40d2ca` | 0 |
+
+Total SQLite writes across enrollment, delegation, both revisions, and Testnet transitions were `8`; both reviewer sessions wrote `0`. The `#17`-style protocol check passed and refused `9` in-memory fault mutations. Both retrieved bundles match the independent native/portable engine comparison targets (`085a69f0` and `11879d1d`). `hostedInstallationVerified` and `releaseReady` remain `false`.
+
+```sh
+node --test tests/self-generation-session.mjs
+node --expose-gc --max-old-space-size=2400 tests/self-generation-session.mjs \
+  --slot /path/to/verified-slot \
+  --private-dir /path/outside/repo \
+  --out ../../docs/evidence/self-generation-slot.json
+```
