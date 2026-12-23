@@ -47,7 +47,8 @@ export function installCompactInventory(source,lib,host){
  assert.equal(successful[0],'release.artifactVerdict');
  successful[2]={$with:[i('pf'),{ledger:rows}]};
  const second=has(doc);
- // Phase 41 is re-entered only once, with the full set of UUIDs.
+ // Resume the same entry point for the expanded receipts, then once
+ // more for the digest of the reconstructed inventory.
  const part=at(req,1),uid=g(part,'artifactUuid'),ids=g(doc,'artifactUuids');
  const start=letIn(['ip',g(statement(uid),'predicate')],
    ['txt',decode(g(i('ip'),'uorcChunkBase64'))],['idoc',{$observe:['parse',i('txt')]}],
@@ -56,6 +57,10 @@ export function installCompactInventory(source,lib,host){
      eq(g(i('ip'),'path'),inventory),eq(g(i('ip'),'blake3'),g(part,'blake3')),
      eq({$join:['blake3:',{$blake3:{$utf8:i('txt')}}]},g(part,'blake3')),
      eq(hash(i('ip')),g(part,'predicateSha256')),
+     eq(g(statement(uid),'subject',0,'digest','sha256'),g(part,'tagSha256')),
+     eq(hash(g(i('ip'),'emissionReceipt')),hash(g(part,'emissionReceipt'))),
+     eq(g(i('ip'),'admissionSealSha256'),g(part,'admissionSealSha256')),
+     eq(g(part,'label'),inventory),eq(g(part,'kind'),'chunk'),
      eq(g(i('idoc'),'type'),'uor.release.staged-inventory.v1'),
      eq({$type:i('ids')},'array'),ge(len(i('ids')),2),ge(512,len(i('ids'))),
      every(i('ids'),'u',all(eq({$type:i('u')},'text'),eq(len(i('u')),80))),
@@ -110,11 +115,20 @@ export function installCompactInventory(source,lib,host){
  // Keep each projection inside the existing compiler limits.
  const service='admission.inventory';
  assert.ok(!source.runtime.services[service]);
- const def=source.runtime.services[service]={action:'return',inputs:['tb','expandedRows',head.$input],output:full.$let[0][1]};
+ const def=source.runtime.services[service]={action:'return',inputs:['tb','expandedRows',head.$input,'ordered'],output:full.$let[0][1]};
+ // A re-signed document with its own matching hash must still follow
+ // bundle asset order and keep every path's chunks contiguous and ordered.
+ const ordinals=findLet(def.output,'g').at(-1).$all;
+ ordinals.push(br(i('ordered'),every(i('g'),'v',eq(g(i('v'),'i'),i('v.index'))),true));
+ const assets=findLet(def.output,'as').at(-1).$branch[0].$not.$all;
+ const paths=map(i('ch'),'x',g(i('x'),'p'));
+ const grouped={$flatMap:{from:{$append:[i('ak'),bundle]},as:'path',where:true,
+   select:map(i('ch'),'y',i('path'),eq(g(i('y'),'p'),i('path')))}};
+ assets.push(br(i('ordered'),eq({$canonical:paths},{$canonical:grouped}),true));
  const {parse,text,encode}=port.observers;
- lib.kernel.functions.push({type:0,derive:'projection',service,kinds:'vvv',action:'return',context:[],
+ lib.kernel.functions.push({type:10,derive:'projection',service,kinds:'vvvv',action:'return',context:[],
    dependencies:['codec.unpack'],observers:{parse,text,encode},layouts:[host.blake3Hex(Buffer.from(canonical(def)))]});
- full.$let[0][1]=p(service,i('tb'),rows,head);
+ full.$let[0][1]=p(service,i('tb'),rows,head,second);
  port.dependencies.push(service);
  port.layouts=[digest()];
 }
