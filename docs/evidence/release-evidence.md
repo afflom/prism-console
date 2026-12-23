@@ -756,3 +756,30 @@ bytes including the rest of the candidate and left 7,830 available.
 Both engines passed 36 independent profiles and 79 negative checks each.
 The materialized copy still failed ranks 30 and 32. All 12 signed
 negative submissions failed despite success telemetry.
+
+### Successor policy and authority staging
+
+With the [successor and partition builds](https://github.com/afflom/prism-console/blob/ec4e0ae/docs/evidence/authority-sites.md#successor-attachment-policy)
+available under build/dispatch-model/build, select `successor-policy`
+or `authority-parts` in the measurement commands above. The former
+is a negative control. With signed staging it stops on browser chunk
+index 5, ending in a partial authority. The latter keeps the complete
+name in the next part. Both use the same publisher checks.
+
+To repeat the Chromium control use the existing independent child and
+stable activation verifier from the served-successor rehearsal.
+
+```sh
+node tests/served-successor.mjs build/successor-policy.json "$child" "$stable" --successor-policy
+node tests/served-successor.mjs build/authority-parts.json "$child" "$stable" --authority-parts
+```
+
+Each controller reached one disposable signer, rejected six receipt
+substitutions and refused 21 of 23 attachment requests. The separate
+398-record rehearsal checked the synthetic queue and rejected a pending
+digest and missing head. This does not authorize a real signer.
+
+Signed staging of 91c8d15c in the isolated fixture verified all 173
+signatures for 40 assets. Only rank 30 refused a write. Three additional
+signed controls carried a truncated authority, a lookalike and a private
+name. The publisher refused all three before any write.

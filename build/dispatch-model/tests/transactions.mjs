@@ -264,6 +264,27 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
   }
   const plan=newJs.match(/^const partitionPlan=.*$/m)?.[0]??'';
   const stageParts=new Function(plan+'\n'+newJs.slice(newJs.indexOf('function stageParts('),newJs.indexOf('async function runCrossOsUserInteropCheck'))+'\nreturn stageParts;')();
+  if(plan.includes('"op":"token"')){
+    const path='/manager-app.js',contentType=bundle.assets[path].contentType;
+    // A whole private authority and a truncated public one must still
+    // reach the publisher's privacy check and leave the ledger unchanged.
+    for(const name of ['uor://uor.foun','uor://uor.foundation2','uor://private-example']){
+      const raw=Buffer.from(' '.repeat(37995)+name+'/app');
+      const pieces=stageParts(path,raw,38000);
+      assert.ok(Buffer.concat(pieces).equals(raw));
+      assert.equal(pieces[1].toString(),name+'/app');
+      const event=await mcpCall('prism_encode_uorc_stage',{path,contentType,
+        contentBase64:pieces[1].toString('base64'),chunkIndex:1,chunkCount:2});
+      const ch=event.sc.chunks[0];
+      const signatureBase64=crypto.sign(null,Buffer.from(ch.dssePaeBase64,'base64'),opPrivKey).toString('base64');
+      const rejected=await gqlCall('mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}',
+        {d:{payloadType:'application/vnd.in-toto+json',payloadBase64:ch.payloadBase64,signatureBase64,publicKeyRaw:opPubRaw}},
+        {authorization:opBearer});
+      assert.match(rejected.sc?.errors?.[0]?.message||rejected.sc?.code,/UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN/);
+      assert.equal(capturedPosts.length,beforeStage);
+    }
+    console.log('Three signed unauthorized authority fragments refused without a write.');
+  }
   // Reproduce a boundary inside each logical viewport, including shifts
   // caused by new generated service names. Check both staging byte limits.
   const shell=Buffer.from(bundle.assets['/index.html'].bodyText);

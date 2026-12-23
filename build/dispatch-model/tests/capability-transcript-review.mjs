@@ -24,6 +24,8 @@ import {
 const subjects={
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'routed-headers':'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
+ 'successor-policy':'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a',
+ 'authority-parts':'91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2',
  'json-headers':'d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a',
  'peer-address':'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65',
  'owner-fixed':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
