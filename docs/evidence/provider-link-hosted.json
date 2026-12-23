@@ -1,0 +1,113 @@
+{
+  "type": "prism.provider-link.hosted.v1",
+  "scope": "isolated-local-live-provider",
+  "journey": "J-32-onboarding-oidc-link-and-verify",
+  "issuer": "https://accounts.google.com",
+  "environment": {
+    "mode": "local-http-server",
+    "candidateSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+    "ledger": {
+      "kind": "local-in-memory",
+      "ledgerSha256": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68"
+    },
+    "responsesChecked": 33,
+    "responsesOffLedger": 0,
+    "tokeninfoRequests": 4
+  },
+  "facts": {
+    "provider": "Google",
+    "tokenSource": "live",
+    "issuerVerified": true,
+    "audienceVerified": true,
+    "subjectVerified": true,
+    "nonceVerified": true,
+    "unprovedEmailIsContactOnly": true,
+    "separateBrowserRecovery": true,
+    "verifiedIdentitiesBeforeUnlink": 1,
+    "contactIdentitiesBeforeUnlink": 1,
+    "identitiesLinkedBeforeUnlink": true,
+    "verifiedIdentitiesAfterUnlink": 0,
+    "contactIdentitiesAfterUnlink": 1,
+    "identitiesLinkedAfterUnlink": false,
+    "ownerKeyStillAuthenticated": true,
+    "linkedSession": "1feb477ce8e1c6fce3bcc68030c23b70fd7306eecb9a70ff015c6e29fa47c6fd",
+    "revokedSession": "1feb477ce8e1c6fce3bcc68030c23b70fd7306eecb9a70ff015c6e29fa47c6fd",
+    "afterUnlink": 401,
+    "freshProviderProofDistinct": true,
+    "freshProviderLoginStatus": 401,
+    "existingMcpProviderStatus": 401
+  },
+  "owner": "sha256:7f63ee8151dc4149",
+  "providerSubject": "sha256:48c4494a6b38a608",
+  "contact": "sha256:ac4f3db1240398b8",
+  "verifiedEmail": "sha256:85154352a6764fab",
+  "events": [
+    {
+      "ledgerHeader": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68",
+      "issuer": "https://accounts.google.com",
+      "providerSubject": "sha256:48c4494a6b38a608",
+      "owner": "sha256:7f63ee8151dc4149",
+      "session": "1feb477ce8e1c6fce3bcc68030c23b70fd7306eecb9a70ff015c6e29fa47c6fd",
+      "attempt": "fe7921d1990d92b79bbb7a55e2fa70df92ff1bed7be357fac5ed25171201bf24",
+      "proof": "a269706c1a26afab2cb82da824364be712f8d5c52c6bfdad528cc49aa199695a",
+      "action": "provider-login",
+      "browser": "a3b9ec10c5d748f2f3424c8680ba027ea7f1a8a4c7bd39742836c73555b40d58",
+      "status": 200,
+      "trace": "431fda6f21baf8b5af0ba2492f2521001fc2e240b814bf4f54d2580550981944"
+    },
+    {
+      "ledgerHeader": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68",
+      "issuer": "https://accounts.google.com",
+      "providerSubject": "sha256:48c4494a6b38a608",
+      "owner": "sha256:7f63ee8151dc4149",
+      "action": "recover",
+      "browser": "a8b5d8ecf64bd447aad316d0a4609e3e6d655c3babe03599e3a942769ee0243c",
+      "verified": 1,
+      "unverifiedContact": "sha256:ac4f3db1240398b8",
+      "providerLinked": true,
+      "trace": "339dac71a9be4ef99228d4e36d7ed41789ae7b240bada58b1a1164c52d31bd63"
+    },
+    {
+      "ledgerHeader": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68",
+      "issuer": "https://accounts.google.com",
+      "providerSubject": "sha256:48c4494a6b38a608",
+      "owner": "sha256:7f63ee8151dc4149",
+      "action": "unlink",
+      "browser": "a8b5d8ecf64bd447aad316d0a4609e3e6d655c3babe03599e3a942769ee0243c",
+      "verified": 0,
+      "unverifiedContact": "sha256:ac4f3db1240398b8",
+      "providerLinked": false,
+      "ownerAuthenticated": true,
+      "trace": "5ecda2b15274552d2773f5a83959e9e498b730bc14d8497e56852f2cf6d75379"
+    },
+    {
+      "ledgerHeader": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68",
+      "issuer": "https://accounts.google.com",
+      "providerSubject": "sha256:48c4494a6b38a608",
+      "owner": "sha256:7f63ee8151dc4149",
+      "session": "1feb477ce8e1c6fce3bcc68030c23b70fd7306eecb9a70ff015c6e29fa47c6fd",
+      "attempt": "fe7921d1990d92b79bbb7a55e2fa70df92ff1bed7be357fac5ed25171201bf24",
+      "proof": "a269706c1a26afab2cb82da824364be712f8d5c52c6bfdad528cc49aa199695a",
+      "action": "existing-mcp",
+      "browser": "a3b9ec10c5d748f2f3424c8680ba027ea7f1a8a4c7bd39742836c73555b40d58",
+      "status": 401,
+      "reason": "Google account link was revoked or is not verified",
+      "trace": "8855235d1b5b1fdc9ba733b21062aee631993a5c3bc8d35c40263f98f31f54cd"
+    },
+    {
+      "ledgerHeader": "a2ca0ef00deea1acff2032a007ff03d76e6597c372e48f4e5220c3b6c8a47f68",
+      "issuer": "https://accounts.google.com",
+      "providerSubject": "sha256:48c4494a6b38a608",
+      "owner": "sha256:7f63ee8151dc4149",
+      "action": "fresh-login",
+      "browser": "a9e3ce353de65d63c710e1b3e4164dfee83977245c16778e904a0cd3b4bbf51b",
+      "session": "e376ea387d72eb8aa8bf2b8b9a58617943e79994514f30d1f2169972f7114de2",
+      "attempt": "e65de15a6c2a2a7e05f44c71d4ebf187fd2d58e5893854dad9b94d9a5346162b",
+      "proof": "0401ef5d7c67d11e26e4a2cb20f7d9d6b0d3952220a964f9e21f957cfbedfe33",
+      "status": 401,
+      "reason": "Google account link was revoked or is not verified",
+      "trace": "fe2760215d677c4f29328493b5e5d7cbb132b3b727e6d400ca8a9d6dae56c4af"
+    }
+  ],
+  "redaction": "No provider tokens, bearer tokens, raw provider subjects, email addresses or personal contact data are recorded."
+}

@@ -1,0 +1,24 @@
+{
+  "payloadType": "application/vnd.in-toto+json",
+  "routes": {
+    "studio": ["graph"],
+    "scm": ["graph", "kernel"],
+    "mcp": ["graph", "kernel"]
+  },
+  "purposes": {
+    "graph": {"version": "default", "staging": "none"},
+    "kernel": {"version": "successor", "staging": "verified"}
+  },
+  "staging": {
+    "first": "kernel-head",
+    "part": "chunk",
+    "bundle": "/kernel/uor-kernel-bundle.json",
+    "fields": ["artifactUuid", "path", "blake3", "tagSha256", "admissionSealSha256"]
+  },
+  "artifacts": {
+    "chunk": {"path": "/chunk/", "digest": "blake3", "predicate": "uorc-chunk"},
+    "kernel-head": {"path": "/edge-kernel-head/", "digest": "kernelSha256", "predicate": "edge-kernel-head"}
+  },
+  "receipts": ["candidateRevision", "releaseKappa", "targetVersion"],
+  "approval": ["candidateUuid", "candidateRevision", "releaseKappa", "expectedRevision", "targetVersion"]
+}

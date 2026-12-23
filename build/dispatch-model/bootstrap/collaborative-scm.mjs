@@ -3,14 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
-const raw=readFileSync('build/handoff-files-seed.json');
-const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(sha(raw),'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
-const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
-const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
-const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
-const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
-const pack=x=>Buffer.from(JSON.stringify(x));
+export function installCollaborativeScm(source,lib){
 const predicate=source.runtime.services['release.supersede'].output.select.$latest.where.$all;
 assert.equal(predicate.length,2);
 const read=(row,path)=>({$get:[{$input:row},...path]});
@@ -60,6 +53,18 @@ requireMatch(latestQueue.workspace?.revision===cand.expectedRevision&&fresh?.len
   reviewDecision(fresh[0],config.scmReview.quorum).promotable&&
   !state.sessionLocked&&state.custody?.publicKeyRaw===pubRaw,'Quorum or review changed. Approval is not promotion.');
 const prSig=await signPaeB64(prPrep.paeBase64);`);
+}
+
+if(import.meta.main){
+const raw=readFileSync('build/handoff-files-seed.json');
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+assert.equal(sha(raw),'41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d');
+const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
+const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
+const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
+const pack=x=>Buffer.from(JSON.stringify(x));
+installCollaborativeScm(source,lib);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -70,3 +75,4 @@ const bundle=pack(result.structuredContent.bundle);
 assert.ok(bundle.length<8388608);
 writeFileSync('build/collaborative-scm.json',bundle);
 console.log(sha(bundle),bundle.length);
+}
