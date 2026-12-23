@@ -115,6 +115,11 @@ for (const mutate of [
 // The replacement Testnet package is an isolated rehearsal target. It uses a
 // separate verifier name and pin set, so the production verifier stays bound
 // to the operator-selected package and cross-package receipts are refused.
+for (const pkg of [OPERATOR_PACKAGE, REPLACEMENT_PACKAGE]) {
+  for (const [field, digest] of Object.entries(pkg)) {
+    assert.match(digest, /^[0-9a-f]{64}$/, field);
+  }
+}
 assert.deepEqual(OPERATOR_PACKAGE, {
   requestSha256:'5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594',
   bundleSha256:'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e',
@@ -125,7 +130,7 @@ assert.deepEqual(REPLACEMENT_PACKAGE, {
   requestSha256:'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90',
   bundleSha256:'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660',
   kernelSha256:'78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d',
-  entryPointSha256:'c24321abeac4ff3d28dcf2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
+  entryPointSha256:'c24321abeac4ff3d28dc2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
 });
 const replacementInstallationBytes = pack({
   type:'prism.publisher.installation.v1', publisher:'uor://uor.foundation',

@@ -440,7 +440,7 @@ export const REPLACEMENT_PACKAGE = Object.freeze({
   requestSha256: 'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90',
   bundleSha256: '574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660',
   kernelSha256: '78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d',
-  entryPointSha256: 'c24321abeac4ff3d28dcf2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
+  entryPointSha256: 'c24321abeac4ff3d28dc2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
 });
 export function reviewPublisherAccess(input, trust) {
   return reviewPublisherAccessFor(OPERATOR_PACKAGE, input, trust);
