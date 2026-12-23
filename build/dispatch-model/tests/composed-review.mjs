@@ -8,7 +8,7 @@ import {parse} from 'acorn';
 import {reviewedOwners} from '../verifier/reviewed-owners.mjs';
 import {helpers as readbackHelpers,replaced} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
+import {primitiveReviewSnapshot,reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import {releaseModelPart} from '../verifier/release-selection.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
 
@@ -42,7 +42,11 @@ const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
 const dispatched=(row,c)=>!!paged&&reviewedDispatch.some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
-const paged={'--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],'--journey-readback':['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],observed=process.argv[2]==='--journey-readback',reordered=process.argv[2]==='--browsing-order';
+const joinedReader=process.argv[2]==='--ordered-readback';
+const paged={
+ '--ordered-readback':['ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96','latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
+ '--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],'--journey-readback':['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],observed=joinedReader||process.argv[2]==='--journey-readback',reordered=process.argv[2]==='--browsing-order';
+const hasOrder=joinedReader||reordered;
 const views=transport||process.argv[2]==='--combined-account-views';
 const probed=views||!!paged||process.argv[2]==='--browser-probes',answered=probed||process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
 const registration=ruled||checked||process.argv[2]==='--issuer-registration';
@@ -160,7 +164,7 @@ for(const path of ['/manager-app.js',edge]){
        for(const c of hits)expected.push(key({...c,reviewed:{owner:name,category}}));
      }
    }
-   if(reordered&&path==='/manager-app.js'){
+   if(hasOrder&&path==='/manager-app.js'){
      for(const [name,count] of Object.entries(orderReview)){
        if(row.entry!==(name==='renderValNode'?'APP_STREAM_TYPES':'renderHome'))continue;
        assert.ok(reviewedOwners(bundle).includes(name));
@@ -244,7 +248,7 @@ for(const path of ['/manager-app.js',edge]){
      };
      const kept=reviewedOwners(bundle);
      const callbacks=row.callbacks.filter(c=>c.reviewed);
-     assert.equal(callbacks.length,reordered?33:probed?25:live?15:9);
+     assert.equal(callbacks.length,hasOrder?33:probed?25:live?15:9);
      for(const [category,names] of Object.entries(owners))for(const name of names){
        assert.ok(kept.includes(name));
        const node=tree.body.find(n=>n.id?.name===name);
@@ -441,9 +445,13 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=observed?251:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?262:observed?251:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?108:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
+ const check=primitiveReviewSnapshot(bundle);
+ const fixed=structuredClone(bare);
+ check(path,fixed,tree);
+ assert.deepEqual(fixed,rows);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -456,37 +464,37 @@ for(const path of ['/manager-app.js',edge]){
    if((observed&&entry==='recordAccountAction')||['browserSamples','renderHome','APP_STREAM_TYPES','renderBrowserSurface'].includes(entry)){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));
+     assert.throws(()=>check(path,changed,tree),new RegExp('Unreviewed host helper '+entry));
    }
    if(paged&&entry==='ISSUER'&&['issuerText','issuerKeys','browserConsent','runConsentDialog'].includes(
      rows.find(r=>r.entry===entry).callbacks[index].reviewed.owner)){
      const changed=structuredClone(bare);
      changed.find(r=>r.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper ISSUER/);
+     assert.throws(()=>check(path,changed,tree),/Unreviewed host helper ISSUER/);
    }
    if(ruled&&entry==='serveGraphPreview'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
+     assert.throws(()=>check(path,changed,tree),/Unreviewed host helper serveGraphPreview/);
    }
    if(paged&&['runKernelRequest','renderBootstrapAnchorHtml'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));
+     assert.throws(()=>check(path,changed,tree),new RegExp('Unreviewed host helper '+entry));
    }
    if(entry==='delegationResults'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper delegationResults/);
+     assert.throws(()=>check(path,changed,tree),/Unreviewed host helper delegationResults/);
    }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Changed signing adapter inventory/);
+     assert.throws(()=>check(path,changed,tree),/Changed signing adapter inventory/);
    }
    const moved=structuredClone(bare);
    moved.find(row=>row.entry===entry).callbacks[index].line=0;
-   assert.throws(()=>reviewPrimitiveSites(bundle,path,moved,tree),assert.AssertionError,entry);
+   assert.throws(()=>check(path,moved,tree),assert.AssertionError,entry);
  }
  console.log(path,sites.length,'verified and the same number of moved sites refused');
 }

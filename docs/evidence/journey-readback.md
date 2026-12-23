@@ -116,3 +116,52 @@ model digest and a recomputed one. All 140 failures preceded sampling.
 The integrity check belongs to the Testnet entry. The router alone
 defaults to continuity when it finds no named reader, so this test gives
 no independent approval to arbitrary direct calls or the flow policy.
+
+## Readbacks on the ordered browser with guarded navigation
+
+The integration build adds the journey model to the guarded ordered reader.
+It uses the existing `installJourneyReadback` transformation and preserves
+the standalone controls. It is a comparison input for work on the next
+candidate. The operator and signed release checks still need their own
+measurements on the selected distribution.
+
+| Output | Measured value |
+|---|---|
+| Parent | `0f1db844` |
+| Distribution SHA-256 | `d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96` |
+| Kernel SHA-256 | `9db8497faa4b868c83a5f837b0f8ab17ad42f72fb2a61cebae72a1364c4851f2` |
+| Source | `blake3:d347d1e4f2f9254236e01be5b343f3431059a71b9a66b81bdd0ee8d8c5c09abd` |
+| Size before evidence | 8,347,167 bytes, with 41,440 bytes available |
+
+For planning, each evidence placeholder occupies 207 escaped bytes.
+The earlier `e78f20a3` witness and transcript occupied 20,943 and 8,592
+escaped bytes in the release evidence rehearsal. Replacing the placeholders
+with bodies of those lengths would leave 12,319 bytes. The actual size
+depends on the evidence generated for this image.
+
+Native and portable builds matched byte for byte across all 42 assets.
+The worker stayed unchanged. The routing and readback checks cover
+ten routes, 140 refused inventory mutations, thirteen reader callbacks
+and 89,079 paired readback sessions. In 886 sessions the new rules
+refused earlier as described above. No other differences were observed.
+Chromium preserved the latest document in all 15 overlap cases.
+
+The composition check verifies both sets of reviewed helpers, refuses
+moving any of 262 browser and 108 worker sites and rejects 38 changes to
+fixed release fields. It compares the direct review to a private snapshot
+before using the snapshot for repeated callback mutations. The integrated
+image has 507 application sites and 531 generic sites across its 1,038
+library and mixed callbacks. The common control has a different inventory.
+
+From `build/dispatch-model`, use the existing [ordered browser
+builds](browsing-order.md#replay-from-builddispatch-model) and the
+parent controls used by the standalone composition review.
+
+```sh
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --ordered-readback
+node tests/composed-review.mjs --ordered-readback
+node tests/browsing-overlap.mjs --ordered-readback
+node tests/journey-routing.mjs --ordered-readback
+node tests/readback-primitives.mjs --ordered-readback
+node tests/journey-readback.mjs 12000 build/latest-order.json build/ordered-readback.json
+```

@@ -7,8 +7,11 @@ import {parse} from 'acorn';
 import {helpers} from '../verifier/journey-readback.mjs';
 import {readbackSiteOwners} from '../verifier/host-sites.mjs';
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
-const raw=readFileSync('build/journey-readback.json');
-assert.equal(sha(raw),'467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a');
+const ordered=process.argv.includes('--ordered-readback');
+const raw=readFileSync(ordered?'build/ordered-readback.json':'build/journey-readback.json');
+assert.equal(sha(raw),ordered
+ ?'d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96'
+ :'467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a');
 const {assets}=JSON.parse(raw);
 const {runtime}=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText);
 const model=runtime.journeyReadback;

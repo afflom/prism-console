@@ -53,6 +53,8 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--ordered-readback',['latest-order','ordered-readback',installJourneyReadback,
+   '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96']],
  ['--journey-readback',['issuer-transport','journey-readback',installJourneyReadback,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']],
  ['--account-transport',['combined-account-views','account-transport',installAccountTransport,'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d']],

@@ -132,7 +132,10 @@ const browsingSites=[
 ].map(([name,hash,kind,owner=name])=>['renderHome',name,hash,kind,[owner]]);
 // Only the ordered browser has these five exact host helpers. All policy
 // callers, including launch, navigation, subscriptions and pins, stay open.
-const orderedImages=new Set([
+// The combined browser retains the ordered helpers and the readback changes.
+// tests/composed-review.mjs --ordered-readback compares both boundaries.
+const orderedReadback='d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96';
+const orderedImages=new Set([orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -177,6 +180,8 @@ const accountReaders=[
 ];
 // The journey readback rules on e78f20a3. The browser modules differ only there,
 // see composed-review. checkPersonalStatement is not the reviewed one.
+const journeyReadback='467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a';
+const readbackImages=new Set([orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
@@ -194,7 +199,6 @@ const readbackSites=[
 ].flatMap(([owner,category,inner])=>[[owner,readbackHashes.get(owner)],...inner?[['(anonymous)',inner]]:[]]
  .map(([name,hash])=>['recordAccountAction',name,hash,category,[owner]]));
 export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
-const readbackImages=new Set(['467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']);
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
 const reviewedIssuerImages=[
@@ -204,7 +208,7 @@ const reviewedIssuerImages=[
  // only to the two images with the new helpers, never to openBrowserUri.
  ...orderedImages,
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- ...readbackImages
+ journeyReadback
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -372,9 +376,21 @@ const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
+ return bindPrimitiveReview(bundle)(path,rows,tree);
+}
+// Negative controls vary the callback rows hundreds of times on one image.
+// Hold a private copy so later caller mutations cannot change its contents.
+// Never accept a caller-supplied digest or cache by mutable object identity.
+export function primitiveReviewSnapshot(bundle){
+ return bindPrimitiveReview(JSON.parse(JSON.stringify(bundle)));
+}
+function bindPrimitiveReview(bundle){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
+ return (path,rows,tree)=>matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree);
+}
+function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
