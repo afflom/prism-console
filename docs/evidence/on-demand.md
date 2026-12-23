@@ -185,3 +185,14 @@ parent verifies recovery against the archived bytes, resumes and checks
 the actual export. Changing the recovery slot or signature fails. Each
 restart refuses export while stopped and verifies the same installation
 after resume. The test uses generated isolated keys only.
+
+## Detached membership control
+
+Use [the #46 operator command](https://github.com/afflom/prism-console/blob/4e65b72/docs/evidence/steward-command.md)
+with the recovered workspace. The optional stewardControl hook receives
+the active gateway and a reader that rechecks the signed installation
+against the selected bytes on each request. Its private socket is closed
+before the gateway. The integration test prepares the same canonical
+bytes independently, refuses a different slot and bad signature, applies
+the detached test approval, rejects replay both immediately and after
+stop/resume, and rereads the same profile.

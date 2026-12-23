@@ -8,7 +8,7 @@ import {canonical} from '../verifier/canonical.mjs';
 import {verifyHandoff} from './installation.mjs';
 import {materializedOperator} from './adapter.mjs';
 
-export function exportInstallation(workspace,config,out){
+export function readInstallation(workspace,config){
  const {origin}=config.review;
  const operator=materializedOperator(workspace,config);
  const pins=operator.resolveActive(origin);
@@ -20,6 +20,10 @@ export function exportInstallation(workspace,config,out){
  const installed=verifyHandoff(config,pins,{receipt,recovery,signature:data.signature});
  assert.deepEqual(installed,data.installed);
  assert.deepEqual(operator.resolveActive(origin),pins);
+ return {pins,data,installed,receipt,recovery};
+}
+export function exportInstallation(workspace,config,out){
+ const {pins:{ledgerSha256},data,installed,receipt,recovery}=readInstallation(workspace,config);
  mkdirSync(out,{mode:0o700});
  for(const [name,bytes] of Object.entries({'installation.json':canonical(data),'receipt.json':receipt,
    'recovery.json':recovery,'receipt.sha256':installed.receiptSha256,'ledger.sha256':ledgerSha256,

@@ -46,6 +46,17 @@ export function materializedOperator(workspace,config){
  }
  return {
    packageDirectory,review,resolveActive,
+   async openControl(gateway){
+     if(!config.stewardControl||!existsSync(report))return;
+     const {readInstallation}=await import('./export-installation.mjs');
+     return config.stewardControl({workspace,gateway,installation(){
+       const {pins,installed,receipt}=readInstallation(workspace,config);
+       const {manifest}=JSON.parse(readFileSync(join(packageDirectory,'publisher-testnet.json')));
+       const verifiedPackage={...pins,receiptSha256:installed.receiptSha256,
+         kernelSha256:manifest.sha256,entryPointSha256:JSON.parse(receipt).entryPointSha256};
+       return {verifiedPackage,installationBytes:receipt};
+     }});
+   },
    interrupted(pins){
      if(!existsSync(state)||!JSON.parse(readFileSync(state)).enabled)return;
      const current=resolveActive(pins.origin);

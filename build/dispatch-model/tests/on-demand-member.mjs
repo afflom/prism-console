@@ -9,6 +9,9 @@ const {checkHostedReport,enrollmentPackage,verifiedInstallation}=await import(jo
 const {observeMemberSession,prepareStewardApproval,reopenApprovedMember}=await import(join(founding,'verifier/founding-access.mjs'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const {withDisposableWorkspace}=await import('./disposable-workspace.mjs');
+const steward=generateKeyPairSync('ed25519'),stewardKey=steward.publicKey.export({format:'jwk'}).x;
+const {stewardControl,stewardRequest}=await import(join(founding,'verifier/steward-command.mjs'));
+let replay;
 await withDisposableWorkspace(async slot=>{
  const {origin,model,installed,memberProfile,pins,request,receipt,image,imageSha256,directory}=slot;
  const installation=verifiedInstallation(installed);
@@ -26,7 +29,6 @@ await withDisposableWorkspace(async slot=>{
      receiptSha256:sha(receipt),ledger:run.ledger,responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
    api:run.api,browser:run.browser};
  assert.equal(checkHostedReport(report,installation),true);
- const steward=generateKeyPairSync('ed25519'),stewardKey=steward.publicKey.export({format:'jwk'}).x;
  const verifiedPackage={...pins,receiptSha256:sha(receipt),kernelSha256:JSON.parse(image).manifest.sha256,
    entryPointSha256:request.entryPointSha256};
  const trust={verifiedPackage,installationSha256:sha(receipt),stewardKey,sequence:1,enrollment:report};
@@ -45,7 +47,15 @@ await withDisposableWorkspace(async slot=>{
      const sig=sign(null,payload,steward.privateKey).toString('base64url');
      await assert.rejects(reopenApprovedMember(slot.gateway,change,{...trust,sequence:2},sig),/Invalid steward signature/);
      slot.gateway.assertCurrent(verifiedPackage,directory);
-     approval=await reopenApprovedMember(slot.gateway,change,trust,sig);
+     const input={enrollment:report,subject:change.subject,publicKeyRaw:enrolledKey};
+     const prepared=await stewardRequest(slot.workspace,'prepare',input);
+     assert.ok(prepared.equals(payload));
+     await assert.rejects(stewardRequest(slot.workspace,'apply',{...input,signature:'AA'}),/refused/);
+     await assert.rejects(stewardRequest(slot.workspace,'apply',{...input,signature:sig,
+       enrollment:{...report,environment:{...report.environment,slotSha256:'a'.repeat(64)}}}),/refused/);
+     replay=()=>stewardRequest(slot.workspace,'apply',{...input,signature:sig});
+     approval={receipt:JSON.parse(await replay())};
+     await assert.rejects(replay(),/refused/);
    }});
  assert.equal(approval.receipt.signatureVerified,true);
  const {before,after}=observations;
@@ -58,6 +68,7 @@ await withDisposableWorkspace(async slot=>{
  assert.equal(slot.gateway.nextSequence,2);
  slot.gateway.assertCurrent(verifiedPackage,approved,2);
  assert.throws(()=>slot.gateway.assertCurrent(verifiedPackage,approved,1),/sequence/);
+ await assert.rejects(replay(),/refused/);
  const retained=await observeRetainedMemberSession({origin,profile:memberProfile,identity:installation.ledger,
    expectedHandle:member.handle,expectedKeyFingerprint:member.keyFingerprint,observeSession:observeMemberSession});
  assert.deepEqual(retained.session,after.session);
@@ -65,4 +76,4 @@ await withDisposableWorkspace(async slot=>{
  console.log('Resumed approval',retained.readback.responsesChecked,'checked');
  console.log('Disposable enrollment',run.responsesChecked,'responses,',restarts,'restarts, member transition',
    before.readback.responsesChecked+after.readback.responsesChecked,'checked, zero off ledger');
-});
+},stewardControl(stewardKey));

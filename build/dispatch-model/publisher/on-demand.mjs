@@ -94,11 +94,13 @@ export async function recoverWorkspace(workspace,operator,retire=false){
 }
 export async function startWorkspace(workspace,operator){
  const {db,pins}=acquire(workspace,operator.review);
- let gateway,stopping,unmount,changing,activated=false;
+ let gateway,stopping,unmount,closeControl,changing,activated=false;
  const stop=()=>stopping??=(async()=>{
    try{
      try{
-       try{await changing}finally{await gateway?.close()}
+       try{await closeControl?.()}finally{
+         try{await changing}finally{await gateway?.close()}
+       }
      }finally{
        try{await unmount?.()}finally{if(activated)await restore(operator,pins,workspace)}
      }
@@ -154,6 +156,7 @@ export async function startWorkspace(workspace,operator){
        try{await changing;return control}finally{changing=undefined}
      }
    };
+   closeControl=await operator.openControl?.(control);
    return {pins,route,stop,gateway:control};
  }catch(error){
    await stop();

@@ -14,7 +14,7 @@ import {materializedOperator} from '../publisher/adapter.mjs';
 import {exportInstallation} from '../publisher/export-installation.mjs';
 import {interruptAndRecover,checkExport} from './interrupted-activation.mjs';
 import {disposableIssuer} from './disposable-issuer.mjs';
-export async function withDisposableWorkspace(exercise){
+export async function withDisposableWorkspace(exercise,stewardControl){
 const dir=mkdtempSync(join(tmpdir(),'private-member-'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 let running,server,failed;
@@ -33,7 +33,7 @@ try{
  const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
  const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]};
  const pair=generateKeyPairSync('ed25519');
- const config={modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
+ const config={stewardControl,modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
    authorizationKey:pair.publicKey.export({format:'jwk'}),
    authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')};
  const operator=materializedOperator(workspace,config);
@@ -62,9 +62,10 @@ try{
    }catch(e){failed=e;res.writeHead(500);res.end()}
  });
  mkdirSync(memberProfile,{mode:0o700});
+ server.keepAliveTimeout=120000;
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
- await exercise({origin,installed,model,image,imageSha256,memberProfile,receipt,recovery,signature,request,pins,directory,
+ await exercise({workspace,packageDirectory,modelPath:path,authorizationKey:config.authorizationKey,exportDirectory:out,origin,installed,model,image,imageSha256,memberProfile,receipt,recovery,signature,request,pins,directory,
    get gateway(){return running.gateway},
    fetch:req=>running.route.fetch(req),
    async restart(){
