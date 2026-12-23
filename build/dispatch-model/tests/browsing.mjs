@@ -10,7 +10,7 @@ import {sourcePath} from './runtime.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??8000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),files=args.filter(a=>a.endsWith('.json'));
 const [before,after]=files.length===2?files:['build/combined-setup.json','build/browsing.json'];
 const clone=structuredClone,read=file=>JSON.parse(readFileSync(file)),old=read(before),next=read(after),sourceOf=b=>JSON.parse(b.assets[sourcePath].bodyText);
-const model=sourceOf(next).runtime.browsing;assert.ok(model&&!sourceOf(old).runtime.browsing);
+const model=sourceOf(next).runtime.browsing;assert.ok(model&&(files.length===2||!sourceOf(old).runtime.browsing));
 const config=JSON.parse(old.assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
 const operations=['renderHome','renderDockPinned','savePersonalPins','mergePersonalPrisms','syncPersonalPrismsIntoDrawer','renderDrawer','openDrawer','closeDrawer','subscribeSource','renderMediaStage','syncMediaSession','renderExplorer','renderValNode','renderBrowserSurface','openBrowserUri','resolveOmniboxUri','openPersonalAppStage','stepPersonalAppEvent','extractUorUris','mkUorBtn'];
 const given=['state','document','location','localStorage','navigator','MediaMetadata','fetch','config','gql','mcpCall','deriveDraftKey','bindRow','renderAccountProgress','renderSettingsFavorites','pushNotification','verifyEmissionBeforeRender','stageAction','Date','Math','releaseDigest'];
@@ -43,7 +43,7 @@ const words=['Ann app','Zed','ann','{odd}','B&C'];
 const item=(d=0)=>{const x={};for(const [k,v] of Object.entries({'@type':['PrismApp','AudioObject','VideoObject','ImageObject','Article','Else'],type:['WebApplication','MusicRecording'],kind:['prism','Prism','x'],id:['i1','i2'],uri:U,url:['uor://url','http://u'],name:words,title:words,route:['#scm'],summary:words,description:['desc'],contentUrl:['blob:1'],mediaUrl:['blob:2'],kappa:['blake3:0123456789abcdef'],category:['Cat']}))if(rnd(3))x[k]=one(v);if(d<1)for(const k of ['embeds','references','attachment'])if(!rnd(3))x[k]=one([[item(1)],[item(1),item(1)],'no']);return x};
 const entry=()=>({id:one(['i1','i2']),type:one(['PrismApp','AudioObject','VideoObject','ImageObject','Article']),category:one(['Apps','Media','Reading']),name:one(words),uri:one(U),route:null,summary:one([...words,'']),mediaUrl:one(['blob:1',null]),discoveredVia:'Stream',sourceUri:one(U),kappa:one(['blake3:0123456789abcdef','',null])});
 const app=()=>{const personal=rnd(2)===1;return {id:one(['prism-home','prism-studio','uor-scm','prism-profile','other']),name:one(['Prism Home','Ann app','zed','x{y}']),uri:one(U),route:one(['#home','#browser','#scm']),pinned:one([true,false]),...personal?{personal,launchMode:one(['app-stage','route']),group:'personal'}:{},...rnd(3)?{}:{group:one(['apps','tools','core'])}}};
-const value=(d=0)=>one([()=>one(U),()=>one(many),()=>one(U)+' | '+one(U)+'|word',()=>'text',()=>rnd(100),()=>true,()=>null,()=>undefined,()=>'',...d<2?[()=>some(14,()=>value(d+1)),()=>Object.fromEntries(some(24,()=>one(['g','h','j','k','l','a','b','uor://key','name','title','uri','id','c','d','e','f'])).map(k=>[k,value(d+1)])),()=>({title:'T',uri:one(U)}),()=>({long:'x'.repeat(200)}),()=>[{long:'y'.repeat(200)}]]:[]])();
+const value=(d=0)=>one([()=>one(U),()=>one(many),()=>one(U)+' | '+one(U)+'|word',()=>'see |'+one(U)+'|word',()=>'text',()=>rnd(100),()=>true,()=>null,()=>undefined,()=>'',...d<2?[()=>some(14,()=>value(d+1)),()=>Object.fromEntries(some(24,()=>one(['g','h','j','k','l','a','b','uor://key','name','title','uri','id','c','d','e','f'])).map(k=>[k,value(d+1)])),()=>({title:'T',uri:one(U)}),()=>({long:'x'.repeat(200)}),()=>[{long:'y'.repeat(200)}]]:[]])();
 function doc(){
  const d={};
  for(const [k,f] of Object.entries({kind:()=>one(['Prism','Doc']),'@type':()=>'Typed',title:()=>one(words),name:()=>one(words),prism:()=>'p1',id:()=>'id1',uri:()=>one(U),summary:()=>one([...words,'']),description:()=>'desc',ste100Statement:()=>'ste',purpose:()=>'why',intentContract:()=>one([{purpose:'intent'},{}]),specVersion:()=>'1.2',version:()=>'3',kappa:()=>'blake3:'+'abc123'.repeat(6),facets:()=>one([{uml:{}},{}]),source:()=>'src',adrStandard:()=>'adr'}))if(!rnd(3))d[k]=f();
@@ -103,7 +103,7 @@ const edits=[];(function visit(x,path){
 const silent=[],base=[];let tried=0;
 for(const [k,[label,edit]] of edits.entries()){
  if(k%of!==part||/\.id = /.test(label)&&label.startsWith('views'))continue;tried++;const m=clone(model);edit(m);const weak=load(next,m);let seen=false;
- for(let n=0;n<Math.min(N,2400)&&!seen;n++){base[n]??=await play(second,plan(n));let y;try{y=await play(weak,plan(n))}catch(e){y=e.message}seen=y!==base[n]}
+ for(let n=0;n<Math.min(N,8000)&&!seen;n++){base[n]??=await play(second,plan(n));let y;try{y=await play(weak,plan(n))}catch(e){y=e.message}seen=y!==base[n]}
  if(!seen)silent.push(label);
 }
 console.log(tried,'changes to rules and values,',silent.length,'never seen:',silent);

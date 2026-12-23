@@ -14,6 +14,9 @@ export const rules='d4b7d3d0759b0af738d846c169cccd7c32a1d791957bb471dddbfdf24ec4
 // The same rules after bootstrap/media-labels.mjs. A digest that only came with
 // an item is not called verified.
 export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c39206f64a74be9d5e',compiled:'143aaff21a53131313bbd59002646b149df86757a8ae92272f0277852a079a83'};
+// The rules after bootstrap/browsing-order.mjs, and the functions it writes.
+export const ordered={rules:'10a2735ebd7a0579912f0403174cab13113e685219bd95c6ba6575153d4ed60e',compiled:'ae261ad2c4a6588605197638a4fc5dbb0b1090014952ce299178715d6a71dce9'};
+export const orderHelpers=['browseFlow','browseRecord','browseSource','browseMake','savePersonalPins','mergePersonalPrisms','syncPersonalPrismsIntoDrawer','normalizeTypedItem','extractStreamEntities','subscribeSource','renderValNode','renderBrowserSurface','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent'];
 export const labels=[
  ['item.kappa','blake3:verified-stream-entry','Unavailable'],
  ['texts.mediaPill.then','Verified · {item.kappa:14}','Reported digest · {item.kappa:14}'],
@@ -64,7 +67,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -78,7 +81,32 @@ export function browsingPart(source,drivers){
  assert.ok(drivers.controller[at-1].endsWith('const browse=')&&drivers.controller[at+1].startsWith(';const streamTypes='));
  return [JSON.stringify(browsing)];
 }
-export function matchBrowsingHelpers(tree,text){
+// The functions of the ordered rules. The other helpers above keep their bodies.
+export const orderDigests={
+ browseFlow:'b0f2312d6ca6af0054b1cb3ddddab044b243b83bf1e70c984b7ed968941ce2d2',
+ browseRecord:'f4ec5194f65606533f45f1555177b3aec4a6c6fb595426873a316022dde8abbf',
+ browseSource:'5e1ada28ea7e15f096ffa94d45f6af4b2fe4a2390472331a962269ee0813d3f7',
+ browseMake:'ecff0e8cd5641d427c694bfb5ddf3e6e2f9aee8e1a5710e13e6d40a895f6c6d5',
+ savePersonalPins:'afac90f73d9d4c6c3d90ceff52edb438692f4ccf8d73ef0ae0cc5697461303ad',
+ mergePersonalPrisms:'2264e98ca27913d95a5a40f56d530fef421b1c88460b995dca9e1dfbe72549ea',
+ syncPersonalPrismsIntoDrawer:'d40ffbe9121f5f5afdf59fff17b1bc563c38aba6abb705fb435450ba20daf2b9',
+ normalizeTypedItem:'248b5ab14d3fbea58f27da3b33346b89dd8ca1d38bee70422f623cce2b54ea53',
+ extractStreamEntities:'91a9c84f6e852afa28994e9b0bea46e582ff77156ce911394b09f95fe4dcb7a3',
+ subscribeSource:'519d62dc5429fc76f1ea5392684e35124bff2069b89b7b09b598ab5130c79dfd',
+ renderValNode:'8a5a13751d2887ae86637b2ed70ce3d65ee7153785a584bd65acd0fd8a35e0de',
+ renderBrowserSurface:'be30fc4889429c09d69977d13da80d24f5dc5d1fe7faa2ac549e2a0f1de420da',
+ openBrowserUri:'a1b17c7001919d50519d7a02774c98800da97907b7d9526d63fe3c7b48c9b545',
+ openPersonalAppStage:'637d181863b8e16795aeb1cc927015c8b37385f66c48713ec698eef5787fef5b',
+ stepPersonalAppEvent:'531f1ed0178ce5cbae8ba78cfd846e22bb311df864d74876781430657440af38'
+};
+export function matchBrowsingHelpers(tree,text,browsing){
+ if(browsing?.flows){
+  const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
+  const found=new Map(tree.body.filter(n=>n.type==='FunctionDeclaration'&&names.includes(n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]));
+  assert.equal(found.size,names.length);assert.deepEqual(Object.keys(orderDigests),orderHelpers);
+  for(const name of names)assert.equal(found.get(name),known.get(name),'Changed browsing helper '+name);
+  return;
+ }
  const found=tree.body.filter(n=>n.type==='FunctionDeclaration'&&helpers.some(([name])=>name===n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]);
  assert.deepEqual(found,helpers,'Changed browsing helper');
 }
