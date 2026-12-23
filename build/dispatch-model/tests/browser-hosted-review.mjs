@@ -72,7 +72,18 @@ const facts={
    revokedDenied:true,assistant:'live'}
 };
 const specs=browserSteps(bundle,graph);
+const catalog=JSON.parse(bundle.assets['/catalog/uor-foundation.json'].bodyText);
+const embeds=catalog.items.find(i=>i.embeds?.some(e=>e['@type']==='PrismApp')).embeds;
+const media=embeds.find(e=>e['@type']==='AudioObject'),app=embeds.find(e=>e['@type']==='PrismApp');
+const uri='uor://uor/context/agent-operating-context';
 const results={
+ 'J-02':{uri,kappa:JSON.parse(bundle.assets['/artifacts/agent-operating-context.json'].bodyText).kappa},
+ 'J-04':{discovered:app.uri,via:catalog.title,subscriptions:1},
+ 'J-05':{app:app.uri,pinned:[true,false],url:media.contentUrl,contentDigest:media.contentDigest,title:media.name,duration:24,paused:true},
+ 'J-06':{motion:'reduced',muted:[true,false],measures:['light','dark'].map(theme=>({theme,
+   pairs:['canvas','surface','glass','muted'].flatMap(bg=>['1','2','accent','ok','warn'].map(fg=>({bg,fg,ratio:5}))) }))},
+ 'J-11':{bundle:b3(raw),source:bundle.manifest.sourceBlake3,clipboard:b3(Buffer.from('receipt'))},
+ 'J-18':{uri,target:'uor://uor/patterns/anti/imperative-logic',defaultJson:false,sourceMatches:true},
  'J-01':{focus:'main-content',visiblePanel:'prism-home-panel',notification:'closed',consoleErrors:0,developerClutter:0},
  'J-03':{before:5,filtered:1,contained:20,restored:true},
  'J-15':{theme:'dark',dnd:true,reloaded:true},
@@ -173,9 +184,14 @@ for(const change of [
 for(const [key,expected] of Object.entries(results)){
  const spec=graph.find(g=>g.id.startsWith(key));
  for(const field of Object.keys(expected)){
-   const bad=typeof expected[field]==='boolean'?false:field==='anonymousStatus'?200:'';
+   const bad=typeof expected[field]==='boolean'?!expected[field]:field==='anonymousStatus'?200:'';
    incomplete(row(spec,{}, {},{[field]:bad}));
  }
+}
+for(const patch of [{ratio:4.49},{ratio:21.01},{bg:'missing'},{fg:'1'}]){
+ const measures=structuredClone(results['J-06'].measures);
+ Object.assign(measures[1].pairs.at(-1),patch);
+ incomplete(row(graph.find(g=>g.id.startsWith('J-06')),{}, {},{measures}));
 }
 for(const [control,patches] of [
  ['skip-to-main',[{tag:'button'},{event:'input'}]],

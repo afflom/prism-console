@@ -1,3 +1,4 @@
+import {blake3} from '@noble/hashes/blake3';
 import {checkedOrigin} from './browser-installation.mjs';
 // Replay independently reviewed redacted browser records. The receipt pin
 // and the review index pin are supplied outside the browser and its reports.
@@ -23,7 +24,10 @@ function open(bytes,pin){
 }
 function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
-function verifyOutcome(id,observed){
+function verifyOutcome(id,observed,bundle,bytes){
+ const model=name=>JSON.parse(bundle.assets[name].bodyText);
+ const catalog=()=>model('/catalog/uor-foundation.json');
+ const hash=value=>'blake3:'+Buffer.from(blake3(value)).toString('hex');
  switch(id){
  case 'J-01-cold-home-boot':
    assert.equal(observed.focus,'main-content');
@@ -31,6 +35,54 @@ function verifyOutcome(id,observed){
    assert.equal(observed.notification,'closed');
    assert.equal(observed.consoleErrors,0);
    assert.equal(observed.developerClutter,0);
+   break;
+ case 'J-02-address-bar-resolve':
+   assert.equal(observed.uri,'uor://uor/context/agent-operating-context');
+   assert.match(observed.kappa,/^blake3:[a-f0-9]{64}$/);
+   assert.equal(observed.kappa,model('/artifacts/agent-operating-context.json').kappa);
+   break;
+ case 'J-18-semantic-browser-rendering':
+   assert.equal(observed.uri,'uor://uor/context/agent-operating-context');
+   assert.match(observed.target,/^uor:\/\/[^\s]+$/);
+   assert.notEqual(observed.target,observed.uri);
+   assert.equal(observed.defaultJson,false);
+   assert.equal(observed.sourceMatches,true);
+   break;
+ case 'J-04-explorer-zero-default-discovery':
+ case 'J-05-install-and-pin-favorites': {
+   const c=catalog();
+   const embeds=c.items.find(i=>i.embeds?.some(e=>e['@type']==='PrismApp')).embeds;
+   const app=embeds.find(e=>e['@type']==='PrismApp');
+   if(id.startsWith('J-04')){
+     assert.equal(observed.discovered,app.uri);
+     assert.equal(observed.via,c.title);
+     assert.equal(observed.subscriptions,1);
+   }else{
+     const audio=embeds.find(e=>e['@type']==='AudioObject');
+     assert.equal(observed.app,app.uri);
+     assert.deepEqual(observed.pinned,[true,false]);
+     assert.equal(observed.url,audio.contentUrl);
+     assert.equal(observed.contentDigest,audio.contentDigest);
+     assert.equal(observed.title,audio.name);
+     assert.ok(Number.isFinite(observed.duration)&&observed.duration>20);
+     assert.equal(observed.paused,true);
+   }
+   break;
+ }
+ case 'J-06-media-playback-light-dark-a11y':
+   assert.equal(observed.motion,'reduced');
+   assert.deepEqual(observed.muted,[true,false]);
+   assert.deepEqual(observed.measures.map(m=>m.theme),['light','dark']);
+   for(const {pairs} of observed.measures){
+     assert.deepEqual(pairs.map(p=>[p.bg,p.fg]),['canvas','surface','glass','muted'].flatMap(bg=>
+       ['1','2','accent','ok','warn'].map(fg=>[bg,fg])));
+     for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
+   }
+   break;
+ case 'J-11-in-prism-compiler':
+   assert.equal(observed.bundle,hash(bytes));
+   assert.equal(observed.source,bundle.manifest.sourceBlake3);
+   assert.match(observed.clipboard,/^blake3:[0-9a-f]{64}$/);
    break;
  case 'J-03-hiding-app-drawer':
    assert.ok(Number.isSafeInteger(observed.before)&&Number.isSafeInteger(observed.filtered));
@@ -188,7 +240,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
        const observed=proof.observed;
        assert.ok(observed&&typeof observed==='object'&&!Array.isArray(observed)&&Object.keys(observed).length);
        same(proof,{id,subject,session:run.id,postcondition,observed});
-       verifyOutcome(id,observed);
+       verifyOutcome(id,observed,bundle,bytes);
        same(observed.facts??{},record.facts);
        assert.equal(sha(canonical({id,postcondition,observed})),digest(review.expectedOutcome));
        assert.equal(run.passed,true);
