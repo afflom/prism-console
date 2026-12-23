@@ -9,6 +9,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256){
  const installation={origin,imageSha256:sha(bundleBytes),slotSha256:sha('fixture slot'),ledger,receiptSha256};
  const subject=captureSubject(installation),spec=journeySpec(bundleBytes,'J-14-cross-os-user-interop');
  const files=new Map(),sessions=[];
+ let peer;
  function save(value){
    const bytes=Buffer.from(canonical(value)),hash=sha(bytes);
    files.set(hash,bytes);
@@ -16,6 +17,26 @@ export function peerReplay(bundleBytes,origin,ledgerSha256){
  }
  const store={writeCanonical:save,writeNamed:(_,doc)=>save(doc)};
  return {
+   installation,
+   combine({rows,engine,files:more}){
+     assert.equal(engine,peer.engine);
+     for(const [id,data] of more){
+       assert.equal(sha(data),id);
+       files.set(id,Buffer.from(data));
+     }
+     const {bytes:indexBytes,reviewPin}=writeReviewIndex({store,subject,engine,rows:[peer.row,...rows]});
+     const run=load=>reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load});
+     const report=run(id=>files.get(id));
+     const ids=[spec.id,'J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
+     assert.deepEqual(report.observed,ids);
+     assert.equal(report.incomplete.length,34);
+     assert.equal(report.releaseReady,false);
+     for(const row of [peer.row,...rows]){
+       const changed=run(id=>id===row.receipt?Buffer.from('{}'):files.get(id));
+       assert.deepEqual(changed.observed,ids.filter(id=>id!==row.id));
+     }
+     return report;
+   },
    start(){
      const rec=createSessionRecorder({bundleBytes,ledger});
      sessions.push(rec);
@@ -30,6 +51,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256){
      for(const rec of sessions)for(const key of spec.steps)assert.equal(rec.evidenceForStep(key)?.event,'click');
      const review=value=>{
        const {row}=sealJourneyObservation({store,subject,spec,sessionRec,readbackRec,observed:value});
+       if(value===observed)peer={row,engine};
        const {reviewPin,bytes:indexBytes}=writeReviewIndex({store,subject,engine,rows:[row]});
        return reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load:hash=>files.get(hash)});
      };

@@ -74,10 +74,12 @@ export async function profileReplay({bundleBytes,installation,origin,memberDir,m
    return {hash,bytes};
  }
  const store={writeCanonical:save,writeNamed:(_,doc)=>save(doc)};
+ let accepted;
  const review=patch=>{
    const observed={published:true,snapshotMatches:true,ownerMatches:true,anonymousStatus:403,...patch};
    const {row}=sealJourneyObservation({store,subject,spec,sessionRec,readbackRec,observed});
    const {bytes:indexBytes,reviewPin}=writeReviewIndex({store,subject,engine,rows:[row]});
+   if(!Object.keys(patch).length)accepted={row,files:new Map(files),engine};
    return reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load:key=>files.get(key)});
  };
  const report=review({});
@@ -86,4 +88,5 @@ export async function profileReplay({bundleBytes,installation,origin,memberDir,m
  for(const patch of [{published:false},{snapshotMatches:false},{ownerMatches:false},{anonymousStatus:200}])
    assert.deepEqual(review(patch).observed,[]);
  console.log('J-31 private profile reopened after restart, anonymous 403, four contradictory outcomes refused');
+ return accepted;
 }
