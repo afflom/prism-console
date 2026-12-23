@@ -33,14 +33,23 @@ if(options.identityPeer){
 }
 const {openSlot}=await import(entry);
 const slot=await openSlot(options);
-workerData.requests.on('message',async({seq,url,init})=>{
- if(!url){
+const inFlight=new Set();
+async function respond({seq,url,init}){
+ const response=await slot.fetch(new Request(url,init));
+ workerData.requests.postMessage({seq,status:response.status,headers:Object.fromEntries(response.headers),
+   body:response.body?new Uint8Array(await response.arrayBuffer()):null});
+}
+workerData.requests.on('message',async message=>{
+ if(!message.url){
+   // The sender posts the shutdown message after its last request. Drain
+   // concurrent fetches and body reads before closing the underlying SQLite slot.
+   await Promise.all(inFlight);
    await slot.close();
    parentPort.close();
    workerData.requests.close();
    return;
  }
- const response=await slot.fetch(new Request(url,init));
- workerData.requests.postMessage({seq,status:response.status,headers:Object.fromEntries(response.headers),
-   body:response.body?new Uint8Array(await response.arrayBuffer()):null});
+ const task=respond(message);
+ inFlight.add(task);
+ try{await task}finally{inFlight.delete(task)}
 });
