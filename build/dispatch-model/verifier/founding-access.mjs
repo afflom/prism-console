@@ -505,13 +505,38 @@ export function reviewReplacementAccess(input, trust) {
 export function reviewModeledAccess(input, trust) {
   return reviewPublisherAccessFor(MODELED_PACKAGE, input, trust);
 }
+// Accept any independently verified #35 installation and package (for example
+// 9657c765 issuer runs whose request and manifest change on the same image)
+// without extending hardcoded example pins.
+export function reviewVerifiedPackageAccess(input, trust) {
+  const vp = trust?.verifiedPackage;
+  assert.ok(vp && typeof vp === 'object' && !Array.isArray(vp), 'Missing independently verified package');
+  for (const field of ['requestSha256', 'imageSha256', 'kernelSha256', 'entryPointSha256',
+    'packageManifestSha256', 'slotSha256', 'receiptSha256', 'ledgerSha256']) {
+    assert.ok(typeof vp[field] === 'string' && /^[a-f0-9]{64}$/.test(vp[field]) && !/^0+$/.test(vp[field]),
+      'Invalid verifiedPackage.' + field);
+  }
+  assert.equal(typeof vp.origin, 'string', 'Missing verifiedPackage.origin');
+  const site = new URL(vp.origin);
+  assert.ok(site.protocol === 'https:' && site.origin === vp.origin && !site.port &&
+    !site.hostname.endsWith('.') && !site.hostname.endsWith('.workers.dev') &&
+    site.hostname !== 'prism.uor.foundation', 'Expected isolated HTTPS modeled origin');
+  return reviewPublisherAccessFor({
+    requestSha256: vp.requestSha256,
+    bundleSha256: vp.imageSha256,
+    kernelSha256: vp.kernelSha256,
+    entryPointSha256: vp.entryPointSha256,
+    origin: vp.origin,
+  }, input, trust);
+}
 function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signature}, trust) {
   const {installationSha256, reportSha256, stewardKey, sequence} = trust;
   for (const [field, value] of Object.entries(pkg)) {
     if (field === 'origin') {
       const site = new URL(value);
       assert.ok(site.protocol === 'https:' && site.origin === value && !site.port &&
-        !site.hostname.endsWith('.') && site.hostname !== 'prism.uor.foundation',
+        !site.hostname.endsWith('.') && !site.hostname.endsWith('.workers.dev') &&
+        site.hostname !== 'prism.uor.foundation',
       'Expected isolated HTTPS modeled origin');
     } else {
       assert.match(value, /^[a-f0-9]{64}$/, field);
@@ -544,6 +569,34 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
   if (pkg.origin !== undefined) {
     assert.equal(enrollment.environment.origin, pkg.origin, 'Enrollment names another origin');
     assert.equal(enrollment.environment.receiptSha256, installationSha256, 'Enrollment names another receipt');
+  }
+  const vp = trust.verifiedPackage;
+  const hasPkgFields = Object.hasOwn(enrollment.environment, 'requestSha256') ||
+    Object.hasOwn(enrollment.environment, 'packageManifestSha256') ||
+    Object.hasOwn(enrollment.environment, 'slotSha256');
+  if (vp !== undefined) {
+    assert.ok(vp && typeof vp === 'object' && !Array.isArray(vp), 'Invalid verifiedPackage');
+    for (const field of ['requestSha256', 'imageSha256', 'kernelSha256', 'entryPointSha256',
+      'packageManifestSha256', 'slotSha256', 'receiptSha256', 'ledgerSha256']) {
+      assert.ok(typeof vp[field] === 'string' && /^[a-f0-9]{64}$/.test(vp[field]) && !/^0+$/.test(vp[field]),
+        'Invalid verifiedPackage.' + field);
+    }
+    assert.equal(vp.origin, pkg.origin, 'Verified package origin differs from installation');
+    assert.equal(vp.imageSha256, bundleSha256, 'Verified package image differs from installation');
+    assert.equal(vp.kernelSha256, kernelSha256, 'Verified package kernel differs from installation');
+    assert.equal(vp.entryPointSha256, pkg.entryPointSha256, 'Verified package entry point differs from installation');
+    assert.equal(vp.requestSha256, pkg.requestSha256, 'Verified package request differs from installation');
+    assert.equal(vp.receiptSha256, installationSha256, 'Verified package receipt differs from installation');
+    assert.equal(vp.ledgerSha256, ledgerSha256, 'Verified package ledger differs from installation');
+    assert.equal(vp.slotSha256, slotSha256, 'Verified package slot differs from installation');
+    assert.equal(enrollment.environment.requestSha256, vp.requestSha256, 'Enrollment names another request');
+    assert.equal(enrollment.environment.packageManifestSha256, vp.packageManifestSha256, 'Enrollment names another package manifest');
+    assert.equal(enrollment.environment.slotSha256, vp.slotSha256, 'Enrollment names another slot');
+  } else if (hasPkgFields) {
+    assert.equal(enrollment.environment.requestSha256, pkg.requestSha256, 'Enrollment names another request');
+    assert.ok(isSha256(enrollment.environment.packageManifestSha256) &&
+      !/^0+$/.test(enrollment.environment.packageManifestSha256), 'Enrollment missing packageManifestSha256');
+    assert.equal(enrollment.environment.slotSha256, slotSha256, 'Enrollment names another slot');
   }
   assert.ok(Number.isSafeInteger(enrollment.environment.responsesChecked) && enrollment.environment.responsesChecked > 0);
   assert.equal(enrollment.environment.responsesOffLedger, 0);

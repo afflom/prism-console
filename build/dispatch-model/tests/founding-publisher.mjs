@@ -4,7 +4,7 @@ import {generateKeyPairSync, sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha256Hex as sha, keyFingerprint, subjectDigest as subjectHash} from '../verifier/foundation-membership.mjs';
-import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, observeMemberSession, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
+import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, reviewVerifiedPackageAccess, observeMemberSession, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
 const fixture = JSON.parse(readFileSync('../../docs/evidence/founding-access.json'));
 assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
 const pack = x => Buffer.from(canonical(x));
@@ -310,4 +310,117 @@ for (const mutate of [
     assert.throws(() => observeMemberSession(changedAccount, changedWho, enrolled), assert.AssertionError, label);
   }
 }
-console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement, modeled package and member session observations');
+// Independently verified #35 package handoff: two different packages on the
+// same image (e.g. 9657c765 issuer runs with distinct request & manifest) must
+// never cross-accept enrollments, and *.workers.dev origins are refused.
+{
+  const pkgImage = '9657c765' + sha('issuer-image-9657').slice(8);
+  const pkgKernel = sha('issuer-kernel-9657');
+  const pkgEntry = sha('issuer-entry-9657');
+  const pkgOrigin = 'https://issuer.review.test';
+  const makePkgCase = label => {
+    const reqSha = sha('req-' + label);
+    const manifestSha = sha('manifest-' + label);
+    const slotSha = sha('slot-' + label);
+    const ledSha = sha('ledger-' + label);
+    const recSha = sha('recovery-' + label);
+    const instBytes = pack({
+      type: 'prism.publisher.installation.v1',
+      publisher: 'uor://uor.foundation',
+      requestSha256: reqSha,
+      scope: 'isolated-testnet',
+      status: 'installed',
+      bundleSha256: pkgImage,
+      entryPointSha256: pkgEntry,
+      slotSha256: slotSha,
+      ledgerSha256: ledSha,
+      recoveryReportSha256: recSha,
+    });
+    const instSha = sha(instBytes);
+    const verifiedPackage = {
+      origin: pkgOrigin,
+      imageSha256: pkgImage,
+      kernelSha256: pkgKernel,
+      entryPointSha256: pkgEntry,
+      requestSha256: reqSha,
+      packageManifestSha256: manifestSha,
+      slotSha256: slotSha,
+      receiptSha256: instSha,
+      ledgerSha256: ledSha,
+    };
+    const pkgEnrollment = structuredClone(modeledEnrollment);
+    pkgEnrollment.environment = {
+      ...pkgEnrollment.environment,
+      candidateSha256: pkgImage,
+      origin: pkgOrigin,
+      receiptSha256: instSha,
+      requestSha256: reqSha,
+      packageManifestSha256: manifestSha,
+      slotSha256: slotSha,
+      ledger: {kind:'publisher-testnet', publisher:'uor://uor.foundation', installationSha256:instSha, ledgerSha256:ledSha},
+    };
+    pkgEnrollment.browser[0].memberProfile.readback.ledgerSha256 = ledSha;
+    const baseReport = JSON.parse(JSON.stringify(modeledReport));
+    const pkgHeader = {installationSha256:instSha, slotSha256:slotSha, ledgerSha256:ledSha, bundleSha256:pkgImage, kernelSha256:pkgKernel};
+    Object.assign(baseReport, {bundleSha256:pkgImage, kernelSha256:pkgKernel,
+      installation:{...pkgHeader, hostedInstallation:true}});
+    baseReport.directoryApproval.before = {...baseReport.directoryApproval.before, ...pkgHeader, sessionSha256:sha('pkg-before-'+label)};
+    baseReport.directoryApproval.after = {...baseReport.directoryApproval.after, ...pkgHeader, sessionSha256:sha('pkg-after-'+label)};
+    const {digest:oldDig, signatureVerified:oldVer, ...priorApp} = baseReport.directoryApproval.receipt;
+    const pkgApp = {...priorApp, installationSha256:instSha, bundleSha256:pkgImage, scope:baseReport.scope,
+      approverKeyFingerprint:keyFingerprint(stewardKey)};
+    const payload = pack(pkgApp);
+    const sig = sign(null, payload, privateKey).toString('base64url');
+    baseReport.directoryApproval.receipt = {
+      ...pkgApp,
+      signatureVerified:true,
+      digest:{sha256:sha(payload), blake3:blake3Hex(payload), certificateFingerprint:pkgApp.certificateFingerprint},
+    };
+    const repBytes = pack(baseReport);
+    return {verifiedPackage, pkgEnrollment, instBytes, instSha, repBytes, sig};
+  };
+
+  const pkgA = makePkgCase('a');
+  const pkgB = makePkgCase('b');
+  const ok = reviewVerifiedPackageAccess(
+    {installationBytes:pkgA.instBytes, reportBytes:pkgA.repBytes, signature:pkgA.sig},
+    {installationSha256:pkgA.instSha, reportSha256:sha(pkgA.repBytes), sequence:1, stewardKey,
+      enrollment:pkgA.pkgEnrollment, verifiedPackage:pkgA.verifiedPackage}
+  );
+  assert.deepEqual(ok, fixture.summary);
+
+  // Refusals: missing fields, mismatched request/manifest/slot on same image, workers.dev origin.
+  for (const [label, mutateEnroll, mutatePkg] of [
+    ['different request on same image', e=>{e.environment.requestSha256=pkgB.verifiedPackage.requestSha256;}, null],
+    ['different manifest on same image', e=>{e.environment.packageManifestSha256=pkgB.verifiedPackage.packageManifestSha256;}, null],
+    ['different slot on same image', e=>{e.environment.slotSha256=pkgB.verifiedPackage.slotSha256;}, null],
+    ['missing requestSha256', e=>{delete e.environment.requestSha256;}, null],
+    ['missing packageManifestSha256', e=>{delete e.environment.packageManifestSha256;}, null],
+    ['missing slotSha256', e=>{delete e.environment.slotSha256;}, null],
+    ['workers.dev origin', e=>{e.environment.origin='https://preview.workers.dev';}, p=>{p.origin='https://preview.workers.dev';}],
+    ['verifiedPackage manifest mismatch', null, p=>{p.packageManifestSha256=pkgB.verifiedPackage.packageManifestSha256;}],
+    ['verifiedPackage slot mismatch', null, p=>{p.slotSha256=pkgB.verifiedPackage.slotSha256;}],
+  ]) {
+    const e = structuredClone(pkgA.pkgEnrollment);
+    const p = structuredClone(pkgA.verifiedPackage);
+    mutateEnroll?.(e); mutatePkg?.(p);
+    assert.throws(() => reviewVerifiedPackageAccess(
+      {installationBytes:pkgA.instBytes, reportBytes:pkgA.repBytes, signature:pkgA.sig},
+      {installationSha256:pkgA.instSha, reportSha256:sha(pkgA.repBytes), sequence:1, stewardKey,
+        enrollment:e, verifiedPackage:p}
+    ), assert.AssertionError, label);
+  }
+  // Modeled package path also rejects mismatched requestSha256/slotSha256 when enrollment carries package fields.
+  const modeledSlot = JSON.parse(modeledInstallationBytes).slotSha256;
+  const badModeledReq = structuredClone(modeledEnrollment);
+  badModeledReq.environment.requestSha256 = sha('other-request');
+  badModeledReq.environment.packageManifestSha256 = sha('some-manifest');
+  badModeledReq.environment.slotSha256 = modeledSlot;
+  assert.throws(() => verifyModeled(modeledReport, {}, {enrollment:badModeledReq}), /another request/);
+  const badModeledSlot = structuredClone(modeledEnrollment);
+  badModeledSlot.environment.requestSha256 = MODELED_PACKAGE.requestSha256;
+  badModeledSlot.environment.packageManifestSha256 = sha('some-manifest');
+  badModeledSlot.environment.slotSha256 = sha('other-slot');
+  assert.throws(() => verifyModeled(modeledReport, {}, {enrollment:badModeledSlot}), /another slot/);
+}
+console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement, modeled package, verified package handoff and member session observations');
