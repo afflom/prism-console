@@ -1215,3 +1215,46 @@ evidence replacement, ranks 28, 30 and 32 refused. The isolated receiver
 verified 174 signatures, recorded 173 writes and refused the runtime
 declaration. No signed submission or admission of the oversized copy
 was attempted.
+
+### Combined browser after the kernel size change
+
+Use the [combined browser](https://github.com/afflom/prism-console/blob/caf0876/docs/evidence/combined-browser.md)
+from #8 at f6c6880. The exact bundle is
+`72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800`.
+Both engines reproduced that input. The [independent assembly](https://github.com/afflom/prism-console/blob/83762ed/docs/evidence/combined-assembly.md#ordered-browser-with-the-editor-worker-and-smaller-template)
+also matched all 42 assets.
+
+With the same dependencies, contributor transcript and tools as the shared browser
+measurement, copy the exact input to build/combined-browser.json in build/dispatch-model
+and run the following commands there.
+
+```sh
+export PRISM_MEASURE_IMAGE=combined-browser
+node tests/capability-transcript-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/release-image-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+| Serialized item | Bytes |
+| --- | ---: |
+| [Input with pending evidence](combined-browser-review.json) | 7,996,987 |
+| Existing bodies removed | 414 |
+| Escaped standards witness | 20,943 |
+| Escaped capability transcript | 8,592 |
+| [Measured copy](combined-browser-measurement.json) | 8,026,108 |
+| Remaining under 8,388,607 | 362,499 |
+
+Native and portable runs agreed on 36 positive and 79 negative standards cases.
+The capability replay checked 35 advertised capabilities and rejected 21 mutations.
+Of the 11 checks, only `runtime.accepted` failed. The isolated ledger verified
+169 signatures across 40 non-evidence assets and recorded 168 writes. It refused
+the runtime declaration. The staging review rejected 16 altered observations.
+
+Before replacing the two bodies, ranks 28, 30 and 32 refused. On the measured copy
+rank 28 cleared. Rank 30 reported `HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN` and
+rank 32 reported `NON_GRAPHICAL_AUTHORING_FORBIDDEN`. The issuer rejected all
+12 locally signed negative cases, including the measured pair with successful
+telemetry. Neither the copy nor its fixture signatures authorize a release.
+Recompute the documents on any changed distribution.
