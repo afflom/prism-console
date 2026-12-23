@@ -68,3 +68,34 @@ on 5c182ab6, 05dc6390, 7514e4cb, f68290ec, 1d51b81a, 14b40ff4 and
 5f626c4c. The timer has a separate approval. At this revision the
 shared input retained 735 approvals with 80 open, rejecting 62 site
 substitutions and a moved listener. The proposal build has 64 open.
+
+## Context bindings
+
+From the dispatch-model directory with the 1d51b81a proposal image use
+
+```sh
+node bootstrap/measured-operands.mjs --readback-context
+node tests/stage.mjs --bundle build/readback-context.json
+node tests/readback-ports.mjs --context
+node tests/readback-context.mjs
+node tests/readback-context.mjs --compiler
+```
+
+The [context model](../../build/dispatch-model/models/readback-context.json)
+binds configuration, journey terms and the current private identity
+to their predicate fields. All three overwrite caller inputs. The
+interpreter reads custody once per evaluation. An inherited port or
+prototype destination is refused. The rule order, negation and early
+exit remain unchanged.
+
+Both engines produced
+`c8535b01f2cd66a19d7ca8762219238758cde8f7c8f02d699fbe8bc0140bed35`,
+8,178,455 bytes with 210,152 available. Each passed 17 chunks and 86
+checks. There were 1,251 comparisons over 92 rules with three identities
+and all short-circuit positions. All three field remappings affected the
+evaluator. The 16 ports and 60 dispatch cases passed again.
+
+The changed readbackIs helper
+`ec690a3a4634e92495ea3ad5e29e7b2fa110eafb25b87c4369c7a70c9067e210`
+is open for independent review. The nested evaluator has its original
+digest and owner. No new approval was applied here.

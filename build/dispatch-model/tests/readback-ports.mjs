@@ -9,16 +9,17 @@ import {parse} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
 import {sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {decisionImage} from '../verifier/proposal-decisions.mjs';
-import {defaultRules,defaultHelpers} from '../verifier/journey-readback.mjs';
+import {defaultRules,defaultHelpers,contextHelpers,readbackContext,readbackContextImage} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const page='/manager-app.js',readers=['Delegation','Handoff','Personal','Account','Review','Continuity'];
+const context=process.argv[2]==='--context';
 const pairs=[['shared-enrollment',sharedEnrollmentImage],['proposal-decisions',decisionImage]];
 const family=[['grant-policy',grantPolicyImage],['grant-version',grantVersionImage],['operation-review',operationImage],['grant-ui',grantUiImage]];
 const ui=[['issuer-ui',issuerUiImage]];
-for(const [name,pin] of process.argv[2]==='--ui'?ui:process.argv[2]==='--family'?family:pairs){
+for(const [name,pin] of context?[['readback-context',readbackContextImage]]:process.argv[2]==='--ui'?ui:process.argv[2]==='--family'?family:pairs){
  const bytes=readFileSync('build/'+name+'.json');
  assert.equal(sha(bytes),pin);
  const bundle=JSON.parse(bytes),text=bundle.assets[page].bodyText;
@@ -27,12 +28,12 @@ for(const [name,pin] of process.argv[2]==='--ui'?ui:process.argv[2]==='--family'
   const matches=tree.body.filter(n=>n.id?.name===id);
   assert.equal(matches.length,1);
   const [node]=matches,code=text.slice(node.start,node.end);
-  assert.equal(sha(code),new Map(defaultHelpers).get(id));
+  assert.equal(sha(code),new Map(context?contextHelpers:defaultHelpers).get(id));
   return code;
  }
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
  const model=source.runtime.journeyReadback;
- assert.equal(sha(canonical(model)),defaultRules);
+ assert.equal(sha(canonical(model)),context?readbackContext.rules:defaultRules);
  const calls=[],record=port=>(...args)=>{calls.push([port,...args]);return port};
  const encoder=new TextEncoder(),storage={setItem:record('set'),removeItem:record('remove')};
  const handoffs=new Map();
