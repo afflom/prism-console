@@ -1227,3 +1227,21 @@ Integrated runtime checked 42 cases and nine refusals per engine.
 Independent owner checks retain 363 generic callbacks. The 579
 application callbacks leave 16 groups open. Strict admission refused
 the image and runtime.accepted remained false.
+
+### Account model readers on 6d0bb02f
+
+Run `node tests/account-readers.mjs` and
+`node tests/composed-review.mjs --combined-live` after the builds in
+[compiler-parts.md](compiler-parts.md). The first eight callbacks in
+delegationResults match the five enclosing functions in authority-text.
+accountIs and accountStep interpret supplied rules, identity and limits.
+accountText, accountView and accountList apply the model's text, views,
+bindings and empty rows. The test intercepts calls to their dependencies,
+including negative decisions, and substitutes a new list with an empty
+case. The composed review rejected all eight digest substitutions, all
+160 moved browser sites and 72 moved worker sites.
+
+The remaining 51 callbacks in this group include the account decisions,
+credential operations and failure handling. Across the image 561
+application callbacks remain in 15 groups, with 406 generic callbacks.
+These independent reviews apply only to the pinned combined image.

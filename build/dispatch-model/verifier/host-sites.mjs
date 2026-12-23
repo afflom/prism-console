@@ -138,7 +138,19 @@ const workerHelpers=[
  ['serveGraphPreview','answer','2061493503f4e38d96b89213ec94e46015c68a5105551a848b58f8be47eeeff2','generic-transport',['runWorkspaceFlow']],
  ['serveGraphPreview','fail','b0911dd1012a334fc7d8a0c22eba01ff56461d68921faa143978f9e83625d754','generic-transport',['runWorkspaceFlow']],
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers].flatMap(row=>row[4]))];
+// Account rule, text and row interpreters only. The callers choosing
+// which rule to apply remain outstanding. See tests/account-readers.mjs.
+const accountReaders=[
+ ['delegationResults','accountIs','e9134e3929d14f8b4def1cb3c673ccb8ae10ea6e4db53a4ea9c35ab24f3968e4','generic-interpreter',['accountIs']],
+ ['delegationResults','accountStep','9bd6d5a6390c7ba49811cb2d53259dfd87b57faca2747efa1d72668421fbddb4','generic-interpreter',['accountStep']],
+ ['delegationResults','accountText','fb7e2d89b44fbf3f797710d2c03c07e1edb67e9277ca896f275610d67fae592b','generic-display',['accountText']],
+ ['delegationResults','accountView','15ec8ab7e4a888780f1b8c00c852e85ff41f61f29031216ef26dc792a0fa6de8','generic-display',['accountView']],
+ ['delegationResults','(anonymous)','b9f0969dd36b9e428763e46b1e06c58a82b9d89d6fd203a7575a6a64c7b600b3','generic-display',['accountView']],
+ ['delegationResults','(anonymous)','fe2fc3d505fc94fe266c49d6669668b7975252264030b0adf623e9b502e924d2','generic-display',['accountView']],
+ ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
+ ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -197,6 +209,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
+ if(viewed)matchSites(rows,tree,accountReaders);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){

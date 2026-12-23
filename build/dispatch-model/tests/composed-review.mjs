@@ -193,6 +193,16 @@ for(const path of ['/manager-app.js',edge]){
      }
      for(const c of old.callbacks)delete c.reviewed;
    }
+   if(live&&row.entry==='delegationResults'){
+     assert.equal(row.callbacks.length,59);
+     const names=['accountIs','accountStep','accountText','accountView','accountView','accountView','accountList','accountList'];
+     for(const [i,name] of names.entries()){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),prior.owner(name),name);
+       const category=i<2?'generic-interpreter':'generic-display';
+       expected.push(key({...old.callbacks[i],reviewed:{owner:name,category}}));
+     }
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -216,7 +226,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?(ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?11:0));
+ assert.equal(sites.length,(path===edge?(ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?19:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -235,6 +245,11 @@ for(const path of ['/manager-app.js',edge]){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
+   }
+   if(entry==='delegationResults'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper delegationResults/);
    }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);
