@@ -1,3 +1,4 @@
+import {machineJourney,separateNamespace} from './slot-navigation.mjs';
 // In-memory paired capture for #35's disposable peer package.
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
@@ -32,9 +33,10 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
        'J-07-profile-custody-onboarding','J-08-agent-delegation-settings','J-09-pwa-offline-sovereignty','J-11-in-prism-compiler',spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
        'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
        'J-22-wasm-admission-planted-defect-rejection','J-23-mcp-oauth-cimd-compliance',
+       ...(separateNamespace(bundleBytes)?[machineJourney]:[]),
        'J-26-zero-trust-user-isolation-and-threat-model','MJ-38','J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
      assert.deepEqual(report.observed,ids);
-     assert.equal(report.incomplete.length,14);
+     assert.equal(report.incomplete.length,37-ids.length);
      assert.equal(report.releaseReady,false);
      for(const row of [peer.row,...rows]){
        const changed=run(id=>id===row.receipt?Buffer.from('{}'):files.get(id));

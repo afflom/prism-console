@@ -7,6 +7,11 @@ import {navigationCases} from './navigation-cases.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
+export const machineJourney='J-25-self-hosted-mcp-runtime-and-jwks';
+export function separateNamespace(bundleBytes){
+ const oauth=JSON.parse(JSON.parse(bundleBytes).assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ return oauth.openidConfiguration.jwks_uri===oauth.authorizationServerMetadata.issuer+'/oauth/identity/jwks.json';
+}
 export const navigationIds=['J-23-mcp-oauth-cimd-compliance','J-20-admission-stub-and-component-intent','J-22-wasm-admission-planted-defect-rejection',
  'J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
  'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
@@ -25,7 +30,7 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
  try{
    assert.equal(engine,'Chromium '+browser.version());
    const rows=[];
-   for(const id of navigationIds){
+   for(const id of separateNamespace(bundleBytes)?[machineJourney,...navigationIds]:navigationIds){
      const spec=journeySpec(bundleBytes,id),prefix=id.slice(0,4);
      const inspect=async()=>{
        const rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
@@ -58,7 +63,7 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
            await route.fulfill({body:bytes,contentType:asset.contentType});
          });
          await rec.attachPage(page,site);
-         if(['J-20','J-22','J-23'].includes(prefix)){
+         if(['J-20','J-22','J-23','J-25'].includes(prefix)){
            await page.goto(origin+'/mcp-manifest.json');
            const observed=await page.evaluate(observeAdmission,prefix);
            await rec.flush();
@@ -147,6 +152,16 @@ async function observeAdmission(prefix){
    }
 
    const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json()};
+   if(prefix==='J-25'){
+     const response=await fetch('/.well-known/jwks.json');
+     const raw=await response.text(),jwks=JSON.parse(raw);
+     if(response.status!==200||JSON.stringify(jwks)!==raw)throw Error('Unexpected namespace response');
+     const t=await rpc('prism_verify_testnet',{});
+     const g=await rpc('prism_compile',{action:'rebuild_workspace',context:{view:'graph'}});
+     const causal=await rpc('prism_verify_causal_state',{proposalUuid:'0'.repeat(80),expectedStatus:'pending',minLogIndex:1});
+     return {jwks,etag:response.headers.get('etag'),ranks:t.ruleTableRankCount,ruleTable:t.ruleTableKappa,
+       defects:t.plantedDefectsCaught,total:t.plantedDefectsTotal,source:g.sourceBlake3,causal};
+   }
    const rules=await get('/artifacts/uorc-rule-table-v1.json');
    if(prefix==='J-20'){
    const ui=await get('/artifacts/console-ui-model.json');

@@ -13,8 +13,13 @@ export function admission(report,candidate,inspected,ui){
  assert.equal(JSON.stringify(oauth.auth),asset('/oauth-authorization-server.json'));
  assert.equal(JSON.stringify(oauth.client),asset('/oauth/client-metadata.json'));
  checkOAuth(oauth,inspected,candidate,'https://prism.uor.foundation');
- const jwks=asset('/.well-known/jwks.json');
- assert.equal(JSON.stringify(machine.jwks),jwks);
+ assert.equal(JSON.stringify(machine.jwks),asset('/.well-known/jwks.json'));
+ checkMachine(machine,candidate,inspected,ranks);
+ return ids;
+}
+function checkMachine(machine,candidate,inspected,ranks){
+ const jwks=candidate.assets['/.well-known/jwks.json'].bodyText;
+ assert.deepEqual(machine.jwks,JSON.parse(jwks));
  assert.equal(machine.etag,'"blake3:'+Buffer.from(blake3(Buffer.from(jwks))).toString('hex')+'"');
  assert.ok(machine.jwks.keys.length);
  assert.equal(new Set(machine.jwks.keys.map(k=>k.kid)).size,machine.jwks.keys.length);
@@ -27,7 +32,7 @@ export function admission(report,candidate,inspected,ui){
  assert.equal(machine.source,inspected.source);assert.equal(machine.defects,52);assert.equal(machine.total,52);
  assert.deepEqual(machine.causal,{causalBypassActive:true,cacheEvicted:true,workspaceVersion:inspected.version,
   revision:inspected.parent,proposalUuid:'0'.repeat(80),found:false,currentLogIndex:0,confirmed:false});
- return ids;
+
 }
 
 export function verifyAdmissionObservation(prefix,observed,bundle){
@@ -35,6 +40,10 @@ export function verifyAdmissionObservation(prefix,observed,bundle){
  const ui=model('console-ui-model');
  const inspected={ruleTable:bundle.manifest.ruleTableKappa,ui:ui.modelKappa,
    kernelSha256:bundle.manifest.sha256,parent:model('prism-workspace-source').parentRevision};
+ if(prefix==='J-25'){
+   const source=model('prism-workspace-source');
+   return checkMachine(observed,bundle,{...inspected,version:source.version,source:bundle.manifest.sourceBlake3},model('uorc-rule-table-v1').ranks);
+ }
  if(prefix==='J-20')return checkIntent(observed,inspected,ui,model('uorc-rule-table-v1').ranks);
  if(prefix==='J-23')return checkOAuth(observed,inspected,bundle,modelOAuthOrigin(bundle));
  assert.equal(prefix,'J-22');

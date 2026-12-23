@@ -88,6 +88,7 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.identityLinks,0);
    assert.equal(observed.inModel,0);
    break;
+ case 'J-25-self-hosted-mcp-runtime-and-jwks':
  case 'J-23-mcp-oauth-cimd-compliance':
  case 'J-20-admission-stub-and-component-intent':
  case 'J-22-wasm-admission-planted-defect-rejection':
@@ -179,7 +180,7 @@ function verifyOutcome(id,observed,bundle,bytes){
  }
 }
 
-function checkStep(e,id,session,control,ledger,spec){
+function checkStep(e,id,session,control,ledger,spec,bundle){
  assert.equal(e.type,'prism.browser.step-evidence.v1');
  assert.equal(e.id,id);
  assert.equal(e.session,session);
@@ -204,6 +205,15 @@ function checkStep(e,id,session,control,ledger,spec){
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
+   if(id==='J-25-self-hosted-mcp-runtime-and-jwks'){
+     assert.equal(e.kind,'request');
+     assert.equal(e.path,spec.path);
+     assert.equal(e.method,control==='/.well-known/jwks.json'?'GET':'POST');
+     assert.equal(e.httpStatus,200);
+     assert.equal(e.ok,true);
+     if(e.method==='GET')assert.equal(e.responseDigest,sha(bundle.assets[control].bodyText));
+     return;
+   }
    if(id==='J-26-zero-trust-user-isolation-and-threat-model'){
      const status=control==='/mcp-snapshot.json'?200:401;
      assert.equal(e.kind,'request');
@@ -319,7 +329,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      for(const step of record.steps){
        const proof=open(load(step.trace),step.trace);
        same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
-       checkStep(open(load(proof.evidence),proof.evidence),id,session.id,step.control,ledger,specs.get(step.control));
+       checkStep(open(load(proof.evidence),proof.evidence),id,session.id,step.control,ledger,specs.get(step.control),bundle);
        assert.equal(step.observed,true);
      }
      verifyFacts(id,record.facts,subject,load,reviewStage,expectedRebuilt);

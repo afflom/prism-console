@@ -80,7 +80,13 @@ const uiModel=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyT
 const ruleTable=JSON.parse(bundle.assets['/artifacts/uorc-rule-table-v1.json'].bodyText);
 const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).parentRevision,
  simdVerified:true,admissible:!codes.length,codes});
+const namespace=bundle.assets['/.well-known/jwks.json'].bodyText;
+const workspace=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 const results={
+ 'J-25':{jwks:JSON.parse(namespace),etag:'"'+b3(Buffer.from(namespace))+'"',ranks:ruleTable.ranks.length,
+   ruleTable:bundle.manifest.ruleTableKappa,source:bundle.manifest.sourceBlake3,defects:52,total:52,
+   causal:{causalBypassActive:true,cacheEvicted:true,workspaceVersion:workspace.version,revision:workspace.parentRevision,
+     proposalUuid:'0'.repeat(80),found:false,currentLogIndex:0,confirmed:false}},
  'J-26-zero-trust-user-isolation-and-threat-model':{anonymous:[401,401,401],cross:[403,403],
    routes:[{path:'/proposals.json',status:401,disclosed:0},{path:'/mcp-snapshot.json',status:200,disclosed:0}],
    rebuilt:sha(raw),identityLinks:0,inModel:0},
@@ -124,6 +130,9 @@ function stepProof(id,session,control){
    return {...base,operation:control,ledgerSha256,httpStatus:ok?200:401,ok,method:spec.path==='/mcp'?'POST':'GET',
      requestDigest:sha(control),responseDigest:sha(id+control)};
  }
+ if(id.startsWith('J-25-'))return {...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
+   method:control.startsWith('/mcp#')?'POST':'GET',requestDigest:sha(control),
+   responseDigest:control.startsWith('/mcp#')?sha(id+control):sha(namespace)};
  if(id.startsWith('J-23-')&&['/oauth/authorize','/oauth/token'].includes(control))
    return {...base,operation:control,ledgerSha256,httpStatus:400,ok:false,method:control==='/oauth/token'?'POST':'GET',
      requestDigest:sha(control),responseDigest:sha(id+control)};
@@ -222,6 +231,9 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
  Object.assign(decisions[1],patch);
  incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
 }
+for(const patch of [{etag:null},{jwks:{keys:[]}},{ranks:0},{defects:51},{total:53},{source:sha('other')},
+ {ruleTable:sha('other')},{causal:{...results['J-25'].causal,found:true}}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-25')),{}, {},patch));
 for(const patch of [{controls:0},{status:404},{worker:false},{name:'home'}]){
  const views=structuredClone(results['J-09'].views);
  Object.assign(views[1],patch);
