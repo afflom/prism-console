@@ -1258,3 +1258,17 @@ reproduced 42 targets, checked nine refusals and generated dec708f7
 then 21da50cd, including in isolated processes. The independent
 inventory found 15 unresolved groups. Strict admission refused the
 image and runtime.accepted remained false.
+
+### Combined account display generation and admission
+
+Use the six-report procedure with build/combined-account-views.json.
+The [index](authority-runtime/5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8-index.json)
+has SHA-256 `7f52bcf1fdcbde4df3aca7e079f3487b9aa20920ad77a8c3a657924673a8c916`.
+The [admission record](authority-runtime/combined-account-views-admission.json)
+includes the independent source adapter review. Chromium submitted all
+158 required forms and 42 direct controls. Each engine reproduced 42
+targets, checked nine refusals and generated 3db3a7e3 and ae5e1324 in
+order. The isolated runs reproduced both successors. The inventory
+counted 482 generic and 493 application callbacks, with 15 nonempty
+application groups. Strict admission refused the image. Both engines
+also refused the rank 30 and rank 32 counterexamples.
