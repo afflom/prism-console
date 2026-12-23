@@ -63,7 +63,20 @@ for(let n=part;n<N;n+=of){
  if(x!==y&&different++<4){let i=0;while(x[i]===y[i])i++;console.log('session',n,p.operation,'\n old',x.slice(Math.max(0,i-160),i+260),'\n new',y.slice(Math.max(0,i-160),i+260))}
 }
 console.log({sessions,different});
-if(!args.includes('--rules')){console.log(ends);process.exit(different?1:0)}
+if(!args.includes('--rules')){
+ // The release review refuses a changed function, and rules that differ
+ // between the source, the published model and the page.
+ const {verifyPlatformView}=await import('../verifier/platform-view.mjs');
+ const source=JSON.parse(next.assets['/artifacts/prism-workspace-source.json'].bodyText),text=next.assets['/manager-app.js'].bodyText,ui='/artifacts/console-ui-model.json',tree=x=>parse(x,{ecmaVersion:'latest',sourceType:'module'});
+ verifyPlatformView(next,source,tree(text),text);let refused=0;
+ const refuse=(b,s,t)=>{assert.throws(()=>verifyPlatformView(b,s,tree(t),t),assert.AssertionError);refused++};
+ for(const name of operations){const at=text.indexOf('function '+name+'('),i=text.indexOf('{',text.indexOf(')',at))+1;refuse(next,source,text.slice(0,i)+';'+text.slice(i))}
+ const other=clone(source);other.models[ui].configuration.display.platform.queue.promote='present decision';refuse(next,other,text);
+ const lone=clone(source);delete lone.models[ui].configuration.display.platform;refuse(next,lone,text);
+ const served=clone(next);served.assets[ui].bodyText=served.assets[ui].bodyText.replace('is decision.promotable true','present decision');refuse(served,source,text);
+ const page=clone(next);page.assets['/index.html'].bodyText=page.assets['/index.html'].bodyText.replace('is decision.promotable true','present decision');refuse(page,source,text);
+ console.log(ends,refused,'altered functions and rules refused');process.exit(different?1:0)
+}
 const edits=[];(function visit(x,path){
  if(Array.isArray(x)&&path.at(-1)==='allowed'){x.forEach((v,i)=>edits.push([[...path,i].join('.')+' '+v,m=>path.reduce((o,k)=>o[k],m).splice(i,1,'!present nothing')]));return}
  if(x&&typeof x==='object')return Object.entries(x).forEach(([k,v])=>visit(v,[...path,k]));

@@ -4,8 +4,10 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 
-const raw=readFileSync('build/live-readback.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),'4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c');
+// Pass another image and its digest to run the same checks there.
+const [file='build/live-readback.json',digest='4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']=process.argv.slice(2);
+const raw=readFileSync(file);
+assert.equal(createHash('sha256').update(raw).digest('hex'),digest);
 const app=JSON.parse(raw).assets['/manager-app.js'].bodyText;
 const tree=parse(app,{ecmaVersion:'latest',sourceType:'module'}).body;
 function fn(name){

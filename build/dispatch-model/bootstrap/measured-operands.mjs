@@ -1,4 +1,4 @@
-import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
+import {installLiveReadback,installLiveContinuity,installLiveSteps,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
 import {installPlatformView} from './platform-view.mjs';
 import {installIssuerProfile} from './issuer-profile.mjs';
@@ -45,6 +45,8 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--combined-live',['media-labels','combined-live',installLiveSteps,
+   'b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366','a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb']],
  ['--media-labels',['shared-plans','media-labels',installMediaLabels,
    '8c7abbdffd0fef0cfd49f37a7f9000f95d1e98ec7885947a65ed58a4769258e6','b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366']],
  ['--shared-plans',['platform-paths','shared-plans',installCompilerParts,
@@ -161,7 +163,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=[installLiveVersion,installLiveSteps].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

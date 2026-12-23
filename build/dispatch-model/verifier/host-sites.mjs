@@ -142,8 +142,12 @@ export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495
 // tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
- 'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'
+ 'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7',
+ 'a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb'
 ]);
+// The image with the platform view and the live review steps. The three view
+// functions are reviewed in tests/platform-review.mjs, --combined-live.
+const platformImages=new Set(['a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb']);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -155,6 +159,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if(reviewedRuleImages.includes(digest))reviewIdentityReaders(path,rows,tree);
+ const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -168,6 +173,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
      reviewSigningAdapters(rows,tree);
+     if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
      matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
@@ -227,7 +233,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
 }
 export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
 function insideOwner(tree,owner,hits){
- const declarations=tree.body.filter(n=>owner==='oidcJson'
+ const declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
    :n.type===(owner==='DirectoryUnavailable'?'ClassDeclaration':'FunctionDeclaration')&&n.id.name===owner);
  assert.equal(declarations.length,1,'Missing host context '+owner);
@@ -333,6 +339,22 @@ function reviewSigningAdapters(rows,tree){
      assert.ok(hit.kind==='library'&&!hit.reviewed);
      hit.reviewed={owner,category};
    }
+ }
+}
+// Every request, text, layout, binding and condition of these three functions
+// comes from the platform model. The five field parsers keep their own label.
+function reviewPlatformView(rows,tree){
+ const group=rows.find(r=>r.entry==='loadPlatformData');
+ assert.equal(group.classification.category,'model-target');
+ const sites=['loadPlatformData','loadSchemaStudio','renderStudioFields'].map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   'f442bf0fc571e64b9eda9c2f4fe8e1a2a771747b6f7a3e42a203fcd992cb66e0','Changed platform view inventory');
+ assert.deepEqual(sites.flatMap(([,hits])=>hits),group.callbacks,'Moved platform view');
+ for(const [owner,hits] of sites)for(const hit of hits){
+   assert.equal(hit.kind,'library');
+   if(hit.reviewed)assert.ok(hit.reviewed.owner===owner&&hit.reviewed.category==='generic-json');
+   else hit.reviewed={owner,category:'generic-interpreter'};
  }
 }
 function reviewEditor(rows,tree){
