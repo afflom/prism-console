@@ -185,3 +185,39 @@ changed the peer lifetime from 30 to 15 seconds through the workspace
 editor operation. Both engines produced identical bytes at
 `26ae3dc29c775da88b7e7ed1fde2daeacda86c63a9a4c84d25688c66565b3a2c`
 with release readiness false.
+
+### Combined editor and directory installation
+
+Run from build/dispatch-model with Chromium available. The source image
+is the transaction editor on the directory and handoff transaction build.
+
+```sh
+node bootstrap/measured-operands.mjs --transaction-editor
+node tests/successor-consumer.mjs --transaction-editor
+node tests/identity-browser.mjs --transaction-editor
+node tests/handoff-transaction.mjs --transaction-editor --compiler
+node --expose-gc tests/stage.mjs --bundle build/transaction-editor.json
+node bootstrap/testnet-ledger.mjs --transaction-editor build/transaction-editor.json
+node tests/testnet-ledger.mjs --transaction-editor
+node bootstrap/isolated-oauth.mjs --transaction-editor tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-editor.json
+node tests/identity-browser.mjs --isolated build/isolated-editor.json
+```
+
+Both compilers emitted
+263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e
+(8,342,671 bytes, 45,936 free before attaching evidence).
+The private ledger rebuild matched
+2ebb5950cc6b232da1ebd9754516a91c8eef5da9433c0c6960697f7a855edee1.
+Neither engine called the public workspace. The disposable binding is
+ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c.
+This identifies the 8,348,104 byte installation for the on-demand runner.
+
+The original and disposable browsers suppressed peer requests for 12
+altered local observations, rejected 21 altered receipts and handled
+revocation, unavailable service and recovery. The disposable browser
+made 1,456 reads and one write. Both engines passed 86 stage checks.
+The successor consumer refused 37 cases. Both engines reproduced the
+parent readiness change on ff4f333d and refused late changes on the
+combined build. The unchanged fixture passed. The disposable origin
+does not qualify as the reviewed production origin.

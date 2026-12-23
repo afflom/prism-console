@@ -36,6 +36,7 @@ function inspect(text,name,policy){
 export function isolatedIdentity(path){
  const raw=readFileSync(path);
  const parents=new Map([
+   ['ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c',['transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
    ['7aed16fbc0b612dfc280ce97622bcde83b25beca3faad01ebc23d7e727593c6d',
     ['handoff-transaction','1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1']],
    ['a54154f225e101dd7f3d33eb2ca72dfb6fa66358766c0c25bd15e1c8ebfd3a27',
@@ -68,7 +69,7 @@ export function isolatedIdentity(path){
  assert.throws(()=>runtimeReview(image),/Unreviewed identity policy/);
  // Check the same marker and extraction against the production model in memory.
  assert.deepEqual(identityPart({runtime:{...source.runtime,interop:production}},drivers),[JSON.stringify(production)]);
- if(stem==='custody-commit'||stem==='handoff-transaction'){
+ if(['custody-commit','handoff-transaction','transaction-editor'].includes(stem)){
    const script=image.assets[browser].bodyText;
    assert.equal(verifyHandleBrowser(parse(script,{ecmaVersion:'latest',sourceType:'module'}),script),true);
  }
