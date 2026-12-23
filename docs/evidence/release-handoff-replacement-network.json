@@ -1,0 +1,287 @@
+{
+  "scope": "local-rehearsal",
+  "releaseReady": false,
+  "candidate": {
+    "bundleSha256": "bbe75866596437120b31605bc7693cac2c14accc93a077240b8ad2a3131758dc",
+    "bundleBytes": 8363355,
+    "kernelSha256": "9cfb08a02dbf74783059d444c4402e3480e07a12b7aba369a66eb0d5b13cb737"
+  },
+  "author": {
+    "subject": "uor://network-author",
+    "publicKeyRaw": "7x_5nLuCMDxLZuKEjHuaXOhHEFKtZjmBHRp1IrtjBa0"
+  },
+  "responses": 950,
+  "upload": {
+    "draftId": "release-8c0d771ddfdd99647feac1c436ffba71e88f866a0b5e89e69ed2ce60c16eb7b3",
+    "manifestReceipt": "3f28651b144fe93c2381696ff3fec8c7a8914abdd085758ced91db64706b286f04f6036aff2c6c94",
+    "parts": 25,
+    "receipts": [
+      "3f28651b144fe93cc44b184a05f16b7fee0128e3d26bd802b8ca80ca49622ddfc2f3d80cf167ade1",
+      "3f28651b144fe93ca97432bacdd9f210987cef76f4159a0306a8d832846a5ceab54564e59c7c9f56",
+      "3f28651b144fe93cc6d68d69b0888a2330161b97d7c5fad8f48630ea746823bb838becc732bcc074",
+      "3f28651b144fe93c14480300e0a3026922868063d81b9240215d10214df21e11dc701e975d442f60",
+      "3f28651b144fe93cafbe4ffbf108a2edd6a39b976addc81c79c34e9b303b85342d409a04cc0b5852",
+      "3f28651b144fe93c292b26eb4aff5589cef4ee3c7e572e6f51bcdf75b5e219c46e03e5f75198bc71",
+      "3f28651b144fe93cd6201e70f15e038055001d1a0927ceed122b215f2497ff68fbde6d924dbfc985",
+      "3f28651b144fe93c606487b6ba78a2418c7fc01d6e267b3a6fda40df8ac948c8dc8ba7119332d101",
+      "3f28651b144fe93c5cd1d44865dac170953840c110ec271f91ca23b3b48a8671fd36204f4c0ab1e7",
+      "3f28651b144fe93c9c1afc08e2647d662d5dabe2d9cd78db548d8a54ffd148541bb70c59eaf046f8",
+      "3f28651b144fe93c40e33ade15062ca9573638440d628f39264fe810a5ee9d5c16bf3ec69a762730",
+      "3f28651b144fe93c704b82ca8e050454196d681f959d555a72232253a577a01ca9c8b64560b69f72",
+      "3f28651b144fe93cdc80a1f3cfc4fe9f843f28b4609952b7f0a6f9a6ec7f639bae4cd50d17cdc120",
+      "3f28651b144fe93cbdd2e482885ef6f0499d55758c94e7749ef6d9d0228b98cd627c0238163a2f31",
+      "3f28651b144fe93c813c0ae22c05f91b49997f747c019599ec3929adb67272d9f1fbb8e871e434bb",
+      "3f28651b144fe93c57708683bcfa4c9dff9498f05d37f778ed9a3551968aee973759a67ffa08789e",
+      "3f28651b144fe93c9c66a86303f66a9e0aca53b04f92c074403c94c57f2d8616a3b8a7cf0cb45a48",
+      "3f28651b144fe93cf820abb0e12a8c290c3344564d27779ddafd154f33258d616150d5ddfe227f7b",
+      "3f28651b144fe93c724e6e766f743171b04826a8bba523bd6312cd82e16cc9ec5fd71e709594516f",
+      "3f28651b144fe93c93ca38361959f998d8e4d2d702019b014a147051f2ddc6961510d95fe83ced6c",
+      "3f28651b144fe93ca25e498804963c46f9d328a9d61384f49948b54825b7286936562a36814ddb68",
+      "3f28651b144fe93cc04f49af87f7071f89ebeadfe2fb0983f2af181d16a6ccae91df4b49b2198b64",
+      "3f28651b144fe93c67621b3e4e3a72af60557350aaf1806fd05fc7f7dede7b6a744d6717b5a74041",
+      "3f28651b144fe93cbc1377bd71de9eda0861d47a2bfc6e724f7b477ae63372c5dba6f50368e55add",
+      "3f28651b144fe93c1df688bb28b6203a966ba3394ab0ef0150281aa13fa8094c6109005866b6f864"
+    ],
+    "otherAccount": "DRAFT_NOT_FOUND"
+  },
+  "recovery": {
+    "bundleSha256": "bbe75866596437120b31605bc7693cac2c14accc93a077240b8ad2a3131758dc",
+    "hold": "Independent verification pending. No assets were staged."
+  },
+  "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
+  "type": "prism.release-handoff.network.v1",
+  "staging": {
+    "comparison": {
+      "files": 40,
+      "parts": 394,
+      "bytes": 13786965,
+      "heads": 1,
+      "receipts": 395,
+      "absent": [
+        "/artifacts/runtime-capabilities.json",
+        "/artifacts/standards-conformance-witness.json",
+        "/artifacts/capability-conformance-transcript.json"
+      ],
+      "complete": false
+    },
+    "proposalRows": 395,
+    "closure": "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json",
+    "refusedEvidence": [
+      {
+        "path": "/artifacts/runtime-capabilities.json",
+        "bytes": 4205,
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "reason": "ADMISSION_REJECTED [HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN]: Out-of-band host toolchain dependency forbidden; in-Prism runtime must be complete (Rank 30)"
+      },
+      {
+        "path": "/artifacts/standards-conformance-witness.json",
+        "bytes": 193,
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "reason": "ADMISSION_REJECTED [UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN]: Staged standards catalog or conformance witness failed full standard validation (Rank 25)"
+      },
+      {
+        "path": "/artifacts/capability-conformance-transcript.json",
+        "bytes": 193,
+        "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN",
+        "reason": "ADMISSION_REJECTED [UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN]: Protocol model, witness, or capability transcript failed bijection verification (Rank 27)"
+      }
+    ]
+  },
+  "installation": {
+    "imageSha256": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+    "receiptSha256": "b10d23770383c2291bb71b0b6ad59df4a94022ceb0f079360ba0b732051f79f0",
+    "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
+    "slotSha256": "281f7c93d250a14c9dfe8b0e6e59f97599fc40f0d5f4f791171eeab4cab9f794"
+  },
+  "note": "Local HTTP server on 127.0.0.1 with a private SQLite ledger, disposable accounts and a sample receipt. No hosted installation was contacted.",
+  "dryRun": {
+    "steps": [
+      "Compare all 42 files with the pinned image",
+      "Upload the private revision, lose one reply, resume from receipts and read every part back",
+      "Rebuild the candidate from the saved draft and compare it with the fixture run",
+      "Stage 394 parts of 40 files and one kernel head, 395 ledger writes",
+      "Expect 3 evidence refusals",
+      "Stop. The operator exports the 395 records, and --compare checks them"
+    ],
+    "requestsSent": 0
+  },
+  "workerStarts": 4,
+  "interrupted": {
+    "receiptsKept": 3,
+    "writesBeforeStop": 4
+  },
+  "ledgerWrites": 421,
+  "publicWorkspaceCalls": 0,
+  "refusals": [
+    {
+      "case": "missing origin",
+      "reason": "Missing origin",
+      "requestsSent": 0
+    },
+    {
+      "case": "missing receipt",
+      "reason": "Missing receipt",
+      "requestsSent": 0
+    },
+    {
+      "case": "missing receiptSha256",
+      "reason": "Missing receiptSha256",
+      "requestsSent": 0
+    },
+    {
+      "case": "missing ledgerSha256",
+      "reason": "Missing ledgerSha256",
+      "requestsSent": 0
+    },
+    {
+      "case": "missing identities",
+      "reason": "Missing identities",
+      "requestsSent": 0
+    },
+    {
+      "case": "missing candidateSha256",
+      "reason": "Missing candidateSha256",
+      "requestsSent": 0
+    },
+    {
+      "case": "wrong receipt digest",
+      "reason": "Unauthenticated receipt bytes",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt for another image",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt with the other package image",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt with the other package request",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt with the other package image and request",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "the other package as the expected image",
+      "reason": "Another package",
+      "requestsSent": 0
+    },
+    {
+      "case": "the replacement in a hosted run",
+      "reason": "The operator has not selected this image",
+      "requestsSent": 0
+    },
+    {
+      "case": "other ledger digest",
+      "reason": "Receipt names another ledger",
+      "requestsSent": 0
+    },
+    {
+      "case": "stable host",
+      "reason": "The stable host is not a Testnet installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "stable host with a final dot",
+      "reason": "The stable host is not a Testnet installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "local server in a hosted run",
+      "reason": "The installation is reached over https",
+      "requestsSent": 0
+    },
+    {
+      "case": "loopback name in a hosted run",
+      "reason": "A hosted run needs a hosted installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "remote server in a rehearsal",
+      "reason": "A rehearsal stays on this machine",
+      "requestsSent": 0
+    },
+    {
+      "case": "other candidate",
+      "reason": "Candidate differs from the fixture run",
+      "requestsSent": 0
+    },
+    {
+      "case": "one identity for both accounts",
+      "reason": "The two identities must differ",
+      "requestsSent": 0
+    },
+    {
+      "case": "other ledger header",
+      "reason": "Response from another ledger",
+      "requestsSent": 1
+    },
+    {
+      "case": "missing ledger header",
+      "reason": "Response from another ledger",
+      "requestsSent": 1
+    },
+    {
+      "case": "redirect",
+      "reason": "fetch failed unexpected redirect",
+      "requestsSent": 1
+    },
+    {
+      "case": "another installed image",
+      "reason": "The installation serves another /artifacts/prism-workspace-source.json",
+      "requestsSent": 1
+    },
+    {
+      "case": "existing result file",
+      "reason": "EEXIST: file already exists, open '/tmp/handoff-network-fSuVdn/staged.json'",
+      "requestsSent": 0
+    },
+    {
+      "case": "record missing from the export",
+      "reason": "Record is not in the export /artifacts/prism-workspace-source.json #3",
+      "requestsSent": 0
+    },
+    {
+      "case": "exchanged records",
+      "reason": "Altered ledger statement /artifacts/prism-workspace-source.json #3",
+      "requestsSent": 0
+    },
+    {
+      "case": "altered record",
+      "reason": "Altered ledger statement /artifacts/prism-workspace-source.json #3",
+      "requestsSent": 0
+    },
+    {
+      "case": "export from another ledger",
+      "reason": "Export from another ledger",
+      "requestsSent": 0
+    },
+    {
+      "case": "staged part left out",
+      "reason": "Missing part /kernel/uor-kernel-bundle.json #1",
+      "requestsSent": 0
+    },
+    {
+      "case": "state from another installation",
+      "reason": "Staged for another installation, release or account",
+      "requestsSent": 0
+    },
+    {
+      "case": "rehearsal offered as hosted",
+      "reason": "Not a publisher Testnet observation",
+      "requestsSent": 0
+    },
+    {
+      "case": "claimed readiness",
+      "reason": "Expected values to be strictly equal:",
+      "requestsSent": 0
+    }
+  ]
+}

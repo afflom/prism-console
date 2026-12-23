@@ -1,0 +1,2021 @@
+{
+  "type": "prism.release-handoff.review.v1",
+  "scope": "Isolated workers, disposable accounts and a fixture ledger. No hosted publisher was contacted.",
+  "releaseReady": false,
+  "installation": "publisher-studio-ownership",
+  "installed": {
+    "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+    "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be",
+    "served": {
+      "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+      "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+    }
+  },
+  "candidate": {
+    "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d",
+    "bundleBytes": 8364871,
+    "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa",
+    "assets": 42,
+    "assetBytes": 5429011
+  },
+  "edits": [
+    {
+      "op": "definePage",
+      "value": "Handoff"
+    },
+    {
+      "op": "setPageTitle",
+      "control": "Handoff",
+      "value": "Übergabe 引き渡し 🚀"
+    },
+    {
+      "op": "setPageText",
+      "control": "Handoff",
+      "value": "Δ rebuilt"
+    },
+    {
+      "op": "setTransition",
+      "prism": "prism-compiler",
+      "from": "Idle",
+      "event": "summon",
+      "value": "OfflineReady"
+    }
+  ],
+  "operations": [
+    {
+      "op": "upsert_concern",
+      "prism": "otel",
+      "payload": {
+        "id": "review-handoff",
+        "summary": "Review the compiler preview",
+        "pattern": "pat.independent-verifier-evidence-closure"
+      }
+    }
+  ],
+  "results": [
+    {
+      "engine": "native",
+      "upload": {
+        "draftId": "release-c5ec2010818d57765ff70d72db0a0d0264da4ab25b123ea299069aa2cd2915c8",
+        "manifestReceipt": "3f28651b144fe93c5735c8dff5934c3c2b9d325d60ab7dcd30107cd4f9daf7d8db95e40c595b276b",
+        "partBytes": 32000,
+        "parts": 25,
+        "bytes": 687525,
+        "ledgerBytes": 1261854,
+        "files": [
+          {
+            "path": "/workspace/edit.json",
+            "bytes": 591,
+            "parts": 1,
+            "largestPart": 591,
+            "movedBoundaries": 0,
+            "blake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5",
+            "receipts": [
+              "3f28651b144fe93ca786976be98d0043d1c27e5a6d439888a7c7d1082a782f36c597cfbc7b3549f0"
+            ]
+          },
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "bytes": 338534,
+            "parts": 11,
+            "largestPart": 32000,
+            "movedBoundaries": 0,
+            "blake3": "blake3:a532350868009d22ec7575744dae7502c06458ae6a9f04d414dbf88a2cf12327",
+            "receipts": [
+              "3f28651b144fe93c2be2760279e7ead51f593505ff75d0f6e899665ae78a00c54bf1dc6bad1afaec",
+              "3f28651b144fe93cc862066ad2bb8a06af8b259fe72707222c7d45c7e145678ee318c7f63ef9d8a3",
+              "3f28651b144fe93ce87c38e916fd8d18188ca675c48e0924e6f295a9576110e4faf22bad7a45e964",
+              "3f28651b144fe93cd5b09a3a7b1620c6f9ceb61c393fae9a1dccc8ea549ac27bc4a327094b41dc70",
+              "3f28651b144fe93c6faf19c4bf1b81e4cfa0321c42986faa622bfe132f765918881cbc9a2e3e8363",
+              "3f28651b144fe93cc8bd5737d0bc3be61a46289e0d92c3db58699dceb2ca3c87ff7e504a6e516565",
+              "3f28651b144fe93c365365151b0aeb79b1015c20d474020d900002efe1e14c23511a2cbcc6265cc5",
+              "3f28651b144fe93c5003f73e29330ef3b27c5a642c72b2c2e0b98d1947ea5a2c97d01d53c8e6cece",
+              "3f28651b144fe93c5858c3fefce79c9efd97733e19367deb299efdb0d1bcdbf520931967d04cf610",
+              "3f28651b144fe93c95eb84d69d31bc4b08e2cddafb3279d669f5f1c36598dab3055a6909fba63b9e",
+              "3f28651b144fe93c825b5e8a08ee039172bcf99240f2444addad236fbb87dacbc5018cbe7ebb9d5d"
+            ]
+          },
+          {
+            "path": "/manager-app.js",
+            "bytes": 323335,
+            "parts": 11,
+            "largestPart": 32000,
+            "movedBoundaries": 0,
+            "blake3": "blake3:980c7629f872381d91dc23203880422fc2e0b0351c747e913e124a0f41627024",
+            "receipts": [
+              "3f28651b144fe93c67c55dbc32929c1da7d83e7e4dfb9f92462aca86d002dfdf3081152a9428fc85",
+              "3f28651b144fe93c7bb5a803199856f4e90a30ff30ac42ddcda742e161520185c7f6bcfc7d634b93",
+              "3f28651b144fe93c117516bb06a7fcaf52916d67cbf10b32993c8d55f49eb5b78cf6b8d989f070e8",
+              "3f28651b144fe93cd2337d08403927881e61082e8963f13b70c8d2297ec9a1ae8585b7bf89e04a43",
+              "3f28651b144fe93c921939667ed7ff5092c76d95d56b1417629fb2a26a22fcdd7c2151ca360890d2",
+              "3f28651b144fe93c5ea9c52d21d49058c39a926da23d06c3ddd5a36ddc013fd3fa23de7663ba2847",
+              "3f28651b144fe93cff398a9a27670d31183e921b423a17f2ab144a40e38b5a492f5e6c403597b592",
+              "3f28651b144fe93cc0d5cd3d37ed5c4993ba324b67f6a4943a7caa35991cd4fa36f67a13edb348fe",
+              "3f28651b144fe93c8dd1cfc1b3eb11577d68c411a946c30cf4e716518944a9f79453017a22c03dc6",
+              "3f28651b144fe93c93d3b8b9cf3a6c58bfb4a562672eacfc30ebc7199fa046ff32aed35ed12dfaf6",
+              "3f28651b144fe93ce611f53b1aec9c48e31e1c8dd2b2da3d4ff970982290391a2cb66fae77b2f92b"
+            ]
+          },
+          {
+            "path": "/brand-theme.css",
+            "bytes": 21968,
+            "parts": 1,
+            "largestPart": 21968,
+            "movedBoundaries": 0,
+            "blake3": "blake3:4d688bbde54b17442a16bf7f5f1abb0a4c0b72ea54ecd734a6fe40f19524aeea",
+            "receipts": [
+              "3f28651b144fe93cc71cdad937b36d6ae53a448c96102ca17555c5b0f36657c4042bf875c0565597"
+            ]
+          },
+          {
+            "path": "/artifacts/flow-control-model.json",
+            "bytes": 3097,
+            "parts": 1,
+            "largestPart": 3097,
+            "movedBoundaries": 0,
+            "blake3": "blake3:31594cf1df2bb55acd7deb9a755b2c2314694b2b7bf0fdabeee47d72abd66c59",
+            "receipts": [
+              "3f28651b144fe93c968b8a41d9e833f8aad093f51d716880bb9b1aa98230f206f224d74646fc51ca"
+            ]
+          }
+        ],
+        "interrupted": {
+          "confirmed": 4,
+          "lostReceipts": 1,
+          "ledgerWrites": 5
+        },
+        "resumed": {
+          "recovered": 5,
+          "writesDuringRecovery": 0,
+          "slowIndexReads": 1
+        },
+        "ledgerWrites": 26,
+        "duplicateRetry": {
+          "parts": 25,
+          "ledgerWrites": 0
+        },
+        "repeatedPut": {
+          "ledgerWrites": 1,
+          "newReceipt": true,
+          "pinnedReadUnchanged": true
+        },
+        "bounds": [
+          {
+            "bytes": 0,
+            "stored": false,
+            "ledgerWrites": 0,
+            "reason": "ARTIFACT_CHUNK_TOO_LARGE"
+          },
+          {
+            "bytes": 1,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 1024,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38499,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38500,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38501,
+            "stored": false,
+            "ledgerWrites": 0,
+            "reason": "ARTIFACT_CHUNK_TOO_LARGE"
+          }
+        ],
+        "unicode": [
+          {
+            "character": "é",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "界",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "界",
+            "splitAt": 2,
+            "firstPart": 38498,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 2,
+            "firstPart": 38498,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 3,
+            "firstPart": 38497,
+            "exact": true
+          }
+        ],
+        "range": [
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "bytes": 338534,
+            "parts": 9,
+            "partBytes": 38068,
+            "largestPart": 38068,
+            "movedBoundaries": 1,
+            "ledgerWrites": 9,
+            "ledgerBytes": 611913,
+            "recovered": 338534,
+            "exact": true,
+            "receiptsSha256": "107ad064f9102cc1ab13ffa9e6d2202739edb6f094ebc1597b03d78ba6cd82fd"
+          },
+          {
+            "path": "/manager-app.js",
+            "bytes": 323335,
+            "parts": 9,
+            "partBytes": 38382,
+            "largestPart": 38382,
+            "movedBoundaries": 1,
+            "ledgerWrites": 9,
+            "ledgerBytes": 584841,
+            "recovered": 323335,
+            "exact": true,
+            "receiptsSha256": "810de8cc7cbad313d8f35aca56338ed7e76afe8c1191c10f44ac039a898c18d6"
+          },
+          {
+            "path": "/index.html",
+            "bytes": 205387,
+            "parts": 7,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 7,
+            "ledgerBytes": 372846,
+            "recovered": 205387,
+            "exact": true,
+            "receiptsSha256": "c9f80f9dabde8634d9d0b3e6db9e422eb12ca19016498c260e7194e3d28b48dd"
+          },
+          {
+            "path": "/artifacts/prism-workspace-source.json",
+            "bytes": 3092554,
+            "parts": 81,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 81,
+            "ledgerBytes": 5589498,
+            "recovered": 3092554,
+            "exact": true,
+            "receiptsSha256": "1423eea0d29c57420ea5584d8f51460b99625cb8e1a2ab5ef769fe9576f02008"
+          },
+          {
+            "path": "/kernel/uor-kernel-bundle.json",
+            "bytes": 8364871,
+            "parts": 218,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 218,
+            "ledgerBytes": 15115647,
+            "recovered": 8364871,
+            "exact": true,
+            "receiptsSha256": "3016992da0a76e8ac8321a801439d94f0bac30a8d25bd754c6b20bc8c1bc115a"
+          }
+        ]
+      },
+      "recovery": {
+        "worker": {
+          "uploadedWith": 2,
+          "reviewedWith": 3
+        },
+        "compileRequests": [
+          {
+            "view": "handoff",
+            "checkpointBlake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5"
+          },
+          {
+            "view": "bundle",
+            "checkpointBlake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5"
+          }
+        ],
+        "parts": 25,
+        "receipts": [
+          "3f28651b144fe93ca786976be98d0043d1c27e5a6d439888a7c7d1082a782f36c597cfbc7b3549f0",
+          "3f28651b144fe93c2be2760279e7ead51f593505ff75d0f6e899665ae78a00c54bf1dc6bad1afaec",
+          "3f28651b144fe93cc862066ad2bb8a06af8b259fe72707222c7d45c7e145678ee318c7f63ef9d8a3",
+          "3f28651b144fe93ce87c38e916fd8d18188ca675c48e0924e6f295a9576110e4faf22bad7a45e964",
+          "3f28651b144fe93cd5b09a3a7b1620c6f9ceb61c393fae9a1dccc8ea549ac27bc4a327094b41dc70",
+          "3f28651b144fe93c6faf19c4bf1b81e4cfa0321c42986faa622bfe132f765918881cbc9a2e3e8363",
+          "3f28651b144fe93cc8bd5737d0bc3be61a46289e0d92c3db58699dceb2ca3c87ff7e504a6e516565",
+          "3f28651b144fe93c365365151b0aeb79b1015c20d474020d900002efe1e14c23511a2cbcc6265cc5",
+          "3f28651b144fe93c5003f73e29330ef3b27c5a642c72b2c2e0b98d1947ea5a2c97d01d53c8e6cece",
+          "3f28651b144fe93c5858c3fefce79c9efd97733e19367deb299efdb0d1bcdbf520931967d04cf610",
+          "3f28651b144fe93c95eb84d69d31bc4b08e2cddafb3279d669f5f1c36598dab3055a6909fba63b9e",
+          "3f28651b144fe93c825b5e8a08ee039172bcf99240f2444addad236fbb87dacbc5018cbe7ebb9d5d",
+          "3f28651b144fe93c67c55dbc32929c1da7d83e7e4dfb9f92462aca86d002dfdf3081152a9428fc85",
+          "3f28651b144fe93c7bb5a803199856f4e90a30ff30ac42ddcda742e161520185c7f6bcfc7d634b93",
+          "3f28651b144fe93c117516bb06a7fcaf52916d67cbf10b32993c8d55f49eb5b78cf6b8d989f070e8",
+          "3f28651b144fe93cd2337d08403927881e61082e8963f13b70c8d2297ec9a1ae8585b7bf89e04a43",
+          "3f28651b144fe93c921939667ed7ff5092c76d95d56b1417629fb2a26a22fcdd7c2151ca360890d2",
+          "3f28651b144fe93c5ea9c52d21d49058c39a926da23d06c3ddd5a36ddc013fd3fa23de7663ba2847",
+          "3f28651b144fe93cff398a9a27670d31183e921b423a17f2ab144a40e38b5a492f5e6c403597b592",
+          "3f28651b144fe93cc0d5cd3d37ed5c4993ba324b67f6a4943a7caa35991cd4fa36f67a13edb348fe",
+          "3f28651b144fe93c8dd1cfc1b3eb11577d68c411a946c30cf4e716518944a9f79453017a22c03dc6",
+          "3f28651b144fe93c93d3b8b9cf3a6c58bfb4a562672eacfc30ebc7199fa046ff32aed35ed12dfaf6",
+          "3f28651b144fe93ce611f53b1aec9c48e31e1c8dd2b2da3d4ff970982290391a2cb66fae77b2f92b",
+          "3f28651b144fe93cc71cdad937b36d6ae53a448c96102ca17555c5b0f36657c4042bf875c0565597",
+          "3f28651b144fe93c968b8a41d9e833f8aad093f51d716880bb9b1aa98230f206f224d74646fc51ca"
+        ],
+        "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d",
+        "bundleBytes": 8364871,
+        "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa",
+        "reviewSubjectBlake3": "blake3:451668a0e686cfbcea1040a85d56070411fd1c3f77131d85dfaec114f6d65c9a",
+        "independentBuild": null,
+        "hold": "Independent verification pending. No assets were staged.",
+        "ledgerWrites": 0,
+        "slowIndex": {
+          "missesRecoveredInRequest": 1,
+          "consecutiveMissesBeforeRefusal": 2,
+          "nextRequestRecovered": true
+        },
+        "otherAccount": {
+          "found": false,
+          "reason": "DRAFT_NOT_FOUND"
+        },
+        "refusals": [
+          {
+            "case": "altered content",
+            "reason": "Part digest mismatch /artifacts/console-ui-model.json #0",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered manifest digest",
+            "reason": "Missing or changed part /artifacts/console-ui-model.json #0",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "missing manifest part",
+            "reason": "Private file check failed · manifest/count",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "missing ledger record",
+            "reason": "DRAFT_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "unordered manifest",
+            "reason": "Private file check failed · manifest/order",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "exchanged receipts",
+            "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt from an earlier draft",
+            "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "oversized part",
+            "reason": "Invalid part inventory.",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "repeated file",
+            "reason": "Repeated or absent file path.",
+            "ledgerWrites": 0
+          }
+        ]
+      },
+      "staging": {
+        "partBytes": 38000,
+        "ledgerWrites": 395,
+        "ledgerBytes": 18962073,
+        "comparison": {
+          "files": 40,
+          "parts": 394,
+          "bytes": 13789291,
+          "heads": 1,
+          "receipts": 395,
+          "absent": [
+            "/artifacts/runtime-capabilities.json",
+            "/artifacts/standards-conformance-witness.json",
+            "/artifacts/capability-conformance-transcript.json"
+          ],
+          "complete": false
+        },
+        "closure": "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json",
+        "refusedEvidence": [
+          {
+            "path": "/artifacts/runtime-capabilities.json",
+            "bytes": 4205,
+            "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN]: Out-of-band host toolchain dependency forbidden; in-Prism runtime must be complete (Rank 30)",
+            "ledgerWrites": 0
+          },
+          {
+            "path": "/artifacts/standards-conformance-witness.json",
+            "bytes": 193,
+            "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN]: Staged standards catalog or conformance witness failed full standard validation (Rank 25)",
+            "ledgerWrites": 0
+          },
+          {
+            "path": "/artifacts/capability-conformance-transcript.json",
+            "bytes": 193,
+            "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN]: Protocol model, witness, or capability transcript failed bijection verification (Rank 27)",
+            "ledgerWrites": 0
+          }
+        ],
+        "files": [
+          {
+            "path": "/artifacts/prism-workspace-source.json",
+            "parts": 82,
+            "bytes": 3092554,
+            "firstReceipt": "3f28651b144fe93c153c364cef1c0e9efc6d45f6706ced528ee5473aca2edb01ca628070b8e9fc2f",
+            "receiptsSha256": "442bb1ce9e0060040717f6de426d30f79c1e855e962dd129f17de127ea55daf1"
+          },
+          {
+            "path": "/media/layers.mp3",
+            "parts": 3,
+            "bytes": 98064,
+            "firstReceipt": "3f28651b144fe93c50bee1c2b8f136d6c90c8d3b8c5704b3ea62166c9f8692d6f2e4f5979cf65456",
+            "receiptsSha256": "d69140d382eb668c10a59b01eb66e482617bf16d842f55b8a6f861d2ea9eea1d"
+          },
+          {
+            "path": "/genesis-header.json",
+            "parts": 1,
+            "bytes": 386,
+            "firstReceipt": "3f28651b144fe93c323f5ff9cb4330464b42417c53de12cd96e41257a2bf95a10dc287d08f27c6da",
+            "receiptsSha256": "340735c51d9dffebb5ad48a582eaccf2747132f466c982257c48d25e8413fe8d"
+          },
+          {
+            "path": "/mcp-manifest.json",
+            "parts": 4,
+            "bytes": 114281,
+            "firstReceipt": "3f28651b144fe93ca43ab3c324f32fb7c4e3aa45fc20a0139cfe2e72306260f5c318972a8b5e26ac",
+            "receiptsSha256": "2394c15555c9a8a6b421d779d16703fba4feb3b62a69b612cb60eab7904b626c"
+          },
+          {
+            "path": "/simd-lowering-manifest.json",
+            "parts": 1,
+            "bytes": 1181,
+            "firstReceipt": "3f28651b144fe93cbd34791428f40ceceba78f051c71ad0abc7a2eedd7dc5abb03a15aaa8b5f603e",
+            "receiptsSha256": "4be69c7f4384f4454a3698ecab78e68156592828744fcb7880f31be966e1b7ce"
+          },
+          {
+            "path": "/artifacts/catalog.json",
+            "parts": 1,
+            "bytes": 5486,
+            "firstReceipt": "3f28651b144fe93cac36653d0f4daf6c105b3a42527a677bf6595d32f70e4aec947e8c5f1df5ed57",
+            "receiptsSha256": "f763646754b8b4641028d903dc18fd77b523098529de76e4f18f848fcc94bc94"
+          },
+          {
+            "path": "/artifacts/uorc-rule-table-v1.json",
+            "parts": 1,
+            "bytes": 26043,
+            "firstReceipt": "3f28651b144fe93cca0d48ce0ed0cbb3a3b115863cf2b5cdc5569b0fea7c52d3996c1620a8d6c745",
+            "receiptsSha256": "5f569c4782f25f1652bbed534334445d4cf31b975042ba2e3fd295fdf351e8fb"
+          },
+          {
+            "path": "/artifacts/oauth-protocol-model.json",
+            "parts": 1,
+            "bytes": 3925,
+            "firstReceipt": "3f28651b144fe93c08db2cbe594a20e11090e2910937643e514b617347e5aa1289f197b7c89665bf",
+            "receiptsSha256": "d85c17fd249fa676fa0587fbc3b45495318dd70252623c89e410a00eb494faa2"
+          },
+          {
+            "path": "/artifacts/agent-operating-context.json",
+            "parts": 3,
+            "bytes": 104819,
+            "firstReceipt": "3f28651b144fe93c8ff47eb029543c8cb248b67a5ac073687b48c9a4d4caa93ebada2a1f683d6c4a",
+            "receiptsSha256": "b71c56ea6c27cb6a17b60e8dec6fb19e75cb0245a4ed0df6d2482fc9d80cc414"
+          },
+          {
+            "path": "/artifacts/prism-media-projections.json",
+            "parts": 1,
+            "bytes": 3885,
+            "firstReceipt": "3f28651b144fe93c231336f7139d2ecc2774e90dd01f6bc04adcf6056937edd4d0f66c6a3b4be0a0",
+            "receiptsSha256": "4aaf96d32b2caf57322da7313dde8ca40d3f931e7d7a9adc408c83be58649038"
+          },
+          {
+            "path": "/artifacts/emission-policy.json",
+            "parts": 1,
+            "bytes": 2142,
+            "firstReceipt": "3f28651b144fe93c7f5a9e3478b09ea8d53422411b12df02669fd16982e167e391b6fae051e7fa41",
+            "receiptsSha256": "456efc6af3abbdeda48dd1a9d6cabb5f9109cd4404b1385560166e0e3337b69b"
+          },
+          {
+            "path": "/artifacts/flow-control-model.json",
+            "parts": 1,
+            "bytes": 3097,
+            "firstReceipt": "3f28651b144fe93ccff0c2ef4b664125b9c10511660d249791940dde2bc0625b816635a8b341ae20",
+            "receiptsSha256": "29e71846e6882afe4e036b273561f6a557bf48bd3e68b0acb2762db1e8796cb6"
+          },
+          {
+            "path": "/artifacts/admission-observer-model.json",
+            "parts": 1,
+            "bytes": 13033,
+            "firstReceipt": "3f28651b144fe93c941bece1e03059ac9aba4914137767f4d05c321f6d1b123fd225cab3c10bf436",
+            "receiptsSha256": "11c8b159b68c847d4ab4cd7b3f813e976507154b8464ee420a0c7418a1c2b2ec"
+          },
+          {
+            "path": "/artifacts/edge-kernel-manifest.json",
+            "parts": 1,
+            "bytes": 1679,
+            "firstReceipt": "3f28651b144fe93c0ef28135bffba822924ba2bb2ea90b8359629de7c0dad86c961fd816800b8452",
+            "receiptsSha256": "ea2a3776e00730278ba41dc923c62fcbd9964449dd2dcb350ec8863488d1caf5"
+          },
+          {
+            "path": "/catalog/uor-foundation.json",
+            "parts": 1,
+            "bytes": 4940,
+            "firstReceipt": "3f28651b144fe93cb97c4df756ba821abcc6c57a4f4a88648d09230f4ada76c6e239b1a7b3ee6e20",
+            "receiptsSha256": "c551cd5c456420e817edbd3b8ec79abb0f85e274c80652285f5badae6a103fdd"
+          },
+          {
+            "path": "/namespace-publication.json",
+            "parts": 1,
+            "bytes": 3803,
+            "firstReceipt": "3f28651b144fe93c3f29448c82693b44711753cfea602723cecc688772fc91581caae8f1bd2fc4d2",
+            "receiptsSha256": "f06e845d018f8225e04768fee5163dac2f3b76810efcda409f92e813334f5683"
+          },
+          {
+            "path": "/artifacts/edge-wasm-host-model.json",
+            "parts": 1,
+            "bytes": 9683,
+            "firstReceipt": "3f28651b144fe93c2e4939b17d118216d832d6bcb4e62238a089d7a040788e188e8e098b8c3acca3",
+            "receiptsSha256": "432ae76e3ca6491a0204a3685c0809eb85b22a965ef2c267aa7d23be36ef7b95"
+          },
+          {
+            "path": "/artifacts/uor-compression-model.json",
+            "parts": 1,
+            "bytes": 3708,
+            "firstReceipt": "3f28651b144fe93cbbe73ac89ef7b65fef50a9188130fc154dde2546194030745f6de43d33440ec2",
+            "receiptsSha256": "5c32f34af9ed97c804a66df62ccf543610f17bc3272ca6acbb2b10cc41a2a37a"
+          },
+          {
+            "path": "/artifacts/uor-patterns-model.json",
+            "parts": 1,
+            "bytes": 33704,
+            "firstReceipt": "3f28651b144fe93ccbd8104b903976c1806db64b65a44eb67382f66376eac943afd379672e5c1bfd",
+            "receiptsSha256": "fb2b5c10b0624a20f0c71fd0e5f8b94199bf694dbff4cfe4cf64d3e3dd94be8a"
+          },
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "parts": 9,
+            "bytes": 338534,
+            "firstReceipt": "3f28651b144fe93cee1bb4ac0e544d566da5603ef2aa81d518f969d0a9a466ccce4fdb0123cd0a01",
+            "receiptsSha256": "a42ac3a3ffa39149f46321646e07d99f31df0488371e0eb7610ac3cb69e858cf"
+          },
+          {
+            "path": "/artifacts/uor-kernel-bundle-manifest.json",
+            "parts": 1,
+            "bytes": 968,
+            "firstReceipt": "3f28651b144fe93c5318e3475f91e8d4ef4021f84dadb71b8ae03d265031bdd5407ae6e9123a778c",
+            "receiptsSha256": "f4b7c1e0e308c8e258fb435fd3b40f73bcba35cc723330e795159dda9b4ba2aa"
+          },
+          {
+            "path": "/artifacts/dns-uor-records.json",
+            "parts": 1,
+            "bytes": 968,
+            "firstReceipt": "3f28651b144fe93cbfb1ebd368037da6ba60bd0f5c0779c5acab522cd0ee34df5a576d1ef73a55ad",
+            "receiptsSha256": "422e442056eaaf1eecb037d04727575054c2dca660cab2b140aa55771b13e602"
+          },
+          {
+            "path": "/artifacts/standards-catalog.json",
+            "parts": 1,
+            "bytes": 32538,
+            "firstReceipt": "3f28651b144fe93c67ca1093648dd84059669c3e30076b8eb2ed34a7f9181a18bf5af493726a9cee",
+            "receiptsSha256": "075502096776002cdb93d3e159539e8c5820d3d4cb9dc93505296e6e9811e44c"
+          },
+          {
+            "path": "/mcp-snapshot.json",
+            "parts": 2,
+            "bytes": 67775,
+            "firstReceipt": "3f28651b144fe93c1d35b4a36d4a72f847fbe2ccc21c158b816dbb0c8c9b2bab759d15ff54a8cb37",
+            "receiptsSha256": "1a3ead1fef4f231915452c5122761c436ac7f53a733d9204c805fe7e7b5f2ec9"
+          },
+          {
+            "path": "/oauth-protected-resource.json",
+            "parts": 1,
+            "bytes": 378,
+            "firstReceipt": "3f28651b144fe93c288a43c97a6c6d87d9c6204dab54cf184048a877a0df8ace1c297c39fd0e1929",
+            "receiptsSha256": "6760ed7a4813d25417e50c6d57c023ee6694bc83f0783621dc3dc59f4685835c"
+          },
+          {
+            "path": "/oauth-authorization-server.json",
+            "parts": 1,
+            "bytes": 699,
+            "firstReceipt": "3f28651b144fe93c906de1a43fed40ad91957f41bd64cd257c7ce79299a75aa8c10713e46f50752d",
+            "receiptsSha256": "d16b03f46c9620e86dddcf0962a54c790614c14bf248a22603996555cc6fc1bb"
+          },
+          {
+            "path": "/oauth/client-metadata.json",
+            "parts": 1,
+            "bytes": 393,
+            "firstReceipt": "3f28651b144fe93ca000cd6c6ea684c014699cf24efa95267cbc97b9ff70ab6f22d431ee74cf3cdf",
+            "receiptsSha256": "e9f00b020086713ee411cce3b785057f194fa31c0e19016252161e4c28d90691"
+          },
+          {
+            "path": "/.well-known/jwks.json",
+            "parts": 1,
+            "bytes": 518,
+            "firstReceipt": "3f28651b144fe93c2196363671971b798dab1a3288871eec00d741dd293a73af84dd05f01dad3438",
+            "receiptsSha256": "56cf4a03be5a7ec2560145b87bf1d635a7cdd4942798838ea6dfe261446b801d"
+          },
+          {
+            "path": "/artifacts/prism-runtime-library.json",
+            "parts": 21,
+            "bytes": 778938,
+            "firstReceipt": "3f28651b144fe93c467f618aabf409a5345b6d51c300c49c658cab19a344a476d4ab2b8a5538fcd7",
+            "receiptsSha256": "33aa72148a8e14f53c41b819a4b637237ec07cc9a257c9a3bacd0197288e2d84"
+          },
+          {
+            "path": "/index.html",
+            "parts": 7,
+            "bytes": 205387,
+            "firstReceipt": "3f28651b144fe93c4c9a96093970902948325d3f7c694581ebc862f8d4358ab02e032f82059570ae",
+            "receiptsSha256": "91c471b8a4c22e23e932e882769004d420134ffc7b7964e0b5e3b4301fed826c"
+          },
+          {
+            "path": "/brand-theme.css",
+            "parts": 1,
+            "bytes": 21968,
+            "firstReceipt": "3f28651b144fe93c4ccc76a26874f781a53dbde08a17d838a6156ec77412e1d751e3de58d5157079",
+            "receiptsSha256": "b3baba41f5de788b3881f7810d5b01b54cf55bc805cc3ceb02c84b29e4228b41"
+          },
+          {
+            "path": "/sw.js",
+            "parts": 1,
+            "bytes": 3026,
+            "firstReceipt": "3f28651b144fe93c308f82caa0033c6a29c74c22f35ae5d7e92f7df38e15fa301ee15f7d0a6242c6",
+            "receiptsSha256": "62299cb5a55c500d3be86baf8c33bb7ab3e169f6706bec0fe78af049c364450e"
+          },
+          {
+            "path": "/manager-app.js",
+            "parts": 9,
+            "bytes": 323335,
+            "firstReceipt": "3f28651b144fe93c1bb7331b000de1eea3e1c2f5c7c600e7bb4a8683cb5839dbc4dc6cf0ac71255f",
+            "receiptsSha256": "1f002c8460e4f2d3e0ded545960193df175b35fac70385e6fa6641299731a0e0"
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "parts": 1,
+            "bytes": 875,
+            "firstReceipt": "3f28651b144fe93c4943f96f00e93d01ed209e94f664808e4ea44c3a5ef8d7ac35c94227a5795e59",
+            "receiptsSha256": "7f49176ba1e66aa95e94748092ac57fa1c6742ef562543dc0d1068af479bc444"
+          },
+          {
+            "path": "/uor-signature.json",
+            "parts": 1,
+            "bytes": 1091,
+            "firstReceipt": "3f28651b144fe93c1f92ea2eec00a981b8489efba0f81b8cdd2a4bd2b180709097ef90a2ea8fc9da",
+            "receiptsSha256": "b9e8dbeef73e0c3bbb58594013d5077b90fe615db849f6d1f2287281f9535b4b"
+          },
+          {
+            "path": "/favicon.ico",
+            "parts": 1,
+            "bytes": 411,
+            "firstReceipt": "3f28651b144fe93cebaf3c277f1a65216544515cdb4118196c5f1401e4850ec306db97b67186fb8d",
+            "receiptsSha256": "a8409049c5fb7bf0463520e78dc8734b7c8a5e759937cf36bb3f4faa2aa17fbf"
+          },
+          {
+            "path": "/artifacts/edge-translator-shim.js",
+            "parts": 4,
+            "bytes": 116772,
+            "firstReceipt": "3f28651b144fe93c264ef3a52c7f2632549f39b9d29b239f7095f09b9826984d7ad19bea7b82a45a",
+            "receiptsSha256": "be31bf3b039fe63520b9a6fb2d32e06a33009e6e187495f19c5ce451ad7c9533"
+          },
+          {
+            "path": "/artifacts/uor_host_abi.rs",
+            "parts": 1,
+            "bytes": 1584,
+            "firstReceipt": "3f28651b144fe93c945051add3bda628b38c93533c197bde6ff827e6f15f736e3afd2fead49e8a4c",
+            "receiptsSha256": "24276a4ffba2ab97a2fd9616939928054c5f0b7129baaeb980d290ccab1fba97"
+          },
+          {
+            "path": "/artifacts/prism-app-bundle-manifest.json",
+            "parts": 1,
+            "bytes": 1849,
+            "firstReceipt": "3f28651b144fe93c70532dceae71d772a32e983780e1da28223b62d8d51c7c07e2c31a072ee8cd02",
+            "receiptsSha256": "23cf50c6983c7d8ee522440b4d97bdeb654cbb38cb7ad319c2a1cbbdc687911e"
+          },
+          {
+            "path": "/kernel/uor-kernel-bundle.json",
+            "parts": 221,
+            "bytes": 8364871,
+            "firstReceipt": "3f28651b144fe93cf96619a053584f1ab795d0d5216789b3024774696a8d7a680a58be80611a55a3",
+            "receiptsSha256": "2be3b6806aeb4f241c82c77cd33c72179761995e6beb0a02f6f1a43cbf0b254d"
+          }
+        ],
+        "kernelHead": {
+          "receipt": "3f28651b144fe93c7c6ec689d91aa2da852d5f46c6a6c0085fc1cc18f7eac2373b12b249d16b60f7",
+          "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa",
+          "bundleBlake3": "blake3:ba2a19fa7862298dd21e56e7d577005632ed24eedcdeadd7b32da81c0b97c33b",
+          "parts": 221
+        },
+        "coldReadback": {
+          "records": 395,
+          "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d"
+        },
+        "comparisonRefusals": [
+          {
+            "case": "altered part",
+            "reason": "Altered part /manager-app.js #1"
+          },
+          {
+            "case": "missing part",
+            "reason": "Missing part /manager-app.js #1"
+          },
+          {
+            "case": "missing last part",
+            "reason": "Missing part /manager-app.js #8"
+          },
+          {
+            "case": "repeated part",
+            "reason": "Repeated part /manager-app.js"
+          },
+          {
+            "case": "unordered parts",
+            "reason": "Unordered parts /manager-app.js"
+          },
+          {
+            "case": "stale part",
+            "reason": "Stale part /artifacts/console-ui-model.json #0"
+          },
+          {
+            "case": "altered tag",
+            "reason": "Altered tag /manager-app.js #0"
+          },
+          {
+            "case": "altered emission receipt",
+            "reason": "Altered emission receipt /manager-app.js #0"
+          },
+          {
+            "case": "altered admission seal",
+            "reason": "Altered admission seal /manager-app.js #0"
+          },
+          {
+            "case": "altered signature",
+            "reason": "Invalid signature /manager-app.js #0"
+          },
+          {
+            "case": "other signer",
+            "reason": "Unexpected signer /manager-app.js #0"
+          },
+          {
+            "case": "altered attestation",
+            "reason": "Altered ledger statement /manager-app.js #0"
+          },
+          {
+            "case": "unknown file",
+            "reason": "Unexpected file /unlisted.js"
+          },
+          {
+            "case": "installed kernel",
+            "reason": "Installed kernel substituted for the rebuilt kernel"
+          },
+          {
+            "case": "head without the last part",
+            "reason": "Kernel head omits bundle parts"
+          },
+          {
+            "case": "head with exchanged parts",
+            "reason": "Kernel head changes the bundle part order"
+          }
+        ],
+        "proposalRows": {
+          "rows": 395,
+          "refusals": [
+            {
+              "case": "changed predicate digest",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "changed kernel head digest",
+              "reason": "Changed predicate digest kernel-head.json"
+            },
+            {
+              "case": "predicate digest of another part",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "missing predicate digest",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "missing row",
+              "reason": "Missing or added proposal row"
+            },
+            {
+              "case": "unordered rows",
+              "reason": "Proposal row names another record /manager-app.js #0"
+            },
+            {
+              "case": "receipt of another part",
+              "reason": "Proposal row names another record /manager-app.js #0"
+            }
+          ]
+        },
+        "serverRefusals": [
+          {
+            "case": "altered frame byte",
+            "reason": "ADMISSION_REJECTED [UORC_DECODE_FAILED]: UORC BLAKE3 seal mismatch",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered digest",
+            "reason": "ADMISSION_REJECTED [SYNTHETIC_OR_UNCLOSED_KAPPA_FORBIDDEN]: Staged chunk blake3 does not match decoded UORC payload",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered tag",
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Staged chunk subject[0] digest does not match normative sha256(ipns#uorc-chunk-v1:<blake3>)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered emission receipt",
+            "reason": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifact emissionReceipt failed cryptographic verification (Rank 36)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered admission seal",
+            "reason": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifact missing or invalid admissionSealSha256 (Rank 36)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "part index outside its file",
+            "reason": "ADMISSION_REJECTED [INVALID_STAGED_STATEMENT]: Invalid staged path, size or chunk position",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "signature over other bytes",
+            "reason": "Bad DSSE sig",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "signer differs from session",
+            "reason": "Bad signer",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "head with an unlisted part",
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: kernelChunks tagSha256 missing from requiredChunkTags",
+            "ledgerWrites": 0
+          }
+        ]
+      },
+      "submission": {
+        "refusals": [
+          {
+            "case": "incomplete release",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN: Kernel releases require the complete pinned catalog and its verification witness · HOST_T",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "incomplete release signed without preparation",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "bundle parts without a kernel head",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Exactly one staged kernel-head and its bundle chunks must be closed together · INCOMPLETE_RELE",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt absent from the ledger",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt for another file",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered part digest",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Staged chunk tagSha256 does not match normative sha256(ipns#uorc-chunk-v1:<blake3>) · INCOMPLE",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "superseded base revision",
+            "reason": "BASE_REVISION_MISMATCH: BASE_REVISION_MISMATCH",
+            "ledgerWrites": 0
+          }
+        ],
+        "serverGaps": [
+          {
+            "case": "kernel head without the last part",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+            "comparisonRefused": true,
+            "comparison": "Kernel head omits bundle parts"
+          },
+          {
+            "case": "kernel head with exchanged parts",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Empty kernelChunks or requiredChunkTags",
+            "comparisonRefused": true,
+            "comparison": "Kernel head changes the bundle part order"
+          },
+          {
+            "case": "interface part from the installed revision",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "comparisonRefused": true,
+            "comparison": "Stale part /artifacts/console-ui-model.json #0"
+          },
+          {
+            "case": "one of several controller parts",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "comparisonRefused": true,
+            "comparison": "Missing part /manager-app.js #1"
+          }
+        ]
+      },
+      "deployment": {
+        "graphOnly": {
+          "stagedArtifacts": 0,
+          "status": "ready_to_sign",
+          "approved": true,
+          "promoted": true,
+          "channel": "stable",
+          "workspaceBefore": {
+            "version": "1.52.0",
+            "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+          },
+          "workspaceAfter": {
+            "version": "1.53.0",
+            "revision": "1fca1cc0c5179fdd6b3882566f5842df0e6593912621e1cb66052990ef7ceb47"
+          },
+          "closure": {
+            "verified": false,
+            "totalArtifacts": 0,
+            "reason": "No Rekor-anchored candidate was resolved; caller-supplied lists cannot establish closure (Rank 42 / Gate 22)"
+          }
+        },
+        "supersededDraft": {
+          "case": "superseded release draft",
+          "reason": "Refresh the draft parent.",
+          "ledgerWrites": 0
+        },
+        "edge": {
+          "before": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "afterStaging": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "afterGraphPromotion": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "control": {
+            "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d",
+            "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa"
+          }
+        }
+      },
+      "transport": {
+        "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
+        "servedAssets": 41,
+        "kernels": {
+          "compiled": 22,
+          "interpreted": 0
+        },
+        "probes": 1617,
+        "reads": 3697,
+        "writes": 767,
+        "responses": 1611,
+        "publicWorkspaceCalls": 0
+      }
+    },
+    {
+      "engine": "portable",
+      "upload": {
+        "draftId": "release-c5ec2010818d57765ff70d72db0a0d0264da4ab25b123ea299069aa2cd2915c8",
+        "manifestReceipt": "3f28651b144fe93c5bf84bc0b7c59bc5edd504b8ea2cc704e3357263bb90a4dc23a5fa24076d2e46",
+        "partBytes": 32000,
+        "parts": 25,
+        "bytes": 687525,
+        "ledgerBytes": 1261854,
+        "files": [
+          {
+            "path": "/workspace/edit.json",
+            "bytes": 591,
+            "parts": 1,
+            "largestPart": 591,
+            "movedBoundaries": 0,
+            "blake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5",
+            "receipts": [
+              "3f28651b144fe93c3722dd2411da913120d4a6b9048738712d5eab50ccc3db5725c6fc38e95320fc"
+            ]
+          },
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "bytes": 338534,
+            "parts": 11,
+            "largestPart": 32000,
+            "movedBoundaries": 0,
+            "blake3": "blake3:a532350868009d22ec7575744dae7502c06458ae6a9f04d414dbf88a2cf12327",
+            "receipts": [
+              "3f28651b144fe93c4c085003aac886e68b66c1b568446c2d10a47a87644db7d1ba97b449f467d890",
+              "3f28651b144fe93c70c2c3ab5fbe41b2d1b76d889bfcb9265b7e7f0ccd0a5bff95c8e568973170bc",
+              "3f28651b144fe93c229229bde816df2fbac1e9bf386de8ad6808d106bcb8c095ab2bb34285b4b5a0",
+              "3f28651b144fe93c750e8d0f722a9a7e3e66e139e64133c332fe048a30fd6364f5b1a5b98ebee5e6",
+              "3f28651b144fe93cfcfa5eafef3f7f8ddd41e6015045310f7109d1f4f7cd111378a3a674cc0507a8",
+              "3f28651b144fe93cb0abb4da8ec3833e106c5b53256b20c1fe37e6bac8eb0f62fe44339bd3016762",
+              "3f28651b144fe93c6569ce9c419bc0e8575b93f73163150c2f47907f9d434af558dc2e8ec26f2897",
+              "3f28651b144fe93caccdf241fc9aab9a2f4a7756a7cfe85249f49ef7a20897f56e9fc3e47a141e08",
+              "3f28651b144fe93c99994e5b7b5c2b06a5b14272202e82e5b8f731191c922a9a4d24dd285a13058b",
+              "3f28651b144fe93cfae1b00e0b03fe163cd50fe8df4471b7e77ff1b7f4ac63a0dbdf5a05cfce7c47",
+              "3f28651b144fe93cb4f0b0a5cb099d391551599d156d3c4fd991736cf26330d5cbf39594357f7df8"
+            ]
+          },
+          {
+            "path": "/manager-app.js",
+            "bytes": 323335,
+            "parts": 11,
+            "largestPart": 32000,
+            "movedBoundaries": 0,
+            "blake3": "blake3:980c7629f872381d91dc23203880422fc2e0b0351c747e913e124a0f41627024",
+            "receipts": [
+              "3f28651b144fe93cc40f3552b2104f8537dbcb7fbc4cc2bd0f93f3b11c20a926ede0e03725b20655",
+              "3f28651b144fe93ce8e566a50486c24106766f3e3fd3a09191692e5f95f06cd30c869b1bae391ae3",
+              "3f28651b144fe93c0d3778a45fa7626a21c5712b36305cc0bfa6a5c96c96aee402b7e1f1a1c97daf",
+              "3f28651b144fe93cf26d13b6b444507835a5d8bfe4574bebcf83d386e2ff0fe6771415cc09b539cc",
+              "3f28651b144fe93ca276dc035dc757412dfb7b4da22ca5abb82ec33321d826fef82047cddcbdaf8b",
+              "3f28651b144fe93cc4f43922d801e2681527a15968d95468a0abfc3e603419913d0d26cb687c9a18",
+              "3f28651b144fe93c205ed779a65dcf852d330a72b7070dd38da1786f7c0ed87cb7b3f0b198fbfe9e",
+              "3f28651b144fe93cbdb2d3213501888c14401fe54db255c65a011c47a22e72afc2379259dfb0e4a6",
+              "3f28651b144fe93c8847a5b3165dae96f6fd30e8d310bfeba82d63033fd8056ca8dc5b5232711ca1",
+              "3f28651b144fe93c523d58d4047c8dbebd27cda8e22416fa7a3aae7a17323137aab55782af9fa85e",
+              "3f28651b144fe93c75cf3c461396b3164d59c8a21c3224ed73275e31df92f23e9a2dac908c3e6aa4"
+            ]
+          },
+          {
+            "path": "/brand-theme.css",
+            "bytes": 21968,
+            "parts": 1,
+            "largestPart": 21968,
+            "movedBoundaries": 0,
+            "blake3": "blake3:4d688bbde54b17442a16bf7f5f1abb0a4c0b72ea54ecd734a6fe40f19524aeea",
+            "receipts": [
+              "3f28651b144fe93c9f5bb4bac62be8adad0d996ac55a95f774a0a994d2e9a790a8b253d5fd4f7e21"
+            ]
+          },
+          {
+            "path": "/artifacts/flow-control-model.json",
+            "bytes": 3097,
+            "parts": 1,
+            "largestPart": 3097,
+            "movedBoundaries": 0,
+            "blake3": "blake3:31594cf1df2bb55acd7deb9a755b2c2314694b2b7bf0fdabeee47d72abd66c59",
+            "receipts": [
+              "3f28651b144fe93c3f299d3370781e42a1a756056b3c303ece211432d209e6309646265f9479b822"
+            ]
+          }
+        ],
+        "interrupted": {
+          "confirmed": 4,
+          "lostReceipts": 1,
+          "ledgerWrites": 5
+        },
+        "resumed": {
+          "recovered": 5,
+          "writesDuringRecovery": 0,
+          "slowIndexReads": 1
+        },
+        "ledgerWrites": 26,
+        "duplicateRetry": {
+          "parts": 25,
+          "ledgerWrites": 0
+        },
+        "repeatedPut": {
+          "ledgerWrites": 1,
+          "newReceipt": true,
+          "pinnedReadUnchanged": true
+        },
+        "bounds": [
+          {
+            "bytes": 0,
+            "stored": false,
+            "ledgerWrites": 0,
+            "reason": "ARTIFACT_CHUNK_TOO_LARGE"
+          },
+          {
+            "bytes": 1,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 1024,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38499,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38500,
+            "stored": true,
+            "ledgerWrites": 1
+          },
+          {
+            "bytes": 38501,
+            "stored": false,
+            "ledgerWrites": 0,
+            "reason": "ARTIFACT_CHUNK_TOO_LARGE"
+          }
+        ],
+        "unicode": [
+          {
+            "character": "é",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "界",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "界",
+            "splitAt": 2,
+            "firstPart": 38498,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 1,
+            "firstPart": 38499,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 2,
+            "firstPart": 38498,
+            "exact": true
+          },
+          {
+            "character": "🚀",
+            "splitAt": 3,
+            "firstPart": 38497,
+            "exact": true
+          }
+        ],
+        "range": [
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "bytes": 338534,
+            "parts": 9,
+            "partBytes": 38068,
+            "largestPart": 38068,
+            "movedBoundaries": 1,
+            "ledgerWrites": 9,
+            "ledgerBytes": 611913,
+            "recovered": 338534,
+            "exact": true,
+            "receiptsSha256": "0146df8de72562efea42e29fbc93ab1b9d3c572324035b60861ce4dc623bea6a"
+          },
+          {
+            "path": "/manager-app.js",
+            "bytes": 323335,
+            "parts": 9,
+            "partBytes": 38382,
+            "largestPart": 38382,
+            "movedBoundaries": 1,
+            "ledgerWrites": 9,
+            "ledgerBytes": 584841,
+            "recovered": 323335,
+            "exact": true,
+            "receiptsSha256": "e7545d17191d1a5595c933bf01a735fac1f98c4db438d0d078e466777fc55c49"
+          },
+          {
+            "path": "/index.html",
+            "bytes": 205387,
+            "parts": 7,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 7,
+            "ledgerBytes": 372846,
+            "recovered": 205387,
+            "exact": true,
+            "receiptsSha256": "1c78bdc7ce2716bc4386c6977c27270f22615473a999141f7def6b4a1ac940cc"
+          },
+          {
+            "path": "/artifacts/prism-workspace-source.json",
+            "bytes": 3092554,
+            "parts": 81,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 81,
+            "ledgerBytes": 5589498,
+            "recovered": 3092554,
+            "exact": true,
+            "receiptsSha256": "1f23731dfef381cfcb30b8e6c7038114546591525084deb6b9198640c49d4be8"
+          },
+          {
+            "path": "/kernel/uor-kernel-bundle.json",
+            "bytes": 8364871,
+            "parts": 218,
+            "partBytes": 38500,
+            "largestPart": 38500,
+            "movedBoundaries": 0,
+            "ledgerWrites": 218,
+            "ledgerBytes": 15115647,
+            "recovered": 8364871,
+            "exact": true,
+            "receiptsSha256": "9d4e4d29865f1833412e87029b8e2d28d5b5f85e673a0fec7a521959656567ce"
+          }
+        ]
+      },
+      "recovery": {
+        "worker": {
+          "uploadedWith": 2,
+          "reviewedWith": 3
+        },
+        "compileRequests": [
+          {
+            "view": "handoff",
+            "checkpointBlake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5"
+          },
+          {
+            "view": "bundle",
+            "checkpointBlake3": "blake3:1a87b4a1014a221d3affe6e793e5831c8e0f76ce75d46b2c7dfc8b2fbac90bd5"
+          }
+        ],
+        "parts": 25,
+        "receipts": [
+          "3f28651b144fe93c3722dd2411da913120d4a6b9048738712d5eab50ccc3db5725c6fc38e95320fc",
+          "3f28651b144fe93c4c085003aac886e68b66c1b568446c2d10a47a87644db7d1ba97b449f467d890",
+          "3f28651b144fe93c70c2c3ab5fbe41b2d1b76d889bfcb9265b7e7f0ccd0a5bff95c8e568973170bc",
+          "3f28651b144fe93c229229bde816df2fbac1e9bf386de8ad6808d106bcb8c095ab2bb34285b4b5a0",
+          "3f28651b144fe93c750e8d0f722a9a7e3e66e139e64133c332fe048a30fd6364f5b1a5b98ebee5e6",
+          "3f28651b144fe93cfcfa5eafef3f7f8ddd41e6015045310f7109d1f4f7cd111378a3a674cc0507a8",
+          "3f28651b144fe93cb0abb4da8ec3833e106c5b53256b20c1fe37e6bac8eb0f62fe44339bd3016762",
+          "3f28651b144fe93c6569ce9c419bc0e8575b93f73163150c2f47907f9d434af558dc2e8ec26f2897",
+          "3f28651b144fe93caccdf241fc9aab9a2f4a7756a7cfe85249f49ef7a20897f56e9fc3e47a141e08",
+          "3f28651b144fe93c99994e5b7b5c2b06a5b14272202e82e5b8f731191c922a9a4d24dd285a13058b",
+          "3f28651b144fe93cfae1b00e0b03fe163cd50fe8df4471b7e77ff1b7f4ac63a0dbdf5a05cfce7c47",
+          "3f28651b144fe93cb4f0b0a5cb099d391551599d156d3c4fd991736cf26330d5cbf39594357f7df8",
+          "3f28651b144fe93cc40f3552b2104f8537dbcb7fbc4cc2bd0f93f3b11c20a926ede0e03725b20655",
+          "3f28651b144fe93ce8e566a50486c24106766f3e3fd3a09191692e5f95f06cd30c869b1bae391ae3",
+          "3f28651b144fe93c0d3778a45fa7626a21c5712b36305cc0bfa6a5c96c96aee402b7e1f1a1c97daf",
+          "3f28651b144fe93cf26d13b6b444507835a5d8bfe4574bebcf83d386e2ff0fe6771415cc09b539cc",
+          "3f28651b144fe93ca276dc035dc757412dfb7b4da22ca5abb82ec33321d826fef82047cddcbdaf8b",
+          "3f28651b144fe93cc4f43922d801e2681527a15968d95468a0abfc3e603419913d0d26cb687c9a18",
+          "3f28651b144fe93c205ed779a65dcf852d330a72b7070dd38da1786f7c0ed87cb7b3f0b198fbfe9e",
+          "3f28651b144fe93cbdb2d3213501888c14401fe54db255c65a011c47a22e72afc2379259dfb0e4a6",
+          "3f28651b144fe93c8847a5b3165dae96f6fd30e8d310bfeba82d63033fd8056ca8dc5b5232711ca1",
+          "3f28651b144fe93c523d58d4047c8dbebd27cda8e22416fa7a3aae7a17323137aab55782af9fa85e",
+          "3f28651b144fe93c75cf3c461396b3164d59c8a21c3224ed73275e31df92f23e9a2dac908c3e6aa4",
+          "3f28651b144fe93c9f5bb4bac62be8adad0d996ac55a95f774a0a994d2e9a790a8b253d5fd4f7e21",
+          "3f28651b144fe93c3f299d3370781e42a1a756056b3c303ece211432d209e6309646265f9479b822"
+        ],
+        "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d",
+        "bundleBytes": 8364871,
+        "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa",
+        "reviewSubjectBlake3": "blake3:451668a0e686cfbcea1040a85d56070411fd1c3f77131d85dfaec114f6d65c9a",
+        "independentBuild": null,
+        "hold": "Independent verification pending. No assets were staged.",
+        "ledgerWrites": 0,
+        "slowIndex": {
+          "missesRecoveredInRequest": 1,
+          "consecutiveMissesBeforeRefusal": 2,
+          "nextRequestRecovered": true
+        },
+        "otherAccount": {
+          "found": false,
+          "reason": "DRAFT_NOT_FOUND"
+        },
+        "refusals": [
+          {
+            "case": "altered content",
+            "reason": "Part digest mismatch /artifacts/console-ui-model.json #0",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered manifest digest",
+            "reason": "Missing or changed part /artifacts/console-ui-model.json #0",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "missing manifest part",
+            "reason": "Private file check failed · manifest/count",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "missing ledger record",
+            "reason": "DRAFT_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "unordered manifest",
+            "reason": "Private file check failed · manifest/order",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "exchanged receipts",
+            "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt from an earlier draft",
+            "reason": "ARTIFACT_CHUNK_NOT_FOUND",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "oversized part",
+            "reason": "Invalid part inventory.",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "repeated file",
+            "reason": "Repeated or absent file path.",
+            "ledgerWrites": 0
+          }
+        ]
+      },
+      "staging": {
+        "partBytes": 38000,
+        "ledgerWrites": 395,
+        "ledgerBytes": 18962073,
+        "comparison": {
+          "files": 40,
+          "parts": 394,
+          "bytes": 13789291,
+          "heads": 1,
+          "receipts": 395,
+          "absent": [
+            "/artifacts/runtime-capabilities.json",
+            "/artifacts/standards-conformance-witness.json",
+            "/artifacts/capability-conformance-transcript.json"
+          ],
+          "complete": false
+        },
+        "closure": "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json",
+        "refusedEvidence": [
+          {
+            "path": "/artifacts/runtime-capabilities.json",
+            "bytes": 4205,
+            "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN]: Out-of-band host toolchain dependency forbidden; in-Prism runtime must be complete (Rank 30)",
+            "ledgerWrites": 0
+          },
+          {
+            "path": "/artifacts/standards-conformance-witness.json",
+            "bytes": 193,
+            "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN]: Staged standards catalog or conformance witness failed full standard validation (Rank 25)",
+            "ledgerWrites": 0
+          },
+          {
+            "path": "/artifacts/capability-conformance-transcript.json",
+            "bytes": 193,
+            "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN",
+            "reason": "ADMISSION_REJECTED [UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN]: Protocol model, witness, or capability transcript failed bijection verification (Rank 27)",
+            "ledgerWrites": 0
+          }
+        ],
+        "files": [
+          {
+            "path": "/artifacts/prism-workspace-source.json",
+            "parts": 82,
+            "bytes": 3092554,
+            "firstReceipt": "3f28651b144fe93c153c364cef1c0e9efc6d45f6706ced528ee5473aca2edb01ca628070b8e9fc2f",
+            "receiptsSha256": "442bb1ce9e0060040717f6de426d30f79c1e855e962dd129f17de127ea55daf1"
+          },
+          {
+            "path": "/media/layers.mp3",
+            "parts": 3,
+            "bytes": 98064,
+            "firstReceipt": "3f28651b144fe93c50bee1c2b8f136d6c90c8d3b8c5704b3ea62166c9f8692d6f2e4f5979cf65456",
+            "receiptsSha256": "d69140d382eb668c10a59b01eb66e482617bf16d842f55b8a6f861d2ea9eea1d"
+          },
+          {
+            "path": "/genesis-header.json",
+            "parts": 1,
+            "bytes": 386,
+            "firstReceipt": "3f28651b144fe93c323f5ff9cb4330464b42417c53de12cd96e41257a2bf95a10dc287d08f27c6da",
+            "receiptsSha256": "340735c51d9dffebb5ad48a582eaccf2747132f466c982257c48d25e8413fe8d"
+          },
+          {
+            "path": "/mcp-manifest.json",
+            "parts": 4,
+            "bytes": 114281,
+            "firstReceipt": "3f28651b144fe93ca43ab3c324f32fb7c4e3aa45fc20a0139cfe2e72306260f5c318972a8b5e26ac",
+            "receiptsSha256": "2394c15555c9a8a6b421d779d16703fba4feb3b62a69b612cb60eab7904b626c"
+          },
+          {
+            "path": "/simd-lowering-manifest.json",
+            "parts": 1,
+            "bytes": 1181,
+            "firstReceipt": "3f28651b144fe93cbd34791428f40ceceba78f051c71ad0abc7a2eedd7dc5abb03a15aaa8b5f603e",
+            "receiptsSha256": "4be69c7f4384f4454a3698ecab78e68156592828744fcb7880f31be966e1b7ce"
+          },
+          {
+            "path": "/artifacts/catalog.json",
+            "parts": 1,
+            "bytes": 5486,
+            "firstReceipt": "3f28651b144fe93cac36653d0f4daf6c105b3a42527a677bf6595d32f70e4aec947e8c5f1df5ed57",
+            "receiptsSha256": "f763646754b8b4641028d903dc18fd77b523098529de76e4f18f848fcc94bc94"
+          },
+          {
+            "path": "/artifacts/uorc-rule-table-v1.json",
+            "parts": 1,
+            "bytes": 26043,
+            "firstReceipt": "3f28651b144fe93cca0d48ce0ed0cbb3a3b115863cf2b5cdc5569b0fea7c52d3996c1620a8d6c745",
+            "receiptsSha256": "5f569c4782f25f1652bbed534334445d4cf31b975042ba2e3fd295fdf351e8fb"
+          },
+          {
+            "path": "/artifacts/oauth-protocol-model.json",
+            "parts": 1,
+            "bytes": 3925,
+            "firstReceipt": "3f28651b144fe93c08db2cbe594a20e11090e2910937643e514b617347e5aa1289f197b7c89665bf",
+            "receiptsSha256": "d85c17fd249fa676fa0587fbc3b45495318dd70252623c89e410a00eb494faa2"
+          },
+          {
+            "path": "/artifacts/agent-operating-context.json",
+            "parts": 3,
+            "bytes": 104819,
+            "firstReceipt": "3f28651b144fe93c8ff47eb029543c8cb248b67a5ac073687b48c9a4d4caa93ebada2a1f683d6c4a",
+            "receiptsSha256": "b71c56ea6c27cb6a17b60e8dec6fb19e75cb0245a4ed0df6d2482fc9d80cc414"
+          },
+          {
+            "path": "/artifacts/prism-media-projections.json",
+            "parts": 1,
+            "bytes": 3885,
+            "firstReceipt": "3f28651b144fe93c231336f7139d2ecc2774e90dd01f6bc04adcf6056937edd4d0f66c6a3b4be0a0",
+            "receiptsSha256": "4aaf96d32b2caf57322da7313dde8ca40d3f931e7d7a9adc408c83be58649038"
+          },
+          {
+            "path": "/artifacts/emission-policy.json",
+            "parts": 1,
+            "bytes": 2142,
+            "firstReceipt": "3f28651b144fe93c7f5a9e3478b09ea8d53422411b12df02669fd16982e167e391b6fae051e7fa41",
+            "receiptsSha256": "456efc6af3abbdeda48dd1a9d6cabb5f9109cd4404b1385560166e0e3337b69b"
+          },
+          {
+            "path": "/artifacts/flow-control-model.json",
+            "parts": 1,
+            "bytes": 3097,
+            "firstReceipt": "3f28651b144fe93ccff0c2ef4b664125b9c10511660d249791940dde2bc0625b816635a8b341ae20",
+            "receiptsSha256": "29e71846e6882afe4e036b273561f6a557bf48bd3e68b0acb2762db1e8796cb6"
+          },
+          {
+            "path": "/artifacts/admission-observer-model.json",
+            "parts": 1,
+            "bytes": 13033,
+            "firstReceipt": "3f28651b144fe93c941bece1e03059ac9aba4914137767f4d05c321f6d1b123fd225cab3c10bf436",
+            "receiptsSha256": "11c8b159b68c847d4ab4cd7b3f813e976507154b8464ee420a0c7418a1c2b2ec"
+          },
+          {
+            "path": "/artifacts/edge-kernel-manifest.json",
+            "parts": 1,
+            "bytes": 1679,
+            "firstReceipt": "3f28651b144fe93c0ef28135bffba822924ba2bb2ea90b8359629de7c0dad86c961fd816800b8452",
+            "receiptsSha256": "ea2a3776e00730278ba41dc923c62fcbd9964449dd2dcb350ec8863488d1caf5"
+          },
+          {
+            "path": "/catalog/uor-foundation.json",
+            "parts": 1,
+            "bytes": 4940,
+            "firstReceipt": "3f28651b144fe93cb97c4df756ba821abcc6c57a4f4a88648d09230f4ada76c6e239b1a7b3ee6e20",
+            "receiptsSha256": "c551cd5c456420e817edbd3b8ec79abb0f85e274c80652285f5badae6a103fdd"
+          },
+          {
+            "path": "/namespace-publication.json",
+            "parts": 1,
+            "bytes": 3803,
+            "firstReceipt": "3f28651b144fe93c3f29448c82693b44711753cfea602723cecc688772fc91581caae8f1bd2fc4d2",
+            "receiptsSha256": "f06e845d018f8225e04768fee5163dac2f3b76810efcda409f92e813334f5683"
+          },
+          {
+            "path": "/artifacts/edge-wasm-host-model.json",
+            "parts": 1,
+            "bytes": 9683,
+            "firstReceipt": "3f28651b144fe93c2e4939b17d118216d832d6bcb4e62238a089d7a040788e188e8e098b8c3acca3",
+            "receiptsSha256": "432ae76e3ca6491a0204a3685c0809eb85b22a965ef2c267aa7d23be36ef7b95"
+          },
+          {
+            "path": "/artifacts/uor-compression-model.json",
+            "parts": 1,
+            "bytes": 3708,
+            "firstReceipt": "3f28651b144fe93cbbe73ac89ef7b65fef50a9188130fc154dde2546194030745f6de43d33440ec2",
+            "receiptsSha256": "5c32f34af9ed97c804a66df62ccf543610f17bc3272ca6acbb2b10cc41a2a37a"
+          },
+          {
+            "path": "/artifacts/uor-patterns-model.json",
+            "parts": 1,
+            "bytes": 33704,
+            "firstReceipt": "3f28651b144fe93ccbd8104b903976c1806db64b65a44eb67382f66376eac943afd379672e5c1bfd",
+            "receiptsSha256": "fb2b5c10b0624a20f0c71fd0e5f8b94199bf694dbff4cfe4cf64d3e3dd94be8a"
+          },
+          {
+            "path": "/artifacts/console-ui-model.json",
+            "parts": 9,
+            "bytes": 338534,
+            "firstReceipt": "3f28651b144fe93cee1bb4ac0e544d566da5603ef2aa81d518f969d0a9a466ccce4fdb0123cd0a01",
+            "receiptsSha256": "a42ac3a3ffa39149f46321646e07d99f31df0488371e0eb7610ac3cb69e858cf"
+          },
+          {
+            "path": "/artifacts/uor-kernel-bundle-manifest.json",
+            "parts": 1,
+            "bytes": 968,
+            "firstReceipt": "3f28651b144fe93c5318e3475f91e8d4ef4021f84dadb71b8ae03d265031bdd5407ae6e9123a778c",
+            "receiptsSha256": "f4b7c1e0e308c8e258fb435fd3b40f73bcba35cc723330e795159dda9b4ba2aa"
+          },
+          {
+            "path": "/artifacts/dns-uor-records.json",
+            "parts": 1,
+            "bytes": 968,
+            "firstReceipt": "3f28651b144fe93cbfb1ebd368037da6ba60bd0f5c0779c5acab522cd0ee34df5a576d1ef73a55ad",
+            "receiptsSha256": "422e442056eaaf1eecb037d04727575054c2dca660cab2b140aa55771b13e602"
+          },
+          {
+            "path": "/artifacts/standards-catalog.json",
+            "parts": 1,
+            "bytes": 32538,
+            "firstReceipt": "3f28651b144fe93c67ca1093648dd84059669c3e30076b8eb2ed34a7f9181a18bf5af493726a9cee",
+            "receiptsSha256": "075502096776002cdb93d3e159539e8c5820d3d4cb9dc93505296e6e9811e44c"
+          },
+          {
+            "path": "/mcp-snapshot.json",
+            "parts": 2,
+            "bytes": 67775,
+            "firstReceipt": "3f28651b144fe93c1d35b4a36d4a72f847fbe2ccc21c158b816dbb0c8c9b2bab759d15ff54a8cb37",
+            "receiptsSha256": "1a3ead1fef4f231915452c5122761c436ac7f53a733d9204c805fe7e7b5f2ec9"
+          },
+          {
+            "path": "/oauth-protected-resource.json",
+            "parts": 1,
+            "bytes": 378,
+            "firstReceipt": "3f28651b144fe93c288a43c97a6c6d87d9c6204dab54cf184048a877a0df8ace1c297c39fd0e1929",
+            "receiptsSha256": "6760ed7a4813d25417e50c6d57c023ee6694bc83f0783621dc3dc59f4685835c"
+          },
+          {
+            "path": "/oauth-authorization-server.json",
+            "parts": 1,
+            "bytes": 699,
+            "firstReceipt": "3f28651b144fe93c906de1a43fed40ad91957f41bd64cd257c7ce79299a75aa8c10713e46f50752d",
+            "receiptsSha256": "d16b03f46c9620e86dddcf0962a54c790614c14bf248a22603996555cc6fc1bb"
+          },
+          {
+            "path": "/oauth/client-metadata.json",
+            "parts": 1,
+            "bytes": 393,
+            "firstReceipt": "3f28651b144fe93ca000cd6c6ea684c014699cf24efa95267cbc97b9ff70ab6f22d431ee74cf3cdf",
+            "receiptsSha256": "e9f00b020086713ee411cce3b785057f194fa31c0e19016252161e4c28d90691"
+          },
+          {
+            "path": "/.well-known/jwks.json",
+            "parts": 1,
+            "bytes": 518,
+            "firstReceipt": "3f28651b144fe93c2196363671971b798dab1a3288871eec00d741dd293a73af84dd05f01dad3438",
+            "receiptsSha256": "56cf4a03be5a7ec2560145b87bf1d635a7cdd4942798838ea6dfe261446b801d"
+          },
+          {
+            "path": "/artifacts/prism-runtime-library.json",
+            "parts": 21,
+            "bytes": 778938,
+            "firstReceipt": "3f28651b144fe93c467f618aabf409a5345b6d51c300c49c658cab19a344a476d4ab2b8a5538fcd7",
+            "receiptsSha256": "33aa72148a8e14f53c41b819a4b637237ec07cc9a257c9a3bacd0197288e2d84"
+          },
+          {
+            "path": "/index.html",
+            "parts": 7,
+            "bytes": 205387,
+            "firstReceipt": "3f28651b144fe93c4c9a96093970902948325d3f7c694581ebc862f8d4358ab02e032f82059570ae",
+            "receiptsSha256": "91c471b8a4c22e23e932e882769004d420134ffc7b7964e0b5e3b4301fed826c"
+          },
+          {
+            "path": "/brand-theme.css",
+            "parts": 1,
+            "bytes": 21968,
+            "firstReceipt": "3f28651b144fe93c4ccc76a26874f781a53dbde08a17d838a6156ec77412e1d751e3de58d5157079",
+            "receiptsSha256": "b3baba41f5de788b3881f7810d5b01b54cf55bc805cc3ceb02c84b29e4228b41"
+          },
+          {
+            "path": "/sw.js",
+            "parts": 1,
+            "bytes": 3026,
+            "firstReceipt": "3f28651b144fe93c308f82caa0033c6a29c74c22f35ae5d7e92f7df38e15fa301ee15f7d0a6242c6",
+            "receiptsSha256": "62299cb5a55c500d3be86baf8c33bb7ab3e169f6706bec0fe78af049c364450e"
+          },
+          {
+            "path": "/manager-app.js",
+            "parts": 9,
+            "bytes": 323335,
+            "firstReceipt": "3f28651b144fe93c1bb7331b000de1eea3e1c2f5c7c600e7bb4a8683cb5839dbc4dc6cf0ac71255f",
+            "receiptsSha256": "1f002c8460e4f2d3e0ded545960193df175b35fac70385e6fa6641299731a0e0"
+          },
+          {
+            "path": "/manifest.webmanifest",
+            "parts": 1,
+            "bytes": 875,
+            "firstReceipt": "3f28651b144fe93c4943f96f00e93d01ed209e94f664808e4ea44c3a5ef8d7ac35c94227a5795e59",
+            "receiptsSha256": "7f49176ba1e66aa95e94748092ac57fa1c6742ef562543dc0d1068af479bc444"
+          },
+          {
+            "path": "/uor-signature.json",
+            "parts": 1,
+            "bytes": 1091,
+            "firstReceipt": "3f28651b144fe93c1f92ea2eec00a981b8489efba0f81b8cdd2a4bd2b180709097ef90a2ea8fc9da",
+            "receiptsSha256": "b9e8dbeef73e0c3bbb58594013d5077b90fe615db849f6d1f2287281f9535b4b"
+          },
+          {
+            "path": "/favicon.ico",
+            "parts": 1,
+            "bytes": 411,
+            "firstReceipt": "3f28651b144fe93cebaf3c277f1a65216544515cdb4118196c5f1401e4850ec306db97b67186fb8d",
+            "receiptsSha256": "a8409049c5fb7bf0463520e78dc8734b7c8a5e759937cf36bb3f4faa2aa17fbf"
+          },
+          {
+            "path": "/artifacts/edge-translator-shim.js",
+            "parts": 4,
+            "bytes": 116772,
+            "firstReceipt": "3f28651b144fe93c264ef3a52c7f2632549f39b9d29b239f7095f09b9826984d7ad19bea7b82a45a",
+            "receiptsSha256": "be31bf3b039fe63520b9a6fb2d32e06a33009e6e187495f19c5ce451ad7c9533"
+          },
+          {
+            "path": "/artifacts/uor_host_abi.rs",
+            "parts": 1,
+            "bytes": 1584,
+            "firstReceipt": "3f28651b144fe93c945051add3bda628b38c93533c197bde6ff827e6f15f736e3afd2fead49e8a4c",
+            "receiptsSha256": "24276a4ffba2ab97a2fd9616939928054c5f0b7129baaeb980d290ccab1fba97"
+          },
+          {
+            "path": "/artifacts/prism-app-bundle-manifest.json",
+            "parts": 1,
+            "bytes": 1849,
+            "firstReceipt": "3f28651b144fe93c70532dceae71d772a32e983780e1da28223b62d8d51c7c07e2c31a072ee8cd02",
+            "receiptsSha256": "23cf50c6983c7d8ee522440b4d97bdeb654cbb38cb7ad319c2a1cbbdc687911e"
+          },
+          {
+            "path": "/kernel/uor-kernel-bundle.json",
+            "parts": 221,
+            "bytes": 8364871,
+            "firstReceipt": "3f28651b144fe93cf96619a053584f1ab795d0d5216789b3024774696a8d7a680a58be80611a55a3",
+            "receiptsSha256": "2be3b6806aeb4f241c82c77cd33c72179761995e6beb0a02f6f1a43cbf0b254d"
+          }
+        ],
+        "kernelHead": {
+          "receipt": "3f28651b144fe93c7c6ec689d91aa2da852d5f46c6a6c0085fc1cc18f7eac2373b12b249d16b60f7",
+          "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa",
+          "bundleBlake3": "blake3:ba2a19fa7862298dd21e56e7d577005632ed24eedcdeadd7b32da81c0b97c33b",
+          "parts": 221
+        },
+        "coldReadback": {
+          "records": 395,
+          "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d"
+        },
+        "comparisonRefusals": [
+          {
+            "case": "altered part",
+            "reason": "Altered part /manager-app.js #1"
+          },
+          {
+            "case": "missing part",
+            "reason": "Missing part /manager-app.js #1"
+          },
+          {
+            "case": "missing last part",
+            "reason": "Missing part /manager-app.js #8"
+          },
+          {
+            "case": "repeated part",
+            "reason": "Repeated part /manager-app.js"
+          },
+          {
+            "case": "unordered parts",
+            "reason": "Unordered parts /manager-app.js"
+          },
+          {
+            "case": "stale part",
+            "reason": "Stale part /artifacts/console-ui-model.json #0"
+          },
+          {
+            "case": "altered tag",
+            "reason": "Altered tag /manager-app.js #0"
+          },
+          {
+            "case": "altered emission receipt",
+            "reason": "Altered emission receipt /manager-app.js #0"
+          },
+          {
+            "case": "altered admission seal",
+            "reason": "Altered admission seal /manager-app.js #0"
+          },
+          {
+            "case": "altered signature",
+            "reason": "Invalid signature /manager-app.js #0"
+          },
+          {
+            "case": "other signer",
+            "reason": "Unexpected signer /manager-app.js #0"
+          },
+          {
+            "case": "altered attestation",
+            "reason": "Altered ledger statement /manager-app.js #0"
+          },
+          {
+            "case": "unknown file",
+            "reason": "Unexpected file /unlisted.js"
+          },
+          {
+            "case": "installed kernel",
+            "reason": "Installed kernel substituted for the rebuilt kernel"
+          },
+          {
+            "case": "head without the last part",
+            "reason": "Kernel head omits bundle parts"
+          },
+          {
+            "case": "head with exchanged parts",
+            "reason": "Kernel head changes the bundle part order"
+          }
+        ],
+        "proposalRows": {
+          "rows": 395,
+          "refusals": [
+            {
+              "case": "changed predicate digest",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "changed kernel head digest",
+              "reason": "Changed predicate digest kernel-head.json"
+            },
+            {
+              "case": "predicate digest of another part",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "missing predicate digest",
+              "reason": "Changed predicate digest /manager-app.js #0"
+            },
+            {
+              "case": "missing row",
+              "reason": "Missing or added proposal row"
+            },
+            {
+              "case": "unordered rows",
+              "reason": "Proposal row names another record /manager-app.js #0"
+            },
+            {
+              "case": "receipt of another part",
+              "reason": "Proposal row names another record /manager-app.js #0"
+            }
+          ]
+        },
+        "serverRefusals": [
+          {
+            "case": "altered frame byte",
+            "reason": "ADMISSION_REJECTED [UORC_DECODE_FAILED]: UORC BLAKE3 seal mismatch",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered digest",
+            "reason": "ADMISSION_REJECTED [SYNTHETIC_OR_UNCLOSED_KAPPA_FORBIDDEN]: Staged chunk blake3 does not match decoded UORC payload",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered tag",
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Staged chunk subject[0] digest does not match normative sha256(ipns#uorc-chunk-v1:<blake3>)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered emission receipt",
+            "reason": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifact emissionReceipt failed cryptographic verification (Rank 36)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered admission seal",
+            "reason": "ADMISSION_REJECTED [OUT_OF_BAND_STAGING_FORBIDDEN]: Staged artifact missing or invalid admissionSealSha256 (Rank 36)",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "part index outside its file",
+            "reason": "ADMISSION_REJECTED [INVALID_STAGED_STATEMENT]: Invalid staged path, size or chunk position",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "signature over other bytes",
+            "reason": "Bad DSSE sig",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "signer differs from session",
+            "reason": "Bad signer",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "head with an unlisted part",
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: kernelChunks tagSha256 missing from requiredChunkTags",
+            "ledgerWrites": 0
+          }
+        ]
+      },
+      "submission": {
+        "refusals": [
+          {
+            "case": "incomplete release",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN: Kernel releases require the complete pinned catalog and its verification witness · HOST_T",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "incomplete release signed without preparation",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "bundle parts without a kernel head",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Exactly one staged kernel-head and its bundle chunks must be closed together · INCOMPLETE_RELE",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt absent from the ledger",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "receipt for another file",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "altered part digest",
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Staged chunk tagSha256 does not match normative sha256(ipns#uorc-chunk-v1:<blake3>) · INCOMPLE",
+            "ledgerWrites": 0
+          },
+          {
+            "case": "superseded base revision",
+            "reason": "BASE_REVISION_MISMATCH: BASE_REVISION_MISMATCH",
+            "ledgerWrites": 0
+          }
+        ],
+        "serverGaps": [
+          {
+            "case": "kernel head without the last part",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+            "comparisonRefused": true,
+            "comparison": "Kernel head omits bundle parts"
+          },
+          {
+            "case": "kernel head with exchanged parts",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Empty kernelChunks or requiredChunkTags",
+            "comparisonRefused": true,
+            "comparison": "Kernel head changes the bundle part order"
+          },
+          {
+            "case": "interface part from the installed revision",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "comparisonRefused": true,
+            "comparison": "Stale part /artifacts/console-ui-model.json #0"
+          },
+          {
+            "case": "one of several controller parts",
+            "serverAccepted": false,
+            "reason": "ADMISSION_REJECTED · prepareGraphDeltaStatement refused: Graph Delta is not admissible (Rank 42 / Gate 22) · INCOMPLETE_RELEASE_ARTIFACT_CLOSURE: Release assets require kernel-head and bundle inventory",
+            "comparisonRefused": true,
+            "comparison": "Missing part /manager-app.js #1"
+          }
+        ]
+      },
+      "deployment": {
+        "graphOnly": {
+          "stagedArtifacts": 0,
+          "status": "ready_to_sign",
+          "approved": true,
+          "promoted": true,
+          "channel": "stable",
+          "workspaceBefore": {
+            "version": "1.52.0",
+            "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+          },
+          "workspaceAfter": {
+            "version": "1.53.0",
+            "revision": "1fca1cc0c5179fdd6b3882566f5842df0e6593912621e1cb66052990ef7ceb47"
+          },
+          "closure": {
+            "verified": false,
+            "totalArtifacts": 0,
+            "reason": "No Rekor-anchored candidate was resolved; caller-supplied lists cannot establish closure (Rank 42 / Gate 22)"
+          }
+        },
+        "supersededDraft": {
+          "case": "superseded release draft",
+          "reason": "Refresh the draft parent.",
+          "ledgerWrites": 0
+        },
+        "edge": {
+          "before": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "afterStaging": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "afterGraphPromotion": {
+            "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+            "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be"
+          },
+          "control": {
+            "bundleSha256": "a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d",
+            "kernelSha256": "abcb9cb13eccc511436ddf65a442297ffab38b791e7a52372799a2f720e407fa"
+          }
+        }
+      },
+      "transport": {
+        "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
+        "servedAssets": 41,
+        "kernels": {
+          "compiled": 0,
+          "interpreted": 22
+        },
+        "probes": 1617,
+        "reads": 3697,
+        "writes": 767,
+        "responses": 1611,
+        "publicWorkspaceCalls": 0
+      }
+    }
+  ],
+  "review": {
+    "engines": 2,
+    "items": 3,
+    "mutationsCaught": [
+      "oversized part",
+      "lost receipt",
+      "repeated receipt",
+      "write during recovery",
+      "write on duplicate retry",
+      "no moved boundary",
+      "missing character boundary",
+      "narrower range",
+      "inexact round trip",
+      "installed kernel",
+      "different rebuild",
+      "no independent build",
+      "warm worker",
+      "other compiler input",
+      "write during review",
+      "accepted altered part",
+      "refused for another reason",
+      "claimed complete evidence",
+      "missing staged part",
+      "incomplete readback",
+      "other staged bundle",
+      "missing comparison case",
+      "missing predicate digests",
+      "untested predicate digest",
+      "submission reached the ledger",
+      "hidden server gap",
+      "graph change deployed",
+      "graph change not promoted",
+      "superseded draft accepted",
+      "blind edge check",
+      "release readiness",
+      "hosted claim",
+      "missing engine",
+      "other engine",
+      "public workspace call",
+      "missing binding"
+    ]
+  }
+}
