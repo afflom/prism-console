@@ -8,9 +8,11 @@ import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {sourcePath,loadHost} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 const lexical=process.argv.includes('--lexical');
+const ownership=process.argv.includes('--ownership');
+if(ownership)assert.ok(lexical);
 const short=lexical||process.argv.includes('--short');
-const basename=lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
-const scopePath=basename+'.json',scopePin=lexical?'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc':short?'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584':'c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc';
+const basename=ownership?'build/lexical-ownership':lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
+const scopePath=basename+'.json',scopePin=ownership?'341c2a63c7ca847c9bff7b45439cd1f22f5fa7d89586e8397c0f2fd85dfc01c7':lexical?'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc':short?'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584':'c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc';
 const ref=$input=>({$input}),key='readerName';
 const loop=(as,select,from=[])=>({$map:{from,as,where:true,select}});
 const plan=(bindings,value)=>({bindings,checks:[],value});
@@ -45,7 +47,7 @@ assert.deepEqual(compactScope(example),{q2:key,q3:'sampleItem'});
 assert.deepEqual(example.output,plan([['q2',1]],loop('q3',[ref('q2'),ref('q3')])));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const raw=readFileSync(lexical?'build/studio-checked.json':short?'build/service-edge.json':'build/account-inventory.json'),output=readFileSync(scopePath);
-assert.equal(sha(raw),lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+assert.equal(sha(raw),ownership?'ec60d712515a39fc4c72f5b2eacc25b69cb4eee8ba3f66b352a691ef2f3c158c':lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
 assert.equal(sha(output),scopePin);
 const base=JSON.parse(raw),child=JSON.parse(output);
 const reverse=JSON.parse(readFileSync(basename+'-map.json'));
@@ -83,7 +85,7 @@ assert.deepEqual(differences.sort(),[sourcePath,library,'/sw.js','/artifacts/edg
  '/artifacts/uor-kernel-bundle-manifest.json','/artifacts/prism-app-bundle-manifest.json'].sort());
 const review=runtimeReview(child);
 const prior=runtimeReview(base);
-if(lexical){
+if(lexical&&!ownership){
  // Compare the raw inventories before accounting for the separate
  // image-specific review. Only the 16 approved annotations may differ.
  const modules=structuredClone(review.callbacks.modules);
@@ -108,5 +110,5 @@ if(lexical){
 const report={inputSha256:sha(raw),outputSha256:sha(output),kernelSha256:child.manifest.sha256,
  names:count,services:Object.keys(reverse).length,excludedCases:excluded.length,bytes:output.length,
  saved:raw.length-output.length,remaining:8388608-output.length,changedAssets:differences,counts:review.decisions.counts};
-writeFileSync(lexical?'build/lexical-review.json':short?'build/short-review.json':'build/scopes-review.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(ownership?'build/lexical-ownership-review.json':lexical?'build/lexical-review.json':short?'build/short-review.json':'build/scopes-review.json',JSON.stringify(report,null,2)+'\n');
 console.log(report);

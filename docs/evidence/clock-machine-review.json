@@ -1,0 +1,52 @@
+{
+  "type": "prism.edge-machine-callbacks.v1",
+  "baseBundleSha256": "dd2c1fdb424e97594e5771c82070aea42a550437d7f20876c0ac47225c9ee9a0",
+  "childBundleSha256": "dff33217c82caebab91368390e6ab726d5723d37a20381b370df06c7a6d08a30",
+  "portableBundleSha256": "dff33217c82caebab91368390e6ab726d5723d37a20381b370df06c7a6d08a30",
+  "enginesAgree": true,
+  "baseBytes": 8341644,
+  "childBytes": 8342931,
+  "byteDelta": 1287,
+  "entry": "serveGraphPreview",
+  "executeMachineCallbacks": {
+    "before": 7,
+    "after": 3,
+    "delta": -4,
+    "remaining": [
+      "executeMachine",
+      "deny",
+      "get"
+    ]
+  },
+  "entryCallbacks": {
+    "before": 24,
+    "after": 20,
+    "delta": -4
+  },
+  "totalEdgeLibraryCallbacks": {
+    "before": 199,
+    "after": 195,
+    "delta": -4
+  },
+  "pinnedFunctionsUnchanged": [
+    "serveGraphPreview",
+    "escape",
+    "runSavedMachine",
+    "hash",
+    "compareIsolated",
+    "runWorkspaceFlow"
+  ],
+  "executeMachineChecks": 9,
+  "linkedTableChecks": [
+    81,
+    81
+  ],
+  "doubleApplyRefused": true,
+  "sourceStats": {
+    "pieceIndex": 3,
+    "bytesBefore": 951,
+    "bytesAfter": 1548,
+    "byteDelta": 597
+  },
+  "callbackDeltasRecorded": 4
+}
