@@ -683,8 +683,8 @@ export async function reopenApprovedMember(gateway, change, trust, signature) {
   verifyStewardSignature(payload, trust.stewardKey, signature);
   const digest = {sha256:sha256Hex(payload), blake3:blake3Hex(payload),
     certificateFingerprint:receipt.certificateFingerprint};
-  gateway.assertCurrent(trust.verifiedPackage, change.directory);
-  const replacement = await gateway.reopen(next);
+  gateway.assertCurrent(trust.verifiedPackage, change.directory, trust.sequence);
+  const replacement = await gateway.reopen(next, trust.sequence);
   return {gateway:replacement, receipt:{...receipt, digest, signatureVerified:true}};
 }
 
