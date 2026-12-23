@@ -1,0 +1,110 @@
+# Signing, review queue and publishing from the source model
+
+The browser functions from `waitForCausalWrite` to `refreshScmDrafts` load the review
+queue, prepare a draft, sign it, submit it, record decisions and publish. Their choices
+were conditions, requests and messages in the code. They are now one record,
+[`runtime.signingJourney`](../../build/dispatch-model/models/signing-journey.json).
+
+This is part of the open `ensureLocalCustodyKey` group in #8. That function itself is
+left byte for byte as it was, for the key custody work. The group stays counted until
+that work is in and someone else reviews the remaining functions.
+
+| Image | SHA-256 | Bytes |
+|---|---|---|
+| Before, from [release-selection](release-selection.md) | `63d0e43f…` | 8,348,415 |
+| After | `0ed6f8ed…` | 8,350,769 |
+| Before, from [clock-effects](clock-effects.md) | `dd2c1fdb…` | 8,341,644 |
+| After, on that image | `59bc5508…` | 8,350,507 |
+
+On the second pair this step costs 8,863 bytes and leaves 38,100 below the limit. The
+[callback step](runtime-admission.md) for `executeMachine` also applies on top. That
+gives `38e45931…`, 8,351,794 bytes, with 81 linked transitions on both engines.
+
+## What the model holds
+
+| Field | Decides |
+|---|---|
+| `attempts`, `retry` | Tries for a write, waits between them, which refusals may be tried again |
+| `requests` | Every operation sent to Prism, with its arguments and returned fields |
+| `steps` | What must be true before each step, and the reason shown when it is not |
+| `queue` | Which proposals each list shows, their order and their labels |
+| `terms`, `access` | Statement and decision names, and who may act |
+| `staging`, `keep`, `owner` | Upload parts, what a refresh keeps, which signer owns a draft |
+| `controls`, `views`, `messages`, `errors` | Buttons, cards and words |
+
+The [remaining functions](../../build/dispatch-model/src/signing-journey.js) call Prism,
+hold the page state and apply those fields.
+
+## Same behavior as before
+
+The [test](../../build/dispatch-model/tests/signing-journey.mjs) runs the published
+functions from both images on the same generated records. Both must make the same
+requests in the same order, sign the same bytes, show the same page and end in the same
+state, or refuse.
+
+- The [native run](signing-journey-native.json) compared 8,467 cases. Both images accepted
+  5,586 and refused 2,881. 27 of those refusals use other words.
+- Changing any one of 471 rules or values changes a result. Five more change nothing
+  because another check repeats them. The report names the five.
+- The [portable run](signing-journey-portable.json) compiles the same image and repeats
+  the valid journeys.
+- The native comparison was repeated on the [second pair](signing-journey-combined-native.json),
+  and the [portable one](signing-journey-combined-portable.json) as well.
+
+`signAndSubmitDraft` derived a draft key that it never used. That call is gone. It sent
+no request.
+
+## A policy change through Prism
+
+`setWriteAttempts` takes 1 to 6 and is in the source editor and in `rebuild_workspace`.
+Set to 3, both engines return the same child, which stops after three tries. The
+installed image makes five, with waits of 400, 800, 1,600 and 3,200 milliseconds. Eleven edits
+outside the bounds or with extra fields were refused.
+
+No other rule has an edit operation, and the compiler refuses them. Five changed models,
+for example one that needs no approval, returned `BAD_CONTROLLER_PROJECTION`.
+
+## Hidden rules are refused
+
+The [inventory test](../../build/dispatch-model/tests/signing-journey-inventory.mjs) made
+14 attempts to put a rule somewhere else: in a function, only in the served file, or in
+rules that do not come from the model. The verifier refused [all 14](signing-journey-inventory.json).
+
+Open groups stay at 22. This group goes from 70 to 90 callbacks, while its code goes from
+50,969 to 24,298 bytes. Each remaining function is pinned in the
+[verifier](../../build/dispatch-model/verifier/signing-journey.mjs), but none has an
+independent review yet.
+
+## Staging and the release journey
+
+- Both engines passed all 86 staging checks on `0ed6f8ed` and on `59bc5508`.
+- #30's journey passed with the native engine on a private copy of `59bc5508`
+  (`c611de81…`). It signs, stages, compares and promotes a full release with these
+  functions, on a local ledger, and it refused the 7 submissions it must refuse.
+- Not run: Chromium.
+
+The private copy comes from #35's `bootstrap/testnet-ledger.mjs`. On images with the
+effect policy that script stops, because it looks for the fixed 15,000 millisecond
+timeout in `execEffect`. The copy used here looked for `edgeEffectPolicy.fetch.timeoutMs`
+instead. #35 needs the same change before it can use such an image.
+
+## Reproduce
+
+From `build/dispatch-model`, after the steps in [release-selection](release-selection.md):
+
+```sh
+node --max-old-space-size=2600 bootstrap/signing-journey.mjs
+node --max-old-space-size=2300 tests/signing-journey.mjs
+node --max-old-space-size=2300 tests/signing-journey.mjs --portable
+node --max-old-space-size=2300 tests/signing-journey-inventory.mjs
+```
+
+For the second pair, first build `build/clock-effects.json` as described in
+[clock-effects](clock-effects.md). This step goes in after the stream clock. It stops on
+the plain edge calls image, whose edit plan has another shape.
+
+```sh
+node --max-old-space-size=2600 bootstrap/signing-journey.mjs --bundle build/clock-effects.json --out build/signing-journey-combined.json
+node --max-old-space-size=2300 tests/signing-journey.mjs --combined
+node --max-old-space-size=2300 tests/signing-journey.mjs --combined --portable
+```

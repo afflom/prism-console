@@ -1,0 +1,59 @@
+{
+  "type": "prism.signing-journey.inventory.v1",
+  "before": {
+    "sha256": "63d0e43f2fce3c48a431e393a7bfe8b09a521b1c754b864f4909a9553acb377b",
+    "bytes": 8348415,
+    "openGroups": 22,
+    "openCallbacks": 694,
+    "group": {
+      "callbacks": 70,
+      "bytes": 50969
+    }
+  },
+  "after": {
+    "sha256": "0ed6f8ed7bd8e76009488c184fd28e82297925bc3064e31dc0ba29f5e2b926f5",
+    "bytes": 8350769,
+    "openGroups": 22,
+    "openCallbacks": 714,
+    "group": {
+      "callbacks": 90,
+      "bytes": 24298
+    }
+  },
+  "edited": {
+    "sha256": "d99f99179486a155f4010e3cf75d87381076507a952ff57dd1dacc35806d1c2d",
+    "bytes": 8350769,
+    "openGroups": 22,
+    "openCallbacks": 714,
+    "group": {
+      "callbacks": 90,
+      "bytes": 24298
+    }
+  },
+  "combined": {
+    "sha256": "59bc5508d9fc5edf3b17b8e115550ff01492472f8f3a74e33c97f070751ea026",
+    "bytes": 8350507,
+    "openGroups": 22,
+    "openCallbacks": 706,
+    "group": {
+      "callbacks": 90,
+      "bytes": 24181
+    }
+  },
+  "refused": {
+    "a skipped quorum check": "Changed signing helper",
+    "a skipped check in the served file only": "Mismatch in library at 65281",
+    "a request written in code": "Changed signing helper",
+    "a retry reason in code": "Changed signing helper",
+    "a second set of rules in code": "Signing rules outside the source model",
+    "a removed approval rule": "Unreviewed signing rules",
+    "an extra filter that hides proposals": "Unreviewed signing rules",
+    "a request that changed": "Unreviewed signing rules",
+    "tries above the bound": "Write attempts out of range",
+    "served rules that differ from the model": "Mismatch in signingJourney at 49455",
+    "code without a model": "Expected values to be strictly deep-equal:",
+    "rules projected from somewhere else": "The rules do not come from the source model",
+    "a controller that reads other rules": "Expected values to be strictly deep-equal:",
+    "a compiler that does not check the rules": "The compiler does not check the rules"
+  }
+}
