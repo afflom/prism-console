@@ -676,3 +676,44 @@ fields. Before further independent review the count was 703 application
 and 166 generic callbacks. Strict admission refused 21 groups. In the
 #34 signed staging fixture all nine browser parts passed. Of 173 parts
 over 40 non-evidence assets only runtime-capabilities.json failed, at rank 30.
+
+### Independent helper review on the corrected address build
+
+The [runtime admission report](authority-runtime/peer-address-admission.json)
+lists the remaining work under `targets`, with one row per nonempty
+application group. The corrected build has 665 application callbacks
+in 21 such groups and 204 generic callbacks. Its 831 Wasm functions
+have no inherited entries. Both engines rejected ranks 30 and 32 on
+the actual declaration and on the respective negative controls.
+The declaration digest and rule revision match the recorded publisher
+evaluation. No fresh submission was made.
+
+I checked the 22 browser and 16 worker helper occurrences previously
+reviewed on 398d347a. All 38 bodies matched. Only the enclosing
+`runCrossOsUserInteropCheck` changed. It now reads queries and profile
+and contract values from the identity model. The reviewed expression
+inside it only formats one byte as two hex digits. The peer validation,
+account handling and progress decisions remain in the application count.
+
+From build/dispatch-model with the two images available, run
+
+```sh
+node tests/compare-authority.mjs build/peer-address.json
+node tests/authority-helpers.mjs --peer-address
+image=760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65
+edge=66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f
+reports=../../docs/evidence/authority-runtime
+index=ab412efef496d4776e8c033d87dce6baca6f455c12f3b565aba5973a4c69d26c
+node tests/runtime-admission.mjs --successor=build/peer-address.json \
+  --image-pin="$image" --edge-pin="$edge" --reports="$reports" \
+  --index="$reports/$image-index.json" --index-pin="$index" --require-acceptance
+```
+
+The last command writes the report and exits nonzero on the 21
+remaining groups. For future reviews, pass candidate file paths to
+`compare-authority.mjs` with the pinned `build/identity-browser.json`
+available. It lists changed enclosing declarations and stops on a
+missing, altered or ambiguous helper. It never updates classifications.
+The reviewed image, browser and worker must all match. A change to
+the enclosing image alone removed all 38 approvals, and moving any
+occurrence outside its owner failed in each applicable inventory.
