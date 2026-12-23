@@ -520,7 +520,7 @@ async function runEngine(portable){
   if(stable){
     const {exerciseCompact}=await import('./compact-queue.mjs');
     cases.push(...await exerciseCompact({stable,w,fullInventory,raw:candidateRaw,encode,stageChunk,sign:part=>signPrepared(part,author),
-      submitInv,asAuthor,ops,template,start}));
+      submitInv,asAuthor,ops,template,start,oldRow}));
   }
 
   // Control A2: compact < 85 KB matching complete inventory (including all required
