@@ -877,3 +877,14 @@ The capability replay checked 35 advertised capabilities and rejected
 21 mutations. The transcript failed runtime.accepted. Ranks 30 and 32
 failed with zero verified results. The synthetic 398-record rehearsal
 rejected 21 of 23 attachment requests and six receipt substitutions.
+
+### Review against the promoted graph parent
+
+Select `live-version` for the [4381b081 review](live-version-review.json)
+and [measurement](live-version-measurement.json). The combined copy
+used 8,379,122 bytes with 9,485 remaining. Each engine passed 36 positive
+and 79 negative checks. Staging wrote 173 of 174 signed parts and refused
+the runtime declaration. The capability transcript failed runtime.accepted.
+The two-body copy failed ranks 30 and 32 with zero verified results.
+All 12 signed negative submissions failed. The 398-record synthetic
+rehearsal rejected six receipt changes and 21 of 23 attachment requests.
