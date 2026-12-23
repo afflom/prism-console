@@ -10,8 +10,10 @@ adds one service, `text.present`, and the others use it.
 | After, `--text-present` | `f7b8c7a8…` | 8,309,973 | **78,634** |
 | `--peer-address` | `760e202a…` | 8,358,531 | 30,076 |
 | After, `--peer-text` | `2fa6b525…` | 8,311,690 | **76,917** |
+| `--routed-headers` | `6af1e036…` | 8,351,656 | 36,951 |
+| After, `--routed-text` | `dad17f6f…` | 8,304,815 | **83,792** |
 
-It frees 46,841 bytes on both. The two evidence documents need about 29,100, so about 47,800 are left for
+It frees 46,841 bytes on each. The two evidence documents need about 29,100, so 47,800 to 54,700 are left for
 the parts of #8 that are still open.
 
 ## What it changes
@@ -31,8 +33,8 @@ for all 107 at once.
 
 ## Proof
 
-The full test ran on the first pair, `70a6db96` and `f7b8c7a8`. On `2fa6b525` I checked less: writing the
-copies out gives back the source of `760e202a`, both engines reproduce it, and the staging and ownership
+The full test ran on the first pair, `70a6db96` and `f7b8c7a8`. On `2fa6b525` and `dad17f6f` I checked less: writing
+the copies out gives back the source of the image before, both engines reproduce it, and the staging and ownership
 checks and the release review pass.
 
 [Test](../../build/dispatch-model/tests/named-text-test.mjs) and [report](named-text-test.json):
@@ -64,6 +66,7 @@ From `build/dispatch-model`, after the steps up to `--progress-browser` in
 ```sh
 node --max-old-space-size=2400 bootstrap/measured-operands.mjs --text-present
 node --max-old-space-size=2400 bootstrap/measured-operands.mjs --peer-text      # on 760e202a
+node --max-old-space-size=2400 bootstrap/measured-operands.mjs --routed-text    # on 6af1e036
 node --max-old-space-size=2600 tests/named-text-test.mjs
 ```
 
