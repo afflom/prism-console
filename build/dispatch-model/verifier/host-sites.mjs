@@ -106,6 +106,12 @@ const directorySites=[
  ['directoryEffect','af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde','generic-host'],
  ['acceptsGrantee','901a5f54ee3165c8f721771c69095586abb231442c7f9184aa11e54983c9e25d']
 ].map(([name,digest,category='generic-interpreter',owner=name])=>['PRIVATE_DIRECTORY',name,digest,category,[owner]]);
+// tests/effect-dispatch-review.mjs replays the route dispatcher on the composed
+// image: random effects against conditions of its own, and every policy value.
+const effectSites=[
+ ['execEffect','execEffect','548bcce6dc702fc880283fa93637d3f2302f0f236d19894f62ceb5cac865f3d3','generic-interpreter',['execEffect']]
+];
+export const reviewedEffectOwners=effectSites.map(site=>site[4][0]);
 export const reviewedDirectoryOwners=directorySites.map(site=>site[4][0]);
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
@@ -126,12 +132,15 @@ const routedImages=new Set([
 export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e';
 // Additional replay of unchanged owners and all relocation tests on the
 // combined issuer and registration build. No classification of the edits.
+// tests/browser-checks.mjs compares the full library outside browserSamples.
+// Its five Testnet functions stay in the application inventory.
+export const reviewedProbeImage='5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757';
 export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56';
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
- const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration;
+ const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage;
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
@@ -149,7 +158,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      reviewRoutedHandoff(rows,tree,false,true);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites]);
+     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(digest===reviewedEditorTransaction?effectSites:[])]);
      reviewSelection(bundle,rows,tree);
    }
    return;

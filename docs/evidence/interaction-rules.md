@@ -1,0 +1,79 @@
+# The rules of buttons, forms and row controls come from the model
+
+The model already held the flows: which button starts which steps. The code that runs them still
+decided when a step is allowed. It also held requests, limits, stored names and messages. They are now in
+[one model](../../build/dispatch-model/models/interaction-rules.json), which the compiler projects
+into the console.
+
+| Image | SHA-256 | Bytes | Left |
+|---|---|---|---|
+| Before, [`--transaction-editor`](workspace-editor.md) | `263051a0…` | 8,342,671 | 45,936 |
+| After, `--interaction-rules` | `9ad31f1b…` | 8,350,642 | **37,965** |
+
+The step costs 7,971 bytes. The two evidence documents need about 29,100, so about 8,800 are left.
+
+Files: [changes](../../build/dispatch-model/bootstrap/interaction-rules.mjs), each as old and new
+code that must fit exactly once,
+[check](../../build/dispatch-model/verifier/interaction-rules.mjs) and
+[test](../../build/dispatch-model/tests/interaction-rules.mjs).
+
+## What moved
+
+- **`direct`**: the nine actions that need a direct click and an unlocked account.
+- **`steps`**: 19 checks with their messages. They cover signing a proposal from the queue, preparing,
+  comparing and submitting a statement, and revoking an assistant.
+- **`transactions`, `queries`, `revocation`, `run`**: the requests, and which answer holds the receipt.
+- **`limits`, `once`, `handoff`**: how deep a flow may go, which events run once at a time, and
+  the one workspace action that a script may not start.
+- **`profile`, `channels`, `preferences`, `caches`, `places`**: which fields, lists and stored
+  names a flow may touch.
+- **`failures`, `texts`, `favorites`**: where an error is shown, the messages, and the favorites list.
+
+The compiler refuses any other rule set before it emits the console. No rule has an edit form yet.
+
+## Proof
+
+- **Same behavior:** 8,000 random sessions with all 163 controls of the console, 55 made-up flows
+  for branches it never reaches, row controls, typed fields, private runs and revocations. Answers
+  come late, broken or refused, and the page changes in between. Requests, page, messages, stored
+  names and state equal those of `263051a0`.
+- **Every rule matters, but one:** change any of the 181 rules and values, and some session differs.
+  The exception is `is trusted true` in `prepared`. `prepare` checks the same click first. I kept it,
+  because it guards the submit.
+- **Changes are caught:** each of the 8 functions was changed in the library and in the served file
+  together. The release review refused every one. Before, all 6 could change unnoticed.
+- **The release still works:** both engines reproduce the image. It passes 86 staging checks per
+  engine and #31's ownership checks (37 and 26).
+- **Not run:** Chromium, a live Testnet, and #30's journey on this image. The journey passes in full on a
+  private copy of the parent `263051a0`, on both engines, with the current test.
+
+**Stricter in one way:** a statement is refused if the account has a private key but no public key.
+The old code went on.
+
+I dropped three rules that could never decide, because the next rule refuses a missing value too.
+
+## For the reviewer
+
+The group stays open. It had 50 callbacks and has 54, and all are pinned now. What is still code:
+
+- `installInteractions`: the names a flow may use for services, views, values and effects, and what
+  each effect does. An unknown name is refused. It reads the queue and the key **before** the first step.
+- `bindRow`: runs the steps of a row control. A control with `consent` ignores a scripted click and
+  a control that left the page.
+- `updateStudioValue`: writes one typed field. **It refuses a changed operation and a number that
+  JavaScript would round.**
+- `revokeSelectedAssistant`: two ways, in the account or on the ledger. **The key is compared again
+  before signing and before sending.**
+- `runPrivateRow`, `renderSettingsFavorites`, `flowStep`, `flowText`: small adapters. **A step without
+  rules fails.**
+
+## Reproduce
+
+From `build/dispatch-model`, with the parent built as in [workspace-editor](workspace-editor.md):
+
+```sh
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --interaction-rules
+node tests/interaction-rules.mjs 8000 0/4 --rules
+```
+
+Run parts `0/4` to `3/4`, about a minute at once.

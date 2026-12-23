@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {branch as handoff} from './handoff-review.mjs';
 import {branch as accountControl} from './account-control.mjs';
 import {branch as workspaceEditor} from './workspace-editor.mjs';
+import {branch as interactionRules} from './interaction-rules.mjs';
 import {marker as accountProfileMarker} from './account-profile.mjs';
 export const marker='@prism:surfaceBindings@';
 const expected={
@@ -53,6 +54,7 @@ export function surfaceParts(source,drivers){
    tail={$branch:[{$equal:[{$input:'piece'},accountProfileMarker]},{$input:'accountProfilePorts'},tail]};
  if(runtime.accountControl)tail=accountControl(tail);
  if(runtime.workspaceEditor)tail=workspaceEditor(tail);
+ if(runtime.interactionRules)tail=interactionRules(tail);
  assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},tail]});
  return [text];
 }
