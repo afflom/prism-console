@@ -101,3 +101,27 @@ of all 5 `runtime.issuer.ui` mutations on both engines, and real Chromium clicks
 under both the pinned defaults and the substituted `ca998cc` settings
 (`signKey`, `consentKey`, `grant`, `yes`, `no`). All 8 UI callbacks remain open
 for independent review.
+
+## Independent check of the corrected controls
+
+Both engines reproduced `5809fabd` and passed staging. The earlier
+worker failed to render the renamed approval button. The corrected
+worker passed both commands from build/dispatch-model.
+
+```sh
+node tests/issuer-browser-review.mjs --issuer-forms
+node tests/issuer-browser-review.mjs --issuer-forms --renamed
+```
+
+The second run changed both key field names, the sign-in button ID
+and the approval and denial values in memory. The names and values
+included quotes, an ampersand and a less-than sign. The browser read
+the expected attributes and returned the correct outcome for each
+click. Both signatures verified using the disposable browser key.
+All requests were intercepted. This does not establish live sign-in.
+
+Five emitted functions and four nested callbacks now have independent
+reviews on this image. The earlier signer digest stays withdrawn.
+`tests/issuer-forms.mjs` refused 18 digest or location changes and
+five changed helpers. It counted 743 reviewed and 72 open on this
+component, including 10 open in ISSUER.

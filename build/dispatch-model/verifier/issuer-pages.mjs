@@ -39,3 +39,12 @@ export const uiFormHelpers=[
  ['runConsentDialog','490b58a8c0c4cf9085ea18820203a6c0fad59f68dee728e7c2aba6375f30ea4c'],
  ['renderConsent','ba6ee2a2685aecc60ecf659135aee03a44921cd8724e34ba5b624aa067fa9893']
 ];
+
+// The five emitted functions and four nested sites checked in Chromium.
+export const issuerFormSites=[
+ ...uiFormHelpers.map(([name,hash])=>['ISSUER',name,hash,'generic-interpreter',[name]]),
+ ['ISSUER','redirect','ae13621237ca805d6e60507f66d06b19b5a6f4bbcb59542895cc2945a6246cbd','generic-interpreter',['browserConsent']],
+ ['ISSUER','(anonymous)','45f9cb9a8bb8b1679dd77b8b6dc38b256c87a09dece408064ba5a4dc9ad08e5e','generic-interpreter',['browserConsent']],
+ ['ISSUER','sign','0c4f433d4f4305958438d1dfadbb957aed856b4749174596bcd2fae44c3b0148','generic-crypto',['runConsentDialog']],
+ ['ISSUER','dispatch','92bae00d86120202ccf219034680f92dfd20cdd471672862653de3a24ff4c048','generic-interpreter',['runConsentDialog']]
+];

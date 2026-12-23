@@ -1,6 +1,6 @@
 // Verify --issuer-forms (5809fabd) on shared-enrollment (5c182ab6):
-// exact source/worker diff, controller unchanged, 733/734 prior reviews retained
-// (sign withdrawn, all 8 UI sites open, 19 open in ISSUER), 5 tampered-helper
+// exact source/worker diff, controller unchanged, prior reviews retained except the changed signer
+// with nine independent approvals, 5 tampered-helper
 // refusals, HTML attribute escaping, native/--portable INVALID_ISSUER_POLICY
 // compiler refusals, and real Chromium clicks with both default and substituted
 // ISSUER.ui (signKey, consentKey, grant, yes, no).
@@ -13,7 +13,8 @@ import {chromium} from 'playwright';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {issuerFormsImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
-import {uiFormHelpers,uiGuard,uiRules} from '../verifier/issuer-pages.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {issuerFormSites,uiFormHelpers,uiGuard,uiRules} from '../verifier/issuer-pages.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -87,24 +88,37 @@ for(const [name,pin] of uiFormHelpers){
  assert.ok(!afterDecls.get(name).includes('RegExp'),name+' must not construct RegExp');
 }
 
-// 3. Review inventory: 733/734 prior reviews retained (sign withdrawn; all 8 UI sites open, 19 in ISSUER).
+// 3. Review inventory: prior reviews retained except the changed signer.
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- const issuerRow=callbacks.modules.find(m=>m.path===edge).rows.find(r=>r.entry==='ISSUER');
+ const rows=callbacks.modules.find(m=>m.path===edge).rows;
+ const issuerRow=rows.find(r=>r.entry==='ISSUER');
  const openIssuer=issuerRow.callbacks.filter(c=>!c.reviewed).map(c=>[c.name,c.sha256]);
- return {reviewed,openIssuer,open:decisions.counts.modelTargetCallbacks};
+ return {rows,reviewed,openIssuer,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inventory(parent),after=inventory(child);
 const withdrawn=before.reviewed.filter(([p,e,n,h,r])=>!after.reviewed.some(([ap,ae,an,ah,ar])=>ap===p&&ae===e&&an===n&&ah===h&&ar.owner===r.owner));
 assert.deepEqual(withdrawn.map(([,,n,,r])=>[n,r.owner]),[['sign','runConsentDialog']]);
-assert.equal(after.reviewed.length,before.reviewed.length-1);
-assert.equal(after.open,before.open+1);
-const openUiNames=after.openIssuer.map(([n])=>n);
-for(const name of ['issuerDocument','browserConsent','redirect','consentDocument','runConsentDialog','sign','dispatch','renderConsent']){
- assert.ok(openUiNames.includes(name),name+' must stay open');
+assert.equal(issuerFormSites.length,9);
+assert.equal(after.reviewed.length,before.reviewed.length-1+issuerFormSites.length);
+assert.equal(after.open,before.open+1-issuerFormSites.length);
+assert.equal(after.openIssuer.length,10);
+const snapshot=primitiveReviewSnapshot(child);
+const tree=parse(workerText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const bare=structuredClone(after.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+snapshot(edge,structuredClone(bare),tree);
+for(const [entry,name,hash,category,[owner]] of issuerFormSites){
+ const find=rows=>rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+ assert.equal(find(after.rows).name,name);
+ assert.deepEqual(find(after.rows).reviewed,{owner,category});
+ for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const copy=structuredClone(bare);
+  change(find(copy));
+  assert.throws(()=>snapshot(edge,copy,tree),/Unreviewed host helper|Moved host helper/);
+ }
 }
-assert.equal(after.openIssuer.length,19);
 
 // 4. Tampered helper refusal on every one of the 5 changed functions.
 for(const [name] of uiFormHelpers){
