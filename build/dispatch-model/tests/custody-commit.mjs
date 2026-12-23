@@ -16,7 +16,17 @@ function read(name,digest){
  const bytes=readFileSync('build/'+name+'.json');
  assert.equal(sha(bytes),digest);
  const bundle=JSON.parse(bytes),script=bundle.assets['/manager-app.js'].bodyText;
- assert.equal(runtimeReview(bundle).bundleSha256,digest);
+ const review=runtimeReview(bundle);
+ assert.equal(review.bundleSha256,digest);
+ if(name==='custody-commit'){
+   const storage=review.decisions.generic.find(r=>r.entry==='openCustodyDb');
+   assert.deepEqual([storage.category,storage.library,storage.mixed],['generic-storage',26,0]);
+   assert.ok(review.decisions.modelTargets.some(r=>r.entry==='ensureLocalCustodyKey'));
+   const path='/index.html',html=bundle.assets[path];
+   const other={...bundle,assets:{...bundle.assets,[path]:{...html,bodyText:html.bodyText+' '}}};
+   const fallback=runtimeReview(other).decisions.modelTargets.find(r=>r.entry==='openCustodyDb');
+   assert.equal(fallback.library,26);
+ }
  const tree=ast(script),parts={};
  for(const node of tree.body){
    const key=node.id?.name??node.declarations?.[0]?.id?.name;
@@ -53,7 +63,7 @@ async function session(input){
      async function checkHandleLive(handle){return {valid:true,available:true,handle}}
      let calls=0;
      async function gql(){calls++;throw Error('prepare reached')}
-     window.test={state,ensureLocalCustodyKey,loadExistingCustody,custodyGetAllVaultKeys,custodyGet,
+     window.test={openCustodyDb,config,state,ensureLocalCustodyKey,loadExistingCustody,custodyGetAllVaultKeys,custodyGet,
        enrollNewUserAccount,calls:()=>calls};
    `});
  };
@@ -158,5 +168,44 @@ try{
    assert.deepEqual(result.valid,[true,true,true,true]);
    await page.close();
  }
+ // The browser can still hold only the original keypair with no vault
+ // index. A new enrollment may prepare a second key, but must preserve
+ // the issued selection across reload. The prepare request is stubbed.
+ for(const legacyOnly of [false,true]){
+   const {page,reset}=await session(current);
+   const first=await page.evaluate(async legacyOnly=>{
+     const {publicKeyRaw:id}=await test.ensureLocalCustodyKey();
+     const db=await test.openCustodyDb(),tx=db.transaction('keys','readwrite'),store=tx.objectStore('keys');
+     const {storage}=test.config.accountProfile;
+     if(legacyOnly){store.delete('vault:'+id);store.delete('vault-index');}
+     store.put({certificate:{subject:'member',publicKey:{raw:id}}},storage.issuance);
+     await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=reject});
+     db.close();
+     return id;
+   },legacyOnly);
+   await reset();
+   const extra=await page.evaluate(async()=>{
+     await test.loadExistingCustody();
+     if(test.state.custodyUnissued)throw Error('failed fixture');
+     const existing=await test.ensureLocalCustodyKey();
+     try{await test.enrollNewUserAccount('second','Second');throw Error('missing enrollment preparation')}
+     catch(error){if(error.message!=='prepare reached')throw error}
+     return {id:test.state.custody.publicKeyRaw,active:await test.custodyGet(test.config.accountProfile.storage.activeKey),existing:existing.publicKeyRaw};
+   });
+   assert.notEqual(extra.id,first);
+   assert.equal(extra.active,first);
+   assert.equal(extra.existing,first);
+   await reset();
+   const stored=await page.evaluate(async()=>{
+     const chosen=await test.loadExistingCustody();
+     const keys=await test.custodyGetAllVaultKeys();
+     const signature=await crypto.subtle.sign('Ed25519',chosen.keyPair.privateKey,new Uint8Array([1]));
+     return {active:chosen.publicKeyRaw,keys:keys.map(k=>k.publicKeyRaw).sort(),issued:!test.state.custodyUnissued,
+       valid:await crypto.subtle.verify('Ed25519',chosen.keyPair.publicKey,signature,new Uint8Array([1]))};
+   });
+   assert.deepEqual(stored,{active:first,keys:[first,extra.id].sort(),issued:true,valid:true});
+   await page.close();
+ }
+ console.log('Existing and legacy-only issued selection preserved after append, reload, sign and verify');
  console.log('Eight modified and six mixed controllers refused. Eight write faults and two failed reads closed. Four device keys signed after reload.');
 }finally{await browser.close()}
