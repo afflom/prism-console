@@ -1,3 +1,7 @@
+import {marker,surfaceParts} from './surface-bindings.mjs';
+import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
+import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
+import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
@@ -50,7 +54,7 @@ export function reviewAdapters(bundle){
  const blocks=sections(source,drivers);
  const controller=projectController(source,drivers,ui,blocks);
  const host=edgePieces(drivers,runtime,blocks);
- assert.equal(host.length,11);
+ assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
  assert.equal(workerPrefix,'/* Source Model Kappa: '+ui.modelKappa+' */\n');
  const [header,bodyCode]=workerParts(ui.serviceWorker,bundle.manifest.sourceBlake3,blocks.worker);
@@ -67,15 +71,24 @@ export function reviewAdapters(bundle){
 export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
- const controller=drivers.controller.map(row=>{
-   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
-   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
-   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
-   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
-   if(typeof row==='string')return ['library',row];
-   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+ const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers);
+ const controller=drivers.controller.flatMap(row=>{
+   if(row===marker)return [['surfaceBindings',bindings]];
+   if(row===handoffMarker)return [['handoffReview',rules]];
+   if(row===signingMarker)return [['signingJourney',signing]];
+   if(row===accountProfileMarker){
+     assert.ok(accountProfile);
+     return [['accountProfile',accountProfile]];
+   }
+   if(row==='@prism:browserBindings@')return [['driverModel',blocks.browserBindings+manifestProgram(source)]];
+   if(row==='@prism:rowEffects@')return [['driverModel',blocks.rowEffects]];
+   if(row==='@prism:eventInputs@')return [['driverModel',blocks.eventInputs]];
+   if(row==='@prism:stateWrites@')return [['driverModel',blocks.stateWrites]];
+   if(typeof row==='string')return [['library',row]];
+   if(row.field==='ui')return [['modelKappa',ui.modelKappa]];
    assert.deepEqual(row,{field:'interactionGraph'});
-   return ['interactionGraph',render];
+   return [['interactionGraph',render]];
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
  return controller;

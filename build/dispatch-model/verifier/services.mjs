@@ -5,6 +5,7 @@ import {expandAssetLookup,revisionMutation} from './rebind.mjs';
 import {measureMutation} from './measure.mjs';
 import {factorMutation} from './factor.mjs';
 import {corePort,isCore,evaluatorPort} from './core.mjs';
+import {originSource} from './modeled-origin.mjs';
 import {assemblySlots,writerPorts,renderWriter} from './assembly-rules.mjs';
 import {readMutation} from './read-service.mjs';
 import {projection} from './authoring.mjs';
@@ -21,6 +22,7 @@ import {verificationBatch} from './subjects.mjs';
 import {language} from './languages.mjs';
 import {observations} from './observers.mjs';
 import {contracts} from './contracts.mjs';
+import {reviewedRule} from './compact-image.mjs';
 import {synthesize} from './plane.mjs';
 // Reference compiler for independent reconstruction with wasm-tools. Only declarative
 // projections are accepted. The assembler never reads instructions from these slots.
@@ -41,6 +43,8 @@ export function services(kernel,source,documents=false){
  if(readEdits)documents='audit';
  const auditProfile=documents==='audit',workspace=auditProfile||documents==='workspace',publication=workspace||documents==='publication';
  const declared=documents?documentPorts(basePorts,kernel,source.runtime.services,source.runtime,documents,readEdits,planProfile,linked,diagnostic,values,writer,factor):basePorts;
+ // The rules above are pinned as reviewed. Emit them at the reviewed origin.
+ if(factor?.origin)source=originSource(source,factor.origin,kernel.functions,Object.values(declared));
  const {runtime,models,version}=source;
  kernel.globals.push(0); // Recursion guard for Testnet revalidation.
  assert.equal(runtime.type,'prism.runtime.projections.v1');
@@ -245,7 +249,7 @@ export function services(kernel,source,documents=false){
    const calculation=factor?.measures?.[slot-809];
    const measureReduction=calculation&&['measure.dependencies','measure.arguments'].includes(calculation.control)
      &&f.service==='compiler.measure.'+calculation.value.split(' ')[0]?rules[f.service].output.$reduce:undefined;
-   const {scan,audit}=contracts({browserGuards:factor?.browserGuards,resultModel:factor?.resultModel,rebind:factor?.rebind,sealed:['protocol','sealed'].includes(factor?.statementChecks),relations:factor?.relations,manifest:factor?.manifest,measureReduction,push,constant,bindings,emit,temp,self:slot+kernel.imports.length,service:f.service,sink:f.sink??1});
+   const {scan,audit}=contracts({reviewed:reviewedRule(f),browserGuards:factor?.browserGuards,resultModel:factor?.resultModel,rebind:factor?.rebind,sealed:['protocol','sealed'].includes(factor?.statementChecks),relations:factor?.relations,manifest:factor?.manifest,measureReduction,push,constant,bindings,emit,temp,self:slot+kernel.imports.length,service:f.service,sink:f.sink??1});
    function fields(object){
      for(const [key,value] of Object.entries(object)){
        assert.ok(!key.startsWith('$')&&!['constructor','prototype','__proto__'].includes(key));

@@ -9,9 +9,12 @@ import {Worker} from 'node:worker_threads';
 import {canonical} from './canonical.mjs';
 import {assembleComponent} from './component.mjs';
 import {identify} from './subject.mjs';
+import {reviewIssuer} from './issuer.mjs';
+import {reviewPasskey} from './passkey.mjs';
 import {reviewProfiles} from './profile-review.mjs';
 import {compareAttachment,checkAttachmentSubjects,compareStandardsObservation,standardsRows,witnessPolicy} from './evidence-binding.mjs';
 import {reviewCapabilityVectors,clientFixtureSha256} from './capability-vectors.mjs';
+import {reviewedObserverOrigin} from './origin-installation.mjs';
 import {readReviewedEdits,reviewWorkspaceObservation} from './workspace-observation.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -32,7 +35,8 @@ export async function rebuildReviewSubject(base,factor,edits,raw){
  const component=assembleComponent(model('prism-runtime-library').kernel,model('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
  const identified=identify(text(raw),component);
  const admission=await runAdmission(candidate,identified.reviewSubject);
- return {assembly,component,identified,candidate,admission,catalog:model('standards-catalog')};
+ const installation=reviewedObserverOrigin(base);
+ return {assembly,component,identified,candidate,admission,...installation?{installation}:{},catalog:model('standards-catalog')};
 }
 // Only call with independently reconstructed bytes, or after compareAttachment
 // has proved the exact same executable and drivers in the materialized bundle.
@@ -84,6 +88,10 @@ export function authenticateReview(envelope,expected,publicKey){
  assert.ok(verify(null,signingBytes(payload),publicKey,signature),'Invalid review signature');
  return sha(publicKey.export({type:'spki',format:'der'}));
 }
+export function verifyObservedCredentials(issuance,proof,inspected,policy,installation){
+ reviewIssuer(issuance,inspected,policy,installation?.origin);
+ reviewPasskey(proof,inspected);
+}
 export async function reviewEvidence(context,raw,files,final,authentication){
  const statement=statementFor(context,raw,files,final);
  const signer=authentication&&authenticateReview(authentication.envelope,statement,authentication.publicKey);
@@ -95,7 +103,10 @@ export async function reviewEvidence(context,raw,files,final,authentication){
    ui:s.modelKappa,parent:s.parentRevision,built:{componentSha256:sha(context.component)}};
  const source=path=>path==='/artifacts/prism-machine.wasm'?context.component:context.candidate.assets[path].bodyText;
  const expected=JSON.parse(readFileSync(new URL('./policy.json',import.meta.url)));
- const profiles=reviewProfiles({inspected,expected,standards:report,candidate:context.candidate,source,issuance,proof,provenance});
+ const profiles=reviewProfiles({installation:context.installation,inspected,expected,standards:report,candidate:context.candidate,source,issuance,proof,provenance});
+ // On reopen, independently verify the signed credentials as well as
+ // binding their exact reports to the two-engine observation.
+ verifyObservedCredentials(issuance,proof,inspected,JSON.parse(source('/artifacts/prism-workspace-source.json')).runtime.issuer,context.installation);
  assert.equal(report.type,'prism.independent.standards-observations.v1');
  const policy=witnessPolicy(context.candidate.assets);
  const rows=standardsRows(report,context.catalog,policy);

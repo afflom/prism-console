@@ -1,0 +1,181 @@
+{
+  "scope": "On-demand isolated installation with disposable identities. No stable deployment or human approval.",
+  "root": "dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6",
+  "receiptSha256": "1accf11f4592b4f12bd6120cf115c0650e4393d4678f432e702d6a66dc736555",
+  "ledgerSha256": "d0bc246ef1bae4b9ed0c27790e3fa470306fe6c70007391e89c8bc6bc07716da",
+  "rootInstallation": "ec18b64737539925be71584ec9847c28fdd770e7338c200c059b7752eab12169",
+  "childInstallation": "1accf11f4592b4f12bd6120cf115c0650e4393d4678f432e702d6a66dc736555",
+  "reviewerCertificateSha256": "26c5db94a9aac9983dcc2e20b94b6c5483a88f5aa5cf04c0cc8d805fdcb11369",
+  "reviewerSpkiSha256": "0c488eb791dd50275559e79b693b8f092c2f5c847d8e9ba5215753cf5839938d",
+  "generations": [
+    {
+      "installation": "dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6",
+      "bundleSha256": "821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9",
+      "returnedSha256": "821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9",
+      "bundleBytes": 8362144,
+      "componentSha256": "838111e456b7ef6289acfab1d08f748d8d9755f0ecb37e70fe901089abda1073",
+      "kernelSha256": "8c832a5505c6fe29d5f7d4e5b54bc22bb93c1af91d901b6fd39362a070763486",
+      "kernelBytes": 1684077,
+      "functions": 831,
+      "operations": 1,
+      "ancestorOperations": 0,
+      "assetsCompared": 42,
+      "assetListSha256": "f79630166e1979a156cb059b2af3303495017c663ea3092c50b5af5f8f897825",
+      "assemblerSha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+      "workingDirectoryFiles": 0,
+      "releaseReady": false
+    },
+    {
+      "installation": "821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9",
+      "bundleSha256": "6d5171d3be7deef046e245b86d3a12897830348285f7d2d20296e3d82478bc06",
+      "returnedSha256": "6d5171d3be7deef046e245b86d3a12897830348285f7d2d20296e3d82478bc06",
+      "bundleBytes": 8364078,
+      "componentSha256": "0335cdecf3a86ff345c1b76e788b82f8e2ccab08fdbff7531665fdc2f4a516fe",
+      "kernelSha256": "6d21e258ed01adcdca19193acd63bf9632706df6cddf5e49d4b003c397e57da0",
+      "kernelBytes": 1684251,
+      "functions": 833,
+      "operations": 2,
+      "ancestorOperations": 1,
+      "assetsCompared": 42,
+      "assetListSha256": "21d19a0f18e0b77e9569e6e9d8a1f9994b011b37b70a10b3276b97094c264ca1",
+      "assemblerSha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+      "workingDirectoryFiles": 0,
+      "releaseReady": false
+    }
+  ],
+  "sameParentLink": true,
+  "testnet": {
+    "compilerSha256": "30baaff269743c7c5a6cacaa06f6d6e4430594f01e3a8c0ae329773394a07172",
+    "state": "Running",
+    "headReconfirmed": true,
+    "successorEdits": 1
+  },
+  "sessions": [
+    {
+      "step": "lineage",
+      "responses": 185,
+      "trace": {
+        "get_artifact": 117,
+        "rebuild_workspace": 3,
+        "open_revision": 1,
+        "put_artifact": 61
+      },
+      "ledgerWrites": 61
+    },
+    {
+      "step": "deposit",
+      "responses": 131,
+      "trace": {
+        "get_artifact": 117,
+        "rebuild_workspace": 2,
+        "open_revision": 1,
+        "put_artifact": 8
+      },
+      "ledgerWrites": 8
+    },
+    {
+      "step": "prepare",
+      "responses": 131,
+      "trace": {
+        "get_artifact": 125,
+        "rebuild_workspace": 2,
+        "open_revision": 1
+      },
+      "ledgerWrites": 0
+    },
+    {
+      "step": "save",
+      "responses": 133,
+      "trace": {
+        "get_artifact": 125,
+        "rebuild_workspace": 2,
+        "open_revision": 1,
+        "put_artifact": 2
+      },
+      "ledgerWrites": 2
+    },
+    {
+      "step": "reopen",
+      "responses": 133,
+      "trace": {
+        "get_artifact": 127,
+        "rebuild_workspace": 2,
+        "open_revision": 1
+      },
+      "ledgerWrites": 0
+    },
+    {
+      "step": "successor",
+      "responses": 190,
+      "trace": {
+        "get_artifact": 178,
+        "rebuild_workspace": 4,
+        "open_revision": 2,
+        "list": 2,
+        "run_testnet": 1
+      },
+      "ledgerWrites": 0
+    }
+  ],
+  "signedEvidence": {
+    "profiles": 36,
+    "positive": 36,
+    "negative": 79,
+    "failedCapabilities": [
+      "runtime.accepted"
+    ],
+    "fresh": true,
+    "signatureVerified": true,
+    "releaseReady": false
+  },
+  "publisherSignatureVerified": true,
+  "statementSha256": "7f469bb6dadc9d6f027a50b4a699121f80b8e0712f38a6008382b1ed710ca105",
+  "refusals": 36,
+  "refusalWrites": 0,
+  "groups": {
+    "changed input": [
+      "altered component",
+      "lineage for another installation",
+      "lineage from another root",
+      "another trusted root",
+      "altered checkpoint operation",
+      "altered served asset",
+      "Testnet head moved",
+      "altered standards report",
+      "altered capability report",
+      "altered issuer report",
+      "altered passkey report",
+      "altered rebuild provenance",
+      "altered signed review",
+      "another distribution",
+      "altered signed statement"
+    ],
+    "another account": [
+      "other account opens the lineage",
+      "other account with the owner draft key opens the lineage",
+      "other account opens the revision",
+      "other account with the owner draft key opens the revision",
+      "other account opens the assembler",
+      "other account with the owner draft key opens the assembler",
+      "other account opens the observations",
+      "other account with the owner draft key opens the observations",
+      "other account opens the signed review",
+      "other account with the owner draft key opens the signed review",
+      "reviewer opens a revision of the other account",
+      "reviewer without the owner draft key"
+    ],
+    "substituted assembler": [
+      "part altered in transit",
+      "reference of another kind",
+      "sealed archive of another module",
+      "archive that declares another digest"
+    ],
+    "untrusted signer": [
+      "valid signature from an unlisted key",
+      "unlisted signature under the reviewer name",
+      "saved review opened with another pin",
+      "review signed by the delegated access key",
+      "revoked reviewer certificate"
+    ]
+  }
+}

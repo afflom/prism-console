@@ -52,7 +52,7 @@ export function registerReferences(ctx){
      if(!URL.canParse(v))return false;
      const uri=new URL(v);
      const pattern=template('https://{host}{+path}');
-     return uri.origin===origin&&!uri.username&&!uri.password&&!uri.hash&&pattern.fill({host:uri.host,path:uri.pathname})===uri.href;
+     return uri.origin===(ctx.installation?.origin??origin)&&!uri.username&&!uri.password&&!uri.hash&&pattern.fill({host:uri.host,path:uri.pathname})===uri.href;
    }),{'relative endpoint':a=>a[1]='relative','fragment':a=>a[1]+='#x'});
  const templates=doc(manifest).resourceTemplates.map(t=>t.uriTemplate);
  test('ietf.rfc6570',manifest,'Parameter expansion and round-trip of all resource templates',templates,
