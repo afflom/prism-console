@@ -7,11 +7,16 @@ import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
 
-const args=process.argv.slice(2),shared=args[0]==='--shared-browser';
-if(shared)args.shift();
-assert.ok(args.length===1||args.length===2,'Supply [--shared-browser] BRIDGE [REPORTS]');
+const args=process.argv.slice(2);
+const indexes=new Map([
+ ['issuer-transport','a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5'],
+ ['shared-browser','df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09'],
+ ['combined-browser','ea1ed1f199d15a3adbcd87fc52eb9b58059eeca599c00ee7f4da87c6ff302ec4']
+]);
+const label=args[0]?.startsWith('--')?args.shift().slice(2):'issuer-transport';
+assert.ok(indexes.has(label)&&[1,2].includes(args.length)&&args.every(a=>!a.startsWith('--')),
+ 'Supply [--shared-browser | --combined-browser] BRIDGE [REPORTS]');
 const [bridge,directory]=args,root=resolve(bridge);
-const label=shared?'shared-browser':'issuer-transport';
 const load=name=>import(resolve(root,name+'.mjs'));
 const {runtimeReview}=await load('verifier/runtime-interface');
 const {compileCoverage,checkObservations}=await load('verifier/compile-coverage');
@@ -20,7 +25,7 @@ const read=name=>readFileSync(resolve(root,'build',name+'.json'));
 const evidence=name=>readFileSync('../../docs/evidence/'+label+'-'+name+'.json');
 const measurement=JSON.parse(evidence('measurement'));
 const indexBytes=evidence('index');
-assert.equal(sha(indexBytes),shared?'df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09':'a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5');
+assert.equal(sha(indexBytes),indexes.get(label));
 const index=JSON.parse(indexBytes);
 const raw=read(label),image=sha(raw);
 assert.equal(image,index.imageSha256);

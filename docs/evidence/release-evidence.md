@@ -1258,3 +1258,61 @@ rank 32 reported `NON_GRAPHICAL_AUTHORING_FORBIDDEN`. The issuer rejected all
 12 locally signed negative cases, including the measured pair with successful
 telemetry. Neither the copy nor its fixture signatures authorize a release.
 Recompute the documents on any changed distribution.
+
+### Independent declaration on the combined browser
+
+The [index](combined-browser-index.json) binds [six reports](combined-browser/)
+to 72effce9 and its worker 0e277d9e. Use the dispatch-model directory of
+#8 at d79e22b as BRIDGE. Restore the candidate using #27's
+`node tests/shared-browser-fixture.mjs --combined-browser` and place
+combined-browser.json under BRIDGE/build. From this branch's
+build/dispatch-model check the saved reports with
+
+```sh
+node tests/issuer-declaration.mjs --combined-browser "$BRIDGE"
+```
+
+For a fresh replay, use Chromium 156.0.8078.79 and Node 24.22.3. Set GEN to
+tests/self-generation-engines.mjs from #36 at ced7b69, SHA-256
+`feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844`.
+Use absolute paths for BRIDGE and GEN. Set CHROMIUM to the browser executable.
+
+```sh
+(
+  set -e
+  cd "$BRIDGE"
+  export NODE_OPTIONS=--max-old-space-size=2950
+  image=build/combined-browser.json
+  digest=72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800
+  edge=0e277d9e9e62c785f3f595bd35a9658fa65b6cf00b8963dfc9105246cf9aa727
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge"
+  node tests/compiler-service-browser.mjs --bindings "$@"
+  node tests/compiler-service-browser.mjs --direct "$@"
+  node tests/runtime-isolation.mjs "$@"
+  node tests/runtime-lineage.mjs "$GEN" "$@"
+  node tests/isolated-generations.mjs "$@"
+  for report in bindings fields isolation
+  do
+    pin=$(sha256sum "build/review-$digest-$report.json" | cut -c1-64)
+    set -- "$@" "--$report-pin=$pin"
+  done
+  node tests/integrated-runtime.mjs "$@" --reports=build
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge" --reports=build --index=build/combined-review-index.json
+  node tests/index-successor.mjs "$@"
+  node tests/runtime-admission.mjs "$@" --index-pin=ea1ed1f199d15a3adbcd87fc52eb9b58059eeca599c00ee7f4da87c6ff302ec4
+)
+node tests/issuer-declaration.mjs --combined-browser "$BRIDGE" "$BRIDGE/build"
+```
+
+The saved and fresh runs matched. Chromium submitted 158 bindings covering
+1,011 options and 42 direct edits. Both engines reproduced 42 outputs,
+nine targets and three generations (72effce9, 93151f2c, c2df5946).
+Isolated execution denied three source reads and subprocess execution
+and attempted zero fetches. The inventory had 832 modeled functions,
+no inherited handlers, 717 generic callbacks and 328 open callbacks.
+
+The declaration remained 4,205 bytes with SHA-256
+`a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
+Each attempt to assert either flag prematurely failed. The measured
+runtime.accepted result remains false and ranks 30 and 32 still refuse.
+No production installation or new publisher verdict is claimed.
