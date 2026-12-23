@@ -1,6 +1,9 @@
 // Disposable receipts exercise the reader, without any publisher authority.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {canonical} from '../verifier/canonical.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
@@ -45,3 +48,37 @@ for(const mutate of [
 const stable=Buffer.from(model.toString().replaceAll('review.test','prism.uor.foundation'));
 assert.throws(()=>readTestnetOrigin(stable,sha(stable)),/isolated HTTPS/);
 console.log('Two origins, 14 refusals. Local receipt controls only.');
+
+// The operator command consumes an independently supplied receipt digest.
+// Only the temporary fixture below computes that digest from its own bytes.
+const dir=mkdtempSync(join(tmpdir(),'modeled-receipt-'));
+try{
+ const input=join(dir,'receipt.json'),output=join(dir,'verified.json');
+ writeFileSync(input,valid,{mode:0o600});
+ const env={PRISM_TESTNET_MODEL:'tests/review-origin.json',PRISM_TESTNET_IMAGE:'build/review-slot.json',
+   PRISM_MODEL_PIN:pins.modelSha256,PRISM_IMAGE_PIN:pins.imageSha256,PRISM_REQUEST_PIN:pins.requestSha256,
+   PRISM_RECEIPT_PIN:sha(valid)};
+ function invoke(change={},destination=output){
+   const result=spawnSync(process.execPath,['tests/publisher-installation.mjs','--model',input,destination],
+     {env:{...env,...change},encoding:'utf8'});
+   assert.ifError(result.error);
+   assert.equal(result.stdout,'');
+   assert.ok(!result.stderr.includes(dir)&&!result.stderr.includes(sha(valid)));
+   return result.status;
+ }
+ for(const key of Object.keys(env)){
+   assert.equal(invoke({[key]:undefined}),1,key);
+   assert.ok(!existsSync(output));
+ }
+ for(const key of ['PRISM_RECEIPT_PIN','PRISM_MODEL_PIN','PRISM_IMAGE_PIN','PRISM_REQUEST_PIN']){
+   assert.equal(invoke({[key]:sha('wrong')}),1,key);
+   assert.ok(!existsSync(output));
+ }
+ assert.equal(invoke({},'build/forbidden-verified.json'),1);
+ assert.equal(invoke(),0);
+ assert.ok(readFileSync(output).equals(pack(check(valid))));
+ assert.equal(statSync(output).mode&0o077,0);
+ assert.equal(invoke(),1);
+ assert.ok(readFileSync(output).equals(pack(check(valid))));
+ console.log('Private installation output verified. Missing inputs, changed pins, in-tree output and overwrite refused.');
+}finally{rmSync(dir,{recursive:true,force:true})}

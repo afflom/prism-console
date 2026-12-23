@@ -696,6 +696,27 @@ a foreign audience and stable origin. The original --peer still builds
 b8160a92 and retains the previous discovery results. Neither fixture
 identifies an actual publisher deployment. External OpenID remains disabled.
 
+### One verified installation for enrollment and named Testnets
+
+Use the same reviewed inputs as the browser recorder. Export
+`PRISM_TESTNET_MODEL` and `PRISM_TESTNET_IMAGE` as file paths, plus
+`PRISM_MODEL_PIN`, `PRISM_IMAGE_PIN` and `PRISM_REQUEST_PIN` from the
+independent review. Export `PRISM_RECEIPT_PIN` using the current digest
+authenticated by the Foundation operator independently of the slot.
+Keep the receipt and the new output file outside the checkout.
+
+```sh
+node tests/publisher-installation.mjs --model "$RECEIPT_PATH" "$VERIFIED_PATH"
+```
+
+The command runs offline and writes the verified origin, image, receipt
+and ledger identity to a new private file. It never installs a worker
+or issues an operator receipt. Use that same file as `--installation`
+in the enrollment and named Testnet runners. Supply the exact origin from
+the verified result and the source digest from the reviewed image manifest
+for the named Testnet run. Reverify after a slot or image change. Keep the
+existing historical command for the original operator package.
+
 ### Ledger-bound discovery
 
 The v2 directories package the same images and requests with an updated

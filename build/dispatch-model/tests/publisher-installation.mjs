@@ -1,13 +1,38 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {dirname,relative,sep} from 'node:path';
+import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
-import {installationRequest,verifyInstallation} from '../verifier/publisher-installation.mjs';
+import {installationRequest,verifyInstallation,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
 import {observePublisherLedger} from '../verifier/publisher-ledger.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const raw=readFileSync('build/publisher-testnet.json');
+// Use the same reviewed inputs as the browser recorder. A modeled run must
+// never fall back to the historical operator image or derive its own pins.
 const [receipt,pin]=process.argv.slice(2);
-if(receipt){
+const raw=receipt==='--model'?null:readFileSync('build/publisher-testnet.json');
+if(receipt==='--model'){
+ try{
+   const [input,output]=process.argv.slice(3);
+   assert.ok(input&&output&&process.argv.length===5);
+   const root=realpathSync(new URL('../../../',import.meta.url));
+   const outside=path=>{
+     const rel=relative(root,realpathSync(path));
+     return rel==='..'||rel.startsWith('..'+sep);
+   };
+   assert.ok(outside(input)&&outside(dirname(output)));
+   const {PRISM_TESTNET_MODEL,PRISM_TESTNET_IMAGE,PRISM_MODEL_PIN,PRISM_IMAGE_PIN,
+     PRISM_REQUEST_PIN,PRISM_RECEIPT_PIN}=process.env;
+   const pins={modelSha256:PRISM_MODEL_PIN,imageSha256:PRISM_IMAGE_PIN,requestSha256:PRISM_REQUEST_PIN};
+   for(const pin of [...Object.values(pins),PRISM_RECEIPT_PIN])assert.match(pin,/^[a-f0-9]{64}$/);
+   const verified=verifyModeledInstallation(readFileSync(PRISM_TESTNET_IMAGE),
+     readFileSync(PRISM_TESTNET_MODEL),pins,readFileSync(input),PRISM_RECEIPT_PIN);
+   writeFileSync(output,canonical(verified),{mode:0o600,flag:'wx'});
+ }catch{
+   // Do not include raw assertion diffs, local paths or private receipt data.
+   console.error('Modeled installation refused. Check the private receipt, reviewed inputs and new output path.');
+   process.exitCode=1;
+ }
+}else if(receipt){
  const result=verifyInstallation(raw,readFileSync(receipt),pin);
  console.log(JSON.stringify(result,null,2));
 }else{
