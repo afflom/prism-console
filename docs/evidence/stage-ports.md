@@ -160,3 +160,43 @@ covers 8,032,957 bytes. Both engines passed 16 chunks and 86 checks.
 Only the outer renderBrowserSurface changed in the reader inventory.
 The 12 display reviews and 557 approvals across the image were unchanged.
 315 callbacks remain open for independent review.
+
+## Check the navigation owner independently of the drawer
+
+Start from reader-actions at a67fd8eb. The `--reader-owner` build is
+8,034,997 bytes with SHA-256
+`9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d`.
+The [owner check](../../build/dispatch-model/src/reader-owner.js)
+uses the signer and credential captured by the current navigation.
+It runs on reader operations, completion and drawer refresh. A late drawer
+refresh therefore cannot discard a newer page on the basis of an old drawer
+snapshot. A completed public document can survive the first certificate
+for the same credential. A pending navigation drops the old document
+before a tab can display it under a different address.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-owner
+node --expose-gc tests/stage.mjs --bundle build/reader-owner.json
+node tests/installed-intents.mjs --reader-actions
+node tests/installed-intents.mjs --reader-owner
+node tests/stage-commit.mjs --reader-owner
+node tests/reader-flow.mjs --reader-owner
+node tests/browsing-overlap.mjs --reader-owner
+node tests/reader-display.mjs --reader-owner
+node tests/browsing.mjs 8000 --reader-owner build/reader-actions.json build/reader-owner.json
+```
+
+Chromium reproduced the stuck wait card and delayed clearing on the
+parent. The child returned to the start links after simulated loss of
+authorization, enrollment and startup key loading. A later drawer refresh
+preserved the new document. The first certificate and pending tab tests
+also passed. The harness changes identity state directly and uses controlled
+replies. It does not perform a live enrollment.
+
+Of 8,000 pairs, 345 app launches changed. In each case the address
+differed from the prior page. Replaying the parent with only that document
+and app stage removed reproduced the full child trace for every difference.
+Both engines passed 16 chunks and 86 checks. All 18 late success and
+failure cases and 15 overlaps passed. The 557 prior approvals stayed
+unchanged. The new owner check is unreviewed, bringing the open count
+to 316.

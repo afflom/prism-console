@@ -1,13 +1,14 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--reader-actions','--reader-reset','--combined-flows'],true);
+const {image:selection,compiler}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--combined-flows'],true);
 // Replay selected reader rules in isolation and challenge the compiled model.
 import assert from 'node:assert/strict';
-import {readerActionsImage,readerResetImage,combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
+import {readerOwnerImage,readerActionsImage,readerResetImage,combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart} from '../verifier/browsing.mjs';
-const actions=selection==='--reader-actions';
-const {tree,text,pick,model,bundle,source}=actions?load('reader-actions',readerActionsImage):selection==='--reader-reset'?load('reader-reset',readerResetImage):selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
+const owner=selection==='--reader-owner';
+const actions=owner||selection==='--reader-actions';
+const {tree,text,pick,model,bundle,source}=owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):selection==='--reader-reset'?load('reader-reset',readerResetImage):selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
 const changes=actions?[
  m=>m.reader.actions.reverse(),m=>m.reader.actions[0].when='unresolved',
@@ -38,7 +39,7 @@ if(compiler){
  }
  console.log('Both engines refused',changes.length,'altered reader models');
 }
-const names=['browseSigner','renderBrowserSurface','resolveOmniboxUri','openBrowserUri','browseIs','browseFlow','journeyIs','graphValue','handoffRule','sameRecord','canonJsonStr'];
+const names=[...owner?['drawerRequest']:[],'browseSigner','renderBrowserSurface','resolveOmniboxUri','openBrowserUri','browseIs','browseFlow','journeyIs','graphValue','handoffRule','sameRecord','canonJsonStr'];
 const code=names.map(name=>{
  const hits=tree.body.filter(n=>pick(n)===name);
  assert.equal(hits.length,1,name);

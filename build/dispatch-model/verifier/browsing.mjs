@@ -36,6 +36,7 @@ export const streamRoute={rules:'9975e16e340cb240a55198145f7bb17f8eabf92c586471d
 export const routeDigest='2e71dcadf5feeead57ed3638175343d457506559e4637ccd01df4e54c2838821';
 export const browserOrder={"rules":"f9cb80ffe001bfce79b2ec33ca739513b13fafcbc7d491f75175961f702f967e","compiled":"deb1b004f45e06e49ec1be33dacf14253ae3a4df09ec66a21a687e2ea44a52e1"};
 export const drawerOrder={"rules": "f66d8e0d1310a8b6a75f214a97eb02c56e81ceb9dc0a9102265e66f500472f52", "compiled": "611e61e2e72b88663ab0584bdf4c09117c9a5f7d75fe1c6a15fdbce518786ab3"};
+export const ownerDigests={"drawerRequest":"ed0712a6f619595fcd3ac14a0bed8bca3824ce24a82d3ace899460e6d058cf8b","renderBrowserSurface":"2560c578c4f8507f181068146f6cd1e2656a9bf3f66afdd599e8db122f692ace","openBrowserUri":"1aa5145b6f2ce2f368aa3d268fb852191dac4208c2cae16d4a9545d585d91977","openPersonalAppStage":"ae526e72c3505ff73598a90f9631d28821857a3a3ab3d49c7081c3a1340f48ba","stepPersonalAppEvent":"1979ad1ccd623b4214e39bd1dc363bc1f27d5fe54015fb87b5d77cf2d74178d8"};
 export const resetDigests={"drawerRequest":"d2f69ffa671b0133f439b4363e3379addafd5a20c88820cc509dfe63842ee33e","openBrowserUri":"5252d2fe236daa541448afd87ea6ccec265b7474d124e3dea3d3a5a1d6bae539","openPersonalAppStage":"32e9c59a6889565792c369645908fb6556f4776aa8386e875bd096a5d122e0b2","stepPersonalAppEvent":"997261596a70fb4b26674f79d6c58a8c823b176fbf39017877038643a075bf9f"};
 export const sessionDigests={"drawerRequest":"008c5d6a788b1382f016002dbcdcecdc8152a479c727865a258341ad41f6d5e6","openBrowserUri":"3d642b4ef4803dd17ff90067a6f5f5158e188e3128ac668711afd13325c755fd","openPersonalAppStage":"32e9c59a6889565792c369645908fb6556f4776aa8386e875bd096a5d122e0b2","stepPersonalAppEvent":"997261596a70fb4b26674f79d6c58a8c823b176fbf39017877038643a075bf9f"};
 export const ownerDrawer='b57a88a3462c3603ac11cece52eae952c8c3ba1e515479e6bab033ae6f223543';
@@ -153,7 +154,8 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
  assert.equal(navigation.length,1,'Changed browsing helper openBrowserUri');
  const [{start,end}]=navigation;
  const digest=sha(text.slice(start,end));
- const sessionPins=digest===resetDigests.openBrowserUri?resetDigests:sessionDigests;
+ const owner=profile===readerActions&&digest===ownerDigests.openBrowserUri;
+ const sessionPins=owner?ownerDigests:digest===resetDigests.openBrowserUri?resetDigests:sessionDigests;
  const scoped=(profile===stagePorts||profile===readerActions)&&digest===sessionPins.openBrowserUri;
  const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
@@ -170,7 +172,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
    if(routed)known.set('subscribeSource',routeDigest);
    if(reader)for(const [name,hash] of Object.entries(readerDigests))known.set(name,hash);
    if(profile===readerActions){
-    assert.equal(digest,resetDigests.openBrowserUri,'Missing navigation guard');
+    assert.equal(digest,owner?ownerDigests.openBrowserUri:resetDigests.openBrowserUri,'Missing navigation guard');
     known.set('renderBrowserSurface',readerActions.display);
    }
    assert.equal(digest,scoped?sessionPins.openBrowserUri:reader?readerDigests.openBrowserUri:guardedNavigation.get(ordered.rules),'Missing navigation guard');
