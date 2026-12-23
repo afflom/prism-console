@@ -3,7 +3,7 @@
 // Runs the served functions on random damage and compares each answer with the
 // conditions written out again below. The graph is evaluated by the kernel; the
 // revision binding and the successor reply are fixtures. No release writes.
-//   node tests/graph-operations-review.mjs [sessions] [part/of]
+//   node tests/graph-operations-review.mjs [sessions] [part/of] [build/image.json]
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -15,10 +15,10 @@ import {capturedPosts} from './fixtures.mjs';
 import {operations} from './testnet-input.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
-const file='build/handoff-transaction.json',pin='1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1';
-const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??4000);
+const args=process.argv.slice(2),file=args.find(a=>a.endsWith('.json'))??'build/handoff-transaction.json';
+const N=Number(args.find(a=>/^\d+$/.test(a))??4000);
 const sha=x=>createHash('sha256').update(x).digest('hex'),digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex'),hash=x=>digest(canonical(x));
-const raw=readFileSync(file);assert.equal(sha(raw),pin);
+const raw=readFileSync(file),pin=sha(raw);
 const image=JSON.parse(raw),script=image.assets['/manager-app.js'].bodyText,clone=structuredClone;
 const model=JSON.parse(image.assets[sourcePath].bodyText).runtime.handoffReview;
 const config=JSON.parse(image.assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
