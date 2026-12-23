@@ -260,3 +260,37 @@ rejects five directory substitutions and nine changed declarations.
 Reproducing those hashes grants no approval for the application logic.
 The controller rehearsal uses the #34 child and a disposable signing key.
 It does not submit a release or prove hosted admission.
+
+### Sharing operand traversal
+
+From build/served-directory.json, run `node bootstrap/measured-operands.mjs`
+and `node tests/factored-operands.mjs`. In the 130-case expandPlan interpreter,
+cases 14 through 28 walk the operands starting at index two. Cases 95 through
+130 walk them starting at index one. Each walk uses the same local variables
+and returns immediately on a nested error. The measured transform compares
+every leading walk within each range and checks that all cases dispatch on
+a distinct integer in order. Two disjoint guards now perform those walks
+before the original case bodies. A tag outside these ranges reaches the
+original dispatch without executing either walk. The operation dictionary,
+unknown-tag path and scope restoration remain intact.
+
+The inverse test reconstructs the full original source and library after
+restoring the deduplicated prefixes and the two content references. It also
+alters operand order, loop contents, dispatch identity and fallback shape
+individually and requires each attempted transformation to fail. Compare
+the two emitted JavaScript modules by digest before using earlier host
+observations. The kernel changes and requires fresh generation evidence.
+
+Both engines reproduced build/factored-directory.json with SHA-256
+d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89
+(8,345,694 bytes). The 29,253-byte saving leaves 42,913 bytes free.
+The [reviewer's estimate](https://github.com/afflom/prism-console/pull/8)
+of 29,119 additional bytes used an earlier rehearsal. Measure the actual
+attached bytes again before admission.
+
+Run `node tests/authority-redirects.mjs` on this image. The registered
+OpenID client path accepts HTTPS only. The distinct MCP consent effect
+also accepts HTTP on localhost, 127.0.0.1 and [::1]. Tests exercise both
+paths with the same URLs, deny lookalikes, credentials and fragments,
+check reserved callback parameters, verify per-page script nonces and
+check the 512-character nonce and 2,048-character form field limits.
