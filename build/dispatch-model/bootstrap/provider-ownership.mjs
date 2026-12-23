@@ -137,8 +137,9 @@ export function installProviderOwnership(source,lib,host){
     updateLayout('response.identity');
   }
 
-  // Ownership lookup uses accountAction 6. Fail closed on a lookup error; an
-  // empty index is not an error and continues to the next pending identity.
+  // Ownership lookup uses accountAction 6. Fail closed on a lookup error or
+  // malformed non-array index response; an empty index [] is legitimate and
+  // continues to the next pending identity.
   {
     const rule=services['response.accounts'];
     const responseBinding=rule.output.$let[0][1];
@@ -149,7 +150,8 @@ export function installProviderOwnership(source,lib,host){
       equal(context('edge.accountAction'),ACTION),
       not(all(
         equal({$integer:get(response,'ok')},1),
-        equal({$integer:get(response,'status')},200)
+        equal({$integer:get(response,'status')},200),
+        equal(type(input('ids')),'array')
       ))
     );
     const idsBranch=body.$branch[2];
@@ -178,15 +180,34 @@ export function installProviderOwnership(source,lib,host){
     updateLayout('response.accounts');
   }
 
-  // response.account already fetches the latest account from the handle index
-  // for login. For action 6 hand it to response.identity instead of login.
+  // response.account fetches the latest account from the index. For action 6
+  // (both identity lookup proof 8 and account lookup proof 9), refuse any
+  // unavailable, malformed, empty, or incomplete second read instead of
+  // treating it as "no account".
   {
     const rule=services['response.account'];
     const body=rule.output.$transition[1].$let.at(-1);
     const existing=structuredClone(body);
+    const firstResult=at(get(input('reply'),'results'),0);
+    const accountSubject=get(account,'subject');
+    const accountValid=all(
+      equal({$integer:get(firstResult,'ok')},1),
+      equal({$integer:get(firstResult,'status')},200),
+      equal(type(input('items')),'array'),
+      atLeast(length(input('items')),1),
+      equal(type(account),'object'),
+      equal(type(handle),'text'),
+      atLeast(length(handle),1),
+      equal(type(accountSubject),'text'),
+      atLeast(length(accountSubject),1)
+    );
     rule.output.$transition[1].$let[rule.output.$transition[1].$let.length-1]=branch(
       equal(context('edge.accountAction'),ACTION),
-      project('response.identity',account),
+      branch(
+        accountValid,
+        project('response.identity',account),
+        observe('error',{code:'IDENTITY_PROOF_REQUIRED',error:'Provider identity ownership lookup failed'})
+      ),
       existing
     );
     updateLayout('response.account');
