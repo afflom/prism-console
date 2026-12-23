@@ -93,6 +93,15 @@ const results=[];
  }
  replay?.finish(results);
  assert.equal(probe.writes(),1);
+ if(process.argv.includes("--onboarding")){
+   assert.ok(replay);
+   const {onboardingBridge}=await import("./slot-onboarding-bridge.mjs");
+   const captured=await onboardingBridge(process.argv[at+1],raw,replay.installation,()=>probe.connection(authorization,peer),env);
+   assert.equal(probe.writes(),3);
+   const review=replay.combine(captured);
+   console.log(review.observed,review.incomplete.length);
+   writeFileSync("build/peer-onboarding.json",JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
+ }
  assert.deepEqual(resolver.unknown,[]);
  writeFileSync('build/slot-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
    ...probe.evidence,matrix,browserChecks:process.argv.includes('--browser')?2:0,ledgerWrites:probe.writes(),publisherVerified:false},null,2)+'\n');
