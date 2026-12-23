@@ -39,8 +39,10 @@ function read(name,digest){
  return {parts,script,profile:model.accountProfile};
 }
 const parent=read('routed-headers','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9');
-assert.equal(process.argv.length,successor?3:2);
-const current=successor?read(successor,successorImages[successor]):
+const composed=process.argv[2]==='--transaction-editor';
+assert.equal(process.argv.length,successor||composed?3:2);
+const current=composed?read('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e'):
+ successor?read(successor,successorImages[successor]):
  read('custody-commit','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e');
 for(const name of ['custodyGetAllVaultKeys','ensureLocalCustodyKey','enrollNewUserAccount']){
  for(const [a,b] of [[parent,current],[current,parent]]){

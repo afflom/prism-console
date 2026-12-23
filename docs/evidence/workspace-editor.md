@@ -156,3 +156,48 @@ retained the original edit and changed the kernel from `02a77734` to
 `5fa0e0ab`. The console requested one save and one open without a raw
 checkpoint. The test used the fixture ledger, browser and worker in
 one disposable workspace.
+
+## Combined editor, directory and handoff review
+
+Start from the authority text and identity observation builds, retaining
+`build/routed-headers.json`, `build/authority-text.json` and
+`build/observed-editor.json`. Run from `build/dispatch-model` with
+Chromium available through `CHROMIUM`.
+
+```sh
+node --max-old-space-size=2450 bootstrap/measured-operands.mjs --directory-decisions
+node --max-old-space-size=2450 bootstrap/measured-operands.mjs --directory-transaction
+node --max-old-space-size=2450 bootstrap/measured-operands.mjs --transaction-editor
+node tests/composed-review.mjs
+node tests/editor-review.mjs --transaction-editor
+node tests/custody-commit.mjs --transaction-editor
+```
+
+The review is tied to
+`263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e`.
+The comparison uses the complete enclosing declarations from
+`9bea3a7a` for editor helpers and `d96a42f5` for earlier reviewed
+functions. It checks each callback's digest, name, enclosing function
+and category against that reference. The browser transaction handlers
+`checkedGraphOperations` and `attachSuccessor`, the admission check
+`admittedReceipt` and the identity controller
+`runCrossOsUserInteropCheck` stay outside this comparison.
+
+Both engines reproduced 8,342,671 bytes with 45,936 bytes remaining
+before attaching evidence. Of 92 independently matched browser
+callbacks, 36 came from the editor and 56 from the earlier review.
+The edge inventory independently matched another 16. Moving any
+one of those 108 callbacks out of its enclosing function failed review.
+
+Chromium confirmed that the five storage adapters (26 callbacks)
+preserve existing and legacy accounts through append, reload and
+signing. Eight altered and six mismatched controllers were rejected.
+Eight failed writes and two failed reads preserved the failure
+boundary. Four device keys signed after reload.
+
+The inventory accounts for 909 callbacks. There are 282 generic
+callbacks and 627 application callbacks in 21 nonempty groups.
+Changing one byte in the page withdraws all 134 classifications
+above. The editor retains 57 application callbacks and handoff
+retains 14. These counts describe this build only. They do not
+establish a passing release declaration.

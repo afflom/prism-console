@@ -1,0 +1,87 @@
+// Compare the emitted program and review inventory against each exact parent.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {parse} from 'acorn';
+import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
+import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
+
+function load(stem,pin){
+ const bytes=readFileSync('build/'+stem+'.json');
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
+ const bundle=JSON.parse(bytes);
+ const {callbacks,decisions}=runtimeReview(bundle);
+ return {bundle,callbacks,decisions};
+}
+function moduleReview(review,path){
+ const text=review.bundle.assets[path].bodyText;
+ const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
+ const {rows}=review.callbacks.modules.find(m=>m.path===path);
+ const nodes=new Map();
+ for(const node of tree.body){
+   const name=node.id?.name??node.declarations?.[0]?.id?.name;
+   if(name)nodes.set(name,node);
+ }
+ const owner=name=>{
+   const node=nodes.get(name);
+   assert.ok(node,name);
+   return text.slice(node.start,node.end);
+ };
+ return {tree,rows,owner};
+}
+const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548');
+const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
+const composed=load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const {bundle,decisions}=composed;
+const edge='/artifacts/edge-translator-shim.js';
+const excluded=['checkedGraphOperations','attachSuccessor','admittedReceipt','runCrossOsUserInteropCheck'];
+const key=({name,sha256,reviewed})=>[name,sha256,reviewed.owner,reviewed.category].join('/');
+for(const path of ['/manager-app.js',edge]){
+ const {rows,tree,owner}=moduleReview(composed,path);
+ const original=moduleReview(authority,path);
+ const alternate=path===edge?null:moduleReview(editor,path);
+ const expected=[],actual=[],bare=structuredClone(rows),sites=[];
+ for(const row of bare){
+   const prior=row.entry==='rebuildWorkspace'?alternate:original;
+   const old=prior.rows.find(r=>r.entry===row.entry);
+   assert.ok(old,row.entry);
+   for(const c of old.callbacks){
+     if(!c.reviewed||excluded.includes(c.reviewed.owner))continue;
+     const name=c.reviewed.owner;
+     assert.equal(owner(name),prior.owner(name),name);
+     expected.push(key(c));
+   }
+   for(const [index,c] of row.callbacks.entries()){
+     if(!c.reviewed)continue;
+     actual.push(key(c));
+     assert.ok(!excluded.includes(c.reviewed.owner));
+     if(path===edge&&['browserConsent','runConsentDialog','renderPublisherView','renderBootstrapAnchorHtml'].includes(c.reviewed.owner))continue;
+     sites.push([row.entry,index]);
+     delete c.reviewed;
+   }
+ }
+ assert.deepEqual(actual.sort(),expected.sort(),path);
+ assert.equal(sites.length,path===edge?16:92);
+ const again=structuredClone(bare);
+ reviewPrimitiveSites(bundle,path,again,tree);
+ assert.deepEqual(again,rows);
+ if(path===edge){
+   const reviewed=list=>list.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(key));
+   assert.deepEqual(reviewed(edgeCallbackInventory(bundle).rows),reviewed(rows));
+ }
+ // Relocating a callback while preserving its bytes invalidates the review.
+ for(const [entry,index] of sites){
+   const moved=structuredClone(bare);
+   moved.find(row=>row.entry===entry).callbacks[index].line=0;
+   assert.throws(()=>reviewPrimitiveSites(bundle,path,moved,tree),assert.AssertionError,entry);
+ }
+ console.log(path,sites.length,'verified and the same number of moved sites refused');
+}
+const counts=decisions.counts;
+assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callbacks.totals.libraryAndMixed);
+assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
+const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library;
+assert.equal(outstanding('rebuildWorkspace'),57);
+assert.equal(outstanding('requireMatch'),14);
+console.log(counts);
