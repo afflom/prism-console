@@ -604,8 +604,8 @@ building that package and the 574b3a3e image, run
 ```sh
 node tests/slot-oauth.mjs build/rehearsal574 --legacy-control
 node bootstrap/isolated-oauth.mjs
-node bootstrap/package-slot.mjs build/auth-v1 --isolated-oauth
-node tests/slot-oauth.mjs build/auth-v1
+node bootstrap/package-slot.mjs build/auth-v2 --isolated-oauth
+node tests/slot-oauth.mjs build/auth-v2
 cmp build/slot-oauth-report.json ../../docs/evidence/isolated-oauth.json
 ```
 
@@ -633,9 +633,9 @@ live ChatGPT authorizations required by J-28.
 
 ```sh
 node bootstrap/isolated-oauth.mjs --peer
-node bootstrap/package-slot.mjs build/peer-v1 --peer
-node tests/slot-oauth.mjs build/peer-v1 --peer
-CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-v1 --browser
+node bootstrap/package-slot.mjs build/peer-v2 --peer
+node tests/slot-oauth.mjs build/peer-v2 --peer
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-v2 --browser
 ```
 
 The first compiler projects the isolated audience check. Its successor
@@ -676,9 +676,9 @@ image=build/review-slot.json
 i=6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998
 r=4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672
 node bootstrap/isolated-oauth.mjs --model "$model" "$m" "$image"
-node bootstrap/package-slot.mjs build/review-v1 --model "$model" "$m" "$image" "$i"
-node bootstrap/package-slot.mjs build/review-v1 --model "$model" "$m" "$image" "$i" "$r"
-node tests/slot-oauth.mjs build/review-v1 --alternate
+node bootstrap/package-slot.mjs build/review-v2 --model "$model" "$m" "$image" "$i"
+node bootstrap/package-slot.mjs build/review-v2 --model "$model" "$m" "$image" "$i" "$r"
+node tests/slot-oauth.mjs build/review-v2 --alternate
 node tests/modeled-installation.mjs
 ```
 
@@ -695,3 +695,14 @@ The 14 negative controls include cross-origin receipts, swapped models,
 a foreign audience and stable origin. The original --peer still builds
 b8160a92 and retains the previous discovery results. Neither fixture
 identifies an actual publisher deployment. External OpenID remains disabled.
+
+### Ledger-bound discovery
+
+The v2 directories package the same images and requests with an updated
+OAuth wrapper. The wrapper snapshots the ledger identity used by the
+inner slot for its database and startup ping. Successful JWKS responses
+carry that identity and disable caching. Each enabled open now verifies
+all seven discovery headers in addition to the four counted MCP headers.
+The manifests are c6e14abb (OAuth), 0638f7a9 (peer) and 69fb0b5b
+(alternate). verifyModeledInstallation returns origin from the checked
+request alongside the verified ledger for downstream origin checks.

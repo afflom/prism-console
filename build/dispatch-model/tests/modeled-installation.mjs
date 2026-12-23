@@ -23,6 +23,7 @@ function receipt(r){
 const valid=receipt(request),foreign=receipt(peerRequest(other));
 const check=(proof,p=pins)=>verifyModeledInstallation(raw,model,p,proof,sha(proof));
 assert.equal(check(valid).imageSha256,pins.imageSha256);
+assert.equal(check(valid).origin,'https://review.test');
 assert.throws(()=>check(foreign),/Receipt differs/);
 assert.throws(()=>check(valid,{...pins,requestSha256:sha('wrong')}),/Wrong reviewed request/);
 assert.throws(()=>verifyModeledInstallation(raw,model,pins,valid,sha('stale')),/Unauthenticated/);

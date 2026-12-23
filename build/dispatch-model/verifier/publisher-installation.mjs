@@ -111,5 +111,5 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
 export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256){
  const request=modeledRequest(bytes,modelBytes,pins);
  assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed request');
- return verifyReceipt(request,receiptBytes,trustedReceiptSha256);
+ return {...verifyReceipt(request,receiptBytes,trustedReceiptSha256),origin:request.authorization.origin};
 }

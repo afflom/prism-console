@@ -57,6 +57,7 @@ try{
      for(const path of paths){
        const res=await send(path);
        assert.equal(res.status,authorization?200:503,path);
+       if(authorization)assert.equal(res.headers.get('x-prism-ledger'),probe.ledgerSha256,path);
        const doc=await res.json();
        assert.ok(!JSON.stringify(doc).includes('prism.uor.foundation'));
        docs.push(doc);

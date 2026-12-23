@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createPublicKey} from 'node:crypto';
 
 export async function openSlot(options){
- const {origin,authorization}=options;
+ const {origin,authorization,ledgerSha256}=options;
  const {authorization:model}=JSON.parse(readFileSync(new URL('publisher-installation-request.json',import.meta.url)));
  if(origin!==model.origin)throw Error('Wrong authorization origin');
  let jwks;
@@ -17,7 +17,7 @@ export async function openSlot(options){
    const pub=createPublicKey({format:'jwk',key}).export({format:'jwk'});
    jwks={keys:[{...pub,kid:key.kid,alg:'EdDSA',use:'sig'}]};
  }
- const slot=await openPinned(options);
+ const slot=await openPinned({...options,origin,ledgerSha256});
  return {close:slot.close,async fetch(req){
    const url=new URL(req.url);
    if(url.origin!==origin)return new Response(null,{status:403});
@@ -25,7 +25,7 @@ export async function openSlot(options){
    const unavailable=()=>Response.json({error:'temporarily_unavailable'},{status:503,headers:{'cache-control':'no-store'}});
    if(!jwks&&(path.startsWith('/oauth')||path.startsWith('/.well-known/oauth')||
       path==='/.well-known/jwks.json'||path==='/.well-known/openid-configuration'))return unavailable();
-   if(path==='/.well-known/jwks.json')return Response.json(jwks);
+   if(path==='/.well-known/jwks.json')return Response.json(jwks,{headers:{'x-prism-ledger':ledgerSha256,'cache-control':'no-store'}});
    return slot.fetch(req);
  }};
 }

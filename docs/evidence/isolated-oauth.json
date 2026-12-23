@@ -1,7 +1,7 @@
 {
   "scope": "Isolated OAuth fixture only",
   "image": "d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91",
-  "manifestSha256": "bdcc3f0ffcb81b058d025051920039d087d6e2bfa56ab9bf9800d8e091caed7b",
+  "manifestSha256": "c6e14abb5a0bd3484a6cb7a9f7a7404499d08ea08b6b781d29e8a643f5a85f85",
   "slotOpens": 3,
   "ledgerHeaders": 4,
   "discoveryPaths": [
