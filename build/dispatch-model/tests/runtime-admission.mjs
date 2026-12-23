@@ -1,4 +1,4 @@
-import {scopePin} from './scope-image.mjs';
+import {shortScopes,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -23,6 +23,13 @@ assert.equal(review.interfaceSha256,frozen.interfaceSha256);
 assert.deepEqual(review.interface.imports,frozen.imports);
 assert.deepEqual(review.interface.exports,frozen.exports);
 const scoped=sha(raw)===scopePin;
+if(shortScopes){
+  assert.ok(scoped,'Unexpected short-scopes image');
+  const functions=read('/artifacts/prism-runtime-library.json').kernel.functions;
+  assert.equal(functions.length,831);
+  assert.equal(functions.at(-1).service,'admission.inventory');
+  assert.equal(functions.at(-1).derive,'projection');
+}
 const directFields=Object.entries(source.graph.authoring.fields).filter(([,field])=>field.edit);
 const {modelKappa:prior,...declared}=source.models[capsPath];
 const targets=review.decisions.modelTargets.filter(x=>x.library+x.mixed>0);
@@ -60,13 +67,13 @@ assert.equal(review.callbacks.totals.libraryAndMixed,
 // The contributor child has no integrated run. The development image has
 // independent observations for both engines and the Chromium request boundary.
 const expanded=sha(raw)==='89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236';
-const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(scoped?'scopes-':expanded?'expanded-':'runtime-')+name+'.json'));
+const record=name=>JSON.parse(readFileSync('../../docs/evidence/'+(scoped?reportScope+'-':expanded?'expanded-':'runtime-')+name+'.json'));
 const generation=record('generation');
 const integrated=sha(raw)===generation.sha256;
 function observations(bindings,isolation){
   assert.equal(bindings.bundleSha256,sha(raw));
   assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
-  assert.equal(bindings.requestsSha256,scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.equal(bindings.requestsSha256,shortScopes?'58ddfe2fe3e8ffa5912dfe86d62042e65aea87d882a21b85c89496ea763c2a5a':scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
   assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
   for(const row of isolation){
     assert.equal(row.sha256,sha(raw));
@@ -107,7 +114,7 @@ function observations(bindings,isolation){
 }
 function directObservations(record){
   assert.equal(record.bundleSha256,scopePin);
-  assert.equal(record.requestsSha256,'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
+  assert.equal(record.requestsSha256,shortScopes?'4c58da2f237cf3830a48a7346e8e6a9d67c4aa7a5889d4e2f38ba3576e8b6d34':'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
   assert.deepEqual(record.controls,directFields.map(([name])=>name));
   assert.equal(record.edits.length,directFields.length);
   for(const [index,[name,field]] of directFields.entries()){

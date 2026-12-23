@@ -1,4 +1,4 @@
-import {edgeScopes,scoped,scopePath,scopePin} from './scope-image.mjs';
+import {edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 // Only the outer test reads the image and harness. Neither a compiler checkout
 // nor a separate assembler is available to the inner Node process.
 import {execFileSync} from 'node:child_process';
@@ -42,4 +42,4 @@ for(const engine of ['native','portable']){
  console.log(engine,record.sha256);
  results.push(record);
 }
-writeFileSync(edgeScopes?'build/edge-scopes-isolation.json':scoped?'build/scopes-isolation.json':expanded?'build/expanded-isolation.json':'build/runtime-isolation.json',JSON.stringify(results,null,2)+'\n');
+writeFileSync(edgeScopes?'build/edge-scopes-isolation.json':scoped?'build/'+reportScope+'-isolation.json':expanded?'build/expanded-isolation.json':'build/runtime-isolation.json',JSON.stringify(results,null,2)+'\n');

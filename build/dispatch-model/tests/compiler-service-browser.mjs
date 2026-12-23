@@ -1,4 +1,4 @@
-import {scoped,scopePath,scopePin} from './scope-image.mjs';
+import {shortScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 const expanded=process.argv.includes('--expanded');
 const integrated=scoped||expanded||process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
@@ -26,6 +26,16 @@ try{
   const bindings=direct||process.argv.includes('--bindings');
   let candidate,graphReply;
   const sent=[],models=new Map();
+  function requestDigest(){
+    if(shortScopes){
+      // Compare the entire edit request sequence to the previous image.
+      // Only substitute its expected source for this offline comparison.
+      const expectedSource='blake3:8db14c4013abce46798e32e23b9e341f9c59354bee946aea23313544787d3e79';
+      const previous=JSON.parse(readFileSync('../../docs/evidence/scopes-'+(direct?'fields':'bindings')+'.json'));
+      assert.equal(sha(JSON.stringify(sent.map(ctx=>({...ctx,expectedSource})))),previous.requestsSha256);
+    }
+    return sha(JSON.stringify(sent));
+  }
   if(bindings)assert.ok(integrated);
   page.setDefaultTimeout(120000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -83,8 +93,8 @@ try{
       attempts.push(edit);
     }
     assert.deepEqual(errors,[]);
-    writeFileSync('build/scopes-fields.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),
-      controls:history,edits:attempts,requestsSha256:sha(JSON.stringify(sent)),
+    writeFileSync('build/'+reportScope+'-fields.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),
+      controls:history,edits:attempts,requestsSha256:requestDigest(),
       scope:'Chromium direct edit requests intercepted before compilation'},null,2)+'\n');
   }else if(bindings){
     // Exercise the actual DOM and request builder. Stop at the edit boundary.
@@ -116,8 +126,8 @@ try{
     assert.deepEqual(errors,[]);
     checkControls(sent);
     assert.throws(()=>checkControls(sent.filter(ctx=>ctx.edits[0].control!=='factorRecord')),assert.AssertionError);
-    writeFileSync(scoped?'build/scopes-bindings.json':expanded?'build/expanded-bindings.json':'build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
-      requestsSha256:sha(JSON.stringify(sent)),scope:'Chromium submitForm requests intercepted before compilation'},null,2)+'\n');
+    writeFileSync(scoped?'build/'+reportScope+'-bindings.json':expanded?'build/expanded-bindings.json':'build/runtime-bindings.json',JSON.stringify({browser:browser.version(),bundleSha256:sha(seed),controls:history,
+      requestsSha256:requestDigest(),scope:'Chromium submitForm requests intercepted before compilation'},null,2)+'\n');
   }else{
     const forms=[
       ['defineCase/defineOperator/add','Arithmetic/Combine'],

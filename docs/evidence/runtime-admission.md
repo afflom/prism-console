@@ -348,7 +348,7 @@ reports before evaluating admission. Both engines passed 86 staging checks.
 Chromium submitted 158 bindings and 25 direct edits. Generation and isolation
 passed. The runtime declaration hash remains
 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
-All 22 open targets remain, including 166 generic callbacks among 663.
+The inventory lists 663 callbacks in 22 open model groups and 166 generic callbacks.
 The publisher still refuses runtime.accepted. No release acceptance is claimed.
 
 ### Inventory regression after bounded head reads
@@ -444,3 +444,39 @@ verifier/stable-release.mjs from #38 at 9037e80, run
 ```sh
 node --max-old-space-size=2950 tests/staging-inventory.mjs --bundle "$ADMISSION/build/short-scopes.json" --compact-review "$REVIEW" --evidence "$ADMISSION/build/short-queue.json"
 ```
+
+### Integrated 831-function runtime
+
+From the 317617da build above, run the following in build/dispatch-model.
+The short-scopes option pins the distribution and checks that its final
+projection is admission.inventory. Earlier 830-function images retain
+their separate checks and reports.
+
+```sh
+node --max-old-space-size=2350 tests/compiler-service-browser.mjs --short-scopes --bindings
+node --max-old-space-size=2350 tests/compiler-service-browser.mjs --short-scopes --direct
+node --max-old-space-size=2350 tests/integrated-runtime.mjs --short-scopes
+node tests/runtime-isolation.mjs --short-scopes
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/runtime-lineage.mjs build/generation-check.mjs --short-scopes
+node tests/isolated-generations.mjs --short-scopes
+node tests/runtime-admission.mjs build/short-scopes.json --short-scopes
+node tests/runtime-admission.mjs build/short-scopes.json --short-scopes --require-acceptance
+```
+
+The last two commands read the committed short-* reports. Compare the first
+six outputs in build/ with docs/evidence/ before relying on the result.
+Chromium sent [158 forms](short-bindings.json) and [25 direct edits](short-fields.json).
+The test checks every request against the current source and compares a
+copy with only expectedSource replaced to the earlier request digest.
+This tests the edit request boundary before compilation.
+
+Both engines reproduced [42 outputs and nine targets](short-generation.json)
+and regenerated the image [with source access denied](short-isolation.json).
+[Lineage](short-lineage.json) and [restricted generation](short-isolated-generations.json)
+agree on 317617da, 0ca22952 and 9cd372b1, including the three stale or
+invalid edit refusals. The [admission run](short-admission.json) found
+831 generated functions, zero inherited Wasm bodies and 663 application
+callbacks in 22 groups. The exact declaration and rule revision still
+match the saved publisher refusals. The final command fails with
+`Unresolved runtime inventory` as expected.

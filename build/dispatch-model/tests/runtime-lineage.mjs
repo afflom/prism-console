@@ -1,4 +1,4 @@
-import {scoped,scopePath,scopePin} from './scope-image.mjs';
+import {scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 // Repeat #36 against the integrated image without overwriting contributor inputs.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -34,5 +34,5 @@ try{
    }
    assert.deepEqual(observed,{engine,parentRefusals:expected.parentRefusals,generations:expected.generations});
  }
- if(expanded||scoped)writeFileSync(scoped?'build/scopes-lineage.json':'build/expanded-lineage.json',JSON.stringify(expected,null,2)+'\n');
+ if(expanded||scoped)writeFileSync(scoped?'build/'+reportScope+'-lineage.json':'build/expanded-lineage.json',JSON.stringify(expected,null,2)+'\n');
 }finally{rmSync(dir,{recursive:true,force:true})}

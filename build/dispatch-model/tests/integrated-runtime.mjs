@@ -1,4 +1,4 @@
-import {edgeScopes,scoped,scopePath,scopePin} from './scope-image.mjs';
+import {shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -23,8 +23,8 @@ if(edgeScopes){
  const parts=JSON.parse(assets['/artifacts/prism-runtime-library.json'].bodyText).drivers.edgeHost;
  assert.ok(compactEdgeScopes(assets[edge].bodyText,parts).compact===program);
 }else if(scoped){
- const parent=readFileSync('build/account-inventory.json');
- assert.equal(sha(parent),'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+ const parent=readFileSync(shortScopes?'build/service-edge.json':'build/account-inventory.json');
+ assert.equal(sha(parent),shortScopes?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
  assert.ok(JSON.parse(parent).assets[edge].bodyText===program);
 }else if(expanded){
  const {apply,routeEdits}=await import('../bootstrap/cross-os-identity.mjs');
@@ -56,5 +56,5 @@ for(const portable of [false,true]){
  console.log(portable?'portable':'native',report.outputs,models.length);
 }
 assert.deepEqual(results[0],results[1]);
-writeFileSync(edgeScopes?'build/edge-scopes-generation.json':scoped?'build/scopes-generation.json':expanded?'build/expanded-generation.json':'build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
+writeFileSync(edgeScopes?'build/edge-scopes-generation.json':scoped?'build/'+reportScope+'-generation.json':expanded?'build/expanded-generation.json':'build/runtime-generation.json',JSON.stringify({sha256:sha(raw),capacity:measureEvidenceCapacity(bundle),
  engines:['native','portable'],...results[0]},null,2)+'\n');

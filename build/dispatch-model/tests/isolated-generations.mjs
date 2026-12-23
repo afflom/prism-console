@@ -1,4 +1,4 @@
-import {scoped,scopePath,scopePin} from './scope-image.mjs';
+import {scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 // The outer process provides only a distribution, the two edit requests
 // and a small transport harness. No compiler code is imported from disk
 // by the generation process. Compare with the separately run #36 cases.
@@ -78,4 +78,4 @@ for(const engine of ['native','portable']){
  runs.push(run);
  console.log(engine,run.generations.map(g=>g.bundleSha256));
 }
-writeFileSync('build/'+(scoped?'scopes':view?'publisher-view':'expanded')+'-isolated-generations.json',JSON.stringify({engines:['native','portable'],...runs[0]},null,2)+'\n');
+writeFileSync('build/'+(scoped?reportScope:view?'publisher-view':'expanded')+'-isolated-generations.json',JSON.stringify({engines:['native','portable'],...runs[0]},null,2)+'\n');
