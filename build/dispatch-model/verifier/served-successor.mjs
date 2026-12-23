@@ -5,7 +5,7 @@ import {graphConsumer} from './graph-version.mjs';
 // extend the inventory only. No callback is promoted by matching them.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {streamRetry} from './browsing.mjs';
+import {streamRetry,streamIssuance} from './browsing.mjs';
 const pins={
  "mcpCall": "e8a802f0ca53066ef52dca214dcb3f17a52c513aba5f131317b705449ee29c1f",
  "signAndSubmitDraft": "85ba627ed4ca83b977ee1f9e589ebe0a746889c7dfeb83dc2601f50bc7726ef1",
@@ -61,7 +61,7 @@ export function successorInventory(tree,text,projected=false,commit=false,versio
  assert.ok(!moved||extended,'Missing live graph readback');
  if(versioned)assert.ok(changed&&extended&&moved,'Missing versioned successor');
  const expected=changed?{...transaction,...selected,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
- if(moved&&tree.body.some(node=>node.id?.name==='subscribeSource'&&hash(node)===streamRetry.helpers.subscribeSource)){
+ if(moved&&tree.body.some(node=>node.id?.name==='subscribeSource'&&[streamRetry,streamIssuance].some(x=>x.helpers.subscribeSource===hash(node)))){
    expected.mcpCall=streamRetry.transport;
  }
  if(moved)for(const name of observed)delete expected[name];

@@ -48,9 +48,9 @@ export function load(name,pin){
     program+='\n'+text.slice(hits[0].start,hits[0].end);
    }
   }
-  const result=session?'[subscribeSource,drawerRequest]':'[subscribeSource]';
-  const [run,drawer]=Function(...Object.keys(env),program+'\nreturn '+result)(...Object.values(env));
-  return {events,state,pending,run,drawer};
+  const result=session?'[subscribeSource,drawerRequest'+(transport?',mcpCall]':']'):'[subscribeSource]';
+  const [run,drawer,call]=Function(...Object.keys(env),program+'\nreturn '+result)(...Object.values(env));
+  return {events,state,pending,run,drawer,call};
  }
  return {open,source,bundle,model,text,tree,pick};
 }

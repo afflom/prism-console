@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import {readFileSync} from 'node:fs';
 import {load} from './stream-fixture.mjs';
-import {sharedEnrollmentImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage} from '../verifier/signing-journey.mjs';
+import {sharedEnrollmentImage,streamIssuanceImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage} from '../verifier/signing-journey.mjs';
 import {drawerPolicy,streamSession,streamRetry} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const old=load('combined-enrollment',combinedEnrollmentImage);
-const shared=process.argv[2]==='--shared-enrollment',retry=shared||process.argv[2]==='--stream-retry';
+const issuance=process.argv[2]==='--stream-issuance',shared=process.argv[2]==='--shared-enrollment',retry=shared||issuance||process.argv[2]==='--stream-retry';
 assert.equal(process.argv.length,retry?3:2);
-const next=shared?load('shared-enrollment',sharedEnrollmentImage):retry?load('stream-retry',streamRetryImage):load('stream-session',streamSessionImage);
+const next=issuance?load('stream-issuance',streamIssuanceImage):shared?load('shared-enrollment',sharedEnrollmentImage):retry?load('stream-retry',streamRetryImage):load('stream-session',streamSessionImage);
 const account='uor://alice',other='uor://bob';
 const uri='uor://example/feed',file='uor://uor.foundation';
 const prior=address=>({sourceUri:address,streamTitle:'saved',entries:[{title:'saved item'}]});
@@ -107,9 +107,9 @@ for(const status of [404,500]){
  unchanged(t,file);
 }
 
-// The combined image has its own full source comparison and inventory.
-if(shared){
- await import('./shared-enrollment.mjs');
+// These images have their own full source comparison and inventory.
+if(shared||issuance){
+ await import(shared?'./shared-enrollment.mjs':'./stream-issuance.mjs');
  console.log('Seven stale replies discarded, 404 and 500 preserved saved data, same-owner refresh and new-owner retry passed.');
  process.exit(0);
 }

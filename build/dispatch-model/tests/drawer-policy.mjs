@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import {load} from './stream-fixture.mjs';
-import {sharedEnrollmentImage,streamRetryImage,streamSessionImage,combinedEnrollmentImage,enrollmentImage,drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
+import {sharedEnrollmentImage,streamIssuanceImage,streamRetryImage,streamSessionImage,combinedEnrollmentImage,enrollmentImage,drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
 
+const issuance=process.argv[2]==='--stream-issuance';
 const shared=process.argv[2]==='--shared-enrollment';
-const retry=shared||process.argv[2]==='--stream-retry';
+const retry=shared||issuance||process.argv[2]==='--stream-retry';
 const stream=retry||process.argv[2]==='--stream-session';
 const joined=stream||process.argv[2]==='--combined-enrollment';
 assert.equal(process.argv.length,joined?3:2);
 const parent=joined?load('enrollment',enrollmentImage):load('stage-transition',stageTransitionImage);
-const child=shared?load('shared-enrollment',sharedEnrollmentImage):retry?load('stream-retry',streamRetryImage):stream?load('stream-session',streamSessionImage):joined?load('combined-enrollment',combinedEnrollmentImage):load('drawer-policy',drawerPolicyImage);
+const child=issuance?load('stream-issuance',streamIssuanceImage):shared?load('shared-enrollment',sharedEnrollmentImage):retry?load('stream-retry',streamRetryImage):stream?load('stream-session',streamSessionImage):joined?load('combined-enrollment',combinedEnrollmentImage):load('drawer-policy',drawerPolicyImage);
 const next=structuredClone(child.model);
 delete next.collection.policy;
 if(retry)delete next.stream.identity;
