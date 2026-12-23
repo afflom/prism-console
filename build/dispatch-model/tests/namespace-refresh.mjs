@@ -8,14 +8,14 @@ import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
-function load(name,pin){
+export function load(name,pin){
  const raw=readFileSync('build/'+name+'.json');
  assert.equal(sha(raw),pin);
  const {assets}=JSON.parse(raw);
  const script=assets['/manager-app.js'].bodyText;
  const {body}=parse(script,{ecmaVersion:'latest',sourceType:'module'});
  const browse=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.browsing;
- const names=['refreshPersonalNamespacePrisms','journeyOwner','graphValue','browseFirst','browseSigner','browseStore','browseKey','browseIs','handoffRule',
+ const names=['loadExistingCustody','openDrawer','refreshPersonalNamespacePrisms','journeyOwner','graphValue','browseFirst','browseSigner','browseStore','browseKey','browseIs','handoffRule',
   'journeyIs','journeyText','sameRecord','canonJsonStr','savePersonalPins','mergePersonalPrisms',
   'syncPersonalPrismsIntoDrawer',...browse.flows?['browseRecord','browseFlow']:[],...browse.collection?['drawerRequest']:[]];
  const code=names.map(name=>{
@@ -23,6 +23,7 @@ function load(name,pin){
    assert.equal(hits.length,1,name);
    return script.slice(hits[0].start,hits[0].end);
  }).join('\n');
+ const config=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
  const signing=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.signingJourney;
  function open(){
   const state={installedPrisms:[],personalPins:[]},notes=[],asks=[],syncs=[],list=[],keys=[];
@@ -35,13 +36,20 @@ function load(name,pin){
    const p=Promise.withResolvers();
    queue.push({...p,data});return p.promise;
   }
-  const env={browse,signing,state,journeyStatus:()=>name=>notes.push(name),
-   el:id=>id==='scm-personal-prisms-list'?{replaceChildren:(...rows)=>list.splice(0,list.length,...rows)}:{},
+  const status={textContent:''},renders=[],store=config.accountProfile.storage;
+  let active;
+  const env={browse,signing,state,config,navigator:{},document:{},renderCustodySummary(){},
+   custodyGetAllVaultKeys:async()=>[{keyPair:{privateKey:true},publicKeyRaw:active}],
+   custodyGet:async key=>key===store.activeKey?active:key===store.vaultIssuance+active?
+    {certificate:{subject:'uor://'+active+'/key',publicKey:{raw:active}}}:null,
+   journeyStatus:()=>name=>{notes.push(name);status.textContent=name},
+   el:id=>id==='scm-personal-status'?status:id==='scm-personal-prisms-list'?{replaceChildren:(...rows)=>list.splice(0,list.length,...rows)}:{focus(){},setAttribute(){}},
    journeyStep:()=>{},journeyView:(_,{item})=>[item.uri],draftOptions:()=>({}),
    journeyAsk:(_,data)=>hold(asks,data),gql:(_,data)=>hold(syncs,data),
-   deriveDraftKey:()=>hold(keys),renderDrawer(){},renderDockPinned(){},renderHome(){},renderSettingsFavorites(){}};
-  const api=Function(...Object.keys(env),code+'\nreturn {page:refreshPersonalNamespacePrisms,sync:syncPersonalPrismsIntoDrawer}')(...Object.values(env));
-  return {...api,state,select,notes,asks,syncs,list,keys,drawer:()=>state.installedPrisms.map(x=>x.uri)};
+   deriveDraftKey:()=>hold(keys),renderDrawer(){renders.push(state.installedPrisms.map(x=>x.uri))},renderDockPinned(){},renderHome(){},renderSettingsFavorites(){}};
+  const api=Function(...Object.keys(env),code+'\nreturn {openDrawer,loadExistingCustody,page:refreshPersonalNamespacePrisms,sync:syncPersonalPrismsIntoDrawer}')(...Object.values(env));
+  function reload(name){active=name;state._whoRefreshed=name;return api.loadExistingCustody()}
+  return {...api,state,reload,status,renders,select,notes,asks,syncs,list,keys,drawer:()=>state.installedPrisms.map(x=>x.uri)};
  }
  return {open,bundle:JSON.parse(raw)};
 }
@@ -113,7 +121,7 @@ for(const late of [false,true]){
  assert.deepEqual(t.notes,['personalFailed']);
 }
 console.log('Namespace isolation, key derivation, status, page and drawer ordering passed');
-function inspect({bundle}){
+export function inspect({bundle}){
  const {callbacks,decisions}=runtimeReview(bundle);
  const approvals=[];
  const row=callbacks.modules.find(m=>m.path==='/manager-app.js').rows.find(r=>r.entry==='ensureLocalCustodyKey');

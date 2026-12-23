@@ -26,6 +26,13 @@ export const streamDigests={
  "extractStreamEntities": "8b08e8253c7a08ced8cb53c1ea2fb76d63fd01d82e91f0c173016cc229f68f7f",
  "subscribeSource": "33ea660480eec5c5448cf9b9f6cf47a2485a1b75b1e27696e96eab607f49cab1"
 };
+export const drawerOrder={"rules": "f66d8e0d1310a8b6a75f214a97eb02c56e81ceb9dc0a9102265e66f500472f52", "compiled": "611e61e2e72b88663ab0584bdf4c09117c9a5f7d75fe1c6a15fdbce518786ab3"};
+export const drawerOrderDigests={
+ "savePersonalPins": "a58c2e6205ac3425b6b6663b30cb5f64eebf5d8ff5a54f95e94b580af2b4092e",
+ "drawerRequest": "8cf09f2323b2a312f2d0744c147a1491f58346b32b514b65ceb5fe6856b40a70",
+ "mergePersonalPrisms": "539cf136b0527f016406015b0386928c456e5d13ce6640a7628e5e574d25e787",
+ "syncPersonalPrismsIntoDrawer": "58a44e3d1b33b791ca6be8b811db807dd74d0958bd52208b0a60f930cf9cf725"
+};
 export const collectionDigests={
  savePersonalPins:'a58c2e6205ac3425b6b6663b30cb5f64eebf5d8ff5a54f95e94b580af2b4092e',
  drawerRequest:'7203a3946a74a24b7d2f2983095a4a4e32fd0ad9b94b29536d30965b5747dbf6',
@@ -85,7 +92,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -133,14 +140,15 @@ export function matchBrowsingHelpers(tree,text,browsing){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
   if(browsing.collection){
    const streams=Object.hasOwn(browsing.stream,'groups');
+   const orderedDrawer=Object.hasOwn(browsing.collection,'order');
    const staged=Object.hasOwn(browsing.stage,'commit');
    if(staged)for(const [name,hash] of Object.entries(stageDigests))known.set(name,hash);
-   assert.equal(sha(canonical(browsing)),staged?stageCommit.rules:streams?streamCollection.rules:collection.rules,'Unreviewed drawer collection');
+   assert.equal(sha(canonical(browsing)),orderedDrawer?drawerOrder.rules:staged?stageCommit.rules:streams?streamCollection.rules:collection.rules,'Unreviewed drawer collection');
    if(streams)for(const [name,hash] of Object.entries(streamDigests))known.set(name,hash);
    assert.equal(digest,guardedNavigation.get(ordered.rules),'Missing navigation guard');
    known.set('openBrowserUri',digest);
    names.push('drawerRequest');
-   for(const [name,hash] of Object.entries(collectionDigests))known.set(name,hash);
+   for(const [name,hash] of Object.entries(orderedDrawer?drawerOrderDigests:collectionDigests))known.set(name,hash);
   }
   const found=new Map();
   for(const n of tree.body){

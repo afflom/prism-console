@@ -1,0 +1,6 @@
+{
+ "scope":{"list":"scm-personal-prisms-list","status":"scm-personal-status"},
+ "order":"success",
+ "credential":"publicKeyRaw",
+ "emptyName":""
+}

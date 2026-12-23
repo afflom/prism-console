@@ -1,4 +1,4 @@
-import {namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the served browser functions, with no access to real credentials
 // or endpoints. Compare all state, requests, storage and redraws in order.
 import assert from 'node:assert/strict';
@@ -29,7 +29,8 @@ const ordered=load('browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e
 const combined=load('ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67');
 assert.equal(ordered.code,combined.code);
 assert.deepEqual(ordered.browse,combined.browse);
-const child=process.argv.includes('--stage-commit')?load('stage-commit',stageImage)
+const child=process.argv.includes('--drawer-order')?load('drawer-order',orderedRefreshImage)
+ :process.argv.includes('--stage-commit')?load('stage-commit',stageImage)
  :process.argv.includes('--namespace-refresh')?load('namespace-refresh',namespaceRefresh)
  :process.argv.includes('--shared-browser')
  ?load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb')
