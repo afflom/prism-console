@@ -136,3 +136,16 @@ node --expose-gc --max-old-space-size=2400 tests/self-generation-session.mjs \
   --private-dir /path/outside/repo \
   --out ../../docs/evidence/self-generation-independent-slot.json
 ```
+
+### Hosted two-generation operator driver (`--operator` / `--self-test`)
+
+[`tests/self-generation-hosted.mjs`](../../build/dispatch-model/tests/self-generation-hosted.mjs) and [`verifier/self-generation-hosted.mjs`](../../build/dispatch-model/verifier/self-generation-hosted.mjs) provide a config-driven hosted launcher while preserving the default read-only `tools/list` preflight, `tests/self-generation.mjs`, `tests/self-generation-publisher.mjs`, and `verifier/publisher-review.mjs` untouched.
+
+- **Operator schema (`prism.self-generation.operator.v1`)**: mode-`0600` file strictly outside the checkout supplying `installation` (`origin`, `imageSha256`, `receiptSha256`, optional `entryPointSha256`, optional `#35` package pins `slotSha256` / `requestSha256` / `packageManifestSha256`, and `ledger`), `trustedRoot`, `expectedSource`, `testnetName`, immutable `lineageReference` and `assemblerReference`, an existing non-empty `browserProfile` outside the checkout, `draftKey`, delegated `agent` (`keyFile` or `token`), separate `reviewer` (`subject`, `keyFile` or `token`, `directoryFile`, `receiptFile`, optional `reviewerCheckout`), `privateHandoff`, and optional `expectedOwner`.
+- **Execution flow**: (1) anonymous `tools/list` probe checking `x-prism-ledger` before any credentials are sent; (2) Node `--permission`-sandboxed `author` agent (`tests/self-generation-agent.mjs`, rejecting `prism.uor.foundation` and `*.workers.dev`); (3) Playwright Chromium reopen and Testnet start on the existing signed-in profile with `#17`-style reconnect/custody guards; (4) fresh `extend` agent checking parent refusals, child compile, upgrade, `TESTNET_HEAD_CHANGED`, and rollback; (5) browser `page.reload()` reconnect, readback, and graphical run; (6) `#31` independent reviewer replay via `runIndependentReviews` (`0` ledger writes, `0` working files); (7) redacted `prism.self-generation.journey.v1` record + `prepareHostedSelfGeneration` (and `reviewHostedSelfGeneration` when `--envelope` is passed) with `assertHostedNoLeaks` checks and mode-`0600` private handoff outside the repo.
+- **Local rehearsal (`--self-test`)**: verifies all 16 config/custody/origin/leak refusals, wrong-ledger anonymous probe (`0` credentialed requests), redirect refusal, wrong-owner custody refusal, and the full end-to-end loopback + Chromium two-generation flow with separate maintainer signature verification. No publisher was contacted; hosted acceptance still awaits a live `#35` installation.
+
+```sh
+node tests/self-generation-hosted.mjs --self-test
+node tests/self-generation-hosted.mjs --operator /path/outside/repo/operator.json --out build/hosted-report.json
+```

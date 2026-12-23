@@ -9,14 +9,19 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {policyPath,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
 
-const {endpoint,loopback,keyFile,draftKey,expectedLedger}=JSON.parse(process.argv[2]);
-if(!existsSync(keyFile))writeFileSync(keyFile,JSON.stringify(generateKeyPairSync('ed25519').privateKey.export({format:'jwk'})),{mode:0o600});
-const jwk=JSON.parse(readFileSync(keyFile,'utf8')),privateKey=createPrivateKey({key:jwk,format:'jwk'});
+const {endpoint,loopback,keyFile,bearerToken,draftKey,expectedLedger}=JSON.parse(process.argv[2]);
+const hasBearer=typeof bearerToken==='string'&&bearerToken.length>0;
+if(!hasBearer&&!existsSync(keyFile))writeFileSync(keyFile,JSON.stringify(generateKeyPairSync('ed25519').privateKey.export({format:'jwk'})),{mode:0o600});
+const jwk=!hasBearer?JSON.parse(readFileSync(keyFile,'utf8')):null;
+const privateKey=jwk?createPrivateKey({key:jwk,format:'jwk'}):null;
 if(expectedLedger!==undefined){
  assert.match(String(expectedLedger),/^[0-9a-f]{64}$/,'Invalid expected ledger digest');
- assert.notEqual(new URL(endpoint).hostname.replace(/\.$/,''),'prism.uor.foundation','Agent must connect to an isolated installation, not stable');
+ const host=new URL(endpoint).hostname.replace(/\.$/,'');
+ assert.notEqual(host,'prism.uor.foundation','Agent must connect to an isolated installation, not stable');
+ assert.ok(!/(^|\.)workers\.dev$/.test(host),'Agent must not connect to a workers.dev origin');
 }
 const bearer=()=>{
+ if(hasBearer)return bearerToken;
  const payload='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url');
 };
@@ -100,7 +105,10 @@ async function session(work){
 }
 const record=({source,name,columns})=>({op:'defineProjection',value:{contract:'factor.record.v1',source,name,columns}});
 const phases={
- key:async()=>({publicKeyRaw:jwk.x}),
+ key:async()=>{
+   assert.ok(jwk,'key phase requires keyFile');
+   return {publicKeyRaw:jwk.x};
+ },
  // Name a new compiler record and replace the body of the inherited chunk planner.
  author:intent=>session(async({compile,draft})=>{
    const model=await compile({view:'model'}),expectedSource=intent.expectedSource;
