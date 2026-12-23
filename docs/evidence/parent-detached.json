@@ -1,4 +1,23 @@
 {
+  "preparation": {
+    "head": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/edge-kernel-head/v1"
+    },
+    "inline": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/uorc-chunk/v1"
+    },
+    "off-list": {
+      "status": 404,
+      "code": -32004,
+      "message": "Not pinned"
+    },
+    "index": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/uorc-chunk/v1"
+    }
+  },
   "stagedOnlyResolved": false,
   "activeHeadOnlyResolved": false,
   "syntheticActiveRecords": 237,

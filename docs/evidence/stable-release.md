@@ -227,3 +227,12 @@ which the unmodified archived resolver loads the kernel and all 42 assets
 without IPFS. The index itself cannot activate chunks. Whether a governed
 promotion can supply active records for every off-list entry remains open.
 No votes, live writes or publisher changes were made.
+
+The same test calls prepareArtifactCountersignStatement on the disposable
+candidate before the resolver controls. The head, an inline model and the
+index return 200. Their unsigned statements preserve the staged predicate
+bodies, change the predicate types to active and have matching DSSE
+pre-authentication encoding. An indexed off-list asset returns HTTP 404
+with -32004 Not pinned. The ledger size stays constant. This rules out
+using that index alone to obtain the required countersign statements on
+7.8.0. The positive resolver fixture is independent of this refusal.

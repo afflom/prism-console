@@ -338,7 +338,7 @@ function makeLedgerHarness(target=archive){
   }
 
   return {
-    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,
+    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,
     // Resolver positive control only. A staged head is intentionally invisible.
     fixtureActiveRecord(row){
       const entry=rekorDb.get(row.artifactUuid);

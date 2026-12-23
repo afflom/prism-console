@@ -144,6 +144,33 @@ export async function compareDetached(makeLedgerHarness,host){
      return head.version;
    }
    const [a,b]=assets.filter(r=>!inline.includes(r)).map(r=>r.artifactUuid);
+   // Prepare only. No countersignature or approval is submitted.
+   const preparation={};
+   const records=h.rekorDb.size;
+   const p=(await h.queue()).releaseProposals[0].candidateUuid;
+   for(const [name,u] of [['head',headRow.artifactUuid],['inline',inline[0].artifactUuid],['off-list',a],['index',ref.artifactUuid]]){
+     const reply=await h.gql('mutation($p:String!,$u:String!){prepareArtifactCountersignStatement(proposal:$p,artifactUuid:$u)}',{p,u});
+     const prep=reply.data?.prepareArtifactCountersignStatement;
+     if(name==='off-list'){
+       assert.equal(reply.httpStatus,404);
+       assert.deepEqual(reply.rpcError,{code:-32004,message:'Not pinned'});
+       assert.ok(!prep);
+       preparation[name]={status:404,...reply.rpcError};
+       continue;
+     }
+     assert.equal(reply.httpStatus,200);
+     assert.equal(prep.proposal,p);
+     assert.equal(prep.artifactUuid,u);
+     const staged=JSON.parse(Buffer.from(h.rekorDb.get(u).attestation.data,'base64'));
+     const payload=Buffer.from(prep.payloadBase64,'base64');
+     const active=JSON.parse(payload);
+     assert.equal(active.predicateType,staged.predicateType.replace('/staged-','/'));
+     assert.deepEqual(active.predicate,staged.predicate);
+     assert.deepEqual(Buffer.from(prep.paeBase64,'base64'),Buffer.concat([
+       Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+payload.length+' '),payload]));
+     preparation[name]={status:200,predicate:active.predicateType};
+   }
+   assert.equal(h.rekorDb.size,records);
    const changed=new Map(h.rekorDb);
    changed.delete(a);
    await assert.rejects(recover(changed),/missing indexed entry/);
@@ -170,7 +197,7 @@ export async function compareDetached(makeLedgerHarness,host){
      assert.equal(digest(result.body),manifest[path].blake3);
      assert.equal(result.contentType,doc.assets[path].contentType);
    }
-   const report={stagedOnlyResolved:false,activeHeadOnlyResolved:false,syntheticActiveRecords:rows.length,scope:'Disposable archived receiver only. Historical evidence substitutions and synthetic witness.',
+   const report={preparation,stagedOnlyResolved:false,activeHeadOnlyResolved:false,syntheticActiveRecords:rows.length,scope:'Disposable archived receiver only. Historical evidence substitutions and synthetic witness.',
      original:sha(original),refusals,fixture:sha(raw),archiveBytes:archive.length,
      headVersion,indexBytes:index.length,indexed:rows.length,assets:assets.length,kernel:kernelRows.length,
      required:inline.length,resolved:resolved.chunkManifest.size,rejected:['missing','exchanged'],outcome};
