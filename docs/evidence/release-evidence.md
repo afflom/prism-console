@@ -824,3 +824,21 @@ With `--directory-transaction`, the served successor test used the
 independent 821b46ac child and disposable signing keys. Chromium made
 23 attachment requests with 21 refusals. Six receipt substitutions
 failed. The synthetic 398-record queue tested the receiver only.
+
+### Combined editor and transaction build
+
+Select `transaction-editor` to replay the [263051a0 review](transaction-editor-review.json)
+and [measurement](transaction-editor-measurement.json). Both engines
+checked 35 advertised capabilities across 11 checks and refused
+21 mutations. Each passed 36 positive and 79 negative profile checks.
+Both bodies bring the copy to 8,371,792 bytes, leaving 16,815. Adding
+the editor cost 13,130 bytes relative to 36d25810.
+
+Staging wrote 173 of 174 signed parts, rejecting the runtime declaration.
+Sixteen mutations failed. The capability transcript failed runtime.accepted.
+The copy failed ranks 30 and 32 with zero verified results. All 12
+signed negatives failed even with successful telemetry. A separate
+`--transaction-editor` Chromium rehearsal against the independent
+821b46ac child refused 21 of 23 attachment requests and six substituted
+receipts. Its 398-record queue used disposable signatures. Neither run
+provides release authorization.
