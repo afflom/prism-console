@@ -7,6 +7,7 @@ import {reviewedEdgeIdentity} from './edge-identity.mjs';
 import {reviewedAccountSetup} from './account-setup-review.mjs';
 import {reviewedAccountDisplay,reviewedAccountTransport} from './account-control-review.mjs';
 import {reviewedSigningHelpers} from './signing-helpers-review.mjs';
+import {reviewedInteractionHelpers} from './interaction-helpers-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {reviewedDispatchSites} from './edge-dispatch-sites.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
@@ -447,6 +448,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        matchSites(rows,tree,reviewedAccountDisplay);
        if(digest!=='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec')matchSites(rows,tree,reviewedAccountTransport);
        matchSites(rows,tree,reviewedSigningHelpers);
+       matchSites(rows,tree,reviewedInteractionHelpers);
      }
      if(viewed)reviewPlatformView(rows,tree);
    }
