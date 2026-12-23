@@ -177,7 +177,10 @@ export async function withWorkspaceSession(url,token,draftKey,networkFetch,opera
  try{
    await client.connect(transport);
    const invoke=name=>async args=>{
-     const r=await client.callTool({name,arguments:args});
+     // A full distribution rebuild or portable Testnet run may outlast the
+     // SDK minute. Keep the same upper bound as reviewerConnection.
+     const compile=name==='prism_compile'||args.action==='run_testnet';
+     const r=await client.callTool({name,arguments:args},undefined,compile?{timeout:300000}:undefined);
      assert.ok(!r.isError,r.structuredContent?.code??name+' request failed');return r.structuredContent;
    };
    return await operation(invoke('prism_workspace_draft'),invoke('prism_compile'));

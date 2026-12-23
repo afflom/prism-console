@@ -3,6 +3,7 @@
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {isDeepStrictEqual as equal} from 'node:util';
+import {partitionLengths} from './browser-release.mjs';
 import Ajv from 'ajv';
 import formats from 'ajv-formats';
 import fs from 'node:fs';
@@ -66,8 +67,9 @@ function validateLedger(record,ctx){
  const doc=JSON.parse(raw);
  if(!statement(doc)||doc.predicateType!=='https://uor.foundation/predicates/staged-uorc-chunk/v1')return false;
  const p=doc.predicate,r=p.emissionReceipt;
- if(p.path!==sourcePath||p.chunkIndex!==0||p.rawBytes!==38000||p.codec!=='uorc.edge.v1')return false;
- const bytes=Buffer.from(ctx.source(sourcePath)).subarray(0,p.rawBytes);
+ const source=Buffer.from(ctx.source(sourcePath)),sizes=partitionLengths(sourcePath,source,38000,false);
+ if(p.path!==sourcePath||p.chunkIndex!==0||p.rawBytes!==sizes[0]||p.chunkCount!==sizes.length||p.codec!=='uorc.edge.v1')return false;
+ const bytes=source.subarray(0,p.rawBytes);
  const size=length(bytes.length);
  const frame=Buffer.concat([Buffer.from('UORC\x03\x00'),size,size,bytes]);
  if(Buffer.concat([frame,Buffer.from(blake3(frame))]).toString('base64')!==p.uorcChunkBase64)return false;

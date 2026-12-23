@@ -1,0 +1,44 @@
+{
+  "scope": "Isolated member browser session observation with disposable directory and SQLite; no hosted installation claim",
+  "origin": "https://review.test",
+  "imageSha256": "6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998",
+  "requestSha256": "4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672",
+  "member": {
+    "handle": "observe-member",
+    "subjectDigest": "sha256:32d666c52caeb2d5",
+    "keyFingerprint": "sha256:8545b02caaec48f1e9edf34328e3949421c4d3c667e9660fb4e4050b32ad36f7"
+  },
+  "slotOpens": 2,
+  "ledgerHeaders": 14,
+  "before": {
+    "accountRead": {
+      "source": "graphql.userAccount",
+      "found": true,
+      "role": "member",
+      "subjectDigest": "sha256:32d666c52caeb2d5",
+      "keyFingerprint": "sha256:8545b02caaec48f1e9edf34328e3949421c4d3c667e9660fb4e4050b32ad36f7"
+    },
+    "effectiveRoleRead": {
+      "source": "mcp.who_am_i",
+      "authenticated": true,
+      "role": "member",
+      "isMaintainer": false,
+      "isDelegatedAgent": false
+    }
+  },
+  "after": {
+    "accountRead": {
+      "source": "graphql.userAccount",
+      "found": true,
+      "role": "member",
+      "subjectDigest": "sha256:32d666c52caeb2d5",
+      "keyFingerprint": "sha256:8545b02caaec48f1e9edf34328e3949421c4d3c667e9660fb4e4050b32ad36f7"
+    },
+    "effectiveRoleRead": {
+      "source": "mcp.who_am_i",
+      "authenticated": true,
+      "role": "maintainer",
+      "isMaintainer": true
+    }
+  }
+}

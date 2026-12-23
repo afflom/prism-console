@@ -8,13 +8,19 @@ import {createHash} from 'node:crypto';
 import {assembleComponent} from '../verifier/component.mjs';
 const args=process.argv.slice(2);
 const workspace=args[0]==='--workspace';
-let baseBytes,workspaceReview,candidateBytes;
+let originPaths,baseBytes,workspaceReview,candidateBytes;
 if(workspace){
  const [,basePath,candidatePath]=args.splice(0,3);
  assert.ok(basePath&&candidatePath,'Usage: --workspace REVIEWED_BASE CANDIDATE [--edits REVIEWED_EDITS] [suites...]');
  baseBytes=fs.readFileSync(basePath);
  candidateBytes=fs.readFileSync(candidatePath);
  const {readReviewedEdits,reviewWorkspaceObservation}=await import('../verifier/workspace-observation.mjs');
+ if(args[0]==='--origin'){
+   args.shift();
+   originPaths=args.splice(0,5).map(p=>path.resolve(p));
+   const {readOriginArguments,trustOriginInstallation}=await import('../verifier/origin-installation.mjs');
+   trustOriginInstallation(...readOriginArguments(originPaths));
+ }
  const operations=readReviewedEdits(args);
  workspaceReview=reviewWorkspaceObservation(baseBytes,fs.readFileSync('build/factor-seed.json'),operations,candidateBytes);
 }
@@ -39,6 +45,10 @@ if(trial==='replay'||records){
  suites['factor-observe']=['--'+trial];
 }
 if(workspace){
+ if(originPaths){
+   suites['passkey-observation']=['--workspace','--passkey','--passkey-only'];
+   suites['stage-observation']=[];
+ }
  suites['onboarding-progress']=['--workspace','--progress'];
  suites['testnet-registry']=['--workspace','--runtime'];
  suites['rebind-admission']=['--workspace'];
@@ -53,6 +63,10 @@ try{
  fs.mkdirSync(local);
  fs.cpSync('tests',path.join(dir,'tests'),{recursive:true});
  for(const name of ['verifier','bootstrap','package.json','package-lock.json'])fs.cpSync(path.join(root,name),path.join(dir,name),{recursive:true});
+ if(originPaths){
+   fs.mkdirSync(path.join(dir,'publisher'));
+   fs.copyFileSync('publisher/storage.mjs',path.join(dir,'publisher/storage.mjs'));
+ }
  fs.writeFileSync(path.join(local,'bundle.json'),raw);
  for(const name of ['factor-seed',...(records&&!workspace?[parentSeed]:[]),...(trial==='replay'?['replay-seed']:[])])
    fs.copyFileSync('build/'+name+'.json',path.join(local,name+'.json'));
@@ -81,11 +95,13 @@ try{
    console.log(name);
    const log=fs.openSync(path.join(out,name+'.log'),'w',0o600);
    try{
-     const run=spawnSync(process.execPath,['--max-old-space-size=2500','--expose-gc','tests/'+(['account','onboarding-progress'].includes(name)?'onboarding':name)+'.mjs',...suites[name]],{cwd:dir,stdio:['ignore',log,log]});
+     const test=['account','onboarding-progress','passkey-observation'].includes(name)?'onboarding':name;
+     const files=originPaths&&name==='factor-observe'?['--origin',...originPaths]:[];
+     const run=spawnSync(process.execPath,['--max-old-space-size=2500','--expose-gc','tests/'+test+'.mjs',...suites[name],...files],{cwd:dir,stdio:['ignore',log,log]});
      if(records&&name==='factor-observe'&&run.status===0){
        const archive=path.join(out,'verification-inputs.tar.gz');
        execFileSync('tar',['--sort=name','--mtime=@0','--owner=0','--group=0','--numeric-owner',
-         '-czf',archive,'-C',dir,'verifier','bootstrap','tests','package.json','package-lock.json']);
+         '-czf',archive,'-C',dir,...(originPaths?['publisher']:[]),'verifier','bootstrap','tests','package.json','package-lock.json']);
      }
      if(run.status!==0){
        console.log('Failed',name,run.status,run.signal);failed.push(name);

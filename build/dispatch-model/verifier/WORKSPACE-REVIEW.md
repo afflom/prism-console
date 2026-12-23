@@ -34,6 +34,8 @@ node verifier/workspace-revision.mjs <trusted-installation-sha256> <revision-ref
 
 The reviewer checks each part receipt and verifies the decompressed module against the SHA-256 in the independent review package. Subsequent assembly in that review uses the recovered module. [Assembler version and provenance](toolchain/README.md)
 
+Add `--component` after the assembler option to compare the WASI component as well. The reviewer assembles it from the rebuilt kernel and models, then compares every byte with the component Prism delivers for the same checkpoint. The report also names the parent source, the resulting source and the published parent revision.
+
 The browser interface accepts authenticated MCP callbacks. `reviewWorkspaceComponent` requires the exact bundle digest from a separate review, opens the private revision, rebuilds its WASI command from the kernel, UML transitions and transport model, and compares every byte with a fresh Prism component read. A dedicated module worker runs the assembler.
 
 ```js

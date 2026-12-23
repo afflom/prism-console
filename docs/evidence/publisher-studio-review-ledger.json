@@ -1,0 +1,17 @@
+{
+  "scope": "Local resolver and two SQLite fixtures. No publisher installation.",
+  "bundleSha256": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+  "engines": [
+    "native",
+    "portable"
+  ],
+  "ledgers": 2,
+  "coldReopen": true,
+  "probes": 7,
+  "reads": 19,
+  "writes": 2,
+  "publicWorkspaceCalls": 0,
+  "resolverCalls": 890,
+  "refusals": 6,
+  "hostedInstallationVerified": false
+}

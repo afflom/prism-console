@@ -1,12 +1,12 @@
-import {edgeProbe,origin} from './transport.mjs';
+import {edgeProbe,origin as stable} from './transport.mjs';
 import {createHash,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Run independently of the browser reports. Only the public client metadata
 // crosses the fixture boundary. Both keys and both grants are disposable.
-export async function verifyGrants(hash,engine){
- const worker=edgeProbe(hash,false,false,engine,true);
+export async function verifyGrants(hash,engine,origin=stable){
+ const worker=edgeProbe(hash,false,false,engine,true,origin);
  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
  const publicKeyRaw=publicKey.export({format:'jwk'}).x;
  const capture=fs.readFileSync('tests/chatgpt-client.json');

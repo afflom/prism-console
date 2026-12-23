@@ -1,0 +1,145 @@
+{
+  "bundleSha256": "4efa05b3a4686674f337ac604a75839cb7e6abfa15d824739a13d39751f4772b",
+  "scope": "Isolated Chromium. The baseline uses the emitted module. Each negative changes one handler in memory.",
+  "coverage": {
+    "actions": {
+      "total": 62,
+      "settlementOnlyRejected": 62,
+      "observed": [
+        "accountIssuer",
+        "bookmark",
+        "browseHistory",
+        "build",
+        "category",
+        "chooseFile",
+        "closeDrawer",
+        "closeProfile",
+        "copy",
+        "editProfile",
+        "enroll",
+        "extendProfile",
+        "filterDrawer",
+        "finishOnboarding",
+        "fontScale",
+        "generateAssistant",
+        "navigate",
+        "onboardingStep",
+        "openDrawer",
+        "openResource",
+        "panel",
+        "setAvatar",
+        "shortcuts",
+        "showProfile",
+        "signIn",
+        "subscribe",
+        "testnet",
+        "theme",
+        "togglePreference"
+      ],
+      "unobserved": [
+        "changeTab",
+        "checkInterop",
+        "clearOfflineCache",
+        "delegate",
+        "dismissBackdrop",
+        "enrollmentIssuer",
+        "evaluate",
+        "exportAccount",
+        "handleAvailable",
+        "leaveDrawer",
+        "linkIdentity",
+        "localPasskey",
+        "lock",
+        "openApp",
+        "pausePlayback",
+        "presence",
+        "previewReconciliation",
+        "publishEnrollmentProfile",
+        "publishProfile",
+        "refreshHealth",
+        "registerAssistant",
+        "removeAvatar",
+        "reopenAccount",
+        "resetPreferences",
+        "resolveAddress",
+        "routeChanged",
+        "searchCatalog",
+        "selectOperation",
+        "skipStep",
+        "submitDelta",
+        "testTemporaryAssistant",
+        "togglePin",
+        "workspace"
+      ]
+    },
+    "rowActions": {
+      "total": 24,
+      "settlementOnlyRejected": 24,
+      "observed": [
+        "audio",
+        "dockApp",
+        "drawerApp",
+        "entry",
+        "favoritePin",
+        "homeApp",
+        "homeLink",
+        "inspect",
+        "install",
+        "link",
+        "operation",
+        "profileRemove",
+        "revoke",
+        "source",
+        "typedField",
+        "unsubscribe"
+      ],
+      "unobserved": [
+        "accountUnlink",
+        "browserApp",
+        "drawerPin",
+        "event",
+        "onboardingUnlink",
+        "reset",
+        "unlock",
+        "video"
+      ]
+    }
+  },
+  "results": [
+    {
+      "fault": null,
+      "visible": [
+        "Prism Explorer"
+      ],
+      "filtered": true,
+      "drawerHidden": true,
+      "route": "explorer",
+      "rejected": null
+    },
+    {
+      "fault": "filterDrawer",
+      "visible": [
+        "Prism Account",
+        "Prism Browser",
+        "Prism Explorer",
+        "Prism Profile",
+        "Prism Settings",
+        "In-Prism Testnet"
+      ],
+      "filtered": false,
+      "drawerHidden": true,
+      "route": "explorer",
+      "rejected": "filterDrawer"
+    },
+    {
+      "fault": "drawerApp",
+      "visible": [
+        "Prism Explorer"
+      ],
+      "filtered": true,
+      "drawerHidden": true,
+      "route": "home",
+      "rejected": "drawerApp"
+    }
+  ]
+}

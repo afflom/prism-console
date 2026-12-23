@@ -1,0 +1,6 @@
+{
+  "title": "WASM Host Kernel Bootstrap",
+  "notice": "Origin has no anchored edge WASM kernel on Sigstore Rekor and all public DHT gateways returned errors.",
+  "load": "1. Load Kernel Statement JSON",
+  "paste": "Or paste edge-kernel-rekor-statement.json contents here..."
+}

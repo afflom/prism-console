@@ -1,0 +1,20 @@
+{
+  "bundleSha256": "0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d",
+  "bytes": 8361811,
+  "kernelSha256": "8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be",
+  "version": "1.52.0",
+  "bundleChunks": 221,
+  "verifiedSigningBytes": true,
+  "refusals": 11,
+  "ledgerWrites": 0,
+  "comparison": {
+    "candidateController": "7.9.0",
+    "publisherController": "7.8.0",
+    "publisherPayloadSha256": "d50d2a049f8dea55e1f2ff0a8e179b4b0fbbea83680af77d22d125e83e27db8a",
+    "publisherRefusals": 11,
+    "sameSubject": true,
+    "identicalSigningBytes": false
+  },
+  "scope": "Generated SCM pre-signing checks with captured publisher assembly and isolated candidate controller",
+  "releaseReady": false
+}

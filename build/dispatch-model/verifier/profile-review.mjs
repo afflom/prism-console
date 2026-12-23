@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 const hash=v=>'blake3:'+Buffer.from(blake3(Buffer.from(v))).toString('hex');
 const sha=v=>createHash('sha256').update(v).digest('hex');
-export function reviewProfiles({inspected,expected,standards,candidate,source,issuance,proof,provenance}){
+export function reviewProfiles({installation,inspected,expected,standards,candidate,source,issuance,proof,provenance}){
  const catalog=JSON.parse(source('/artifacts/standards-catalog.json'));
  assert.deepEqual(catalog.standards.map(r=>r.id).sort(),expected.standards.toSorted());
  for(const k of ['bundleSha256','kernelSha256','source','ui','parent'])assert.equal(standards[k],inspected[k],k);
@@ -75,7 +75,8 @@ export function reviewProfiles({inspected,expected,standards,candidate,source,is
  assert.equal(grants.publisherVerified,false);
  assert.deepEqual(grants.clock,[0,3601,86401,2592001]);
  assert.equal(grants.metadataSha256,sha(fs.readFileSync(new URL('../tests/chatgpt-client.json',import.meta.url))));
- assert.deepEqual(grants.profiles.map(x=>x.clientId),['https://prism.uor.foundation/oauth/client-metadata.json','https://chatgpt.com/oauth/W62aSDE-VDno/client.json']);
+ const origin=installation?.origin??'https://prism.uor.foundation';
+ assert.deepEqual(grants.profiles.map(x=>x.clientId),[origin+'/oauth/client-metadata.json','https://chatgpt.com/oauth/W62aSDE-VDno/client.json']);
  for(const row of grants.profiles){
    const expected=[['metadata',200],['changedRedirect',400],
      ...['uor:read','uor:mutate','uor:publish','uor:admin'].flatMap(scope=>[[scope,200],[scope+'-unknown',400]]),

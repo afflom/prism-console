@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {verifyFormDistribution} from './form-release.mjs';
+import {originAssembly} from './origin-installation.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function readReviewedEdits(args){
  const operations=[];
@@ -19,6 +20,6 @@ export function readReviewedEdits(args){
 export function reviewWorkspaceObservation(base,factor,operations,raw){
  assert.ok(Array.isArray(operations),'Reviewed operations must be an array');
  const candidate=JSON.parse(raw),reviewedChild=sha(raw),kernel=candidate.manifest.sha256;
- const assembly=verifyFormDistribution(base,factor,operations,{bundle:reviewedChild,kernel});
+ const subject={bundle:reviewedChild,kernel},assembly=originAssembly(base,operations,subject)??verifyFormDistribution(base,factor,operations,subject);
  return {baseSha256:sha(base),operations,reviewedChild,kernel,reviewedSource:candidate.manifest.sourceBlake3,assembly};
 }

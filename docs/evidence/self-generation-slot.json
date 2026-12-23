@@ -1,0 +1,211 @@
+{
+  "type": "prism.self-generation.slot-rehearsal.v1",
+  "scope": "Packaged SQLite slot rehearsal — not a hosted publisher run",
+  "hostedInstallationVerified": false,
+  "releaseReady": false,
+  "node": "v22.23.2",
+  "browser": "Chrome 151.0.7922.34",
+  "package": {
+    "manifestSha256": "112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f",
+    "managerBundleSha256": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+    "managerSourceBlake3": "blake3:5eb0442dd569273634d4a781c3674ce02e54cf077adf4f8e6bd3beae77b10065",
+    "slotOpens": 7,
+    "resolverReads": 3133,
+    "escapedReads": 0,
+    "totalLedgerWrites": 8,
+    "reviewerLedgerWrites": {
+      "first": 0,
+      "second": 0
+    }
+  },
+  "ledgerSha256": "283f2f19d928252b021a78bfefb060a998b7be3c1a5777a87eff592d8ea2d856",
+  "identities": {
+    "account": "sha256:813adcd12903a119a34b0254f26587d225d87744f3186d786ec816668b69baf4",
+    "agent": "sha256:9be92920b867500a12e79e703f74d6f45cdd33d22d39d88ba9488498282d534d",
+    "reviewer": "sha256:a8c1f69c5d3c6cca4c83dde1945fb22c4c279ddad69d5189e0b0adf49fde5012",
+    "agentRole": "contributor",
+    "agentDelegated": true
+  },
+  "protocolCheck": {
+    "authenticated": true,
+    "source": "blake3:5eb0442dd569273634d4a781c3674ce02e54cf077adf4f8e6bd3beae77b10065",
+    "checkpointBlake3": "blake3:9ad396068da2d31230931c23ce16b59ebe4af0e27c97f4ff6df1e468be669ddd",
+    "refused": 9
+  },
+  "agent": {
+    "processes": 3,
+    "readableFiles": [
+      "tests/self-generation-agent.mjs",
+      "tests/chunk-policy-inputs.mjs"
+    ],
+    "requests": 25,
+    "ownerKeySeen": false,
+    "trustedPinsSeen": false
+  },
+  "handoff": {
+    "outsideRepository": true,
+    "mode": "0600"
+  },
+  "sessions": [
+    {
+      "step": "agent",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "ledgerSha256": "283f2f19d928252b021a78bfefb060a998b7be3c1a5777a87eff592d8ea2d856",
+      "responses": 25
+    },
+    {
+      "step": "browser",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "ledgerSha256": "283f2f19d928252b021a78bfefb060a998b7be3c1a5777a87eff592d8ea2d856",
+      "responses": 28
+    },
+    {
+      "step": "first-review",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "ledgerSha256": "283f2f19d928252b021a78bfefb060a998b7be3c1a5777a87eff592d8ea2d856",
+      "responses": 5
+    },
+    {
+      "step": "second-review",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "ledgerSha256": "283f2f19d928252b021a78bfefb060a998b7be3c1a5777a87eff592d8ea2d856",
+      "responses": 7
+    }
+  ],
+  "first": {
+    "referencePrefix": "edit-21efccd2a2e",
+    "sealed": true,
+    "checkpointBlake3": "blake3:21efccd2a2edf90c9ab17828109bcd70daf2f8d130171258612e598f1a322908",
+    "edits": [
+      {
+        "op": "defineProjection",
+        "name": "CompilerIdentity",
+        "source": "compiler.record.BuildLineage",
+        "sha256": "feeab66f2400097037e89a05cc7dc6337f24e2f74b3b1b2083c16e1f96e803cb"
+      },
+      {
+        "op": "setProjection",
+        "service": "compiler.chunks",
+        "sha256": "957eca5cd0be6fb826f0a273bb029ae30fa097047d760049ce6a7c0290edf477"
+      }
+    ],
+    "bundleSha256": "085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3",
+    "bundleBytes": 8361969,
+    "bundleBlake3": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+    "kernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955"
+  },
+  "second": {
+    "referencePrefix": "edit-6d4e13abb2a",
+    "parentRefusals": [
+      "STALE_PROJECTION_TARGET",
+      "INVALID_PROJECTION_PATH",
+      "STALE_PROJECTION_TARGET"
+    ],
+    "edits": [
+      {
+        "op": "defineProjection",
+        "name": "KernelIdentity",
+        "source": "compiler.record.CompilerIdentity",
+        "sha256": "fc4653c46bd306853bab8937bfdf84deb4602edd4cf23f9daf873dd604ffc2c0"
+      },
+      {
+        "op": "setProjection",
+        "service": "compiler.chunks",
+        "path": [
+          "$branch",
+          1,
+          "$let",
+          1,
+          1,
+          "$let",
+          0,
+          1,
+          "artifacts",
+          "/artifacts/prism-workspace-source.json"
+        ],
+        "value": 24576,
+        "sha256": "8c2bd034cd0f45a07a4cd263e0b2d7b8d940a18bd68b870a425648faf1e3e0ee"
+      }
+    ],
+    "staleHead": "TESTNET_HEAD_CHANGED",
+    "builtOn": {
+      "head": "348ced5ba3cd843f",
+      "instance": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+      "kernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955"
+    },
+    "upgraded": {
+      "head": "0ac99b7bcc921726",
+      "instance": "blake3:b9c488c2765a10b0d006065f71270947febee89ee4acedbd0ad24eccd19d8834",
+      "kernelSha256": "02e73ecb42e430f63f3c44415701acd30f8e74920f3deef06dc28a3e4f40d2ca"
+    },
+    "recovered": {
+      "head": "3dae06806e155dbf",
+      "instance": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+      "kernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955"
+    },
+    "successor": {
+      "bundleBlake3": "blake3:b9c488c2765a10b0d006065f71270947febee89ee4acedbd0ad24eccd19d8834",
+      "sourceBlake3": "blake3:a5e49586879542eb38d8261a6452e35f671b3760a052142b3951798018f6b63d",
+      "baseSource": "blake3:aa53e9efdce553bd4964f0f54e42dbb9547dae73f2ed0809c8c9d60bbd7a61fc",
+      "kernelSha256": "02e73ecb42e430f63f3c44415701acd30f8e74920f3deef06dc28a3e4f40d2ca"
+    }
+  },
+  "testnet": {
+    "name": "self-generation",
+    "started": {
+      "head": "348ced5ba3cd843f",
+      "state": "Running",
+      "instance": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013"
+    },
+    "readback": {
+      "head": "3dae06806e155dbf",
+      "state": "Running",
+      "instance": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013"
+    },
+    "graphicalRun": {
+      "head": "3dae06806e155dbf",
+      "instance": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+      "kernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955",
+      "startup": "Active"
+    }
+  },
+  "reviews": [
+    {
+      "generation": "first",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "referencePrefix": "edit-21efccd2a2e",
+      "checkpointBlake3": "blake3:21efccd2a2edf90c9ab17828109bcd70daf2f8d130171258612e598f1a322908",
+      "operations": 2,
+      "bundleSha256": "085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3",
+      "bundleBlake3": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+      "bundleBytes": 8361969,
+      "kernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955",
+      "assets": 42,
+      "reads": 4,
+      "releaseReady": false,
+      "ledgerWrites": 0
+    },
+    {
+      "generation": "second",
+      "installation": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+      "referencePrefix": "edit-6d4e13abb2a",
+      "checkpointBlake3": "blake3:6d4e13abb2a4e575877f0e8b562b2aafc483f7ed400b5312da14e36ae5066e31",
+      "operations": 4,
+      "bundleSha256": "11879d1d2e29de7dabb353a94e9e9b7577a3e7f6dd379f100865c0eb60996a91",
+      "bundleBlake3": "blake3:b9c488c2765a10b0d006065f71270947febee89ee4acedbd0ad24eccd19d8834",
+      "bundleBytes": 8362867,
+      "kernelSha256": "02e73ecb42e430f63f3c44415701acd30f8e74920f3deef06dc28a3e4f40d2ca",
+      "assets": 42,
+      "reads": 6,
+      "releaseReady": false,
+      "testnet": {
+        "name": "self-generation",
+        "head": "3dae06806e155dbf",
+        "compilerBundleBlake3": "blake3:fdb4c354924e2cf64c714ddc5e0b9ef792b33ed182c3852223564759ad204013",
+        "compilerKernelSha256": "2275903c3f4d3d83b00337f9c94d0a567122c72ef93fa41b6ae24e104e9a8955",
+        "successorEdits": 2
+      },
+      "ledgerWrites": 0
+    }
+  ]
+}

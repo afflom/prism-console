@@ -6,6 +6,7 @@ import {vectorWat,vectorOracle} from './vectors.mjs';
 import {services,lexicon} from './services.mjs';
 import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
+import {originSource,replayOrigin,servedOrigin,stable} from './modeled-origin.mjs';
 export function rebuild(kernel, machines, partBytes, wasm, caps, vectors, identities, version, source, inspectCore, documents=false) {
  kernel=structuredClone(kernel);
  const seen=new Set();
@@ -61,6 +62,17 @@ export function rebuild(kernel, machines, partBytes, wasm, caps, vectors, identi
  assert.equal(runtime.workspace_part_bytes(),partBytes);
  for(const [s,e,next] of checks)assert.equal(runtime.workspace_transition(s,e),next);
  if(inspectCore)inspectCore(bytes);
- const recordChecks=inspectRecords(wat,slots,imports,source,['values-trial','writer-trial','components-trial','core-trial','evaluator-trial'].includes(documents?.profile)?'values':documents?.profile==='read-trial'?'audit':['linked-trial','diagnostic-trial'].includes(documents?.profile)?'linked':documents?.profile==='plan-trial'?'plan':documents,documents?.factor?.parts,documents?.factor?.records,documents?.factor?.machineAuthoring,documents?.factor?.exactSelection,documents?.factor?.recordingInput);
+ const {origin}=documents?.factor??{},served=origin?originSource(source,origin):source;
+ // The checks below read the address from the source. Only the model may move it.
+ const {model,changes=[]}=origin??{},address=model?.origin??stable;
+ assert.equal(servedOrigin(served),address);
+ if(served.runtime.issuer)assert.equal(served.runtime.issuer.discovery.issuer,model?.openid?address:stable);
+ if(model){
+   assert.equal(replayOrigin(served),changes.includes('modeled-replay')?address:stable);
+   const {openidConfiguration:fallback}=served.models['/artifacts/oauth-protocol-model.json'],own=served.runtime.issuer.discovery;
+   assert.equal(fallback.token_endpoint,address+(model.openid&&!changes.includes('separate-issuer')?'/oauth/identity/token':'/oauth/token'));
+   if(model.openid)assert.equal(own.token_endpoint,address+'/oauth/identity/token');
+ }
+ const recordChecks=inspectRecords(wat,slots,imports,served,['values-trial','writer-trial','components-trial','core-trial','evaluator-trial'].includes(documents?.profile)?'values':documents?.profile==='read-trial'?'audit':['linked-trial','diagnostic-trial'].includes(documents?.profile)?'linked':documents?.profile==='plan-trial'?'plan':documents,documents?.factor?.parts,documents?.factor?.records,documents?.factor?.machineAuthoring,documents?.factor?.exactSelection,documents?.factor?.recordingInput,documents?.factor?.testnetImage,documents?.factor?.compactImage,documents?.factor?.studioImage);
  return {recordChecks,projections,lexicalRelations,spanRules,identityRules:seen.size,functions:kernel.functions.length,byteIdentical:true,transitionCases:checks.length,vectorChecks:vectorOracle(runtime,vectors)};
 }

@@ -1,0 +1,16 @@
+{
+  "package": {
+    "manifestSha256": "4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd",
+    "slotOpens": 2,
+    "ledgerHeaders": 14
+  },
+  "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+  "browser": "156.0.8078.79",
+  "preview": [
+    {
+      "op": "setPublisherTitle",
+      "value": "Publisher service overview"
+    }
+  ],
+  "ledgerWrites": 0
+}

@@ -1,0 +1,9 @@
+{
+  "bundleSha256": "9eef5ae1c8b410e52f6f29e15026f87b4aafb45d1c6a18dc3a486d45398bcad3",
+  "parentTranslator": "8de5976ea52c43a7d31b2887e655ab0f7eef752c9125e407ed498d84c59a9625",
+  "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
+  "rebuiltBytes": 8344227,
+  "ledgerWrites": 0,
+  "releaseReady": false,
+  "hostedInstallationVerified": false
+}

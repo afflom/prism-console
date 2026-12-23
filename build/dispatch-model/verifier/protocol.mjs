@@ -21,7 +21,20 @@ export function edgeProtocol(runtime){
    patch:{effect:'sameTool',auth:false},inbox:{effect:'sameTool',auth:true},public:{effect:'public'}
   }};
  assert.deepEqual(runtime.workspaceProtocol,approved);
- return ';\nconst workspaceProtocol='+JSON.stringify(approved);
+ const declarations=';\nconst workspaceProtocol='+JSON.stringify(approved);
+ if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations;
+ const view=runtime.edgeDisplay;
+ for(const field of ['title','notice','load','paste'])assert.equal(typeof view[field],'string');
+ if(view.running||view.type){
+   assert.equal(view.type,'prism.publisher.view.v1');
+   assert.equal(view.publisher,'uor://uor.foundation');
+   const page=view.running;
+   assert.deepEqual(page.facts.map(x=>x[1]).sort(),['admissionKernelVersion','ipns','sha256','sourceBlake3']);
+   assert.deepEqual(page.links.map(x=>x[1]).sort(),['scm','testnet']);
+   assert.equal(typeof page.title,'string');
+   assert.ok(Buffer.byteLength(page.title)<=64&&page.title.length>0);
+ }
+ return declarations+';const edgeDisplay='+JSON.stringify(view);
 }
 const words=s=>s.split(' ');
 const identity=words('bundleBlake3 sourceBlake3 kernelSha256 reviewSubjectBlake3');
