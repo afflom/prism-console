@@ -9,8 +9,17 @@ import {slotProbe} from './slot-probe.mjs';
 import {origin,publisherResolver} from './publisher-resolver.mjs';
 const at=process.argv.indexOf('--capture');
 const combined=process.argv.includes('--issuer');
+const persistence=process.argv.includes('--persistence');
+if(persistence)assert.ok(combined&&process.argv.includes('--onboarding'));
+const grants=process.argv.includes('--grants');
+if(grants)assert.ok(combined&&process.argv.includes('--onboarding'));
+const personal=process.argv.includes('--personal');
+if(personal)assert.ok(combined&&process.argv.includes('--onboarding'));
+const queue=process.argv.includes('--queue');
+if(queue)assert.ok(process.argv.includes('--studio'));
+if(process.argv.includes('--studio'))assert.ok(combined&&process.argv.includes('--onboarding'));
 if(combined)assert.ok(at>0&&process.argv.includes('--shell')&&process.argv.includes('--profile-fix'));
-const built=combined?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[2],process.argv[at+1]):null;
+const built=combined?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[2],process.argv[at+1],grants):null;
 const root=built?.root??process.argv[2],read=name=>readFileSync(join(root,name));
 const raw=read('publisher-testnet.json'),model=JSON.parse(read('publisher-installation-request.json'));
 const pair=generateKeyPairSync('ed25519'),subject='uor://fixture-holder',key=pair.publicKey.export({format:'jwk'}).x;
@@ -149,14 +158,21 @@ const results=[];
      await ends.peer.tell({fault:null});
    }finally{await slot.close()}
  }
+ if(process.argv.includes('--diagnostics')){
+   assert.ok(replay);
+   assert.equal(results.length,2);
+   assert.ok(results.every(result=>result.diagnostic?.baseline.length===14));
+ }
  replay?.finish(results);
  assert.equal(probe.writes(),1);
  if(process.argv.includes("--onboarding")){
    assert.ok(replay);
    const {onboardingBridge}=await import("./slot-onboarding-bridge.mjs");
    const captured=await onboardingBridge(process.argv[at+1],raw,replay.installation,()=>probe.connection(authorization,peer),env);
-   assert.equal(probe.writes(),process.argv.includes("--assistants")?9:process.argv.includes("--custody")?5:3);
-   const review=replay.combine(captured);
+   const studio=process.argv.includes('--studio');
+   const beforeStudio=process.argv.includes('--assistants')?9:process.argv.includes('--custody')?5:3;
+   assert.equal(probe.writes(),beforeStudio+(studio?2:0)+(personal?8:0)+(grants?2:0)+(persistence?4:0));
+   const review=replay.combine(captured,{studio,queue,personal,grants,persistence});
    for(const [key,value] of Object.entries(packaging))assert.equal(review.environment[key],value);
    console.log(review.observed,review.incomplete.length);
    writeFileSync(built?join(process.argv[2],'onboarding.json'):variant==='peer'?'build/peer-onboarding.json':'build/profile-onboarding.json',JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");

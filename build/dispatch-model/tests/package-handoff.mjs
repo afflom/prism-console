@@ -1,4 +1,4 @@
-// Local controls only. All three packages share the exact same request.
+// Local controls only. All packages share the exact same request.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {bindSlotPackage,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const [base,media,shell]=process.argv.slice(2);
+const [base,media,shell,grants]=process.argv.slice(2);
 const pins={imageSha256:'c20e5ee75a3d5b0e4c9d822d28be4d544ca39c08006cb75b3850fffb2af9745e',
  modelSha256:'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8',
  requestSha256:'c8f6ec0e899e4ca1c87d7e86b87e54603d0280c9fd9bcbb68d30fea17d4b8658'};
@@ -24,6 +24,10 @@ const installed=verifyModeledInstallation(readFileSync(image),readFileSync(model
 const env={PRISM_PACKAGE_DIR:shell,PRISM_PACKAGE_PIN:manifests[2],PRISM_SLOT_PIN:installed.slotSha256};
 const check=change=>bindSlotPackage(installed,pins.requestSha256,{...env,...change});
 const variants=[base,media,shell];
+if(grants){
+ variants.push(grants);
+ manifests.push('d3955852a00bd084fe27829ad5ae474a69c019d0d6f77cc4c11eaa4616c199be');
+}
 for(const [i,path] of variants.entries())for(const [j,pin] of manifests.entries()){
  const run=()=>check({PRISM_PACKAGE_DIR:path,PRISM_PACKAGE_PIN:pin});
  if(i===j)assert.deepEqual(run(),{...installed,requestSha256:pins.requestSha256,packageManifestSha256:pin});
@@ -53,5 +57,5 @@ try{
  assert.equal(statSync(output).mode&0o077,0);
  assert.equal(readFileSync(output,'utf8'),canonical(check({})));
  assert.equal(invoke({}),1);
- console.log('Three matched variants, six cross-pairs, changed bytes and eight CLI refusals. Fixture only.');
+ console.log(variants.length+' matched variants, '+variants.length*(variants.length-1)+' cross-pairs, changed bytes and eight CLI refusals. Fixture only.');
 }finally{rmSync(dir,{recursive:true,force:true})}

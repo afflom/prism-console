@@ -3,6 +3,15 @@ import {chromium} from 'playwright';
 import {origin} from './publisher-resolver.mjs';
 
 export async function observe(slot,env,pair,subject,recorder){
+ const result=await holderSession(slot,env,pair,subject,recorder,false);
+ if(process.argv.includes('--diagnostics')){
+   const report=await holderSession(slot,env,pair,subject,recorder?.startDiagnostic(),true);
+   if(result)result.diagnostic=report;
+ }
+ return result;
+}
+
+async function holderSession(slot,env,pair,subject,recorder,diagnostic){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
@@ -42,6 +51,12 @@ export async function observe(slot,env,pair,subject,recorder){
    assert.equal(proof.subject,subject);
    assert.deepEqual(errors,[]);
    console.log('Chromium verified holder');
+   if(diagnostic){
+     const report=await (await import('./slot-diagnostics.mjs')).diagnostics(page);
+     assert.deepEqual(errors,[]);
+     await recorder?.flush();
+     return report;
+   }
    if(recorder){
      await recorder.flush();
      const {verdict,samePrincipalInvariant,signedPeer}=proof;

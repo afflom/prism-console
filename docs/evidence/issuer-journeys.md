@@ -33,3 +33,19 @@ and exercises both RS256 and EdDSA consent flows. Each verified a signed
 identity and readback after another reopen. Incorrect PKCE verifier, code
 reuse and use of the ID token as an access token all failed. These are local
 issuer observations. They do not count toward live provider coverage.
+
+## Studio, queue, personal applications and sharing
+
+Use #27 at a210f04 with the same ownership input and a fresh directory.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/issuer-expanded --browser --capture "$JOURNEYS" --onboarding --profile-fix --media --shell --assistants --issuer --studio --queue --personal --grants
+```
+
+The [review](issuer-expanded.json) verified 29 of 37 on one package.
+The [projection checks](issuer-expanded-projections.json) recorded 21
+ledger writes across 18 opens. The grants option includes the exact installed
+translator in the public proof responses. Personal publication and app
+launch use independent sessions. The queue inspects the two proposals
+without approving either. Both issuer consent checks passed again after
+reopening. Eight journeys remain unverified by this run.

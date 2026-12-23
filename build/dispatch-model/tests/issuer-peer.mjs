@@ -11,7 +11,7 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 
-export async function buildIssuerPeer(dir,journeys){
+export async function buildIssuerPeer(dir,journeys,grants=false){
  mkdirSync(dir,{mode:0o700});
  const model=JSON.parse(readFileSync('tests/peer-origin.json'));
  const keys={
@@ -57,7 +57,7 @@ export async function buildIssuerPeer(dir,journeys){
  delete shared.openid.jwksPath;
  const sharedBytes=Buffer.from(canonical(shared));
  assert.throws(()=>modeledRequest(bytes,sharedBytes,{modelSha256:sha(sharedBytes),imageSha256}),assert.AssertionError);
- const manifest=run('bootstrap/package-slot.mjs',root,'--model-shell',path,modelSha256,fixed,imageSha256,requestSha256).trim();
+ const manifest=run('bootstrap/package-slot.mjs',root,grants?'--model-grants':'--model-shell',path,modelSha256,fixed,imageSha256,requestSha256).trim();
  assert.match(manifest,/^[a-f0-9]{64}$/);
  console.log({modelSha256,imageSha256,requestSha256,manifest});
  return {root,keys,manifest,imageSha256};

@@ -10,7 +10,8 @@ import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
-const shell=process.argv[3]==='--model-shell';
+const grants=process.argv[3]==='--model-grants';
+const shell=grants||process.argv[3]==='--model-shell';
 const media=shell||process.argv[3]==='--model-media';
 const custom=media||process.argv[3]==='--model';
 const [modelPath,modelSha256,imagePath,imageSha256,requestSha256]=process.argv.slice(4);
@@ -75,7 +76,7 @@ if(shell){
  const dispatch='     return worker.fetch(req,env);';
  assert.equal(slot.split(dispatch).length,2);
  slot=slot.replace(dispatch,`     // The offline shell accepts only exact public assets from this installation.
-     const proofModel=['/artifacts/uorc-rule-table-v1.json','/artifacts/console-ui-model.json'].includes(url.pathname);
+     const proofModel=['/artifacts/uorc-rule-table-v1.json','/artifacts/console-ui-model.json'${grants?",'/artifacts/edge-translator-shim.js'":''}].includes(url.pathname);
      if(req.method==='GET'&&!url.search&&!req.headers.has('authorization')&&!req.headers.has('cookie')&&
         (proofModel||['/','/index.html','/manager-app.js','/brand-theme.css','/manifest.webmanifest','/favicon.ico','/catalog/uor-foundation.json'].includes(url.pathname))){
        return Promise.resolve(worker.fetch(req,env)).then(async response=>{

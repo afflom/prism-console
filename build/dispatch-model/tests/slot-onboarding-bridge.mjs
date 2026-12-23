@@ -1,3 +1,4 @@
+import {fixtureDirectory} from './runtime.mjs';
 import {Worker} from 'node:worker_threads';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -37,6 +38,47 @@ export async function onboardingBridge(root,bytes,installation,connect,env){
    assert.equal(code,0);
    assert.equal(restarts,process.argv.includes("--assistants")?7:process.argv.includes("--custody")?5:3);
    assert.ok(captured);
+   if(process.argv.includes('--studio')){
+     const {slotStudio}=await import(resolve(root,'tests/slot-studio.mjs'));
+     const original=env.PRISM_DIRECTORY;
+     try{
+       const actors=[];
+       const enroll=(name,raw)=>{
+         assert.match(name,/^(studio|queue)-reviewer-[12]$/);
+         assert.match(raw,/^[A-Za-z0-9_-]{43}$/);
+         actors.push({subject:'uor://'+name,publicKey:{raw},role:name.startsWith('queue-')?'maintainer':'contributor'});
+         env.PRISM_DIRECTORY=fixtureDirectory(...actors);
+       };
+       const queue=process.argv.includes('--queue')?async options=>{
+         const {slotQueue}=await import(resolve(root,'tests/slot-queue.mjs'));
+         captured.rows.push(await slotQueue({...options,bundleBytes:bytes,origin,enroll}));
+       }:null;
+       const row=await slotStudio({origin,installation,bundleBytes:bytes,files:captured.files,engine:captured.engine,enroll,queue});
+       captured.rows.push(row);
+     }finally{env.PRISM_DIRECTORY=original}
+   }
+   if(process.argv.includes('--personal')){
+     const {slotPersonal}=await import(resolve(root,'tests/slot-personal.mjs'));
+     captured.rows.push(...await slotPersonal({origin,installation,bundleBytes:bytes,files:captured.files,engine:captured.engine}));
+   }
+   if(process.argv.includes('--grants')){
+     const {slotGrants}=await import(resolve(root,'tests/slot-grants.mjs'));
+     const original=env.PRISM_DIRECTORY;
+     try{
+       captured.rows.push(await slotGrants({origin,installation,bundleBytes:bytes,files:captured.files,engine:captured.engine,
+         enroll(actors){
+           assert.equal(actors.length,3);
+           env.PRISM_DIRECTORY=fixtureDirectory(...actors.map(({subject,publicKey})=>{
+             assert.match(subject,/^uor:\/\/(stream-owner|reader|other-reader)-[12]$/);
+             return {subject,publicKey,role:'contributor'};
+           }));
+         }}));
+     }finally{env.PRISM_DIRECTORY=original}
+   }
+   if(process.argv.includes('--persistence')){
+     const {slotPersistence}=await import(resolve(root,'tests/slot-persistence.mjs'));
+     captured.rows.push(await slotPersistence({origin,installation,bundleBytes:bytes,files:captured.files,engine:captured.engine}));
+   }
    return captured;
  }finally{
    server.close();
