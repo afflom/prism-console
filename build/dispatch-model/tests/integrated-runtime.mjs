@@ -1,4 +1,4 @@
-import {shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
+import {selectionScopes,shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -22,6 +22,15 @@ if(edgeScopes){
  const {assets}=JSON.parse(parent);
  const parts=JSON.parse(assets['/artifacts/prism-runtime-library.json'].bodyText).drivers.edgeHost;
  assert.ok(compactEdgeScopes(assets[edge].bodyText,parts).compact===program);
+}else if(selectionScopes){
+ const {installNestedLocals}=await import('../bootstrap/nested-locals.mjs');
+ const prior=readFileSync('build/selection-measurement-combined.json');
+ assert.equal(sha(prior),'7d06cfb9ab453c2a7ede7c7f9942fa848630c102a0e210ed6fa255d1034a85a8');
+ const parent=JSON.parse(prior);
+ const library=JSON.parse(parent.assets['/artifacts/prism-runtime-library.json'].bodyText);
+ const {browser,translator}=installNestedLocals(parent,library);
+ assert.ok(translator.out===program);
+ assert.ok(browser.out===bundle.assets['/manager-app.js'].bodyText);
 }else if(scoped){
  const parent=readFileSync(shortScopes?'build/service-edge.json':'build/account-inventory.json');
  assert.equal(sha(parent),shortScopes?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');

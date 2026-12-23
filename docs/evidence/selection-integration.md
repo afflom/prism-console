@@ -48,3 +48,38 @@ including the anonymous J-14 failure. Six negative checks passed.
 enclosing declarations from b0e2a65d. Both the original text and parsed
 structure match. Edge callbacks match both inventories. No approval moves to
 fe8d04ec. The four export choices and stream timer are still open.
+
+## Independent rebuild and controls
+
+Use the same generation-check.mjs as the 4931d293 review. The field capture
+removes only setStudioOperation and setReleaseRefresh before comparing every
+remaining request to that prior capture with the prior source identity.
+Admission separately pins the full unmodified sequences.
+
+```sh
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/compiler-service-browser.mjs --selection-scopes --direct
+node tests/compiler-service-browser.mjs --selection-scopes --bindings
+node tests/integrated-runtime.mjs --selection-scopes
+node tests/runtime-isolation.mjs --selection-scopes
+node tests/runtime-lineage.mjs build/generation-check.mjs --selection-scopes
+node tests/isolated-generations.mjs --selection-scopes
+for name in fields bindings generation isolation lineage isolated-generations
+do
+  cmp "build/selection-$name.json" "../../docs/evidence/selection-$name.json"
+done
+node tests/runtime-admission.mjs "$F" --selection-scopes
+cmp build/runtime-admission.json ../../docs/evidence/selection-admission.json
+node --expose-gc tests/release-selection.mjs --selection-scopes
+node --expose-gc tests/release-selection.mjs --selection-scopes --portable
+```
+
+Chromium observed 29 of 29 direct edits and 158 of 158 form submissions.
+Both engines regenerated all 42 outputs and the same nine guest targets.
+Isolated runs reproduced the input and two successors, 2899cce8 and b39572a5.
+The native selection comparison matched 4,000 ledgers, 16,000 visits and
+95,916 requests against b0e2a65d. All 37 rule mutations changed a decision.
+
+The [admission report](selection-admission.json) still has 22 application groups,
+673 callbacks and 166 generic callbacks. Adding --require-acceptance refuses
+the open inventory. This is a local result only.
