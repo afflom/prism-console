@@ -39,7 +39,8 @@ const openCatalog=rule=>{
 };
 export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
-export const isCombined=image=>image===combinedImage||image===sharedImage||image===browserParent;
+export const signingParent='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
+export const isCombined=image=>image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
@@ -53,13 +54,18 @@ export const browserRules={...sharedRules,
  'compiler.controller':[sharedRules['compiler.controller'][0],'a61ed22fe6f197a5b980cfd8ad235162f423976d105499df5f00de12167d0994','a5064506a6f218107fa5e20f4daaa8829c68f80f43f86f88e389b606f70208d4'],
  'compiler.edgeHost':[sharedRules['compiler.edgeHost'][0],edgeLayout,edgeLayout],
 };
+const driverLayout='c026be0fc2c0a287cfb3b9aa18bcbba1d42524095451a559838f35a4e6cf2dc9';
+export const signingRules={...browserRules,
+ 'compiler.controller':[browserRules['compiler.controller'][0],'c745c88b7893339e847e1b450316c8682020100eb703fe1d7cd2d4ba540e8065','582f3dda563232907e831060897325db3c6c48696d0229d155a860fac6af0c51'],
+ 'compiler.driverModule':['926ebb0fe50e832313501cd3bb54f6cf4c5f734c6b0f9998bd7bd7d356d0e4db',driverLayout,driverLayout]
+};
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
 // `before` has the rules without edits. The caller replays an edit itself, so
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
+ const pins=image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');

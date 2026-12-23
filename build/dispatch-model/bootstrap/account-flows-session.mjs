@@ -20,7 +20,9 @@ const newListener="document.addEventListener(accounts.audienceEvent.type,event=>
 
 export function installAccountFlowsSession(source,lib,host){
  const old=source.runtime.accountControl;
- assert.equal(old.type,'prism.account.control.v4');
+ const upgrade=old.type==='prism.account.control.v5';
+ if(upgrade)assert.deepEqual(old.flows,JSON.parse(file('models/account-flows.json')));
+ else assert.equal(old.type,'prism.account.control.v4');
  const {flows,flowWrites,audienceEvent}=JSON.parse(file('models/account-flows-session.json'));
  const model={...old,type:'prism.account.control.v7',flows,flowWrites,audienceEvent};
  const hash=m=>host.blake3Hex(Buffer.from(canonical(m)));
@@ -42,7 +44,7 @@ export function installAccountFlowsSession(source,lib,host){
  const agentsBlock=compact.slice(splitAt);
 
  const text=parts[i];
- const startA=text.indexOf('async function readOwnAccount(');
+ const startA=text.indexOf(upgrade?'function accountPut(':'async function readOwnAccount(');
  const endA=text.indexOf('function setOnboardingStep(',startA);
  assert.ok(startA>0&&endA>startA,'Workflow block not found');
  const startB=text.indexOf(split,endA);
@@ -50,6 +52,10 @@ export function installAccountFlowsSession(source,lib,host){
  const endB=parseExpressionAt(text,startB,read).end;
  assert.ok(endB>startB,'loadConnectedAgents end not found');
 
+ if(upgrade){
+  const prior=shortLocals(file('src/account-flows.js').replace(/^ *\/\/.*\n/gm,'').replaceAll(/\n */g,'')).text;
+  assert.equal(text.slice(startA,endA)+text.slice(startB,endB),prior);
+ }
  const middle=text.slice(endA,startB);
  assert.equal(middle.split(oldListener).length,2,'Audience listener not found');
  const nextMiddle=middle.replace(oldListener,()=>newListener);

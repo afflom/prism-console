@@ -5,11 +5,12 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {namespacePageImage,readerSigningImage,signingJourneyPart} from '../verifier/signing-journey.mjs';
+import {checkComposition,checkRetained} from './cutover.mjs';
+import {cutoverImage,namespacePageImage,readerSigningImage,signingJourneyPart} from '../verifier/signing-journey.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
-const compiler=process.argv[2]==='--compiler';
-assert.equal(process.argv.length,compiler?3:2);
+const compiler=process.argv[2]==='--compiler',cutover=process.argv[2]==='--cutover';
+assert.equal(process.argv.length,compiler||cutover?3:2);
 const edge='/artifacts/edge-translator-shim.js',app='/manager-app.js';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 function load(name,pin){
@@ -24,10 +25,11 @@ function load(name,pin){
  const stable=body.filter(n=>n!==refresh[0]&&n.declarations?.[0].id.name!=='signing')
   .map(n=>sha(text.slice(n.start,n.end)));
  const code=text.slice(refresh[0].start,refresh[0].end);
- return {bundle,source,drivers,stable,code};
+ return {bundle,source,drivers,stable,code,body};
 }
-const parent=load('reader-signing',readerSigningImage),child=load('namespace-page',namespacePageImage);
-assert.deepEqual(child.stable,parent.stable);
+const parent=load('reader-signing',readerSigningImage),child=cutover?load('cutover',cutoverImage):load('namespace-page',namespacePageImage);
+if(cutover)checkComposition(parent,child);
+else assert.deepEqual(child.stable,parent.stable);
 assert.equal(sha(child.bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
 const {source,drivers,bundle}=child;
 signingJourneyPart(source,drivers);
@@ -121,5 +123,6 @@ function inventory({bundle}){
   r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])))};
 }
 const next=inventory(child);
-assert.deepEqual(next,inventory(parent));
+if(cutover)checkRetained(inventory(parent),next);
+else assert.deepEqual(next,inventory(parent));
 console.log('Seven page cases, 16 stale responses, nine policy edits and nine refusals passed',next.approved.length,'approvals,',next.open,'open');

@@ -1,3 +1,5 @@
+import {signingParent} from './combined-image.mjs';
+const signingSlot='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
 import {combinedOriginModels} from './combined-origin-models.mjs';
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
 import {browserParent,sharedImage,isCombined,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
@@ -76,15 +78,15 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
 // the base adapter. Never take a driver from a proposed successor.
 export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  const base=sha(baseBytes);
- if(base===browserParent){
-  assert.equal(sha(image),browserSlot,'No reviewed browser installation');
+ if(base===browserParent||base===signingParent){
+  assert.equal(sha(image),base===signingParent?signingSlot:browserSlot,'No reviewed browser installation');
   assert.equal(sha(canonical(operations)),browserEdits,'Unreviewed browser successor edits');
  }
  if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
  const installed=sha(image);
  if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
    return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
- assert.equal(installed,base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ assert.equal(installed,base===signingParent?signingSlot:base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
  if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
  const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
  const model=readOriginModel(modelBytes,modelSha256,changes);
@@ -94,7 +96,7 @@ export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,ope
  assert.deepEqual(details.added,replay.added);
  assert.deepEqual(details.bindings,replay.recordBindings);
  const expected=replay.pack(core);
- checkDistribution(expected,subject,replay.lib,model);
+ checkDistribution(expected,subject,replay.lib,model,baseBytes);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:details.functions,transitions:details.transitions,
    assets:Object.keys(expected.assets).length,base,origin:model.origin,modelSha256,changes,
    ...(details.bindings.length?{recordBindings:details.bindings}:{})};
@@ -106,13 +108,14 @@ const browserSlot='433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba
 const browserEdits='02cd96b688de3135ff4e3909367bfed43f5c53b75bfd494e945a696ab94e8267';
 const browserReplay=Symbol('combined browser replay');
 export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[],inspect){
- const browser=sha(baseBytes)===browserParent;
+ const signing=sha(baseBytes)===signingParent;
+ const browser=signing||sha(baseBytes)===browserParent;
  if(browser){
   assert.equal(sha(canonical(operations)),browserEdits,'The origin image has no reviewed base for these edits');
   assert.deepEqual(changes,['modeled-replay','separate-issuer']);
  }else assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
  const model=readOriginModel(modelBytes,modelSha256,changes);
- if(browser)assert.equal(model.origin,'https://bridge.test');
+ if(browser)assert.equal(model.origin,signing?'https://review.test':'https://bridge.test');
  return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true,inspect,browser?browserReplay:undefined);
 }
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false,inspect,originProfile){
@@ -121,11 +124,12 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const installation=sha(seedBytes);
  // Direct parent verification never admits edits. Only the exact four
  // reviewed operations enter the independent isolated kernel path.
+ if(installation===signingParent)assert.ok(originProfile===browserReplay&&kernelOnly,'Expected isolated signing reader replay');
  if(installation===browserParent&&originProfile!==browserReplay){
    assert.deepEqual(operations,[],'Unexpected browser parent edit');
    assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
  }
- const studio=installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
+ const studio=installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
@@ -329,14 +333,14 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
 }
-function checkDistribution(expected,subject,lib,bridge){
+function checkDistribution(expected,subject,lib,bridge,parentBytes){
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
  // Compare the served UI independently of the adapter's source projection.
  const servedUi=asset(expected,'console-ui-model');
  const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
  assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
  if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
- const adapters=bridge?reviewBridgeAdapters(expected,bridge):reviewAdapters(expected);
+ const adapters=bridge?reviewBridgeAdapters(expected,bridge,parentBytes):reviewAdapters(expected);
  assert.equal(adapters.bundleSha256,subject.bundle);
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

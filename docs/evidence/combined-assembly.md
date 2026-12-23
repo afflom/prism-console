@@ -202,3 +202,27 @@ The direct parent check still refuses edits. Both the origin kernel
 and installed distribution paths reject empty, partial, reversed, truncated
 and extended operation lists. The distribution path also rejects a changed
 installation. This check supplies no publisher receipt.
+
+### Four-edit signing reader successor on review.test
+
+From #27 at 844ef56 restore reader-signing.json and
+publisher-signing-review.json using the [isolated founding setup](https://github.com/afflom/prism-console/blob/844ef56/docs/evidence/browser-journeys.md#combined-signing-reader-for-founding-access).
+Place those two files under build/ here. With wasm-tools 1.258.0 on PATH
+run `node tests/signing-assembly.mjs` from build/dispatch-model.
+
+The d8319ec2 profile checks the new controller and driverModule rules in
+their own slots and the complete service layout order. It reconstructs
+the reviewed names, then lowers the installed rules and the two lineage
+record and chunk-width edits. It takes the origin from the separate model
+and the exact ledger adapter from 2ba3524f. Both record bindings and all
+42 assets matched. The independently expected kernel is
+`12244bbecae74e6385d9702e28282fc1227144a280332a7faaa03880d304af4b`.
+The packed 8,075,000 bytes have SHA-256
+`1b415fc5c5b602e0fd788b7b32c0f0fbeefa3f525909c76216e3d94f9ebe5cde`.
+
+Substituting a different installation, origin, rule slot or parent
+profile fails. Both entry points reject empty, partial, reversed,
+truncated and extended edit lists. A direct parent call cannot select
+the signing replay. This is a narrow independent successor check. It
+provides no release verdict. The earlier combined-browser draft still
+assembles to df1b9a92 and refused all 285 rule and layout changes.

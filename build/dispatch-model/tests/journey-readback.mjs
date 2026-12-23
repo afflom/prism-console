@@ -27,7 +27,7 @@ function load(bundle,rules){
  const picked=new Map(),queue=[...exported],seen=new Set(given);
  for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name);if(picked.has(n))continue;
   const code=name==='readback'&&rules?'const readback=rules;':text.slice(n.start,n.end);picked.set(n,code);
-  if(name==='readback')continue;
+  if(name==='readback'||skip.includes(name))continue;
   for(const id of code.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id)&&/Function|Variable/.test(all.get(id).type))queue.push(id)}
  const code=[...picked].sort(([a],[b])=>a.start-b.start).map(([,c])=>c);
  const make=new Function('rules',...given,code.join('\n')+'\nreturn {'+exported+'};');

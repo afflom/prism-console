@@ -401,3 +401,10 @@ notification feed showed both failures, while the previous stage text,
 buttons and frame contents remained usable for the subsequent transition.
 These fixture faults change responses only. All credentials, ledger
 changes and browser traffic stayed local.
+
+The 1979e063 compiler run refused all eight altered inputs on both
+engines with BAD_CONTROLLER_PROJECTION. It changed each flow selector,
+removed the failure display, reversed parallel order, removed optional
+lookup recovery, changed reset selection, dropped the media envelope
+check and dropped the previous execution's model comparison. No altered
+plan was admitted. This result uses the original stage-plan variant.
