@@ -900,3 +900,18 @@ and agreed with an independent match over the complete text. The
 independent staging plan also reproduced each browser chunk on both
 images. Changing the prefix or alphabet failed review. This change
 does not transfer the earlier review of stageParts to the new helper.
+
+### Successor policy regression inventory
+
+The [9571739d index](authority-runtime/9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a-index.json)
+has SHA-256 e73e03daf8afe162f70fb587f6463b23c3dcc34437c7140a62aa2eb70a6ca5e2.
+Use the peer-address runtime-admission command above with
+`build/successor-policy.json`, the digest in the index filename and
+the worker digest in the index. Native and portable runs agreed on
+42 outputs and the two isolated descendants 0479e3a6 and eb66e7dd.
+All 158 forms and 40 direct fields submitted. None of 831 Wasm functions
+were inherited. The uncorrected build still had 22 open groups and
+both engines refused ranks 30 and 32. The declaration, rule revision
+and results matched the recorded publisher check. This historical
+comparison predates the corrected partition review and cannot establish
+staging success.
