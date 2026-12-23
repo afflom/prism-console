@@ -33,28 +33,41 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
  assert.equal(request.authorization.origin,origin);
  assert.equal(request.interop.audience,origin);
  const {openSlot}=await import(pathToFileURL(join(root,'slot.mjs')));
- const slot=await openSlot({...bindings,origin,ledgerSha256});
+ const options={...bindings,origin,ledgerSha256};
+ const slot=await openSlot(options);
  try{await checkActive()}catch(error){await slot.close();throw error}
- let closed=false;
+ let closing;
+ const pending=new Set();
+ function close(){
+   return closing??=Promise.allSettled([...pending]).then(()=>slot.close());
+ }
  const unavailable=()=>new Response(null,{status:503,headers:{'cache-control':'no-store'}});
  return {
+   close,
+   async reopen(directory){
+     if(closing)throw Error('Gateway retired');
+     const next=structuredClone(directory);
+     await close();
+     return mountTestnet({packageDirectory:root,pins:expected,resolveActive,bindings:{...options,directory:next}});
+   },
    async fetch(req){
      const url=new URL(req.url);
      if(url.origin!==origin)return new Response(null,{status:403});
-     if(closed)return unavailable();
+     if(closing)return unavailable();
+     const done=Promise.withResolvers();
+     pending.add(done.promise);
      try{
        await checkActive();
-       if(closed)return unavailable();
+       if(closing)return unavailable();
        const response=await slot.fetch(req);
        const header=response.headers.get('x-prism-ledger');
        if((header!==null||(url.pathname==='/mcp'&&req.method==='POST'))&&header!==ledgerSha256)return unavailable();
        return response;
      }catch{return unavailable()}
-   },
-   async close(){
-     if(closed)return;
-     closed=true;
-     await slot.close();
+     finally{
+       pending.delete(done.promise);
+       done.resolve();
+     }
    }
  };
 }

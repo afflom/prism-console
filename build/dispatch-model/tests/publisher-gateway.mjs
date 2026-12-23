@@ -81,6 +81,7 @@ try{
    await gateway.close();
    assert.equal((await tools()).status,503);
  }
+ if(process.argv[3])await (await import("./gateway-member.mjs")).checkMemberRestart(options,process.argv[3]);
  assert.deepEqual(resolver.unknown,[]);
  console.log(variant,'two gateway opens, MCP, issuer and JWKS, stale selection, missing binding, wrong package and closed gateway checked');
 }finally{

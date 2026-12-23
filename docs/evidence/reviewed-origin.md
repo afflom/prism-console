@@ -99,3 +99,37 @@ during startup and exercises missing bindings, a different ledger, invalid
 package pins, resolver errors, cross-origin requests and shutdown.
 The isolated resolver and local observations cannot establish installation
 or recovery on Foundation infrastructure.
+
+## Retain the #10 member across a #46 decision
+
+The private gateway process holds a mutable reference to the mounted
+gateway and exposes only a fetch handler that looks up the current
+reference. The initial slot snapshots the directory. A page refresh
+cannot update it.
+
+1. Have the holder read GraphQL userAccount and MCP who_am_i from the
+   retained enrollment. Use #46's observeMemberSession in the holder
+   process. Check that account and effective role are both member.
+2. The operator verifies the detached approval from the authorized
+   steward for this installation, enrolled subject, public key and
+   proposed certificate. Directory construction alone grants no approval.
+   Keep the verified directory private. Only the operator can call
+   `gateway = await gateway.reopen(approvedDirectory)`.
+3. The old gateway stops accepting work, waits for in-flight dispatches
+   and closes storage before reopening. Replacement fixes the original
+   database, ledger, origin, slot, image, request, package and resolver.
+   The operator can change only the directory. On failure leave the
+   route unavailable and investigate privately. Never expose reopen as
+   an HTTP method.
+4. After the replacement returns, have the holder reopen the same profile
+   in a fresh session. Check that GraphQL still reports member and that
+   MCP reports maintainer for the same subject and key. Keep the J-30
+   record intact and return redacted session observations separately.
+
+For a local test append the absolute path of #46's build/dispatch-model
+directory at 31ae9ba6 to the publisher-gateway command above. It uses
+a fresh test account with an initially empty directory, a disposable
+fixture approval and two replacements. The second removes the fixture
+certificate. It exercises the #46 session verifier with real kernel
+responses. It does not access the retained browser profile or establish
+steward approval on Foundation infrastructure.
