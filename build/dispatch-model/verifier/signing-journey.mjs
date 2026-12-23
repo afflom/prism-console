@@ -12,7 +12,7 @@ export const field={$json:{$get:[input('ui'),'signingJourney']}};
 export const projection={$get:[input('root'),'runtime','signingJourney']};
 export const limits=[1,6];
 // The rules as reviewed, with the one editable number at its default.
-const rules='44fb808a248d742ca0e2e193c67b68d52e662952226ffbbf003fe2fd9803cf1e',compiled='cc4d6b46651b7a30c8b26c17d8d51ee221703c82313ea3698144c5ba3088e04a';
+export const rules='44fb808a248d742ca0e2e193c67b68d52e662952226ffbbf003fe2fd9803cf1e',compiled='cc4d6b46651b7a30c8b26c17d8d51ee221703c82313ea3698144c5ba3088e04a';
 export const branch={$branch:[{$equal:[input('piece'),marker]},field,input('piece')]};
 export function signingJourneyPart(source,drivers){
  const model=source.runtime.signingJourney,count=drivers.controller.filter(p=>p===marker).length;
