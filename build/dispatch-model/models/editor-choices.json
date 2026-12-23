@@ -1,0 +1,169 @@
+{
+ "type":"prism.editor.choices.v1",
+ "writes":["editor.composition","editor.contract","editor.fields","editor.machine","editor.selection","editor.service","state.lastCompiledBundles"],
+ "lists":{"0":"workspace-field","1":"workspace-next-state"},
+ "fits":[["within picks.length most"]],
+ "ready":[["present first","is given.both false"],["present first","present second"]],
+ "later":[["present replaced","is placed true","is past true"],["is placed true","is level true"]],
+ "swaps":[
+  {"from":["select","form"],"to":["select",["these","form"]],"times":1},
+  {"from":["select","action.form"],"to":["select",{"form":"action.form"}],"times":2}
+ ],
+ "signing":{
+  "callbacks":{"intended":["with",{"current":["identity"]},["sure","'draft"],["join","intent",{"vars":"vars","signer":"current"}]]},
+  "swaps":[
+   {"from":["touching","found.0.operations","draft.operations"],"to":["rows","found.0.operations","=[[\"is taken true\"]]",{"taken":["includes",["map","draft.operations",["json",["list","row.prism","row.op",["else","row.payload.id",["else","row.uri","=null"]]]]],["json",["list","row.prism","row.op",["else","row.payload.id",["else","row.uri","=null"]]]]]}],"times":1},
+   {"from":["authorize","prepared","intent","vars","'draft"],"to":["authorize","prepared","intent","'intended","'proved"],"times":1}
+  ]
+ },
+ "flows":{
+  "compile":[
+   {"let":{"state.lastCompiledBundles":"=null"},"do":["label","desk.places.output","'compiling"]},
+   {"do":["rebuild",{"context":"={}"}],"as":"built"},
+   {"let":{"receipt":"built.receipt"},"do":["graph","receipt"]},
+   {"let":{"files":["pluck",["entries","receipt.outputs"],"=0"]}},
+   {"let":{"state.lastCompiledBundles":["report","'compiled"]},"do":["show","state.lastCompiledBundles"]},
+   {"do":["notice","'system",["worded","desk.texts.compiled"]],"return":"state.lastCompiledBundles"}
+  ],
+  "look":[
+   {"do":["ask",{"context":["join",["these","view"],"editor.prior"]}],"as":"reply"},
+   {"let":{"late":["differs","turn","editor.selection"]}},
+   {"if":"is late false","return":"reply"}
+  ],
+  "select":[
+   {"let":{"editor.selection":["sum","editor.selection","=1"],"turn":"editor.selection","parts":["split","form","'/"],"mode":"parts.0","rest":["after","parts","=1"],"name":["after","form",["sum","mode.length","=1"]],"flags":["else",["at","authoring.modes","mode"],"={}"],"forms":["forms"],"picked":["picked","'workspace-target"],"edit":"picked.dataset.edit","editor.preview":"=null","editor.fields":"=[]","editor.service":"=null","editor.machine":"=null","editor.contract":"=null","editor.composition":"=null"},"do":["layout","'start"]},
+   {"do":["next","'destination"]},
+   {"do":["views","'workspace-next-state"]},
+   {"do":["label","'workspace-field-title","'fieldTitle"]},
+   {"do":["fill","'workspace-value","'"]},
+   {"do":["allow","'workspace-value",["not",["or","flags.fields","flags.policy"]]]},
+   {"do":["views","desk.places.fields"]},
+   {"do":["span","desk.places.fields"]},
+   {"do":["write","'workspace-status","'"]},
+   {"let":{"opens":{"selectRecord":"flags.record","selectInterface":["not",["differs","mode","forms.interface"]],"selectInputs":["or",["includes","forms.projections","mode"],"flags.replacement"],"selectContract":"flags.contract","selectModel":["holds","desk.models"]}}},
+   {"by":"opens","of":["selectRecord","selectInterface","selectInputs","selectContract","selectModel"]}
+  ],
+  "selectRecord":[
+   {"do":["look",{"view":"'model","turn":"turn"}],"as":"answer"},
+   {"if":"!present answer","return":""},
+   {"let":{"sources":"answer.recordSources","most":"answer.graph.authoring.forms.factorRecord.maxColumns"},"do":["layout","'record"]},
+   {"do":["next","'recordSource"]},
+   {"do":["label","'workspace-field-title","'recordTitle"]},
+   {"do":["label","'workspace-service-name","'recordName"]},
+   {"do":["label","'workspace-service-binding","'recordHint"]},
+   {"do":["choices","'workspace-next-state",["map",["ordered",["pluck",["entries","sources"],"=0"]],["list","row"]]]},
+   {"do":["span","desk.places.fields","desk.listSize"]},
+   {"let":{"editor.composition":{"recordFields":["these","sources","most"]}},"do":"composition"}
+  ],
+  "composition":[
+   {"let":{"kind":"editor.composition"}},
+   {"by":"kind","of":["recordFields","interfaceFields","inputFields"]}
+  ],
+  "recordFields":[
+   {"let":{"given":"kind.recordFields","source":["field","'workspace-next-state"]}},
+   {"let":{"other":["differs","source","given.source"]}},
+   {"if":"is other true","let":{"editor.composition":{"recordFields":["join","given",["these","source"]]}},"do":["views","desk.places.fields"]},
+   {"if":"is other true","do":["choices","desk.places.fields",["map",["or",["at","given.sources","source"],"=[]"],["list","row"]]]},
+   {"let":{"picks":["chosen"],"most":"given.most"}},
+   {"let":{"names":["joined","picks","' · "]},"do":["allow","'workspace-value",["holds","desk.fits"]]},
+   {"do":["label","'workspace-service-inputs","'recordFields"]}
+  ],
+  "selectInterface":[
+   {"do":["look",{"view":"'model","turn":"turn"}],"as":"answer"},
+   {"if":"!present answer","return":""},
+   {"let":{"form":"answer.graph.authoring.formSelection","fields":"answer.graph.authoring.composition.fields","target":["at","answer.graph.authoring.composition.targets","name"]},"do":["layout","'interface"]},
+   {"do":["write","'workspace-service-name","target.label"]},
+   {"do":["label","'workspace-field-title","'interfaceTitle"]},
+   {"do":["label","'workspace-service-binding","'interfaceHint"]},
+   {"do":["span","desk.places.fields","form.fieldLimit"]},
+   {"do":["choices","desk.places.fields",["map","target.fields",["with",["at","fields","row"],["list",["worded","desk.texts.option"],"row"]]]]},
+   {"let":{"editor.composition":{"interfaceFields":{"fields":"fields","most":"form.fieldLimit"}}},"do":"composition"}
+  ],
+  "interfaceFields":[
+   {"let":{"given":"kind.interfaceFields","picks":["chosen"],"most":"given.most"}},
+   {"let":{"names":["joined",["map","picks",["with",{"field":["at","given.fields","row"]},"field.label"]],"' · "]},"do":["allow","'workspace-value",["holds","desk.fits"]]},
+   {"do":["label","'workspace-service-inputs","'interfaceFields"]}
+  ],
+  "selectInputs":[
+   {"do":["layout","'inputs"]},
+   {"do":["allow","'workspace-value","=false"]},
+   {"do":"target"},
+   {"do":["label","'workspace-service-inputs","'readingInputs"]},
+   {"do":["write","'workspace-service-binding","'"]},
+   {"do":["look",{"view":"'model","turn":"turn"}],"as":"answer"},
+   {"if":"!present answer","return":""},
+   {"let":{"form":"answer.graph.authoring.formSelection","composition":"answer.graph.authoring.composition","service":["at","answer.runtime.services","desk.values"],"outputs":"service.output","operator":"rest.0","scope":"rest.1","replaced":"=null"}},
+   {"if":"present flags.replacement","let":{"replaced":["at","outputs","name"]}},
+   {"if":"present replaced","let":{"operator":"replaced.operator","scope":"replaced.scope"},"do":["hide","'workspace-value-label","=true"]},
+   {"let":{"scope":["else","scope","forms.options.defaultScope"],"shared":"forms.options.sharedScope","operation":["at","composition.operators","operator"],"inputs":"operation.inputs","both":["not",["differs","inputs.length","=2"]],"known":["at","composition.interfaces","scope"]}},
+   {"do":["label","'workspace-field-title","'firstInput"]},
+   {"do":["next","'secondInput"]},
+   {"do":["hide","'workspace-next-label",["not",["differs","inputs.length","=1"]]]},
+   {"each":["entries","inputs"],"let":{"type":"item.1","fitting":["rows",["entries",["join","composition.fields","outputs"]],"desk.inputs",["with",{"field":"row.1","listed":["includes",["or","known.fields","=[]"],"row.0"],"placed":["integer","row.1.position"],"highest":["most","row.1.position","replaced.position"]},{"past":["differs","highest","replaced.position"],"level":["not",["differs","row.1.position","replaced.position"]]},{"field":"field","listed":"listed","later":["holds","desk.later"]}]]},"do":["choices",["at","desk.lists","item.0"],["map","fitting",["with",{"label":["or","row.1.label","row.0"]},["list",["worded","desk.texts.option"],"row.0"]]]]},
+   {"let":{"editor.composition":{"inputFields":{"both":"both","replaced":"replaced","name":"name","form":"form","mode":"mode","required":"forms.required","message":"known.message","wanted":["joined","inputs","' and "],"type":"operation.type"}}},"do":"composition"}
+  ],
+  "inputFields":[
+   {"let":{"given":"kind.inputFields","first":["field","desk.places.fields"]}},
+   {"if":"is given.both true","let":{"open":["rows",["options","'workspace-next-state"],"=[[\"is free true\"]]",{"free":["differs","row","first"]}],"kept":["includes","open",["field","'workspace-next-state"]]},"do":["offer","'workspace-next-state","open"]},
+   {"if":[["is given.both true","is kept false"]],"do":["fill","'workspace-next-state","open.0"]},
+   {"let":{"second":["field","'workspace-next-state"]}},
+   {"let":{"ready":["holds","desk.ready"],"replaced":"given.replaced","name":"given.name","form":"given.form","mode":"given.mode","required":"given.required","message":"given.message","wanted":"given.wanted","type":"given.type","names":["joined",["rows",["list","first","second"],"=[[\"present row\"]]"],"' · "]}},
+   {"do":["allow","'workspace-value",["holds","=[[\"is ready true\",\"!present replaced\"]]"]]},
+   {"do":["label","'workspace-service-inputs","'inputs"]},
+   {"do":["label","'workspace-service-binding","'inputsHint"]}
+  ],
+  "selectContract":[
+   {"let":{"define":["flag","flags.multiple"]},"do":["layout","'interface"]},
+   {"do":"target"},
+   {"do":["label","'workspace-field-title","'contractTitle"]},
+   {"do":["allow","'workspace-value","=false"]},
+   {"do":["look",{"view":"'graph","turn":"turn"}],"as":"answer"},
+   {"if":"!present answer","return":""},
+   {"let":{"catalog":"answer.graph.authoring","editor.contract":{"catalog":"catalog","define":"define","service":"name"},"one":["includes","forms.options.single","name"]}},
+   {"if":[["is define true","is one false"]],"do":["span","desk.places.fields","desk.listSize"]},
+   {"if":"is define true","do":["choices","desk.places.fields",["map",["rows",["entries","catalog.fields"],"=[[\"same row.1.type name\"]]"],["list","row.1.label","row.0"]]]},
+   {"if":"is define false","do":["choices","desk.places.fields",["map",["rows",["entries","catalog.contracts"],"=[[\"is fits true\"]]",{"fits":["includes","forms.options.applicable","row.1.type"]}],["list","row.0"]]]},
+   {"do":["allow","'workspace-value",["flag",["size",["options","desk.places.fields"]]]]},
+   {"do":"contract"}
+  ],
+  "selectModel":[
+   {"do":["write","'workspace-service-name","name"]},
+   {"do":["label","'workspace-service-inputs","'readingModel"]},
+   {"do":["write","'workspace-service-binding","'"]},
+   {"do":["look",{"view":"'model","turn":"turn"}],"as":"answer"},
+   {"if":"!present answer","return":""},
+   {"by":"flags","of":["reader","policy","machine"]},
+   {"let":{"definition":["at","answer.runtime.services","name"],"editor.service":["these","name","definition"],"names":["joined","definition.inputs","', "]},"do":["label","'workspace-service-inputs","'service"]},
+   {"do":["fields","definition.output","desk.places.fields"]},
+   {"let":{"some":["flag","editor.fields.length"]},"do":["hide","'workspace-field-label",["not","some"]]},
+   {"do":["allow","'workspace-value","some"]},
+   {"if":"is some true","do":["service","=0"],"return":""},
+   {"let":{"model":"definition.output.$model"},"do":["label","'workspace-service-binding","'derived"]}
+  ],
+  "reader":[
+   {"let":{"path":["split","name","'."],"span":"path.0","limit":"path.1","value":["at",["at","answer.runtime.spans","span"],"limit"],"rules":["rows","answer.graph.contextSchema.properties.edits.items.allOf","=[[\"same row.if.properties.op.const mode\"]]"],"settings":["rows","rules.0.then.oneOf","=[[\"same row.properties.setting.const name\"]]"],"setting":"settings.0","known":["integer","value"]}},
+   {"check":"reader","let":{"range":"setting.properties.value"},"do":["write","'workspace-service-name","setting.title"]},
+   {"do":["label","'workspace-service-inputs","'reader"]},
+   {"do":["label","'workspace-service-binding","'readerHint"]},
+   {"do":"number"}
+  ],
+  "policy":[
+   {"let":{"policy":"answer.flowPolicy","value":["at","policy","name"],"known":["integer","value"]},"check":"policy","do":"target"},
+   {"do":["label","'workspace-service-inputs","'policy"]},
+   {"do":["label","'workspace-service-binding","'policyHint"]},
+   {"do":"number"}
+  ],
+  "number":[
+   {"do":["fill","'workspace-value",["text","value"]]},
+   {"do":["allow","'workspace-value","=true"]}
+  ],
+  "machine":[
+   {"let":{"definition":["at","answer.machines","name"],"uml":"definition.uml","editor.machine":["these","name","uml"],"picked":["picked","'workspace-target"]},"do":["write","'workspace-machine-name","picked.textContent"]},
+   {"do":["label","'workspace-initial","'initial"]},
+   {"do":["choices","desk.places.fields",["map",["entries","uml.transitions"],["with",{"edge":"row.1"},["list",["worded","desk.texts.edge"],"row.0"]]]]},
+   {"do":["choices","'workspace-next-state",["map","uml.states",["list","row"]]]},
+   {"check":"machine","do":["destination","=0"]},
+   {"do":["hide","'workspace-diagram","=false"]}
+  ]
+ }
+}
