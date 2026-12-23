@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {probes as tested,probeHelpers} from './self-test.mjs';
 // Keep observation replay independent of the generated self-test rules.
 export {reviewBrowserProbes} from './browser-probe-replay.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
@@ -32,7 +33,7 @@ export function probesPart(source,drivers){
  const {browserProbes}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browserProbes&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated probe projection');
- assert.equal(sha(canonical(browserProbes)),rules,'Unreviewed probe rules');
+ assert.equal(sha(canonical(browserProbes)),browserProbes.flows?tested.rules:rules,'Unreviewed probe rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -41,14 +42,14 @@ export function probesPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The probe rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks[2],fixed(compiled),'The compiler does not check the probe rules');
+ assert.deepEqual(checks[2],fixed(browserProbes.flows?tested.compiled:compiled),'The compiler does not check the probe rules');
  assert.ok(drivers.controller[at-1].endsWith('const probes=')&&drivers.controller[at+1].startsWith(';function probePick('));
  return [JSON.stringify(browserProbes)];
 }
 export function matchProbeHelpers(tree,text){
  const start=tree.body.findIndex(n=>n.id?.name==='probePick');
  assert.ok(start>0);
- const found=tree.body.slice(start,start+helpers.length).map(n=>[n.id?.name??n.declarations[0].id.name,sha(text.slice(n.start,n.end))]);
- assert.deepEqual(found,helpers,'Changed probe helper');
+ const expected=tree.body.some(n=>n.id?.name==='probeAct')?probeHelpers:helpers,found=tree.body.slice(start,start+expected.length).map(n=>[n.id?.name??n.declarations[0].id.name,sha(text.slice(n.start,n.end))]);
+ assert.deepEqual(found,expected,'Changed probe helper');
  assert.deepEqual(tree.body[start-1].declarations.map(d=>d.id.name),['probes']);
 }

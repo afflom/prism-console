@@ -229,14 +229,14 @@ console.log('no effect on the worker',silent.worker.length,silent.worker);consol
 const against=args.find(a=>a.startsWith('--parent='))?.slice(9);
 if(against){
  assert.ok(flows);
- const parent=JSON.parse(readFileSync(against)),before=load('/manager-app.js',['runCrossOsUserInteropCheck'],plainPage,skipped,{from:parent});
+ const parent=JSON.parse(readFileSync(against)),before=load('/manager-app.js',['runCrossOsUserInteropCheck'],JSON.parse(parent.assets[sourcePath].bodyText).runtime.accountSetup?.flows?givenPage:plainPage,skipped,{from:parent});
  const both=async(p,make)=>{const log=[];return JSON.stringify([await limited(()=>check(p,interop,make,log)),log],(k,v)=>v===undefined?'undefined':v)};
  const want=[],few=plans.page.slice(0,M).map((p,n)=>n%4?p:n%8?{...p,refuse:1+(n>>3)%5}:{...p,custody:null,signer:false,who:p.who&&{...p.who,publicKeyRaw:KEY}});
  for(const p of few){const old=await both(p,before);assert.equal(await both(p,page),old,JSON.stringify(p));want.push(old)}
  console.log(few.length,'same requests and reports as the parent');
  // Each value of the two flows, one at a time.
  const setup=JSON.parse(image.assets[sourcePath].bodyText).runtime.accountSetup,changes=[];
- const roots=[['flows','interop'],['flows','exchange'],['rules','verdict'],['sending'],['interop']],at=(m,path)=>path.reduce((o,k)=>o[k],m);
+ const roots=[['flows','interop'],['flows','exchange'],['rules','verdict'],['sending'],['interop'],...setup.codes?[['codes'],['rules','coded']]:[]],at=(m,path)=>path.reduce((o,k)=>o[k],m);
  for(const root of roots)(function visit(x,path){
   if(x&&typeof x==='object')return Object.keys(x).forEach(k=>visit(x[k],[...path,k]));
   changes.push([path.join('.')+' = '+x,m=>{at(m,path.slice(0,-1))[path.at(-1)]=x[0]==="'"?"'~"+x.slice(1):'~'+x}]);

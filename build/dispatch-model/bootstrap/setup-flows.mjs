@@ -22,10 +22,11 @@ export function setupRules(rules){
 // One comment starts in one part and ends in another. Close it while the parts
 // are read on their own.
 const open='/* Source Model Kappa: ';
-export function setupText(parts){
+export function closedText(parts,change){
  const closed=parts.map(p=>typeof p==='string'&&p.endsWith(open)?p+'*/':p);
- return flowText(closed,setupFunctions(),removed).map(p=>typeof p==='string'&&p.endsWith(open+'*/')?p.slice(0,-2):p);
+ return change(closed).map(p=>typeof p==='string'&&p.endsWith(open+'*/')?p.slice(0,-2):p);
 }
+export const setupText=parts=>closedText(parts,closed=>flowText(closed,setupFunctions(),removed));
 export function installSetupFlows(source,lib,host){
  const digest=x=>host.blake3Hex(Buffer.from(canonical(x))),{runtime}=source,next=setupRules(runtime.accountSetup);
  assert.equal(digest(runtime.accountSetup),compiled);

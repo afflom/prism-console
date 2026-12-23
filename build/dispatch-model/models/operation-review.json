@@ -1,0 +1,18 @@
+{
+ "wire":{"payload":"payloadBase64","pae":"paeBase64","type":"payloadType","statement":"statement"},
+ "digest":"operationsKappa",
+ "minimumChanges":1,
+ "staging":{"absent":"none","required":"verified","minimumParts":1,"unique":"artifactUuid"},
+ "evidence":{"verified":"standardsVerified","failed":"standardsFailed","count":"standardsVerifiedCount","kernel":"kernelSha256","bundle":"kernelBundleBlake3"},
+ "errors":{
+  "wire":"Prepared statement or signing bytes changed.",
+  "changes":"Reviewed changes are required.",
+  "duplicate":"Duplicate Testnet result.",
+  "telemetry":"Missing telemetry field.",
+  "graph":"Graph changes cannot stage artifacts.",
+  "artifacts":"Incomplete release artifacts.",
+  "receipt":"Release receipt mismatch.",
+  "evidence":"Missing release evidence.",
+  "result":"Testnet result differs from the reviewed operations."
+ }
+}

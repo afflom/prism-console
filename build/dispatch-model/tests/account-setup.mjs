@@ -12,7 +12,7 @@ import {apart,identityParts} from './setup-apart.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??8000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),files=args.filter(a=>a.endsWith('.json'));
 const flows=args.includes('--flows'),[before,after]=files.length===2?files:flows?['build/reader-signing.json','build/setup-flows.json']:['build/identity-exchange.json','build/account-setup.json'];
 const clone=structuredClone,read=file=>JSON.parse(readFileSync(file)),old=read(before),next=read(after),sourceOf=b=>JSON.parse(b.assets[sourcePath].bodyText);
-const model=sourceOf(next).runtime.accountSetup;assert.ok(model&&(flows?model.flows&&!sourceOf(old).runtime.accountSetup.flows:!sourceOf(old).runtime.accountSetup));
+const model=sourceOf(next).runtime.accountSetup;assert.ok(model&&(flows?model.flows&&JSON.stringify(model)!==JSON.stringify(sourceOf(old).runtime.accountSetup):!sourceOf(old).runtime.accountSetup));
 const operations=['renderAccountProgress','accountProgressReceipt','checkHandleLive','hydrateUserAccountFromRekor','enrollNewUserAccount','copyTextWithFeedback','getOidcLinkNonce','commitAccountUpdate','linkOidcIdentity','toggleOnboardingSkip','normalizeHandleLocal','isValidHandleLocal'];
 // Everything below these names is replaced, the rest is the served code.
 const given=['state','document','el','txt','mkEl','gql','crypto','localStorage','navigator','config','loadExistingCustody','custodyGetAllVaultKeys','custodyPutMeta','recordAccountAction','saveProfileLocal','renderAvatarWidgets','renderAccountView','renderProfileFields','renderOnboardingWizard','renderHome','renderCustodySummary','pushNotification','setOnboardingStep','loadConnectedAgents','signPaeB64','uorSha256Hex','markLinked','markContact','Date'];
@@ -82,7 +82,7 @@ async function play(make,p){
  const world={state,Date:class extends Date{constructor(){super(1e12)}},document:{querySelectorAll:q=>{say('query',q);return tabs}},el:id=>p.missing.includes(id)?null:{replaceChildren:(...x)=>say('children',id,x)},txt:(...x)=>say('text',...x),mkEl:(...x)=>x,
   gql:async(q,v,o)=>{say('gql',q,v,o);const name=q.match(/\{(\w+)\(/)?.[1]??'userAccount';
    return reply(name==='checkHandleAvailability'?{[name]:p.available}:name.startsWith('prepare')?{[name]:statement()}:{[name]:clone(p.answer)})},
-  crypto:{subtle:{generateKey:async(...x)=>{say('generate',...x);return reply({publicKey:'public',privateKey:'fresh'})},exportKey:async(...x)=>{say('export',...x);return new Uint8Array(44).fill(7).buffer},sign:async(a,k,b)=>{say('sign',a,k,new Uint8Array(b));return new Uint8Array([1,2,3]).buffer}}},
+  crypto:{subtle:{generateKey:async(...x)=>{say('generate',...x);return reply({publicKey:'public',privateKey:'fresh'})},exportKey:async(...x)=>{say('export',...x);return new Uint8Array(44).fill(7).buffer},sign:async(a,k,b)=>{if(!k)throw TypeError('No key');say('sign',a,k,new Uint8Array(b));return new Uint8Array([1,2,3]).buffer}}},
   localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='status'||p.full)throw Error('full')}},navigator:{clipboard:p.clipboard==='none'?undefined:{writeText:p.clipboard==='odd'?5:async x=>{say('copy',x);if(p.clipboard==='denied')throw Error('Denied {it}')}}},config:{onboarding:{enrolled:'step-2'}},
   loadExistingCustody:async()=>{say('custody');return reply(p.loaded==='same'?state.custody:p.loaded?{publicKeyRaw:'other',keyPair:{privateKey:'p2'}}:null)},custodyGetAllVaultKeys:async(...x)=>{say('vault',...x);return reply(['v'])},custodyPutMeta:async(...x)=>{say('meta',...x);await reply()},
   signPaeB64:async x=>{say('pae',x);return reply('signature')},uorSha256Hex:async b=>{await reply();return 'nonce:'+Buffer.from(b).toString()}};
@@ -109,7 +109,7 @@ if(!args.includes('--rules')){console.log(ends);process.exit(different?1:0)}
 // ---- change each rule and value in turn
 const edits=[];(function visit(x,path){
  // tests/identity-exchange-review.mjs --parent covers the identity check.
- if(flows&&(['interop','sending'].includes(path[0])||path[0]==='flows'&&['interop','exchange'].includes(path[1])||path.join('.')==='rules.verdict'))return;
+ if(flows&&(['interop','sending'].includes(path[0])||path[0]==='flows'&&['interop','exchange'].includes(path[1])||['rules.verdict','rules.coded'].includes(path.join('.'))||path[0]==='codes'))return;
  if(Array.isArray(x)){x.forEach((v,i)=>{if((path[0]==='steps'&&i)||path[0]==='rules')edits.push([[...path,i].join('.')+' '+v,m=>path.reduce((o,k)=>o[k],m).splice(i,1,'!present nothing')]);else visit(v,[...path,i])});return}
  if(x&&typeof x==='object')return Object.entries(x).forEach(([k,v])=>visit(v,[...path,k]));
  edits.push([path.join('.')+' = '+x,m=>{const into=path.slice(0,-1).reduce((o,k)=>o[k],m),k=path.at(-1);into[k]=typeof x==='boolean'?!x:/^(when|from)$/.test(path.at(-2))||path.includes('when')&&path[0]==='texts'?'is nothing 1':flows&&x[0]==="'"&&['flows','values'].includes(path[0])?"'~"+x.slice(1):'~'+x}]);

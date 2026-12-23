@@ -64,3 +64,43 @@ unchanged. Both engines passed 17 chunks and 86 checks. All 12,013
 version comparisons matched. Kernel targets stayed explicit on SCM and
 MCP. Six digest and owner substitutions failed on each variant. Here
 729 callbacks are reviewed and 86 remain open.
+
+## Independent grant review
+
+[Review 8012555957](https://github.com/afflom/prism-console/pull/8#issuecomment-8012555957)
+interrupted four creation and four rotation operations separately.
+Committed state survived each interruption. One of twelve serialized
+rotation attempts succeeded. Presentation remained read-only. The
+review also exercised wrong publisher, missing storage, inactive grant,
+wrong target and denied permission.
+
+The four callback digests above now require their exact owners.
+Eight wrong digest or owner substitutions failed on 05dc6390. Its
+inventory moved to 730 reviewed and 85 open. On 7514e4cb the same
+bindings leave 733 reviewed and 82 open. The client-secret predicate
+keeps its earlier review.
+
+## Default issuer UI integration diagnostic
+
+All seven grant and four version compiler substitutions above returned
+the expected refusal on both engines. To check the default forms on
+the [operation parent](operation-review.md), run
+
+```sh
+node bootstrap/measured-operands.mjs --grant-ui
+node tests/stage.mjs --bundle build/grant-ui.json
+node tests/issuer-ui.mjs --grant-ui
+CHROMIUM=/usr/bin/chromium node tests/issuer-browser-review.mjs --grant-ui
+node tests/issuer-ui.mjs --grant-ui --compiler
+```
+
+The integrated image
+`5f626c4cd653be5a5c01ea8e9032e3e433224e3485f15c979753ba5e3c3d1f8b`
+uses 8,181,848 bytes with 206,759 available. Both engines agreed on the
+bytes, 17 chunks and 86 checks. Five altered UI helpers failed. Chromium
+passed missing custody, duplicate key, denial and signed approval on both
+pages with intercepted requests. The changed sign helper loses its
+previous review, leaving 732 reviewed and 83 open here. This diagnostic
+preserves the [known field substitution defect](issuer-ui.md#independent-chromium-check-on-14b40ff4).
+The fake DOM does not prove that changed controls work in Chromium.
+Use this image for comparison only.

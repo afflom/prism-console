@@ -21,15 +21,20 @@ const model=Object.fromEntries(['userJourneys','builtInPrisms','elementBindings'
 const {browserProbes}=JSON.parse(next.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
 const operations=['browserSamples','evaluateBrowserProbe','applyIntentFaults','runInPrismTestnet'];
 const given=['fetch','gql','state','config','document','localStorage','crypto','navigator','getComputedStyle','globalThis','compileLiveBundlesInPrism','workspaceRequest','runCrossOsUserInteropCheck','openBrowserUri','loadSchemaStudio','extractStreamEntities','pushNotification','observeJourney','evaluateDiagnostic','releaseDigest','installedInteractions','rowControls','cfgEl'];
+// Once the run is a flow in the model, the shared interpreter plays it. It can
+// reach most of the page, so follow only the names that the self-test needs.
+const player=['deskRun','deskPut','deskWays','deskValue','deskAct','setupValue','setupAct','probeValue','probeAct','sameRecord','journeyIs'];
+const reached=[...player,'probes','graphValue','journeyText','canonJsonStr','UOR_TE','OP_TEMPLATES','el','txt','browserSamples','evaluateBrowserProbe','summarizeJourneys'];
 const skip=['endpoint','workspaceGuards','releaseChecks','handoffIdentity','privateHeader','privateUpload','recoveredPrivatePart','committedPrivatePart','confirmedBytes','confirmedHeader','accounts'];
 function load(bundle,probes){
  const text=bundle.assets['/manager-app.js'].bodyText,all=new Map();
  for(const n of parse(text,{ecmaVersion:'latest',sourceType:'module'}).body){const d=n.declaration??n;for(const name of d.id?[d.id.name]:(d.declarations??[]).map(x=>x.id.name))all.set(name,d)}
- const picked=new Map(),queue=[...operations],seen=new Set([...given,...skip]);
+ const played=all.has('probeAct'),names=operations.map(name=>all.has(name)?name:'deskRun');
+ const picked=new Map(),queue=[...new Set(names)],seen=new Set([...given,...skip]);
  for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name);
   const code=name==='probes'&&probes?'const probes='+JSON.stringify(probes)+';':text.slice(n.start,n.end);picked.set(n.start,code);
-  if(name!=='probes')for(const id of code.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id)&&/Function|Variable/.test(all.get(id).type))queue.push(id)}
- return new Function(...given,[...picked].sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('\n')+'\nreturn {'+operations+'};');
+  if(name!=='probes')for(const id of code.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id)&&(!played||!player.includes(name)||reached.includes(id))&&/Function|Variable/.test(all.get(id).type))queue.push(id)}
+ return new Function(...given,[...picked].sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('\n')+(played?['editor','desk','setup','reviewProtocol'].filter(name=>!picked.has(all.get(name).start)).map(name=>'\nconst '+name+'={};').join('')+"\nconst applyIntentFaults=(model,rows)=>{const facts={model,rows};return deskRun('intents',facts,probes).then(()=>facts.rows)};":'')+'\nreturn {'+operations+'};');
 }
 let seed=1;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)},one=a=>a[rnd(a.length)],some=(n,f)=>Array.from({length:rnd(n+1)},f),odd=(x,...rest)=>rnd(5)?x:one(rest);
 const digest=x=>'blake3:'+createHash('sha256').update(x).digest('hex');
@@ -64,13 +69,16 @@ async function play(make,p){
  const texts=new Map(),nodes=new Map(),store=new Map();
  const el=id=>{if(p.absent.includes(id))return null;if(!nodes.has(id))nodes.set(id,{id,getAttribute:a=>{say('attribute',id,a);return answer(id+a,()=>one(['prism-profile-drawer','x',null]))},querySelector:q=>{say('query',id,q);return answer(id+q,()=>one([{},null]))},querySelectorAll:q=>({length:answer(id+q,()=>rnd(4))}),set textContent(v){say('text',id,v);texts.set(id,String(v))},get textContent(){return texts.get(id)??''},set innerText(v){texts.set(id,String(v))}});return nodes.get(id)};
  const ui=clone(model);
- if(p.intents)for(const g of ui.builtInPrisms.slice(0,4)){const c=g.intentContract??={};c.actions={...c.actions,extra:one(['0f23f011','12345678'])};if(p.intents===2)c.rowActions={...c.rowActions,save:one(['aaaaaaaa','bbbbbbbb'])}}
+ if(p.intents)for(const g of ui.builtInPrisms.slice(0,4)){const c=g.intentContract??={};c.actions={...c.actions,extra:one(['0f23f011','12345678'])};if(p.intents===2)c.rowActions={...c.rowActions,save:one(['aaaaaaaa','bbbbbbbb']),gone:'ffffffff'}}
+ // A Prism without a contract, and a row action with no control behind it whose digest is that of nothing.
+ if(p.fresh%5===0)delete ui.builtInPrisms.at(-1).intentContract;
  const bindings=Object.entries(ui.elementBindings).slice(0,30).map(([target,b],i)=>[target,{binding:{operation:one(['extra','testnet','save',...Object.keys(ui.builtInPrisms[i%ui.builtInPrisms.length].intentContract?.actions??{})]),target},flow:{i:i%3}}]);
  // Some declared intents match what is bound, so a match has to be recognized.
  if(p.intents&&p.fresh%2)for(const g of ui.builtInPrisms){const c=g.intentContract??{};for(const k of Object.keys(c.actions??{})){const rows=bindings.map(([,b])=>b).filter(b=>b.binding.operation===k);c.actions[k]=digest(JSON.stringify(sorted({bindings:rows.map(b=>b.binding),flow:rows.length?rows[0].flow:null}))).slice(7,15)}
-  for(const k of Object.keys(c.rowActions??{}))c.rowActions[k]=digest(JSON.stringify(sorted({a:1}))).slice(7,15)}
+  for(const k of Object.keys(c.rowActions??{}))c.rowActions[k]=digest(k==='gone'?'null':JSON.stringify(sorted({a:1}))).slice(7,15)}
  // A short list of journeys can pass in full.
  if(p.short){const compile=ui.userJourneys.filter(j=>j.probe?.sample.includes('compile'));ui.userJourneys=[...compile,...ui.userJourneys.filter(j=>!j.probe).slice(0,rnd(3)),...ui.userJourneys.filter(j=>j.probe&&!j.probe.sample.length).slice(0,rnd(3))]}
+ if(p.fresh%7===0)ui.userJourneys.push({id:'J-lost',probe:{sample:['nowhere'],checks:[['a','equals',1]],description:['']}});
  if(p.model==='changed')ui.controlPlaneSpecVersion='9';
  const {modelKappa,...body}=ui,sign=()=>digest(JSON.stringify(sorted(body)));
  ui.modelKappa=p.model==='unnamed'?undefined:p.model==='other'?digest('x'):sign();
@@ -82,7 +90,7 @@ async function play(make,p){
    if(replies[path])return response(200,answer(path,replies[path]));
    const data=init.body?JSON.parse(init.body):{};
    return answer(path+(data.id??''),()=>{const status=p.limited?p.status:data.id===103?200:p.status;const v={jsonrpc:'2.0',id:data.id,result:tools[data.id]?.(),error:one([undefined,{code:1}])};return response(status,v,data.id===103?JSON.stringify(v)+(rnd(6)?'':'1.34.0'):undefined)})},
-  gql:async(...x)=>{say('gql',...x);fail('gql');return answer('gql'+JSON.stringify(x),()=>odd({resolveResource:odd({specVersion:'1.0',uri:'u',status:'ok'},null),evaluateGraphDelta:odd({admissible:one([true,false]),eligible:one([true,false]),contradictions:some(3,()=>({code:one(['STUB','X']),rank:rnd(20)}))},null)},null,undefined))},
+  gql:async(...x)=>{while(x.length&&x.at(-1)===undefined)x.pop();say('gql',...x);fail('gql');return answer('gql'+JSON.stringify(x),()=>odd({resolveResource:odd({specVersion:'1.0',uri:'u',status:'ok'},null),evaluateGraphDelta:odd({admissible:one([true,false]),eligible:one([true,false]),contradictions:some(3,()=>({code:one(['STUB','X']),rank:rnd(20)}))},null)},null,undefined))},
   document:{getElementById:el,documentElement:'root',body:{innerHTML:answer('page',()=>one(['createContainer importOrganization','','createCatalogEntity','importStandardsAuthority createCatalogEntity createContainer importOrganization']))},querySelectorAll:q=>{say('all',q);return answer('all',()=>some(5,()=>one(['Open->X',null]))).map(v=>({getAttribute:a=>{say('get',a);return v}}))}},
   localStorage:{setItem:(k,v)=>{say('set',k,v);fail('storage');store.set(k,p.limited?v+'x':v)},getItem:k=>{say('get',k);return store.get(k)??null},removeItem:k=>{say('remove',k);store.delete(k)}},
   crypto:{randomUUID:()=>'id-1'},navigator:answer('nav',()=>one([{serviceWorker:{}},{}])),getComputedStyle:r=>{say('style',r);return{getPropertyValue:k=>{say('property',k);return answer(k,()=>one([' #000 ','44px','']))}}},
@@ -94,7 +102,7 @@ async function play(make,p){
   extractStreamEntities:(...x)=>{say('entities',...x);return answer('entities',()=>({entries:some(4,()=>({uri:one(['uor://uor/scm','x']),name:'n',fieldNotes:one([true,undefined])}))}))},
   pushNotification:(...x)=>say('notice',...x),
   observeJourney:async(j,t)=>{say('observe',j.id,t);return answer('o'+j.id,()=>odd({id:j.id,pass:one([true,true,true,false]),detail:'o'},null))},
-  evaluateDiagnostic:(m,j,rows)=>{say('diagnostic',j.id,rows.length);return{id:j.id,pass:true,detail:'x'}},
+  evaluateDiagnostic:(m,j,rows)=>{say('diagnostic',j.id,rows.length,m.modelKappa);return{id:j.id,pass:true,detail:'x'}},
   releaseDigest:x=>digest(Buffer.from(x).toString()),
   installedInteractions:new Map(bindings),rowControls:{save:{a:1},copy:{b:2}}};
  // The real functions hash the canonical text, so sign the served model the same way.
@@ -102,7 +110,7 @@ async function play(make,p){
  try{
   if(p.operation==='browserSamples'){const all=run.browserSamples(ui,job);say(Object.keys(all));result=await all[p.name]()}
   else if(p.operation==='evaluateBrowserProbe')result=run.evaluateBrowserProbe({id:'j',probe:p.probe},p.values,el);
-  else if(p.operation==='applyIntentFaults'){result=clone(p.results);run.applyIntentFaults(ui,result)}
+  else if(p.operation==='applyIntentFaults'){result=clone(p.results);result=await run.applyIntentFaults(ui,result)??result}
   else result=await run.runInPrismTestnet();
   result=['done',result];
  }catch(e){result=['failed',e.constructor===Error?e.message:e.constructor.name+' '+e.message.replace(/\(reading.*/,'')]}

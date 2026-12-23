@@ -1,0 +1,109 @@
+{
+ "type":"prism.self-test.v1",
+ "probes":{
+  "moved":{"trial":"trial","stream":"stream","compile":"compile","peer":"interop","open":"open","form":"form"},
+  "run":{"unknown":"Unknown measurement source"},
+  "writes":["run.compilation","run.parent"],
+  "flows":{
+   "template":[{"do":["ask","'trial",{"ops":["list",["template","args.0"]]}],"as":"answer"},{"return":"answer"}],
+   "trial":[{"do":["ask","'trial",{"ops":"args.0"}],"as":"answer"},{"return":"answer"}],
+   "stream":[{"do":["send","args.0","desk.requests.read"],"as":"reply"},{"let":{"found":["entities","reply.body","args.1"]}},{"return":"found.entries"}],
+   "compile":[
+    {"do":"compiled","as":"built"},
+    {"do":["workspace",{"view":"args.0","expectedSource":"built.source"}],"as":"tested"},
+    {"let":{"run.compilation":"built","run.parent":"tested.parentRevision"}},
+    {"return":{"kernel":["flag","built.uorKernelBundle"],"app":["flag","built.prismAppBundle"],"test":"tested"}}
+   ],
+   "interop":[{"do":"peer","as":"report"},{"return":"report"}],
+   "open":[{"do":["browse",["list","args.0","=false","=null","=false"]]}],
+   "form":[{"do":"studio"}],
+   "run":[
+    {"let":{"rows":"=[]","run":"={}"},"do":["write","desk.run.summary","desk.run.running"]},
+    {"do":"report","caught":"stopped"},
+    {"let":{"text":["with","report",["worded","desk.run.total"]]},"do":["write","desk.run.summary","text"]},
+    {"do":["write","desk.run.output",["json","report","=2"]]},
+    {"do":["notice","desk.run.channel",["worded","desk.run.notice"]]},
+    {"return":"report"}
+   ],
+   "report":[
+    {"do":["send","desk.run.model","desk.requests.model"],"as":"reply"},
+    {"let":{"model":"reply.body","digest":"model.modelKappa","changed":["or",["differs","digest",["setting","'modelKappa"]],["differs","digest",["digest",["canon",["without","model","'modelKappa"]]]]]}},
+    {"if":"is changed true","do":["stop","desk.run.changed"]},
+    {"let":{"sources":["samples","model","run"],"cache":["cache"]}},
+    {"each":["rows","model.userJourneys","=[\"present row.probe\"]"],"let":{"journey":"item"},"do":"measure","caught":"unmeasured"},
+    {"if":["!present run.compilation","!present run.parent"],"do":["stop","desk.run.incomplete"]},
+    {"let":{"target":{"version":"model.controlPlaneSpecVersion","revision":"run.parent"}}},
+    {"each":["rows","model.userJourneys","=[\"present row.execution\"]"],"do":"journey"},
+    {"each":["rows","model.userJourneys","=[\"present row.diagnostic\"]"],"let":{"rows":["concat","rows",["list",["diagnosed","model","item","rows"]]]}},
+    {"do":"intents"},
+    {"let":{"report":["summed","model","rows","run.compilation"]}}
+   ],
+   "stopped":[
+    {"let":{"rows":["concat","rows",["list",{"id":"desk.run.exception","pass":"=false","detail":"error"}]]}},
+    {"let":{"report":{"type":"desk.run.type","version":["setting","'consoleVersion"],"passed":["size",["rows","rows","=[\"present row.pass\"]"]],"total":["size","rows"],"allPassed":"=false","results":"rows"}}}
+   ],
+   "measure":[
+    {"let":{"values":"={}"}},
+    {"each":"journey.probe.sample","do":"sample"},
+    {"let":{"rows":["concat","rows",["list",["evaluated","journey","values"]]]}}
+   ],
+   "sample":[
+    {"let":{"known":["has","sources","item"]}},
+    {"if":"is known false","do":["stop","desk.run.unknown"]},
+    {"do":["once","cache","item",["at","sources","item"]],"as":"sampled"},
+    {"let":{"values":["join","values","sampled"]}}
+   ],
+   "unmeasured":[{"let":{"rows":["concat","rows",["list",{"id":"journey.id","pass":"=false","detail":"error"}]]}}],
+   "journey":[
+    {"do":["observe","item","target"],"as":"seen"},
+    {"let":{"kept":["differs","seen","=null"]}},
+    {"if":"is kept true","let":{"rows":["concat","rows",["list","seen"]]}}
+   ],
+   "intents":[
+    {"let":{"faults":"=[]","bound":["bound"]}},
+    {"each":"model.builtInPrisms","let":{"prism":"item"},"do":"purpose"},
+     {"let":{"every":["pluck",["rows","model.userJourneys","=[\"is marked true\"]",{"marked":["flag",["find","row.probe.checks","=0","desk.intents.measure"]]}],"'id"]}},
+    {"if":"!is faults []","each":["unique",["concat","every",["flat",["pluck","faults","'journeys"]]]],"do":"refute"}
+   ],
+   "action":[
+    {"let":{"found":["rows","bound","=[\"same row.binding.operation action\"]"],"print":["after",["digest",["canon",{"bindings":["pluck","found","'binding"],"flow":["either","found.length","found.0.flow","=null"]}]],"desk.intents.digest.0","desk.intents.digest.1"]}},
+    {"if":"!same print wanted","let":{"faults":["concat","faults",["list",{"action":"action","prism":"prism.prism","code":["either","found.length","desk.intents.mismatch","desk.intents.unbound"],"journeys":["pluck",["rows",["map","found",["at","model.elementBindings","row.binding.target"]],"=[\"same row.prism prism.uri\"]"],"'journey"]}]]}}
+   ],
+   "control":[
+    {"let":{"held":["has",["controls"],"action"],"print":["after",["digest",["canon",["else",["at",["controls"],"action"],"=null"]]],"desk.intents.digest.0","desk.intents.digest.1"]}},
+    {"if":["is held false","!same print wanted"],"let":{"faults":["concat","faults",["list",{"action":"action","prism":"prism.prism","code":"desk.intents.mismatch","journeys":"=[]"}]]}}
+   ],
+   "refute":[
+    {"let":{"everywhere":["includes","every","item"],"intent":["rows","faults","=[\"is everywhere true\", \"is named true\"]",{"named":["includes","row.journeys","item"]}],"result":["find","rows","'id","item"]}},
+    {"if":"!present result","let":{"result":{"id":"item"},"rows":["concat","rows",["list","result"]]}},
+    {"do":["assign","result",{"pass":"=false","detail":["joined",["unique",["map","intent",["with","row",["worded","desk.intents.detail"]]]],"desk.intents.separator"],"intent":"intent"}]}
+   ],
+   "purpose":[
+    {"each":["entries",["or","prism.intentContract.actions","={}"]],"let":{"action":"item.0","wanted":"item.1"},"do":"action"},
+    {"each":["entries",["or","prism.intentContract.rowActions","={}"]],"let":{"action":"item.0","wanted":"item.1"},"do":"control"}
+   ]
+  }
+ },
+ "setup":{
+  "gone":["refresh"],
+  "stores":["account","active","issuance","page"],
+  "codes":{"letters":"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_","keyEnds":"AEIMQUYcgkosw048","signatureEnds":"AQgw"},
+  "rules":{"coded":["is spelled true","is ended true"]},
+  "swaps":[
+   {"from":["render","'progress"],"to":"drawProgress","times":1},
+   {"from":["render","'saved"],"to":"saveProfile","times":3},
+   {"from":["render","'custody"],"to":"summary","times":1},
+   {"from":{"each":"desk.refresh.read","do":["render","item"]},"to":{"rows":[{"do":"drawAvatars"},{"do":"drawAccount"}]},"times":1},
+   {"from":{"let":{"next":["at","desk.refresh.routes","state.route"]}},"to":{"rows":[{"if":"is state.route \"profile\"","do":"drawProfile"},{"if":"is state.route \"onboarding\"","do":"drawOnboarding"},{"if":"is state.route \"home\"","do":"drawHome"}]},"times":1},
+   {"from":{"if":"present next","do":["render","next"]},"to":{"rows":[]},"times":1},
+   {"from":{"each":"desk.refresh.updated","do":["render","item"]},"to":{"rows":[{"do":"summary"},{"do":"drawProfile"},{"do":"drawOnboarding"}]},"times":1},
+   {"from":{"check":"enrollment","do":["signNew","statement","custody","desk.keys.algorithm"],"as":"envelope"},"to":{"rows":[{"check":"enrollment","do":["signBytes","desk.keys.algorithm","custody.keyPair.privateKey",["bytes","statement.paeBase64"]],"as":"signed"},{"let":{"envelope":{"payloadType":"statement.payloadType","payloadBase64":"statement.payloadBase64","signatureBase64":["base64","signed"],"publicKeyRaw":"key"}}}]},"times":1},
+   {"from":["putMeta",["list",["list",["worded","desk.keys.issuance"],"issuance"],["list","desk.keys.account","issuance"],["list","desk.keys.active","key"]]],"to":["putMeta",["list",["list","'issuance","issuance"],["list","'account","issuance"],["list","'active","key"]]],"times":1},
+   {"from":["keep","desk.keys.page","key"],"to":["keep","'page","key"],"times":1},
+   {"from":"=true","to":"=null","times":4,"key":"spare"},
+   {"from":["coded","receipt.challenge","plan.keyBytes"],"to":["meets","desk.rules.coded",{"spelled":["spelled","receipt.challenge",["codeLength","plan.keyBytes"],"desk.codes.letters"],"ended":["includes","desk.codes.keyEnds",["after",["text","receipt.challenge"],"=-1"]]}],"times":1},
+   {"from":["coded","sent.signature","plan.signatureBytes"],"to":["meets","desk.rules.coded",{"spelled":["spelled","sent.signature",["codeLength","plan.signatureBytes"],"desk.codes.letters"],"ended":["includes","desk.codes.signatureEnds",["after",["text","sent.signature"],"=-1"]]}],"times":1}
+  ]
+ },
+ "signing":{"personal":{"noKey":null}}
+}

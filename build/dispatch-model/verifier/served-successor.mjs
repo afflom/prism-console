@@ -1,3 +1,4 @@
+import {operationReview} from './operation-review.mjs';
 import {graphConsumer} from './graph-version.mjs';
 // #34 f2beda5 applied to the signing journey. These exact statements
 // extend the inventory only. No callback is promoted by matching them.
@@ -48,10 +49,10 @@ export const successorOwners=Object.keys(pins);
 export function verifyServedSuccessor(...args){
  return Boolean(successorInventory(...args));
 }
-export function successorInventory(tree,text,projected=false,commit=false,versioned=false){
+export function successorInventory(tree,text,projected=false,commit=false,versioned=false,operations=false){
  if(!/admittedSuccessors|admittedReceipt|attachSuccessor|replayLedgers|reviewed-successor/.test(text))return false;
  const hash=node=>createHash('sha256').update(text.slice(node.start,node.end)).digest('hex');
- const selected=versioned?{...live,releaseReview:graphConsumer}:live;
+ const selected=versioned?{...live,releaseReview:operations?operationReview.consumer:graphConsumer}:live;
  const changed=commit&&tree.body.some(node=>Object.hasOwn(selected,node.id?.name)&&selected[node.id.name]===hash(node));
  const extended=tree.body.some(node=>node.id?.name==='checkedParent'||(Object.hasOwn(readback,node.id?.name)&&readback[node.id.name]===hash(node)));
  assert.ok(!extended||changed,'Missing live graph review');
