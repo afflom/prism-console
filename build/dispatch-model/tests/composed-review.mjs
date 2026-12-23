@@ -5,6 +5,7 @@ import {reviewedDispatch} from '../verifier/worker-dispatch.mjs';
 import {reviewedEdgeIdentity} from '../verifier/edge-identity.mjs';
 import {reviewedAccountSetup} from '../verifier/account-setup-review.mjs';
 import {reviewedAccountDisplay,reviewedAccountTransport} from '../verifier/account-control-review.mjs';
+import {reviewedSigningHelpers} from '../verifier/signing-helpers-review.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -44,7 +45,7 @@ const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
 const hasTransport=!!paged&&process.argv[2]!=='--issuer-pages';
-const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity,...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[])].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
+const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity,...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
 const joinedReader=process.argv[2]==='--ordered-readback';
 const paged={
@@ -341,11 +342,11 @@ for(const path of ['/manager-app.js',edge]){
      }
    }
    if(paged&&path==='/manager-app.js'){
-     // tests/account-setup-review.mjs and tests/account-control-review.mjs review
-     // these shared adapters. Each enclosing holder is byte-identical between
-     // composed and issuerParent.
+     // tests/account-setup-review.mjs, tests/account-control-review.mjs and
+     // tests/signing-helpers-review.mjs review these shared adapters. Each
+     // enclosing holder is byte-identical between composed and issuerParent.
      const source=moduleReview(issuerParent,path);
-     for(const [entry,name,sha256,category,[holder]] of [...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[])].filter(r=>r[0]===row.entry)){
+     for(const [entry,name,sha256,category,[holder]] of [...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers].filter(r=>r[0]===row.entry)){
        const place=t=>t.body.find(n=>n.id?.name===holder);
        const node=place(tree),before=place(source.tree);
        assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
@@ -469,7 +470,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?305:observed?294:reordered?291:hasTransport?280:paged?279:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?331:observed?320:reordered?317:hasTransport?306:paged?305:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
@@ -514,7 +515,7 @@ for(const path of ['/manager-app.js',edge]){
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
-     assert.throws(()=>check(path,changed,tree),/Changed signing adapter inventory/);
+     assert.throws(()=>check(path,changed,tree),dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])?/Unreviewed host helper ensureLocalCustodyKey/:/Changed signing adapter inventory/);
    }
    const moved=structuredClone(bare);
    moved.find(row=>row.entry===entry).callbacks[index].line=0;
@@ -553,7 +554,7 @@ const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
 assert.equal(outstanding('execEffect'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
-assert.equal(outstanding('ensureLocalCustodyKey'),live?66:70);
+assert.equal(outstanding('ensureLocalCustodyKey'),paged?40:live?66:70);
 assert.equal(outstanding('requireMatch'),0);
 if(live)assert.equal(outstanding('loadPlatformData'),0);
 console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);
