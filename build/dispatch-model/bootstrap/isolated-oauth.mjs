@@ -18,6 +18,11 @@ const model=readTestnetOrigin(readFileSync(custom?args[1]:'tests/bridge-origin.j
  custom?args[2]:'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
 const {origin,peerAudience,client}=model;
 const local=x=>JSON.parse(JSON.stringify(x).replaceAll(current,origin));
+const discovery=value=>{
+ const result=local(value);
+ if(model.openid.jwksPath)result.jwks_uri=origin+model.openid.jwksPath;
+ return result;
+};
 const edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json',oauth='/artifacts/oauth-protocol-model.json';
 const doc=JSON.parse(raw),host=await loadHost(doc.assets[edge].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
@@ -59,7 +64,7 @@ if(peer){
    const issuer=plan.output.checks.find(c=>c.error==='INVALID_ISSUER_POLICY');
    const pinned=issuer.unless.$all.at(-1).$equal[1].$canonical;
    assert.deepEqual(pinned.$data,source.runtime.issuer.discovery);
-   pinned.$data=local(pinned.$data);
+   pinned.$data=discovery(pinned.$data);
  }
  if(fn.layouts)fn.layouts=[layout()];
  source.library='blake3:'+host.blake3Hex(pack(lib));
@@ -68,9 +73,9 @@ if(peer){
  compiler=Buffer.from((await build(wasmBytes)).wasmBase64,'base64');
  source.runtime.interop.audience=peerAudience;
  if(model.openid){
-   source.runtime.issuer.discovery=local(source.runtime.issuer.discovery);
+   source.runtime.issuer.discovery=discovery(source.runtime.issuer.discovery);
    source.models[oauth].openidConfiguration=structuredClone(source.runtime.issuer.discovery);
-   source.models[oauth].jwks={keys:model.openid.keys};
+   if(!model.openid.jwksPath)source.models[oauth].jwks={keys:model.openid.keys};
  }
  assets.set(sourcePath,{body:pack(source)});
 }

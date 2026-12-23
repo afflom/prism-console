@@ -62,3 +62,20 @@ the [operator's independently confirmed pins](offline-shell.md#package-handoff).
 
 This command does not include the profile visibility edit or replay the
 complete browser inventory. Keep the earlier shell results separate.
+
+### Independent namespace and OpenID key sets
+
+The optional `openid.jwksPath` field on the origin model and request accepts
+only `/oauth/identity/jwks.json`. Both OpenID discovery projections use that
+path on the model origin. The issuer serves the two public keys from the
+pinned installation request after verifying possession of their private keys.
+The public namespace document stays at `/.well-known/jwks.json`. It has
+four opaque Ed25519 keys and a quoted BLAKE3 ETag over the exact asset bytes.
+The package generator checks its SHA-256 against
+`90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f`.
+Omitting the field retains the existing issuer behavior.
+
+For all origin models the verifier rejects workers.dev subdomains.
+The generated translator maps those subdomains to the stable publisher
+for authority resolution, which defeats isolation. The local trials use
+a disconnected resolver for bridge.test or review.test.

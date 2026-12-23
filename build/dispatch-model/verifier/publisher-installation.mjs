@@ -110,10 +110,13 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
    assert.equal(issuer.binding,'PRISM_OPENID');
    assert.equal(issuer.publisher,request.publisher);
    assert.deepEqual(issuer.discovery,oauth.openidConfiguration);
-   assert.deepEqual(oauth.jwks,{keys:openid.keys});
+   if(openid.jwksPath){
+     // Preserve the four namespace keys from the reviewed image.
+     assert.equal(sha(assets['/.well-known/jwks.json'].bodyText),'90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f');
+   }else assert.deepEqual(oauth.jwks,{keys:openid.keys});
    assert.deepEqual(read('/.well-known/jwks.json'),oauth.jwks);
    for(const [field,path] of Object.entries({issuer:'',authorization_endpoint:'/oauth/identity/authorize',
-     token_endpoint:'/oauth/identity/token',userinfo_endpoint:'/oauth/identity/userinfo',jwks_uri:'/.well-known/jwks.json'}))
+     token_endpoint:'/oauth/identity/token',userinfo_endpoint:'/oauth/identity/userinfo',jwks_uri:openid.jwksPath??'/.well-known/jwks.json'}))
      assert.equal(issuer.discovery[field],origin+path);
    request.openid=openid;
  }

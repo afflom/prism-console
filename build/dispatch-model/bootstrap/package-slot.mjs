@@ -103,6 +103,16 @@ const files={
 if(isolated){
  files['pinned.mjs']=slot;
  files['slot.mjs']=issuer?readFileSync('publisher/issuer-slot.mjs','utf8').replace('REQUEST_PIN',expected):readFileSync('publisher/oauth-slot.mjs');
+ if(issuer?.jwksPath){
+   const {blake3}=await import('@noble/hashes/blake3');
+   const body=JSON.parse(bytes).assets['/.well-known/jwks.json'].bodyText;
+   const etag='"blake3:'+Buffer.from(blake3(Buffer.from(body))).toString('hex')+'"';
+   const route="if(url.pathname==='/.well-known/jwks.json'&&req.method==='GET')";
+   assert.equal(files['slot.mjs'].split(route).length,2);
+   files['slot.mjs']=files['slot.mjs'].replace(route,()=>`${route}
+     return new Response(${JSON.stringify(body)},{headers:{'content-type':'application/json','x-prism-ledger':ledgerSha256,etag:${JSON.stringify(etag)}}});
+   if(url.pathname===spec.openid.jwksPath&&req.method==='GET')`);
+ }
 }
 mkdirSync(out,{mode:0o700});
 const hashes=[];

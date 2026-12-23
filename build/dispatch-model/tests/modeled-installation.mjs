@@ -59,9 +59,12 @@ for(const mutate of [
  const bytes=pack(changed);
  assert.throws(()=>readTestnetOrigin(bytes,sha(bytes)),assert.AssertionError);
 }
+// The translator maps workers.dev subdomains to the stable publisher.
+const mapped=Buffer.from(model.toString().replaceAll('review.test','review.workers.dev'));
+assert.throws(()=>readTestnetOrigin(mapped,sha(mapped)),/isolated HTTPS/);
 const stable=Buffer.from(model.toString().replaceAll('review.test','prism.uor.foundation'));
 assert.throws(()=>readTestnetOrigin(stable,sha(stable)),/isolated HTTPS/);
-console.log('Two origins, 14 refusals. Local receipt controls only.');
+console.log('Two origins, 15 refusals. Local receipt controls only.');
 
 // The operator command consumes an independently supplied receipt digest.
 // Only the temporary fixture below computes that digest from its own bytes.

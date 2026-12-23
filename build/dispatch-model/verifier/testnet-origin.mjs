@@ -8,7 +8,7 @@ export function readTestnetOrigin(bytes,expected){
  const model=JSON.parse(bytes),{origin,peerAudience,client}=model;
  const site=new URL(origin);
  assert.ok(site.protocol==='https:'&&site.origin===origin&&!site.port&&
-   !site.hostname.endsWith('.')&&site.hostname!=='prism.uor.foundation','Expected isolated HTTPS origin');
+   !site.hostname.endsWith('.')&&!site.hostname.endsWith('.workers.dev')&&site.hostname!=='prism.uor.foundation','Expected isolated HTTPS origin');
  assert.equal(peerAudience,origin);
  const extra={};
  if(Object.hasOwn(model,'openid')){
@@ -32,6 +32,7 @@ export function readTestnetOrigin(bytes,expected){
      assert.deepEqual(c,{client_id,redirect_uri,algorithm});
    }
    extra.openid={keys,clients};
+   if(Object.hasOwn(model.openid,'jwksPath'))extra.openid.jwksPath='/oauth/identity/jwks.json';
  }
  assert.deepEqual(model,{type:'prism.testnet.origin.v1',origin,peerAudience,client,...extra});
  assert.ok(typeof client.client_name==='string'&&client.client_name.trim()&&client.client_name.length<=128);
