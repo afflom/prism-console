@@ -106,14 +106,34 @@ const routedImages=new Set([
  '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
  'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f'
 ]);
+// Independent replay in tests/composed-review.mjs. Keep this separate
+// from reviewedSuccessorImages. The two transaction handlers changed.
+export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e';
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
- // matchEditorHelpers already checked the ordered names and bodies. Limit
- // this review to the observed build including its lexical dependencies.
- if(path==='/manager-app.js'&&rows.some(row=>row.entry==='rebuildWorkspace'&&row.library===93)&&
-    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773'){
+ const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
+ const composed=digest===reviewedEditorTransaction;
+ if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
+ }
+ if(composed){
+   const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
+   if(path==='/manager-app.js'){
+     // The three earlier editor helpers were replaced. Two enclosing
+     // functions also changed, even where a nested digest helper did not.
+     const changed=new Set(['checkedGraphOperations','runCrossOsUserInteropCheck']);
+     matchSites(rows,tree,[
+       ...browserSites.filter(([entry])=>entry!=='rebuildWorkspace'),
+       ...guardedSites,...combinedSites.filter(site=>!inEdge(site)&&site[4].every(owner=>!changed.has(owner)))
+     ]);
+     // The 17 older owners have the new stageParts from authority-text.
+     reviewRoutedHandoff(rows,tree,false,true);
+   }
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[
+     ...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites
+   ]);
+   return;
  }
  // Independent review #8 issuecomment-7978344881 also covers the
  // editable default. Pair each browser with only its own complete image.
@@ -125,17 +145,17 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  // separate from the earlier four. No approval for either intermediate.
  const corrected=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
    edge==='66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f'&&
-   createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65';
+   digest==='760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65';
  const routed=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
    edge==='a72cb0714d6e381e378f0ea241bd3610810efc762bd90f2c679c1dba35ae4239'&&
-   routedImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+   routedImages.has(digest);
  const successor=browser==='640fc89d8098a7dbb9d41e007cd2de67d0036a28a8cd314a0e424069170f69ad'&&
    edge==='a72cb0714d6e381e378f0ea241bd3610810efc762bd90f2c679c1dba35ae4239'&&
-   reviewedSuccessorImages.includes(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+   reviewedSuccessorImages.includes(digest);
  const authority=successor||routed||corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
-   authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex')));
+   authorityImages.has(digest));
  const clock=approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
-   createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage;
+   digest===approvedImage;
  if(authority||clock){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
@@ -151,7 +171,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    :browser==='55d311e4e75ecc4c0c1a84141c50339758b7863807ce5b72ada38743545315c1'
    ?'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547':null;
  if(image&&edge==='c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350'&&
-    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===image){
+    digest===image){
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites]);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
    if(image==='b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547'&&(path==='/manager-app.js'||path==='/artifacts/edge-translator-shim.js'))
@@ -178,7 +198,7 @@ function insideOwner(tree,owner,hits){
 // matchHandoffHelpers checks the entire sequence, including the changed
 // successor operations. Only these owners implement the reviewed
 // interpreter and protocol adapters. Preserve the five more specific labels.
-function reviewRoutedHandoff(rows,tree,successor){
+function reviewRoutedHandoff(rows,tree,successor,composed=false){
  const group=rows.find(r=>r.entry==='requireMatch');
  assert.equal(group.classification.category,'model-target');
  const owners=['requireMatch','isReceipt','handoffRule','reviewStep','measured',
@@ -189,6 +209,7 @@ function reviewRoutedHandoff(rows,tree,successor){
  const sites=owners.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
  const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   composed?'e978918fd9c68a815d072630a20b257c23560da6a8c191d1bda7376f30a38a1f':
    successor?'f9efe8ebf15193edf8ebe21bba375eeb710be7830d49b6722f9dce2fb69d5315':
    '4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2','Changed handoff inventory');
  for(const [owner,hits] of sites)for(const hit of hits){
@@ -199,6 +220,7 @@ function reviewRoutedHandoff(rows,tree,successor){
 }
 function reviewEditor(rows,tree){
  const group=rows.find(r=>r.entry==='rebuildWorkspace');
+ assert.equal(group.library,93);
  assert.equal(group.classification.category,'model-target');
  const categories={
    'generic-interpreter':['executeMachine','checkTransitions','deskStep','deskText','deskReport','deskWays','deskCall','deskRefusal'],
