@@ -51,13 +51,46 @@ export async function inspectGeneration(raw,pin,report,standards){
  return {imageSha256:pin,capacity,capability,witness,refusedRanks,missing,releaseReady:false};
 }
 
+export async function browserOptions({stable,directory,browser},raw,installation){
+ const {inventory}=await load(stable,'stable-release');
+ const target=browser.successorBytes??raw;
+ return {...browser,bytes:raw,installation,reviewStage:receipts=>inventory(target,receipts,directory)};
+}
+
+// A process can review the same workspace twice, but cannot rebind its root.
+const origins=new Map();
+export async function privateRevision(workspace){
+ const {root,draft,compile,trustedRoot,reference,selection,lineageReference,policy,assemblerReference,origin}=workspace;
+ assert.ok(typeof assemblerReference==='string'&&assemblerReference,'Missing private assembler reference');
+ const {reviewWorkspaceRevision}=await load(root,'workspace-revision');
+ const {withPrivateAssembler,independentAssembler}=await load(root,'wat');
+ return withPrivateAssembler(draft,assemblerReference,async()=>{
+   if(origin){
+     const {files,pins}=origin;
+     assert.equal(pins.imageSha256,trustedRoot);
+     const module=await load(root,'origin-installation');
+     const key=resolve(root)+'/'+trustedRoot;
+     const binding=sha(pack({pins,...Object.fromEntries(['base','model','request','receipt'].map(k=>[k,sha(files[k])]))}));
+     if(origins.has(key))assert.equal(origins.get(key),binding,'Changed workspace installation');
+     else{
+       module.trustOriginInstallation(Object.fromEntries(['base','model','request','receipt'].map(k=>[k,Buffer.from(files[k])])),{...pins});
+       origins.set(key,binding);
+     }
+   }
+   const revision=await reviewWorkspaceRevision(draft,compile,trustedRoot,reference,selection,lineageReference,policy);
+   assert.equal(revision.report.independentAssembler.reference,assemblerReference);
+   assert.deepEqual(revision.report.independentAssembler,independentAssembler());
+   return revision;
+ });
+}
+
 async function replay(config,raw){
- const {bridge,journeys,installation,browser,machine}=config;
+ const {bridge,journeys,installation,machine}=config;
  const {verifyHandoff}=await import(pathToFileURL(resolve(bridge,'publisher/installation.mjs')));
  const verified=verifyHandoff(installation.config,installation.pins,installation.handoff);
  assert.equal(verified.imageSha256,sha(raw));
  const {reviewHostedBrowser}=await load(journeys,'hosted-browser');
- const result=reviewHostedBrowser({...browser,bytes:raw,installation:verified});
+ const result=reviewHostedBrowser(await browserOptions(config,raw,verified));
  assert.equal(result.releaseReady,true,'Incomplete browser observations');
  const {proof,result:machineBytes}=await reviewPublisherMachine(raw,machine.bytes,{
    installation:verified,captureSha256:machine.captureSha256,jwksSha256:verified.jwksSha256});
@@ -66,9 +99,7 @@ async function replay(config,raw){
 
 export async function handoff(config,pin,submission){
  const {workspace,observations,reviewer,publicKey,directory,capabilityReport}=config;
- const {reviewWorkspaceRevision}=await load(workspace.root,'workspace-revision');
- const {draft,compile,trustedRoot,reference,selection,lineageReference,policy}=workspace;
- const {raw,context}=await reviewWorkspaceRevision(draft,compile,trustedRoot,reference,selection,lineageReference,policy);
+ const {raw,context}=await privateRevision(workspace);
  const candidate=selected(raw,pin);
  assert.equal(context.assembly.reviewedChild,pin);
  const files=readObservationFiles(observations);

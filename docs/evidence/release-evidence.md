@@ -465,8 +465,8 @@ to other branches refer to trusted build/dispatch-model directories.
 
 | Property | Input |
 | --- | --- |
-| workspace | #31 root, authenticated draft and compile functions, trustedRoot, reference, selection, lineageReference and policy for reviewWorkspaceRevision |
-| bridge, journeys | #35 and #27 roots |
+| workspace | #31 root, assemblerReference for the immutable private wasm-tools index, authenticated draft and compile functions, trustedRoot, reference, selection, lineageReference and policy for reviewWorkspaceRevision |
+| bridge, journeys, stable | #35, #27 and #38 trusted code roots |
 | installation | #35 config with packageDirectory, modelBytes and trusted authorizationKey, active pins, and handoff with canonical receipt and recovery Buffers and detached signature |
 | browser | #27 indexBytes, independently pinned reviewPin, private load function and any successorBytes |
 | machine | Raw machine capture bytes and independent captureSha256 |
@@ -487,3 +487,23 @@ provides the envelope externally. Verification reruns the inputs, compares
 the regenerated sealed bytes and statement, and calls verifySubmission.
 The #38 command calls verifiedRelease in process to consume exactly those
 bytes and review. No command submits a release.
+
+For a modeled workspace supply `workspace.origin` with the #31 files
+(base, model, request and receipt Buffers) and pins (modelSha256,
+imageSha256, requestSha256 and receiptSha256). Its image must match
+trustedRoot. This is the workspace base. The signed #35 installation for
+journey replay must match the rebuilt candidate. The J-29 verifier uses
+the trusted directory and #38 inventory over successorBytes when present,
+otherwise the reproduced candidate.
+
+```sh
+node --max-old-space-size=4000 tests/handoff-inputs.mjs "$REVIEW_ROOT" "$STABLE" "$BRIDGE"
+node tests/release-evidence-handoff.mjs
+```
+
+The first check loads the actual frozen assembler through fixture private
+part reads, rejects missing and substituted references and confirms its
+reference in the final independent review of 821b46ac from dd10b701.
+It also verifies 397 signed rehearsal records with a worker-produced
+kernel head on both J-29 paths and rejects changed bytes. These disposable
+inputs establish neither operator approval nor release readiness.
