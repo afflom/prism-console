@@ -557,3 +557,24 @@ headers and recorded 14 writes on the disposable SQLite ledger. Both
 session checks produced the same result with nine refusals each. Restart
 of the retired instance failed and the peer stayed unchanged. The process
 exited successfully. This rehearsal leaves the hosted check open.
+
+### Studio package worker and recovery
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+for mode in '' --publisher-editor --publisher-selection --publisher-recovery
+do
+  node --expose-gc --max-old-space-size=2600 tests/publisher-worker.mjs --studio-review --slot build/rehearsal574 $mode
+done
+```
+
+Two [native worker sessions](574b3a3e/slot-worker-report.json) each discovered
+33 tools, reopened a sealed revision and reproduced all 8,360,295 bytes.
+The [graphical editor](574b3a3e/slot-editor-report.json) previewed a title
+edit without a ledger write. [Selection](574b3a3e/slot-selection-report.json)
+executed distinct Alpha and Beta instances. [Recovery](574b3a3e/slot-recovery-report.json)
+opened five workers. Only the active complete package matched the installation.
+Staging and an interrupted chunk set retained the parent, and restoring
+the parent removed access to the candidate. The archived parent did not
+recognize the disposable directory. These checks use the isolated resolver,
+with no hosted installation or operator pin change.

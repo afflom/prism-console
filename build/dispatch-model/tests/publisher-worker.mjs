@@ -10,10 +10,13 @@ import {capturedPosts} from './fixtures.mjs';
 import {digest} from '../verifier/lowering.mjs';
 import {verifySession} from '../verifier/publisher-session.mjs';
 import {grantStorage} from './grant-store.mjs';
-import {publisherResolver,origin} from './publisher-resolver.mjs';
-import {pinnedImage,imageFile,reportPrefix as prefix} from '../verifier/publisher-images.mjs';
+import {publisherResolver,origin,reviewPin} from './publisher-resolver.mjs';
+import {pinnedImage as defaultPin,imageFile,reportPrefix as prefix} from '../verifier/publisher-images.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const raw=fs.readFileSync(imageFile);
+const review=process.argv.includes('--studio-review');
+const pinnedImage=review?reviewPin:defaultPin;
+const raw=fs.readFileSync(review?'build/publisher-studio-review.json':imageFile);
+assert.equal(sha(raw),pinnedImage);
 const bundle=JSON.parse(raw);
 const graphical=process.argv.includes('--publisher-editor');
 const recovery=process.argv.includes('--publisher-recovery');
@@ -25,7 +28,7 @@ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
 const key=publicKey.export({format:'jwk'}).x;
 const directory=fixtureDirectory({subject,publicKey:{raw:key},role:'maintainer'});
 import {fixtureBinding} from './rehearsal-ledger.mjs';
-const isolated=process.argv.includes('--testnet');
+const isolated=review||process.argv.includes('--testnet');
 const counts={probes:0,reads:0,writes:0};
 let escaped=0,connection;
 const writesSeen=()=>probe?probe.writes():isolated?counts.writes:capturedPosts.length;
@@ -50,10 +53,11 @@ const bearer=()=>{
 };
 const {storage,tmp}=grantStorage();
 const packaged=process.argv.includes('--slot');
+if(review)assert.ok(packaged);
 if(packaged)assert.ok(isolated&&!compatibility&&!process.argv.includes('--smoke'));
 const probe=packaged?await (await import('./slot-probe.mjs')).slotProbe(
- process.argv[process.argv.indexOf('--slot')+1],tmp,origin,raw):null;
-const reportPrefix=packaged?'build/slot-':prefix;
+ process.argv[process.argv.indexOf('--slot')+1],tmp,origin,raw,review):null;
+const reportPrefix=review?'build/studio-slot-':packaged?'build/slot-':prefix;
 const detail=probe?{package:probe.evidence}:{};
 const env={PRISM_DIRECTORY:directory,PRISM_OPENID:{publisher:directory.publisher,storage}};
 async function checkSlot(state){
@@ -70,7 +74,7 @@ async function checkSlot(state){
  (probe.evidence.resolverStates??=[]).push({state,accepted:state==='active'});
 }
 const fixture=await publisherResolver(raw,isolated?isolatedFallback:globalThis.fetch,recovery,
- compatibility?directory.issuedCertificates:undefined,false,probe&&recovery?checkSlot:undefined);
+ compatibility?directory.issuedCertificates:undefined,false,probe&&recovery?checkSlot:undefined,review?'review':false);
 const report={...fixture.summary,scope:'Offline signed resolver records, disposable directory, SQLite grants and simulated ledger',engines:[],hostedInstallationVerified:false};
 if(probe)Object.assign(report,detail,{scope:'Offline packaged Testnet with disposable directory and persistent SQLite'});
 const expectedSource=bundle.manifest.sourceBlake3;
