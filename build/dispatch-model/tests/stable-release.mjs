@@ -159,7 +159,7 @@ try{
 
 // Compact transport rehearsal. Use the same candidate data and full
 // authenticated ledger as above, changing only the inline references.
-import {inventoryTransport,compactRows,reviewCompactQueue} from '../verifier/stable-release.mjs';
+import {inventoryTransport,compactRows,inspectCompactQueue,reviewCompactQueue} from '../verifier/stable-release.mjs';
 const {bytes,parts}=inventoryTransport(raw,stagedArtifacts);
 const indexChunks=parts.map(part=>({artifactUuid:uuid(part.payloadBase64),
  envelope:signed(Buffer.from(part.payloadBase64,'base64'))}));
@@ -175,9 +175,37 @@ function compactQueue(rows){
    {type:'uor.release.approval.v1',candidateUuid,releaseKappa,targetVersion,candidateRevision,decision:'approved'},1)]};
 }
 const cq=compactQueue(compact);
+const pending={...cq,approvals:[],status:'ready_to_sign'};
+const inspect=(row,doc=transport)=>inspectCompactQueue(raw,request,directory,doc,row,cq.candidateUuid);
+const preview=inspect(pending);
+assert.equal(preview.author,certs[0].subject);
+assert.equal(preview.approved,0);
+assert.equal(preview.promotionVerified,false);
+assert.equal(preview.inventorySha256,release.inventorySha256);
+assert.equal(preview.inlineSha256,sha(canonical(compact)));
+assert.equal(preview.records,stagedArtifacts.length);
+assert.equal(preview.inline,compact.length);
+assert.throws(()=>compareStable(raw,preview,view,other,staging),assert.AssertionError);
+assert.throws(()=>reviewCompactQueue(raw,request,directory,transport,pending,1),/Insufficient approvals/);
+assert.throws(()=>reviewCompactQueue(raw,request,directory,transport,pending,0),assert.AssertionError);
+for(const change of [{candidateUuid:uuid('replaced')},{status:'promoted'},{approvals:cq.approvals},{promotion},
+ {candidate:{...cq.candidate,signatureBase64:Buffer.alloc(64).toString('base64')}},{candidate},
+ {candidate:compactQueue(compact.with(-1,compact[0])).candidate}])
+ assert.throws(()=>inspect({...pending,...change}),assert.AssertionError);
+assert.throws(()=>inspect(pending,{...transport,bytes:Buffer.concat([bytes,Buffer.from(' ')])}),/Inventory document mismatch/);
+console.log('Before voting',preview.records,preview.inline,preview.approved,preview.promotionVerified);
 const compactResult=reviewCompactQueue(raw,request,directory,transport,cq,1);
 assert.equal(compactResult.inventorySha256,release.inventorySha256);
 assert.notEqual(compactResult.releaseKappa,release.releaseKappa);
+assert.equal(preview.releaseKappa,compactResult.releaseKappa);
+assert.throws(()=>compareStable(raw,compactResult,view,other,staging),assert.AssertionError);
+const promoted=reviewCompactQueue(raw,request,directory,transport,{...cq,
+ promotion:statement('channel-promotion','/promotion/'+cq.candidateUuid,
+  {type:'uor.channel.promotion.v1',candidateUuid:cq.candidateUuid,releaseKappa:preview.releaseKappa,targetVersion,
+   channel:'stable',predecessorRevision:expectedRevision,targetRevision:candidateRevision},2)},1);
+assert.throws(()=>compareStable(raw,promoted,view,other,staging),/index.html/);
+other.assets['/index.html'][0]^=1;
+assert.equal(compareStable(raw,promoted,view,other,staging),42);
 const payload=Buffer.from(cq.candidate.payloadBase64,'base64').length;
 const envelope=Buffer.byteLength(JSON.stringify(cq.candidate));
 console.log({full:Buffer.byteLength(canonical(stagedArtifacts)),inventory:bytes.length,parts:parts.length,inline:compact.length,payload,envelope});

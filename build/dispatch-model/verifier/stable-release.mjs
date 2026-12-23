@@ -121,13 +121,19 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
    reviewSubjectBlake3:review.reviewSubjectBlake3}))assert.equal(concern?.payload[field],value,field);
  return {expectedRevision:live.revision,operations,summary,targetVersion:source.version,stagedArtifacts};
 }
-export function reviewQueue(request,directory,{candidateUuid,candidate,approvals,promotion},required){
- assert.ok(Number.isSafeInteger(required)&&required>0);
+function inspectCandidate(request,directory,{candidateUuid,candidate}){
  assert.match(candidateUuid,/^[a-f0-9]{80}$/);
  assert.ok(request.stagedArtifacts?.length>1,'Graph-only proposal');
  const {statement,actor}=open(candidate,directory);
  const {expectedRevision,operations,summary,targetVersion,stagedArtifacts}=request;
  const release=reviewCandidate(statement,namespace,expectedRevision,operations,summary,targetVersion,stagedArtifacts);
+ return {release,actor};
+}
+export function reviewQueue(request,directory,queue,required){
+ assert.ok(Number.isSafeInteger(required)&&required>0);
+ const {candidateUuid,approvals,promotion}=queue;
+ const {expectedRevision,stagedArtifacts}=request;
+ const {release,actor}=inspectCandidate(request,directory,queue);
  const voters=new Set([actor]);
  for(const approval of approvals){
    const vote=open(approval,directory);
@@ -236,6 +242,20 @@ export function compactRows(raw,expected,directory,{bytes,chunkIds,lookup}){
  const first=rows.find(row=>row.path===kernelPath);
  assert.ok(first);
  return [rows[0],...chunks,...inline,first];
+}
+// Before voting, match the authenticated queue read to the independently
+// retained submission receipt. This result carries no promotion authority.
+export function inspectCompactQueue(raw,request,directory,transport,queue,submissionUuid){
+ assert.equal(queue.status,'ready_to_sign');
+ assert.equal(queue.candidateUuid,submissionUuid,'Unexpected queue receipt');
+ assert.deepEqual(queue.approvals,[]);
+ assert.ok(!queue.promotion,'Unexpected promotion');
+ const rows=request.stagedArtifacts;
+ const stagedArtifacts=compactRows(raw,rows,directory,transport);
+ const {release,actor}=inspectCandidate({...request,stagedArtifacts},directory,queue);
+ return {...release,candidateUuid:submissionUuid,author:actor,inventorySha256:sha(canonical(rows)),
+   inlineSha256:sha(canonical(stagedArtifacts)),records:rows.length,inline:stagedArtifacts.length,
+   approved:0,promotionVerified:false};
 }
 export function reviewCompactQueue(raw,request,directory,transport,queue,required){
  const stagedArtifacts=compactRows(raw,request.stagedArtifacts,directory,transport);

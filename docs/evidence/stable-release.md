@@ -65,3 +65,21 @@ From build/dispatch-model after generating the dc37ea01 image in #35 at 741542f,
 ```sh
 node --max-old-space-size=2400 tests/parent-readback.mjs "$BRIDGE" --view
 ```
+
+### Inspecting a compact queue entry before voting
+
+Use `inspectCompactQueue(raw,request,directory,transport,queue,submissionUuid)`
+with the authenticated ready_to_sign entry, an empty approvals array, no
+promotion and the UUID retained separately from submission. The verifier
+reconstructs the complete signed inventory and inline references and checks
+the candidate signature, author, operations, revision and release commitment.
+It reports both digests, counts, zero approvals and promotionVerified false.
+Use reviewCompactQueue with a positive quorum for the later approval check.
+Stable comparison still requires verified promotion.
+
+The dc37ea01 disposable run above matched 396 records and 12 inline entries
+before voting. It refused altered identity, status, approval state, signatures,
+inventory bytes and inline references. The preview and a distinct vote alone
+both failed stable comparison. After simulated signed promotion, altered HTML
+failed and the two restored fixture surfaces matched all 42 assets. No live
+submission or publisher action was performed.
