@@ -25,3 +25,8 @@ and changing the source field. Staging passed 86 checks per engine.
 The callback inventory has 672 application callbacks across 22 groups
 and 166 generic callbacks. No adapter approvals carried over from cda5d650.
 This is an intermediate offline image. Publisher acceptance remains open.
+
+Run `node tests/call-site-comparison.mjs --clock-effects` to compare
+[35 adapter sites](clock-effects-sites.json). The full enclosing functions
+match the reviewed clock image, even where offsets moved. The comparison
+asserts that the sites have no approval on this new image.
