@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-import {readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,6 +11,7 @@ import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
+ ['--reader-media',readerMediaImage],
  ['--reader-owner',readerOwnerImage],
  ['--reader-actions',readerActionsImage],
  ['--reader-reset',readerResetImage],
@@ -54,8 +55,8 @@ async function exercise(name,pin){
  const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
- const module=asset('/manager-app.js')+'\nglobalThis.independentOwner='+independentOwner.toString()+';globalThis.keySwitch='+keySwitch.toString()+';globalThis.lateReader='+lateReader.toString()+';'+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  ((['reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+ const module=asset('/manager-app.js')+'\nglobalThis.mediaOwner='+mediaOwner.toString()+';globalThis.independentOwner='+independentOwner.toString()+';globalThis.keySwitch='+keySwitch.toString()+';globalThis.lateReader='+lateReader.toString()+';'+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
+  ((['reader-media','reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -173,8 +174,8 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
- if(['reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)){
-  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name));
+ if(['reader-media','reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)){
+  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['reader-media','reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name));
   assert.deepEqual(modes,['owner','lock','drawer','unlock','failed','other','return','unpin','reload','repin','lockAgain']);
   console.log('Scoped pin checks passed',modes.join(' '));
  }
@@ -193,14 +194,14 @@ async function exercise(name,pin){
   }
   console.log('Both lock buttons cleared all views, late reads stayed hidden and unlock restored the owner');
  }
- if(['reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows'].includes(name)){
+ if(['reader-media','reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows'].includes(name)){
   await page.reload();
   await page.waitForFunction(()=>globalThis.lateReader);
-  const stale=!['reader-owner','reader-actions','reader-session','reader-reset'].includes(name);
+  const stale=!['reader-media','reader-owner','reader-actions','reader-session','reader-reset'].includes(name);
   assert.deepEqual(await page.evaluate(()=>globalThis.lateReader()),[stale,stale,stale]);
   console.log('Late reply crossed signer switch',stale);
  }
- if(['reader-owner','reader-actions','reader-session','reader-reset'].includes(name)){
+ if(['reader-media','reader-owner','reader-actions','reader-session','reader-reset'].includes(name)){
   for(const mode of ['lock','subject','navigation','same']){
    await page.reload();
    await page.waitForFunction(()=>globalThis.keySwitch);
@@ -211,15 +212,24 @@ async function exercise(name,pin){
   }
   console.log('Pending key checked for lock, subject, navigation and same key');
  }
- if(['reader-actions','reader-owner'].includes(name)){
+ if(['reader-media','reader-actions','reader-owner'].includes(name)){
   for(const mode of ['401','enroll','startup','certificate','tab']){
    await page.reload();
    await page.waitForFunction(()=>globalThis.independentOwner);
    const result=await page.evaluate(mode=>globalThis.independentOwner(mode),mode);
-   const fixed=name==='reader-owner';
+   const fixed=['reader-media','reader-owner'].includes(name);
    assert.deepEqual(result,['certificate','tab'].includes(mode)?fixed:[fixed,fixed],mode);
   }
   console.log('401, enrollment, stored key, first certificate and pending tab checked');
+ }
+ if(['reader-owner','reader-media'].includes(name)){
+  for(const mode of ['lock','switch','401','row','success','failure','second']){
+   await page.reload();
+   await page.waitForFunction(()=>globalThis.mediaOwner);
+   const result=await page.evaluate(mode=>globalThis.mediaOwner(mode),mode);
+   assert.equal(result,name==='reader-media',mode);
+  }
+  console.log('Media ownership, row authorization and overlapping responses checked');
  }
  assert.deepEqual(errors,[]);
  await context.close();
@@ -495,4 +505,50 @@ async function independentOwner(mode){
  await openBrowserUri(prior,true,{uri:prior,summary:'new page'},false);
  drawerRequest.enter();
  return [cleared,page.doc?.uri===prior&&page.history.includes(prior)];
+}
+
+async function mediaOwner(mode){
+ const page=state.browser,ids=browse.browser,owner='uor://example',uri=owner+'/pending';
+ state.sessionLocked=false;
+ state.custodyUnissued=false;
+ state.custody={publicKeyRaw:owner,keyPair:{privateKey:true}};
+ state.issuance={certificate:{subject:owner}};
+ drawerRequest.enter();
+ const item={uri:owner+'/clip',summary:'private clip marker',type:'video/mp4',mediaUrl:'data:video/mp4,'};
+ const latch=Promise.withResolvers(),started=Promise.withResolvers();
+ deriveDraftKey=async()=>null;
+ gql=async(_,args)=>{
+  if(args?.u!==uri)return {};
+  started.resolve();
+  return latch.promise;
+ };
+ const overlap=['success','failure'].includes(mode);
+ let work;
+ if(overlap){
+  work=openBrowserUri(uri,true,null,false);
+  await Promise.race([started.promise,new Promise((_,reject)=>setTimeout(()=>reject(Error('No pending read')),5000))]);
+ }
+ if(mode==='second'){
+  await openBrowserUri(uri,true,{uri},false);
+  state.sessionLocked=true;
+  drawerRequest.enter();
+  state.sessionLocked=false;
+  drawerRequest.enter();
+ }
+ if(mode==='row')await openBrowserUri(item.uri,true,item,false);
+ else renderMediaStage(item);
+ if(page.doc!==item||page.uri!==item.uri)throw Error('Missing preview');
+ if(overlap){
+  if(mode==='success')latch.resolve({resolveResource:{uri,summary:'old response'}});
+  else latch.reject(Error('late failure'));
+  await work;
+  return page.doc===item&&page.uri===item.uri&&el(ids.url).value===item.uri&&el(ids.stage).textContent.includes('private clip marker');
+ }
+ if(mode==='switch')state.issuance={certificate:{subject:'uor://other'}};
+ else if(['row','401'].includes(mode))state.custodyUnissued=true;
+ else state.sessionLocked=true;
+ drawerRequest.enter();
+ page.tab=config.display.reader.tabs.source;
+ renderBrowserSurface();
+ return !page.doc&&!page.uri&&!el(ids.url).value&&!el(ids.stage).textContent.includes('private clip marker');
 }

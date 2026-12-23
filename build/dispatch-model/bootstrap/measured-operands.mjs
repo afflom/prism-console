@@ -1,3 +1,4 @@
+import {installReaderMedia} from './reader-media.mjs';
 import {installReaderOwner} from './reader-owner.mjs';
 import {installReaderActions} from './reader-actions.mjs';
 import {installReaderReset} from './reader-reset.mjs';
@@ -96,6 +97,7 @@ function installCombinedFlows(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--reader-media',['reader-owner','reader-media',installReaderMedia,'9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d','b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b']],
  ['--reader-owner',['reader-actions','reader-owner',installReaderOwner,
    'a67fd8eb79edd707a5d00e9c6923396a3f3c39d6c5e463cc2fc06661bf5232c9','9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d']],
  ['--reader-actions',['reader-reset','reader-actions',installReaderActions,

@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--reader-session','--combined-browser', '--reader-flow', '--combined-ports', '--combined-flows', '--stage-ports']);
+const {image:selection}=readerOptions(['--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--combined-browser', '--reader-flow', '--combined-ports', '--combined-flows', '--stage-ports']);
 // Exercise the emitted ordered reader with instrumented presentation sinks.
 // No launch, network or custody service is available to the page.
 import assert from 'node:assert/strict';
@@ -8,9 +8,9 @@ import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
-import {readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {readerNavigationSites,readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {ownerDigests,readerActions,readerDigests,orderDigests} from '../verifier/browsing.mjs';
-import {readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const path='/manager-app.js',entry='renderBrowserSurface';
 const images=[
@@ -24,6 +24,7 @@ const images=[
 ];
 if(selection==='--combined-browser')images.push(["combined-browser",combinedBrowserImage]);
 if(selection==='--reader-flow')images.push(['reader-flow',readerFlowImage]);
+if(selection==='--reader-media')images.push(['reader-media',readerMediaImage]);
 if(selection==='--reader-owner')images.push(['reader-owner',readerOwnerImage]);
 if(selection==='--reader-actions')images.push(['reader-actions',readerActionsImage]);
 if(selection==='--reader-reset')images.push(['reader-reset',readerResetImage]);
@@ -45,7 +46,7 @@ try{
    assert.equal(hits.length,1);
    return text.slice(hits[0].start,hits[0].end);
   }
-  assert.equal(sha(emitted(entry)),name==='reader-owner'?ownerDigests.renderBrowserSurface:name==='reader-actions'?readerActions.display:(['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
+  assert.equal(sha(emitted(entry)),['reader-media','reader-owner'].includes(name)?ownerDigests.renderBrowserSurface:name==='reader-actions'?readerActions.display:(['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
   const code=[entry,'browseFirst','graphValue'].map(emitted).join('\n');
   const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
   const browse=source.runtime.browsing;
@@ -88,10 +89,14 @@ try{
    views:[['chosen',true],['fallback',false]],app:'onetwo'});
   const {rows}=classifyCallbacks(bundle).modules.find(m=>m.path===path);
   const row=rows.find(r=>r.entry===entry);
-  const approved=row.callbacks.filter(c=>c.reviewed?.owner===entry);
-  assert.equal(approved.length,10);
-  assert.deepEqual(approved.map(c=>[entry,c.name,c.sha256,c.reviewed.category,[c.reviewed.owner]]),readerDisplaySites);
-  for(const name of [entry,'entries','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent']){
+  const media=name==='reader-media';
+  const expected=[...readerDisplaySites,...media?readerNavigationSites:[]];
+  const owners=new Set(expected.map(site=>site[4][0]));
+  const approved=row.callbacks.filter(c=>owners.has(c.reviewed?.owner));
+  const records=approved.map(c=>[entry,c.name,c.sha256,c.reviewed.category,[c.reviewed.owner]]);
+  const sorted=items=>items.slice().sort((a,b)=>a[2].localeCompare(b[2]));
+  assert.deepEqual(sorted(records),sorted(expected));
+  for(const name of [...media?[]:[entry,'entries'],'openBrowserUri','openPersonalAppStage','stepPersonalAppEvent']){
    const c=row.callbacks.find(c=>c.name===name);
    assert.ok(c&&!c.reviewed,name);
   }
@@ -106,6 +111,6 @@ try{
    if(move)candidate.line=0;else candidate.sha256='0'.repeat(64);
    assert.throws(()=>check(path,altered,tree),move?/Moved host helper/:/Unreviewed host helper/);
   }
-  console.log(name,'ten displays checked, twenty substitutions refused');
+  console.log(name,approved.length,'sites checked,',2*approved.length,'substitutions refused');
  }
 }finally{await browser.close()}

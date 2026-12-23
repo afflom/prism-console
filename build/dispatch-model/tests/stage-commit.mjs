@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
-import {readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+const {image:selection,compiler}=readerOptions(['--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
+import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {ownerDigests,readerActions,sessionDigests,stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
+import {readerNavigationSites} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -24,14 +25,15 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=selection==='--browser-order';
-const owner=selection==='--reader-owner';
+const media=selection==='--reader-media';
+const owner=media||selection==='--reader-owner';
 const actions=owner||selection==='--reader-actions';
 const resetImage=actions||selection==='--reader-reset';
 const scoped=resetImage||selection==='--reader-session';
 const integrated=scoped||selection==='--combined-ports';
 const ports=integrated||selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
-const child=owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const child=media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
 const controls=ports?[
@@ -250,7 +252,7 @@ for(const change of controls){
  assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
 }
 if(!compiler){
- const fixed=owner?load('reader-actions',readerActionsImage):actions?load('reader-reset',readerResetImage):resetImage?load('reader-session',readerSessionImage):scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ const fixed=media?load('reader-owner',readerOwnerImage):owner?load('reader-actions',readerActionsImage):actions?load('reader-reset',readerResetImage):resetImage?load('reader-session',readerSessionImage):scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
  if(owner)assert.deepEqual(source.runtime,fixed.source.runtime);
  else if(actions){
   const expected=structuredClone(fixed.source.runtime);
@@ -277,7 +279,7 @@ if(!compiler){
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
+ const names=media?['openBrowserUri','renderMediaStage']:owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
  assert.deepEqual(retained(child),retained(joined||reader?fixed:parent));
@@ -296,6 +298,15 @@ if(!compiler){
   return {approvals,open:decisions.counts.modelTargetCallbacks};
  }
  const before=inspect(reader?fixed:parent),after=inspect(child);
- assert.deepEqual(after.approvals,before.approvals);
- console.log(after.approvals.length,'unchanged approvals,',before.open,'open before,',after.open,'open after');
+ if(media){
+  const retained=before.approvals.filter(a=>a[2]!=='renderMediaStage');
+  assert.equal(retained.length,before.approvals.length-1);
+  const additions=readerNavigationSites.map(([entry,name,hash,category,[owner]])=>
+   ['/manager-app.js',entry,name,hash,{owner,category}]);
+  assert.equal(additions.length,16);
+  assert.deepEqual(after.approvals.filter(a=>!additions.some(b=>a[3]===b[3])),retained);
+  assert.deepEqual(after.approvals.filter(a=>additions.some(b=>a[3]===b[3])),additions);
+  assert.equal(after.open,before.open-15);
+ }else assert.deepEqual(after.approvals,before.approvals);
+ console.log(after.approvals.length,'approvals,',before.open,'open before,',after.open,'open after');
 }

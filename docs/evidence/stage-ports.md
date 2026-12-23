@@ -200,3 +200,44 @@ Both engines passed 16 chunks and 86 checks. All 18 late success and
 failure cases and 15 overlaps passed. The 557 prior approvals stayed
 unchanged. The new owner check is unreviewed, bringing the open count
 to 316.
+
+## Give media previews their own navigation ticket
+
+From reader-owner at 9b0920a0, build the separate reader-media image.
+Its SHA-256 is
+`b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b`
+and its size is 8,035,399 bytes. The enrollment parent is unchanged.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-media
+node --expose-gc tests/stage.mjs --bundle build/reader-media.json
+node tests/installed-intents.mjs --reader-owner
+node tests/installed-intents.mjs --reader-media
+node tests/stage-commit.mjs --reader-media
+node tests/reader-flow.mjs --reader-media --compiler
+node tests/browsing-overlap.mjs --reader-media
+node tests/reader-display.mjs --reader-media
+node tests/reader-inventory.mjs --reader-media
+```
+
+A media preview supersedes any pending fetch and discards the old app stage.
+It records the current signer and key, even when opened before the first
+page. A row can come from a credentialed list, so supplied documents and
+media both clear on loss of authorization. This conservative choice may
+also clear a public row on a 401. The first certificate still preserves a
+completed public page.
+
+Chromium reproduced all seven failures on 9b0920a0 and passed all seven
+on b689766b. These cover first preview followed by lock, account switch
+or 401, lock after an earlier lock and unlock, a supplied row after a
+401, and both successful and failed late fetches. The harness controls
+identity and network responses. It checks the address, document and
+Source after clearing. No live credentials are involved.
+
+Of the [17 independently reviewed sites](https://github.com/afflom/prism-console/pull/8#issuecomment-8007965050),
+16 retain the same bytes and enclosing functions on the successor.
+The altered openBrowserUri and renderMediaStage stay open, as does
+drawerRequest.reader. The display test rejects 52 altered or moved sites.
+The inventory checks that the 19 launch and eight event sites remain
+open and unchanged. There are 572 local approvals and 301 open sites
+on this image. This count alone cannot demonstrate release eligibility.

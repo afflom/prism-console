@@ -144,6 +144,7 @@ const guardedNavigation=new Map([
  [labelled.rules,'758cf52ec05540b5496a3e2cfed6a8054d30cf2a1713629f4f89c5aed864851f'],
  [ordered.rules,'903cf4eb27f3f5584d84f73875f09b92d730cd9edd6fcc1cb10caa52da96d358']
 ]);
+export const mediaDigests={...ownerDigests,...{"renderMediaStage":"453756a33f75223d23340e32740504323733c965c6b6262a16c2cd2413e234f9","openBrowserUri":"afc5d13debc7dbb8b05c9e827ae17567a8e77cbe913792d1fb5896558f242a96"}};
 export function matchBrowsingHelpers(tree,text,browsing,driver){
  const session=usesDisplaySession(driver);
  const reader=!!browsing?.reader?.navigation;
@@ -155,7 +156,8 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
  const [{start,end}]=navigation;
  const digest=sha(text.slice(start,end));
  const owner=profile===readerActions&&digest===ownerDigests.openBrowserUri;
- const sessionPins=owner?ownerDigests:digest===resetDigests.openBrowserUri?resetDigests:sessionDigests;
+ const media=profile===readerActions&&digest===mediaDigests.openBrowserUri;
+ const sessionPins=media?mediaDigests:owner?ownerDigests:digest===resetDigests.openBrowserUri?resetDigests:sessionDigests;
  const scoped=(profile===stagePorts||profile===readerActions)&&digest===sessionPins.openBrowserUri;
  const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
@@ -172,7 +174,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
    if(routed)known.set('subscribeSource',routeDigest);
    if(reader)for(const [name,hash] of Object.entries(readerDigests))known.set(name,hash);
    if(profile===readerActions){
-    assert.equal(digest,owner?ownerDigests.openBrowserUri:resetDigests.openBrowserUri,'Missing navigation guard');
+    assert.equal(digest,media||owner?sessionPins.openBrowserUri:resetDigests.openBrowserUri,'Missing navigation guard');
     known.set('renderBrowserSurface',readerActions.display);
    }
    assert.equal(digest,scoped?sessionPins.openBrowserUri:reader?readerDigests.openBrowserUri:guardedNavigation.get(ordered.rules),'Missing navigation guard');

@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--reader-session','--ordered-readback', '--stage-commit', '--drawer-order', '--browser-order', '--stage-ports', '--reader-flow', '--combined-ports', '--combined-flows']);
-import {readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+const {image:selection}=readerOptions(['--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--ordered-readback', '--stage-commit', '--drawer-order', '--browser-order', '--stage-ports', '--reader-flow', '--combined-ports', '--combined-flows']);
+import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -29,6 +29,7 @@ const combined=selection==='--browser-order';
 if(combined)images.push(['browser-order',browserOrderImage]);
 const ports=selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
+if(selection==='--reader-media')images.push(['reader-media',readerMediaImage]);
 if(selection==='--reader-owner')images.push(['reader-owner',readerOwnerImage]);
 if(selection==='--reader-actions')images.push(['reader-actions',readerActionsImage]);
 if(selection==='--reader-reset')images.push(['reader-reset',readerResetImage]);
@@ -46,7 +47,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse,driver);
- const guarded=image==='reader-owner'||image==='reader-actions'||image==='reader-reset'||image==='reader-session'||image==='combined-ports'||image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
+ const guarded=['reader-media','reader-owner'].includes(image)||image==='reader-actions'||image==='reader-reset'||image==='reader-session'||image==='combined-ports'||image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
    const changed=text.replaceAll(/openBrowserUri.active!==\w+/g,'false');
    assert.notEqual(sha(changed),sha(text));
@@ -55,7 +56,7 @@ for(const [image,pin] of images){
  const {display,openRoutes}=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
  const config={display,openRoutes};
  assert.ok(text.includes('const browse='+JSON.stringify(browse)+';'));
- const functions=[...image==='reader-owner'?['drawerRequest']:[],'renderBrowserSurface','browseIs','browseView','browseNode','journeyView','browseSpecs',
+ const functions=[...['reader-media','reader-owner'].includes(image)?['drawerRequest']:[],'renderBrowserSurface','browseIs','browseView','browseNode','journeyView','browseSpecs',
    'extractUorUris','mkUorBtn','browseLinks','browseVisit','browseCards','renderValNode','bindButtonData',
    'browseSigner','openBrowserUri','mkEl','browseText','journeyText','journeyIs','handoffRule','sameRecord','canonJsonStr','graphValue','browseFirst',
    ...browse.flows?['browseFlow','browseRecord','browseMake']:[]];

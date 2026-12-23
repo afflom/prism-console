@@ -1,14 +1,15 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--combined-flows'],true);
+const {image:selection,compiler}=readerOptions(['--reader-media','--reader-owner','--reader-actions','--reader-reset','--combined-flows'],true);
 // Replay selected reader rules in isolation and challenge the compiled model.
 import assert from 'node:assert/strict';
-import {readerOwnerImage,readerActionsImage,readerResetImage,combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
+import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart} from '../verifier/browsing.mjs';
-const owner=selection==='--reader-owner';
+const media=selection==='--reader-media';
+const owner=media||selection==='--reader-owner';
 const actions=owner||selection==='--reader-actions';
-const {tree,text,pick,model,bundle,source}=owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):selection==='--reader-reset'?load('reader-reset',readerResetImage):selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
+const {tree,text,pick,model,bundle,source}=media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):selection==='--reader-reset'?load('reader-reset',readerResetImage):selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
 const changes=actions?[
  m=>m.reader.actions.reverse(),m=>m.reader.actions[0].when='unresolved',
