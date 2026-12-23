@@ -4,7 +4,7 @@ The stream-session image is
 `1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c`
 (8,159,521 bytes). Both native and portable assembly produced those bytes.
 The [combined enrollment image](combined-enrollment.md) is its input.
-It keeps that worker and all 686 exact site approvals. The four stream
+It keeps that worker. The four stream
 callbacks in [the original review](https://github.com/afflom/prism-console/pull/8#issuecomment-8011189154)
 remain open for independent replay.
 
@@ -42,6 +42,24 @@ schedules and retries passed. Eight altered rules
 were detected. Isolated Chromium covered 163 listeners, 33 row controls,
 95 omissions and 315 faults. Both engines checked 17 script chunks and
 86 admission conditions.
+
+## Independent drawer review
+
+[Kevin’s review](https://github.com/afflom/prism-console/pull/8#issuecomment-8011527568)
+covered 14 drawer functions on the combined enrollment parent. Twelve
+still match their exact bodies and owners here. This fix rewrote
+drawerRequest.enter and drawerRequest.session. Both remain unapproved
+on this image. The whole comparison retains exactly 698 earlier approvals
+with 116 open sites. The review rejected all 52 digest and location
+changes across the two images.
+
+With the earlier enrollment image also in build, run
+
+```sh
+node tests/drawer-sites.mjs
+node tests/drawer-policy.mjs --combined-enrollment
+node tests/drawer-policy.mjs --stream-session
+```
 
 ## Scope
 

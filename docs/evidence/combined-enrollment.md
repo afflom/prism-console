@@ -68,13 +68,21 @@ omissions, 315 faults and all six launch routes including an unavailable
 transition. The setup and readback tests rejected 72 and 44 altered sites
 respectively.
 
+## Follow-up review
+
+The [independent drawer review](https://github.com/afflom/prism-console/pull/8#issuecomment-8011527568)
+matched all 14 entries in [the inventory](drawer-inventory.json).
+The combined build now has 700 reviewed sites and 114 open sites.
+See [the stream correction](stream-session.md) for the two reviews
+withdrawn on its child and the reproduction commands.
+
 ## Outstanding
 
 The stream test preserves the six open decisions. In particular, the
 subscribeSource, read, check and keep bodies still match the ones identified
 in [the stream review](https://github.com/afflom/prism-console/pull/8#issuecomment-8011189154).
-Recheck late signed replies on lock or signer change and saved stream
-preservation on failed requests when that fix arrives.
+The [stream correction](stream-session.md) tests late replies on lock or
+signer change and preservation of saved streams on failed requests.
 
 These are isolated checks. The runtime declaration remains unchanged.
 Real provider enrollment, independent installation, release evidence,

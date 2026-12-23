@@ -7,7 +7,7 @@ import {parse} from 'acorn';
 import {isDeepStrictEqual} from 'node:util';
 import {sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {combinedInteractionSites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {combinedInteractionSites,combinedDrawerSites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {enrollmentImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
 import {stageTransition,drawerPolicy} from '../verifier/browsing.mjs';
@@ -71,12 +71,14 @@ assert.deepEqual(prior.sites.filter(s=>moved.includes(s[3])).map(s=>s[5]),['inst
 const added=combinedInteractionSites.map(([entry,name,h,category,[owner]])=>[page,entry,name,h,category,owner]);
 assert.equal(added.length,7);
 const sorted=sites=>sites.map(s=>JSON.stringify(s)).sort();
-assert.deepEqual(sorted(next.sites),sorted([...retained,...added]));
+const drawer=combinedDrawerSites.map(([entry,name,h,category,[owner]])=>[page,entry,name,h,category,owner]);
+assert.equal(drawer.length,14);
+assert.deepEqual(sorted(next.sites),sorted([...retained,...added,...drawer]));
 const role=rows=>rows.find(r=>r.entry==='roleLabel');
 assert.deepEqual([role(prior.rows).library,role(prior.rows).mixed],[52,2]);
 assert.deepEqual([role(next.rows).library,role(next.rows).mixed],[59,1]);
 assert.deepEqual(role(next.rows).callbacks.filter(c=>c.kind==='mixed').map(c=>c.name),['interactionSources']);
-assert.equal(next.open,prior.open+1);
+assert.equal(next.open,prior.open+1-drawer.length);
 
 // Bind the test doubles to functions from the emitted page, and refuse
 // a mutation of the digest or owner location of each approved function.

@@ -526,6 +526,27 @@ const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,r
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  return bindPrimitiveReview(bundle)(path,rows,tree);
 }
+// Independent drawer review on the combined browser, PR #8 comment
+// 8011527568. The separate drawer-only fixture remains the original control.
+export const combinedDrawerSites=[
+ ['savePersonalPins','c7515367611fde46eb019a5035f54f4fab03dfebe32134e9b1d5b1844f63eb26','generic-storage',['savePersonalPins']],
+ ['enter','674d057c7d7fa3b2da2286bd78137e7f585388a04cd644987495b74c27d14c8c','generic-host',['drawerRequest']],
+ ['restore','8f9ca268a8b6a8e08819484b9d27b77d84c43963175f215579a6bc677e685a33','generic-storage',['drawerRequest']],
+ ['session','324ef6652952a2a392e0a54b85c117bd700bfcf1275b740c2a31b8861c6430a0','generic-interpreter',['drawerRequest']],
+ ['(anonymous)','dec7a076dec41531da7f2d40bd4b896e27d45dd09ecd541190941bf88e6de894','generic-host',['drawerRequest']],
+ ['mergePersonalPrisms','3f248646ec8ef030f3e9a3f1e460f81499e5b19a2e5d75c689d7453a1e6655e8','generic-interpreter',['mergePersonalPrisms']],
+ ['drawer','d6d0bedbf75e3ae324bcd9dbb5dc89c5f3c8a257b98ceb0b8641b62a894e61ce','generic-display',['mergePersonalPrisms']],
+ ['syncPersonalPrismsIntoDrawer','e7fa316fece18378e4b0ed31de3e36ce4fa85306bb8ed2e530b5e73348066e4c','generic-transport',['syncPersonalPrismsIntoDrawer']],
+ ['c','eb5dc162317d8ddbda612f4bd9d089a4e3ffb63473a5b9e91bcfc209fb96f5e5','generic-interpreter',['syncPersonalPrismsIntoDrawer']],
+ ['openDrawer','93c6f40f0174b378a0c0fa6a1799909fb04e605f9f88d2e308274b3879d102d5','generic-display',['openDrawer']],
+ ['(anonymous)','a1576428084463e93c61a3235395a0ce14039eb453d7c0d2609839b43eb59193','generic-display',['openDrawer']],
+ ['browseSigner','82229a46a9a3285ed7e2fcb0b602f2417f0746e73ce53e481d56312962e2d1c6','generic-host',['browseSigner']],
+ ['browseKey','3c7a3d4f697b76dc20d9b175d689e17481af34caccfb41cc884716ce8c906735','generic-host',['browseKey']],
+ ['(anonymous)','c017e76eebb2be69290f3604363c86b8d095bcf67e66032c3ce36995ff00b761','generic-host',['browseKey']]
+].map(site=>['renderHome',...site]);
+// The later stream fix changes two methods on drawerRequest.
+const retainedDrawerSites=combinedDrawerSites.filter(([,name])=>name!=='enter'&&name!=='session');
+
 // Reviewed on the seven-model assembly only. The first two functions
 // were rechecked in their new template owner. Keep the surrounding
 // template, transaction ordering and profile fallback open.
@@ -581,6 +602,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
   const stage=cutover||correctedStage||digest===stagePlanImage?reviewedStageAdapters.filter(([,name])=>name!=='run'):reviewedStageAdapters;
   matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites,...stage]);
   if(correctedStage)matchSites(rows,tree,reviewedTransitionSites);
+  if(joined)matchSites(rows,tree,digest===streamSessionImage?retainedDrawerSites:combinedDrawerSites);
  }
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);

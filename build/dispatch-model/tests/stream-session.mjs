@@ -137,6 +137,10 @@ function inventory(image){
  return {sites,open:decisions.counts.modelTargetCallbacks};
 }
 const priorReview=inventory(old);
-assert.deepEqual(inventory(next),priorReview);
+const changed=([,entry,name,,site])=>entry==='renderHome'&&site.owner==='drawerRequest'&&['enter','session'].includes(name);
+assert.deepEqual(priorReview.sites.filter(changed).map(s=>s[2]).sort(),['enter','session']);
+const preserved=priorReview.sites.filter(s=>!changed(s)),report=inventory(next);
+assert.deepEqual(report.sites,preserved);
+assert.equal(report.open,priorReview.open+2);
 console.log('Seven stale replies discarded, 404 and 500 preserved saved data, same-owner refresh and new-owner retry passed.');
-console.log(priorReview.sites.length,'unchanged reviews,',priorReview.open,'open');
+console.log(report.sites.length,'unchanged reviews,',report.open,'open');

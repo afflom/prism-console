@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import {load} from './stream-fixture.mjs';
-import {combinedEnrollmentImage,enrollmentImage,drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
+import {streamSessionImage,combinedEnrollmentImage,enrollmentImage,drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
 
-const joined=process.argv[2]==='--combined-enrollment';
+const stream=process.argv[2]==='--stream-session';
+const joined=stream||process.argv[2]==='--combined-enrollment';
 assert.equal(process.argv.length,joined?3:2);
 const parent=joined?load('enrollment',enrollmentImage):load('stage-transition',stageTransitionImage);
-const child=joined?load('combined-enrollment',combinedEnrollmentImage):load('drawer-policy',drawerPolicyImage);
+const child=stream?load('stream-session',streamSessionImage):joined?load('combined-enrollment',combinedEnrollmentImage):load('drawer-policy',drawerPolicyImage);
 const next=structuredClone(child.model);
 delete next.collection.policy;
+if(stream)delete next.stream.routes.find(r=>r.via==='file').failure;
 assert.deepEqual(next,parent.model);
 const account='uor://owner',agent=account+'/agent',uri=account+'/app',other='uor://other';
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
