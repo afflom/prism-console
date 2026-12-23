@@ -795,3 +795,18 @@ With each image as the disposable fixture's `build/bundle.json`,
 inbox and stream grants, cross-resource and wildcard refusals, role
 changes, revocation, private reads despite a poisoned static asset, and
 anonymous and signed rebuilds. The signers were throwaway test identities.
+
+### Runtime review of the shared header build
+
+The [six-report index](authority-runtime/d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a-index.json)
+has SHA-256 `739daeed6d57feb53e87a45b667b24ff98aa3cbe640c3743e8485fc94dea6a37`.
+Use the successor replay commands with build/json-headers.json, the
+d0642aac image pin, edge SHA-256
+`66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f`
+and that index. Both engines agreed on the build and the c52a1f73
+and d3dacf9c descendants, including in isolation. All 158 forms and 40
+direct submissions ran. The inventory still has 703 application and 166
+generic callbacks. Strict replay failed on 21 unresolved groups and
+runtime.accepted remains false. The [separate evidence replay](https://github.com/afflom/prism-console/blob/93b6438/docs/evidence/json-headers-measurement.json)
+also refused ranks 30 and 32. These results cover the header variant
+alone, without the subsequent changes to effect routing.
