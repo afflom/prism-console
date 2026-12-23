@@ -1,3 +1,4 @@
+import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 // Separate isolated Testnet image. Never substitute this translator for stable.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -7,6 +8,7 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
 const builds=[
+ ...effectLedgers,
  ['--studio-ownership','studio-ownership','341c2a63c7ca847c9bff7b45439cd1f22f5fa7d89586e8397c0f2fd85dfc01c7','0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d'],
  ['--edge-calls','edge-calls','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408','281b14b7f36527ae53a9737c75474b9814e4ae62bd5d2b107a8ac44ee6fb2972'],
  ['--studio','studio','f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7','433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706'],
@@ -49,8 +51,15 @@ for(const original of ['clear()','delete(k)','delete(eff.invalidateCacheKey)']){
 }
 assert.ok(!code.includes('DATA_CACHE.'));
 replace(effect,readFileSync('src/testnet-ledger.js','utf8')+effect);
-replace('const r=await fetchWithTimeout(eff.url,init,15000);',`const destination=new URL(eff.url);
-const r=destination.hostname==='rekor.sigstore.dev'?await workspaceLedger(kernelOrAssets,eff.url,init):await fetchWithTimeout(eff.url,{...init,redirect:'error'},15000);`);
+// The inline policy controls external HTTP timeouts on newer images.
+// Keep the existing retry loop and send Rekor only to the bound ledger.
+const timeout='edgeEffectPolicy.fetch.timeoutMs';
+const policyFetch='const r = await fetchWithTimeout(eff.url, init, '+timeout+');';
+const legacyFetch='const r=await fetchWithTimeout(eff.url,init,15000);';
+const policy=code.includes(policyFetch);
+assert.notEqual(policy,code.includes(legacyFetch),'Expected a single HTTP effect implementation');
+replace(policy?policyFetch:legacyFetch,`const destination=new URL(eff.url);
+const r=destination.hostname==='rekor.sigstore.dev'?await workspaceLedger(kernelOrAssets,eff.url,init):await fetchWithTimeout(eff.url,{...init,redirect:'error'},${policy?timeout:'15000'});`);
 replace('const value=await execEffect(eff,null);','const value=await execEffect(eff,null,'+kernelFor('compareIsolated')+');');
 const entry='return await runKernelRequest({...kernel,publisherDirectory:';
 replace(entry,`const isolated={workspaceLedger:env?.PRISM_WORKSPACE_LEDGER,ledgerId:env?.PRISM_LEDGER_ID};

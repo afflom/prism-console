@@ -1,3 +1,4 @@
+import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,12 +8,14 @@ import {fixtureDirectory} from './runtime.mjs';
 import {publisherResolver,studioPin,ownedPin,reviewPin,edgeCallsPin} from './publisher-resolver.mjs';
 import {imageFile,pinnedImage,images} from '../verifier/publisher-images.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
+const variants=effectLedgers.filter(([flag])=>process.argv.includes(flag));
+const [variant]=variants;
 const calls=process.argv.includes('--edge-calls');
 const review=process.argv.includes('--studio-review');
 const owned=process.argv.includes('--studio-owned');
-assert.ok([calls,review,owned,process.argv.includes('--studio')].filter(Boolean).length<=1);
-const studio=calls?'edge-calls':review?'review':owned?'owned':process.argv.includes('--studio');
-const prefix=calls?'build/publisher-edge-calls':review?'build/publisher-studio-review':owned?'build/publisher-studio-owned':'build/publisher-studio';
+assert.ok([...variants,calls,review,owned,process.argv.includes('--studio')].filter(Boolean).length<=1);
+const studio=variant?variant[1]:calls?'edge-calls':review?'review':owned?'owned':process.argv.includes('--studio');
+const prefix=variant?'build/publisher-'+studio:calls?'build/publisher-edge-calls':review?'build/publisher-studio-review':owned?'build/publisher-studio-owned':'build/publisher-studio';
 if(!studio)assert.equal(pinnedImage,images.testnet[1]);
 const raw=readFileSync(studio?prefix+'.json':imageFile);
 
@@ -86,7 +89,7 @@ try{
  assert.equal(leaks,0);
  assert.equal(counts.writes,2);
  assert.deepEqual(resolver.unknown,[]);
- const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:calls?edgeCallsPin:review?reviewPin:owned?ownedPin:studio?studioPin:pinnedImage,
+ const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:variant?variant[3]:calls?edgeCallsPin:review?reviewPin:owned?ownedPin:studio?studioPin:pinnedImage,
   engines:['native','portable'],ledgers:2,coldReopen:true,...counts,publicWorkspaceCalls:leaks,
   resolverCalls:resolver.reads,refusals:6,hostedInstallationVerified:false};
  writeFileSync(studio?prefix+'-ledger.json':'build/publisher-testnet-ledger.json',JSON.stringify(report,null,2)+'\n');
