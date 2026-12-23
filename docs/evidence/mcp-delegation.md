@@ -91,7 +91,49 @@ refusal, and a session that survived revocation.
 
 ## Not covered
 
-- The hosted 1.51.0 service and a publisher-backed ledger. The same journey
-  needs a run there once the candidate is hosted.
+- The hosted 1.51.0 service and a publisher-backed ledger. The
+  [network runner](#runner-for-the-hosted-run) repeats the journey there once
+  #35 confirms an installation. No hosted run has happened.
 - The onboarding page buttons. This run delegates and revokes through the same
   signed account records that the page submits.
+
+## Runner for the hosted run
+
+One command repeats the three scenarios against a Testnet installation:
+
+```sh
+cd build/dispatch-model
+node tests/mcp-delegation-hosted.mjs --base-url https://<testnet origin> \
+  --image build/publisher-testnet.json --request <publisher-installation-request.json> \
+  --receipt <receipt.json> --receipt-digest <receipt.sha256> --ledger-digest <ledger.sha256> \
+  --identities <identities.json> --write <report.json>
+```
+
+- The receipt fields, the request and the image are those of #35, "Checking a
+  returned receipt". The operator supplies both digest files over a channel other
+  than the worker. `verifier/publisher-ledger.mjs` is #35's file, unchanged.
+- `identities.json` holds two unused test accounts, `account` and `unrelated`,
+  each with a `handle` and an Ed25519 `privateKey` in JWK form. The run enrolls
+  them on that ledger and they stay there. Keep this file outside the checkout.
+- The run does not start if an input is missing, an input disagrees with the
+  receipt, or the address is the public stable host.
+- The first request is anonymous and read-only. Every response must carry the
+  ledger in `x-prism-ledger`. After one that does not, nothing more is sent.
+- The report holds handles, key fingerprints and outcomes. A report with a
+  credential is refused.
+
+`node --max-old-space-size=2500 tests/mcp-delegation-rehearsal.mjs` is a **local
+rehearsal**. It runs that command in its own process against a local HTTP server
+with the worker above, the fixture ledger and a simulated receipt. It passed on
+the native and portable engines with 88 responses and six ledger writes each. It
+also refused 23 runs and 10 altered reports.
+[Rehearsal record](mcp-delegation-rehearsal.json).
+
+Limits of a hosted run:
+
+- Ledger entries cannot be counted from outside, so refusals record `null`. The
+  account's agent list and the drafts of both accounts show that nothing changed.
+- The runner cannot restart the installed worker or tell which engine it uses.
+  It opens new MCP sessions, and drafts are read from the ledger listing.
+- OAuth tokens on any host still name `https://prism.uor.foundation/mcp`. The
+  worker refuses another audience. No request is sent to that address.

@@ -1,0 +1,26 @@
+// Compare an installation receipt with the request and the image it names, using
+// the receipt fields in docs/evidence/publisher-bridge.md (#35). The receipt digest
+// must come from the publisher's operator, not from the worker or the receipt.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+import {publisherLedger} from './publisher-ledger.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+export function verifyReceipt({image,request,receipt,receiptSha256,ledgerSha256}){
+ for(const id of [receiptSha256,ledgerSha256])assert.match(id,/^[a-f0-9]{64}$/,'Expected a SHA-256 digest');
+ assert.equal(sha(receipt),receiptSha256,'Receipt differs from the supplied digest');
+ const asked=JSON.parse(request),found=JSON.parse(receipt),bundle=JSON.parse(image);
+ const {publisher,imageSha256,entryPoint,entryPointSha256}=asked;
+ assert.equal(asked.type,'prism.testnet.installation-request.v1');assert.equal(asked.scope,'isolated-testnet');
+ assert.equal(sha(image),imageSha256,'Image differs from the installation request');
+ assert.equal(sha(bundle.assets[entryPoint].bodyText),entryPointSha256,'Entry point differs from the installation request');
+ assert.equal(found.ledgerSha256,ledgerSha256,'Receipt names another ledger');
+ const {slotSha256,recoveryReportSha256}=found,ids=[ledgerSha256,slotSha256,recoveryReportSha256];
+ for(const id of ids)assert.ok(typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)&&!/^0+$/.test(id),'Malformed receipt digest');
+ assert.equal(new Set([...ids,imageSha256,receiptSha256]).size,5,'Receipt digests are not distinct');
+ const expected={type:'prism.publisher.installation.v1',publisher,scope:'isolated-testnet',status:'installed',
+   requestSha256:sha(request),bundleSha256:imageSha256,entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256};
+ assert.ok(Buffer.from(canonical(expected)).equals(receipt),'Receipt differs from the installation request');
+ const ledger=publisherLedger({kind:'publisher-testnet',publisher,installationSha256:receiptSha256,ledgerSha256});
+ return {imageSha256,receiptSha256,ledger};
+}
