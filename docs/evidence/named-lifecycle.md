@@ -31,3 +31,25 @@ Copy combined-handoff.json to build/dispatch-model/build, then from build/dispat
 ```sh
 CHROMIUM=/usr/bin/chromium node --max-old-space-size=1900 tests/named-rehearsal.mjs --combined --sessions-only
 ```
+
+## Hosted operator adapter
+
+The [hosted verifier](../../build/dispatch-model/verifier/named-hosted.mjs) and [adapter](../../build/dispatch-model/tests/named-hosted.mjs) let a signed-in operator run the unmodified `exerciseLifecycle` and `checkNamedSession` against a verified `#35` installation without inserting a disposable identity via `previewPolicy` or hardcoding a subject.
+
+- Validates the `#35` `verifyModeledInstallation` JSON (`origin`, `imageSha256`, `receiptSha256`, `ledger`) and refuses stable, HTTP, fixture, mismatched-receipt, or wrong-origin targets before opening the browser.
+- Requires an existing, non-empty browser profile directory strictly outside the repository checkout (refuses missing, empty, in-tree, `..member`, and symlink-back paths).
+- Checks `x-prism-ledger` and refuses redirects on every `/mcp` response across both the initial connect and reconnect, verifying the expected owner from `who_am_i`, the reviewed `expectedSource`, and an unused Testnet prefix.
+- Redacts tokens, draft keys, profile paths, full revision references, raw heads, and the owner URI (`ownerSha256`) while keeping both `checkNamedSession` records (`refused: 9`), all **10** lifecycle transitions, all **7** browser/MCP comparisons, `retiredStartRejected: true`, and `unchangedPeer: true`.
+
+```sh
+node tests/named-hosted.mjs --self-test
+node tests/named-hosted.mjs \
+  --origin https://isolated.example \
+  --installation /path/to/verified-installation.json \
+  --profile /path/to/existing-outside-profile \
+  --expected-source blake3:<reviewed-source-sha> \
+  --prefix <unused-prefix> \
+  --out /path/outside/repo/named-hosted-report.json
+```
+
+`--self-test` verified 7 installation refusals, 6 profile path checks, 16 report mutation refusals, and fail-closed refusals for wrong ledger, redirect, and mismatched owner. No hosted run has been performed yet; acceptance remains open pending the publisher Testnet installation.
