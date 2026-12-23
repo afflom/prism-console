@@ -9,7 +9,11 @@ const expected=JSON.parse(readFileSync('../../docs/evidence/runtime-lineage.json
 const expanded=process.argv.includes('--expanded');
 const source=readFileSync(process.argv[2]??'tests/self-generation-engines.mjs');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(source),'68bc1f8406496d49ec71b03125864b0b854b41701b82391ef4135d046c79ddbb','Unexpected generation test');
+const runners=[
+ '68bc1f8406496d49ec71b03125864b0b854b41701b82391ef4135d046c79ddbb',
+ 'feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844'
+];
+assert.ok(runners.includes(sha(source)),'Unexpected generation test');
 const dir=mkdtempSync('build/.lineage-');
 try{
  for(const sub of ['build','tests','models'])mkdirSync(join(dir,sub));
