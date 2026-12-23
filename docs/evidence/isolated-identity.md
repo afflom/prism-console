@@ -296,3 +296,24 @@ Both browser runs suppressed 12 local changes and refused 21 incorrect
 receipts. The independent successor test rejected 37 substitutions.
 The combined registration projection rejected both paired adapter
 changes and four model substitutions.
+
+### Browser summary controls and retained member
+
+On ac6c127e both engines rejected all three weakened issuer policies.
+Changing all three lifetimes gave the same child on each engine,
+`0ffd079a0a9a196ae1c65ede8abd9df8b5753f871113d70efc5a5b1067038b9e`.
+On d119b883 the #27 retained identity test used the disposable
+workspace's setTestIdentityPeer hook to supply a test operator binding
+on a cold start. It used the enrolled browser key. No signing key was
+imported into the page. The two successful launches verified an
+independent peer. Revocation and a bad signature prevented verification.
+
+For the [summary control build](browser-checks.md) run the preceding
+installation commands with `issuer-browser-checks` in place of
+`issuer-registration` throughout. The 5f55d2ca image produced the
+cc963f30 ledger and 8,354,310-byte isolated installation
+`63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49`.
+Both engines passed 86 staging checks each and the ledger made no public
+calls. The isolated browser made 1,456 reads and one write, suppressed
+12 local changes, refused 21 receipt changes and recovered. This
+signed-in check does not change the anonymous J-14 result.
