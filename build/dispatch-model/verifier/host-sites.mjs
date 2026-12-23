@@ -82,9 +82,14 @@ export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSit
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
- if(browser==='429af85f9de656797ad3c0a7f2cd0faa1eb95d3b674224dece52977111e8559d'&&
-    edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
-    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408'){
+ // Independent review #8 issuecomment-7978344881 also covers the
+ // editable default. Pair each browser with only its own complete image.
+ const approvedImage=new Map([
+   ['429af85f9de656797ad3c0a7f2cd0faa1eb95d3b674224dece52977111e8559d','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408'],
+   ['182a2cb4063d3675f11e5b0c6dddb4a8b7e3a3623c25c6f76d8a9521a7ada41e','cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f']
+ ]).get(browser);
+ if(approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
+    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites]);
