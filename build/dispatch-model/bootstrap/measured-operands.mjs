@@ -5,12 +5,18 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
 import {factorOperands} from './factor-operands.mjs';
 import {installIssuerControls} from './authority-controls.mjs';
-const issuer=process.argv[2]==='--issuer-controls';
-assert.ok(process.argv.length===2||issuer&&process.argv.length===3);
-const parent=issuer?'factored-directory':'served-directory';
-const name=issuer?'issuer-controls':'factored-directory';
-const factoredPin='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
-const parentPin=issuer?factoredPin:'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2';
+import {installIdentityBrowser} from './identity-browser.mjs';
+const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
+const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
+const variants=new Map([
+ [undefined,['served-directory','factored-directory',factorOperands,
+   'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2',factored]],
+ ['--issuer-controls',['factored-directory','issuer-controls',installIssuerControls,factored,issuer]],
+ ['--identity-browser',['issuer-controls','identity-browser',installIdentityBrowser,issuer,
+   '398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449']]
+]);
+assert.ok(process.argv.length<=3&&variants.has(process.argv[2]));
+const [parent,name,install,parentPin,childPin]=variants.get(process.argv[2]);
 const input='build/'+parent+'.json';
 const out='build/'+name+'.json';
 const pack=x=>Buffer.from(JSON.stringify(x));
@@ -21,8 +27,7 @@ const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
 const [source,lib]=[sourcePath,library].map(path=>JSON.parse(base.assets[path].bodyText));
-if(issuer)installIssuerControls(source,lib,host);
-else factorOperands(source,lib,host);
+install(source,lib,host);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -37,9 +42,9 @@ const kernel=Buffer.from(first.wasmBase64,'base64');
 const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
-assert.equal(sha(child),issuer?'d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08':factoredPin);
+assert.equal(sha(child),childPin);
 const unchanged=['/artifacts/edge-translator-shim.js'];
-if(!issuer)unchanged.push('/manager-app.js');
+if(install===factorOperands)unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 assert.ok(child.length<8388608);
 console.log(sha(child),child.length,8388607-child.length);

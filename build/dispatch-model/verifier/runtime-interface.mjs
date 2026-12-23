@@ -1,3 +1,4 @@
+import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
 import {verifyServedSuccessor} from './served-successor.mjs';
 import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
 import {verifyAuthorityHosts} from './authority-hosts.mjs';
@@ -111,7 +112,7 @@ function modelRanges(bundle,path){
  const lib=doc('prism-runtime-library'),source=doc('prism-workspace-source');
  const parts=sections(source,lib.drivers);
  if(path==='/manager-app.js')
-   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers)]
+   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...identityPart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers)]
      .map(piece=>{const start=piece&&bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const startHost=bundle.assets[path].bodyText.indexOf(parts.host);
  const hostParts=[parts.host];
@@ -135,6 +136,7 @@ export function classifyCallbacks(bundle){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
+   if(path==='/manager-app.js')verifyIdentityBrowser(tree,text);
    const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text);
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);

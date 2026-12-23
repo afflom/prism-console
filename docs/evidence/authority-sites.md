@@ -414,3 +414,43 @@ fields. Both engines reproduced all 42 outputs. Both restricted generations
 parent edits, denied source and subprocess access and made no fetches.
 Admission reproduced the existing negative verdict and refused all 21
 outstanding groups under the strict check.
+
+### Browser and worker identity checks
+
+Starting with d2d1f9b2, run the following from build/dispatch-model.
+Set CHROMIUM to the installed browser executable.
+
+```sh
+node bootstrap/measured-operands.mjs --identity-browser
+node tests/identity-provenance.mjs
+node tests/identity-projection.mjs
+node tests/identity-browser.mjs
+node tests/identity-browser.mjs --edited
+```
+
+The controller and worker read one runtime.interop model through separate
+compiler projections. The controller uses its route, namespace, local
+identity, audience, statement type, observation order and freshness.
+Changing setPeerFreshness from 30 to 15 seconds changed both projections.
+
+| Seconds | SHA-256 of the 8,352,121-byte image |
+| --- | --- |
+| 30 | 398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449 |
+| 15 | 51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4 |
+
+Both engines agreed byte for byte. The verifier rejected missing,
+duplicate and literal markers, four invalid policies, a literal source
+substitution and two changes to both the library and the emitted consumer.
+The current image has 36,486 bytes free before evidence attachment.
+
+The browser relies on the same-origin worker to check signatures against
+its configured authority keys. The browser checks the response structure
+and binds every observation to the request, subject and key digest, peer,
+revision and time window. It rejects a revoked local profile. The test
+enrolls a disposable holder, drives the profile check in Chromium and uses
+three isolated signing authorities. It mutates replies only after the
+worker has returned. It also exercises a revoked peer, unavailability
+and recovery on the worker. No external identity is contacted.
+
+The two new callbacks are still application logic. This composition has
+701 application and 166 generic callbacks before independent review.
