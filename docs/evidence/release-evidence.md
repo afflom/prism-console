@@ -739,3 +739,20 @@ count and the exact measured pair with runtime.accepted false.
 The local directory and capability replay input do not establish
 publisher trust or independent hosted vector coverage. No private key,
 signature or signed distribution is retained.
+
+### Effect routing with shared response headers
+
+For [the routed variant](https://github.com/afflom/prism-console/blob/10c5d243/docs/evidence/authority-sites.md#private-reads-and-delegated-verification-in-the-effect-model),
+use `routed-headers` in the same measurement commands. The
+[pending image](routed-headers-review.json) is 6af1e036 and does not
+include text.present or the custody changes. The private staging fixture
+verified 173 signatures for 40 assets. Rank 30 refused the runtime
+declaration and 172 writes succeeded. Truncation and 16 other mutations
+failed. The capability replay rejected 21 changes and reported only
+runtime.accepted failed.
+
+The [measured pair](routed-headers-measurement.json) occupied 8,380,777
+bytes including the rest of the candidate and left 7,830 available.
+Both engines passed 36 independent profiles and 79 negative checks each.
+The materialized copy still failed ranks 30 and 32. All 12 signed
+negative submissions failed despite success telemetry.

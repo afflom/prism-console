@@ -34,7 +34,7 @@ if(scoped){
  const bytes=Buffer.byteLength(JSON.stringify(copy));
  assert.equal(bytes+remaining,8388607);
  console.log({candidate:raw.length,withBothBodies:bytes,remaining,releaseReady:false});
- if(image==='peer-address'||image==='json-headers'){
+ if(['peer-address','json-headers','routed-headers'].includes(image)){
    // Negative rehearsal only. Prove that no other bytes changed before
    // evaluating the exact two-body copy in the disconnected worker.
    const {compareAttachment}=await import('../verifier/evidence-binding.mjs');
