@@ -9,17 +9,18 @@ import {fixtureDirectory} from './runtime.mjs';
 import {previewPolicy} from './browser-draft.mjs';
 import {slotProbe} from './slot-probe.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
-import {publisherResolver,origin} from './publisher-resolver.mjs';
+import {publisherResolver,origin,reviewPin} from './publisher-resolver.mjs';
 import {imageFile,images,pinnedImage} from '../verifier/publisher-images.mjs';
-assert.equal(pinnedImage,images.testnet[1]);
+const review=process.argv[2]==='--studio-review';
+if(!review)assert.equal(pinnedImage,images.testnet[1]);
 const tests=resolve(process.argv[3],'tests');
 const {exerciseLifecycle}=await import(join(tests,'named-lifecycle.mjs'));
 const {checkNamedSession}=await import(join(tests,'named-session.mjs'));
-const raw=readFileSync(imageFile);
+const raw=readFileSync(review?'build/publisher-studio-review.json':imageFile);
 const {sourceBlake3:expectedSource}=JSON.parse(raw).manifest;
 let escaped=0;
-const resolver=await publisherResolver(raw,async()=>{escaped++;throw Error('Binding bypassed')});
-assert.equal(resolver.summary.bundleSha256,pinnedImage);
+const resolver=await publisherResolver(raw,async()=>{escaped++;throw Error('Binding bypassed')},false,undefined,false,undefined,review?'review':false);
+assert.equal(resolver.summary.bundleSha256,review?reviewPin:pinnedImage);
 const dir=mkdtempSync(join(tmpdir(),'publisher-lifecycle-'));
 const counts={reads:0,writes:0,probes:0};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
@@ -27,7 +28,7 @@ let binding,send,credentials;
 const sessions=[],errors=[];
 const directory={publisherDirectory:fixtureDirectory()};
 const probe=process.argv.includes('--slot')?await slotProbe(
-  process.argv[process.argv.indexOf('--slot')+1],dir,origin,raw):null;
+  process.argv[process.argv.indexOf('--slot')+1],dir,origin,raw,review):null;
 async function restart(){
   await binding?.close();
   if(probe){
@@ -87,7 +88,7 @@ try{
   assert.deepEqual(errors,[]);
   assert.equal(escaped,0);
   assert.deepEqual(resolver.unknown,[]);
-  writeFileSync(probe?'build/slot-lifecycle.json':'build/publisher-testnet-lifecycle.json',JSON.stringify({
+  writeFileSync(review?(probe?'build/studio-slot-lifecycle.json':'build/studio-review-lifecycle.json'):probe?'build/slot-lifecycle.json':'build/publisher-testnet-lifecycle.json',JSON.stringify({
     scope:'Local generated translator with disposable resolver and SQLite ledger',publisherVerified:false,
     ...resolver.summary,...(probe?{package:probe.evidence,ledgerWrites:probe.writes()}:{counts}),sessions,...report
   },null,2)+'\n');

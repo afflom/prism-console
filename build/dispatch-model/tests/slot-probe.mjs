@@ -48,11 +48,11 @@ function launch(entry,options){
  }};
 }
 const sha=b=>createHash('sha256').update(b).digest('hex');
-export async function slotProbe(path,tmp,origin,raw){
+export async function slotProbe(path,tmp,origin,raw,review=false){
  const root=resolve(path);
  const read=name=>readFileSync(join(root,name));
  const manifest=read('SHA256SUMS'),manifestSha256=sha(manifest);
- assert.equal(manifestSha256,'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
+ assert.equal(manifestSha256,review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
  for(const line of manifest.toString().trim().split('\n')){
    const [pin,name]=line.split('  ');
    assert.equal(sha(read(name)),pin);

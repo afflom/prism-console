@@ -541,3 +541,19 @@ independent reader covered all 398 records, including 221 bundle parts.
 Every refused proposal left the active revision unchanged with no candidate
 write. Three oversized direct fixture insertions on each engine still
 stop at the storage limit. No hosted or approval operation was exercised.
+
+### Named lifecycle on the Studio review package
+
+Use #17 at 3806df10 for LIFECYCLE as above, with the 112b7e29 package.
+
+```sh
+CHROMIUM=/usr/bin/chromium node --expose-gc --max-old-space-size=2400 tests/publisher-lifecycle.mjs --studio-review "$LIFECYCLE" --slot build/rehearsal574 --lifecycle-model
+```
+
+The [574b3a3e run](574b3a3e/slot-lifecycle.json) checked all 221 ordered
+references against b0db0741 before exercising ten transitions and seven
+paired browser and MCP observations. Three cold opens returned 202 ledger
+headers and recorded 14 writes on the disposable SQLite ledger. Both
+session checks produced the same result with nine refusals each. Restart
+of the retired instance failed and the peer stayed unchanged. The process
+exited successfully. This rehearsal leaves the hosted check open.
