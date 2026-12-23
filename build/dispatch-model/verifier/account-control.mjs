@@ -74,13 +74,29 @@ export const helpers=[
  ['(anonymous)','e01683d37c7bfacbfd3c2ebe7895078b6673455603d42f82d1482f082ae9569a'],
  ['loadConnectedAgents','e01d871c764208a4bc3ab6a104303821745eb5155918166af056196ac9c9608a']
 ];
+// A v2 controller has to use all three updated callbacks with the
+// corresponding model and compiler guard. Older images keep the v1 pins.
+const registration={
+ rules:'8074e7e3a1e197bfed111269c0859263d4e90ae2222ef7eeaeec94189ce12cbf',
+ compiled:'1db3703bab2267d7088fff548674d5aa6550e0613c48347ce55593c7172b7f8f',
+ helpers:helpers.slice()
+};
+registration.helpers.splice(helpers.findIndex(([name])=>name==='registerAssistantToAccount'),3,
+ ['registerAssistantToAccount','e0aa3d18e06afa0d8e69b710c7a290d71168edcc24f09b54c91b4391f5629700'],
+ ['(anonymous)','ad57f4e94ef87a40ce9a24c8d6332197fb6a681eddd1d72a06c61a8f6d22ba61'],
+ ['generateAndRegisterAgent','56a8865e56dc0c623ab4f3895495477bf42871531d4d4ae56bfc402af20bbf02']);
+function version(model){
+ if(model.type==='prism.account.control.v2')return registration;
+ assert.equal(model.type,'prism.account.control.v1','Unknown account control version');
+ return {rules,compiled,helpers};
+}
 export function accountControlPart(source,drivers){
  const {accountControl}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!accountControl&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated account projection');
- const {photoPixels}=accountControl;
+ const {photoPixels}=accountControl,pins=version(accountControl);
  assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
- assert.equal(sha(canonical({...accountControl,photoPixels:160})),rules,'Unreviewed account rules');
+ assert.equal(sha(canonical({...accountControl,photoPixels:160})),pins.rules,'Unreviewed account rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -89,15 +105,15 @@ export function accountControlPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The account rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-2),fixed(compiled),'The compiler does not check the account rules');
+ assert.deepEqual(checks.at(-2),fixed(pins.compiled),'The compiler does not check the account rules');
  assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
  return [JSON.stringify(accountControl)];
 }
-export function matchAccountHelpers(row,tree){
+export function matchAccountHelpers(row,tree,model){
  // Besides functions, the group holds the projected rules and the page state.
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join()),from=names.indexOf('delegationResults'),to=names.indexOf('measureContrast'),part=tree.body.slice(from,to);
  assert.ok(from>0&&to>from);
  assert.deepEqual(part.flatMap((n,i)=>(n.declaration??n).type==='FunctionDeclaration'?[]:[names[from+i]??n.type]),['delegationResults','checkingAssistant','accounts','pendingAudience','ExpressionStatement'],'Account rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed account helper');
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),version(model).helpers,'Changed account helper');
 }

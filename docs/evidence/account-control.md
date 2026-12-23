@@ -75,3 +75,56 @@ Hashes are in the report.
 
 To run it: `node tests/account-control.mjs` in `build/dispatch-model`, about four minutes. It needs
 `build/release-trust.json` and `build/account-control.json` from `bootstrap/measured-profile.mjs`.
+
+## Register assistants from a current account
+
+On the combined editor `263051a0`, two tabs start with the same empty
+agent list. One registers Alpha. The second registers Beta from its
+cached list. A fresh MCP read returns only Beta on both engines.
+The account update replaces the list, so the second tab signed an
+update that silently dropped Alpha.
+
+The [v2 registration rules](../../build/dispatch-model/models/assistant-registration.json)
+apply to the [registration adapter](../../build/dispatch-model/src/assistant-registration.js).
+Read the authenticated owner's current account before constructing the
+replacement. Retain unrelated entries. Replacing an alias or key is
+allowed only when the matching row is unchanged from the tab's own
+snapshot. Require the same active account and the complete expected
+list in the response before showing success. Generated credentials also
+require the same active account across key generation and download.
+
+From `build/dispatch-model` with the [combined editor](workspace-editor.md)
+at `build/transaction-editor.json`, start with no `build/assistant-registration.json` file.
+
+```sh
+node --max-old-space-size=2016 bootstrap/measured-operands.mjs --assistant-registration
+node tests/assistant-registration.mjs
+node --max-old-space-size=2140 tests/assistant-projection.mjs
+node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/assistant-registration.json
+```
+
+The installer uses an intermediate compiler to apply the revised
+account policy guard before switching to v2. Only the final build,
+`fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc`,
+is the test subject. Its worker source matches the parent. It takes
+8,344,361 bytes, leaving 44,246 before attaching release evidence.
+
+The regression test runs the served console functions with separate
+page state, real disposable signatures and a simulated ledger. It
+substitutes the rendering, download and storage APIs. Both engines
+returned Alpha and Beta after restarting the kernel. Unseen alias
+and key collisions, missing agent lists, revoked or mismatched accounts,
+a locked session and an identity change during key generation all
+failed before publication. Replacing a known key and generating a new
+assistant worked. A damaged response after a successful write allowed
+neither a success message nor a download. It did not undo the write.
+
+The two engines generated identical bytes and passed all 86 staging
+checks each. The verifier rejected changes to both registration
+functions in the library and served module together. The verifier and
+native compiler refused four substitutions to the account model.
+
+This addresses an already stale page. Two writes racing between the
+fresh read and publication still require concurrency control at the
+ledger. All 59 account callbacks remain open for independent review.
+The new image receives no automatic transfer of the parent’s review.

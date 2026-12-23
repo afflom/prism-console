@@ -1,3 +1,4 @@
+import {installAssistantRegistration} from './assistant-registration.mjs';
 import {installDirectoryDecisions} from './directory-decisions.mjs';
 import {installHandoffTransaction} from './handoff-transaction.mjs';
 import {installIdentityObservations} from './identity-observations.mjs';
@@ -31,6 +32,7 @@ const variants=new Map([
    '9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6','4ae6785b81b2345dc6b017bda750fadee0a1cea52ab205dac0e84af621ca8876']],
  ['--interaction-rules',['transaction-editor','interaction-rules',installInteractionRules,
    '263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6']],
+ ['--assistant-registration',['transaction-editor','assistant-registration',installAssistantRegistration,'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc']],
  ['--transaction-editor',['directory-transaction','transaction-editor',installWorkspaceEditor,'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
  ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
@@ -100,7 +102,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -112,7 +114,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=bridge?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // This pass changes how a rule is written, not what is compiled.

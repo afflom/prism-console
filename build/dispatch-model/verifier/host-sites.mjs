@@ -106,6 +106,12 @@ const directorySites=[
  ['directoryEffect','af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde','generic-host'],
  ['acceptsGrantee','901a5f54ee3165c8f721771c69095586abb231442c7f9184aa11e54983c9e25d']
 ].map(([name,digest,category='generic-interpreter',owner=name])=>['PRIVATE_DIRECTORY',name,digest,category,[owner]]);
+// tests/effect-dispatch-review.mjs replays the route dispatcher on the composed
+// image: random effects against conditions of its own, and every policy value.
+const effectSites=[
+ ['execEffect','execEffect','548bcce6dc702fc880283fa93637d3f2302f0f236d19894f62ceb5cac865f3d3','generic-interpreter',['execEffect']]
+];
+export const reviewedEffectOwners=effectSites.map(site=>site[4][0]);
 export const reviewedDirectoryOwners=directorySites.map(site=>site[4][0]);
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
@@ -146,7 +152,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      reviewRoutedHandoff(rows,tree,false,true);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites]);
+     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...effectSites]);
      reviewSelection(bundle,rows,tree);
    }
    return;
