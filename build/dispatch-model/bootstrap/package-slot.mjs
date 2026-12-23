@@ -5,19 +5,21 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
-import {installationRequest,rehearsalRequest} from '../verifier/publisher-installation.mjs';
+import {installationRequest,rehearsalRequest,isolatedRequest} from '../verifier/publisher-installation.mjs';
 import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
 const review=process.argv.includes('--studio-review');
-const bytes=readFileSync(review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
-const request=Buffer.from(canonical(review?rehearsalRequest(bytes):installationRequest(bytes)));
+const isolated=process.argv.includes('--isolated-oauth');
+assert.ok(!(isolated&&review));
+const bytes=readFileSync(isolated?'build/isolated-oauth.json':review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
+const request=Buffer.from(canonical(isolated?isolatedRequest(bytes):review?rehearsalRequest(bytes):installationRequest(bytes)));
 const currentRequest='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
-const expected=review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
+const expected=isolated?'5619c6acf25a9afa5c17b02942dc91b519fd9d4867f439a0414d390ef2fe3061':review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
 assert.equal(sha(request),expected);
 let slot=readFileSync('publisher/slot.mjs','utf8');
-if(review){
+if(review||isolated){
  const currentImage='f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
  for(const [before,after] of [[currentRequest,expected],[currentImage,sha(bytes)]]){
    assert.equal(slot.split(before).length,2);
@@ -29,6 +31,10 @@ const files={
  'storage.mjs':readFileSync('publisher/storage.mjs'),'slot.mjs':slot,
  'recovery-1.51.0.json':recoverParent()
 };
+if(isolated){
+ files['pinned.mjs']=slot;
+ files['slot.mjs']=readFileSync('publisher/oauth-slot.mjs');
+}
 mkdirSync(out,{mode:0o700});
 const hashes=[];
 for(const [name,data] of Object.entries(files)){

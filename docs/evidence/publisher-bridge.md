@@ -594,3 +594,37 @@ the independently supplied digest of the receipt. Both cross-package
 attempts and a consistent rehearsal fixture on 574b3a3e fail. All 16 prior
 negative checks still pass. The tests save no receipt. A change of installed
 package requires matching operator evidence and coordinated consumer pins.
+
+### Isolated MCP authorization discovery
+
+The 112b7e29 package still advertises stable for OAuth discovery. Keep it
+as an isolated regression control only. From build/dispatch-model, after
+building that package and the 574b3a3e image, run
+
+```sh
+node tests/slot-oauth.mjs build/rehearsal574 --legacy-control
+node bootstrap/isolated-oauth.mjs
+node bootstrap/package-slot.mjs build/auth-v1 --isolated-oauth
+node tests/slot-oauth.mjs build/auth-v1
+cmp build/slot-oauth-report.json ../../docs/evidence/isolated-oauth.json
+```
+
+The first run observes stable references twice. The isolated compiler
+experiment changes the OAuth model, resource checks, authorization,
+exchange, ingress and challenge metadata on a separate d404262a image.
+Its own emitted kernel reproduces the bytes. The reviewed origin for this
+fixture is https://bridge.test and the client is its self-client. The
+unsigned request 5619c6ac pins origin, client, redirect and resource.
+The packaged entry requires the matching authorization binding and a
+public Ed25519 key. OpenID discovery stays disabled because the existing
+issuer contract is stable-specific. Production metadata and operator
+receipt pins are unchanged.
+
+The [three opens](isolated-oauth.json) cover nine disabled paths and two
+enabled sessions. Five mismatched configurations failed. Two disposable
+directory identities completed PKCE exchanges, refused repeated codes,
+and retained separate who_am_i subjects on a cold worker. Both rejected
+the stable resource. No workspace ledger writes occurred. This uses the
+actual isolated kernel with fixture credentials and locally supplied
+signed records. It does not establish a deployed issuer or the two
+live ChatGPT authorizations required by J-28.

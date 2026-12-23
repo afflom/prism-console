@@ -62,3 +62,11 @@ export function verifyInstallation(bytes,receiptBytes,trustedReceiptSha256){
    installationSha256:trustedReceiptSha256,ledgerSha256});
  return {imageSha256,receiptSha256:trustedReceiptSha256,slotSha256,recoveryReportSha256,ledger};
 }
+
+// Isolated discovery rehearsal only. The operator receipt pin is unchanged.
+export function isolatedRequest(bytes){
+ const request=describe(bytes,'d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91');
+ const origin='https://bridge.test';
+ return {...request,authorization:{origin,clientId:origin+'/oauth/client-metadata.json',
+   redirectUri:origin+'/oauth/callback',resource:origin+'/mcp'}};
+}

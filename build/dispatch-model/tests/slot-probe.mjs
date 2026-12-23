@@ -52,7 +52,7 @@ export async function slotProbe(path,tmp,origin,raw,review=false){
  const root=resolve(path);
  const read=name=>readFileSync(join(root,name));
  const manifest=read('SHA256SUMS'),manifestSha256=sha(manifest);
- assert.equal(manifestSha256,review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
+ assert.equal(manifestSha256,review==='oauth'?'bdcc3f0ffcb81b058d025051920039d087d6e2bfa56ab9bf9800d8e091caed7b':review?'112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f':'6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99');
  for(const line of manifest.toString().trim().split('\n')){
    const [pin,name]=line.split('  ');
    assert.equal(sha(read(name)),pin);
@@ -67,7 +67,7 @@ export async function slotProbe(path,tmp,origin,raw,review=false){
    const db=new DatabaseSync(database,{readOnly:true});
    try{return db.prepare('SELECT COUNT(*) AS n FROM entries').get().n}
    finally{db.close()}
- },connection(){
+ },connection(authorization){
    let slot,active;
    return {close:async()=>{await (await slot)?.close()},async send(path,init,{PRISM_DIRECTORY:directory}){
      // The editor enrolls a disposable browser key after initial page load.
@@ -78,7 +78,7 @@ export async function slotProbe(path,tmp,origin,raw,review=false){
        slot=(async()=>{
          await (await previous)?.close();
          evidence.slotOpens++;
-         return launch(entry,{database,ledgerSha256,origin,directory});
+         return launch(entry,{database,ledgerSha256,origin,directory,authorization});
        })();
      }
      const url=new URL(path,origin);
