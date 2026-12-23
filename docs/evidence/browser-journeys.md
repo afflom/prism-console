@@ -1682,3 +1682,36 @@ The fresh profile completed J-30 and the first five steps of J-32.
 Ten ledger responses confirmed that the contact stayed unverified.
 The hosted report test rejected 19 synthetic alterations. Live provider
 verification and the remaining J-32 steps remain outstanding.
+
+### Enrollment access and delegated handoff
+
+Use the isolated installation above. Set `runtime`, `release` and
+`stable` to the absolute dispatch-model directories from #8 at
+96fa103, #34 at fcc4d33 and #38 at 132f0f2 respectively.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403
+export CHROMIUM=/usr/bin/chromium
+node --max-old-space-size=4000 tests/founding-access-review.mjs --retained build/founding-enrollment.json --revision
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs --enrollment "$runtime" "$release" "$stable"
+```
+
+The [redacted access report](founding-enrollment.json) records six
+approved bindings for a fresh member promoted by a disposable steward.
+All 63 enrollment responses went through the ledger, across three
+restarts. Six resumed approval checks and twelve member transition
+checks passed. A separate contributor sealed a 435-byte edit and
+resumed it after restart. The wrong draft key failed.
+
+The delegated SDK produced the independent operator's exact 8,157,747
+bytes, SHA-256 `d1e1245dde35046bf170a1e0af78044dbc5e704ee9f462554f5c3eb22967a451`.
+Fourteen substitutions and twelve altered plans failed. The agent
+saved 29 records over 36 responses. A fresh reader verified all five
+files and 28 parts over 39 ledger responses. The maintainer rechecked
+six responses without publisher writes.
+
+The handoff command still exits unsuccessfully at the archived 1.51.0
+receiver. It accepted 388 of 391 posts. Runtime capabilities, standards
+witness and capability transcript failed at 100, 174 and 175. Accepted
+rows hash to `49a100d4db5ae5a07ae638088674687a7cf6cb1b3e47e686cb98787f64e0bf47`.
+No inventory or submission resulted. J-29 remains open.

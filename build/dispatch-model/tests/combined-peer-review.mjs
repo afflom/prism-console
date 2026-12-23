@@ -1,3 +1,4 @@
+import {enrollmentBrowser} from '../verifier/combined-origin.mjs';
 import {candidate,projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // Compare only the public observations. The rest includes private run data.
 import assert from 'node:assert/strict';
@@ -10,6 +11,10 @@ const installed=(candidateSha256,bundleSha256,kernelSha256)=>({
 });
 const signing='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 const cases=new Map([
+ ['--enrollment',['enrollment',{bundleSha256:enrollmentBrowser.candidate,
+   kernelSha256:'82f3e27de691a3cc49c088674b6d55c7b44b05c1035db626b0fe5e4dcd6ec88f'}]],
+ ['--enrollment-origin',['installed-enrollment',{...installed(enrollmentBrowser.candidate,enrollmentBrowser.projected,
+   'ced8e48d6ea444b298119ee1dee7f02fc4aa6ec237d3c8f29a776e8040f24e2d'),origin:'https://review.test'}]],
  ['--reader-signing',['reader-signing',{bundleSha256:signing,
    kernelSha256:'4a3122ef5f3752dc0469844b7eb80b821ef959b4881d06d32aa07914e714807f'}]],
  ['--reader-signing-origin',['installed-reader-signing',{...installed(signing,

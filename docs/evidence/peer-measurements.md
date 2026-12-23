@@ -288,3 +288,29 @@ and 33 of 37 journeys. The SQLite service reopened with six, nine and
 15 entries. The retained profile passed all 26 probes. J-29 and J-32
 require separate handoff and provider evidence. This is a disposable
 comparison with no production sign-in.
+
+### Enrollment and its isolated installation
+
+Restore the [enrollment package](browser-journeys.md#combined-enrollment-installation-and-provider-preflight).
+Keep both raw transcripts local.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node tests/combined-inventory.mjs --enrollment
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/enrollment.json --evidence build/peer-enrollment.json
+node tests/combined-peer-review.mjs --enrollment
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-enrollment-review.json --combined-live-origin --evidence build/peer-installed-enrollment.json
+node tests/combined-peer-review.mjs --enrollment-origin
+export PRISM_DISPOSABLE_IMAGE_SHA256=f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403
+node tests/retained-identity.mjs "$PWD" --browser-checks --all-probes --enrollment
+```
+
+Both 3eb80adf and f57cd66f matched the independent baseline using
+Chromium 156.0.8078.79 and Node 24.22.3. Active peers passed 26 probes
+and 35 of 37 journeys. Revoked peers passed 25 probes and 33 journeys.
+The durable service reopened SQLite at six, nine and 15 entries.
+The retained profile passed all 26 public probes after three restarts.
+These isolated results cover neither delegated submission nor live
+provider authentication.
