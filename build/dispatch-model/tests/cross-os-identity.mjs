@@ -1,4 +1,4 @@
-import {enrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 import {candidate,projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // Outcome matrix for the identity projection route (J-14). Three identity
 // authorities run as separate processes with their own keys and loopback HTTP
@@ -33,8 +33,8 @@ const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const signingReview='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
-const expectedOrigin=[enrollmentBrowser.projected,signingReview].includes(sha(raw))?'https://review.test':'https://bridge.test';
-const installedParents=new Map([[enrollmentBrowser.projected,enrollmentBrowser.candidate],[signingReview,'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'],
+const expectedOrigin=[sharedEnrollmentBrowser.projected,enrollmentBrowser.projected,signingReview].includes(sha(raw))?'https://review.test':'https://bridge.test';
+const installedParents=new Map([[sharedEnrollmentBrowser.projected,sharedEnrollmentBrowser.candidate],[enrollmentBrowser.projected,enrollmentBrowser.candidate],[signingReview,'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'],
  [projected,candidate],[issuerTransport.projected,issuerTransport.candidate],
  [combinedBrowser.projected,combinedBrowser.candidate], [sharedBrowser.projected,sharedBrowser.candidate]]);
 const candidateSha256=installedParents.get(sha(raw));

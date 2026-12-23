@@ -314,3 +314,28 @@ The durable service reopened SQLite at six, nine and 15 entries.
 The retained profile passed all 26 public probes after three restarts.
 These isolated results cover neither delegated submission nor live
 provider authentication.
+
+### Shared enrollment worker and isolated installation
+
+Use the [shared enrollment installation](browser-journeys.md#shared-enrollment-installation).
+Keep both raw peer transcripts local.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node tests/combined-inventory.mjs --shared-enrollment
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/shared-enrollment.json --evidence build/peer-shared-enrollment.json
+node tests/combined-peer-review.mjs --shared-enrollment
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-shared-enrollment-review.json --combined-live-origin --evidence build/peer-installed-shared-enrollment.json
+node tests/combined-peer-review.mjs --shared-enrollment-origin
+export PRISM_DISPOSABLE_IMAGE_SHA256=e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac
+node tests/retained-identity.mjs "$PWD" --browser-checks --all-probes --shared-enrollment
+```
+
+Chromium 156.0.8078.79 and Node 24.22.3 matched the baseline on
+5c182ab6 and e24d805d. Active access covered 26 probes and 35 of 37
+journeys, revoked access 25 probes and 33 of 37. Both SQLite ledgers
+reopened at six, nine and 15 entries. The retained profile passed 26
+of 26 public probes after three restarts and 63 ledger responses. These
+disposable tests leave J-29 submission and J-32 verified linking open.

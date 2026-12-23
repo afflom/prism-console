@@ -1,4 +1,4 @@
-import {enrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 import {candidate,projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // Compare only the public observations. The rest includes private run data.
 import assert from 'node:assert/strict';
@@ -11,6 +11,10 @@ const installed=(candidateSha256,bundleSha256,kernelSha256)=>({
 });
 const signing='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 const cases=new Map([
+ ['--shared-enrollment',['shared-enrollment',{bundleSha256:sharedEnrollmentBrowser.candidate,
+   kernelSha256:'a2bfa0a08117bf712af6ec4f802a619e594d2bc8d0370a0c7681796311448ce1'}]],
+ ['--shared-enrollment-origin',['installed-shared-enrollment',{...installed(sharedEnrollmentBrowser.candidate,sharedEnrollmentBrowser.projected,
+   '1c9c3556e82173a8c9bdc2ef4f049b9f1fdd78c390a478b2e46ce1479e551071'),origin:'https://review.test'}]],
  ['--enrollment',['enrollment',{bundleSha256:enrollmentBrowser.candidate,
    kernelSha256:'82f3e27de691a3cc49c088674b6d55c7b44b05c1035db626b0fe5e4dcd6ec88f'}]],
  ['--enrollment-origin',['installed-enrollment',{...installed(enrollmentBrowser.candidate,enrollmentBrowser.projected,
