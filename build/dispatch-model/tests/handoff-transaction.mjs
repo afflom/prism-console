@@ -19,6 +19,8 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 const digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const hash=x=>digest(canonical(x));
 const pins={
+ 'directory-decisions':'ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c',
+ 'directory-transaction':'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de',
  'identity-observations':'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354',
  'handoff-transaction':'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1'
 };
@@ -132,7 +134,9 @@ async function exercise(image,graph,fixed){
    /Remove supplied Testnet telemetry/);
  assert.equal(reads,before);
 }
-const image=load('handoff-transaction');
+const combined=process.argv.includes('--directory-transaction');
+const child=combined?'directory-transaction':'handoff-transaction';
+const image=load(child);
 const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
 for(const portable of [false,true]){
@@ -140,7 +144,7 @@ for(const portable of [false,true]){
  const {structuredContent:graph}=await call({operations},'prism_verify_testnet');
  assert.equal(graph.allPassed,true);
  assert.equal(graph.plantedDefectInventory.length,53);
- await exercise(load('identity-observations'),graph,false);
+ await exercise(load(combined?'directory-decisions':'identity-observations'),graph,false);
  await exercise(image,graph,true);
  console.log(portable?'portable':'native','parent readiness drift reproduced, unchanged release accepted, late changes refused');
 }
@@ -153,7 +157,7 @@ const script=image.assets['/manager-app.js'].bodyText;
 const parts=stagePlan(Buffer.from(JSON.stringify(image))).parts.get('/manager-app.js');
 const names=text=>text.match(/uor:\/\/[a-z0-9._-]*/ig)??[];
 assert.deepEqual(parts.flatMap(({part})=>names(new TextDecoder('utf8',{fatal:true}).decode(part))),names(script));
-assert.equal(runtimeReview(image).bundleSha256,pins['handoff-transaction']);
+assert.equal(runtimeReview(image).bundleSha256,pins[child]);
 for(const token of ["reviewStep('attachment'","reviewStep('commit'",'receipt:digest(release.receipt)','structuredClone(release.receipt)']){
  assert.ok(script.includes(token));
  const changed=script.replace(token,token==='receipt:digest(release.receipt)'?'receipt:null':

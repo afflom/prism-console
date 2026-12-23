@@ -1,4 +1,6 @@
 // Signed namespace, local and peer projections against the measured worker.
+import {blake3} from '@noble/hashes/blake3';
+import {canonical} from '../verifier/canonical.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {generateKeyPairSync,sign,randomBytes} from 'node:crypto';
@@ -7,7 +9,9 @@ import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
 import './fixtures.mjs';
 import {observe} from './slot-peer-browser.mjs';
 import {createHash} from 'node:crypto';
-const transaction=process.argv.includes('--handoff-transaction');
+const combined=process.argv.includes('--directory-transaction');
+const transaction=combined||process.argv.includes('--handoff-transaction');
+assert.ok(!combined||!process.argv.includes('--handoff-transaction'));
 const observationsModel=transaction||process.argv.includes('--identity-observations');
 assert.ok(!transaction||!process.argv.includes('--identity-observations'));
 const address=process.argv.includes('--peer-address');
@@ -18,8 +22,8 @@ const progress=process.argv.includes('--progress')?(await import('./progress-bro
 assert.ok([observationsModel,address,shared||edited,isolated!==-1,progress].filter(Boolean).length<=1);
 function standardImage(){
  if(observationsModel){
-   const raw=readFileSync(transaction?'build/handoff-transaction.json':'build/identity-observations.json');
-   assert.equal(createHash('sha256').update(raw).digest('hex'),transaction?'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1':'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354');
+   const raw=readFileSync(combined?'build/directory-transaction.json':transaction?'build/handoff-transaction.json':'build/identity-observations.json');
+   assert.equal(createHash('sha256').update(raw).digest('hex'),combined?'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de':transaction?'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1':'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354');
    return JSON.parse(raw);
  }
  if(address){
@@ -45,7 +49,7 @@ const workspace=isolated===-1?null:await import('./isolated-identity.mjs');
 const image=workspace?workspace.isolatedIdentity(process.argv[isolated+1]):standardImage();
 const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const kernel=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'test');
-const {audience,route,maxAgeSeconds,observations}=JSON.parse(image.assets[sourcePath].bodyText).runtime.interop;
+const {audience,route,maxAgeSeconds,observations,decisions,holderQuery,accountQuery,resourceQuery,namespace,local,profileView}=JSON.parse(image.assets[sourcePath].bodyText).runtime.interop;
 kernel.publisherDirectory=fixtureDirectory();
 kernel.compiled=await host.compileKernel(kernel.wasmBytes);
 if(workspace)await workspace.withLedger(kernel,exercise);
@@ -72,13 +76,24 @@ async function exercise(){
  assert.equal(maxAgeSeconds,edited?15:30);
  const {binding,calls}=testAuthorities({subject,key,lifetime:maxAgeSeconds});
  kernel.identityPeer=binding;
- let change,page;
+ let change,page,observation,requests=0;
  const slot={async send(path,init){
   const url=new URL(path,audience);
   const asset=kernel.assets.get(url.pathname==='/'?'/index.html':url.pathname);
   if(init.method==='GET'&&asset)return new Response(asset.body,{headers:{'content-type':asset.contentType}});
+  if(url.pathname===route)requests++;
   const response=await host.runKernelRequest(kernel,null,new Request(url,init),url);
   if(progress&&url.pathname==='/mcp'&&init.method==='POST')return progress.response(response);
+  // Alter one real observation as delivered to the browser, never the ledger.
+  if(observation&&url.pathname==='/mcp'&&init.method==='POST'){
+   const {name,arguments:args}=JSON.parse(init.body).params??{};
+   if(name==='execute_graphql'&&args?.query===observation.query&&args.variables?.u===observation.uri){
+    const body=await response.json();
+    observation.apply(body.result.structuredContent.data);
+    observation.count++;
+    return Response.json(body,{status:response.status});
+   }
+  }
   if(url.pathname!==route||!change)return response;
   assert.ok(response.ok);
   const result=await response.json();
@@ -96,6 +111,11 @@ async function exercise(){
   audience:r=>r.statements[1].payload[1]='https://other.example',
   local:r=>r.statements[1].payload[3]=r.peer,
   revisionChange:r=>r.statements[3].payload[8]='0'.repeat(64),
+  statementType:r=>r.statements[1].payload[0]='invalid',
+  step:r=>r.statements[1].payload[4]='1',
+  statementNonce:r=>r.statements[2].payload[5]='other',
+  statementPrincipal:r=>r.statements[2].payload[7]='0'.repeat(64),
+  notYetValid:r=>r.statements[2].payload[10]=r.verifiedAt+1,
   sequence:r=>r.statements.reverse(),
   inactive:r=>r.statements[2].payload[9]='revoked',
   signature:r=>r.statements[2].signature='',
@@ -103,6 +123,25 @@ async function exercise(){
   duration:r=>r.statements[2].payload[11]++,
   reflected:r=>r.peer=r.statements[2].payload[3]='uor://prism/user'
  };
+ const profile=subject+'/'+profileView;
+ const localCases=decisions?[
+  ['unauthenticated',holderQuery,undefined,d=>d.whoAmI.authenticated=false,'incomplete'],
+  ['untyped authority',holderQuery,undefined,d=>d.whoAmI.authenticated='true','incomplete'],
+  ['account key',accountQuery,undefined,d=>d.userAccount.account.publicKeyRaw='other','failed'],
+  ['account subject',accountQuery,undefined,d=>d.userAccount.account.subject='uor://other','failed'],
+  ['account revoked',accountQuery,undefined,d=>d.userAccount.account.revoked=true,'failed'],
+  ['profile key',resourceQuery,profile,d=>d.resolveResource.publicKeyRaw='other','failed'],
+  ['profile subject',resourceQuery,profile,d=>d.resolveResource.subject='uor://other','failed'],
+  ['profile uri',resourceQuery,profile,d=>d.resolveResource.uri=local,'failed'],
+  ['profile revoked',resourceQuery,profile,d=>d.resolveResource.revoked=true,'failed'],
+  ['namespace',resourceQuery,namespace,d=>d.resolveResource.inSpec=false,'incomplete'],
+  ['local digest',resourceQuery,local,d=>d.resolveResource.kappa='invalid','incomplete'],
+  ['scalar views with matching digest',resourceQuery,local,d=>{
+   d.resolveResource.intentContract.views=profileView;
+   const {kappa,...contract}=d.resolveResource;
+   d.resolveResource.kappa='blake3:'+Buffer.from(blake3(Buffer.from(canonical(contract)))).toString('hex');
+  },'incomplete']
+ ]:[];
  const recorder={
   async attachPage(p,origin){
     if(isolated!==-1)assert.equal(origin,audience);
@@ -119,6 +158,18 @@ async function exercise(){
       assert.equal(result.samePrincipalInvariant,expected==='verified',name);
       if(expected!=='verified')assert.equal(result.signedPeer,null,name);
     }
+    if(decisions){
+      const before=requests;
+      for(const [name,query,uri,apply,expected] of localCases){
+        observation={query,uri,apply,count:0};
+        await check(name,expected);
+        assert.equal(observation.count,1,name);
+        assert.equal(requests,before,name);
+        observation=null;
+      }
+      await check('valid after local changes','verified');
+      assert.equal(requests,before+1);
+    }
     for(const [name,mutate] of Object.entries(cases)){
       change=mutate;
       await check(name,'failed');
@@ -132,5 +183,5 @@ async function exercise(){
   }
  };
  await observe(slot,{}, {privateKey,publicKey},subject,recorder);
- console.log('Chromium refused',Object.keys(cases).length,'receipt substitutions and handled revocation, unavailability and recovery');
+ console.log('Chromium suppressed peer requests for',localCases.length,'local changes, refused',Object.keys(cases).length,'receipt substitutions and handled revocation, unavailability and recovery');
 }

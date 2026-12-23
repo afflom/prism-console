@@ -53,17 +53,27 @@ export function verifyAuthorityHosts(bundle,tree,text){
  }
  const policy=source.runtime.directory;
  if(Object.hasOwn(policy??{},'subjectPattern')){
-   const {legacyClaimsEnabled,grants}=policy;
+   const {legacyClaimsEnabled,grants}=policy,decisions=Object.hasOwn(policy,'decisions');
    assert.ok([0,1].includes(legacyClaimsEnabled)&&['stream','disabled'].includes(grants.wildcard));
    const normalized={...policy,legacyClaimsEnabled:1,grants:{...grants,wildcard:'stream'}};
-   assert.equal(pin(normalized),'f1de9d5a767879613543ff59086ff96d45596119bf6105f2c9b8a3a01c830a66','Unreviewed directory rules');
+   assert.equal(pin(normalized),decisions?
+     'f1edd74a960eb820f275627b517676ff939f0f25724802bfc932f67a0afcbf08':'f1de9d5a767879613543ff59086ff96d45596119bf6105f2c9b8a3a01c830a66','Unreviewed directory rules');
    const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_DIRECTORY_POLICY');
    assert.equal(checks.length,1);
-   assert.equal(pin(checks[0]),'fe6cb48639c7cf99881f883d738641f4621b6643af52cece6f82f5ecedfc09fe','Changed directory check');
+   assert.equal(pin(checks[0]),decisions?
+     '976107c0e2e84f34d25f1648f722efe3db4e5cc9b9c7828f3f582b5eda72cf91':'fe6cb48639c7cf99881f883d738641f4621b6643af52cece6f82f5ecedfc09fe','Changed directory check');
    const projection=tree.body.find(n=>n.declarations?.[0]?.id?.name==='PRIVATE_DIRECTORY');
    assert.ok(projection&&text.slice(projection.start,projection.end)==='const PRIVATE_DIRECTORY='+JSON.stringify(policy)+';','Wrong directory projection');
-   pending.set('readDirectory','fb4f1ad240f390a8e7b096505ad66f3862c5be11250e7e38ca985734648dee0e');
-   pending.set('acceptsGrantee','425058d86047334473176ed982366b60a4e5ec0ec4fe46c447db580b099c3eef');
+   if(decisions){
+     pending.set('directoryValue','39dcbd46b2ed5c79aabda968533349c4ccc36e031ba22521576474631d2bd3c7');
+     pending.set('directoryMatches','0cd18e81baae0418bcd4c2f085ffb3d85ed5d011c69e6238c5c8f0b397a329df');
+     pending.set('directoryFields','3c48a74e2275d5c33a21767f9de973676528f1b8d0d6103d5b0257cbfca89823');
+     pending.set('readDirectory','a326fa23418cf5a1547c0147199811332db393098a5f90112e841bc6acd3a346');
+     pending.set('acceptsGrantee','901a5f54ee3165c8f721771c69095586abb231442c7f9184aa11e54983c9e25d');
+   }else{
+     pending.set('readDirectory','fb4f1ad240f390a8e7b096505ad66f3862c5be11250e7e38ca985734648dee0e');
+     pending.set('acceptsGrantee','425058d86047334473176ed982366b60a4e5ec0ec4fe46c447db580b099c3eef');
+   }
  }
  for(const statement of tree.body){
    const n=statement.declaration??statement;

@@ -109,6 +109,12 @@ const routedImages=new Set([
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
+ // matchEditorHelpers already checked the ordered names and bodies. Limit
+ // this review to the observed build including its lexical dependencies.
+ if(path==='/manager-app.js'&&rows.some(row=>row.entry==='rebuildWorkspace'&&row.library===93)&&
+    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773'){
+   reviewEditor(rows,tree);
+ }
  // Independent review #8 issuecomment-7978344881 also covers the
  // editable default. Pair each browser with only its own complete image.
  const approvedImage=new Map([
@@ -190,6 +196,23 @@ function reviewRoutedHandoff(rows,tree,successor){
    if(hit.reviewed)assert.equal(hit.reviewed.owner,owner);
    else hit.reviewed={owner,category:'generic-interpreter'};
  }
+}
+function reviewEditor(rows,tree){
+ const group=rows.find(r=>r.entry==='rebuildWorkspace');
+ assert.equal(group.classification.category,'model-target');
+ const categories={
+   'generic-interpreter':['executeMachine','checkTransitions','deskStep','deskText','deskReport','deskWays','deskCall','deskRefusal'],
+   'generic-display':['showWorkspaceGraph','drawMachine','machineField','deskLabel','deskShow','deskLayout','nextLabel','targetName','serviceField','selectedFields','showContract']
+ };
+ for(const [category,owners] of Object.entries(categories))for(const owner of owners){
+   const hits=insideOwner(tree,owner,group.callbacks);
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category};
+   }
+ }
+ assert.equal(group.callbacks.filter(c=>c.reviewed).length,36);
 }
 function matchSites(rows,tree,selected){
  for(const [entry,name,sha256,category,owners] of selected){

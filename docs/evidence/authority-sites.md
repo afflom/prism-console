@@ -963,3 +963,50 @@ count. Both engines reproduced the recorded publisher refusal at ranks
 30 and 32, including the counterexamples. The [separate signed staging
 and measurement](https://github.com/afflom/prism-console/blob/3aa23cb/docs/evidence/release-evidence.md#successor-policy-and-authority-staging)
 left 946 bytes available after evidence attachment in the measurement copy.
+
+### Directory filters and handoff transaction
+
+Starting with 99642ea5 in build/dispatch-model, run
+
+```sh
+node bootstrap/measured-operands.mjs --directory-decisions
+node bootstrap/measured-operands.mjs --directory-transaction
+node tests/directory-decisions.mjs
+node tests/handoff-transaction.mjs --directory-transaction --compiler
+node tests/successor-consumer.mjs --directory-transaction
+CHROMIUM=/usr/bin/chromium node tests/identity-browser.mjs --directory-transaction
+node --expose-gc tests/stage.mjs --bundle build/directory-transaction.json
+```
+
+The directory build is
+ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c
+(8,328,747 bytes). The model selects certificate and legacy claim fields
+and describes directory, grant, resource and grantee checks. The worker
+checks key uniqueness before omitting revoked rows. It reads only own
+properties. Fields outside the projection do not pass through. The
+compiler binds the decisions while retaining the two bounded switches.
+
+Both adapters refused 16 directory and 14 grant cases. To run the
+signed behavior tests separately, put a copy of the directory build
+at build/bundle.json under a scratch working directory. Run
+`node "$TESTS/directory.mjs"` and `node "$TESTS/grants.mjs" --sharing-only`
+there with TESTS set to the absolute dispatch-model/tests path. Roles,
+revocation, poisoned static assets, anonymous and signed rebuilds and
+named stream and inbox grants passed. Other resources and wildcard
+agent access were refused.
+
+Applying the [handoff transaction](handoff-transaction.md) to this
+directory build produced
+36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de
+(8,329,541 bytes, 59,066 free before evidence). Both engines reproduced
+the readiness change on the parent, accepted the unchanged batch in
+the fixture and refused late changes on the child. A weakened commit
+failed both compilers. The consumer refused 37 cases. Both staging
+suites passed 86 checks. This does not authorize a release or transfer
+independent classification from an earlier image.
+
+Chromium suppressed peer calls for 12 local changes and rejected 21
+receipt substitutions, then verified the holder after recovery. Signed
+staging in the #34 fixture checked 174 signatures on 40 assets. Only
+the runtime declaration failed, leaving 173 writes. The separate
+browser rehearsal used a disposable signer and a synthetic queue.

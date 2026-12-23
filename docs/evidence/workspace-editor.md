@@ -60,7 +60,7 @@ yet. `ui.configuration.authoring` keeps the actions and modes it already held.
   One recorded text differs, as [before this step](named-text-test.md).
 - On `9bea3a7a`: both engines, `runtimeReview` (which pins the same functions), 86 staging checks per
   engine and the ownership review. The 8,000 sessions ran on `f450f767`, which has the same model and rules.
-- **Not run:** Chromium, and a live Testnet.
+- **Original comparison omitted** Chromium and a live Testnet. The independent Chromium run follows below.
 
 **Stricter in one way:** where two values must be equal, two missing values no longer count as
 equal. A release without a parent revision, for example, is now refused. The images here all have one.
@@ -70,7 +70,7 @@ the same cases, and a sixth because every preview holds an edit.
 
 ## For the reviewer
 
-The group stays open. It had 61 callbacks and has 93, because long functions are now 43 short
+The group remains partially open. It had 61 callbacks and has 93, because long functions are now 43 short
 ones. Decisions in **bold** are still code. Hashes are in the report.
 
 | Function | Callbacks | What it does |
@@ -107,3 +107,52 @@ node --max-old-space-size=2200 tests/workspace-editor.mjs
 ```
 
 The test takes about four minutes and runs four parts at once, about 1.5 GB each.
+
+## Independent editor review on 9bea3a7a
+
+Both engines rebuilt 8,332,767 bytes from the identity observations
+image. SHA-256 was
+`9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773`.
+The independent inventory in `verifier/host-sites.mjs` recognizes 36 of
+the 93 callbacks only on this image. The original group and all hashes
+are retained. A one-byte change to the page restores the count to 93.
+
+* 17 callbacks in `executeMachine`, `checkTransitions`, `deskStep`,
+  `deskText`, `deskReport`, `deskWays`, `deskCall` and `deskRefusal`
+  check the transition ABI or apply the supplied rules, templates,
+  report projections and request names. Machine indexing and error
+  codes implement the fixed interface. The model supplies the states,
+  events, transitions and destination.
+* 19 callbacks in `showWorkspaceGraph`, `drawMachine`, `machineField`,
+  `deskLabel`, `deskShow`, `deskLayout`, `nextLabel`, `targetName`,
+  `serviceField`, `selectedFields` and `showContract` render the model
+  and read selections. They make no ledger or release calls.
+* The 57 other callbacks remain in the application inventory, including
+  compiler verification order, form dispatch, private storage, named
+  instance operations and handoff. This review does not grant admission.
+
+Run `node tests/editor-review.mjs` after building `--observed-editor`.
+It changes each of eight transition results across two machines,
+exercises missing selections and a prohibited host call, checks the
+projected controls and verifies the count on changed and unchanged images.
+
+The existing browser harness reads `build/bundle.json` for authoring.
+From `build/dispatch-model` with Chromium available, use a disposable
+working directory so that file stays untouched.
+
+```sh
+root="$PWD"
+scratch=$(mktemp -d)
+mkdir "$scratch/build"
+ln -s "$root/build/observed-editor.json" "$scratch/build/bundle.json"
+(cd "$scratch" && node "$root/tests/browser.mjs" --authoring --authority)
+unlink "$scratch/build/bundle.json"
+rmdir "$scratch/build" "$scratch"
+```
+
+Chromium previewed a projection, saved its private reference and
+restored the identical report after reloading. A second projection
+retained the original edit and changed the kernel from `02a77734` to
+`5fa0e0ab`. The console requested one save and one open without a raw
+checkpoint. The test used the fixture ledger, browser and worker in
+one disposable workspace.
