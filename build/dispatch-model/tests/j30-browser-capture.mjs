@@ -543,6 +543,11 @@ async function runSelfTest(){
       fs.rmSync(overlapBase,{recursive:true,force:true});
     }
 
+    if(process.argv.includes("--profile-test")){
+      const {profileReplay}=await import("./profile-replay.mjs");
+      await profileReplay({bundleBytes:raw,installation,origin,memberDir,memberHandle:captured.memberHandle,
+        executablePath:findBrowserPath(),restart:async()=>{kernel=await makeWorker();restarts++}});
+    }
     // 4i. Live wrong ledger header aborts capture
     servedLedger=sha('switched-ledger');
     await assert.rejects(captureJ30({
