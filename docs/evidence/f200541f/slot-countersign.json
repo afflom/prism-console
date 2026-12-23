@@ -1,0 +1,23 @@
+{
+  "scope": "Disposable signed MCP proposal and separate single-tag kernel checkpoint replay",
+  "imageSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+  "manifestSha256": "6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99",
+  "slotOpens": 2,
+  "ledgerHeaders": 9,
+  "writes": 3,
+  "stored": 200,
+  "missing": 404,
+  "escaped": 0,
+  "transportRefusals": 16,
+  "prepared": "/genesis-header.json",
+  "engines": [
+    "native",
+    "portable"
+  ],
+  "closure": [
+    "covered",
+    "missing head refused",
+    "unpinned chunk refused"
+  ],
+  "fullReleaseVerified": false
+}

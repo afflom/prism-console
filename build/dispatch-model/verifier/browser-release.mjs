@@ -1,5 +1,7 @@
+import {pinnedAssets} from './handoff-review.mjs';
+import {digest} from './lowering.mjs';
 import {testnetProgram} from './protocol.mjs';
-import {sealedProgram} from './sealed.mjs';
+import {sealedProgram,releaseAssetLayout} from './sealed.mjs';
 // Offline review inputs. None of these values grant publisher admission.
 import assert from 'node:assert/strict';
 export const statementSeed='4b5243e61be38b97ac311f7f4e3ffbc0941acd50032a5c430a7d46df93097e5d';
@@ -41,6 +43,10 @@ export function reviewConfig(source){
      fields:['type','namespace','expectedRevision','targetVersion','summary','operations','stagedArtifacts'],
      path:'/release/',predicateType:'https://uor.foundation/predicates/release-candidate/v1',
      baseVersion:source.version,defaultVersion:version[1]+'.'+(Number(version[2])+1)+'.0'};
+ }
+ if(digest(pinnedAssets(source))===releaseAssetLayout){
+   assert.equal(digest(source.graph.authoring.releasePolicy),'fea78d0247dab994881bdf5b6ce293662aa09fb8727ba3a3a44980fd906ac170');
+   protocol.policy=source.graph.authoring.releasePolicy;
  }
  return protocol;
 }

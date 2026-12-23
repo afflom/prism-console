@@ -1,0 +1,17 @@
+{
+  "bundleSha256": "5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b",
+  "selected": [
+    {
+      "draftId": "alpha",
+      "instance": "blake3:c81d13b2f2a38b18b2cffb74a0bd3a1608b5f53ef8707c1ff527e6c557a0b97c",
+      "kernelSha256": "cda7750491448860642a33e824fa568f1a1212ffa77777fa6e7c0fdedddec4eb"
+    },
+    {
+      "draftId": "beta",
+      "instance": "blake3:a642b40ade655ff4b8f1d19696ea18d97ed7e48e38c4c7562b3ce8215be09cde",
+      "kernelSha256": "cda7750491448860642a33e824fa568f1a1212ffa77777fa6e7c0fdedddec4eb"
+    }
+  ],
+  "ledgerWrites": 6,
+  "hostedInstallationVerified": false
+}

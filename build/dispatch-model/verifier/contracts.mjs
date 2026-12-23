@@ -1,7 +1,7 @@
 import {digest} from './lowering.mjs';
 // Independent lowering of bounded collection queries and admission contracts.
 import assert from 'node:assert/strict';
-export function contracts({browserGuards=false,resultModel=false,rebind=false,sealed=false,relations=false,manifest=false,measureReduction,push,constant,bindings,emit,temp,self,service,sink=1}){
+export function contracts({reviewed=false,browserGuards=false,resultModel=false,rebind=false,sealed=false,relations=false,manifest=false,measureReduction,push,constant,bindings,emit,temp,self,service,sink=1}){
  const span=value=>constant(value).replace(/ call 15$/,'');
  function scan(kind,q){
    const {from,as,where,select}=q;
@@ -35,7 +35,9 @@ export function contracts({browserGuards=false,resultModel=false,rebind=false,se
    }
    push('i32.const 0 local.set',pos);
    if(kind==='reduce'){
-     if(measureReduction){
+     if(reviewed){
+       // The digest of the whole rule is pinned in compact-image.mjs.
+     }else if(measureReduction){
        assert.deepEqual(q,measureReduction);
        assert.equal(q.initial,0);
        assert.deepEqual(q.from,{$input:'ports'});

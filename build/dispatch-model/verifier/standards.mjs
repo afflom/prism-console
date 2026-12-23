@@ -57,13 +57,15 @@ export async function observeStandardsRecords(profile='standards-records'){
  const parent=profile==='testnet-receipts'?'range-operators':'testnet-console';
  const {verifyFormDistribution}=await import('./form-release.mjs');
  const raw=file('build/bundle.json'),candidate=JSON.parse(raw);
- let assembly,reviewedSource;
+ let assembly,reviewedSource,installation;
  if(profile==='workspace'){
    const {reviewWorkspaceObservation}=await import('./workspace-observation.mjs');
    const intent=JSON.parse(file('build/workspace-review.json'));
    const checked=reviewWorkspaceObservation(file('build/workspace-base.json'),file('build/factor-seed.json'),intent.operations,raw);
    assert.deepEqual(checked,intent);
    ({assembly,reviewedSource}=checked);
+   const {reviewedObserverOrigin}=await import('./origin-installation.mjs');
+   installation=reviewedObserverOrigin(file('build/workspace-base.json'));
  }else{
    const pinned=await import('../tests/'+profile+'-inputs.mjs');
    reviewedSource=pinned.reviewedSource;
@@ -108,16 +110,16 @@ async function observeRecordPair(raw,candidate,assembly,reviewedSource){
    built:{byteIdentical:true,functions:assembly.functions,componentSha256:sha(component)},
    unresolved:{libraryFunctions:lib.kernel.functions.filter(f=>!f.derive||f.fragments||f.body).length,
      handlerBodies:Object.keys(lib.handlers||{}).length,runtimeComplete:caps.inPrismRuntimeComplete,graphicalAuthoringOnly:caps.graphicalAuthoringOnly}};
- const result=await observePair(raw,inspection,false);
+ const result=await observePair(raw,inspection,false,installation);
  return {...result,reviewSubjectBlake3:identity.reviewSubjectBlake3};
 }
-async function observePair(raw,inspection,replay){
+async function observePair(raw,inspection,replay,installation){
 assert.equal(inspection.bundleSha256,sha(raw));
 // One verification run, two isolated workers. The portable worker
 // passes only a parsed program to the host. No engine fallback is permitted.
 const fixtures=captureFixtures();
-const native=await exercise(inspection,raw,'native',replay,fixtures);
-const portable=await exercise(inspection,raw,'portable',true,fixtures);
+const native=await exercise(inspection,raw,'native',replay,fixtures,installation);
+const portable=await exercise(inspection,raw,'portable',true,fixtures,installation);
 fixtures.verify();
 assert.deepEqual(portable,native,'Independent engine observations disagree');
 const engines=[native,portable].map((result,i)=>({
@@ -128,14 +130,15 @@ const engines=[native,portable].map((result,i)=>({
 }));
 return {...native,engines};
 }
-async function exercise(inspection,raw,engine,replay,fixtures){
+async function exercise(inspection,raw,engine,replay,fixtures,installation){
+const host=installation?.origin??origin;
 const candidate=JSON.parse(raw);
 const wasm=Buffer.from(candidate.wasmBase64,'base64');
 const source=p=>p==='/artifacts/prism-machine.wasm'?file('build/machine.wasm'):candidate.assets[p].bodyText;
 const doc=p=>JSON.parse(source(p));
 const asset=k=>doc('/artifacts/'+k+'.json');
 const catalog=asset('standards-catalog');
-const worker=edgeProbe(inspection.bundleSha256,false,false,engine);
+const worker=edgeProbe(inspection.bundleSha256,false,false,engine,false,host);
 const sdk=new Client({name:'prism-independent-observer',version:'1.0.0'});
 const observed={http:[]};
 const proof=fixtures.load('passkey-report');
@@ -152,7 +155,7 @@ try{
    '/.well-known/oauth-protected-resource/mcp':'protectedResourceMetadata',
    '/.well-known/jwks.json':'jwks','/oauth/client-metadata.json':'selfClientMetadata'
  })){
-   const response=await worker.fetch(origin+path);
+   const response=await worker.fetch(host+path);
    observed.http.push({path,status:response.status,method:'GET',mime:response.headers.get('content-type')?.split(';')[0]});
    observed[key]=await response.json();
  }
@@ -161,9 +164,9 @@ try{
    if(options?.body&&JSON.parse(options.body).method==='initialize')protocol=(await r.clone().json()).result.protocolVersion;
    return r;
  };
- await sdk.connect(new StreamableHTTPClientTransport(new URL(origin+'/mcp'),{fetch}));
+ await sdk.connect(new StreamableHTTPClientTransport(new URL(host+'/mcp'),{fetch}));
  const call=async (name,args)=>{
-   const r=await sdk.callTool({name,arguments:args},undefined,{timeout:engine==='portable'?130000:60000});
+   const r=await sdk.callTool({name,arguments:args},undefined,{timeout:installation?310000:engine==='portable'?130000:60000});
    if(r.isError)throw Error('MCP probe failed '+name);
    return r.structuredContent;
  };
@@ -213,7 +216,7 @@ function identity(item){
 }
 const checks=new Map();
 function add(id,definition){assert.ok(!checks.has(id),id);checks.set(id,definition)}
-const ctx={inspection,wasmtime:pins.wasmtime,source,doc,asset,wasm,observed,sourceHash:inspection.source,version:pins.version,kernelVersion:pins.kernel,parent:pins.parent,
+const ctx={installation,inspection,wasmtime:pins.wasmtime,source,doc,asset,wasm,observed,sourceHash:inspection.source,version:pins.version,kernelVersion:pins.kernel,parent:pins.parent,
  has:path=>Object.hasOwn(candidate.assets,path),
  test:(id,path,label,input,validate,negative)=>add(id,{path,label,input,validate,negative}),
  unavailable:(id,path,label,reason)=>add(id,{path,label,reason})};
@@ -247,7 +250,7 @@ for(const row of catalog.standards){
  evidence.status=evidence.tests.every(t=>t.passed)?'profile-passed':'failed';
 }
 const ids=status=>records.filter(r=>r.status===status).map(r=>r.standardId);
-const grants=await verifyGrants(inspection.bundleSha256,engine);
+const grants=await verifyGrants(inspection.bundleSha256,engine,host);
 const report={grants,type:'prism.independent.standards-observations.v1',scope:'Candidate-specific profiles. No production provider or publisher attestations.',
   catalog:catalog.kappa,source:inspection.source,ui:inspection.ui,parent:inspection.parent,bundleSha256:inspection.bundleSha256,
   kernelSha256:inspection.kernelSha256,dependencies:verifiedDependencies,toolchainLock:sha(file('package-lock.json')),

@@ -67,6 +67,7 @@ export async function exerciseCompact({stable,w,fullInventory,raw,encode,stageCh
  const sub=res.body.data?.submitGraphDelta;
  assert.ok(sub?.admitted&&sub.status==='ready_to_sign',JSON.stringify(res.body).slice(0,480));
  const {candidateUuid}=sub;
+ if(w.reopen)await w.reopen();
  const queue=(await w.gql('{ releaseProposals }',{},asAuthor)).body.data.releaseProposals;
  const matches=queue.filter(row=>row.candidateUuid===candidateUuid);
  assert.equal(matches.length,1);
@@ -87,6 +88,6 @@ export async function exerciseCompact({stable,w,fullInventory,raw,encode,stageCh
  const payload=Buffer.from(candidate.payloadBase64,'base64').length,envelope=Buffer.byteLength(JSON.stringify(candidate));
  assert.ok(payload<87040&&envelope<=98304);
  console.log('Compact queue',status,rows.length,compact.length,bytes.length,payload,envelope);
- return [...faults,{case:'compact-full-size',status,accepted:true,closureVerified:true,ledgerWrites:1,activeBefore,activeAfter,
+ return [...faults,{case:'compact-full-size',...(w.reopen?{coldReopen:true}:{}),status,accepted:true,closureVerified:true,ledgerWrites:1,activeBefore,activeAfter,
    expectedParts:rows.length,observedParts:preview.records,inventorySha256:preview.inventorySha256,inline:preview.inline,documentBytes:bytes.length,payload,envelope}];
 }

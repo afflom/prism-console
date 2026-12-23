@@ -1,0 +1,88 @@
+// Shared isolated package for browser handoffs. No external publisher.
+import assert from 'node:assert/strict';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {tmpdir} from 'node:os';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {canonical} from '../verifier/canonical.mjs';
+import {createWorkspace,startWorkspace,recoverWorkspace} from '../publisher/on-demand.mjs';
+import {modeledRequest} from '../verifier/publisher-installation.mjs';
+import {materializedOperator} from '../publisher/adapter.mjs';
+import {exportInstallation} from '../publisher/export-installation.mjs';
+import {interruptAndRecover,checkExport} from './interrupted-activation.mjs';
+import {disposableIssuer} from './disposable-issuer.mjs';
+export async function withDisposableWorkspace(exercise,stewardControl,issuedCertificates=[],governance=false){
+const dir=mkdtempSync(join(tmpdir(),'private-member-'));
+const sha=x=>createHash('sha256').update(x).digest('hex');
+let running,server,failed;
+try{
+ const {model,keys}=await disposableIssuer();
+ const workspace=join(dir,'workspace'),packageDirectory=join(dir,'package'),memberProfile=join(dir,'member');
+ const modelBytes=Buffer.from(canonical(model)),path=join(dir,'model.json'),modelSha256=sha(modelBytes);
+ writeFileSync(path,modelBytes);
+ const root=resolve(import.meta.dirname,'..');
+ const imagePath=join(root,'build/replay-bound/visible.json'),image=readFileSync(imagePath);
+ const imageSha256='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+ const request=modeledRequest(image,modelBytes,{modelSha256,imageSha256});
+ const requestSha256=sha(canonical(request));
+ const packageManifestSha256=execFileSync(process.execPath,['bootstrap/package-slot.mjs',packageDirectory,
+   governance?'--model-governance':'--model-materialized',path,modelSha256,imagePath,imageSha256,requestSha256],{encoding:'utf8',cwd:root}).trim();
+ const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
+ const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:structuredClone(issuedCertificates)};
+ const pair=generateKeyPairSync('ed25519');
+ const config={stewardControl,modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
+   authorizationKey:pair.publicKey.export({format:'jwk'}),
+   authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')};
+ const operator=materializedOperator(workspace,config);
+ const pins=createWorkspace(workspace,operator);
+ await interruptAndRecover(workspace,config,pins,operator);
+ running=await startWorkspace(workspace,operator);
+ const out=join(dir,'export');
+ exportInstallation(workspace,config,out);
+ const checked=checkExport(workspace,config,pins);
+ const installed=JSON.parse(readFileSync(join(out,'verified.json')));
+ const receipt=readFileSync(join(out,'receipt.json')),recovery=readFileSync(join(out,'recovery.json'));
+ assert.deepEqual(installed,checked.installed);
+ assert.deepEqual(receipt,checked.receipt);
+ assert.deepEqual(recovery,checked.recovery);
+ const {signature}=checked;
+ server=createServer(async(req,res)=>{
+   try{
+     assert.equal(req.headers.host,'127.0.0.1:'+server.address().port);
+     const headers=new Headers(req.headers);
+     for(const key of ['host','connection','content-length'])headers.delete(key);
+     const chunks=[];for await(const c of req)chunks.push(c);
+     const reply=await running.route.fetch(new Request(model.origin+req.url,{method:req.method,headers,
+       body:chunks.length?Buffer.concat(chunks):undefined}));
+     res.writeHead(reply.status,Object.fromEntries(reply.headers));
+     res.end(Buffer.from(await reply.arrayBuffer()));
+   }catch(e){failed=e;res.writeHead(500);res.end()}
+ });
+ mkdirSync(memberProfile,{mode:0o700});
+ server.keepAliveTimeout=120000;
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port;
+ await exercise({workspace,packageDirectory,modelPath:path,authorizationKey:config.authorizationKey,exportDirectory:out,origin,installed,model,image,imageSha256,memberProfile,receipt,recovery,signature,request,pins,directory,
+   get gateway(){return running.gateway},
+   fetch:req=>running.route.fetch(req),
+   async restart(){
+     await running.stop();
+     assert.throws(()=>exportInstallation(workspace,config,join(dir,'inactive')));
+     running=await startWorkspace(workspace,operator);
+     assert.deepEqual(checkExport(workspace,config,pins).installed,installed);
+   }});
+ if(failed)throw failed;
+
+ await running.stop();
+ await recoverWorkspace(workspace,operator,true);
+ await assert.rejects(startWorkspace(workspace,operator),/Workspace retired/);
+}finally{
+ server?.close();
+ server?.closeAllConnections();
+ await running?.stop();
+ rmSync(dir,{recursive:true,force:true});
+}
+}
