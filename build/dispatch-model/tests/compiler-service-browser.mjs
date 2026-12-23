@@ -1,4 +1,4 @@
-import {shortScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
+import {reviewScopes,shortScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 const expanded=process.argv.includes('--expanded');
 const integrated=scoped||expanded||process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
@@ -32,7 +32,10 @@ try{
       // Only substitute its expected source for this offline comparison.
       const expectedSource='blake3:8db14c4013abce46798e32e23b9e341f9c59354bee946aea23313544787d3e79';
       const previous=JSON.parse(readFileSync('../../docs/evidence/scopes-'+(direct?'fields':'bindings')+'.json'));
-      assert.equal(sha(JSON.stringify(sent.map(ctx=>({...ctx,expectedSource})))),previous.requestsSha256);
+      const additions=['setReviewPartLimit','setStudioPaths'];
+      const retained=reviewScopes&&direct?sent.filter(ctx=>!additions.includes(ctx.edits[0].control)):sent;
+      if(reviewScopes&&direct)assert.equal(sent.length-retained.length,2);
+      assert.equal(sha(JSON.stringify(retained.map(ctx=>({...ctx,expectedSource})))),previous.requestsSha256);
     }
     return sha(JSON.stringify(sent));
   }
@@ -79,7 +82,7 @@ try{
     for(const [control,spec] of controls){
       console.log(control);
       await field('target').selectOption(control);
-      const value=({setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+      const value=({setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
         setRoute:'#testnet'})[spec.edit.op]??(spec.type==='integer'?2:'Observation');
       await field('value').fill(String(value));
       await field('preview').click();

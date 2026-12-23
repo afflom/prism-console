@@ -747,3 +747,40 @@ emitted the same 5b9729a2 child after setting the review part limit to
 86 staging checks on each engine. [Chromium](lexical-browser.json) previewed
 the field style, review part limit, account read count and signing limit
 through the graphical controls. These are local tests with fixture identities.
+
+#### Runtime admission on 4931d293
+
+Reproduce from build/dispatch-model after the lexical build. Copy the reports
+to docs/evidence before running the admission check, which compares the
+committed observations against the input image.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/compiler-service-browser.mjs --review-scopes --direct
+node tests/compiler-service-browser.mjs --review-scopes --bindings
+node tests/integrated-runtime.mjs --review-scopes
+node tests/runtime-isolation.mjs --review-scopes
+node tests/runtime-lineage.mjs build/generation-check.mjs --review-scopes
+node tests/isolated-generations.mjs --review-scopes
+cp build/lexical-{fields,bindings,generation,isolation,lineage,isolated-generations}.json ../../docs/evidence/
+node tests/runtime-admission.mjs build/lexical.json --review-scopes
+cmp build/runtime-admission.json ../../docs/evidence/lexical-admission.json
+cmp build/runtime-declaration.json ../../docs/evidence/runtime-declaration.json
+node tests/runtime-admission.mjs build/lexical.json --review-scopes --require-acceptance
+```
+
+The last command must fail with `Unresolved runtime inventory`.
+The [report](lexical-admission.json) counts 655 application callbacks across
+22 groups and 182 generic callbacks. Chromium submitted all [158 forms](lexical-bindings.json)
+and [27 direct controls](lexical-fields.json) at the request boundary.
+The 25 earlier controls still match their previous request digest after
+normalizing the source revision. These interceptions do not prove compilation
+of every possible edit.
+
+Both engines generated [42 outputs across nine targets](lexical-generation.json).
+The [isolated run](lexical-isolated-generations.json) reproduced the same
+4931d293, fadc0be7 and ade545c9 sequence as the [lineage run](lexical-lineage.json)
+with three refused source reads, a refused subprocess and zero fetch attempts.
+Live publisher eval_rule on ranks 30 and 32 for the unchanged declaration
+and the two isolated counterexamples reproduced [four refusals](runtime-publisher.json).
