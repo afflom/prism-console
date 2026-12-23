@@ -1,3 +1,4 @@
+import {sharedEnrollmentBrowser} from './combined-origin.mjs';
 // Before executing any worker bytes, compare the requested installation
 // against the separately reviewed distribution and public origin model.
 import assert from 'node:assert/strict';
@@ -27,10 +28,12 @@ export function reviewTeamOrigin(seed,seedSha256,modelBytes,modelSha256,slot,spe
  assert.deepEqual(checks[0],['clientId','equals',stable+'/oauth/client-metadata.json']);
  checks[0][2]=model.client.client_id;
 
- // The isolated ledger adapter is identical across origins. Only the
+ // The request worker has a separate adapter pin. Only the
  // surrounding interop and issuer policies may change with the address.
  const adapter=read(slot,library).drivers.edgeHost[3];
- assert.equal(sha(adapter),'963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035','Different isolated adapter');
+ const adapterPin=seedSha256===sharedEnrollmentBrowser.candidate?
+  '125ad1ef386e8149146398dce07d33ff52a0319d9b53df4a1a04404d036d94da':'963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035';
+ assert.equal(sha(adapter),adapterPin,'Different isolated adapter');
  const original=lib.drivers.edgeHost[3];
  lib.drivers.edgeHost[3]=adapter;
  const expected=pack(lib);

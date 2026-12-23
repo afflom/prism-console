@@ -1759,3 +1759,36 @@ with row hash `5dfdfd928120fb217105703af0920f25bf95cb8c97c893932f68b111cfe0b427`
 The runtime declaration and both pending evidence documents failed
 at 100, 174 and 175. No inventory resulted, the queue stayed unchanged
 and there was no submission. J-29 remains open.
+
+### Shared enrollment installation
+
+Build [the shared input on #8](https://github.com/afflom/prism-console/blob/fca6a06/docs/evidence/shared-enrollment.md)
+and copy build/shared-enrollment.json into this branch. The
+[unsigned review request](shared-enrollment-review-request.json)
+names isolated services only. Run with new output paths.
+
+```sh
+set -e
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+image=build/publisher-shared-enrollment-review.json
+i=e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac
+r=20b157c89f8336c2ad003dc047805a8f971be6de1729daff8d992dc924318bf4
+s=5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2
+bound=build/shared-enrollment-review-bound.json
+b=daf4f50b72700d63cbf910ff1614d97d1ad9b39516cc31397239711b3eaa91ce
+node bootstrap/combined-origin.mjs --shared-enrollment --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node tests/combined-inventory.mjs --shared-enrollment
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team build/shared-enrollment.json "$s" ../../docs/evidence/shared-enrollment-review-request.json
+node bootstrap/package-slot.mjs build/shared-enrollment-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/shared-enrollment-review-slot && sha256sum -c SHA256SUMS)
+```
+
+The isolated installation contains 8,172,300 bytes. Its adapter is
+bound to the specific 5c182ab6 source. The earlier adapter failed the
+comparison. Both native and portable MCP agreed with GraphQL on
+`blake3:847c0c3853200fdeee67fdf18242eedaef232a7d6e4bd43a9cf2fcbb0a923cda`.
+Each rejected two wrong issuers and two wrong resources. Both journey
+inventories passed with eight substitutions rejected. All six package
+files passed checksum verification. No publisher installation was made.

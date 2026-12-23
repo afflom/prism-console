@@ -1,4 +1,4 @@
-import {sharedBrowser,issuerTransport,combinedBrowser,signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser} from './combined-origin.mjs';
+import {sharedBrowser,issuerTransport,combinedBrowser,signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser,sharedEnrollmentBrowser} from './combined-origin.mjs';
 // Independent J-29 title, peer lifetime and directory projections. The signed-in SDK and browser are
 // observers of the result. Neither supplies bytes to the reconstruction.
 import assert from 'node:assert/strict';
@@ -66,7 +66,7 @@ export function directorySuccessor(image,pin,context){
 // Both the installation and successor pins are fixed by the test reviewer.
 export function operatorSuccessor(image,context,bytes){
  const installation=sha(image);
- const signing=[signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser].find(profile=>installation===profile.projected);
+ const signing=[signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser,sharedEnrollmentBrowser].find(profile=>installation===profile.projected);
  const shared=installation===sharedBrowser.projected,combined=installation===combinedBrowser.projected;
  assert.equal(sha(bytes),signing?signing.successor:combined?'df1b9a928986f343cba6f84d9603a4bdeb7a474c830158a5971143cd4a53b487':shared?'afcd3f268a6c8c694d352bca1cc234305b9f4484b35d67903c8082235a34132b':'e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830');
  return project(image,signing?signing.projected:combined?combinedBrowser.projected:shared?sharedBrowser.projected:issuerTransport.projected,context,()=>JSON.parse(bytes));

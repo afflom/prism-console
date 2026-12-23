@@ -1,4 +1,4 @@
-import {selectedOrigin,signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {selectedOrigin,signingBrowser,enrollmentBrowser,combinedEnrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 // Disposable contributor SDK -> private SCM. No publisher connection.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
@@ -16,10 +16,10 @@ import {captureDraftReadback} from './handoff-demand.mjs';
 const args=process.argv.slice(2);
 const peer=args[0]==='--peer-freshness';
 const directory=args[0]==='--directory-controls';
-const operatorOrigin=args[0]==='--combined-enrollment'?combinedEnrollmentBrowser:args[0]==='--enrollment'?enrollmentBrowser:args[0]==='--reader-signing'?signingBrowser:['--issuer-transport','--shared-browser','--combined-browser'].includes(args[0])?selectedOrigin([args[0]]):null;
+const operatorOrigin=args[0]==='--shared-enrollment'?sharedEnrollmentBrowser:args[0]==='--combined-enrollment'?combinedEnrollmentBrowser:args[0]==='--enrollment'?enrollmentBrowser:args[0]==='--reader-signing'?signingBrowser:['--issuer-transport','--shared-browser','--combined-browser'].includes(args[0])?selectedOrigin([args[0]]):null;
 if(peer||directory||operatorOrigin)args.shift();
 const replay=args.length===3;
-assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls|--issuer-transport|--shared-browser|--combined-browser|--reader-signing|--enrollment|--combined-enrollment] BRIDGE [EVIDENCE STABLE]');
+assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls|--issuer-transport|--shared-browser|--combined-browser|--reader-signing|--enrollment|--combined-enrollment|--shared-enrollment] BRIDGE [EVIDENCE STABLE]');
 const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{

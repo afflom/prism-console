@@ -65,3 +65,11 @@ export const combinedEnrollmentBrowser=Object.freeze({
  kernel:'9e873e8fcedf64aa34652de0898869c7b446a7a9011800f03ff7fb92b1081dca',
  successor:'44c9ce54c3800737d99f200dcd4eb1ee7e143f1c4130f32ede67e9167e50ede5'
 });
+
+export const sharedEnrollmentBrowser=Object.freeze({
+ seedPath:'build/shared-enrollment.json',projectionPath:'build/publisher-shared-enrollment-review.json',
+ candidate:'5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2',
+ projected:'e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac',
+ kernel:'e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef',
+ successor:'bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead'
+});
