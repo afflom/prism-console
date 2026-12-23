@@ -51,6 +51,17 @@ export function publisherInstallation(identity){
 export function checkLedgerHeader(identity,headers){
   assert.equal(headers.get('x-prism-ledger'),identity.ledgerSha256,'Worker ledger differs from installation');
 }
+// The original receipt includes the slot alone. A #35 package handoff
+// additionally binds the request and the particular serving variant.
+export function enrollmentPackage(value){
+  if(!Object.hasOwn(value,'requestSha256')&&!Object.hasOwn(value,'packageManifestSha256'))return {};
+  const fields=['requestSha256','packageManifestSha256','slotSha256'];
+  for(const field of fields){
+    assert.match(value[field],/^[a-f0-9]{64}$/,field);
+    assert.notEqual(value[field],'0'.repeat(64),field);
+  }
+  return Object.fromEntries(fields.map(field=>[field,value[field]]));
+}
 // The verified installation is the result of #35's verifyModeledInstallation on the
 // operator's authenticated receipt: the installed image, the receipt digest and
 // the ledger identity. The ledger's installationSha256 names that receipt.
@@ -64,8 +75,8 @@ export function verifiedInstallation(verified){
   assert.equal(typeof origin,'string','Missing verified Testnet origin');
   const site=new URL(origin);
   assert.ok(site.protocol==='https:'&&site.origin===origin&&!site.port&&
-    !site.hostname.endsWith('.')&&site.hostname!=='prism.uor.foundation','Expected isolated HTTPS origin');
-  return {origin,imageSha256,receiptSha256,ledger:identity};
+    !site.hostname.endsWith('.')&&!site.hostname.endsWith('.workers.dev')&&site.hostname!=='prism.uor.foundation','Expected isolated HTTPS origin');
+  return {origin,imageSha256,receiptSha256,ledger:identity,...enrollmentPackage(verified)};
 }
 // The image the run intends to observe must be the one the installation verified.
 export function checkCandidate(verified,candidateSha256,origin){
@@ -82,6 +93,7 @@ export function checkHostedReport(report,verified){
   assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');
   const expected=verifiedInstallation(verified);
   assert.deepEqual(report.environment?.ledger,expected.ledger,'Report names another ledger');
+  assert.deepEqual(enrollmentPackage(report.environment),enrollmentPackage(expected),'Report names another package');
   assert.equal(report.environment.origin,expected.origin,'Report names another origin');
   assert.equal(report.environment.receiptSha256,expected.receiptSha256,'Report names another receipt');
   assert.equal(report.environment.candidateSha256,expected.imageSha256,'Report names another candidate');

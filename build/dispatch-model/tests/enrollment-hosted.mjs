@@ -32,7 +32,7 @@ import http from 'node:http';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-import {checkProgress,keyFingerprint,publisherInstallation,checkLedgerHeader,checkHostedReport,verifiedInstallation,checkCandidate} from '../verifier/enrollment-journey.mjs';
+import {checkProgress,keyFingerprint,publisherInstallation,checkLedgerHeader,checkHostedReport,verifiedInstallation,checkCandidate,enrollmentPackage} from '../verifier/enrollment-journey.mjs';
 
 const network=globalThis.fetch; // the fixture module replaces fetch; the journey never uses that one
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
@@ -450,7 +450,7 @@ if(memberReopen){
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');
   }finally{server.close()}
-}else{
+}else if(import.meta.main){
   const origin=option('origin'),installation=option('installation'),candidate=option('candidate');
   assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256> [--member-profile <empty dir>], or --self-test');
   assert.match(candidate,/^[0-9a-f]{64}$/);
@@ -460,7 +460,7 @@ if(memberReopen){
   checkCandidate(verified,candidate,origin); // before any account is created
   const run=await enrollmentJourney({origin:verified.origin,identity:verified.ledger,memberProfile});
   const report={type:'prism.enrollment.hosted.v1',scope:'publisher-testnet',
-    environment:{origin:verified.origin,ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
+    environment:{origin:verified.origin,...enrollmentPackage(verified),ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
       responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
     api:run.api,browser:run.browser};
   checkHostedReport(report,verified);

@@ -73,3 +73,26 @@ for(const [name,mutate] of Object.entries(memberFaults)){
   assert.throws(()=>checkHostedReport(altered,verified),undefined,'stored member handoff fault not refused: '+name);
 }
 console.log('Stored J-30 report accepted; '+(Object.keys(faults).length+Object.keys(memberFaults).length)+' in-memory mutations refused.');
+
+// The same request can be served by distinct packages. Exercise this
+// comparison with the reopened member and the ordinary enrollment alike.
+const pins={requestSha256:sha('request'),packageManifestSha256:sha('manifest'),slotSha256:sha('slot')};
+const packaged={...verified,...pins};
+for(const run of [hosted,member]){
+  const bound={...run,environment:{...run.environment,...pins}};
+  assert.equal(checkHostedReport(bound,packaged),true);
+  assert.throws(()=>checkHostedReport(bound,verified),/another package/);
+  assert.throws(()=>checkHostedReport(run,packaged),/another package/);
+  for(const field of Object.keys(pins)){
+    const different={...bound,environment:{...bound.environment,[field]:sha('other')}};
+    assert.throws(()=>checkHostedReport(different,packaged),/another package/);
+    delete different.environment[field];
+    assert.throws(()=>checkHostedReport(different,packaged),assert.AssertionError);
+    const missing={...packaged};
+    delete missing[field];
+    assert.throws(()=>checkHostedReport(bound,missing),assert.AssertionError);
+    assert.throws(()=>checkHostedReport(bound,{...packaged,[field]:'0'.repeat(64)}),assert.AssertionError);
+  }
+}
+assert.throws(()=>checkHostedReport(hosted,{...verified,origin:'https://isolated.test.workers.dev'}),/Expected isolated HTTPS origin/);
+console.log('Enrollment and member profile matched their package. Substitution and stable routing refused.');

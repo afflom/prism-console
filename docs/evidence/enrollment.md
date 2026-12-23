@@ -106,3 +106,40 @@ node tests/enrollment-report-review.mjs
 It accepts `docs/evidence/enrollment-runner.json` wrapped as the hosted control, accepts a matching optional retained-member handoff, and refuses 16 altered fields in memory (2 origin and receipt cases, 7 progress and fingerprint cases and 7 retained-member handoff cases).
 
 Stated limits: the runner has not met a real installation. The review coordinator checked on the generated #35 translator with local bindings that the page is served from the same origin and that `/mcp` and `/graphql` send `x-prism-ledger`; that is local evidence too. The verified result here is a file the operator produces with #35's verifier, which is not on this branch. The accounts it creates on the Testnet ledger stay there.
+
+### Rehearsing J-30 with the packaged worker
+
+From #10's build/dispatch-model directory set `BRIDGE` to the absolute
+model directory on [#35 at 5d4da40](https://github.com/afflom/prism-console/tree/5d4da40/build/dispatch-model)
+and `JOURNEYS` to the equivalent directory on #27 at 922c8ab. Build
+[the corrected manager and review package](https://github.com/afflom/prism-console/blob/5d4da40/docs/evidence/ownership-installation.md)
+in the bridge checkout first. With `CHROMIUM` set to the executable, run
+
+```sh
+node tests/enrollment-slot.mjs "$BRIDGE"
+node tests/enrollment-slot.mjs "$BRIDGE" "$JOURNEYS"
+node tests/enrollment-report-review.mjs
+```
+
+The first command uses the corrected review package 31f2e087. The second
+builds the 9657c765 browser image with a disposable issuer and the profile
+visibility change. Its public key material varies per run, so request and
+manifest digests also vary. The two tests use separate temporary SQLite
+databases and member profiles. They create no hosted reports and remove
+their fixture data on exit.
+
+Each run checked duplicate registration and retry, connected an assistant,
+then explicitly skipped profile and identity. On reopening, two steps were
+verified and two skipped. The account kept its original key. Both Finish
+paths passed. Each package reopened its database three times and Chromium
+recovered the same member handle and key fingerprint in a second process.
+No checked response came from a different ledger.
+
+For hosted use, pass the private #35 verified output to the hosted command.
+When the output carries package evidence, enrollment records the request,
+manifest and slot digests together. Review checks all three against the
+independently verified installation. Supplying a different package for
+the same image and ledger fails. Earlier receipts without package data
+still use the original comparison. A workers.dev subdomain would resolve
+to stable in the translator, so the runner refuses it before registration.
+Hosted persistence and steward approval remain separate observations.
