@@ -241,6 +241,22 @@ if(selfTest){
     assert.throws(()=>checkHostedReport(report,verified),/Not a publisher Testnet observation/);
     const hosted={...report,scope:'publisher-testnet',environment:{ledger:identity,candidateSha256:verified.imageSha256,responsesChecked:run.responsesChecked,responsesOffLedger:0}};
     assert.equal(checkHostedReport(hosted,verified),true);
+    // The runner's own checks refuse altered saved reports, including missing or
+    // reused keys, miscounted verified/skipped steps and reused browser sessions.
+    const reportFaults={
+      missingKeyFingerprint:r=>{delete r.api.keyFingerprint},
+      duplicateKeyFingerprintReused:r=>{r.api.duplicateKeyFingerprint=r.api.keyFingerprint},
+      initialVerifiedStepsChanged:r=>{r.api.enrollment.verifiedSteps=2},
+      assistantOnlyIdentitiesLinked:r=>{r.api.assistantOnly.flags.identitiesLinked=true},
+      skippedStepsCountedVerified:r=>{r.api.afterSkipProfileAndIdentities.verifiedSteps=4;r.api.durableReadback.progress.verifiedSteps=4},
+      browserVerifiedStepsChanged:r=>{r.browser[1].progress.verifiedSteps=2},
+      browserProcessReused:r=>{r.browser[0].freshSessionReadback.browserProcess='original'},
+    };
+    for(const [name,mutate] of Object.entries(reportFaults)){
+      const changed=structuredClone(hosted);
+      mutate(changed);
+      assert.throws(()=>checkHostedReport(changed,verified),undefined,'report fault not refused: '+name);
+    }
     const other=sha('an unrelated image');
     // Changing only the candidate digest, in the report or in the request, is refused.
     assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,candidateSha256:other}},verified),/Report names another candidate/);
@@ -259,7 +275,7 @@ if(selfTest){
     await assert.rejects(enrollmentJourney({origin,identity}),/Worker ledger differs from installation/);
     await assert.rejects(enrollmentJourney({origin,identity:{...identity,kind:'fixture'}}),/Fixture ledger or missing publisher identity/);
     await assert.rejects(enrollmentJourney({origin,identity:undefined}),/Fixture ledger or missing publisher identity/);
-    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true};
+    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true]))};
     const text=JSON.stringify(report,null,2)+'\n';
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');

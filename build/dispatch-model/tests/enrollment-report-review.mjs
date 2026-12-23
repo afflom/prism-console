@@ -1,0 +1,48 @@
+// In-memory mutation check of the stored J-30 runner self-test report. No
+// browser, network or hosted installation is needed: wrap the stored report in
+// the publisher-testnet scope and disposable verified identity, then require
+// checkHostedReport to accept the control and refuse each altered field.
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import {checkHostedReport} from '../verifier/enrollment-journey.mjs';
+
+const raw=fs.readFileSync(new URL('../../../docs/evidence/enrollment-runner.json',import.meta.url),'utf8');
+const report=JSON.parse(raw);
+assert.equal(report.scope,'fixture-self-test');
+assert.equal(report.type,'prism.enrollment.hosted.v1');
+const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
+const verified={
+  imageSha256:report.environment.bundleSha256,
+  receiptSha256:sha('enrollment-report-review receipt'),
+  ledger:{
+    kind:'publisher-testnet',publisher:'uor://uor.foundation',
+    installationSha256:sha('enrollment-report-review receipt'),
+    ledgerSha256:sha('enrollment-report-review ledger'),
+  },
+};
+const hosted=structuredClone(report);
+hosted.scope='publisher-testnet';
+hosted.environment={
+  ...hosted.environment,
+  ledger:verified.ledger,
+  candidateSha256:verified.imageSha256,
+  responsesChecked:report.environment.responsesChecked,
+  responsesOffLedger:0,
+};
+assert.equal(checkHostedReport(hosted,verified),true);
+const faults={
+  missingKeyFingerprint:r=>{delete r.api.keyFingerprint},
+  duplicateKeyFingerprintReused:r=>{r.api.duplicateKeyFingerprint=r.api.keyFingerprint},
+  initialVerifiedStepsChanged:r=>{r.api.enrollment.verifiedSteps=2},
+  assistantOnlyIdentitiesLinked:r=>{r.api.assistantOnly.flags.identitiesLinked=true},
+  skippedStepsCountedVerified:r=>{r.api.afterSkipProfileAndIdentities.verifiedSteps=4;r.api.durableReadback.progress.verifiedSteps=4},
+  browserVerifiedStepsChanged:r=>{r.browser[1].progress.verifiedSteps=2},
+  browserProcessReused:r=>{r.browser[0].freshSessionReadback.browserProcess='original'},
+};
+for(const [name,mutate] of Object.entries(faults)){
+  const altered=structuredClone(hosted);
+  mutate(altered);
+  assert.throws(()=>checkHostedReport(altered,verified),undefined,'stored report fault not refused: '+name);
+}
+console.log('Stored J-30 report accepted; '+Object.keys(faults).length+' in-memory mutations refused.');

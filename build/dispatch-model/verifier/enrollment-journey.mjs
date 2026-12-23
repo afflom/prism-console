@@ -78,14 +78,45 @@ export function checkHostedReport(report,verified){
   assert.equal(report.environment.candidateSha256,expected.imageSha256,'Report names another candidate');
   assert.ok(report.environment.responsesChecked>0&&report.environment.responsesOffLedger===0,'A response was read off the ledger');
   assert.ok(!/Bearer |privateKey|"d":|signatureBase64|payloadBase64/.test(JSON.stringify(report)),'Report holds a credential');
+  const fingerprint=value=>{
+    assert.equal(typeof value,'string','Missing account key fingerprint');
+    assert.match(value,/^sha256:[a-f0-9]{64}$/,'Malformed account key fingerprint');
+    return value;
+  };
+  const apiKeys=[fingerprint(report.api.keyFingerprint),fingerprint(report.api.duplicateKeyFingerprint)];
+  assert.notEqual(apiKeys[0],apiKeys[1],'Duplicate handle reused the original key');
+  for(const row of report.browser)fingerprint(row.keyFingerprint);
+  const allKeys=[...apiKeys,...report.browser.map(row=>row.keyFingerprint)];
+  assert.equal(new Set(allKeys).size,allKeys.length,'Repeated account key fingerprint across enrollments');
+  const expectProgress=(label,value,expectedFlags,verifiedSteps,completedSteps,skippedSteps,state)=>{
+    assert.ok(value&&typeof value==='object'&&value.flags&&typeof value.flags==='object',label+' progress missing');
+    const normalized=checkProgress({...value.flags,totalSteps:4,verifiedSteps:value.verifiedSteps,
+      completedSteps:value.completedSteps,skippedSteps:value.skippedSteps,state:value.state});
+    assert.deepEqual(normalized,{flags:expectedFlags,verifiedSteps,completedSteps,skippedSteps,state},
+      label+' progress differs');
+  };
+  const baseFlags={accountCreated:true,profileConfigured:false,identitiesLinked:false,assistantsConnected:false};
+  expectProgress('initial enrollment',report.api.enrollment,baseFlags,1,1,[],'IdentityBound');
+  expectProgress('assistant-only update',report.api.assistantOnly,
+    {...baseFlags,assistantsConnected:true},2,2,[],'IdentityBound');
+  assert.equal(report.api.assistantOnly.flags.identitiesLinked,false,'Assistant alone linked identities');
+  expectProgress('skipped progress',report.api.afterSkipProfileAndIdentities,
+    {...baseFlags,assistantsConnected:true},2,4,['profile','identities'],'WorkspaceReady');
   assert.equal(report.api.durableReadback.session,'separate');
+  expectProgress('durable readback',report.api.durableReadback.progress,
+    {...baseFlags,assistantsConnected:true},2,4,['profile','identities'],'WorkspaceReady');
   assert.deepEqual(report.api.durableReadback.progress,report.api.afterSkipProfileAndIdentities,'Readback differs from what was written');
+  assert.equal(report.api.durableReadback.handleStillClaimed,true);
   assert.deepEqual(report.api.duplicateOutcomes,['HANDLE_ALREADY_CLAIMED','HANDLE_ALREADY_CLAIMED']);
   assert.equal(report.api.originalBindingPreserved,true);
   assert.deepEqual(report.browser.map(row=>row.finish),['click','keyboard'],'Both ways to finish are required');
   for(const row of report.browser){
+    expectProgress(row.finish+' browser progress',row.progress,
+      baseFlags,1,3,['profile','identities'],'IdentitiesLinked');
+    assert.equal(row.freshSessionReadback.browserProcess,'new','Fresh browser process readback required');
     assert.equal(row.freshSessionReadback.signedInAs,row.handle);
     assert.equal(row.progressPill.afterRestart,row.progressPill.beforeFinish);
+    assert.deepEqual(row.pageErrors,[]);
   }
   assert.equal(new Set([report.api.handle,...report.browser.map(row=>row.handle)]).size,3);
   return true;

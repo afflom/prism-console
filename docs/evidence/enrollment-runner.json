@@ -9,9 +9,9 @@
     "responsesOffLedger": 0
   },
   "api": {
-    "handle": "j30-h-f93f3451",
-    "keyFingerprint": "sha256:489f77124821868c15095067d20298b34fc3bb42c0638a18afdc3db50dc700f6",
-    "duplicateKeyFingerprint": "sha256:d90d9e25996da3f48a18f4acca1b1e37b6566eab05f9eccc3325e92870724055",
+    "handle": "j30-h-67048e3b",
+    "keyFingerprint": "sha256:8a2dbd5b2cd1e558a4b01048c21dae20218502d9b9ac7f80529ff65ef0b6d01b",
+    "duplicateKeyFingerprint": "sha256:6add862757dc6d722fc2dc9e0f2494d1e5d6e9df2d5a1ad260f04bd793c9fde3",
     "ledgerIndex": 4456000000,
     "enrollment": {
       "flags": {
@@ -80,8 +80,8 @@
   "browser": [
     {
       "finish": "click",
-      "handle": "j30-w-404a191f",
-      "keyFingerprint": "sha256:de94a996c124c61b9461b8d9ee0644c2e38994f863979d6ff179774075d86d89",
+      "handle": "j30-w-1609b22a",
+      "keyFingerprint": "sha256:572183c79df20ab798b9d066bd513f22641a1a6c5da8878c6dc0cc162b62db52",
       "progress": {
         "flags": {
           "accountCreated": true,
@@ -103,14 +103,14 @@
       },
       "freshSessionReadback": {
         "browserProcess": "new",
-        "signedInAs": "j30-w-404a191f"
+        "signedInAs": "j30-w-1609b22a"
       },
       "pageErrors": []
     },
     {
       "finish": "keyboard",
-      "handle": "j30-w-c6cd8937",
-      "keyFingerprint": "sha256:09445a9f5dea4282e6a663ad5e2ccce4175346d37a81c5012c9bcfbbbb2f933b",
+      "handle": "j30-w-fd99cc5c",
+      "keyFingerprint": "sha256:3296f59a3362cb2b2703096e9ff5880b9d85efbf7fb8f5bf7e3407c11198ee3e",
       "progress": {
         "flags": {
           "accountCreated": true,
@@ -132,7 +132,7 @@
       },
       "freshSessionReadback": {
         "browserProcess": "new",
-        "signedInAs": "j30-w-c6cd8937"
+        "signedInAs": "j30-w-fd99cc5c"
       },
       "pageErrors": []
     }
@@ -151,6 +151,13 @@
     "responseOffLedger": true,
     "credentialInReport": true,
     "singleDuplicateOutcome": true,
-    "keyboardFinishMissing": true
+    "keyboardFinishMissing": true,
+    "missingKeyFingerprint": true,
+    "duplicateKeyFingerprintReused": true,
+    "initialVerifiedStepsChanged": true,
+    "assistantOnlyIdentitiesLinked": true,
+    "skippedStepsCountedVerified": true,
+    "browserVerifiedStepsChanged": true,
+    "browserProcessReused": true
   }
 }

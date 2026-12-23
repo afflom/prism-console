@@ -85,11 +85,20 @@ node tests/enrollment-hosted.mjs --origin https://<testnet origin> --installatio
 - `--candidate` is the image the run intends to observe. The run starts only if it equals the verified `imageSha256`, before any account is created. The report check takes the verified result as a separate input and compares the report's candidate and ledger with it, so changing the candidate digest alone is refused.
 - Every `/mcp` and `/graphql` response, from Node and from the page, must carry that ledger in `x-prism-ledger`. The run stops on the first one that does not.
 - It enrolls three accounts with fresh random handles and disposable keys on that ledger: one through MCP and two through the onboarding page in Chromium, finished once with a click and once from the keyboard.
-- It records the duplicate-handle outcome (a second key, twice), verified and skipped steps, a readback in a separate session, and each browser profile reopened in a new browser process. Each disposable profile is deleted at the end.
+- It records the duplicate-handle outcome (a second key, twice), verified and skipped steps, distinct account key fingerprints, a readback in a separate session, and each browser profile reopened in a new browser process (`freshSessionReadback.browserProcess: "new"`). Each disposable profile is deleted at the end.
 - The report holds handles, key fingerprints, ledger positions and outcomes. Keys and bearers stay in the process, and `checkHostedReport` refuses a report that holds one.
 
 `node tests/enrollment-hosted.mjs --self-test` runs the same journey against a local HTTP server that serves the contributor child `197b975a…82cd` on the fixture ledger, and replaces the worker before each readback. It passed here with Node 22.24.0 and Chromium 159.0.8154.112: 64 responses checked, 3 worker restarts, no page error. [Self-test record](enrollment-runner.json).
 
-The self-test is a fixture run. Its report is scoped `fixture-self-test` and is refused as hosted evidence. Also refused, 14 cases in all: another candidate in the report or in the request, another verified image, another ledger or receipt, a missing verified installation, a fixture or missing identity, a response from another ledger, a credential in the report, a single duplicate outcome and a run without the keyboard finish.
+The self-test is a fixture run. Its report is scoped `fixture-self-test` and is refused as hosted evidence. Also refused, 21 cases in all: another candidate in the report or in the request, another verified image, another ledger or receipt, a missing verified installation, a fixture or missing identity, a response from another ledger, a credential in the report, a single duplicate outcome, a run without the keyboard finish, a missing or reused account key fingerprint, an altered initial verified-step count, assistant-only identities marked linked, skipped steps counted as verified, altered browser verified-step count and a reused original browser process.
+
+`checkHostedReport` validates normalized progress flags and counts, distinct valid key fingerprints, the separate durable readback and the new-process browser readback. The stored report can be rechecked without a browser or network:
+
+```sh
+cd build/dispatch-model
+node tests/enrollment-report-review.mjs
+```
+
+It accepts `docs/evidence/enrollment-runner.json` wrapped as the hosted control and refuses all seven altered fields in memory.
 
 Stated limits: the runner has not met a real installation. The review coordinator checked on the generated #35 translator with local bindings that the page is served from the same origin and that `/mcp` and `/graphql` send `x-prism-ledger`; that is local evidence too. The verified result here is a file the operator produces with #35's verifier, which is not on this branch. The accounts it creates on the Testnet ledger stay there.
