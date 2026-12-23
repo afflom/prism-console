@@ -1500,3 +1500,21 @@ does not establish equivalence. The remaining 27 launch and event
 callbacks still need independent assessment of parallel transport,
 lookup fallback and reset selection. The other open groups likewise
 remain subject to review. There is no blanket host exemption.
+
+### Graphical batch transfer and confirmation
+
+The [independent Studio observation](https://github.com/afflom/prism-console/pull/8#issuecomment-8008901466)
+reports that Chromium transferred a typed upsert_concern batch through
+the clipboard without hand-writing operations. A direct button would
+save steps. The text field by itself is insufficient evidence that
+external authoring is required.
+
+The second half of tests/enrollment-boundary.mjs exercises the emitted
+deskRun interpreter and the actual handoff, review and clear flows.
+The transport, Testnet, pin, plan and display effects are controlled
+fixtures. A change to any of the operations, summary, recovery value,
+source or checkpoint replaced the review without sending the plan.
+A stale form failed the preview check. Modifying the reviewed plan
+failed the seal check and cleared the review. Only a second unchanged
+confirmation reached the simulated send. This replay makes no external
+request and does not report publisher acceptance.

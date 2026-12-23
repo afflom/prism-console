@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
+import {blake3} from '@noble/hashes/blake3';
 
 const raw=readFileSync('build/reader-signing.json');
 const sha=data=>createHash('sha256').update(data).digest('hex');
@@ -75,3 +76,60 @@ assert.deepEqual(Object.keys(assets).filter(k=>assets[k].bodyText?.includes('/re
 for(const name of ['standards-conformance-witness','capability-conformance-transcript'])
  assert.equal(doc(name).allPassed,false);
 console.log('Supplied operations passed the input guard only. Blank, malformed and empty input refused. Both evidence assets are pending.');
+
+// Run the emitted handoff, review and clear flows. Pin, Testnet,
+// plan assembly, rendering and transport are isolated fixture effects.
+const editor={preview:{form:'form-a',result:{checkpointBlake3:'checkpoint-a'}}};
+let parent='source-a';
+const calls=[],submitted=[];
+const context={...env,editor,state:{},config:{authoring:{}},reviewProtocol:{},UOR_TE:new TextEncoder(),
+ uorBlake3Hex:data=>Buffer.from(blake3(data)).toString('hex'),deskReport:()=>({}),deskAct:async(action,args,facts)=>{
+  calls.push(action);
+  switch(action){
+   case 'pin':return parent;
+   case 'review':case 'clear':return run(action,facts);
+   case 'ask':return {context:structuredClone(args[0].context),finish:{arguments:{artifactManifest:[]}}};
+   case 'checkGraph':case 'checkPlan':case 'pins':case 'show':case 'label':case 'say':case 'fill':return;
+   case 'sendHandoff':submitted.push(structuredClone(args));return;
+   default:assert.fail('Unexpected handoff action '+action);
+  }
+ }};
+const interpreter=code+'\n'+['releaseDigest','canonJsonStr','sameRecord','deskRun','deskWays','deskPut'].map(emitted).join('\n');
+const run=Function(...Object.keys(context),interpreter+'\nreturn deskRun')(...Object.values(context));
+const input={edited:'form-a',summary:'First summary',operations:JSON.stringify(batch),recovery:''};
+const click=()=>run('handoff',{...input});
+async function reviewOnly(){
+ calls.length=0;
+ await click();
+ assert.ok(editor.review);
+ assert.equal(submitted.length,0);
+ assert.ok(calls.indexOf('checkGraph')>=0&&calls.indexOf('checkGraph')<calls.indexOf('checkPlan'));
+ assert.deepEqual(editor.review.plan.context.operations,JSON.parse(input.operations));
+}
+await reviewOnly();
+input.operations=JSON.stringify([{...batch[0],payload:{id:'replacement'}}]);
+await reviewOnly();
+input.summary='Changed summary';
+await reviewOnly();
+input.recovery='fixture';
+await reviewOnly();
+parent='source-b';
+await reviewOnly();
+editor.preview.result.checkpointBlake3='checkpoint-b';
+await reviewOnly();
+input.edited='stale form';
+await assert.rejects(click(),/Preview these changes/);
+input.edited='form-a';
+editor.review.plan.context.operations=[];
+await assert.rejects(click(),/reviewed handoff changed/);
+assert.equal(editor.review,null);
+await reviewOnly();
+await click();
+assert.equal(editor.review,null);
+assert.equal(submitted.length,1);
+const [[,plan,summary,ops,,recovery]]=submitted;
+assert.deepEqual(plan.context.operations,ops);
+assert.deepEqual(ops,JSON.parse(input.operations));
+assert.equal(summary,input.summary);
+assert.equal(recovery,input.recovery);
+console.log('Changed batch, summary, recovery, source and checkpoint renewed review. Stale form and altered plan refused. One simulated send.');
