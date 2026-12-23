@@ -21,10 +21,11 @@ export function installationRequest(bytes){
 export function rehearsalRequest(bytes){
  return describe(bytes,'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
 }
-function describe(bytes,imageSha256){
+function describe(bytes,imageSha256,archive=recoverParent()){
+ assert.equal(sha(archive),'4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01','Different recovery archive');
  const {inventoryDigest}=verifyStagingClosure({bundleBytes:bytes,expectedBundleSha256:imageSha256,
    expectedAssetCount:42,expectedParentRevision:parent.revision});
- const image=JSON.parse(bytes),archive=recoverParent(),previous=JSON.parse(archive);
+ const image=JSON.parse(bytes),previous=JSON.parse(archive);
  const parts=bundleReferences(bytes);
  return {
    type:'prism.testnet.installation-request.v1',unsigned:true,publisher:'uor://uor.foundation',
@@ -88,10 +89,10 @@ export function peerRequest(bytes){
 
 // Supply the reviewed model and image pins independently of the slot.
 // This path is deliberately separate from the historical operator request.
-export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
+export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256},archive){
  const {origin,peerAudience,client,openid}=readTestnetOrigin(modelBytes,modelSha256);
  assert.match(imageSha256,/^[a-f0-9]{64}$/);
- const request=describe(bytes,imageSha256);
+ const request=describe(bytes,imageSha256,archive);
  const {assets}=JSON.parse(bytes);
  const read=path=>JSON.parse(assets[path].bodyText);
  const {interop}=read('/artifacts/prism-workspace-source.json').runtime;
@@ -140,8 +141,8 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
    redirectUri:client.redirect_uris[0],resource:oauth.protectedResourceMetadata.resource}};
 }
 
-export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256){
- const request=modeledRequest(bytes,modelBytes,pins);
+export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256,archive){
+ const request=modeledRequest(bytes,modelBytes,pins,archive);
  assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed request');
  const verified=verifyReceipt(request,receiptBytes,trustedReceiptSha256);
  const {assets}=JSON.parse(bytes);

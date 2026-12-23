@@ -196,3 +196,15 @@ before the gateway. The integration test prepares the same canonical
 bytes independently, refuses a different slot and bad signature, applies
 the detached test approval, rejects replay both immediately and after
 stop/resume, and rereads the same profile.
+
+### Recovery without a source checkout
+
+Run `node tests/package-only.mjs` after preparing `build/demand-local-1`.
+The deployment copy has no `work/`. It starts the materialized adapter,
+enrolls an account, stops, refuses invalid authorization, resumes, survives
+SIGKILL through explicit recovery, resumes again and exports the signed
+installation. The same account is readable after both restarts. The test
+also appends a byte to a separate copy of the recovery archive and requires
+the verifier to refuse it. The deployment verifies the packaged archive
+against the independent 4149d5e0 digest before parsing it. Initial packaging
+still reconstructs that archive from the original chunks.

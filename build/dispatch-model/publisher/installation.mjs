@@ -23,7 +23,8 @@ export function verifyHandoff({packageDirectory,modelBytes,authorizationKey},pin
  assert.ok(verify(null,statement(pins,receipt),key,raw),'Unauthenticated installation');
  const image=readFileSync(join(packageDirectory,'publisher-testnet.json'));
  const request=JSON.parse(readFileSync(join(packageDirectory,'publisher-installation-request.json')));
- const proof=verifyModeledInstallation(image,modelBytes,{...pins,modelSha256:request.modelSha256},receipt,sha(receipt));
+ const archive=readFileSync(join(packageDirectory,'recovery-1.51.0.json'));
+ const proof=verifyModeledInstallation(image,modelBytes,{...pins,modelSha256:request.modelSha256},receipt,sha(receipt),archive);
  assert.equal(proof.recoveryReportSha256,sha(recovery),'Unrelated recovery report');
  assert.equal(proof.ledger.ledgerSha256,pins.ledgerSha256);
  assert.equal(proof.origin,pins.origin);
@@ -31,7 +32,7 @@ export function verifyHandoff({packageDirectory,modelBytes,authorizationKey},pin
  assert.ok(bytes({type:'prism.publisher.testnet-recovery.v1',interrupted,restored,restarted}).equals(recovery));
  assert.deepEqual(interrupted,pins);
  assert.deepEqual(restarted,pins);
- assert.deepEqual(restored,{imageSha256:parent,bytes:readFileSync(join(packageDirectory,'recovery-1.51.0.json')).length});
+ assert.deepEqual(restored,{imageSha256:parent,bytes:archive.length});
  return bindSlotPackage(proof,pins.requestSha256,{PRISM_SLOT_PIN:pins.slotSha256,
    PRISM_PACKAGE_DIR:packageDirectory,PRISM_PACKAGE_PIN:pins.packageManifestSha256});
 }

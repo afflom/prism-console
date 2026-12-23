@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {cpSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {request} from 'node:http';
@@ -122,6 +122,24 @@ try{
    assert.deepEqual(result.recovery.restarted,JSON.parse(initial));
    assert.equal(result.installed.ledger.ledgerSha256,JSON.parse(initial).ledgerSha256);
    assert.equal(result.installed.recoveryReportSha256,result.receipt.recoveryReportSha256);
+   const out=join(dir,'export');
+   const exportRun=()=>spawnSync(process.execPath,['publisher/export-installation.mjs',workspace,out],{encoding:'utf8',timeout:60000});
+   const exported=exportRun();
+   assert.equal(exported.status,0,exported.stderr.slice(-500));
+   assert.deepEqual(JSON.parse(readFileSync(join(out,'installation.json'))),result);
+   if(process.argv.includes('--package-only')){
+     const {verifyHandoff}=await import('../publisher/installation.mjs');
+     const {default:config}=await import(process.env.PRISM_OPERATOR_CONFIG);
+     const {canonical}=await import('../verifier/canonical.mjs');
+     const handoff={receipt:Buffer.from(canonical(result.receipt)),recovery:Buffer.from(canonical(result.recovery)),signature:result.signature};
+     const check=()=>verifyHandoff(config,JSON.parse(initial),handoff);
+     assert.deepEqual(check(),result.installed);
+     const copy=join(dir,'substituted');
+     cpSync(config.packageDirectory,copy,{recursive:true});
+     const target=join(copy,'recovery-1.51.0.json');
+     writeFileSync(target,Buffer.concat([readFileSync(target),Buffer.from(' ')]));
+     assert.throws(()=>verifyHandoff({...config,packageDirectory:copy},JSON.parse(initial),handoff),/Different recovery archive/);
+   }
  }
  assert.ok(initial.equals(identity()));
  await readMember();
