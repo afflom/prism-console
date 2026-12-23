@@ -307,3 +307,26 @@ pin the starting bytes and report `releaseReady: false`. They skip the
 historical fixture's lineage replay and never replace its evidence.
 Run without an option for the original lineage check. Hosted persistence,
 provider sign-in and publisher admission require separate evidence.
+
+### Independent origin check for the combined installation
+
+Use build/combined-live.json from #8 and build/publisher-combined-bound.json
+from [the #27 procedure](https://github.com/afflom/prism-console/blob/cc45597/docs/evidence/browser-journeys.md#L855).
+From build/dispatch-model run `node tests/combined-origin-assets.mjs`.
+
+The verifier reads the trusted 6d0bb02f parent, the exact HTTPS origin
+model and a separately pinned ledger adapter from the installation.
+It checks the parent Wasm round trip, changes the modeled OAuth,
+resource, peer and issuer data, relocates their string references and
+reassembles with the packaged wasm-tools. It reproduces kernel e03df1cd
+without importing the installed manager or using the installed kernel
+as an input. It reconstructs the controller, worker, J-23 client and
+manifests and compares all 42 assets and every byte of ed96eadf.
+It rejects another origin, changed key discovery, source substitution,
+a changed ledger adapter and a different kernel.
+
+This check starts with a compiled parent. It proves the origin change
+only. The separate #31 reviewer still requires source-level assembly of
+the parent and private revisions. Its original gate is exercised as a
+negative control. Neither a missing layout review nor a missing release
+receipt is satisfied by the origin check.
