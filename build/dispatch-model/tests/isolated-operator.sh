@@ -5,7 +5,8 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 runner=${1:?Provide the local scratch image containing Node 24 at /bin/node}
-test "$#" = 1
+shift
+[[ $# == 0 || ( $# == 1 && "$1" == --preflight ) ]]
 parent=e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536
 installed=d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde
 printf '%s  %s\n' "$parent" build/issuer-transport.json "$installed" build/publisher-issuer-transport-bound.json | sha256sum -c -
@@ -41,4 +42,4 @@ docker run --rm --pull never --network none --add-host bridge.test:127.0.0.1 --s
   -e NO_PROXY=127.0.0.1,localhost,bridge.test -e no_proxy=127.0.0.1,localhost,bridge.test \
   -e PRISM_DISPOSABLE_IMAGE_SHA256="$installed" -e HOME=/root \
   -e NODE_EXTRA_CA_CERTS=/ca.pem -e CHROMIUM=/usr/lib/chromium/chromium \
-  -w "/g/$root" "$runner" /bin/node --max-old-space-size=2750 tests/isolated-operator.mjs
+  -w "/g/$root" "$runner" /bin/node --max-old-space-size=2750 tests/isolated-operator.mjs "$@"

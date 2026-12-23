@@ -52,6 +52,27 @@ await withDisposableWorkspace(async slot=>{
  });
  server.keepAliveTimeout=120000;server.listen(443,'127.0.0.1');await once(server,'listening');
  try{
+ const pins={changes:['modeled-replay','separate-issuer'],modelSha256:sha(fs.readFileSync(slot.modelPath)),imageSha256:slot.imageSha256,requestSha256:slot.pins.requestSha256,receiptSha256:sha(slot.receipt)};
+ if(process.argv[2]==='--preflight'){
+   const {operatorPreflight}=await import('./self-generation-hosted.mjs');
+   const {verifyOriginInstallation}=await import('/r/build/dispatch-model/verifier/origin-installation.mjs');
+   const report=await operatorPreflight(origin+'/mcp',async(url,options)=>{
+     const response=await fetch(url,options);
+     assert.equal(response.headers.get('x-prism-ledger'),installed.ledger.ledgerSha256);
+     assert.equal(response.headers.get('x-prism-installation'),slot.imageSha256);
+     return response;
+   });
+   assert.deepEqual(report.missing,[]);
+   const files={image,base,model:fs.readFileSync(slot.modelPath),receipt:slot.receipt,
+     request:fs.readFileSync(join(packageDirectory,'publisher-installation-request.json'))};
+   const result=verifyOriginInstallation(files,pins);
+   assert.equal(result.bundle,slot.imageSha256);
+   assert.equal(result.assets,42);
+   assert.equal(result.functions,832);
+   console.log('Isolated preflight',report.server.version,report.tools,'tools, no missing actions,',
+     result.assets,'assets,',result.functions,'functions,',result.bundle);
+   return;
+ }
  const run=await enrollmentJourney({origin,identity:installed.ledger,memberProfile,restart:async()=>{console.log('reopening');await slot.restart()}});
  const member=run.browser.find(b=>b.finish==='click');
  console.log('enrolled',run.responsesChecked);
@@ -85,7 +106,6 @@ await withDisposableWorkspace(async slot=>{
  const stored=await withWorkspaceSession(new URL('/mcp',origin),token,draftKey,conn.transport,storeWorkspaceAssembler);
  console.log('stored assembler',stored.parts);
  const file=(name,data)=>{const f=join(workspace,name);fs.writeFileSync(f,Buffer.isBuffer(data)?data:JSON.stringify(data),{flag:'wx',mode:0o600});return f};
- const pins={changes:['modeled-replay','separate-issuer'],modelSha256:sha(fs.readFileSync(slot.modelPath)),imageSha256:slot.imageSha256,requestSha256:slot.pins.requestSha256,receiptSha256:sha(slot.receipt)};
  const operator=file('operator.json',{type:'prism.self-generation.operator.v1',installation:installed,expectedOwner:'uor://'+member.handle,
   trustedRoot:slot.imageSha256,expectedSource:JSON.parse(image).manifest.sourceBlake3,testnetName:'sg-'+sha(slot.receipt).slice(0,9),
   assemblerReference:stored.reference,browserProfile:memberProfile,draftKey,agent:{keyFile:file('agent.json',agent)},

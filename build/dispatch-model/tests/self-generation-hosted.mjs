@@ -113,14 +113,13 @@ async function ensureEditorOpen(page){
  }
 }
 
-async function runPreflight(){
- const endpoint=process.env.PRISM_MCP_URL??'https://prism.uor.foundation/mcp';
+export async function operatorPreflight(endpoint,send=fetch){
  const needed={
    prism_compile:['rebuild_workspace'],
    prism_workspace_draft:['put','list','get_artifact','save_revision','open_revision','run_testnet']
  };
  const rpc=async(method,params)=>{
-   const response=await fetch(endpoint,{
+   const response=await send(endpoint,{
      method:'POST',
      redirect:'error',
      signal:AbortSignal.timeout(30000),
@@ -140,6 +139,10 @@ async function runPreflight(){
    return actions.filter(action=>!offered.includes(action)).map(action=>name+'.'+action);
  });
  const report={type:'prism.self-generation.preflight.v1',endpoint,observedAt:new Date().toISOString(),server:serverInfo,tools:tools.length,missing,ready:missing.length===0};
+ return report;
+}
+async function runPreflight(){
+ const report=await operatorPreflight(process.env.PRISM_MCP_URL??'https://prism.uor.foundation/mcp');
  fs.writeFileSync('build/self-generation-hosted.json',JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
 }
