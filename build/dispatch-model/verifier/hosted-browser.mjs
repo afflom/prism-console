@@ -98,6 +98,19 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.visibility,'private');
    assert.equal(observed.format,'data:image/webp');
    break;
+ case 'J-08-agent-delegation-settings':
+ case 'J-16-account-custody-and-assistants':
+   assert.equal(observed.role,'contributor');
+   assert.equal(observed.before,401);
+   assert.equal(observed.delegated,200);
+   assert.equal(observed.reopened,200);
+   assert.equal(observed.revoked,401);
+   if(id.startsWith('J-16')){
+     assert.equal(observed.vaultPreserved,true);
+     assert.equal(observed.sameOwner,true);
+     assert.deepEqual(observed.exported,['exportedAt','profile','publicKeyRaw','subject']);
+   }
+   break;
  case 'J-09-pwa-offline-sovereignty':
    assert.deepEqual(observed.paths,['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico',
      '/index.html','/manager-app.js','/manifest.webmanifest']);
