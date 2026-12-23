@@ -12,14 +12,19 @@ import {verifyOriginDistribution} from '../verifier/form-release.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
+const shared=process.argv.includes('--shared-browser');
 const issuer=process.argv.includes('--issuer-transport');
-const seed=readFileSync(issuer?'build/issuer-transport.json':'build/combined-live.json');
-const installed=readFileSync(issuer?'build/publisher-issuer-transport-bound.json':'build/publisher-combined-bound.json');
+assert.ok(!(shared&&issuer));
+const seed=readFileSync(shared?'build/shared-browser.json':issuer?'build/issuer-transport.json':'build/combined-live.json');
+const installed=readFileSync(shared?'build/publisher-shared-browser-bound.json':issuer?'build/publisher-issuer-transport-bound.json':'build/publisher-combined-bound.json');
 const modelBytes=readFileSync('tests/replay-bound-origin.json');
 const pin='4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90';
 const changes=['modeled-replay','separate-issuer'];
 const model=readOriginModel(modelBytes,pin,changes);
-const subject=issuer?{
+const subject=shared?{
+ bundle:'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6',
+ kernel:'1ef6c15af64e5a86a74bc95e4dfcb9fd03995c0bb5ceac708cefc0974ae58be8'
+}:issuer?{
  bundle:'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde',
  kernel:'e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d'
 }:{
@@ -49,8 +54,7 @@ assert.throws(()=>reviewBridgeAdapters(expected,{...model,peerAudience:'https://
 assert.throws(()=>packageImage(Buffer.concat([seed,Buffer.from(' ')]),driver,wasm),/Wrong source/);
 assert.throws(()=>packageImage(seed,driver+' ',wasm),/Wrong ledger adapter/);
 assert.throws(()=>packageImage(seed,driver,wasm.subarray(1)),/Wrong installed kernel/);
-// The gate assembles only the issuer transport parent. It still refuses this
-// installation, whose ledger adapter is reviewed apart. The other parent has
-// no reviewed base. tests/combined-assembly.mjs has the positive assembly.
-assert.throws(()=>verifyOriginDistribution(seed,modelBytes,pin,[],subject,changes),issuer?/Independent distribution differs/:/The origin image has no reviewed base/);
-console.log('Projected kernel and 42 assets. Seven substitutions refused.',issuer?'The parent assembles independently.':'Independent parent assembly still required.');
+// The ordinary origin path must reject the SQLite adapter. It requires
+// the separate installation check even when the parent assembles.
+assert.throws(()=>verifyOriginDistribution(seed,modelBytes,pin,[],subject,changes),issuer||shared?/Independent distribution differs/:/The origin image has no reviewed base/);
+console.log('Projected kernel and 42 assets. Seven substitutions refused.',issuer||shared?'The parent assembles independently.':'Independent parent assembly still required.');

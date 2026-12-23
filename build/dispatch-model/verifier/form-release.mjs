@@ -1,6 +1,6 @@
 import {combinedOriginModels} from './combined-origin-models.mjs';
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {combinedImage,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
+import {sharedImage,isCombined,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -76,11 +76,11 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
 // the base adapter. Never take a driver from a proposed successor.
 export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  const base=sha(baseBytes);
- if(base!==combinedImage)return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
+ if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
  const installed=sha(image);
- if(installed==='c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485')
+ if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
    return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
- assert.equal(installed,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ assert.equal(installed,base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
  if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
  const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
  const model=readOriginModel(modelBytes,modelSha256,changes);
@@ -292,7 +292,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  if(origin){
    target=originSource(src,origin,lib.kernel.functions);
    originAssets(base.assets,src,target);
-   if(studio===combinedImage){
+   if(isCombined(studio)){
      // Here the console carries the identity policy too.
      const [prior,next]=[src,target].map(source=>JSON.stringify(source.runtime.interop));
      assert.equal(script.bodyText.split(prior).length,2,'Missing or repeated identity policy');
@@ -306,7 +306,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);
- checkDistribution(expected,subject,lib,studio===combinedImage?origin?.model:undefined);
+ checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};

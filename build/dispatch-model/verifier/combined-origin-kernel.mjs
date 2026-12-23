@@ -10,7 +10,8 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 export function projectCombinedKernel(base,prior,next,model){
  const expected=new Map([
    ['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','e03df1cd090665e83e3328061269805655d17bb92b8a23417c8d0265aa94ceda'],
-   ['e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d']
+   ['51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb','1ef6c15af64e5a86a74bc95e4dfcb9fd03995c0bb5ceac708cefc0974ae58be8'],
+ ['e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d']
  ]).get(sha(JSON.stringify(base)));
  assert.ok(expected,'Unknown combined parent');
  assert.equal(model.origin,'https://bridge.test');

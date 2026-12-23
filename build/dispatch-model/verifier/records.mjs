@@ -1692,9 +1692,14 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    for(const [key,args,want] of rangeExamples())check(key,args,want);
    for(const [key,args,want] of contextExamples())check(key,args,want);
    for(const [args,want] of cacheExamples(source))check('cacheParts',args,want);
-       // So does its console program, with eight of its own.
-       const programs=own('handoffReview','browserProbes','interactionRules','accountSetup','browsing','workspaceEditor','accountControl','signingJourney');
+       // Supply exactly the controller models present in this source.
+       const programs=own('handoffReview','browserProbes','interactionRules','accountSetup','browsing','workspaceEditor','accountControl','signingJourney','journeyReadback');
        check('controller',[options,{...programs,...ui},'Δ'],[text,'Δ']);
+       if(programs.journeyReadback){
+         const {journeyReadback,...missing}=programs;
+         check('controller',[options,{...missing,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,journeyReadback:{...journeyReadback,shapes:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+       }
        check('controller',[{...options,controller:[token,token]},{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
        check('controller',[{...options,controller:[]},{...programs,...ui},'Δ'],'MISSING_INTERACTION_GRAPH');
        check('controller',[options,{...programs,dynamicControls:{}},'Δ'],'INCOMPLETE_ROW_BINDINGS');

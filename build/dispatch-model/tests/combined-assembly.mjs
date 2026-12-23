@@ -1,6 +1,7 @@
 // Assemble the combined image from the reviewed Studio rules, without its
 // kernel, its compiler or any receipt. Name one part to run it alone:
-//  --parent    e78f20a3 itself, all 42 assets
+//  --shared-browser   select 51a56416 instead of e78f20a3
+//  --parent    the selected parent, all 42 assets
 //  --origin    the same at bridge.test, then with the isolated ledger adapter
 //  --draft-1, --draft-2   the two operator edits on that installation
 //  --refusals  altered rules, rows and names
@@ -12,20 +13,23 @@ import records from '../models/compiler-release-lineage.json' with {type:'json'}
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
 import {assembleOriginKernel,verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {readOriginModel} from '../verifier/modeled-origin.mjs';
-import {restoreNames,combinedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
-import {baseRules,changedRules,restoreCombined} from '../verifier/combined-image.mjs';
+import {restoreNames,combinedImage as issuerImage,sharedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
+import {baseRules,changedRules as issuerRules,sharedRules,restoreCombined as restoreImage} from '../verifier/combined-image.mjs';
 import {callsPresence,presence,restore} from '../verifier/combined-names.mjs';
 import {digest} from '../verifier/lowering.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
-const args=process.argv.slice(2),on=name=>!args.length||args.includes(name);
+const shared=process.argv[2]==='--shared-browser';
+const combinedImage=shared?sharedImage:issuerImage,changedRules=shared?sharedRules:issuerRules;
+const restoreCombined=(rules,rows,before)=>restoreImage(rules,rows,before,combinedImage);
+const args=process.argv.slice(shared?3:2),on=name=>!args.length||args.includes(name);
 const known=['--parent','--origin','--draft-1','--draft-2','--refusals','--base'],basePath=args[args.indexOf('--base')+1];
 assert.ok(args.every(x=>known.includes(x)||args.includes('--base')&&x===basePath),'Unknown part');
-const seed=readFileSync('build/issuer-transport.json');
+const seed=readFileSync(shared?'build/shared-browser.json':'build/issuer-transport.json');
 assert.equal(sha(seed),combinedImage);
 const image=JSON.parse(seed),source=()=>asset(image,'workspace-source'),library=()=>asset(image,'runtime-library');
-const kernel='b5f190b95c8b1cef5cd5e5dc2752b52354743301725d5596f022105d62f9bf9f';
+const kernel=shared?'e7c27c75e1f4072b16b7e6d7c374a4f1ada317fc775014a0fba5ccd7c3b21c52':'b5f190b95c8b1cef5cd5e5dc2752b52354743301725d5596f022105d62f9bf9f';
 const pin='4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90',changes=['modeled-replay','separate-issuer'];
 const modelBytes=readFileSync('tests/replay-bound-origin.json'),model=readOriginModel(modelBytes,pin,changes);
 const first=[records[0],replaceWidth(source().runtime.services['compiler.chunks'])];
@@ -38,7 +42,7 @@ if(on('--parent')){
 }
 // The bound installation has its own SQLite adapter, which is reviewed apart.
 const installed=(operations,kernel,bundle)=>{
- const image=readFileSync('build/publisher-issuer-transport-bound.json');
+ const image=readFileSync(shared?'build/publisher-shared-browser-bound.json':'build/publisher-issuer-transport-bound.json');
  const review=(input,subject)=>verifyInstalledOrigin(input,seed,modelBytes,pin,operations,subject,changes);
  const subject={kernel,bundle};
  assert.throws(()=>review(Buffer.concat([image,Buffer.from(' ')]),subject),/Unknown isolated installation/);
@@ -52,15 +56,18 @@ const installed=(operations,kernel,bundle)=>{
  assert.ok(Number.isSafeInteger(result.transitions));
  return result.bundle;
 };
-const originKernel='e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d';
+const originKernel=shared?'1ef6c15af64e5a86a74bc95e4dfcb9fd03995c0bb5ceac708cefc0974ae58be8':'e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d';
 if(on('--origin')){
- const bundle='c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485';
+ const bundle=shared?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485';
  const report=verifyOriginDistribution(seed,modelBytes,pin,[],{bundle,kernel:originKernel},changes);
  assert.deepEqual([report.base,report.origin,report.assets],[combinedImage,'https://bridge.test',42]);
  console.log('origin',report.bundle,report.kernel,report.assets);
- console.log('installed',installed([],originKernel,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde'));
+ console.log('installed',installed([],originKernel,shared?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde'));
 }
-const expected=[['cc54887ac8cd50427d2672dcfbaaa4124f515045cdded65dce09dff5c564481e','0aab6c70c13bd4883a07ba0777d3b84022bb50b5a5ba372477212f989d062f7c'],
+const expected=shared?[
+ ['92cccfae4845b24f438f86fe469b30cfcfa7ee38e82bf4d22d069ab05f1817ec','6070bec64a3cd97d6197a5ec6201e62b6147bdd7fbe6d2cab6c23b6c565d6af7'],
+ ['d2897e12659837b5b7f33a5eb195992b363ef8d2ab4484457ac9712de0593f5c','afcd3f268a6c8c694d352bca1cc234305b9f4484b35d67903c8082235a34132b']
+]:[['cc54887ac8cd50427d2672dcfbaaa4124f515045cdded65dce09dff5c564481e','0aab6c70c13bd4883a07ba0777d3b84022bb50b5a5ba372477212f989d062f7c'],
  ['2cd71fc2bdd476e618cc42748c92b33c3f20bb4c1a01d1206c9fc3f79fd39539','e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830']];
 for(const [i,operations] of drafts.entries())if(on('--draft-'+(i+1)))console.log('draft',i+1,installed(operations,...expected[i]),expected[i][0]);
 

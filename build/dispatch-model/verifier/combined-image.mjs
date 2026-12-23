@@ -37,11 +37,21 @@ const openCatalog=rule=>{
  const {terms,...plan}=rule.actions.actions.expandPlan;
  return {...rule,actions:{...rule.actions,actions:expandPlans({...rule.actions.actions,expandPlan:plan},terms)}};
 };
+export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
+export const isCombined=image=>image===combinedImage||image===sharedImage;
+// The shared browser changes exactly two service layouts relative to
+// the issuer transport. Both still restore to the same Studio slots.
+export const sharedRules={...changedRules,
+ 'compiler.controller':[changedRules['compiler.controller'][0],'8c2529aa49c877e8e02c26dbc8856e65b9a84fd670a9ef6dfbf924ac3c997313','75f27ff0f1c1c47356a8f2c69467dfd0265e9af566dd77077131f904760d02fb'],
+ 'compiler.assetDocuments':[changedRules['compiler.assetDocuments'][0],'6cf33b15d5688d666c9c57bb94b70671795a359a565b34d4ecf24645558e2bd9','dd5fee3d870cd740d1823efd6a9fb35e872b00e447b46b6b24cffbd7d804b9ce'],
+};
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
 // `before` has the rules without edits. The caller replays an edit itself, so
 // an edited rule is read as it stands and its original has to match.
-export function restoreCombined(rules,rows,before=rules){
+export function restoreCombined(rules,rows,before=rules,image=combinedImage){
+ assert.ok(isCombined(image));
+ const pins=image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');
@@ -56,12 +66,12 @@ export function restoreCombined(rules,rows,before=rules){
   installed[service]=rule;
   let next=rule;
   if(digest(before[service])!==digest(rule)){
-   assert.ok(!Object.hasOwn(table,service)&&!Object.hasOwn(changedRules,service)&&!calls,'Unsupported edit of '+service);
+   assert.ok(!Object.hasOwn(table,service)&&!Object.hasOwn(pins,service)&&!calls,'Unsupported edit of '+service);
    order.push([service,digest(before[service])]);continue;
   }
   if(service===catalog)next=openCatalog(rule);
-  else if(Object.hasOwn(table,service)){parts[service]=restore(rule,table[service],Object.hasOwn(changedRules,service));next=parts[service].reviewed}
-  const now=digest(next),pin=Object.hasOwn(changedRules,service)&&changedRules[service];
+  else if(Object.hasOwn(table,service)){parts[service]=restore(rule,table[service],Object.hasOwn(pins,service));next=parts[service].reviewed}
+  const now=digest(next),pin=Object.hasOwn(pins,service)&&pins[service];
   if(pin)assert.deepEqual([digest(rule),now],pin.slice(1),'Changed rule '+service);
   order.push([service,pin?pin[0]:now]);
   rules[service]=next;if(row.layouts)row.layouts[0]=now;

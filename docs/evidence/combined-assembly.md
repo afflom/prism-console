@@ -109,3 +109,38 @@ whole distribution, served UI and adapters. The base-adapter verifier
 still rejects the isolated image by itself. The ordinary Studio path
 is unchanged. Both installation verification and subsequent revision
 reviews now use the same adapter from the original installation.
+
+## Shared browser and disposable installation
+
+At #27 commit 5887ce8, run `node tests/shared-browser-fixture.mjs`
+with the zstd CLI in a fresh build/dispatch-model directory. Copy
+build/shared-browser.json and build/publisher-shared-browser-bound.json
+to the corresponding #8 build directory. No session or ledger is needed.
+
+```sh
+node tests/combined-origin-assets.mjs --shared-browser
+node tests/combined-assembly.mjs --shared-browser
+```
+
+The parent has 832 functions and 42 assets. Comparing service layouts with
+e78f20a3 identified two differences. Slot 590 projects the controller and
+slot 799 projects the asset documents. The verifier checks both installed
+and restored rule digests against the selected parent, plus the service
+order for that parent. The controller observation supplies the readback
+model where present and independently tries an omission and an empty
+set of shapes. Both must fail with BAD_CONTROLLER_PROJECTION.
+
+| Assembly | Bundle SHA-256 prefix | Kernel SHA-256 prefix | Functions |
+|---|---|---|---:|
+| Selected parent | 51a56416 | e7c27c75 | 832 |
+| HTTPS origin | 54f8874a | 1ef6c15a | 832 |
+| Disposable ledger | b2414887 | 1ef6c15a | 832 |
+| CompilerIdentity and width 32768 | 6070bec6 | 92cccfae | 833 |
+| KernelIdentity and width 24576 added | afcd3f26 | d2897e12 | 834 |
+
+The packaging check reproduced the installed kernel and all 42 assets
+from a pinned parent and refused seven substitutions. The separate source
+assembly rebuilt the kernel and distribution at each step. Its 285
+alterations cover the rules, slot layouts and local names. It also tried
+a wrong kernel, bundle and history. These are disposable assembly tests.
+They cannot sign, stage or authorize the successor.
