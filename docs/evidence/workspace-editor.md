@@ -1,0 +1,106 @@
+# Workspace editor and compiler controls in the source model
+
+The `rebuildWorkspace` group is the part of the console that edits the workspace, previews a
+change, saves it privately, hands it over and runs Testnets. It also checks every release that
+the compiler returns. Its checks, requests, reports, layouts and messages were code. They are now
+in [one model](../../build/dispatch-model/models/workspace-editor.json) that the compiler projects
+into the console.
+
+| Image | SHA-256 | Bytes | Left |
+|---|---|---|---|
+| Before, [`--routed-text`](named-text-test.md) | `dad17f6f…` | 8,304,815 | 83,792 |
+| After, `--workspace-editor` | `d2662f13…` | 8,317,949 | 70,658 |
+| [`--custody-commit`](authority-sites.md#device-key-persistence-before-enrollment) | `cc6c9f96…` | 8,354,147 | 34,460 |
+| With the text test, `--custody-text` | `6d905280…` | 8,307,306 | 81,301 |
+| With all three, `--custody-editor` | `10835dc6…` | 8,320,440 | **68,167** |
+
+The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 39,000 are left.
+
+Files: [code](../../build/dispatch-model/src/workspace-editor.js),
+[transform](../../build/dispatch-model/bootstrap/workspace-editor.mjs),
+[pins](../../build/dispatch-model/verifier/workspace-editor.mjs),
+[test](../../build/dispatch-model/tests/workspace-editor.mjs), [report](workspace-editor.json).
+
+## What the model holds
+
+| Field | Decides |
+|---|---|
+| `steps` | What must be true at each point, and the message when it is not |
+| `reports` | The fields of the release subject, and what each result shows |
+| `paths`, `entries`, `digests` | Which files are checked, and against which digest |
+| `compiler`, `drafts`, `verifier`, `artifact`, `registry` | The tools that are called and their fixed arguments |
+| `refusals` | The message for each refusal of a Testnet command |
+| `models`, `inputs`, `layouts` | Which form needs which data, which inputs it offers and which fields it shows |
+| `texts` | Every other label and message |
+
+The compiler refuses any other rule set before it emits the console. No rule has an edit form
+yet. `ui.configuration.authoring` keeps the actions and modes it already held.
+
+## Proof
+
+- **Same behavior:** 8,000 random sessions of one to six clicks, with broken, late and refused
+  replies and 32 ways for a release to be wrong. Requests, page, messages, stored cursors and
+  state equal those of `dad17f6f`.
+- **In 374 of them the old code failed on a broken reply with an error such as “Cannot read
+  properties of undefined”.** The new code stops at the same click, after the same requests, but may
+  name the reason. What follows in those sessions is not compared.
+- **Every rule matters:** change any of the 322 rules and values, and some session differs.
+- **A real edit:** both consoles preview one transition with the compiler's own answers, run the
+  generated kernel over 81 state and event pairs, and show the same page.
+- **Other rules are refused:** five changed models, such as a public draft or no check of the
+  kernel, return `BAD_CONTROLLER_PROJECTION`.
+- **Changes are caught:** each of the 43 functions was changed in the library and in the served
+  file together. The release review refused every one. None of the 14 old functions was pinned.
+- **The release still works:** both engines reproduce every image above. `d2662f13` and `10835dc6`
+  pass 86 staging checks per engine and #31's ownership checks (37 and 26, at `a945f6c5`).
+JOURNEY
+- **Not run:** Chromium, and a live Testnet.
+
+**Stricter in one way:** where two values must be equal, two missing values no longer count as
+equal. A release without a parent revision, for example, is now refused. The images here all have one.
+
+I dropped five rules that could never decide, because another rule of the same step refuses
+the same cases, and a sixth because every preview holds an edit.
+
+## For the reviewer
+
+The group stays open. It had 61 callbacks and has 93, because long functions are now 43 short
+ones. Decisions in **bold** are still code. Hashes are in the report.
+
+| Function | Callbacks | What it does |
+|---|---|---|
+| `rebuildWorkspace` | 5 | Checks a release. **Order:** reply, size, kernel, source, every file, console model, entry files, release subject |
+| `compileLiveBundlesInPrism` | 1 | Rebuilds and shows the report |
+| `showWorkspaceGraph` | 6 | Draws the build graph as text |
+| `executeMachine` | 7 | Runs **every** state and event of all machines in the generated kernel and compares each result. Any host call is refused. Names its five errors in code |
+| `drawMachine`, `machineField`, `checkTransitions` | 5 | Draw a machine and check an edited transition |
+| `deskStep`, `deskText`, `deskLabel`, `deskShow`, `deskReport`, `deskWays`, `deskLayout`, `deskCall`, `deskRefusal`, `nextLabel`, `targetName` | 13 | Apply the model. **A step without rules fails.** `deskWays` needs one of several rule lists |
+| `serviceField`, `selectedFields`, `showContract` | 5 | Show the selected field or contract |
+| `selectService` | 2 | Opens a form. **A late answer for an earlier form is dropped** |
+| `selectRecord`, `selectInterface`, `selectInputs`, `selectContract`, `selectModel` | 14 | Fill one kind of form each |
+| `listFields` | 2 | Lists the constants of a service, by `authoring.constants` |
+| `workspaceRequest`, `draftRequest`, `savedDraft` | 3 | Send one request. **A draft request needs the draft key** |
+| `pinWorkspace` | 1 | **Stops if the stable workspace changed since the first look** |
+| `clearReview`, `restoreMenus` | 7 | Forget a review, add the menu entries of a private revision |
+| `editWorkspace` | 2 | Routes a click. **One at a time, and any failure clears the review** |
+| `readRegistry`, `editTestnet`, `applyCommand` | 11 | Read the Testnets, build, run or change one. **Order:** read, move old cursors, same owner, reviewed head, then send. Afterwards read again |
+| `inspectTestnet` | 1 | Runs the Testnet of a private revision |
+| `prepareHandoff` | 3 | **First click reviews, second click saves, and only if nothing changed in between** |
+| `saveRevision`, `openRevision` | 3 | Save and reopen a private revision. **Three patterns for its id are code**, since admission refuses patterns built from text |
+| `previewRevision` | 2 | Builds an edit or a reopened revision and checks it before it is kept |
+
+## Reproduce
+
+From `build/dispatch-model`, with `build/routed-headers.json` built as in
+[authority-sites](authority-sites.md):
+
+```sh
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --routed-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --workspace-editor
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-commit
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --custody-editor
+node --max-old-space-size=2200 tests/workspace-editor.mjs
+```
+
+The test takes about four minutes and runs four parts at once, about 1.5 GB each.
