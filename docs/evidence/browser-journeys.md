@@ -1360,3 +1360,48 @@ A team installation needs a publisher-assigned HTTPS origin, matching public
 client and peer audience, public issuer model, isolated bindings and an
 independently authenticated installation receipt. The origin must be
 reachable before a second agent can test a fresh private workspace session.
+
+### Session-corrected offline installation
+
+The [second unsigned request](session-review-request.json) starts with
+[the #8 signer correction](https://github.com/afflom/prism-console/blob/a0c3883/docs/evidence/stage-ports.md#pending-replies-across-signer-changes).
+Its public seed patch restores 1638ad93 from 72effce9. Rebuild in a clean
+output directory using the same public model. For the final Chromium
+comparison also build the previous a05a62a7 fixture as described above.
+
+```sh
+node tests/shared-browser-fixture.mjs --reader-session
+seed=build/reader-session.json
+s=1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/session-review-bound.json
+b=ea43b6441edfb85c6def7cabc98669a7c46933e1fb8aabb8d2807c58bc8a84d5
+image=build/publisher-session-review.json
+i=ce175d47cd622ae26c44186b2ddee417a03706d4f7da9b597cffdbc85390e62a
+request=../../docs/evidence/session-review-request.json
+r=e83c493026fe17093437081501a38017e88ee2bf78362b9cc058bff0d1154bdc
+node bootstrap/combined-origin.mjs --reader-session --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/session-review-slot --model "$model" "$m" "$image" "$i"
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$request"
+node bootstrap/package-slot.mjs build/session-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/session-review-slot && sha256sum -c SHA256SUMS)
+node tests/team-reader.mjs
+```
+
+The isolated package has 8,037,408 image bytes and 212 bundle parts.
+All six manifest files matched. Chromium exercised ten delayed replies
+on each emitted controller. The older controller accepted late results
+after a subject switch, a credential change, a switch away and back,
+and a lock and unlock. The corrected controller suppressed all eight
+stale successes and errors while retaining the two current responses.
+These are synthetic sessions on review.test. The team still needs a
+publisher-hosted installation and a fresh-session private edit replay.
+
+The independent team replay verified both the source and request before
+loading the worker. Native and portable MCP both opened
+`blake3:ddd015965b79879827b452d42aaa278c7951c812dec82ff7b0db9ae0a2ecbebc`.
+This fixture covers late replies only. The [reader follow-up](https://github.com/afflom/prism-console/pull/8#issuecomment-8007363069)
+tracks pending sends and retention of previously displayed data.
+Keep this image isolated pending those checks.

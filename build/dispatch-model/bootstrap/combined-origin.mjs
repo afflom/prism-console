@@ -8,11 +8,15 @@ import {canonical} from '../verifier/canonical.mjs';
 import {combinedModel} from './combined-model.mjs';
 import {selectedOrigin} from '../verifier/combined-origin.mjs';
 const args=process.argv.slice(2),custom=args.includes('--model');
+const session=args[0]==='--reader-session';
+if(session)assert.ok(custom,'Reader session requires a reviewed model');
 if(custom){
- assert.deepEqual(args.slice(0,2),['--combined-browser','--model']);
+ assert.deepEqual(args.slice(0,2),[session?'--reader-session':'--combined-browser','--model']);
  assert.equal(args.length,5);
 }
-const {seedPath,boundPath,candidate,originOnly}=selectedOrigin(custom?args.slice(0,1):args);
+const {seedPath,boundPath,candidate,originOnly}=session?
+ {seedPath:'build/reader-session.json',candidate:'1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51'}:
+ selectedOrigin(custom?args.slice(0,1):args);
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const raw=readFileSync(seedPath);
