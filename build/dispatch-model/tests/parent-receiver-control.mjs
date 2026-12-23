@@ -16,6 +16,9 @@ const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#'
 const kernelPath='/kernel/uor-kernel-bundle.json';
 const width=38000;
 
+const requireSafe=process.argv.includes('--require-safe');
+if(requireSafe)assert.ok(process.argv.includes('--detached')&&process.argv.includes('--chain'),
+  'Use --require-safe with the detached chain to observe activation');
 const archive=readFileSync('work/bundle_v151.json');
 assert.equal(sha(archive),'bac2b436fd54326036699b7882cf05045974307da0404356670b6fb0ad5b549e');
 const blob=JSON.parse(archive);
@@ -48,7 +51,7 @@ function makeLedgerHarness(target=archive){
   const approver=generateKeyPairSync('ed25519');
   const approverRaw=approver.publicKey.export({format:'jwk'}).x;
   const second={...certificate,subject:'uor://fixture-780-approver',publicKey:{raw:approverRaw}};
-  const directory=fixtureDirectory(certificate,...(process.argv.includes('--guard')?[second]:[]));
+  const directory=fixtureDirectory(certificate,...((process.argv.includes('--guard')||requireSafe)?[second]:[]));
   const issuedCertificates=directory.issuedCertificates;
   const assets=new Map(decoded.assets);
   for(const [assetPath,meta] of Object.entries(blob.chunkManifest??{})){

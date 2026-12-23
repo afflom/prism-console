@@ -9,6 +9,7 @@ import {fixtureMutations} from './parent-cutover.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 export async function chain(h,assets,last,doc,host){
  const invoke=fixtureMutations(h);
+ const requireSafe=process.argv.includes('--require-safe');
  const guarded=process.argv.includes('--guard');
  let gate;
  const baseline=await h.serving('baseline');
@@ -16,6 +17,11 @@ export async function chain(h,assets,last,doc,host){
  const target=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,
    sha(Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8'))]));
  const read=id=>JSON.parse(Buffer.from(h.rekorDb.get(id).attestation.data,'base64'));
+ function image(serving){
+   const stable={...serving.assets};
+   if(serving.source==='archive')delete stable['/proposals.json'];
+   return {kernel:serving.kernelSha256,assetMapSha256:sha(canonical(stable)),assets:Object.keys(serving.assets).length};
+ }
  async function capture(stage,p){
    const queue=await h.queue();
    const serving=await h.serving(snapshots.length);
@@ -25,9 +31,7 @@ export async function chain(h,assets,last,doc,host){
      assert.equal(serving.kernelSha256,doc.manifest.sha256);
      assert.deepEqual(serving.assets,target);
    }
-   const stable={...serving.assets};
-   if(serving.source==='archive')delete stable['/proposals.json'];
-   const row={stage,assetMapSha256:sha(canonical(stable)),...queue.workspace,status:candidate?.status,source:serving.source,kernel:serving.kernelSha256,assets:Object.keys(serving.assets).length};
+   const row={stage,...queue.workspace,status:candidate?.status,source:serving.source,...image(serving)};
    snapshots.push(row);
    console.log(row.stage,row.version,row.status,row.source);
    return row;
@@ -52,6 +56,7 @@ export async function chain(h,assets,last,doc,host){
    const {expectedRevision,targetVersion}=read(p).predicate;
    assert.equal(expectedRevision,before.workspace.revision);
    assert.equal(targetVersion,version);
+   const start=snapshots.length;
    const queued=await capture('queued',p);
    assert.equal(queued.status,'ready_to_sign');
    assert.equal(queued.source,'archive');
@@ -82,16 +87,16 @@ export async function chain(h,assets,last,doc,host){
    }
    await gate?.check('afterHead');
    const signed=await capture(i===3?'afterHead':'countersigned',p);
-   // Record the observed early switch as a release blocker.
-   assert.equal(signed.source,i===3?'resolved':'archive');
+   // Preserve the archived defect as a negative control in diagnostic mode.
+   if(i!==3||!requireSafe)assert.equal(signed.source,i===3?'resolved':'archive');
    assert.equal(signed.revision,expectedRevision);
    assert.equal(signed.status,'ready_to_sign');
    const approval=await invoke('prepareReleaseApprovalStatement','',{p});
-   const approved=await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64,process.argv.includes('--guard'))});
+   const approved=await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64,guarded||requireSafe)});
    assert.equal(approved.approved,true);
    await gate?.check('approved',approved.approvalUuid);
    const ready=await capture('approved',p);
-   assert.equal(ready.source,signed.source);
+   if(i!==3||!requireSafe)assert.equal(ready.source,signed.source);
    assert.equal(ready.revision,expectedRevision);
    assert.equal(ready.status,'approved_ready_to_promote');
    const promotion=await invoke('preparePromotionStatement','',{p});
@@ -99,10 +104,18 @@ export async function chain(h,assets,last,doc,host){
    assert.equal(promoted.promoted,true);
    await gate?.check('promoted',promoted.promotionUuid);
    const after=await capture('promoted',p);
-   assert.equal(after.source,signed.source);
+   if(i!==3||!requireSafe)assert.equal(after.source,signed.source);
    assert.equal(after.version,version);
    assert.equal(after.revision,promoted.targetRevision);
    assert.equal(after.status,'promoted');
+   if(i===3){
+     const previous={...image(baseline),version:before.workspace.version,revision:expectedRevision};
+     const next={...image({source:'resolved',kernelSha256:doc.manifest.sha256,assets:target}),
+       version:targetVersion,revision:promoted.targetRevision};
+     const check=()=>requireAuthorizedCutover(snapshots.slice(start),previous,next);
+     if(requireSafe)check();
+     else assert.throws(check,/Serving changed before promotion/);
+   }
    for(const [id,u] of active){
      const stmt=await host.verifyRekorEnvelope(h.rekorDb.get(id),new Set([h.publicKeyRaw]),true,()=>assert.fail());
      assert.deepEqual(stmt.predicate,read(u).predicate);
@@ -110,8 +123,11 @@ export async function chain(h,assets,last,doc,host){
    batches.push({version,rows:rows.length,expectedRevision,witnessSummary,verified:active.size,payloadBytes:outcome.payloadBytes});
  }
  assert.equal(active.size,238);
- assert.throws(()=>requireAuthorizedCutover(snapshots),/Serving changed before promotion/);
- if(process.argv.includes('--require-safe'))requireAuthorizedCutover(snapshots);
+ // A safety check must never overwrite the recorded historical failure.
+ if(requireSafe){
+   if(guarded)await gate.rollback();
+   return;
+ }
  if(guarded){
    const report={scope:'Offline publisher preflight, isolated keys, no live enforcement',...await gate.rollback()};
    console.log(report);

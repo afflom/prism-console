@@ -340,7 +340,15 @@ node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --guard --w
 node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --require-safe
 ```
 
-The second command must fail on the unmodified archived resolver with
+Run `node tests/cutover-observations.mjs` to replay the recorded early
+switch and a constructed ordering control. The control is local test data.
+The safety check compares the queued, pre-head, post-head, approved and
+promoted observations against the initial archive and the submitted image.
+It checks version, revision, kernel, asset count and the asset map digest.
+It uses distinct disposable identities and never replaces the historical
+failure record. Passing this check alone cannot authorize deployment.
+
+The second command above must fail on the unmodified archived resolver with
 `Serving changed before promotion`. The [first control](serving-gate.json)
 uses two disposable identities and real archived queue statements. Six
 fresh loads decode the selected image, compile its kernel and run MCP

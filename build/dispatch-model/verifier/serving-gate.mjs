@@ -35,9 +35,32 @@ export function selectServingBytes({route,review,directory,required},archive,can
  return raw;
 }
 
-export function requireAuthorizedCutover(snapshots){
- assert.ok(snapshots.length>0);
- for(const row of snapshots){
-   if(row.source==='resolved')assert.equal(row.status,'promoted','Serving changed before promotion');
+// Compare the five observations around a kernel head with two independent
+// expectations. Queue status alone cannot identify the bytes being served.
+export function requireAuthorizedCutover(snapshots,archive,promoted){
+ const phases=[
+   ['queued','ready_to_sign'],
+   ['beforeHead','ready_to_sign'],
+   ['afterHead','ready_to_sign'],
+   ['approved','approved_ready_to_promote'],
+   ['promoted','promoted']
+ ];
+ assert.ok(Array.isArray(snapshots),'Missing cutover observations');
+ assert.equal(snapshots.length,phases.length,'Incomplete cutover observations');
+ for(const release of [archive,promoted]){
+   for(const key of ['revision','kernel','assetMapSha256'])assert.match(release[key],/^[0-9a-f]{64}$/);
+   assert.ok(Number.isSafeInteger(release.assets)&&release.assets>0);
+   assert.ok(typeof release.version==='string'&&release.version.length);
+ }
+ assert.notEqual(archive.revision,promoted.revision,'Promotion must advance the revision');
+ for(const [i,[stage,status]] of phases.entries()){
+   const row=snapshots[i],active=stage==='promoted';
+   assert.equal(row.stage,stage,'Unexpected cutover stage');
+   assert.equal(row.status,status,'Unexpected proposal status');
+   const want=active?promoted:archive;
+   const message=active?'Promoted installation unavailable':'Serving changed before promotion';
+   assert.equal(row.source,active?'resolved':'archive',message);
+   for(const field of ['version','revision','kernel','assetMapSha256','assets'])
+     assert.equal(row[field],want[field],message+' ('+field+')');
  }
 }
