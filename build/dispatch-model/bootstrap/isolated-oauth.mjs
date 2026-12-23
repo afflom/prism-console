@@ -8,11 +8,14 @@ import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 const args=process.argv.slice(2);
 const signing=args[0]==='--model-signing';
-const reviewed=args[0]==='--reviewed-origin';
+const identity=['--identity-browser','--handle-browser'].includes(args[0]);
+const reviewed=identity||args[0]==='--reviewed-origin';
 const ownership=reviewed||['--model-ownership','--bound-issuer'].includes(args[0]);
-const raw=readFileSync(signing?'build/publisher-signing-machine.json':ownership?'build/publisher-studio-ownership.json':'build/publisher-studio-review.json');
+const variant=identity||signing?effectLedgers.find(([flag])=>flag===(identity?args[0]:'--signing-machine')):null;
+if(identity||signing)assert.ok(variant,'Unrecognized ledger image');
+const raw=readFileSync(variant?'build/publisher-'+variant[1]+'.json':ownership?'build/publisher-studio-ownership.json':'build/publisher-studio-review.json');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),signing?effectLedgers.find(([flag])=>flag==='--signing-machine')[3]:ownership?'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
+assert.equal(sha(raw),variant?variant[3]:ownership?'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
 const pack=x=>Buffer.from(JSON.stringify(x));
 const current='https://prism.uor.foundation';
 const bound=reviewed||args[0]==='--bound-issuer';
@@ -68,8 +71,12 @@ if(peer){
  const layout=()=>host.blake3Hex(Buffer.from(canonical(plan)));
  if(fn.layouts)assert.deepEqual(fn.layouts,[layout()]);
  const guard=plan.output.checks.find(c=>c.error==='INVALID_INTEROP_POLICY');
- const required=guard.unless.$equal[1].$canonical.$data;
- assert.deepEqual(required,source.runtime.interop);
+ // The identity compiler validates the lifetime separately. Preserve
+ // that expression while moving the audience to the reviewed origin.
+ const required=identity?guard.unless.$all.at(-1).$equal[1].$canonical:guard.unless.$equal[1].$canonical.$data;
+ const expected=structuredClone(source.runtime.interop);
+ if(identity)expected.maxAgeSeconds={$get:[{$input:'peer'},'maxAgeSeconds']};
+ assert.deepEqual(required,expected);
  required.audience=peerAudience;
  if(model.openid){
    const issuer=plan.output.checks.find(c=>c.error==='INVALID_ISSUER_POLICY');

@@ -24,8 +24,16 @@ try{
  const modelBytes=Buffer.from(canonical(model)),path=join(dir,'model.json'),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
  const root=resolve(import.meta.dirname,'..');
- const imagePath=join(root,'build/replay-bound/visible.json'),image=readFileSync(imagePath);
- const imageSha256='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+ const historical='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+ const imageSha256=process.env.PRISM_DISPOSABLE_IMAGE_SHA256??historical;
+ const file=new Map([
+   [historical,'replay-bound/visible.json'],
+   ['bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951','isolated-identity.json'],
+   ['9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27','isolated-handle.json']
+ ]).get(imageSha256);
+ assert.ok(file,'Unknown disposable workspace image');
+ const imagePath=join(root,'build',file),image=readFileSync(imagePath);
+ assert.equal(sha(image),imageSha256,'Different disposable workspace image');
  const request=modeledRequest(image,modelBytes,{modelSha256,imageSha256});
  const requestSha256=sha(canonical(request));
  const packageManifestSha256=execFileSync(process.execPath,['bootstrap/package-slot.mjs',packageDirectory,
