@@ -110,6 +110,8 @@ export function checkHostedReport(report,verified){
   assert.deepEqual(report.api.duplicateOutcomes,['HANDLE_ALREADY_CLAIMED','HANDLE_ALREADY_CLAIMED']);
   assert.equal(report.api.originalBindingPreserved,true);
   assert.deepEqual(report.browser.map(row=>row.finish),['click','keyboard'],'Both ways to finish are required');
+  assert.ok(!Object.hasOwn(report.api,'memberProfile'),'API account cannot carry a member profile handoff');
+  let keptProfiles=0;
   for(const row of report.browser){
     expectProgress(row.finish+' browser progress',row.progress,
       baseFlags,1,3,['profile','identities'],'IdentitiesLinked');
@@ -117,7 +119,24 @@ export function checkHostedReport(report,verified){
     assert.equal(row.freshSessionReadback.signedInAs,row.handle);
     assert.equal(row.progressPill.afterRestart,row.progressPill.beforeFinish);
     assert.deepEqual(row.pageErrors,[]);
+    if(Object.hasOwn(row,'memberProfile')){
+      const handoff=row.memberProfile;
+      assert.ok(handoff&&typeof handoff==='object'&&!Array.isArray(handoff),'Malformed member profile handoff');
+      assert.deepEqual(Object.keys(handoff).sort(),['persisted','readback','reopenedInNewProcess']);
+      assert.equal(handoff.persisted,true,'Enrolled member profile was not retained');
+      assert.equal(handoff.reopenedInNewProcess,true,'Member profile was not reopened in a second process');
+      const readback=handoff.readback;
+      assert.ok(readback&&typeof readback==='object'&&!Array.isArray(readback),'Missing member profile readback');
+      assert.deepEqual(Object.keys(readback).sort(),['handle','keyFingerprint','ledgerSha256','responsesChecked','responsesOffLedger']);
+      assert.equal(readback.handle,row.handle,'Member profile readback names another account');
+      assert.equal(readback.keyFingerprint,row.keyFingerprint,'Member profile readback names another key');
+      assert.equal(readback.ledgerSha256,expected.ledger.ledgerSha256,'Member profile readback names another ledger');
+      assert.ok(Number.isSafeInteger(readback.responsesChecked)&&readback.responsesChecked>0,'Member profile readback has no ledger responses');
+      assert.equal(readback.responsesOffLedger,0,'Member profile readback read off the ledger');
+      keptProfiles++;
+    }
   }
+  assert.ok(keptProfiles<=1,'More than one member profile handoff');
   assert.equal(new Set([report.api.handle,...report.browser.map(row=>row.handle)]).size,3);
   return true;
 }

@@ -45,4 +45,26 @@ for(const [name,mutate] of Object.entries(faults)){
   mutate(altered);
   assert.throws(()=>checkHostedReport(altered,verified),undefined,'stored report fault not refused: '+name);
 }
-console.log('Stored J-30 report accepted; '+Object.keys(faults).length+' in-memory mutations refused.');
+// The optional retained-member handoff is checked when present and refuses
+// altered account, key, ledger or profile fields.
+const member=structuredClone(hosted);
+const click=member.browser[0];
+click.memberProfile={persisted:true,reopenedInNewProcess:true,readback:{
+  handle:click.handle,keyFingerprint:click.keyFingerprint,ledgerSha256:verified.ledger.ledgerSha256,
+  responsesChecked:2,responsesOffLedger:0}};
+assert.equal(checkHostedReport(member,verified),true);
+const memberFaults={
+  notPersisted:r=>{r.browser[0].memberProfile.persisted=false},
+  notReopened:r=>{r.browser[0].memberProfile.reopenedInNewProcess=false},
+  handleChanged:r=>{r.browser[0].memberProfile.readback.handle='j30-other-member'},
+  keyChanged:r=>{r.browser[0].memberProfile.readback.keyFingerprint='sha256:'+sha('other member key')},
+  ledgerChanged:r=>{r.browser[0].memberProfile.readback.ledgerSha256=sha('other member ledger')},
+  offLedger:r=>{r.browser[0].memberProfile.readback.responsesOffLedger=1},
+  pathIncluded:r=>{r.browser[0].memberProfile.path='/private/profile'},
+};
+for(const [name,mutate] of Object.entries(memberFaults)){
+  const altered=structuredClone(member);
+  mutate(altered);
+  assert.throws(()=>checkHostedReport(altered,verified),undefined,'stored member handoff fault not refused: '+name);
+}
+console.log('Stored J-30 report accepted; '+(Object.keys(faults).length+Object.keys(memberFaults).length)+' in-memory mutations refused.');

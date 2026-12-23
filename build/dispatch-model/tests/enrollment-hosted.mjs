@@ -3,7 +3,8 @@
 // installation identity from a verified receipt and the candidate digest:
 //
 //   node tests/enrollment-hosted.mjs --origin https://<testnet origin> \
-//     --installation <verified.json> --candidate <sha256> [--write <report.json>]
+//     --installation <verified.json> --candidate <sha256> [--write <report.json>] \
+//     [--member-profile <empty directory outside the checkout>]
 //
 // <verified.json> is the result of verifyInstallation in #35's
 // verifier/publisher-installation.mjs for the operator's authenticated receipt.
@@ -12,7 +13,10 @@
 //
 // The run creates three accounts with fresh random handles and disposable keys on
 // that ledger. Keys and bearers stay in this process; the report holds handles,
-// key fingerprints, ledger positions and outcomes.
+// key fingerprints, ledger positions and outcomes. With --member-profile, the
+// click browser account keeps the supplied empty profile directory for its
+// member, is never deleted, and is reopened by a second process to match its
+// handle, key fingerprint and ledger before the report is emitted.
 //
 //   node tests/enrollment-hosted.mjs --self-test
 //
@@ -25,12 +29,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {checkProgress,keyFingerprint,publisherInstallation,checkLedgerHeader,checkHostedReport,verifiedInstallation,checkCandidate} from '../verifier/enrollment-journey.mjs';
 
 const network=globalThis.fetch; // the fixture module replaces fetch; the journey never uses that one
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
 const selfTest=process.argv.includes('--self-test');
+const memberReopen=process.argv.includes('--member-reopen');
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const bearerFor=(subject,publicKeyRaw,privateKey)=>{
   const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -39,11 +46,85 @@ const bearerFor=(subject,publicKeyRaw,privateKey)=>{
 };
 const browserPath=process.env.CHROMIUM??['/usr/bin/google-chrome','/usr/bin/chromium-browser','/snap/bin/chromium']
   .find(file=>fs.existsSync(file))??chromium.executablePath();
+const checkoutRoot=fs.realpathSync(fileURLToPath(new URL('../../../',import.meta.url)));
+
+function checkMemberProfilePath(profile){
+  assert.equal(typeof profile,'string','Member profile path is required');
+  assert.ok(path.isAbsolute(profile),'Member profile must be an absolute path');
+  assert.ok(fs.existsSync(profile),'Member profile directory must exist and be empty');
+  const real=fs.realpathSync(profile);
+  assert.ok(fs.statSync(real).isDirectory(),'Member profile must be a directory');
+  const relative=path.relative(checkoutRoot,real);
+  assert.ok(relative.startsWith('..')&&!path.isAbsolute(relative),'Member profile must be outside the checkout');
+  assert.equal(fs.readdirSync(real).length,0,'Member profile directory must be empty before the run');
+  return real;
+}
+
+// Open a retained member profile in a fresh process and confirm the same
+// subject, public key and ledger before the handoff report is emitted.
+export async function reopenMemberProfile({origin,profile,identity,expectedHandle,expectedKeyFingerprint}){
+  const ledger=publisherInstallation(identity);
+  const seen={checked:0,off:0};
+  let ledgerError=null;
+  const observe=headers=>{
+    seen.checked++;
+    try{checkLedgerHeader(ledger,headers)}catch(error){seen.off++;ledgerError=error;throw error}
+  };
+  const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,args:['--no-sandbox'],serviceWorkers:'block'});
+  try{
+    const page=context.pages()[0]??await context.newPage();
+    page.setDefaultTimeout(20000);
+    let authorization=null;
+    page.on('request',request=>{try{if(new URL(request.url()).origin===origin)authorization=request.headers().authorization??authorization}catch{}});
+    page.on('response',response=>{
+      const url=new URL(response.url());
+      if(url.origin===origin&&(url.pathname==='/mcp'||url.pathname==='/graphql'))
+        try{observe(new Headers(response.headers()))}catch{}
+    });
+    await page.goto(origin+'/#home');
+    await page.waitForFunction(()=>document.querySelector('#noti-custody-text')?.textContent.includes('uor://'));
+    if(ledgerError)throw ledgerError;
+    assert.ok(authorization,'Reopened member profile made no authenticated read');
+    const response=await network(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
+      headers:{'content-type':'application/json',accept:'application/json, text/event-stream',authorization},
+      body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ userAccount }',variables:{}}}})});
+    observe(response.headers);
+    const text=await response.text();let json=null;try{json=JSON.parse(text)}catch{}
+    const row=json?.result?.structuredContent?.data?.userAccount;
+    const publicKeyRaw=row?.account?.publicKeyRaw??row?.publicKeyRaw;
+    assert.equal(row?.handle,expectedHandle,'Reopened member profile is another account');
+    assert.equal(keyFingerprint(publicKeyRaw),expectedKeyFingerprint,'Reopened member profile key differs');
+    assert.equal(seen.off,0,'A response was read off the ledger');
+    return {handle:row.handle,keyFingerprint:keyFingerprint(publicKeyRaw),ledgerSha256:ledger.ledgerSha256,
+      responsesChecked:seen.checked,responsesOffLedger:seen.off};
+  }finally{await context.close().catch(()=>{})}
+}
+
+function reopenMemberInSecondProcess(payload){
+  return new Promise((resolve,reject)=>{
+    const child=spawn(process.execPath,[fileURLToPath(import.meta.url),'--member-reopen'],{stdio:['pipe','pipe','pipe']});
+    let out='',err='';
+    child.stdout.on('data',chunk=>{out+=chunk});
+    child.stderr.on('data',chunk=>{err+=chunk});
+    child.on('error',()=>reject(Error('Member profile second process could not start')));
+    child.on('close',code=>{
+      if(code!==0){
+        const line=err.split('\n').find(line=>/AssertionError|Error:/.test(line))??'Member profile reopen failed';
+        reject(Error(line.replace(/^.*?(AssertionError[^\n]*|Error: [^\n]*).*$/,'$1').trim()));
+        return;
+      }
+      try{resolve(JSON.parse(out))}catch{reject(Error('Member profile second process returned invalid output'))}
+    });
+    child.stdin.end(JSON.stringify(payload));
+  });
+}
 
 // One journey on one origin. `identity` is the verified installation; `restart`
 // lets the self-test replace the worker between the writes and the readback.
-export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
+// `memberProfile` opts into retaining one empty member-controlled profile.
+export async function enrollmentJourney({origin,identity,restart=async()=>{},memberProfile=null}){
   const ledger=publisherInstallation(identity);
+  const memberDir=memberProfile?checkMemberProfilePath(memberProfile):null;
   const seen={checked:0,off:0};
   const observe=headers=>{
     seen.checked++;
@@ -140,7 +221,8 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
   //    keyboard, then each profile in a new browser process.
   const browser=[];
   for(const finish of ['click','keyboard']){
-  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j30-profile-'));
+  const keepProfile=finish==='click'&&Boolean(memberDir);
+  const profile=keepProfile?memberDir:fs.mkdtempSync(path.join(os.tmpdir(),'j30-profile-'));
   const webHandle='j30-w-'+crypto.randomBytes(4).toString('hex');
   const pageErrors=[];
   const launch=async()=>{
@@ -194,15 +276,31 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{}}){
     assert.equal(afterRestart,beforeFinish);
     await context.close();
     assert.deepEqual(pageErrors,[]);
-    browser.push({finish,handle:webHandle,keyFingerprint:keyFingerprint(row.publicKeyRaw),progress,
+    browser.push({finish,handle:webHandle,keyFingerprint:keyFingerprint(row.publicKeyRaw??row.account?.publicKeyRaw),progress,
       progressPill:{beforeFinish,afterRestart},freshSessionReadback:{browserProcess:'new',signedInAs:webHandle},pageErrors});
-  }finally{fs.rmSync(profile,{recursive:true,force:true})}
+  }finally{if(!keepProfile)fs.rmSync(profile,{recursive:true,force:true})}
+  }
+  if(memberDir){
+    const click=browser.find(row=>row.finish==='click');
+    const readback=await reopenMemberInSecondProcess({origin,profile:memberDir,identity,
+      expectedHandle:click.handle,expectedKeyFingerprint:click.keyFingerprint});
+    assert.deepEqual(Object.keys(readback).sort(),['handle','keyFingerprint','ledgerSha256','responsesChecked','responsesOffLedger']);
+    assert.equal(readback.handle,click.handle,'Reopened member profile restored another account');
+    assert.equal(readback.keyFingerprint,click.keyFingerprint,'Reopened member profile restored another key');
+    assert.equal(readback.ledgerSha256,identity.ledgerSha256,'Reopened member profile read another ledger');
+    assert.equal(readback.responsesOffLedger,0,'Member profile read off the ledger');
+    assert.ok(Number.isSafeInteger(readback.responsesChecked)&&readback.responsesChecked>0);
+    click.memberProfile={persisted:true,reopenedInNewProcess:true,readback};
   }
   assert.equal(seen.off,0,'A response was read off the ledger');
   return {api,browser,ledger,responsesChecked:seen.checked,responsesOffLedger:seen.off};
 }
 
-if(selfTest){
+if(memberReopen){
+  const payload=JSON.parse(fs.readFileSync(0,'utf8'));
+  const result=await reopenMemberProfile(payload);
+  process.stdout.write(JSON.stringify(result));
+}else if(selfTest){
   // The fixture ledger and a local server stand in for the installation.
   const {fixtureDirectory,loadHost}=await import('./runtime.mjs');
   await import('./fixtures.mjs');
@@ -270,24 +368,82 @@ if(selfTest){
     assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,note:'Bearer uor1.x.y'}},verified),/credential/);
     assert.throws(()=>checkHostedReport({...hosted,api:{...hosted.api,duplicateOutcomes:['HANDLE_ALREADY_CLAIMED']}},verified));
     assert.throws(()=>checkHostedReport({...hosted,browser:hosted.browser.slice(0,1)},verified),/Both ways to finish/);
+
+    // Opt-in retained member profile: the default journey above stayed
+    // disposable. This run keeps one empty member profile outside the checkout
+    // and reopens it in a second process over the same ledger.
+    const memberProfile=fs.mkdtempSync(path.join(os.tmpdir(),'j30-member-'));
+    const memberRun=await enrollmentJourney({origin,identity,memberProfile,
+      restart:async()=>{kernel=await worker();restarts++}});
+    assert.ok(fs.existsSync(memberProfile)&&fs.readdirSync(memberProfile).length>0,'Member profile was not retained');
+    const memberReport={type:'prism.enrollment.hosted.v1',scope:'fixture-self-test',
+      note:'Local HTTP server on the fixture ledger. This exercises the retained member profile and is not a publisher Testnet observation.',
+      environment:{bundleSha256:sha(raw),workerRestarts:3,
+        responsesChecked:memberRun.responsesChecked,responsesOffLedger:memberRun.responsesOffLedger},
+      api:memberRun.api,browser:memberRun.browser};
+    const memberClick=memberRun.browser.find(row=>row.finish==='click');
+    const memberHandoff=memberClick.memberProfile;
+    assert.equal(memberClick.memberProfile.persisted,true);
+    assert.equal(memberClick.memberProfile.reopenedInNewProcess,true);
+    assert.equal(memberHandoff.readback.handle,memberClick.handle);
+    assert.equal(memberHandoff.readback.keyFingerprint,memberClick.keyFingerprint);
+    assert.equal(memberHandoff.readback.ledgerSha256,identity.ledgerSha256);
+    assert.ok(memberHandoff.readback.responsesChecked>0);
+    assert.equal(memberHandoff.readback.responsesOffLedger,0);
+    assert.ok(!JSON.stringify(memberReport).includes(memberProfile),'Member profile path leaked into the report');
+    const memberHosted={...memberReport,scope:'publisher-testnet',
+      environment:{ledger:identity,candidateSha256:verified.imageSha256,
+        responsesChecked:memberRun.responsesChecked,responsesOffLedger:0}};
+    assert.equal(checkHostedReport(memberHosted,verified),true);
+    const memberFaults={
+      memberProfileNotPersisted:r=>{r.browser[0].memberProfile.persisted=false},
+      memberProfileNotReopened:r=>{r.browser[0].memberProfile.reopenedInNewProcess=false},
+      memberProfileHandleChanged:r=>{r.browser[0].memberProfile.readback.handle='j30-other-member'},
+      memberProfileKeyChanged:r=>{r.browser[0].memberProfile.readback.keyFingerprint='sha256:'+sha('other member key')},
+      memberProfileLedgerChanged:r=>{r.browser[0].memberProfile.readback.ledgerSha256=sha('other member ledger')},
+      memberProfileOffLedger:r=>{r.browser[0].memberProfile.readback.responsesOffLedger=1},
+      memberProfilePathIncluded:r=>{r.browser[0].memberProfile.path='/private/profile'},
+    };
+    for(const [name,mutate] of Object.entries(memberFaults)){
+      const changed=structuredClone(memberHosted);
+      mutate(changed);
+      assert.throws(()=>checkHostedReport(changed,verified),undefined,'member handoff fault not refused: '+name);
+    }
+    await assert.rejects(reopenMemberInSecondProcess({origin,profile:memberProfile,identity,
+      expectedHandle:'j30-other-member',expectedKeyFingerprint:memberClick.keyFingerprint}),
+      /another account/);
+    await assert.rejects(reopenMemberInSecondProcess({origin,profile:memberProfile,
+      identity:{...identity,ledgerSha256:sha('other member ledger')},
+      expectedHandle:memberClick.handle,expectedKeyFingerprint:memberClick.keyFingerprint}),
+      /Worker ledger differs from installation/);
+    await assert.rejects(enrollmentJourney({origin,identity,memberProfile:path.resolve('tests')}),/outside the checkout/);
+    await assert.rejects(enrollmentJourney({origin,identity,memberProfile}),/must be empty before the run/);
     // The runner stops on the first response from another ledger, and refuses a fixture identity.
     served=sha('another ledger');
     await assert.rejects(enrollmentJourney({origin,identity}),/Worker ledger differs from installation/);
     await assert.rejects(enrollmentJourney({origin,identity:{...identity,kind:'fixture'}}),/Fixture ledger or missing publisher identity/);
     await assert.rejects(enrollmentJourney({origin,identity:undefined}),/Fixture ledger or missing publisher identity/);
-    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true]))};
+    report.memberProfileSelfTest={profileRetained:true,secondProcessReadback:true,
+      sameAccount:true,sameKeyFingerprint:true,sameLedger:true,pathRedacted:true,
+      hostedReportAccepted:true,wrongAccountRefused:true,wrongLedgerRefused:true,
+      profileInsideCheckoutRefused:true,nonEmptyProfileRefused:true,
+      alteredHandoffsRefused:Object.keys(memberFaults).length,
+      responsesChecked:memberHandoff.readback.responsesChecked};
+    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,memberProfileWrongAccount:true,memberProfileWrongLedger:true,memberProfileInsideCheckout:true,memberProfileNotEmpty:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true])),...Object.fromEntries(Object.keys(memberFaults).map(name=>['memberProfile/'+name,true]))};
     const text=JSON.stringify(report,null,2)+'\n';
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');
   }finally{server.close()}
 }else{
   const origin=option('origin'),installation=option('installation'),candidate=option('candidate');
-  assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256>, or --self-test');
+  assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256> [--member-profile <empty dir>], or --self-test');
   assert.equal(new URL(origin).protocol,'https:','The installation is reached over https');
   assert.match(candidate,/^[0-9a-f]{64}$/);
+  const memberOption=process.argv.includes('--member-profile');
+  const memberProfile=memberOption?checkMemberProfilePath(option('member-profile')):null;
   const verified=verifiedInstallation(JSON.parse(fs.readFileSync(installation)));
   checkCandidate(verified,candidate); // before any account is created
-  const run=await enrollmentJourney({origin:new URL(origin).origin,identity:verified.ledger});
+  const run=await enrollmentJourney({origin:new URL(origin).origin,identity:verified.ledger,memberProfile});
   const report={type:'prism.enrollment.hosted.v1',scope:'publisher-testnet',
     environment:{origin:new URL(origin).origin,ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
       responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
