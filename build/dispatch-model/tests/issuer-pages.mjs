@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 const args=process.argv.slice(2),rules=args.includes('--rules'),count=Number(args.find(a=>/^\d+$/.test(a))??6000);
 const edge='/artifacts/edge-translator-shim.js',b64=x=>Buffer.from(x).toString('base64url'),sha=x=>createHash('sha256').update(x).digest('hex');
-const before=JSON.parse(readFileSync('build/browser-probes.json')).assets[edge].bodyText,raw=readFileSync('build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
+const before=JSON.parse(readFileSync('build/combined-account-views.json')).assets[edge].bodyText,raw=readFileSync('build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
 const names=['issuerKeys','consentDocument','renderConsent','openGrant','finishGrant','transactGrant','exchangeIdentityCode','redeemIdentityCode','issuerUserInfo','identityRequest'];
 const load=text=>loadHost(text+'\nexport {ISSUER,'+names.join(',')+'};');
 const real={now:Date.now,random:crypto.getRandomValues.bind(crypto)},start=1766500000;

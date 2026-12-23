@@ -49,6 +49,7 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--combined-account-views',['browser-probes','combined-account-views',installAccountViews,'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8']],
  ['--account-views',['combined-live','account-views',installAccountViews,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f']],
  ['--edge-response',['combined-live-preview','edge-response',installEdgeResponse,'6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']],
  ['--combined-live-preview',['combined-paths','combined-live-preview',installCombinedPreview,
@@ -60,8 +61,8 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
- ['--issuer-pages',['browser-probes','issuer-pages',installIssuerPages,
-   'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5']],
+ ['--issuer-pages',['combined-account-views','issuer-pages',installIssuerPages,
+   '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec']],
  ['--browser-probes',['combined-response','browser-probes',installBrowserProbes,
    '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708']],
  ['--combined-response',['combined-live','combined-response',installEdgeResponse,

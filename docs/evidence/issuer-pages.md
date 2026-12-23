@@ -1,10 +1,11 @@
 # The issuer's pages and grant rules in the model
 
-`--issuer-pages` continues from [browser-probes](browser-probes.md)
-`b758f28b`. It gives
-`bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5`,
-8,312,299 bytes, with 76,308 left before the evidence documents. Both engines
-rebuild it byte for byte. The browser module doesn't change.
+`--issuer-pages` continues from the combined account views
+[`5a7c0e23`](account-views.md#composition-with-browser-measurements). It gives
+`61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec`,
+8,315,796 bytes, with 72,811 left before the evidence documents. Both engines
+rebuild it byte for byte. The two steps give the same bytes in either order.
+The browser module doesn't change.
 
 ## What moved
 
@@ -75,6 +76,7 @@ callbacks in this group, and 539 in 15 groups on this image.
 ## Replay from build/dispatch-model
 
 ```sh
+node bootstrap/measured-operands.mjs --combined-account-views
 node bootstrap/measured-operands.mjs --issuer-pages
 node tests/issuer-pages.mjs 12000
 node tests/issuer-pages.mjs --rules
