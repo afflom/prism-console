@@ -167,7 +167,21 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
-export const orderedSiteOwners=[...new Set(orderedSites.map(site=>site[4][0]))];
+// tests/reader-display.mjs replays the ten display projections. Neither
+// the tab/launch handler nor the item-versus-spec fallback is approved.
+export const readerDisplaySites=[
+ ['(anonymous)','f85ee14d9e498d22b94adbcea04384f22f8ae64d84bbdd071cdde70ba3a9218b'],
+ ['(anonymous)','2e26bc54bc071010739259f0b7f0cc688a05ebe9b196edfb1caf0d7a68f9cade'],
+ ['(anonymous)','6268968e3a706d114d8cfe8256acce8ab4b45bdc893d1bd91150548d6f0a480a'],
+ ['hero','eca1e1750780935c79b8fea3dbb461f3bd5172610556b65513a9baffd088854c'],
+ ['(anonymous)','b3980d940806075d08ad836e05891c57765a532cbaa48853a68296c0a4de638d'],
+ ['(anonymous)','2f57476bfea0d0c4ecabf2bc7d1d63239fff80d3f2f099c65f49c3f50a244f70'],
+ ['fields','7152f834460fb24d15bcf2ef5bc4d2b5fe290a676c86756e7afe45be1361d677'],
+ ['(anonymous)','8c1a902230122178bb03d37f4b1c8d791507bab1ddd92dff71fc52b576c8dd62'],
+ ['related','185c9da838884aa07caf19f324db7a09c3b99f8618f82a5d5107ed6bd7a21549'],
+ ['(anonymous)','bb2b162659d606bdbd683135fba18d97a1e5d5d647731baab40820383970d197'],
+].map(([name,digest])=>['renderBrowserSurface',name,digest,'generic-display',['renderBrowserSurface']]);
+export const orderedSiteOwners=[...new Set([...orderedSites,...readerDisplaySites].map(site=>site[4][0]))];
 // tests/worker-helpers.mjs exercises only these closures on the original
 // worker. The surrounding selection, flows and execution remain unresolved.
 const workerHelpers=[
@@ -425,7 +439,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
- if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
+ if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);

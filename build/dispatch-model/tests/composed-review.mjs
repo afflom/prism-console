@@ -15,7 +15,7 @@ import {parse} from 'acorn';
 import {reviewedOwners} from '../verifier/reviewed-owners.mjs';
 import {helpers as readbackHelpers,replaced} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {primitiveReviewSnapshot,reviewPrimitiveSites} from '../verifier/host-sites.mjs';
+import {readerDisplaySites,primitiveReviewSnapshot,reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import {releaseModelPart} from '../verifier/release-selection.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
 
@@ -73,7 +73,7 @@ if(reordered){
  assert.deepEqual([...old.keys()].filter(name=>!now.has(name)),[]);
  assert.deepEqual([...now].filter(([name,text])=>old.get(name)!==text).map(([name])=>name).sort(),['browse',...orderHelpers].sort());
  const approved=review=>moduleReview(review,path).rows.flatMap(row=>row.callbacks.flatMap(c=>c.reviewed?[[row.entry,c.name,c.sha256,c.reviewed]]:[]));
- assert.deepEqual(approved(composed).filter(([,,,r])=>!Object.hasOwn(orderReview,r.owner)),approved(prior));
+ assert.deepEqual(approved(composed).filter(([,,,r])=>r.owner!=='renderBrowserSurface'&&!Object.hasOwn(orderReview,r.owner)),approved(prior));
 }
 if(paged&&!reordered&&!observed)assert.equal(composed.bundle.assets['/manager-app.js'].bodyText,issuerParent.bundle.assets['/manager-app.js'].bodyText,'Changed browser module');
 if(views){
@@ -178,6 +178,10 @@ for(const path of ['/manager-app.js',edge]){
      }
    }
    if(hasOrder&&path==='/manager-app.js'){
+     if(row.entry==='renderBrowserSurface'){
+       for(const [,name,sha256,category,[holder]] of readerDisplaySites)
+        expected.push(key({name,sha256,reviewed:{owner:holder,category}}));
+     }
      for(const [name,count] of Object.entries(orderReview)){
        if(row.entry!==(name==='renderValNode'?'APP_STREAM_TYPES':'renderHome'))continue;
        assert.ok(reviewedOwners(bundle).includes(name));
@@ -484,7 +488,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?402:observed?391:reordered?368:hasTransport?357:paged?356:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?412:observed?391:reordered?378:hasTransport?357:paged?356:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
