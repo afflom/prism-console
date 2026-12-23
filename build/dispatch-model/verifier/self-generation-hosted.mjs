@@ -139,7 +139,6 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
  );
  assert.equal(raw.type,'prism.self-generation.operator.v1','Unexpected operator config type');
  const installation=verifiedHostedInstallation(raw.installation);
- assert.ok(installation.entryPointSha256,'installation.entryPointSha256 is required before starting a hosted run');
  assert.match(String(raw.trustedRoot),hex64,'trustedRoot must be 64 lowercase hex characters');
  assert.match(String(raw.expectedSource),blake3Pattern,'expectedSource must be blake3:<64-hex>');
  assert.match(String(raw.testnetName),testnetNamePattern,'Invalid testnetName');
@@ -187,7 +186,11 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
  const receipt=fs.readFileSync(receiptFile);
  const installed=installationReceipt(installation.ledger,receipt);
  assert.equal(installed.bundleSha256,installation.imageSha256,'Receipt names another manager bundle');
- assert.equal(installed.entryPointSha256,installation.entryPointSha256,'Receipt names another entry point');
+ if(installation.entryPointSha256!==undefined){
+   assert.equal(installed.entryPointSha256,installation.entryPointSha256,'Receipt names another entry point');
+ }
+ const entryPointSha256=installation.entryPointSha256??installed.entryPointSha256;
+ assert.match(String(entryPointSha256),hex64,'Receipt entryPointSha256 must be 64 lowercase hex characters');
  const cert=reviewerCertificate(directory,raw.reviewer.subject);
  const reviewerCheckout=raw.reviewer.reviewerCheckout!==undefined?path.resolve(raw.reviewer.reviewerCheckout):undefined;
  if(requireReviewerCheckout){
@@ -211,7 +214,7 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
 
  return {
    type:raw.type,
-   installation,
+   installation:{...installation,entryPointSha256},
    trustedRoot:raw.trustedRoot,
    expectedSource:raw.expectedSource,
    testnetName:raw.testnetName,
@@ -225,7 +228,7 @@ export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheck
    trusted:{
      installation:installation.ledger,
      receipt,
-     entryPointSha256:installation.entryPointSha256,
+     entryPointSha256,
      directory,
      reviewer:raw.reviewer.subject
    },

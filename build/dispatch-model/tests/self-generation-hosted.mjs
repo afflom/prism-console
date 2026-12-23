@@ -744,7 +744,13 @@ async function runSelfTest(){
    expectRefuse(()=>loadHostedOperatorConfig(write600('same-key.json',{...baseConfig,reviewer:{...baseConfig.reviewer,keyFile:agentKeyFile}}),repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>loadHostedOperatorConfig(write600('bad-name.json',{...baseConfig,testnetName:'Bad_Name'}),repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>loadHostedOperatorConfig(validConfigFile,repoRoot,{requireReviewerCheckout:true}));
-   expectRefuse(()=>loadHostedOperatorConfig(write600('no-entry.json',{...baseConfig,installation:{...baseConfig.installation,entryPointSha256:undefined}}),repoRoot,{requireReviewerCheckout:false}));
+   // Unmodified #35 verifyModeledInstallation output omits entryPointSha256;
+   // recover it from the authenticated receipt bytes, and refuse explicit mismatches.
+   const {entryPointSha256:_omitEntry,...installWithoutEntry}=baseConfig.installation;
+   const fromReceipt=loadHostedOperatorConfig(write600('no-entry.json',{...baseConfig,installation:installWithoutEntry}),repoRoot,{requireReviewerCheckout:false});
+   assert.equal(fromReceipt.trusted.entryPointSha256,entrySha);
+   assert.equal(fromReceipt.installation.entryPointSha256,entrySha);
+   expectRefuse(()=>loadHostedOperatorConfig(write600('bad-entry.json',{...baseConfig,installation:{...baseConfig.installation,entryPointSha256:sha('other-entry')}}),repoRoot,{requireReviewerCheckout:false}));
    const contribDir=write600('contrib-dir.json',{...directory,issuedCertificates:[{certificate:{...directory.issuedCertificates[0].certificate,role:'contributor'}}]});
    expectRefuse(()=>loadHostedOperatorConfig(write600('contrib-op.json',{...baseConfig,reviewer:{...baseConfig.reviewer,directoryFile:contribDir}}),repoRoot,{requireReviewerCheckout:false}));
    const revokedDir=write600('revoked-dir.json',{...directory,issuedCertificates:[{certificate:{...directory.issuedCertificates[0].certificate,revoked:true}}]});
