@@ -133,3 +133,43 @@ fixture approval and two replacements. The second removes the fixture
 certificate. It exercises the #46 session verifier with real kernel
 responses. It does not access the retained browser profile or establish
 steward approval on Foundation infrastructure.
+
+## Check the team installation before mounting it
+
+From build/dispatch-model on #27, review the public model and the
+development distribution independently. Use the expected SHA-256
+values for those inputs and for the proposed image and request.
+The request file must be the exact canonical unsigned request bytes.
+Keep real operator inputs outside the checkout.
+
+```sh
+node tests/reviewed-replay.mjs "$MODEL" "$MODEL_SHA" "$IMAGE" "$IMAGE_SHA" "$REQUEST_SHA" \
+  --team "$SEED" "$SEED_SHA" "$REQUEST"
+```
+
+This mode checks the combined browser's isolated ledger adapter.
+It reconstructs the isolated source from the reviewed distribution,
+including the issuer, peer audience, client and J-23 comparison. It
+also reconstructs the library and compares the emitted worker and
+served identity documents before loading the worker. The supplied
+request must match the one calculated from the model and distribution.
+The test verifies discovery of compiler, private revision and Testnet
+actions. On both engines it calls `prism_compile` via MCP with
+`action=rebuild_workspace` and `view=graph`, then checks the base
+source and runtime library against the distribution.
+
+For offline refusal controls using the public fixtures, run
+
+```sh
+node tests/shared-browser-fixture.mjs --combined-browser
+node tests/team-origin.mjs
+```
+
+The controls reject changes to the distribution digest, model, request,
+adapter, library, source, worker and client document. The 72effce9 input
+and 433f5b29 installation gave source
+`blake3:94cdf40cd8556426eca48dfde5c0a2723666e9ce476e8970ce92488ccc2fdc99`.
+MCP and GraphQL agreed. Both engines refused the two wrong issuers
+and two foreign resources. The runtime declaration remains unaccepted.
+The offline replay supplies no live route, grant or installation receipt.
+Verify the actual service and cross-account isolation separately.
