@@ -900,3 +900,17 @@ transcript failed runtime.accepted. Ranks 30 and 32 failed with zero
 verified results. All 12 signed negative submissions failed. The
 398-record synthetic rehearsal refused six receipt substitutions and
 21 of 23 attachment requests. None of these checks authorize release.
+
+### Worker preview and offline title
+
+Select `edge-response` for the [51b916f5 review](edge-response-review.json)
+and [measurement](edge-response-measurement.json). Both engines passed
+36 positive and 79 negative checks. The combined copy used 8,384,978
+bytes with 3,629 left. Staging wrote 174 of 175 signed parts and
+refused the runtime declaration. All 16 staging alterations failed.
+The capability report covered 35 advertised capabilities and rejected
+21 substitutions. The transcript failed runtime.accepted. Ranks 30 and
+32 failed with zero verified results and all 12 signed negative cases
+failed. The synthetic 398-record rehearsal rejected 21 of 23 attachment
+requests and six receipt changes. The [installed child replay](installed-successor-check.md)
+uses independent signed observations on different bytes.
