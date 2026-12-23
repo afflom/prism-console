@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {rules as policed,compiled as policedDigest,helpers as policyHelpers} from './editor-policy.mjs';
 import {rules as flowed,compiled as flowedDigest,helpers as flowHelpers} from './editor-flows.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 export const marker='@prism:workspaceEditor@';
@@ -109,12 +110,15 @@ export const helpers=[
  ['previewRevision','91d070fed46145c613070bb49f356a16d76f8cdb886e1f465885b9e3fb2aac49'],
  ['digest','2a0e14972655645ef5b813ec6d33d18b54909f050879c26a23f289b1b37cf8cd']
 ];
+// Which steps an image has: the first rules, the order of work, or also the
+// choices that came with the second one.
+export const editorStep=rules=>Object.hasOwn(rules??{},'places')?2:Object.hasOwn(rules??{},'flows')?1:0;
 export function workspaceEditorPart(source,drivers){
  const {workspaceEditor}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!workspaceEditor&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated editor projection');
- const flows=Object.hasOwn(workspaceEditor??{},'flows');
- assert.equal(sha(canonical(workspaceEditor)),flows?flowed:rules,'Unreviewed editor rules');
+ const [reviewed,digest]=[[rules,compiled],[flowed,flowedDigest],[policed,policedDigest]][editorStep(workspaceEditor)];
+ assert.equal(sha(canonical(workspaceEditor)),reviewed,'Unreviewed editor rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -123,15 +127,15 @@ export function workspaceEditorPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The editor rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-3),fixed(flows?flowedDigest:compiled),'The compiler does not check the editor rules');
+ assert.deepEqual(checks.at(-3),fixed(digest),'The compiler does not check the editor rules');
  assert.ok(drivers.controller[at-1].endsWith('const desk=')&&drivers.controller[at+1].startsWith(';function deskStep('));
  return [JSON.stringify(workspaceEditor)];
 }
-export function matchEditorHelpers(row,tree,flows=false){
+export function matchEditorHelpers(row,tree,step=0){
  // Besides functions, the group holds the projected rules and the page state.
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join()),from=names.indexOf('rebuildWorkspace'),to=names.indexOf('requireMatch'),part=tree.body.slice(from,to);
  assert.ok(from>0&&to>from);
  assert.deepEqual(part.flatMap((n,i)=>(n.declaration??n).type==='FunctionDeclaration'?[]:[names[from+i]??n.type]),['editor','desk'],'Editor rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),flows?flowHelpers:helpers,'Changed editor helper');
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),[helpers,flowHelpers,policyHelpers][step],'Changed editor helper');
 }

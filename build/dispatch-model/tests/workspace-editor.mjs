@@ -1,7 +1,7 @@
 // Compare the workspace editor and the compiler controls that read the source
 // model with the code they replace. Both get the same page, clicks, replies
 // and faults. They must send, check, show and keep the same things.
-//   node tests/workspace-editor.mjs [--source] [--update] [--editor-flows]   CASES=8000
+//   node tests/workspace-editor.mjs [--source] [--update] [--editor-flows|--editor-policy]   CASES=8000
 // It runs in four parts, about 1.5 GB each. To run them yourself, use
 // --part 0 to 3 and then --from with the four files that hold their answers.
 import fs from 'node:fs';
@@ -16,25 +16,27 @@ import {smallPage} from './small-page.mjs';
 import {bounds,parent,child} from '../bootstrap/workspace-editor.mjs';
 import {marker} from '../verifier/workspace-editor.mjs';
 import {parent as flowParent,child as flowChild,flowRules,flowText} from '../bootstrap/editor-flows.mjs';
+import {child as policyChild,policyRules,policyText} from '../bootstrap/editor-policy.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex'),early=process.argv.includes('--source');
 const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part')),total=Number(process.env.CASES??8000);
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts,'Bad part');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
-const transaction=process.argv.includes('--transaction-editor'),flows=process.argv.includes('--editor-flows');
+const transaction=process.argv.includes('--transaction-editor'),policy=process.argv.includes('--editor-policy'),flows=policy||process.argv.includes('--editor-flows');
 assert.ok(!transaction||!early&&!flows);
 const priorRaw=raw(transaction?'directory-transaction':flows?flowParent:parent),prior=JSON.parse(priorRaw);
-const imageRaw=early?null:raw(transaction?'transaction-editor':flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
+const imageRaw=early?null:raw(transaction?'transaction-editor':policy?policyChild:flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
 if(transaction){
  assert.equal(sha(priorRaw),'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
  assert.equal(sha(imageRaw),'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 }
-const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior)),written=()=>{const rules=JSON.parse(fs.readFileSync('models/workspace-editor.json'));return flows?flowRules(rules):rules};
+const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior)),written=()=>{const rules=JSON.parse(fs.readFileSync('models/workspace-editor.json'));return policy?policyRules(flowRules(rules)):flows?flowRules(rules):rules};
 // The new functions in the console that they will replace, before a build.
 function flowed(){
  const inlined=JSON.stringify(JSON.parse(prior.assets[sourcePath].bodyText).runtime.workspaceEditor),halves=app(prior).split(inlined);
  assert.equal(halves.length,2);
- return flowText([halves[0],marker,halves[1]]).join('').replace(marker,()=>JSON.stringify(written()));
+ const parts=flowText([halves[0],marker,halves[1]]);
+ return (policy?policyText(parts):parts).join('').replace(marker,()=>JSON.stringify(written()));
 }
 const texts=[app(prior),early&&flows?flowed():early?app(prior).slice(0,start)+fs.readFileSync('src/workspace-editor.js','utf8').replace(marker,()=>JSON.stringify(written()))+app(prior).slice(end):app(image)];
 const ui=JSON.parse(prior.assets[uiPath].bodyText),model=early?written():JSON.parse(image.assets[sourcePath].bodyText).runtime.workspaceEditor;
@@ -269,6 +271,8 @@ const orders=[
  ...['short',record+'@x'].map(recordAs=>({recordAs,steps:['choose','preview','save']})),
  {steps:[{direct:{name:'prism_workspace_draft',arguments:{action:'list'}}}]}
 ];
+// Two IDs of the right length with one other character, at the end and first.
+if(policy)orders.push(...[d=>d.slice(1)+'x',d=>'x'+d.slice(1)].map(to=>({steps:['restore'],draft:{change:[digits,to],end:''}})));
 function ordered(i){
  seed=1e6+i;const w=world(),{steps,draft,...rest}=orders[i%orders.length],form='setTitle',first=w.steps[0]??{form,choose:[],next:0,raw:'Value',index:'0',to:'',summary:'',operations:'[]',recovery:'',event:'stop'};
  const registry={...w.registry,instances:[{name:'alpha',head:'head-1',state:'Running',rejected:[],selected:{reference:'edit-1@'+record,instance:mark('instance')},availableCommands:{stop:{}}}]};
@@ -368,6 +372,6 @@ if(!early){
 }
 const report={type:'prism.workspace-editor.comparison.v1',before:sha(priorRaw),after:early?null:sha(imageRaw),cases:total,reworded:done.reduce((n,d)=>n+d.reworded,0),kinds:sorted(sum('kinds')),outcomes:sorted(sum('outcomes')),rules:{decide:done.reduce((n,d)=>n+d.decide,0),silent},...built};
 if(!process.env.CASES)assert.deepEqual(silent,[]);
-const evidence='../../docs/evidence/'+(transaction?'transaction-editor':flows?'editor-flows':'workspace-editor')+'.json';
+const evidence='../../docs/evidence/'+(transaction?'transaction-editor':policy?'editor-policy':flows?'editor-flows':'workspace-editor')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!early&&!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

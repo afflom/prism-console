@@ -7,7 +7,7 @@ import {handlePart,verifyHandleBrowser} from './handle-browser.mjs';
 import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
 import {successorInventory} from './served-successor.mjs';
 import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
-import {workspaceEditorPart,matchEditorHelpers} from './workspace-editor.mjs';
+import {editorStep,workspaceEditorPart,matchEditorHelpers} from './workspace-editor.mjs';
 import {browsingPart,matchBrowsingHelpers} from './browsing.mjs';
 import {probesPart,matchProbeHelpers} from './browser-probes.mjs';
 import {readbackPart,matchReadbackHelpers} from './journey-readback.mjs';
@@ -208,7 +208,7 @@ export function classifyCallbacks(bundle){
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'),bundle,served);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree,readDoc(bundle,'prism-workspace-source').runtime.accountControl);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree,Boolean(readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor.flows));
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree,editorStep(readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor));
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing){
      const {browsing,services}=readDoc(bundle,'prism-workspace-source').runtime;

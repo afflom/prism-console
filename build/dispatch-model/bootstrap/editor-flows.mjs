@@ -24,14 +24,14 @@ export function flowRules(rules){
  return next;
 }
 const read={ecmaVersion:'latest',sourceType:'module'};
-export function replacements(){
- const code=local('src/editor-flows.js').replaceAll('\n',''),dense=shortLocals(code).text;
+export function replacements(file='src/editor-flows.js'){
+ const code=local(file).replaceAll('\n',''),dense=shortLocals(code).text;
  assert.ok(!code.includes('RegExp'),'Staging refuses a pattern that is made at run time');
  return new Map(parse(dense,read).body.map(n=>[n.id.name,dense.slice(n.start,n.end)]));
 }
 // Replace whole functions. The new ones take the place of the last one that goes.
-export function flowText(parts){
- const made=replacements(),next=[...parts],place=name=>{
+export function flowText(parts,made=replacements(),gone=removed){
+ const next=[...parts],place=name=>{
   const starts=['async function ','function '].map(word=>word+name+'(').flatMap(head=>next.flatMap((p,i)=>typeof p==='string'&&p.includes(head)?[[i,p.indexOf(head),p.split(head).length]]:[]));
   if(!starts.length)return null;
   assert.equal(starts[0][2],2,name);
@@ -42,7 +42,7 @@ export function flowText(parts){
   next[i]=next[i].slice(0,start)+text+next[i].slice(end);
  };
  for(const [name,text] of made)if(place(name)){swap(name,text);made.delete(name)}
- for(const name of removed)swap(name,name===removed.at(-1)?[...made.values()].join(''):'');
+ for(const name of gone)swap(name,name===gone.at(-1)?[...made.values()].join(''):'');
  return next;
 }
 export function installEditorFlows(source,lib,host){
