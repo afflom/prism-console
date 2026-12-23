@@ -957,3 +957,32 @@ The synthetic successor rehearsal checked 398 signed records, six
 receipt substitutions and 21 refusals across 23 attachment requests.
 The [installed check](installed-successor-check.md) reports the separate
 first refusal. These measurements do not authorize release.
+
+### Issuer transport with both evidence bodies
+
+Use the measurement procedure above with `PRISM_MEASURE_IMAGE=issuer-transport`
+and e78f20a3 from #8. The [review](issuer-transport-review.json) pins the
+pending image. The [measurement](issuer-transport-measurement.json)
+binds the witness and transcript to the same subject. The isolated
+bridge.test installation has different bytes and was excluded.
+
+| Check | Result on e78f20a3 |
+| --- | --- |
+| Standards on native and portable | 36 positive and 79 negative cases each |
+| Capability transcript | 35 capabilities and 21 mutations refused, runtime.accepted failed |
+| Staging fixture | 174 signatures, 173 writes, 16 mutations refused |
+| Image with both bodies | 8,345,883 bytes with 42,724 remaining |
+| Local admission | Ranks 30 and 32 refused, zero verified, 12 signed negative cases rejected |
+
+The [installed worker](installed-successor-check.md#issuer-transport-staging)
+stopped after 96 writes. The [receiver comparison](https://github.com/afflom/prism-console/blob/7adfa85/docs/evidence/stable-release.md#issuer-transport-receiver-comparison)
+counts 395 parts plus one head on the pending input and 12 inline
+records for the compact transport. Both paths require the runtime
+declaration.
+
+In the separate `tests/served-successor.mjs --issuer-transport`
+rehearsal, e78f20a3 supplied the controller. The 398 signed records
+came from 197b975a with two fixture bodies attached. The pending
+control was 821b46ac. Chromium refused six receipt substitutions and
+21 of 23 attachment requests. The rehearsal supplies no signature or
+approval for e78f20a3.
