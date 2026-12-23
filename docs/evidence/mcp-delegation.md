@@ -194,3 +194,22 @@ using its public key, demonstrates authorized editing and cross-account
 denial, then loses access after browser revocation, including on reconnect.
 Standard output identifies the private review index. The optional --write
 file contains account identifiers and must remain private.
+
+### Owner after steward approval
+
+With #35 fce3025 and #46 4e65b72, supply the latter build/dispatch-model
+directory as FOUNDING. Run both variants with fresh workspaces.
+
+```sh
+node tests/delegation-demand.mjs "$BRIDGE" "$ENROLLMENT"
+node tests/delegation-demand.mjs "$BRIDGE" "$ENROLLMENT" "$FOUNDING"
+```
+
+Both runs checked 93 ledger responses. The second applies a disposable
+detached approval and restarts before delegation. On that path the
+maintainer's post-revocation MCP response can omit isDelegatedAgent.
+The reviewer checks the exact owner key and subject, a separate GraphQL
+member read and authenticated MCP maintainer authority. Six changed
+authority records were refused. An ordinary member must still return
+false. Delegated identities, unrelated access and all revoked sessions
+retain the original checks.

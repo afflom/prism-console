@@ -33,7 +33,11 @@ export async function assistantBrowser(slot,member){
    context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM,
      serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
    version=context.browser().version();
-   page=context.pages()[0]??await context.newPage();
+   // A restored tab may already be on the same document. Its hash
+   // navigation would leave the recorder's init script uninstalled.
+   const restored=context.pages();
+   page=await context.newPage();
+   for(const prior of restored)await prior.close();
    page.setDefaultTimeout(40000);
    rec=createSessionRecorder({bundleBytes,ledger});
    records.push(rec);

@@ -45,7 +45,17 @@ function reviewScenarios(results,writes){
    // A refresh may still rotate the grant. The rotated session has no authority.
    if(revoked.oauthRefresh.status===200){anonymous(revoked.oauthRefresh.whoAmI);denied(revoked.oauthRefresh.read,401)}
    else assert.ok([400,401].includes(revoked.oauthRefresh.status));
-   assert.equal(own.whoAmI.uri,r.account);assert.equal(own.whoAmI.authenticated,true);assert.equal(own.whoAmI.isDelegatedAgent,false);
+   assert.equal(own.whoAmI.uri,r.account);assert.equal(own.whoAmI.authenticated,true);
+   assert.equal(own.whoAmI.keyFingerprint,r.accountKey);
+   if(own.whoAmI.isMaintainer===true){
+     assert.equal(own.whoAmI.role,'maintainer');
+     assert.ok(own.whoAmI.isDelegatedAgent===undefined||own.whoAmI.isDelegatedAgent===false);
+     assert.deepEqual(r.ownerAuthority,{role:'maintainer',isMaintainer:true,subject:r.account,
+       accountRole:'member',accountKey:r.accountKey});
+   }else{
+     assert.equal(r.ownerAuthority,undefined);
+     assert.equal(own.whoAmI.isDelegatedAgent,false);
+   }
    assert.equal(own.saved,true);assert.equal(own.title,'Edited by the account');assert.equal(own.activeAgents,0);
  }
 }

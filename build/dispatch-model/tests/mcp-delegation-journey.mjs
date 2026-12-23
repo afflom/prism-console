@@ -100,18 +100,31 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
  try{
    await agent.ready;await restart();
    const owner=alice.use(worker),unrelated=bob.use(worker);
+   let ownerAuthority;
    if(!alice.retained)await owner.enroll();
    else{
      const current=await owner.call('who_am_i',{});
+     assert.equal(current.authenticated,true);
      assert.equal(current.uri,alice.subject);
      assert.equal(current.publicKeyRaw,alice.publicKeyRaw);
+     const {userAccount}=await owner.gql('{ userAccount }');
+     const human=userAccount.account??userAccount;
+     assert.equal(human.handle,alice.handle);
+     assert.equal(human.role,'member');
+     assert.equal(human.publicKeyRaw??human.publicKey.raw,alice.publicKeyRaw);
+     if(current.isMaintainer){
+       assert.equal(current.role,'maintainer');
+       assert.ok(current.isDelegatedAgent===undefined||current.isDelegatedAgent===false);
+       ownerAuthority={role:current.role,isMaintainer:current.isMaintainer,subject:current.uri,
+         accountRole:human.role,accountKey:fingerprint(human.publicKeyRaw??human.publicKey.raw)};
+     }
      assert.ok(!(await owner.agents()).some(a=>!a.revoked||['sample','helper'].includes(a.agentAlias)));
      assert.equal((await owner.call('prism_workspace_draft',{action:'list'})).count,0);
    }
    await unrelated.enroll();
    const {publicKeyRaw}=await agent.send('key');
    const alias='helper',grant={agentAlias:alias,agentPublicKeyRaw:publicKeyRaw,role:'contributor',revoked:false};
-   const out={engine,account:alice.subject,otherAccount:bob.subject,agent:alice.subject+'/agents/'+alias,
+   const out={engine,...ownerAuthority?{ownerAuthority}:{},account:alice.subject,otherAccount:bob.subject,agent:alice.subject+'/agents/'+alias,
      agentKey:fingerprint(publicKeyRaw),accountKey:fingerprint(alice.publicKeyRaw)};
    const attempt=async(name,args)=>{
      const before=writes?.(),reply=await agent.send('call',{name,args});
