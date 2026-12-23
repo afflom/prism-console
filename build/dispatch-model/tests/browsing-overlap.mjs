@@ -1,4 +1,4 @@
-import {readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -25,7 +25,9 @@ const drawer=process.argv.includes('--drawer-order');
 if(drawer)images.push(['drawer-order',orderedRefreshImage]);
 const combined=process.argv.includes('--browser-order');
 if(combined)images.push(['browser-order',browserOrderImage]);
-const reader=process.argv.includes('--reader-flow');
+const ports=process.argv.includes('--stage-ports');
+const reader=ports||process.argv.includes('--reader-flow');
+if(ports)images.push(['stage-ports',stagePortsImage]);
 if(reader)images.push(['reader-flow',readerFlowImage]);
 for(const [image,pin] of images){
  const bytes=readFileSync('build/'+image+'.json');
@@ -36,7 +38,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse,driver);
- const guarded=image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
+ const guarded=image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
    const changed=text.replaceAll(/openBrowserUri.active!==\w+/g,'false');
    assert.notEqual(sha(changed),sha(text));

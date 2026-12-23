@@ -1,4 +1,4 @@
-import {readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +11,8 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- const images=process.argv.includes('--reader-flow')?[['reader-flow',readerFlowImage]]
+ const images=process.argv.includes('--stage-ports')?[['stage-ports',stagePortsImage]]
+  :process.argv.includes('--reader-flow')?[['reader-flow',readerFlowImage]]
   :process.argv.includes('--session-pins')?[['session-pins',sessionPinsImage]]
   :process.argv.includes('--combined-session')?[['combined-session',combinedSessionImage]]
   :process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
@@ -44,7 +45,7 @@ async function exercise(name,pin){
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
  const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  ((['reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+  ((['stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -134,8 +135,8 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
- if(['reader-flow','session-pins'].includes(name)){
-  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),name==='reader-flow');
+ if(['stage-ports','reader-flow','session-pins'].includes(name)){
+  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['stage-ports','reader-flow'].includes(name));
   assert.deepEqual(modes,['owner','lock','drawer','unlock','failed','other','return','unpin','reload','repin','lockAgain']);
   console.log('Scoped pin checks passed',modes.join(' '));
  }

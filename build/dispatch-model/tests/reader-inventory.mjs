@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
-import {readerFlowImage,combinedBrowserImage} from '../verifier/signing-journey.mjs';
+import {stagePortsImage,readerFlowImage,combinedBrowserImage} from '../verifier/signing-journey.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const entry='renderBrowserSurface',path='/manager-app.js';
 const owners=[entry,'browseState','openBrowserUri','resolveOmniboxUri','openPersonalAppStage','stepPersonalAppEvent'];
@@ -38,14 +38,17 @@ function inventory(name,digest){
  assert.equal(index.size,0);
  return sites;
 }
-const base=inventory('combined-browser',combinedBrowserImage),next=inventory('reader-flow',readerFlowImage);
+const ports=process.argv.includes('--stage-ports');
+const [parent,baseline]=ports?['reader-flow',readerFlowImage]:['combined-browser',combinedBrowserImage];
+const [child,image]=ports?['stage-ports',stagePortsImage]:['reader-flow',readerFlowImage];
+const base=inventory(parent,baseline),next=inventory(child,image);
 const accepted=sites=>sites.filter(s=>s.reviewed);
 assert.equal(accepted(base).length,12);
 assert.deepEqual(accepted(next),accepted(base));
 for(const owner of owners){
  const group=sites=>sites.filter(s=>s.owner===owner&&!s.reviewed);
- if(['openPersonalAppStage','stepPersonalAppEvent'].includes(owner))assert.deepEqual(group(next),group(base));
+ if(['openPersonalAppStage','stepPersonalAppEvent'].includes(owner)!==ports)assert.deepEqual(group(next),group(base));
  console.error(owner,group(base).length,'->',group(next).length,'open');
 }
-const report={baseline:combinedBrowserImage,image:readerFlowImage,path,entry,sites:next};
+const report={baseline,image,path,entry,sites:next};
 console.log(JSON.stringify(report,null,2));

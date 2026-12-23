@@ -24,7 +24,7 @@ The worker must match edge-dispatch byte for byte. The runtime comparison
 allows the editor rules and their compiler guard, plus the worker dispatch
 rules and its compiler service. The controller retains the browser ordering
 changes. The kernel uses the [smaller data template](unused-data.md).
-The review compares all 549 reviewed callbacks with the three separate
+The review at 2988284 compares all 557 reviewed callbacks with the three separate
 inputs by module, enclosing row, name, digest, category, owner and count.
-336 model-target callbacks remain open. The image is for capacity and
+328 model-target callbacks remain open. The image is for capacity and
 assembly checks. It carries no issuer evidence, acceptance or selection.
