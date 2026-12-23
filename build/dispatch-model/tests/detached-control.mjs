@@ -58,7 +58,31 @@ export async function compareDetached(makeLedgerHarness,host){
  try{
    const assets=[];
    for(const part of parts)assets.push(await h.stageChunk(part));
-   const {kernelRows,headRow,before}=await h.stageKernel(assets);
+   const batches=process.argv.includes('--batches');
+   const {operations}=await h.buildOperations();
+   const groups=[],pinned=new Map();
+   const initial=await h.queue();
+   if(batches){
+     const other=assets.filter(r=>!required.includes(r.path));
+     for(let i=0;i<other.length;i+=60){
+       const rows=other.slice(i,i+60);
+       const before=await h.queue();
+       const outcome=await h.submitPermutation('assets-'+i,operations,before,rows);
+       assert.equal(outcome.accepted,true);
+       assert.equal(outcome.admittedStatus,'ready_to_sign');
+       assert.equal(outcome.headPosition,-1);
+       assert.equal(outcome.postsDelta,1);
+       assert.ok(outcome.payloadBytes<87040);
+       assert.deepEqual(outcome.closure.explicit,{verified:true,totalArtifacts:rows.length,allClosed:true});
+       const after=await h.queue();
+       assert.deepEqual(after.workspace,initial.workspace);
+       const added=after.releaseProposals.filter(r=>!before.releaseProposals.some(old=>old.candidateUuid===r.candidateUuid));
+       assert.equal(added.length,1);
+       for(const row of rows)pinned.set(row.artifactUuid,added[0].candidateUuid);
+       groups.push(outcome);
+     }
+   }
+   const {kernelRows,headRow,before}=await h.stageKernel(assets,groups.length);
    const rows=[...assets,...kernelRows,headRow];
    const index=Buffer.from(canonical({type:'prism.test.inventory.v1',image:sha(raw),
      receipts:sha(canonical(rows)),ids:rows.map(r=>r.artifactUuid)}));
@@ -67,7 +91,6 @@ export async function compareDetached(makeLedgerHarness,host){
      bytes:index,chunkIndex:0,chunkCount:1});
    const inline=assets.filter(r=>required.includes(r.path));
    assert.deepEqual(new Set(inline.map(r=>r.path)),new Set(required));
-   const {operations}=await h.buildOperations();
    const outcome=await h.submitPermutation('detached',operations,before,[headRow,...kernelRows,...inline,ref]);
    assert.equal(outcome.accepted,true);
    assert.equal(outcome.admittedStatus,'ready_to_sign');
@@ -147,8 +170,19 @@ export async function compareDetached(makeLedgerHarness,host){
    // Prepare only. No countersignature or approval is submitted.
    const preparation={};
    const records=h.rekorDb.size;
-   const p=(await h.queue()).releaseProposals[0].candidateUuid;
-   for(const [name,u] of [['head',headRow.artifactUuid],['inline',inline[0].artifactUuid],['off-list',a],['index',ref.artifactUuid]]){
+   const final=await h.queue();
+   assert.deepEqual(final.workspace,initial.workspace);
+   const p=final.releaseProposals.find(r=>!before.releaseProposals.some(old=>old.candidateUuid===r.candidateUuid)).candidateUuid;
+   const samples=[['head',headRow.artifactUuid,p],['inline',inline[0].artifactUuid,p],['off-list',a,p],['index',ref.artifactUuid,p]];
+   if(batches){
+     assert.equal(pinned.size,166);
+     assert.equal(final.releaseProposals.length,4);
+     for(const row of [headRow,...kernelRows,...inline,ref])pinned.set(row.artifactUuid,p);
+     assert.equal(pinned.size,238);
+     assert.equal(new Set(pinned.values()).size,4);
+     for(const [uuid,id] of pinned)samples.push([null,uuid,id]);
+   }
+   for(const [name,u,p] of samples){
      const reply=await h.gql('mutation($p:String!,$u:String!){prepareArtifactCountersignStatement(proposal:$p,artifactUuid:$u)}',{p,u});
      const prep=reply.data?.prepareArtifactCountersignStatement;
      if(name==='off-list'){
@@ -168,7 +202,8 @@ export async function compareDetached(makeLedgerHarness,host){
      assert.deepEqual(active.predicate,staged.predicate);
      assert.deepEqual(Buffer.from(prep.paeBase64,'base64'),Buffer.concat([
        Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+payload.length+' '),payload]));
-     preparation[name]={status:200,predicate:active.predicateType};
+     assert.equal(prep.productionTag,staged.subject[0].digest.sha256);
+     if(name)preparation[name]={status:200,predicate:active.predicateType};
    }
    assert.equal(h.rekorDb.size,records);
    const changed=new Map(h.rekorDb);
@@ -178,11 +213,22 @@ export async function compareDetached(makeLedgerHarness,host){
    changed.set(b,h.rekorDb.get(a));
    await assert.rejects(recover(changed),/entry identity/);
    const headVersion=await recover(h.rekorDb);
-   assert.equal(headVersion,'1.51.0');
+   assert.equal(headVersion,batches?'1.52.0':'1.51.0');
    let fallback=0;
    const resolve=()=>host.resolveEdgeKernel(ipns,()=>{fallback++;throw Error('No IPFS')},{authKeys:[h.publicKeyRaw]});
    assert.equal(await resolve(),null);
    assert.equal(fallback,1);
+   if(batches){
+     assert.deepEqual(await h.queue(),final);
+     const report={scope:'Disposable 7.8.0 receiver, historical documents and synthetic witness. No active records or votes.',
+       fixture:sha(raw),assembly:'prism_compile.assemble_kernel_bundle',headVersion,archiveBytes:archive.length,
+       kernelParts:kernelRows.length,assetParts:assets.length,indexBytes:index.length,groups,outcome,preparation,
+       checkedAfterQueuing:pinned.size,distinctCandidates:final.releaseProposals.length,
+       workspaceUnchanged:true,stagedOnlyResolved:false};
+     console.log(JSON.stringify(report).slice(0,245));
+     if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/parent-batches.json',JSON.stringify(report,null,2)+'\n');
+     return;
+   }
    h.fixtureActiveRecord(headRow);
    assert.equal(await resolve(),null);
    assert.equal(fallback,2);

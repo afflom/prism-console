@@ -191,7 +191,7 @@ function makeLedgerHarness(target=archive){
     return stageKernel(assetRows);
   }
 
-  async function stageKernel(assetRows){
+  async function stageKernel(assetRows,batches=0){
     const kernelCount=Math.ceil(target.length/width);
     if(target===archive)assert.equal(kernelCount,20);
     const kernelRows=[];
@@ -213,7 +213,19 @@ function makeLedgerHarness(target=archive){
       {ks:sha(targetWasm),kb:b3(targetWasm),kbb:b3(target),b:targetWasm.length,kc,rt,bt},
     );
     assert.ok(headPrep.data?.prepareKernelHead,'prepareKernelHead failed: '+JSON.stringify(headPrep).slice(0,220));
-    const hp=headPrep.data.prepareKernelHead;
+    let hp=headPrep.data.prepareKernelHead;
+    if(batches){
+      const {manifest}=JSON.parse(target);
+      const request={action:'assemble_kernel_bundle',version:'1.52.0',targetVersion:'1.52.0',
+        kernelSha256:sha(targetWasm),kernelBlake3:b3(targetWasm),kernelBundleBlake3:b3(target),
+        bytes:targetWasm.length,kernelBytes:targetWasm.length,kernelChunks:kc,
+        requiredChunkTags:rt,blobTagSha256:bt,modelKappa:manifest.modelKappa||b3(targetWasm),
+        compressionModelKappa:manifest.compressionModelKappa||b3(targetWasm)};
+      const assembly=await call('prism_compile',request);
+      assert.equal(assembly.sc?.assembled,true);
+      hp=assembly.sc.kernelHead;
+      assert.equal(JSON.parse(decode(hp.payloadBase64)).predicate.version,request.version);
+    }
     const headStaged=await gql('mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}',{d:signed(hp.payloadBase64)});
     const headUuid=headStaged.data?.stageReleaseArtifact?.artifactUuid;
     assert.ok(headUuid,'Stage head failed: '+JSON.stringify(headStaged).slice(0,220));
@@ -229,9 +241,9 @@ function makeLedgerHarness(target=archive){
       emissionReceipt:hp.emissionReceipt,
       admissionSealSha256:hp.admissionSealSha256,
     };
-    assert.equal(posts.length,assetRows.length+kernelCount+1);
+    assert.equal(posts.length,assetRows.length+kernelCount+1+batches);
     const before=await queue();
-    assert.deepEqual(before.releaseProposals,[]);
+    assert.equal(before.releaseProposals.length,batches);
     return {assetRows,kernelRows,headRow,before};
   }
 

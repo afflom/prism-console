@@ -1,0 +1,309 @@
+{
+  "scope": "Disposable 7.8.0 receiver, historical documents and synthetic witness. No active records or votes.",
+  "fixture": "8dd11c33f64b59cb80914642d6e90fd42f0a70be2651fddeed1bd1cb65aee0d2",
+  "assembly": "prism_compile.assemble_kernel_bundle",
+  "headVersion": "1.52.0",
+  "archiveBytes": 2282441,
+  "kernelParts": 61,
+  "assetParts": 175,
+  "indexBytes": 19866,
+  "groups": [
+    {
+      "label": "assets-0",
+      "rows": 60,
+      "headPosition": -1,
+      "payloadBytes": 67564,
+      "envelopeBytes": 90323,
+      "httpStatus": 200,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "hasCandidateUuid": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "postsDelta": 1,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 1,
+      "releaseProposalStatuses": [
+        "ready_to_sign"
+      ],
+      "readSummary": {
+        "totalCalls": 14,
+        "postRetrieveBatches": 12,
+        "postRetrieveIds": 60,
+        "getEntryCalls": 0,
+        "indexRetrieveCalls": 1,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 12,
+            "ids": 60,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries",
+            "calls": 1,
+            "ids": 1,
+            "status": 201
+          }
+        ]
+      },
+      "closure": {
+        "idOnly": {
+          "verified": true,
+          "totalArtifacts": 0,
+          "allClosed": false
+        },
+        "explicit": {
+          "verified": true,
+          "totalArtifacts": 60,
+          "allClosed": true
+        }
+      }
+    },
+    {
+      "label": "assets-60",
+      "rows": 60,
+      "headPosition": -1,
+      "payloadBytes": 66385,
+      "envelopeBytes": 88751,
+      "httpStatus": 200,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "hasCandidateUuid": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "postsDelta": 1,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 2,
+      "releaseProposalStatuses": [
+        "superseded",
+        "ready_to_sign"
+      ],
+      "readSummary": {
+        "totalCalls": 15,
+        "postRetrieveBatches": 13,
+        "postRetrieveIds": 61,
+        "getEntryCalls": 0,
+        "indexRetrieveCalls": 1,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 12,
+            "ids": 60,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries",
+            "calls": 1,
+            "ids": 1,
+            "status": 201
+          }
+        ]
+      },
+      "closure": {
+        "idOnly": {
+          "verified": true,
+          "totalArtifacts": 0,
+          "allClosed": false
+        },
+        "explicit": {
+          "verified": true,
+          "totalArtifacts": 60,
+          "allClosed": true
+        }
+      }
+    },
+    {
+      "label": "assets-120",
+      "rows": 46,
+      "headPosition": -1,
+      "payloadBytes": 51068,
+      "envelopeBytes": 68327,
+      "httpStatus": 200,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "hasCandidateUuid": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "postsDelta": 1,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 3,
+      "releaseProposalStatuses": [
+        "superseded",
+        "superseded",
+        "ready_to_sign"
+      ],
+      "readSummary": {
+        "totalCalls": 13,
+        "postRetrieveBatches": 11,
+        "postRetrieveIds": 48,
+        "getEntryCalls": 0,
+        "indexRetrieveCalls": 1,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 10,
+            "ids": 46,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 1,
+            "ids": 2,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries",
+            "calls": 1,
+            "ids": 1,
+            "status": 201
+          }
+        ]
+      },
+      "closure": {
+        "idOnly": {
+          "verified": true,
+          "totalArtifacts": 0,
+          "allClosed": false
+        },
+        "explicit": {
+          "verified": true,
+          "totalArtifacts": 46,
+          "allClosed": true
+        }
+      }
+    }
+  ],
+  "outcome": {
+    "label": "detached",
+    "rows": 72,
+    "headPosition": 0,
+    "payloadBytes": 79042,
+    "envelopeBytes": 105627,
+    "httpStatus": 200,
+    "accepted": true,
+    "admittedStatus": "ready_to_sign",
+    "hasCandidateUuid": true,
+    "errorCode": null,
+    "errorMessage": null,
+    "postsDelta": 1,
+    "workspaceRevisionUnchanged": true,
+    "releaseProposalsCount": 4,
+    "releaseProposalStatuses": [
+      "superseded",
+      "superseded",
+      "superseded",
+      "ready_to_sign"
+    ],
+    "readSummary": {
+      "totalCalls": 87,
+      "postRetrieveBatches": 23,
+      "postRetrieveIds": 136,
+      "getEntryCalls": 1,
+      "indexRetrieveCalls": 62,
+      "phases": [
+        {
+          "op": "POST /api/v1/log/entries/retrieve",
+          "calls": 15,
+          "ids": 72,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/index/retrieve",
+          "calls": 1,
+          "ids": 1,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/log/entries/retrieve",
+          "calls": 1,
+          "ids": 3,
+          "status": 200
+        },
+        {
+          "op": "GET /api/v1/log/entries/<uuid>",
+          "calls": 1,
+          "ids": 1,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/index/retrieve",
+          "calls": 61,
+          "ids": 61,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/log/entries/retrieve",
+          "calls": 7,
+          "ids": 61,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/log/entries",
+          "calls": 1,
+          "ids": 1,
+          "status": 201
+        }
+      ]
+    },
+    "closure": {
+      "idOnly": {
+        "verified": true,
+        "totalArtifacts": 0,
+        "allClosed": false
+      },
+      "explicit": {
+        "verified": true,
+        "totalArtifacts": 72,
+        "allClosed": true
+      }
+    }
+  },
+  "preparation": {
+    "head": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/edge-kernel-head/v1"
+    },
+    "inline": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/uorc-chunk/v1"
+    },
+    "off-list": {
+      "status": 404,
+      "code": -32004,
+      "message": "Not pinned"
+    },
+    "index": {
+      "status": 200,
+      "predicate": "https://uor.foundation/predicates/uorc-chunk/v1"
+    }
+  },
+  "checkedAfterQueuing": 238,
+  "distinctCandidates": 4,
+  "workspaceUnchanged": true,
+  "stagedOnlyResolved": false
+}

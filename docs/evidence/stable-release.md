@@ -236,3 +236,31 @@ pre-authentication encoding. An indexed off-list asset returns HTTP 404
 with -32004 Not pinned. The ledger size stays constant. This rules out
 using that index alone to obtain the required countersign statements on
 7.8.0. The positive resolver fixture is independent of this refusal.
+
+#### Separate asset proposals before the head
+
+Run `node tests/parent-receiver-control.mjs "$LEXICAL" --detached --batches --write`.
+The [batch control](parent-batches.json) uses the same ineligible 8dd11c33
+fixture and no active predicates. It derives every kernel reference from
+the detached archive and supplies version and targetVersion to the archived
+MCP assemble_kernel_bundle action. That head declares 1.52.0.
+
+| Proposal in queue order | Receipts | Payload bytes |
+| --- | ---: | ---: |
+| Assets only | 60 | 67,564 |
+| Assets only | 60 | 66,385 |
+| Assets only | 46 | 51,068 |
+| Head, kernel, required assets and index | 72 | 79,042 |
+
+All four reached ready_to_sign against one unchanged workspace. After the
+last proposal entered the queue, the receiver prepared an unsigned active
+statement for each of 238 distinct records under its own proposal. Every
+tag, predicate body and DSSE pre-authentication encoding matched. The first
+off-list asset still returned Not pinned under the final proposal. The
+resolver saw no active replacement. No votes, countersignatures or active
+records were added.
+
+This demonstrates concurrent queueing and eligibility only. A promotion
+could advance the base revision and invalidate the next proposal. Neither
+sequential promotion nor the safety of changing shared asset paths on the
+running parent is established by these checks.
