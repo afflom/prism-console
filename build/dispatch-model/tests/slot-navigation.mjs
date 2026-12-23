@@ -1,3 +1,4 @@
+import {offlineCase} from './offline-case.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -5,7 +6,7 @@ import {navigationCases} from './navigation-cases.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export const navigationIds=['J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
+export const navigationIds=['J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
  'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
  'J-11-in-prism-compiler','J-18-semantic-browser-rendering',
  'J-15-profile-drawer-quick-controls','J-19-no-redundant-launcher-chrome'];
@@ -26,13 +27,24 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
      const spec=journeySpec(bundleBytes,id),prefix=id.slice(0,4);
      const inspect=async()=>{
        const rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
-       const context=await browser.newContext({serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
+       const offline=prefix==='J-09';
+       // Only HTTPS triggers the packaged controller's registration path.
+       // Relay that isolated model origin exclusively to the loopback slot.
+       const site=offline?'https://bridge.test':origin;
+       let disconnected=false;
+       const context=await browser.newContext({serviceWorkers:offline?'allow':'block',permissions:['clipboard-read','clipboard-write']});
        try{
          const page=await context.newPage(),errors=[];
          page.setDefaultTimeout(8000);
-         page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-         await page.route('**/*',async route=>{
+         page.on('console',m=>{if(m.type()==='error'&&!disconnected)errors.push(m.text())});
+         await context.route('**/*',async route=>{
+           if(disconnected)return route.abort('internetdisconnected');
            const url=new URL(route.request().url());
+           if(offline){
+             if(url.origin!==site)return route.abort();
+             const response=await route.fetch({url:origin+url.pathname+url.search,maxRedirects:0});
+             return route.fulfill({response});
+           }
            if(url.origin===origin)return route.continue();
            if(url.href!=='https://prism.uor.foundation/media/layers.mp3')return route.abort();
            // The catalog uses an absolute URL. Serve only this slot's exact audio.
@@ -43,7 +55,14 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
            assert.ok(bytes.equals(Buffer.from(asset.bodyBase64,'base64')));
            await route.fulfill({body:bytes,contentType:asset.contentType});
          });
-         await rec.attachPage(page,origin);
+         await rec.attachPage(page,site);
+         if(offline){
+           const {installed,views,after}=await offlineCase(page,context,site,()=>{disconnected=true});
+           assert.equal(installed.worker,site+'/sw.js');
+           assert.deepEqual(errors,[]);
+           await rec.flush();
+           return {rec,observed:{views,after,paths:installed.paths}};
+         }
          if(prefix!=='J-01')await page.goto(origin+'/#home');
          const by=id=>page.locator('#'+id);
          const doc=JSON.parse(bundleBytes);

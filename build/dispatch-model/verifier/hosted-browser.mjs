@@ -79,6 +79,17 @@ function verifyOutcome(id,observed,bundle,bytes){
      for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
    }
    break;
+ case 'J-09-pwa-offline-sovereignty':
+   assert.deepEqual(observed.paths,['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico',
+     '/index.html','/manager-app.js','/manifest.webmanifest']);
+   assert.deepEqual(observed.views.map(v=>v.name),['home','settings']);
+   for(const view of observed.views){
+     assert.ok(Number.isSafeInteger(view.controls)&&view.controls>0);
+     assert.equal(view.status,200);
+     assert.equal(view.worker,true);
+   }
+   assert.deepEqual(observed.after,{stores:['unrelated-cache'],prefs:'retained'});
+   break;
  case 'J-11-in-prism-compiler':
    assert.equal(observed.bundle,hash(bytes));
    assert.equal(observed.source,bundle.manifest.sourceBlake3);

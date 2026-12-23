@@ -82,6 +82,8 @@ const results={
  'J-05':{app:app.uri,pinned:[true,false],url:media.contentUrl,contentDigest:media.contentDigest,title:media.name,duration:24,paused:true},
  'J-06':{motion:'reduced',muted:[true,false],measures:['light','dark'].map(theme=>({theme,
    pairs:['canvas','surface','glass','muted'].flatMap(bg=>['1','2','accent','ok','warn'].map(fg=>({bg,fg,ratio:5}))) }))},
+ 'J-09':{paths:['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico','/index.html','/manager-app.js','/manifest.webmanifest'],
+   views:['home','settings'].map(name=>({name,controls:1,status:200,worker:true})),after:{stores:['unrelated-cache'],prefs:'retained'}},
  'J-11':{bundle:b3(raw),source:bundle.manifest.sourceBlake3,clipboard:b3(Buffer.from('receipt'))},
  'J-18':{uri,target:'uor://uor/patterns/anti/imperative-logic',defaultJson:false,sourceMatches:true},
  'J-01':{focus:'main-content',visiblePanel:'prism-home-panel',notification:'closed',consoleErrors:0,developerClutter:0},
@@ -187,6 +189,11 @@ for(const [key,expected] of Object.entries(results)){
    const bad=typeof expected[field]==='boolean'?!expected[field]:field==='anonymousStatus'?200:'';
    incomplete(row(spec,{}, {},{[field]:bad}));
  }
+}
+for(const patch of [{controls:0},{status:404},{worker:false},{name:'home'}]){
+ const views=structuredClone(results['J-09'].views);
+ Object.assign(views[1],patch);
+ incomplete(row(graph.find(g=>g.id.startsWith('J-09')),{}, {},{views}));
 }
 for(const patch of [{ratio:4.49},{ratio:21.01},{bg:'missing'},{fg:'1'}]){
  const measures=structuredClone(results['J-06'].measures);
