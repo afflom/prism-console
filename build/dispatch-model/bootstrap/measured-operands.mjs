@@ -1,3 +1,4 @@
+import {installDirectoryDecisions} from './directory-decisions.mjs';
 import {installHandoffTransaction} from './handoff-transaction.mjs';
 import {installIdentityObservations} from './identity-observations.mjs';
 import {installAuthorityParts} from './authority-parts.mjs';
@@ -28,6 +29,9 @@ const variants=new Map([
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
  ['--authority-editor',['authority-text','authority-editor',installWorkspaceEditor,
    'd96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
+ ['--directory-decisions',['identity-observations','directory-decisions',installDirectoryDecisions,'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c']],
+ ['--directory-transaction',['directory-decisions','directory-transaction',installHandoffTransaction,
+   'ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de']],
  ['--handoff-transaction',['identity-observations','handoff-transaction',installHandoffTransaction,
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1']],
  ['--identity-observations',['authority-text','identity-observations',installIdentityObservations,'d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354']],
@@ -89,7 +93,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

@@ -1,0 +1,16 @@
+{
+  "directory": ["same row.type policy.type","same row.publisher policy.publisher","array row.issuedCertificates"],
+  "certificate": ["member row.issuer policy.issuers","member row.role policy.roles","pattern row.subject policy.subjectPattern","bytes row.publicKey.raw policy.keyBytes","boolean row.revoked"],
+  "unique": "publicKey.raw",
+  "active": ["equals row.revoked false"],
+  "fields": ["subject","issuer","role","revoked","publicKey.raw"],
+  "legacy": ["equals policy.legacyClaimsEnabled 1","same row.role policy.legacyClaimRole"],
+  "claim": ["same row.issuer policy.legacyClaimIssuer","text row.subject"],
+  "claimFields": ["issuer","subject"],
+  "grant": ["same row.typ policy.grants.type","text row.sub"],
+  "public": ["same row.sub policy.grants.anySubject"],
+  "stream": ["equals policy.grants.wildcard \"stream\"","pattern row.iss policy.subjectPattern","child row.streamUri row.iss policy.grants.streamPrefix","list row.resources"],
+  "resource": ["prefix row rowOwner policy.grants.namespaceBoundary","excludes row policy.grants.excludedSegment"],
+  "named": ["equals policy.grants.named \"verified-subject\"","text bearer"],
+  "identity": ["equals row.authenticated true","same row.uri grantee"]
+}
