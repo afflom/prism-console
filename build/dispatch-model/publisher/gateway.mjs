@@ -33,7 +33,7 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
  assert.equal(request.authorization.origin,origin);
  assert.equal(request.interop.audience,origin);
  const {openSlot}=await import(pathToFileURL(join(root,'slot.mjs')));
- const options={...bindings,origin,ledgerSha256};
+ const options={...bindings,directory:structuredClone(bindings.directory),origin,ledgerSha256};
  const slot=await openSlot(options);
  try{await checkActive()}catch(error){await slot.close();throw error}
  let closing;
@@ -44,6 +44,13 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
  const unavailable=()=>new Response(null,{status:503,headers:{'cache-control':'no-store'}});
  return {
    close,
+   assertCurrent(verifiedPackage,directory){
+     if(closing)throw Error('Gateway retired');
+     for(const [field,value] of Object.entries(expected)){
+       assert.ok(verifiedPackage[field]===value,'Different active package or ledger');
+     }
+     assert.ok(isDeepStrictEqual(directory,options.directory),'Private directory changed');
+   },
    async reopen(directory){
      if(closing)throw Error('Gateway retired');
      const next=structuredClone(directory);

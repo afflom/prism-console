@@ -60,14 +60,21 @@ export async function checkMemberRestart(options,founding){
    const approved=addMaintainerCertificate(directory,member);
    assert.equal(sha256Hex(canonical(approved.issuedCertificates[0].certificate)),approval.receipt.certificateFingerprint);
    for(const role of ['maintainer','member']){
+     gateway.assertCurrent(options.pins,directory);
+     for(const field of Object.keys(options.pins)){
+       assert.throws(()=>gateway.assertCurrent({...options.pins,[field]:null},directory),/Different active/);
+     }
      directory.issuedCertificates=role==='maintainer'?approved.issuedCertificates:[];
      assert.deepEqual(await session(role==='maintainer'?'member':'maintainer'),initial);
+     assert.throws(()=>gateway.assertCurrent(options.pins,directory),/directory changed/);
      const old=gateway;
      const pending=old.fetch(new Request(endpoint));
      const next=old.reopen(directory);
      assert.equal((await pending).status,503);
      await assert.rejects(old.reopen(directory),/retired/);
      gateway=await next;
+     assert.throws(()=>old.assertCurrent(options.pins,directory),/retired/);
+     gateway.assertCurrent(options.pins,directory);
      assert.equal((await old.fetch(new Request(endpoint))).status,503);
      assert.deepEqual(await session(role),initial);
    }
