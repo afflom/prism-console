@@ -1,3 +1,4 @@
+import {pinnedAssets,tableText} from './handoff-review.mjs';
 export const releaseAssetLayout='9b8a67475492114f258693a8cf40c6bd4cd02281d0f01093ec797403b4ad39fa';
 import {recordingLayouts} from './recording-input.mjs';
 import {digest} from './lowering.mjs';
@@ -36,7 +37,7 @@ export function sealedProgram(source){
  const equal=Object.fromEntries(rows.map(([key,list])=>[key,list.map(pair=>pair.split(/[. ]/))]));
  assert.deepEqual(authoring.replay,{required,empty:['synthesizedArtifacts'],collections,equal});
  const declared=authoring.formSelection;
- const shared=[releaseAssetLayout,formContractPins.assetDocuments,proposalAssetLayout,recordingLayouts['compiler.assetDocuments']].includes(digest(source.runtime.services['compiler.assetDocuments']));
+ const shared=[releaseAssetLayout,formContractPins.assetDocuments,proposalAssetLayout,recordingLayouts['compiler.assetDocuments']].includes(digest(pinnedAssets(source)));
  const selection=shared?checkedFormContract(declared,forms):forms;
  if(shared)checkFormOperators(source);
  else assert.deepEqual(declared,options);
@@ -50,6 +51,8 @@ export function sealedProgram(source){
  assert.equal(extension.kind,flags.kind);
  assert.equal(extension.bundleRebuild,true);
  assert.deepEqual(Object.keys(extension),columns.slice(2).concat('artifactManifest'));
+ if(source.runtime.handoffReview)return 'const formSelection='+JSON.stringify(selection)+';\n'+
+   tableText('checks',{required:flags,header:columns,equal,empty:['synthesizedArtifacts'],collections});
  const read=id=>{
    const [record,field]=id.split('.');
    return 'r["'+record+'"]?.["'+field+'"]';

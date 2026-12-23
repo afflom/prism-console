@@ -1,6 +1,7 @@
 // Independently derive the five public exports from the reviewed interface.
 // A marker, function name or a self-declared classification is insufficient.
 import assert from 'node:assert/strict';
+import {branch as handoff} from './handoff-review.mjs';
 export const marker='@prism:surfaceBindings@';
 const expected={
  verifyEmissionBeforeRender:['origin'],
@@ -42,7 +43,7 @@ export function surfaceParts(source,drivers){
  assert.equal(pieces.join(''),text);
  let branch=controller.value.$map.select.$branch;
  while(!branch[0].$equal?.[0]?.$type)branch=branch[2].$branch;
- assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},{$input:'piece'}]});
+ assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},source.runtime.handoffReview?handoff:{$input:'piece'}]});
  return [text];
 }
 

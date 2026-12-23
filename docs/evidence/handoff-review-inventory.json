@@ -1,0 +1,52 @@
+{
+  "type": "prism.handoff-review.inventory.v1",
+  "before": {
+    "sha256": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+    "bytes": 8353263,
+    "openGroups": 22,
+    "genericCallbacks": 166,
+    "openCallbacks": 677,
+    "releaseReview": {
+      "callbacks": 45,
+      "bytes": 18762
+    }
+  },
+  "after": {
+    "sha256": "8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b",
+    "bytes": 8350711,
+    "openGroups": 22,
+    "genericCallbacks": 166,
+    "openCallbacks": 685,
+    "releaseReview": {
+      "callbacks": 53,
+      "bytes": 17234
+    }
+  },
+  "edited": {
+    "sha256": "adbd2e0bd69e2f34782fdfd703b89d6020815ccca0103057d2d083a0bb587f18",
+    "bytes": 8350711,
+    "openGroups": 22,
+    "genericCallbacks": 166,
+    "openCallbacks": 685,
+    "releaseReview": {
+      "callbacks": 53,
+      "bytes": 17234
+    }
+  },
+  "refused": {
+    "a changed adapter": "Changed handoff helper",
+    "a changed adapter in the served page only": "Mismatch in library at 137073",
+    "a rule added in code": "Changed handoff helper",
+    "a different message in code": "Changed handoff helper",
+    "the rules pasted in place of the marker": "Missing or repeated handoff projection",
+    "a second marker": "Missing or repeated handoff projection",
+    "the marker without a model": "Expected values to be strictly deep-equal:",
+    "a removed rule": "Unreviewed handoff rules",
+    "a limit above the bound": "Review part limit out of range",
+    "served rules that differ from the model": "Mismatch in handoffReview at 131907",
+    "rules projected from somewhere else": "The rules do not come from the source model",
+    "a changed reader for the relation tables": "Mismatch in driverModel at 237161",
+    "a changed row in a relation table": "Mismatch in driverModel at 237161",
+    "a controller that does not project the rules": "Expected values to be strictly deep-equal:"
+  }
+}
