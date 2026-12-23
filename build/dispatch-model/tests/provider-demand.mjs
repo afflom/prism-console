@@ -1,3 +1,4 @@
+import {demandOptions,reviewDirectory} from './provider-demand-options.mjs';
 import {selectedOrigin} from '../verifier/combined-origin.mjs';
 // Start a fresh installation, prove reachability before accepting credentials,
 // and retire the workspace when the holder presses Enter or disconnects.
@@ -18,15 +19,14 @@ import {googleIssuer} from '../verifier/provider-link.mjs';
 const combined=['--combined-live','--issuer-transport','--shared-browser'].includes(process.argv[2]);
 const {candidate,projected,projectionPath}=combined?
  selectedOrigin(process.argv[2]==='--combined-live'?[]:[process.argv[2]]):{};
-const [mode,audience,...extra]=process.argv.slice(combined?3:2);
-assert.ok(['--smoke','--serve'].includes(mode)&&!extra.length);
-assert.ok(mode==='--smoke'||audience,'Supply the registered Google client ID');
+const {mode,audience,evidence}=demandOptions(process.argv.slice(combined?3:2));
 const expected=combined?projected:'dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256??expected,expected,'Conflicting disposable image');
 process.env.PRISM_DISPOSABLE_IMAGE_SHA256=expected;
 await withDisposableWorkspace(async slot=>{
  const {installed:installation,image:bundleBytes,exportDirectory:dir,memberProfile}=slot;
  const {origin,ledger,imageSha256}=installation;
+ const outDir=reviewDirectory(evidence,dir);
  providerBrowser({installation,origin,bytes:bundleBytes});
  const model=JSON.parse(JSON.parse(bundleBytes).assets['/artifacts/oauth-protocol-model.json'].bodyText);
  const clients=model.externalIdentityProviders.find(p=>p.issuer===googleIssuer).clientIds;
@@ -61,7 +61,9 @@ await withDisposableWorkspace(async slot=>{
      assert.equal(imageSha256,projected);
      console.log('Candidate and disposable projection',candidate,projected);
    }
-   const r=await captureJ30({origin,bundleBytes,installation,outDir:join(dir,'review'),memberProfile,loopbackTls:{port,cert},onBeforeReadback:()=>slot.restart()});
+   const r=await captureJ30({origin,bundleBytes,installation,outDir,memberProfile,loopbackTls:{port,cert},onBeforeReadback:()=>slot.restart()});
+   assert.match(r.reviewPin,/^[a-f0-9]{64}$/);
+   console.log('J-30 review SHA-256',r.reviewPin);
    const ctx=await chromium.launchPersistentContext(memberProfile,{args:transport.args,headless:true,executablePath:process.env.CHROMIUM,serviceWorkers:'block'});
    try{
      const rec=createSessionRecorder({bundleBytes,ledger:installation.ledger});

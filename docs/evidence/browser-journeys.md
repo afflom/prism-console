@@ -1152,3 +1152,31 @@ changes the browser code after this run. Treat 51a56416 and the corresponding
 b2414887 installation as historical observations. Rebuild the installation
 and repeat the journey checks for a new release subject. The previous
 holder's evidence is bound to the old installation.
+
+## Retaining a J-30 review from the provider launcher
+
+Both launcher modes print the SHA-256 of the canonical J-30 review index.
+By default the local worker retires that index with its workspace. To keep
+the 16 redacted files, select an absolute path in private storage outside the
+checkout and the disposable workspace. The final directory may be new under
+an existing parent or an empty directory owned by the operator with mode
+0700. Use a new directory for each installation. Leave the J-32 recorder
+pointed at a separate directory.
+
+```sh
+node tests/provider-demand.mjs --shared-browser --smoke --j30-evidence "$PRIVATE_ROOT/smoke-j30"
+node tests/provider-demand.mjs --shared-browser --serve "$GOOGLE_CLIENT_ID" --j30-evidence "$PRIVATE_ROOT/holder-j30"
+node tests/provider-demand-review.mjs "$PRIVATE_ROOT/holder-j30" "$J30_REVIEW_SHA256"
+```
+
+Set J30_REVIEW_SHA256 to the digest printed by the corresponding launch.
+The last command checks file permissions, the review hash, all referenced
+records and redaction after retirement. Running it without arguments exercises
+CLI and path controls only. No profile, TLS material or worker state is
+exported to the evidence directory. Keep the records private.
+
+Smoke and serve each passed the retained-file check on the historical
+b2414887 fixture. Serve was retired without signing in. Smoke proves no
+live provider result. To combine steps from one installation, capture J-32
+while that same serve process is running and keep both review pins. A
+separate smoke run has its own installation and cannot contribute coverage.
