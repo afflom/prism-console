@@ -986,3 +986,34 @@ came from 197b975a with two fixture bodies attached. The pending
 control was 821b46ac. Chromium refused six receipt substitutions and
 21 of 23 attachment requests. The rehearsal supplies no signature or
 approval for e78f20a3.
+
+### Independent runtime declaration on e78f20a3
+
+The [six reports](issuer-transport/) and [review index](issuer-transport-index.json)
+bind the issuer candidate and its worker to the browser requests, both engines,
+and the three-generation runs with and without isolation. The browser submitted
+158 forms and 42 direct edits. Both engines reproduced all 42 outputs for the
+installed workspace and checked nine targets. The isolated run denied source
+reads and subprocesses and attempted no fetches.
+
+From this branch's build/dispatch-model, set BRIDGE to the absolute
+build/dispatch-model directory at #8 commit 50c7552 containing
+build/issuer-transport.json. Run the first command to use the saved observations.
+The second command additionally compares a fresh #8 declaration, after running
+the successor suite with the same Node 24.22.3 and Chromium 156.0.8078.79.
+
+```sh
+node tests/issuer-declaration.mjs "$BRIDGE"
+node tests/issuer-declaration.mjs "$BRIDGE" "$BRIDGE/build"
+```
+
+The review replaces both runtime flags from the observations and classification,
+recomputes modelKappa and compares the entire serialized declaration. The
+other fields come from the source model. The resulting 4,205 bytes have SHA-256
+`a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
+They match the served asset. Each positive claim fails separately at
+`decisions.counts.modelTargetCallbacks` with 481 unresolved callbacks under
+that verifier, despite 832 modeled functions and zero inherited handlers.
+Dropping a form, direct edit or child-process denial fails even with recomputed
+report pins. These are negative controls. The measured capability remains
+`runtime.accepted=false` and admission still refuses ranks 30 and 32.
