@@ -388,3 +388,217 @@ export async function retrieveAndVerifyGeneration({
    session:conn.finish(installation)
  };
 }
+
+// Resolve both logical and real paths for Node --permission --allow-fs-read so
+// symlinked node_modules directories outside the checkout remain readable.
+export function agentAllowPaths(dispatchDir,relativeFiles,writableDir){
+ assert.ok(typeof dispatchDir==='string'&&dispatchDir.length>0,'dispatchDir required');
+ assert.ok(Array.isArray(relativeFiles),'relativeFiles must be an array');
+ assert.ok(typeof writableDir==='string'&&writableDir.length>0,'writableDir required');
+ const candidates=[
+   ...relativeFiles.map(file=>path.resolve(dispatchDir,file)),
+   path.resolve(dispatchDir,'node_modules'),
+   path.resolve(writableDir)
+ ];
+ const out=new Set();
+ for(const candidate of candidates){
+   out.add(candidate);
+   if(fs.existsSync(candidate))out.add(fs.realpathSync(candidate));
+ }
+ return [...out];
+}
+
+const editRefPattern=/^edit-[0-9a-f]{64}@[0-9a-f]{64,128}$/;
+const lineageRefPattern=/^lineage-[0-9a-f]{64}@[0-9a-f]{64,128}$/;
+const assemblerRefPattern=/^assembler-[0-9a-f]{64}@[0-9a-f]{64,128}$/;
+const receiptPattern=/^[0-9a-f]{64,128}$/;
+
+export function buildIndependentReviewArgs({trustedRoot,reference,lineageReference,assemblerReference,testnet}){
+ assert.match(String(trustedRoot),hex64,'Expected 64-hex trustedRoot');
+ assert.match(String(reference),editRefPattern,'Expected full immutable edit reference');
+ const args=[trustedRoot,reference];
+ if(lineageReference!==undefined){
+   assert.match(String(lineageReference),lineageRefPattern,'Expected full immutable lineage reference');
+   args.push('--lineage',lineageReference);
+ }
+ if(testnet!==undefined){
+   assert.ok(testnet&&typeof testnet==='object','Expected testnet object');
+   assert.ok(typeof testnet.name==='string'&&testnet.name.trim()===testnet.name&&testnet.name.length>0&&!testnet.name.startsWith('-'),
+     'Expected valid Testnet name');
+   assert.match(String(testnet.head),receiptPattern,'Expected valid Testnet head receipt');
+   args.push('--testnet',testnet.name,testnet.head);
+ }
+ if(assemblerReference!==undefined){
+   assert.match(String(assemblerReference),assemblerRefPattern,'Expected full immutable assembler reference');
+   args.push('--assembler',assemblerReference);
+ }
+ return args;
+}
+
+export function redactIndependentReview({
+ generation,review,returnedSha256,reviewerKey,ledgerWrites,workingDirectoryFiles=0,reads,trace
+}){
+ assert.ok(generation==='first'||generation==='second','Expected first or second generation');
+ assert.equal(review?.bundleSha256,returnedSha256,'Rebuilt bundle digest differs from returned bytes');
+ assert.equal(ledgerWrites,0,'Independent reviewer wrote to the ledger');
+ assert.equal(workingDirectoryFiles,0,'Independent reviewer left files in its working directory');
+ assert.ok(Number.isInteger(reads)&&reads>0,'Independent reviewer performed no reads');
+ assert.ok(Number.isInteger(review.bundleBytes)&&review.bundleBytes<8388608,'Distribution exceeds release size limit');
+ assert.equal(review.assets,42,'Unexpected asset count');
+ assert.equal(review.releaseReady,false,'Reviewed bundle must not claim releaseReady');
+ return {
+   generation,
+   trustedRoot:review.trustedRoot??review.installation,
+   installation:review.installation,
+   reviewerKey,
+   referencePrefix:String(review.reference).slice(0,16),
+   ...(review.lineageReference?{lineagePrefix:String(review.lineageReference).slice(0,24)}:{}),
+   checkpointBlake3:review.checkpointBlake3,
+   assembler:{
+     tool:review.independentAssembler.tool,
+     version:review.independentAssembler.version,
+     target:review.independentAssembler.target,
+     sha256:review.independentAssembler.sha256,
+     ...(review.independentAssembler.reference?{referencePrefix:String(review.independentAssembler.reference).slice(0,24)}:{})
+   },
+   bundleSha256:review.bundleSha256,
+   returnedSha256,
+   bundleBlake3:review.bundleBlake3,
+   bundleBytes:review.bundleBytes,
+   kernelSha256:review.kernelSha256,
+   functions:review.functions,
+   assets:review.assets,
+   ...(review.ancestorOperations!==undefined?{ancestorOperations:review.ancestorOperations}:{}),
+   operations:review.operations,
+   ...(review.recordBindings?{recordBindings:review.recordBindings}:{}),
+   reads,
+   ...(trace?{trace}:{}),
+   ledgerWrites,
+   workingDirectoryFiles,
+   admissionPassed:review.admission.allPassed,
+   ...(review.testnet?{
+     testnet:{
+       name:review.testnet.name,
+       head:sha(review.testnet.head).slice(0,16),
+       compiler:review.testnet.compiler,
+       successorEdits:review.testnet.successorEdits
+     }
+   }:{}),
+   releaseReady:false
+ };
+}
+
+function makeReturnedCapture(){
+ let returned=null;
+ return {
+   observe(request,body){
+     if(returned||!request?.params?.arguments?.context?.checkpoint)return;
+     const parsed=JSON.parse(body);
+     const bundle=parsed?.result?.structuredContent?.bundle;
+     if(bundle)returned=JSON.stringify(bundle);
+   },
+   sha256(){
+     assert.ok(returned,'Independent review did not capture returned bundle bytes');
+     return sha(returned);
+   }
+ };
+}
+
+function traceReads(trace){
+ if(!trace||typeof trace!=='object')return 0;
+ return Object.values(trace).reduce((sum,count)=>sum+(Number.isInteger(count)?count:0),0);
+}
+
+// Run #31's readerPackage + reviewWith over both read-only saved references,
+// keeping the frozen assembler and trusted lineage inputs on the reviewer side,
+// verifying zero writes, reconfirming the first child at the recovered head,
+// and redacting all real references before returning.
+export async function runIndependentReviews({
+ reviewWith,reader,active,openActive,reviewer,reviewerKey,trustedRoot,
+ firstReference,secondReference,lineageReference,assemblerReference,testnet,
+ expectedFirstBundleSha256,expectedSecondBundleBlake3,expectedSecondKernelSha256,countWrites
+}){
+ assert.equal(typeof reviewWith,'function','reviewWith callback required');
+ assert.ok(reader?.pkg&&reader?.cwd,'readerPackage handle required');
+ assert.ok(active||typeof openActive==='function','active connection or openActive factory required');
+ assert.ok(testnet?.name&&testnet?.head&&testnet?.firstBundleBlake3,'Testnet selection required');
+
+ const getActive=async()=>openActive?await openActive():active;
+
+ // First generation: read-only independent rebuild.
+ const active1=await getActive();
+ const capture1=makeReturnedCapture();
+ const writesBefore1=countWrites?.()??0;
+ const firstArgs=buildIndependentReviewArgs({trustedRoot,reference:firstReference,lineageReference,assemblerReference});
+ const firstResult=await reviewWith(reader,active1,reviewer,firstArgs,{writes:[],observe:capture1.observe,step:'first-review'});
+ const firstSqlWrites=(countWrites?.()??0)-writesBefore1;
+ assert.equal(firstResult.ledgerWrites,0,'First independent review reported ledger writes');
+ assert.equal(firstSqlWrites,0,'First independent review wrote to SQLite ledger');
+ const returnedSha1=capture1.sha256();
+ if(expectedFirstBundleSha256){
+   assert.equal(firstResult.review.bundleSha256,expectedFirstBundleSha256,'First independent rebuild mismatch');
+ }
+ const firstRedacted=redactIndependentReview({
+   generation:'first',
+   review:firstResult.review,
+   returnedSha256:returnedSha1,
+   reviewerKey,
+   ledgerWrites:firstResult.ledgerWrites+firstSqlWrites,
+   workingDirectoryFiles:fs.readdirSync(reader.cwd).length,
+   reads:traceReads(firstResult.trace),
+   trace:firstResult.trace
+ });
+
+ // Second generation: read-only independent rebuild + Testnet successor verification.
+ const active2=await getActive();
+ const capture2=makeReturnedCapture();
+ const writesBefore2=countWrites?.()??0;
+ const secondArgs=buildIndependentReviewArgs({
+   trustedRoot,reference:secondReference,lineageReference,assemblerReference,
+   testnet:{name:testnet.name,head:testnet.head}
+ });
+ const secondResult=await reviewWith(reader,active2,reviewer,secondArgs,{writes:[],observe:capture2.observe,step:'second-review'});
+ const secondSqlWrites=(countWrites?.()??0)-writesBefore2;
+ assert.equal(secondResult.ledgerWrites,0,'Second independent review reported ledger writes');
+ assert.equal(secondSqlWrites,0,'Second independent review wrote to SQLite ledger');
+ const returnedSha2=capture2.sha256();
+ assert.equal(secondResult.review.functions,firstResult.review.functions+1,'Second generation must add one function');
+ assert.equal(secondResult.review.operations,firstResult.review.operations+2,'Second generation must add two operations');
+ assert.equal(secondResult.review.testnet?.compiler?.sha256,firstResult.review.bundleSha256,'Second review used wrong compiler');
+ assert.equal(secondResult.review.testnet?.head,testnet.head,'Second review observed wrong Testnet head');
+ if(expectedSecondBundleBlake3){
+   assert.equal(secondResult.review.bundleBlake3,expectedSecondBundleBlake3,'Second independent rebuild bundleBlake3 mismatch');
+ }
+ if(expectedSecondKernelSha256){
+   assert.equal(secondResult.review.kernelSha256,expectedSecondKernelSha256,'Second independent rebuild kernel mismatch');
+ }
+ const secondRedacted=redactIndependentReview({
+   generation:'second',
+   review:secondResult.review,
+   returnedSha256:returnedSha2,
+   reviewerKey,
+   ledgerWrites:secondResult.ledgerWrites+secondSqlWrites,
+   workingDirectoryFiles:fs.readdirSync(reader.cwd).length,
+   reads:traceReads(secondResult.trace),
+   trace:secondResult.trace
+ });
+
+ // Read-only reconfirmation that the recovered head still selects the first child.
+ const active3=await getActive();
+ const writesBeforeCheck=countWrites?.()??0;
+ const registry=await active3.session(reviewer,draft=>draft({action:'list',kind:'testnet-instances'}));
+ const checkSqlWrites=(countWrites?.()??0)-writesBeforeCheck;
+ assert.equal(checkSqlWrites,0,'Recovered head reconfirmation wrote to SQLite ledger');
+ const row=registry?.instances?.find(item=>item.name===testnet.name);
+ assert.ok(row,'Named Testnet missing during recovered head reconfirmation');
+ assert.equal(row.state,'Running','Recovered Testnet is not Running');
+ assert.equal(row.head,testnet.head,'Recovered Testnet head changed');
+ assert.equal(row.selected?.reference,firstReference,'Recovered Testnet did not select first child reference');
+ assert.equal(row.selected?.instance,testnet.firstBundleBlake3,'Recovered Testnet did not select first child bundle');
+
+ return {
+   reviews:[firstRedacted,secondRedacted],
+   sessions:[firstResult.session,secondResult.session],
+   reconfirmed:{head:sha(row.head).slice(0,16),state:row.state,instance:row.selected.instance}
+ };
+}

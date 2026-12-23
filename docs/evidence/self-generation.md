@@ -113,3 +113,26 @@ node --expose-gc --max-old-space-size=2400 tests/self-generation-session.mjs \
   --private-dir /path/outside/repo \
   --out ../../docs/evidence/self-generation-slot.json
 ```
+
+### Independent `#31` reviewer replay (`--independent-review`)
+
+`agentAllowPaths` resolves both logical and real paths for `--allow-fs-read` so symlinked `node_modules` directories outside the checkout work under Node `--permission`. Passing `--independent-review /path/to/pr31/build/dispatch-model` connects both read-only saved references to `#31`'s `readerPackage` and `reviewWith` (with the frozen `wasm-tools` `1.258.0` assembler stored privately and passed via `--assembler`, optional `--trusted-root` and `--lineage`, zero reviewer writes, recovered-head reconfirmation selecting the first child, and all real references/heads redacted from the output).
+
+The [independent slot record](self-generation-independent-slot.json) ran against `#35`'s pinned `f200541f` package (`SHA256SUMS` `6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99`) and `#31@0d6e764e` (`readerPackageFiles: 240`, empty working directory, 9 cold slot opens, 4,013 resolver reads, `0` escaped reads):
+
+| Session | Responses | Independently rebuilt bundle SHA-256 | Kernel SHA-256 | Functions / Ops | Ledger writes |
+| --- | ---: | --- | --- | --- | ---: |
+| `agent` | 25 | manager `f200541f` (3 parent refusals) | — | — | — |
+| `browser` | 28 | first `adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66` | `23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9` | — | — |
+| `first-review` (`#31` `reviewWith`) | 123 | `adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66` (8,358,638 B, 42 assets) | `23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9` | 831 / 2 | 0 |
+| `second-review` (`#31` `reviewWith`) | 128 | `4253ec16f4dca2ce484cdf47a248356664d47c64fa4d3629103f11c2c16209d4` (8,359,540 B, 42 assets) | `818e35ea1b8f46bbee0186308a3a3d18441eaa8e92a88c0b3bfb9706a409d90d` | 832 / 4 | 0 |
+
+Both independent builds retrieved the frozen assembler (`d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5`, `117` private `get_artifact` reads per generation), verified `bundleSha256 === returnedSha256`, confirmed `recordBindings` (`CompilerIdentity`, `KernelIdentity`), and reconfirmed the recovered head (`bdce40c9b3c021c3`, `Running`) still selects the first child (`blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948`). Once `#31` accepts `574b3a3e`'s lexical map, the same command checks targets `085a69f0` and `11879d1d`. `hostedInstallationVerified` and `releaseReady` remain `false`.
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/self-generation-session.mjs \
+  --slot /path/to/verified-slot \
+  --independent-review /path/to/pr31/build/dispatch-model \
+  --private-dir /path/outside/repo \
+  --out ../../docs/evidence/self-generation-independent-slot.json
+```

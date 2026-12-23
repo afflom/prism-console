@@ -23,13 +23,17 @@ import {receiptType} from '../verifier/publisher-review.mjs';
 import {hostedSessions,prepareHostedSelfGeneration,reviewHostedSelfGeneration} from '../verifier/self-generation.mjs';
 import {stagedBytes} from '../verifier/uorc.mjs';
 import {
+ agentAllowPaths,
  assertNoPrivateLeaks,
+ buildIndependentReviewArgs,
  checkPrivateHandoffPath,
  checkProtocolSession,
  combineAgentSessions,
  createSessionConnection,
  readPrivateHandoff,
+ redactIndependentReview,
  retrieveAndVerifyGeneration,
+ runIndependentReviews,
  writePrivateHandoff
 } from '../verifier/self-generation-session.mjs';
 
@@ -328,6 +332,10 @@ async function runSlotRehearsal(){
  const slotDir=parseFlag('--slot');
  const privateDirArg=parseFlag('--private-dir');
  const outPath=parseFlag('--out');
+ const independentReviewDir=parseFlag('--independent-review');
+ const trustedRootFlag=parseFlag('--trusted-root');
+ const lineageFlag=parseFlag('--lineage');
+ const assemblerFlag=parseFlag('--assembler');
  const startedAt=performance.now();
  const note=msg=>console.log(Math.round((performance.now()-startedAt)/1000)+'s',msg);
 
@@ -417,11 +425,7 @@ async function runSlotRehearsal(){
      draftKey,
      expectedLedger:ledgerSha256
    };
-   const readAllows=[
-     ...agentFiles.map(f=>path.resolve(dispatchDir,f)),
-     path.resolve(dispatchDir,'node_modules'),
-     agentDir
-   ].map(f=>'--allow-fs-read='+f);
+   const readAllows=agentAllowPaths(dispatchDir,agentFiles,agentDir).map(f=>'--allow-fs-read='+f);
    const {stdout}=await promisify(execFile)(
      process.execPath,
      ['--permission',...readAllows,'--allow-fs-write='+agentDir,
@@ -656,66 +660,150 @@ async function runSlotRehearsal(){
    if(process.platform!=='win32')assert.equal(handoffStat.mode&0o077,0,'Private handoff must be mode 0600');
    note('Wrote outside-repo 0600 private handoff');
 
-   // Stage 6: Cold slot reopen + two separate fresh MCP reviewer connections (0 writes each).
-   await reopenSlot();
+   // Stage 6: Cold slot reopen + two separate fresh MCP reviewer sessions (0 writes each).
    const handoff=readPrivateHandoff(handoffFile,repoRoot);
-   const reviewerPrivateKey=createPrivateKey({key:handoff.reviewer,format:'jwk'});
-   const reviewerRaw=handoff.reviewer.x;
-   const makeReviewerToken=()=>{
-     const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:reviewerRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-     return claim+'.'+sign(null,Buffer.from(claim),reviewerPrivateKey).toString('base64url');
-   };
-   const reviewerToken1=makeReviewerToken();
-   secretValues.push(reviewerToken1);
-   const writesBeforeFirstReview=sqlWrites();
-   const firstReview=await retrieveAndVerifyGeneration({
-     step:'first-review',
-     origin:handoff.origin,
-     identity,
-     token:reviewerToken1,
-     draftKey:handoff.draftKey,
-     installation:handoff.manager,
-     expectedSource:handoff.expectedSource,
-     reference:handoff.firstReference,
-     expectedOperations:first.edits.length
-   },slotSend);
-   const firstReviewWrites=sqlWrites()-writesBeforeFirstReview;
-   assert.equal(firstReviewWrites,0,'First reviewer session wrote to the ledger');
-   assert.equal(firstReview.review.bundleSha256,firstChildSha256);
-   assert.equal(firstReview.review.kernelSha256,reopened.kernel);
-   note('First reviewer retrieved and matched '+firstReview.review.bundleSha256.slice(0,8));
+   let reviewMode='slot-mcp';
+   let readerPackageFiles;
+   let reconfirmed;
+   let reviews;
+   let reviewerSessions;
+   let firstReviewWrites=0;
+   let secondReviewWrites=0;
 
-   await reopenSlot();
-   const reviewerToken2=makeReviewerToken();
-   secretValues.push(reviewerToken2);
-   const writesBeforeSecondReview=sqlWrites();
-   const secondReview=await retrieveAndVerifyGeneration({
-     step:'second-review',
-     origin:handoff.origin,
-     identity,
-     token:reviewerToken2,
-     draftKey:handoff.draftKey,
-     installation:handoff.manager,
-     expectedSource:handoff.expectedSource,
-     reference:handoff.secondReference,
-     expectedOperations:first.edits.length+second.edits.length,
-     testnet:{
-       name:handoff.name,
-       head:handoff.head,
-       firstReference:handoff.firstReference,
-       firstBundleBlake3:handoff.firstBundleBlake3,
-       firstKernelSha256:handoff.firstKernelSha256,
-       secondEdits:handoff.secondEdits
+   if(independentReviewDir){
+     reviewMode='independent-review';
+     const pr31Dir=path.resolve(independentReviewDir);
+     const trustedRoot=trustedRootFlag??handoff.manager;
+     const {readerPackage,reviewWith,remote}=await import(pathToFileURL(path.join(pr31Dir,'tests','independent-review-session.mjs')).href);
+     let assemblerReference=assemblerFlag;
+     if(!assemblerReference){
+       // Deposit the frozen wasm-tools assembler once as the owner before starting the reviewer.
+       await reopenSlot();
+       const {withWorkspaceSession}=await import(pathToFileURL(path.join(pr31Dir,'verifier','workspace-evidence.mjs')).href);
+       const {storeWorkspaceAssembler}=await import(pathToFileURL(path.join(pr31Dir,'verifier','install-assembler.mjs')).href);
+       const asmConn=createSessionConnection({step:'browser',origin:handoff.origin,identity},slotSend);
+       const stored=await withWorkspaceSession(
+         new URL(mcpUrl),owner.token({sub:account}),handoff.draftKey,asmConn.transport,storeWorkspaceAssembler
+       );
+       assemblerReference=stored.reference;
+       secretValues.push(assemblerReference);
+       note('Stored frozen assembler for independent reviewer');
      }
-   },slotSend);
-   const secondReviewWrites=sqlWrites()-writesBeforeSecondReview;
-   assert.equal(secondReviewWrites,0,'Second reviewer session wrote to the ledger');
-   assert.equal(resolver.escapedReads,0,'Offline resolver observed unexpected outbound reads');
-   assert.equal(secondReview.review.bundleBlake3,second.successor.bundleBlake3);
-   assert.equal(secondReview.review.kernelSha256,second.successor.kernelSha256);
-   note('Second reviewer retrieved and matched '+secondReview.review.bundleSha256.slice(0,8));
+     if(lineageFlag)secretValues.push(lineageFlag);
+     const prevCwd=process.cwd();
+     let reader;
+     try{
+       process.chdir(pr31Dir);
+       reader=readerPackage();
+     }finally{
+       process.chdir(prevCwd);
+     }
+     try{
+       assert.ok(reader.files>0,'readerPackage produced no files');
+       assert.deepEqual(fs.readdirSync(reader.cwd),[],'readerPackage working directory is not empty');
+       readerPackageFiles=reader.files;
+       const reviewerAccessToken=createPrivateKey({key:handoff.reviewer,format:'jwk'});
+       const makeReviewerToken=()=>{
+         const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:handoff.reviewer.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+         return claim+'.'+sign(null,Buffer.from(claim),reviewerAccessToken).toString('base64url');
+       };
+       secretValues.push(makeReviewerToken());
+       const outcome=await runIndependentReviews({
+         reviewWith,
+         reader,
+         openActive:async()=>{
+           await reopenSlot();
+           return remote({origin:handoff.origin,identity},slotSend);
+         },
+         reviewer:{key:handoff.reviewer,draftKey:handoff.draftKey},
+         reviewerKey:fingerprint(handoff.reviewer.x),
+         trustedRoot,
+         firstReference:handoff.firstReference,
+         secondReference:handoff.secondReference,
+         lineageReference:lineageFlag,
+         assemblerReference,
+         testnet:{name:handoff.name,head:handoff.head,firstBundleBlake3:handoff.firstBundleBlake3},
+         expectedFirstBundleSha256:firstChildSha256,
+         expectedSecondBundleBlake3:second.successor.bundleBlake3,
+         expectedSecondKernelSha256:second.successor.kernelSha256,
+         countWrites:sqlWrites
+       });
+       reviews=outcome.reviews;
+       reviewerSessions=outcome.sessions;
+       reconfirmed=outcome.reconfirmed;
+       firstReviewWrites=reviews[0].ledgerWrites;
+       secondReviewWrites=reviews[1].ledgerWrites;
+       assert.equal(resolver.escapedReads,0,'Offline resolver observed unexpected outbound reads');
+       note('Independent reviewer rebuilt '+reviews[0].bundleSha256.slice(0,8)+' and '+reviews[1].bundleSha256.slice(0,8));
+     }finally{
+       reader?.close();
+     }
+   }else{
+     await reopenSlot();
+     const reviewerPrivateKey=createPrivateKey({key:handoff.reviewer,format:'jwk'});
+     const reviewerRaw=handoff.reviewer.x;
+     const makeReviewerToken=()=>{
+       const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:reviewerRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+       return claim+'.'+sign(null,Buffer.from(claim),reviewerPrivateKey).toString('base64url');
+     };
+     const reviewerToken1=makeReviewerToken();
+     secretValues.push(reviewerToken1);
+     const writesBeforeFirstReview=sqlWrites();
+     const firstReview=await retrieveAndVerifyGeneration({
+       step:'first-review',
+       origin:handoff.origin,
+       identity,
+       token:reviewerToken1,
+       draftKey:handoff.draftKey,
+       installation:handoff.manager,
+       expectedSource:handoff.expectedSource,
+       reference:handoff.firstReference,
+       expectedOperations:first.edits.length
+     },slotSend);
+     firstReviewWrites=sqlWrites()-writesBeforeFirstReview;
+     assert.equal(firstReviewWrites,0,'First reviewer session wrote to the ledger');
+     assert.equal(firstReview.review.bundleSha256,firstChildSha256);
+     assert.equal(firstReview.review.kernelSha256,reopened.kernel);
+     note('First reviewer retrieved and matched '+firstReview.review.bundleSha256.slice(0,8));
 
-   const sessions=[agentSession,browserSession,firstReview.session,secondReview.session];
+     await reopenSlot();
+     const reviewerToken2=makeReviewerToken();
+     secretValues.push(reviewerToken2);
+     const writesBeforeSecondReview=sqlWrites();
+     const secondReview=await retrieveAndVerifyGeneration({
+       step:'second-review',
+       origin:handoff.origin,
+       identity,
+       token:reviewerToken2,
+       draftKey:handoff.draftKey,
+       installation:handoff.manager,
+       expectedSource:handoff.expectedSource,
+       reference:handoff.secondReference,
+       expectedOperations:first.edits.length+second.edits.length,
+       testnet:{
+         name:handoff.name,
+         head:handoff.head,
+         firstReference:handoff.firstReference,
+         firstBundleBlake3:handoff.firstBundleBlake3,
+         firstKernelSha256:handoff.firstKernelSha256,
+         secondEdits:handoff.secondEdits
+       }
+     },slotSend);
+     secondReviewWrites=sqlWrites()-writesBeforeSecondReview;
+     assert.equal(secondReviewWrites,0,'Second reviewer session wrote to the ledger');
+     assert.equal(resolver.escapedReads,0,'Offline resolver observed unexpected outbound reads');
+     assert.equal(secondReview.review.bundleBlake3,second.successor.bundleBlake3);
+     assert.equal(secondReview.review.kernelSha256,second.successor.kernelSha256);
+     note('Second reviewer retrieved and matched '+secondReview.review.bundleSha256.slice(0,8));
+
+     reviews=[
+       {...firstReview.review,ledgerWrites:firstReviewWrites},
+       {...secondReview.review,ledgerWrites:secondReviewWrites}
+     ];
+     reviewerSessions=[firstReview.session,secondReview.session];
+   }
+
+   const sessions=[agentSession,browserSession,...reviewerSessions];
    assert.deepEqual(sessions.map(s=>s.step),hostedSessions);
    for(const s of sessions){
      assert.equal(s.installation,manager);
@@ -765,6 +853,9 @@ async function runSlotRehearsal(){
        outsideRepository:true,
        mode:'0600'
      },
+     reviewMode,
+     ...(readerPackageFiles!==undefined?{readerPackageFiles}:{}),
+     ...(reconfirmed?{reconfirmed}:{}),
      sessions,
      first:{
        referencePrefix:first.reference.slice(0,16),
@@ -792,10 +883,7 @@ async function runSlotRehearsal(){
        readback:{head:short(readbackRow.head),state:readbackRow.state,instance:readbackRow.selected.instance},
        graphicalRun:{head:short(graphicalRun.head),instance:graphicalRun.instance,kernelSha256:graphicalRun.subject.kernelSha256,startup:graphicalRun.startup.nextState}
      },
-     reviews:[
-       {...firstReview.review,ledgerWrites:firstReviewWrites},
-       {...secondReview.review,ledgerWrites:secondReviewWrites}
-     ]
+     reviews
    };
 
    const serialized=JSON.stringify(report,null,2)+'\n';
@@ -807,9 +895,10 @@ async function runSlotRehearsal(){
    }
    console.log(JSON.stringify({
      ok:true,
+     reviewMode,
      manager:manager.slice(0,8),
-     first:firstReview.review.bundleSha256.slice(0,8),
-     second:secondReview.review.bundleSha256.slice(0,8),
+     first:reviews[0].bundleSha256.slice(0,8),
+     second:reviews[1].bundleSha256.slice(0,8),
      sessions:sessions.map(s=>({step:s.step,responses:s.responses})),
      slotOpens,
      totalLedgerWrites:report.package.totalLedgerWrites,
@@ -968,12 +1057,8 @@ if(process.argv.includes('--slot')){
        draftKey:'test-draft-key',
        expectedLedger:'a'.repeat(64)
      };
-     const readAllows=[
-       agentScript,
-       path.resolve(dispatchDir,'tests','chunk-policy-inputs.mjs'),
-       path.resolve(dispatchDir,'node_modules'),
-       temp
-     ].map(f=>'--allow-fs-read='+f);
+     const readAllows=agentAllowPaths(dispatchDir,['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'],temp)
+       .map(f=>'--allow-fs-read='+f);
      await assert.rejects(()=>promisify(execFile)(
        process.execPath,
        ['--permission',...readAllows,'--allow-fs-write='+temp,agentScript,JSON.stringify(base),'author',
@@ -1051,6 +1136,179 @@ if(process.argv.includes('--slot')){
      const broken=structuredClone(record);
      broken.publisher.sessions=broken.publisher.sessions.filter(s=>s.step!==step);
      assert.throws(()=>reviewHostedSelfGeneration(broken,trusted),/no installation observation/);
+   }
+ });
+
+ test('agentAllowPaths includes realpath for symlinked node_modules outside checkout',async()=>{
+   const temp=fs.mkdtempSync(path.join(tmpdir(),'prism-allow-symlink-'));
+   const fakeDispatch=path.join(temp,'checkout','build','dispatch-model');
+   const agentDir=path.join(temp,'agent');
+   const keyFile=path.join(agentDir,'identity.json');
+   fs.mkdirSync(path.join(fakeDispatch,'tests'),{recursive:true});
+   fs.mkdirSync(agentDir,{recursive:true});
+   const realModules=fs.realpathSync(path.resolve(dispatchDir,'node_modules'));
+   fs.symlinkSync(realModules,path.join(fakeDispatch,'node_modules'));
+   for(const name of ['self-generation-agent.mjs','chunk-policy-inputs.mjs']){
+     fs.copyFileSync(path.resolve(dispatchDir,'tests',name),path.join(fakeDispatch,'tests',name));
+   }
+   const seenAuth=[];
+   const server=http.createServer((req,res)=>{
+     seenAuth.push(req.headers.authorization??null,req.headers['x-uor-draft-key']??null);
+     res.writeHead(200,{'content-type':'application/json','x-prism-ledger':'f'.repeat(64)});
+     res.end(JSON.stringify({jsonrpc:'2.0',id:1,result:toolsListResult}));
+   });
+   await new Promise(done=>server.listen(0,'127.0.0.1',done));
+   try{
+     const allows=agentAllowPaths(fakeDispatch,['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'],agentDir);
+     assert.ok(allows.includes(realModules),'Expected realpath of symlinked node_modules in allow list');
+     const cfg={
+       endpoint:'https://slot.invalid/mcp',
+       loopback:'http://127.0.0.1:'+server.address().port,
+       keyFile,
+       draftKey:'test-draft-key',
+       expectedLedger:'a'.repeat(64)
+     };
+     await assert.rejects(()=>promisify(execFile)(
+       process.execPath,
+       ['--permission',...allows.map(f=>'--allow-fs-read='+f),'--allow-fs-write='+agentDir,
+         path.join(fakeDispatch,'tests','self-generation-agent.mjs'),JSON.stringify(cfg),'author',
+         JSON.stringify({expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}})],
+       {cwd:agentDir,env:{}}
+     ));
+     assert.ok(seenAuth.length>=2,'Agent through symlinked node_modules did not reach anonymous probe');
+     assert.ok(seenAuth.every(v=>v===null),'Agent sent credentials before ledger verification');
+   }finally{
+     server.close();
+     server.closeAllConnections();
+     fs.rmSync(temp,{recursive:true,force:true});
+   }
+ });
+
+ test('buildIndependentReviewArgs and redactIndependentReview enforce format and strip private refs',()=>{
+   const root='a'.repeat(64);
+   const ref='edit-'+'b'.repeat(64)+'@'+'c'.repeat(80);
+   const lineage='lineage-'+'d'.repeat(64)+'@'+'e'.repeat(80);
+   const assembler='assembler-'+'f'.repeat(64)+'@'+'1'.repeat(80);
+   const head='2'.repeat(80);
+   assert.deepEqual(
+     buildIndependentReviewArgs({trustedRoot:root,reference:ref}),
+     [root,ref]
+   );
+   assert.deepEqual(
+     buildIndependentReviewArgs({trustedRoot:root,reference:ref,lineageReference:lineage,assemblerReference:assembler,testnet:{name:'sg',head}}),
+     [root,ref,'--lineage',lineage,'--testnet','sg',head,'--assembler',assembler]
+   );
+   assert.throws(()=>buildIndependentReviewArgs({trustedRoot:'bad',reference:ref}),/trustedRoot/);
+   assert.throws(()=>buildIndependentReviewArgs({trustedRoot:root,reference:'bad'}),/edit reference/);
+   assert.throws(()=>buildIndependentReviewArgs({trustedRoot:root,reference:ref,lineageReference:'bad'}),/lineage reference/);
+   assert.throws(()=>buildIndependentReviewArgs({trustedRoot:root,reference:ref,assemblerReference:'bad'}),/assembler reference/);
+   assert.throws(()=>buildIndependentReviewArgs({trustedRoot:root,reference:ref,testnet:{name:'-bad',head}}),/Testnet name/);
+
+   const rawReview={
+     trustedRoot:root,
+     installation:'3'.repeat(64),
+     reference:ref,
+     lineageReference:lineage,
+     checkpointBlake3:'blake3:'+'4'.repeat(64),
+     independentAssembler:{tool:'wasm-tools',version:'1.258.0',target:'wasm32-wasip1',sha256:'5'.repeat(64),reference:assembler},
+     bundleSha256:'6'.repeat(64),
+     bundleBlake3:'blake3:'+'7'.repeat(64),
+     bundleBytes:8360000,
+     kernelSha256:'8'.repeat(64),
+     functions:832,
+     assets:42,
+     ancestorOperations:0,
+     operations:4,
+     recordBindings:[{newDependency:'compiler.record.CompilerIdentity'}],
+     admission:{allPassed:false},
+     testnet:{name:'sg',head,reference:ref,compiler:{sha256:'9'.repeat(64)},successorEdits:2},
+     releaseReady:false
+   };
+   const redacted=redactIndependentReview({
+     generation:'second',review:rawReview,returnedSha256:'6'.repeat(64),
+     reviewerKey:'sha256:'+'0'.repeat(64),ledgerWrites:0,workingDirectoryFiles:0,reads:6
+   });
+   assertNoPrivateLeaks(JSON.stringify(redacted),[ref,lineage,assembler,head]);
+   assert.equal(redacted.testnet.head,sha(head).slice(0,16));
+   assert.throws(()=>redactIndependentReview({
+     generation:'first',review:rawReview,returnedSha256:'f'.repeat(64),
+     reviewerKey:'sha256:'+'0'.repeat(64),ledgerWrites:0,workingDirectoryFiles:0,reads:4
+   }),/returned bytes/);
+   assert.throws(()=>redactIndependentReview({
+     generation:'first',review:rawReview,returnedSha256:'6'.repeat(64),
+     reviewerKey:'sha256:'+'0'.repeat(64),ledgerWrites:1,workingDirectoryFiles:0,reads:4
+   }),/wrote to the ledger/);
+ });
+
+ test('runIndependentReviews wires reviewWith, enforces zero writes, reconfirms head, and catches faults',async()=>{
+   const temp=fs.mkdtempSync(path.join(tmpdir(),'prism-ind-mock-'));
+   try{
+     const reader={pkg:path.join(temp,'pkg'),cwd:path.join(temp,'empty'),files:10};
+     fs.mkdirSync(reader.pkg);fs.mkdirSync(reader.cwd);
+     const root='a'.repeat(64),manager='b'.repeat(64),head='2'.repeat(80);
+     const firstRef='edit-'+'1'.repeat(64)+'@'+'c'.repeat(80);
+     const secondRef='edit-'+'2'.repeat(64)+'@'+'d'.repeat(80);
+     const asmRef='assembler-'+'3'.repeat(64)+'@'+'e'.repeat(80);
+     const firstBundleObj={mock:1},secondBundleObj={mock:2};
+     const firstSha=sha(JSON.stringify(firstBundleObj));
+     const secondSha=sha(JSON.stringify(secondBundleObj));
+     const firstB3='blake3:'+'5'.repeat(64),secondB3='blake3:'+'6'.repeat(64);
+     const ledgerSha256='7'.repeat(64);
+     let writes=0,selectedInstance=firstB3,firstLedgerWrites=0,returnedFirst=firstBundleObj;
+     const seen=[];
+     const mockReviewWith=async(_reader,_active,_who,args,opts)=>{
+       seen.push({args,writes:opts.writes,step:opts.step});
+       const isFirst=opts.step==='first-review';
+       const req={params:{arguments:{context:{checkpoint:{}}}}};
+       opts.observe(req,JSON.stringify({result:{structuredContent:{bundle:isFirst?returnedFirst:secondBundleObj}}}));
+       return {
+         review:{
+           trustedRoot:root,installation:manager,reference:isFirst?firstRef:secondRef,
+           checkpointBlake3:'blake3:'+'4'.repeat(64),
+           independentAssembler:{tool:'wasm-tools',version:'1.258.0',target:'wasm32-wasip1',sha256:'8'.repeat(64),reference:asmRef},
+           bundleSha256:isFirst?firstSha:secondSha,
+           bundleBlake3:isFirst?firstB3:secondB3,
+           bundleBytes:8360000,kernelSha256:'9'.repeat(64),
+           functions:isFirst?831:832,assets:42,operations:isFirst?2:4,
+           admission:{allPassed:false},
+           ...(isFirst?{}:{testnet:{name:'sg',head,reference:firstRef,compiler:{sha256:firstSha},successorEdits:2}}),
+           releaseReady:false
+         },
+         trace:{open_revision:1,rebuild_workspace:2},
+         ledgerWrites:isFirst?firstLedgerWrites:0,
+         session:{step:opts.step,installation:manager,ledgerSha256,responses:4}
+       };
+     };
+     const mockActive={
+       session:async(_who,fn)=>fn(async()=>({instances:[{name:'sg',state:'Running',head,selected:{reference:firstRef,instance:selectedInstance}}]}))
+     };
+     const params={
+       reviewWith:mockReviewWith,reader,active:mockActive,
+       reviewer:{key:{x:'x'.repeat(43)},draftKey:'d'.repeat(43)},
+       reviewerKey:'sha256:'+'0'.repeat(64),
+       trustedRoot:root,firstReference:firstRef,secondReference:secondRef,assemblerReference:asmRef,
+       testnet:{name:'sg',head,firstBundleBlake3:firstB3},
+       expectedFirstBundleSha256:firstSha,expectedSecondBundleBlake3:secondB3,
+       countWrites:()=>writes
+     };
+     const out=await runIndependentReviews(params);
+     assert.deepEqual(seen.map(s=>[s.step,s.writes]),[['first-review',[]],['second-review',[]]]);
+     assert.equal(out.reviews.length,2);
+     assert.deepEqual(out.sessions.map(s=>s.step),['first-review','second-review']);
+     assert.equal(out.reconfirmed.instance,firstB3);
+     assertNoPrivateLeaks(JSON.stringify(out),[firstRef,secondRef,asmRef,head]);
+
+     // Negative controls.
+     firstLedgerWrites=1;
+     await assert.rejects(()=>runIndependentReviews(params),/ledger writes/);
+     firstLedgerWrites=0;
+     returnedFirst={mock:99};
+     await assert.rejects(()=>runIndependentReviews(params),/returned bytes/);
+     returnedFirst=firstBundleObj;
+     selectedInstance='blake3:'+'f'.repeat(64);
+     await assert.rejects(()=>runIndependentReviews(params),/first child bundle/);
+   }finally{
+     fs.rmSync(temp,{recursive:true,force:true});
    }
  });
 }
