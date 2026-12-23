@@ -404,3 +404,13 @@ to rebuild_workspace on both engines, preserving text values and selection
 arrays. The checkpoint operations and all bundle bytes match the direct
 integer edits. Combining both forms into a single preview is refused
 with INVALID_FORM, as required by compiler.replay.
+
+The [issuer index](authority-runtime/d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08-index.json)
+has SHA-256 16769ef3d1441d678207b0250a68d9caf42b1edbb19c42045c4199754a09bb3b
+with the unchanged edge pin above. Set image to build/issuer-controls.json
+and use its full digest. The browser submitted 158 forms and 40 direct
+fields. Both engines reproduced all 42 outputs. Both restricted generations
+(d5c44cea and 283be42d) matched the ordinary runs, refused three invalid
+parent edits, denied source and subprocess access and made no fetches.
+Admission reproduced the existing negative verdict and refused all 21
+outstanding groups under the strict check.
