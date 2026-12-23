@@ -131,6 +131,7 @@ export const helpers=[
 // The same code, before and after the pass that shortens names.
 export const custodyKey=[committedCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
+export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const refreshDigest='a4f277ad5652f8a372dd7c814969d625fed9fac07a271787f9b987b0fdb53860';
 export function matchSigningHelpers(row,tree,served=false,variant,image){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
@@ -140,6 +141,6 @@ export function matchSigningHelpers(row,tree,served=false,variant,image){
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
- const expected=image===namespaceRefresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refreshDigest]:pair):helpers;
+ const expected=(image===namespaceRefresh||image===stageImage)?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refreshDigest]:pair):helpers;
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');
 }

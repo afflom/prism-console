@@ -1,3 +1,4 @@
+import {namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,10 +11,13 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- for(const [name,pin] of [
+ const images=process.argv.includes('--stage-commit')
+  ?[['namespace-refresh',namespaceRefresh],['stage-commit',stageImage]]:[
+
   ['shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb'],
   ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']
- ])await exercise(name,pin);
+ ];
+ for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(name,pin){
  const raw=readFileSync('build/'+name+'.json');

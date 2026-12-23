@@ -1,0 +1,200 @@
+// Compare actual served functions with synthetic transport, UI and storage.
+// The compiler controls below use the complete image and both engines.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {parse} from 'acorn';
+import {boot,loadHost,sourcePath} from './runtime.mjs';
+import {browsingPart,matchBrowsingHelpers,stageDigests} from '../verifier/browsing.mjs';
+import {runtimeReview} from '../verifier/runtime-interface.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
+function load(name,pin){
+ const bytes=readFileSync('build/'+name+'.json');
+ assert.equal(sha(bytes),pin);
+ const bundle=JSON.parse(bytes),{assets}=bundle;
+ const text=assets[path].bodyText,tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
+ const source=JSON.parse(assets[sourcePath].bodyText);
+ const config=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
+ const pick=n=>n.declaration?.id?.name??n.id?.name??n.declarations?.[0].id.name;
+ return {config,bundle,source,tree,text,model:source.runtime.browsing,pick};
+}
+const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
+const child=load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const {bundle,source,model}=child;
+const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
+if(process.argv.includes('--compiler')){
+ const host=await loadHost(bundle.assets[edge].bodyText);
+ const {assets,wasmBytes}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
+ for(const change of changes){
+  const different=structuredClone(source);
+  change(different.runtime.browsing);
+  const inputs=new Map(assets);
+  inputs.set(sourcePath,{body:Buffer.from(JSON.stringify(different))});
+  for(const portable of [false,true]){
+   const run=await boot(host,wasmBytes,inputs,portable);
+   const result=await run({action:'rebuild_workspace',context:{view:'bundle'}});
+   assert.equal(result.isError,true);
+   assert.equal(result.structuredContent.code,'BAD_CONTROLLER_PROJECTION');
+  }
+ }
+ console.log('Both engines refused',changes.length,'changed stage models');
+ process.exit(0);
+}
+function open({tree,text,pick,config,model:browse}){
+ const names=['openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
+  'browseStep','browseIs','journeyIs','handoffRule','graphValue','sameRecord','canonJsonStr'];
+ const code=names.map(name=>{
+  const found=tree.body.filter(n=>pick(n)===name);
+  assert.equal(found.length,1,name);
+  return text.slice(found[0].start,found[0].end);
+ }).join('\n');
+ const receipts=[],events=[],reads=[],effects=[],page={};
+ function hold(queue){const p=Promise.withResolvers();queue.push(p);return p.promise}
+ const env={config,browse,state:{browser:page},location:{},browseKey:async()=>({key:'key'}),
+  requireMatch:(ok,why)=>{if(!ok)throw Error(why)},journeyText:x=>x,
+  el:()=>({replaceChildren:x=>effects.push(x)}),txt:(id,s)=>effects.push(s),
+  browseMake:(_,s)=>s,browseText:key=>key,browseVisit:uri=>effects.push(uri),browseRecord:()=>({}),
+  renderBrowserSurface:()=>effects.push('render'),stageAction:()=>effects.push('observe'),
+  releaseDigest:()=>'digest',UOR_TE:new TextEncoder(),stageResult:()=>true,verifyEmissionBeforeRender:()=>{},
+  mcpCall:async(_,{name,arguments:args})=>{
+   if(name===browse.stage.render)return {bodyText:args.prismUri,emissionReceipt:{target:args.prismUri,sourceModelKappa:'k',outputBlake3:'digest'}};
+   if('state' in args)return hold(events);
+   return {modelKappa:'k'};
+  },
+  gql:async(_,args)=>'r' in args?hold(receipts):args.u==='uor://read'?hold(reads):{resolveResource:{uri:args.u}}};
+ const api=Function(...Object.keys(env),code+'\nreturn {read:openBrowserUri,launch:openPersonalAppStage,step:stepPersonalAppEvent}')(...Object.values(env));
+ return {...api,receipts,events,reads,effects,page};
+}
+const tick=()=>new Promise(done=>setImmediate(done));
+const receipt=verified=>({verifyEmissionReceipt:{verified,sourceModelKappa:'k',computedContentBlake3:'digest'}});
+async function launch(t,uri='uor://new'){
+ const p=t.launch(uri);await tick();
+ t.receipts.at(-1).resolve(receipt(true));await p;
+ assert.equal(t.page.appStage?.uri,uri);
+}
+async function race(image,kind,same=false){
+ const t=open(image),old=t.launch(same?'uor://new':'uor://old');
+ await tick();await launch(t);
+ const snapshot=structuredClone([t.effects,t.page]);
+ if(kind==='error')t.receipts[0].reject(Error('obsolete'));
+ else t.receipts[0].resolve(receipt(kind==='pass'));
+ await old;
+ return {snapshot,current:[t.effects,t.page]};
+}
+for(const kind of ['pass','fail','error'])for(const same of [false,true]){
+ const old=await race(parent,kind,same),next=await race(child,kind,same);
+ assert.notDeepEqual(old.current,old.snapshot);
+ assert.deepEqual(next.current,next.snapshot);
+}
+for(const image of [parent,child]){
+ const t=open(image),first=t.read('uor://read');
+ await tick();await launch(t);
+ t.reads[0].resolve({resolveResource:{uri:'uor://read'}});await first;
+ assert.equal(t.page.doc.uri,image===parent?'uor://read':'uor://new');
+}
+{
+ const t=open(child),p=t.launch('uor://old');
+ await tick();
+ await t.read('uor://doc',true,{uri:'uor://doc'});
+ const snapshot=structuredClone([t.effects,t.page]);
+ t.receipts[0].resolve(receipt(true));await p;
+ assert.deepEqual([t.effects,t.page],snapshot);
+}
+{
+ const t=open(child);
+ await launch(t);
+ const p=t.launch('uor://new');await tick();
+ t.receipts[1].resolve(receipt(false));await p;
+ assert.equal(t.page.appStage,null);
+ assert.equal(t.effects.at(-1),'appError');
+}
+for(const reset of [null,0])for(const late of [false,true]){
+ const t=open(child);
+ await launch(t);
+ const a=t.step('older');await tick();
+ const b=t.step('later',reset);await tick();
+ const complete=async()=>{
+  t.events[1].resolve({executionResult:{nextState:5,nextStateName:'five'}});await b;
+ };
+ if(late)await complete();
+ t.events[0].resolve({executionResult:{nextState:4,nextStateName:'four'}});await a;
+ if(!late)await complete();
+ assert.equal(t.page.appStage.currentState,reset??5);
+ assert.deepEqual(t.page.appStage.log,[reset===null?'stepped':'reset','loaded']);
+ assert.equal(t.effects.filter(x=>x==='observe').length,1);
+}
+{
+ const t=open(child);
+ await launch(t);
+ const a=t.step('old');await tick();await launch(t,'uor://replacement');
+ const snapshot=structuredClone([t.effects,t.page]);
+ t.events[0].reject(Error('late'));await a;
+ assert.deepEqual([t.effects,t.page],snapshot);
+ const b=t.step('current');await tick();
+ t.events[1].reject(Error('current'));await assert.rejects(b,/current/);
+}
+// Exercise each edited rule only in memory. Neither compiler may emit it.
+for(const [index,change] of changes.entries()){
+ const edited={...child,model:structuredClone(model)};
+ change(edited.model);
+ if(index===0){
+  const result=await race(edited,'fail');
+  assert.equal(result.current[1].appStage,null);
+  continue;
+ }
+ const t=open(edited);await launch(t);
+ if(index===1){
+  const a=t.step('first');await tick();
+  const b=t.step('second');await tick();
+  t.events[1].resolve({executionResult:{nextState:5}});await b;
+  t.events[0].resolve({executionResult:{nextState:4}});await a;
+  assert.equal(t.page.appStage.currentState,4);
+ }else if(index===2){
+  const p=t.launch('uor://new');await tick();
+  t.receipts[1].resolve(receipt(false));await p;
+  assert.equal(t.page.appStage.uri,'uor://new');
+ }else{
+  const p=t.step('alternate');await tick();
+  t.events[0].resolve({executionResult:{nextState:5,other:8}});await p;
+  assert.equal(t.page.appStage.currentState,8);
+ }
+}
+console.log('Stale receipts, errors, navigation, overlapping events and resets checked');
+const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
+browsingPart(source,drivers);
+for(const change of changes){
+ const different=structuredClone(source);
+ change(different.runtime.browsing);
+ assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
+}
+if(!process.argv.includes('--compiler')){
+ const fixed=load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ const refresh=({tree,text,pick})=>{
+  const [n]=tree.body.filter(n=>pick(n)==='refreshPersonalNamespacePrisms');
+  return sha(text.slice(n.start,n.end));
+ };
+ assert.equal(refresh(child),refresh(fixed));
+ assert.notEqual(refresh(child),refresh(parent));
+ const names=Object.keys(stageDigests);
+ const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
+  .map(n=>sha(text.slice(n.start,n.end)));
+ assert.deepEqual(retained(child),retained(parent));
+ assert.equal(sha(bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
+ for(const name of names){
+  const n=child.tree.body.find(n=>child.pick(n)===name);
+  const changed=child.text.slice(0,n.end-1)+' '+child.text.slice(n.end-1);
+  const tree=parse(changed,{ecmaVersion:'latest',sourceType:'module'});
+  assert.throws(()=>matchBrowsingHelpers(tree,changed,model),/Changed browsing helper/);
+ }
+ function inspect({bundle}){
+  const {callbacks,decisions}=runtimeReview(bundle);
+  const approvals=[];
+  for(const module of callbacks.modules)for(const row of module.rows)for(const c of row.callbacks)
+   if(c.reviewed)approvals.push([module.path,row.entry,c.name,c.sha256,c.reviewed]);
+  return {approvals,open:decisions.counts.modelTargetCallbacks};
+ }
+ const before=inspect(parent),after=inspect(child);
+ assert.deepEqual(after.approvals,before.approvals);
+ console.log(after.approvals.length,'unchanged approvals,',before.open,'open before,',after.open,'open after');
+}

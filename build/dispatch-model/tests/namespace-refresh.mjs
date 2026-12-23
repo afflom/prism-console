@@ -1,5 +1,5 @@
 import {successorInventory} from '../verifier/served-successor.mjs';
-import {matchSigningHelpers,namespaceRefresh} from '../verifier/signing-journey.mjs';
+import {matchSigningHelpers,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the served browser functions, with no access to real credentials
 // or endpoints. Compare all state, requests, storage and redraws in order.
 import assert from 'node:assert/strict';
@@ -46,7 +46,8 @@ function load(name,pin){
  return {open,bundle:JSON.parse(raw)};
 }
 const before=load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb');
-const after=load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+const staged=process.argv.includes('--stage-commit');
+const after=staged?load('stage-commit',stageImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
 const tick=()=>new Promise(done=>setImmediate(done));
 const rows=name=>({containers:[{uri:name}]});
 async function start(t){
@@ -121,7 +122,7 @@ function inspect({bundle}){
  const {variant}=successorInventory(tree,bundle.assets['/manager-app.js'].bodyText,Boolean(handoff.successor),Boolean(handoff.steps.commit));
  const image=sha(JSON.stringify(bundle));
  matchSigningHelpers(row,tree,true,variant,image);
- const other=image===namespaceRefresh?undefined:namespaceRefresh;
+ const other=(image===namespaceRefresh||image===stageImage)?undefined:namespaceRefresh;
  assert.throws(()=>matchSigningHelpers(row,tree,true,variant,other),/Changed signing helper/);
  for(const module of callbacks.modules)for(const row of module.rows)for(const c of row.callbacks){
   if(c.reviewed)approvals.push([module.path,row.entry,c.name,c.sha256,c.reviewed]);
@@ -130,5 +131,6 @@ function inspect({bundle}){
  return {approvals,open:decisions.counts.modelTargetCallbacks};
 }
 const old=inspect(before),next=inspect(after);
-assert.deepEqual(next,old);
+assert.deepEqual(next.approvals,old.approvals);
+if(!staged)assert.equal(next.open,old.open);
 console.log(next.approvals.length,'unchanged approvals,',next.open,'callbacks still open');

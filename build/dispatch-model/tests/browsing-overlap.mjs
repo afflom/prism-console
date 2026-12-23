@@ -1,3 +1,4 @@
+import {namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -18,6 +19,8 @@ const images=[
  ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4']];
 const joined=process.argv.includes('--ordered-readback');
 if(joined)images.push(['ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67']);
+const staged=process.argv.includes('--stage-commit');
+if(staged)images.push(['namespace-refresh',namespaceRefresh],['stage-commit',stageImage]);
 for(const [image,pin] of images){
  const bytes=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
@@ -26,11 +29,11 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse);
- const guarded=image.startsWith('latest-')||image==='ordered-readback';
+ const guarded=image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit'].includes(image);
  if(guarded){
    const changed=text.replaceAll('openBrowserUri.active!==request','false');
    assert.notEqual(sha(changed),sha(text));
-   assert.throws(()=>matchBrowsingHelpers(parse(changed,{ecmaVersion:'latest',sourceType:'module'}),changed,browse),/Changed browsing helper/);
+   assert.throws(()=>matchBrowsingHelpers(parse(changed,{ecmaVersion:'latest',sourceType:'module'}),changed,browse),browse.collection?/Missing navigation guard/:/Changed browsing helper/);
  }
  const {display,openRoutes}=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
  const config={display,openRoutes};
@@ -122,5 +125,6 @@ for(const [image,pin] of images){
 }
 assert.deepEqual(observations[0],observations[1],'Guarded builds differ');
 assert.deepEqual(observations[2],observations[3],'Original builds differ');
+if(staged)for(const result of observations.slice(-2))assert.deepEqual(result,observations[1],'Stage changes affected navigation');
 if(joined)assert.deepEqual(observations[4],observations[1],'Readback changes affected navigation');
 }finally{await browser.close()}
