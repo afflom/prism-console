@@ -115,7 +115,33 @@ const transport={
  helpers:views.helpers.map(pair=>pair[0]==='delegatedQuery'?
    ['delegatedQuery','0fb09079259d253b97d0968e5fff85992e0eea2e50c575479f295130c268457b']:pair)
 };
+// v5 moves the 9 workflow functions in delegationResults into
+// runtime.accountControl.flows. The runner and 9 entrypoints stay counted
+// until someone other than the author reviews them.
+const flows={
+ rules:'c487322cc101ef543b12f434bc85afe73da797d3d5e70a2d3b36630041ea9b82',
+ compiled:'7d26e06a02f994f34575f6a444132679117962c5845d2cb76d158003ed9212d6',
+ helpers:[
+  ...transport.helpers.slice(0,13),
+  ['accountPut','a27dfa772110e650f87c420a7a09fdada6eb849aa0ba25a1cddc513f2789439a'],
+  ['accountVal','7950eaeb2f833340a53f1b2a07ee431394706d601ad847ac9ca006f187209067'],
+  ['accountAct','43dc1cce1bf26b879f5d2aac1bdbd47c54f9d55339893aa7197e453a65d13a6c'],
+  ['accountSync','4e54f008c931016b882fa3183df5c290858a6e8432fa0eb945197fd3b4ba5006'],
+  ['accountRun','92ff0dc75515706f21d2f0d8be30d71de15bf934d9206963ce46b90cb1bd2b24'],
+  ['readOwnAccount','a29c00f2ba49aae964eacbd40d97d954c799e851f0a57a3a3477bb4bc81f32d8'],
+  ['markContact','3e0931a0c186f33c15137dfc7aa9b971a54d3e13e45b996e26b54e9e8a22a462'],
+  ['markLinked','aca625f6becb77898f95bf1a6cb4db492f7a3437c955479e279ea0014f58fb44'],
+  ['unlinkOidcIdentity','ade750f972ffb667f61635f2a9729e555c4316657464bdf02a367f63fdc83380'],
+  ['testTemporaryAssistant','140f3c5dff9dd9fbb217afc06043985faf158789c11860a778dd2999cf16c31e'],
+  ['observeDelegation','944df545e891593d13c50a5a4bda4347e89e26b327648f0529c566970c55c626'],
+  ['registerAssistantToAccount','0c57ffcda75e667b9e6cc809aaca34885e21b68c5fa2a50df4483dfd6ce4409d'],
+  ['generateAndRegisterAgent','9251fdf3cb33c1447d4d01cd81c48c4ab72e8db2fe774f08131d90eaebccd2ec'],
+  ...transport.helpers.slice(40,58),
+  ['loadConnectedAgents','8f91a245e474aba2c89dc0180561fd9d0d17e72ea39089839add1cd1806b6e17']
+ ]
+};
 function version(model){
+ if(model.type==='prism.account.control.v5')return flows;
  if(model.type==='prism.account.control.v4')return transport;
  if(model.type==='prism.account.control.v3')return views;
  if(model.type==='prism.account.control.v2')return registration;
@@ -129,7 +155,7 @@ export function accountControlPart(source,drivers){
  const {photoPixels}=accountControl,pins=version(accountControl);
  assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
  const defaults={...accountControl,photoPixels:160};
- if(pins===views||pins===transport){
+ if(pins===views||pins===transport||pins===flows){
    const n=accountControl.initialsLength;
    assert.ok(Number.isSafeInteger(n)&&n>=1&&n<=4,'Profile initials out of range');
    defaults.initialsLength=2;
@@ -143,7 +169,7 @@ export function accountControlPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The account rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-2),(pins===views||pins===transport?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
+ assert.deepEqual(checks.at(-2),(pins===views||pins===transport||pins===flows?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
  assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
  return [JSON.stringify(accountControl)];
 }
