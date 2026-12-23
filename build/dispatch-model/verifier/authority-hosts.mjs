@@ -1,3 +1,4 @@
+import {projectionReview} from './edge-dispatch.mjs';
 // Exact application code on the measured profiles. An identity match
 // preserves the inventory only. These are still model targets.
 import assert from 'node:assert/strict';
@@ -88,6 +89,8 @@ export function verifyAuthorityHosts(bundle,tree,text){
      projectionRequest:'74299676fd597c1a19f2cc286f622517c23b8a26461ada1e5fb8ddad390dcdac',
      directoryValue:'39dcbd46b2ed5c79aabda968533349c4ccc36e031ba22521576474631d2bd3c7'
    }))pending.set(name,digest);
+   if(exchange&&source.runtime.edgeDispatch?.review?.projection)
+    for(const name of ['projectionActor','projectionRequest'])pending.set(name,projectionReview.helpers[name]);
  }
  const policy=source.runtime.directory;
  if(Object.hasOwn(policy??{},'subjectPattern')){

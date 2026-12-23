@@ -54,9 +54,10 @@ const payloadFaults=[
  ...[0,1,2,3,5,6,7,9].map(i=>p=>p[i]=one(['other',null,5,undefined])),p=>p[4]=one([p[4]+1,String(p[4]),-1]),p=>p[8]=one(['ab'.repeat(31),'AB'.repeat(32),'cd'.repeat(32),null,'zz'.repeat(32)]),
  p=>p[10]=one([T-1,T+40,T+1,'x',T+.5]),p=>p[11]=one([T,T-1,T+1,T+31,T+300,'x',T+29.5]),p=>{p[10]=T+2;p[11]=T+32},p=>{p[10]=T-1;p[11]=T+29},p=>p[11]=String(T+30),p=>p.pop(),p=>p.push('more')
 ];
-function plan(n){
+function plan(n,clean=false){
  seed=n*7919+13;
  const p={request:{url:AUD+'/oauth/identity/projections',method:'POST',type:'application/json',auth:'Bearer uor1.token',body:JSON.stringify({nonce:NONCE})},binding:{publisher:'uor://uor.foundation',peer:PEER,keys:clone(keys)},before:actor(),after:null,errors:false,late:{},statements:[0,1,2,3].map(i=>({payload:statement(i),resign:true})),ticks:0};
+ if(clean)return p;
  const f=rnd(10)<2?0:1+rnd(2);
  for(let k=0;k<f;k++)apply(one([
   ()=>p.request.url=one(['https://else.example/x',AUD+'/x?y=1',AUD+'/x#y',AUD+'/any']),()=>p.request.method=one(['PUT','DELETE']),()=>p.request.type=one([null,'text/plain','application/json; charset=utf-8']),
@@ -75,14 +76,14 @@ function plan(n){
 const signed=(s,i,p)=>s.signature!==undefined?s.signature:seal(keys[roles[i]],s.resign?s.payload:statement(i,p.binding?.peer));
 
 // ---- the worker
-async function ask(p,policy=interop){
+async function ask(p,policy=interop,instantiate=worker){
  const calls=[];let reads=0,clock=T*1000,step=0;
  const facts=()=>reads<3||!p.after?p.before:p.after;
  const binding=p.binding&&{publisher:p.binding.publisher,peer:{uri:p.binding.peer}};
  if(binding)for(const role of ['namespace','local','peer']){const o=role==='peer'?binding.peer:binding[role]={};o.key=p.binding.keys[role];
   o.resolve=async q=>{const i=step++,s=p.statements[i];calls.push([role,clone(q)]);clock+=p.ticks*1000;if(!s||s.lost)throw Error('lost');if(i===3){if(p.late.peer)binding.peer.uri=p.late.peer;if(p.late.key)(p.late.key==='peer'?binding.peer:binding[p.late.key]).key=fill(32,99)}return {payload:clone(s.payload),signature:signed(s,i,p)}}}
  const kernel={identityPeer:binding};
- const run=worker(policy,async(k,e,request,url,flag)=>{assert.equal(flag,true);assert.equal(request.method,'POST');assert.equal(url.pathname,'/graphql');const body=await request.json(),q=String(body.query),f=facts();calls.push(['read',body,request.headers.get('authorization')]);reads++;
+ const run=instantiate(policy,async(k,e,request,url,flag)=>{assert.equal(flag,true);assert.equal(request.method,'POST');assert.equal(url.pathname,'/graphql');const body=await request.json(),q=String(body.query),f=facts();calls.push(['read',body,request.headers.get('authorization')]);reads++;
   const data=q==='{ whoAmI }'?{whoAmI:f.who}:q==='{ userAccount }'?{userAccount:f.account===null?null:{account:f.account}}:{resolveResource:f.profile};
   return Response.json(p.errors?{errors:[{message:'no'}]}:{data})},{getRandomValues:a=>a.fill(2),subtle:webcrypto.subtle},async x=>sha(x),async(key,signature,bytes,safe)=>{calls.push(['verify',key]);return safe===true&&signature===seal(key,JSON.parse(Buffer.from(bytes).toString()))},{now:()=>clock});
  const {url,method,type,auth,body}=p.request,headers=new Headers();if(type)headers.set('content-type',type);if(auth)headers.set('authorization',auth);
@@ -120,6 +121,35 @@ function verdict(p){
  const end=T+p.ticks*4,after=p.after??p.before;
  if(!okActor(after)||after.who.uri!==me||after.account.publicKeyRaw!==mine||p.statements.some(s=>s.payload[11]<=end)||p.late.peer||p.late.key)return failed(403);
  return {status:200,body:{verdict:'verified',nonce:NONCE,challenge:CHALLENGE,peer:p.binding.peer,principal:hash,revision:p.statements[0].payload[8],statements:p.statements.map((s,i)=>({payload:s.payload,signature:signed(s,i,p)})),verifiedAt:end}};
+}
+if(args.includes('--projection-review')){
+ assert.equal(sha(raw),'efe670991b4f842ad424cc2d640cb3107317eb9471ecf06b652f6d4b3418f97c');
+ const rules=JSON.parse(image.assets[sourcePath].bodyText).runtime.edgeDispatch;
+ const create=load('/artifacts/edge-translator-shim.js',['projectionRequest'],['edgeDispatch',...givenWorker]);
+ // Change just the model passed to the exact worker, outside compilation.
+ const invoke=(p,edit)=>{
+  const copy=clone(rules);
+  edit(copy.review.projection);
+  return ask(p,interop,create.bind(null,copy));
+ };
+ const good=plan(0,true);
+ assert.equal((await ask(good)).status,200);
+ const changed=await invoke(good,r=>r.reply.principal='digest');
+ assert.equal(changed.body.digest,principal());
+ assert.equal(changed.body.principal,undefined);
+ const absent={...good,binding:null};
+ assert.equal((await invoke(absent,r=>r.missing.field='needed')).body.needed,'binding');
+ assert.equal((await invoke(good,r=>r.actor[0].subject='sub')).status,403);
+ assert.equal((await invoke(good,r=>r.steps[0]='unknown')).status,403);
+ const timed=clone(good);
+ timed.ticks=1;
+ timed.statements[0].payload[11]=T+5;
+ assert.equal((await ask(timed)).status,200);
+ // Valid on arrival, too little time remaining at the second actor read.
+ const expired=await invoke(timed,r=>r.lookahead=2);
+ assert.equal(expired.status,403);
+ assert.equal(expired.calls.filter(c=>c[0]==='read').length,6);
+ console.log('Five independent projection rule changes observed');
 }
 const tally={};
 for(let n=0;n<N;n++){

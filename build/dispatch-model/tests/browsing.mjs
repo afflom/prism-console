@@ -77,7 +77,15 @@ async function play(make,p){
  const answer=x=>p.wrap?{structuredContent:x}:x;let hash=p.hash;
  const world={state,config,document:{getElementById:el,createElement:t=>new Element(t),activeElement:{focus:()=>say('returned')}},location:{get hash(){return hash},set hash(v){hash=v;say('hash',v)}},localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='store')throw Error('full')}},navigator:p.hidden?{mediaSession:{}}:{},MediaMetadata:class{constructor(x){say('metadata',x)}},
   fetch:async u=>{say('fetch',u);if(p.fault==='fetch')throw Error('Offline {x}');return {ok:true,status:200,json:async()=>p.found?clone(p.doc):null}},
-  gql:async(q,v,o)=>{say('gql',q,v,o);shown();if(p.fault==='gql')throw Error('Refused {x}');return q.includes('namespacePrisms')?{namespacePrisms:{containers:clone(p.personal)}}:q.includes('verifyEmissionReceipt')?{verifyEmissionReceipt:{verified:p.verified,...p.reply}}:{resolveResource:p.found?clone(p.doc):null}},
+  gql:async(q,v,o)=>{
+   if(o?.checkStream){
+    assert.equal(p.operation,'subscribeSource');
+    assert.deepEqual(Object.keys(o),['checkStream']);
+    assert.equal(typeof o.checkStream,'function');
+    // The local retry guard is never serialized into a GraphQL request.
+    say('gql',q,v,undefined);
+   }else say('gql',q,v,o);
+   shown();if(p.fault==='gql')throw Error('Refused {x}');return q.includes('namespacePrisms')?{namespacePrisms:{containers:clone(p.personal)}}:q.includes('verifyEmissionReceipt')?{verifyEmissionReceipt:{verified:p.verified,...p.reply}}:{resolveResource:p.found?clone(p.doc):null}},
   mcpCall:async(m,c,o)=>{say('mcp',m,c,o);shown();if(p.fault==='mcp')throw Error('No tool');return c.name==='prism_render_media'?p.fault==='media'?null:answer({bodyText:p.body,emissionReceipt:clone(p.receipt)}):answer(clone(p.exec))},
   deriveDraftKey:async()=>{say('derive');if(p.key==='throw')throw Error('k');return p.key},bindRow:(e,action,row)=>{e.rows.push(plain([action,row]))},
   renderAccountProgress:()=>say('progress'),renderSettingsFavorites:()=>say('favorites'),pushNotification:(...x)=>say('notify',...x),verifyEmissionBeforeRender:m=>{say('emission',m);if(p.fault==='emission')throw Error('Bad emission')},stageAction:(...x)=>say('stage',...x),

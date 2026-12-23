@@ -19,6 +19,13 @@ export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c392
 export const collection={rules:'f2eb6886b072f04acc4b5328cc40ade7ec640935fb2aeb4d00722e23e55827f9',compiled:'33a3546848a62de554994649e1ce75e018c1deca9d2d9f7f1270f3c95e38506a'};
 export const stageCommit={"rules":"6b378dc282e1629d1bb341a91eeabe76884944259cea7bc9c6110ff205178d1b","compiled":"34f055bec8e4585daa400959fc53b8fd49dd827c6260fcb48d859d8e109b57f3"};
 export const drawerPolicy={"compiled":"0f843b3b1d2b43c4d05d48e38fdde40ca904985cd3bf6800f3910f49117a0909","rules":"a58711a17cf0e648e4bf4832011ecdb83345fd28aa81630387b4bc9c92e7e649","helpers":{"openPersonalAppStage":"d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda","stepPersonalAppEvent":"9abf36f6aee2af9c854827b0a81e37dff23c4c6019e521ad2a71febffaf41536","drawerRequest":"83def2052084b8054eb5a47e658998538e1ed3b1152a204c0782e85c65ff47cf","openDrawer":"93c6f40f0174b378a0c0fa6a1799909fb04e605f9f88d2e308274b3879d102d5","browseKey":"3c7a3d4f697b76dc20d9b175d689e17481af34caccfb41cc884716ce8c906735","mergePersonalPrisms":"3f248646ec8ef030f3e9a3f1e460f81499e5b19a2e5d75c689d7453a1e6655e8","syncPersonalPrismsIntoDrawer":"e7fa316fece18378e4b0ed31de3e36ce4fa85306bb8ed2e530b5e73348066e4c"}};
+export const streamSession={rules:'72ee0c9f933a221f0f71f68cb002a6f698161500da7d270aca15ff89a1e6f713',compiled:'ce0e57516de10739f076b9d6508e2c4fe9dabbe013a2f84ff1f2ab232e523ac4',
+ helpers:{...drawerPolicy.helpers,drawerRequest:'8c0c7a783c5bb83aa5d243b6317ee613e192cc79f119f6cf2bd3ddee0fba6ae4',
+ subscribeSource:'df6867ec68b060ef7f547d704fb95ff120cccd411dc7535895d67a7ac1d4755a'}};
+export const streamRetry={rules:'d6f7c85869533213164b17fa517d238e5495be0b1f8420ce8119174d2c754253',compiled:'e9e5c0a91ef5f97df833654fbe2ed98f6ad3b0789eb70561593fb99d3ec73897',
+ transport:'39b95238fb0476368bcdf794e5f4807b2cfaeba3adfabb7acc14844836272700',
+ helpers:{...streamSession.helpers,drawerRequest:'5a15b03a9bf4c4c1eb10b43d28686951456b9d830744de7919510197b88b00a2',
+ subscribeSource:'28ff550ffc7bf63b2d9a42379e687017ab076f06bd1db82278ff740d0a423b62'}};
 export const stageTransition={"compiled":"730904aae716e43df35d03c485c2be24eeb8854941f4d56e977aa7a174bdbf0a","rules":"6593bf6e49a83c82f92b4dc997ea45634fec1344c7355cb6806c0364cf16dbae","helpers":{"openPersonalAppStage":"d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda","stepPersonalAppEvent":"9abf36f6aee2af9c854827b0a81e37dff23c4c6019e521ad2a71febffaf41536"}};
 export const stagePlan={"compiled":"f48a730760df5f7a4f95a385e47eb7644d1e49d64b64359318799527803f3674","rules":"ad2ead05b4e860db511c5a4b63105ad47e88b8dd56aac355ecb167d2c16fd3aa","helpers":{"openPersonalAppStage":"d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda","stepPersonalAppEvent":"f5f5e470616528fa328018a8ec3a220e27dcaaf93665affc4576dd7a5e58eed4"}};
 export const readerActions={"rules":"45bd105563c9acbef3bc6adbe55271c15af60ea61badc5f04101be0b85a57f57","compiled":"744ba496a063ccb39f913891950ff0116972b69f5ffcc0e4d9c651b167e4f887","display":"752f16f3a1259c2a3d869a1960667bcc3ce047f43753d64eec7aa5de456c6c5f"};
@@ -109,7 +116,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts,readerActions,stagePlan,stageTransition,drawerPolicy].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts,readerActions,stagePlan,stageTransition,drawerPolicy,streamSession,streamRetry].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -151,8 +158,8 @@ export const mediaDigests={...ownerDigests,...{"renderMediaStage":"453756a33f752
 export function matchBrowsingHelpers(tree,text,browsing,driver){
  const session=usesDisplaySession(driver);
  const reader=!!browsing?.reader?.navigation;
- const profile=browsing?.collection?.policy?drawerPolicy:browsing?.stage?.commit?.advance?.transition?stageTransition:browsing?.stage?.plan?stagePlan:browsing?.reader?.actions?readerActions:browsing?.stage?.ports?stagePorts:readerFlow;
- const planned=profile===drawerPolicy||profile===stagePlan||profile===stageTransition;
+ const profile=browsing?.stream?.identity?streamRetry:browsing?.stream?.routes?.some(route=>route.failure)?streamSession:browsing?.collection?.policy?drawerPolicy:browsing?.stage?.commit?.advance?.transition?stageTransition:browsing?.stage?.plan?stagePlan:browsing?.reader?.actions?readerActions:browsing?.stage?.ports?stagePorts:readerFlow;
+ const planned=profile===streamRetry||profile===streamSession||profile===drawerPolicy||profile===stagePlan||profile===stageTransition;
  if(reader)assert.ok(session,'Missing session driver');
  if(session)assert.equal(sha(canonical(browsing)),reader?profile.rules:browserOrder.rules,'Unexpected session display model');
  const navigation=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name==='openBrowserUri');

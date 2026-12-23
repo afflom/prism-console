@@ -296,3 +296,68 @@ The isolated Chromium and MCP test
 private flow, reopened its head after restarting, confirmed the first
 step and advanced to the last step. It verified exactly one delivery
 and refused an obsolete head, conflicting delivery and invalid seal.
+
+## Identity projection review
+
+From the same signing reader d8319ec2, use the following commands in
+build/dispatch-model with a fresh output. This variant includes the
+three worker rules above. It keeps the page unchanged.
+
+```sh
+node bootstrap/measured-operands.mjs --projection-review
+node tests/worker-review.mjs --projection-review
+node tests/identity-exchange-review.mjs 6000 build/projection-review.json --projection-review
+node tests/worker-dispatch-review.mjs 4000 --image=projection-review
+node --expose-gc tests/stage.mjs --bundle build/projection-review.json
+node tests/worker-review.mjs --projection-review --compiler
+```
+
+Both engines produced 8,072,407 bytes with SHA-256
+`efe670991b4f842ad424cc2d640cb3107317eb9471ecf06b652f6d4b3418f97c`.
+They checked 16 chunks and 86 admission cases each. The exact inventory
+retains 656 reviews with 195 open. The four INTEROP callbacks still
+need independent review.
+
+The actor table determines which GraphQL queries and fields supply
+the subject, key and revocation state. The worker consults the model
+for exchange order, missing input responses, lifetime lookahead and
+verified reply fields. The first snapshot stays in scope until the
+second actor read. An earlier trial lost that snapshot, so the test
+requires a valid exchange before exercising any changes.
+
+The worker and page each matched 6,000 independent cases including
+1,512 verified worker replies and 1,028 verified page results. The
+harness separately changed five model values to demonstrate their
+effect. A statement valid on receipt failed after the second read
+when the required lifetime increased. Of 155 changes to the shared
+identity policy, only the external binding name was invisible to
+both consumers in this harness. The separate 4,000-case dispatch
+comparison reported no differences. Changed helper bodies, rule
+documents and a stale compiler guard all failed verification.
+
+## Kernel request policy
+
+The request variant includes the corrected projection and the worker
+review on the same signing reader. The checked model supplies the
+origin scheme, authorization field, grant completion condition, effect
+and export names, and failure messages. The request loop still has its
+independently checked 48-step bound. The draft signer continues to
+handle a direct anchor or the first item of a batch.
+
+```sh
+node bootstrap/measured-operands.mjs --request-review
+node tests/worker-review.mjs --request-review
+node tests/worker-dispatch-review.mjs 4000 --image=request-review
+node tests/worker-dispatch-review.mjs --refusals --image=request-review
+node --expose-gc tests/stage.mjs --bundle build/request-review.json
+node tests/worker-review.mjs --request-review --compiler
+```
+
+Both engines emitted 8,073,637 bytes with SHA-256
+`28cbccd01713e03d0d40f3faa9c7dfd4da6c4802beffba21ecaeca9f7e61dfc5`.
+All 16 script chunks and 86 staging checks passed on each engine.
+The verifier refused six altered helpers, four model changes and an
+old guard. The dispatch comparison found no differences, including
+a separate test varying only the model to route grant completion,
+consent, direct and batch signing and an ordinary response. All 15
+introduced faults were detected. No callback approval is added here.

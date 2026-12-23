@@ -59,7 +59,9 @@ export const flowHelpers=[
  ['observeContinuity','cae12461c76904b81e269ef2b070d7cf93ed7a4e6b5ad99bec865fea5c47288c'],['summarizeJourneys','f16d085c4ac6dfd4d162797bb6fadcc255fce8c76aae51e9c8714c6528e9afee'],
  ['observeReview','e521fc455a6d156c8362ee1d44b04fe853336411dc484ffc9e8e93067ab07ea8']
 ];
-const version=m=>Object.hasOwn(m,'flows')?{rules:flowRules,compiled:flowCompiled,helpers:flowHelpers}:{rules,compiled,helpers};
+export const defaultRules='da7b19832f96b5780c96ed28280ca129d56e39e4b0477f81269f46b1a0177513',defaultCompiled='fafc29ad3ee8a9ecb31f73ae98f2fe7dbebbd7f46356763c7bfc6aef0e42c91f';
+export const defaultHelpers=flowHelpers.map(([name,h])=>name==='readbackAct'?[name,'16aecb41867d886eb8c00972d19abe4721cc737b1855b4d22fac6cb3de4bf8fa']:[name,h]);
+const version=m=>Object.hasOwn(m,'defaultKind')?{rules:defaultRules,compiled:defaultCompiled,helpers:defaultHelpers}:Object.hasOwn(m,'flows')?{rules:flowRules,compiled:flowCompiled,helpers:flowHelpers}:{rules,compiled,helpers};
 export function readbackPart(source,drivers){
  const {journeyReadback}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!journeyReadback&&at<0)return [];

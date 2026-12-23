@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 import * as trust from './release-trust.mjs';
-import {dispatchPart,priorCheck,matchDispatchHelpers} from './edge-dispatch.mjs';
+import {requestReview,dispatchPart,priorCheck,matchDispatchHelpers} from './edge-dispatch.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 const source=bundle=>JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 // The rules as reviewed, with the one editable number at its default.
@@ -139,7 +139,7 @@ export function verifyEdgeConsumer(runtime,rows,tree,text){
  const consumers=rows.filter(row=>row.entry==='runKernelRequest')
    .flatMap(row=>row.callbacks).filter(cb=>cb.name==='runKernelRequest');
  assert.equal(consumers.length,1);
- if(['338ddef6486cbb2629cbe66c7e0e7db3a7b4b6b7b3a0a0d392f6da8dd8d86fce',...runtime.edgeDispatch?['5f14aef721ef9051552dd29ff0a98f55b4ca4fbcb5ae457f28541eeb4a241ef1']:[]].includes(consumers[0].sha256)){
+ if(['338ddef6486cbb2629cbe66c7e0e7db3a7b4b6b7b3a0a0d392f6da8dd8d86fce',...runtime.edgeDispatch?.review?.request?[requestReview.helpers.runKernelRequest]:runtime.edgeDispatch?['5f14aef721ef9051552dd29ff0a98f55b4ca4fbcb5ae457f28541eeb4a241ef1']:[]].includes(consumers[0].sha256)){
    const limits=tree.body.filter(node=>node.declarations?.some(d=>['MAX_EFFECT_STEPS','MAX_REQUEST_STEPS'].includes(d.id.name)));
    assert.equal(limits.length,1);
    assert.equal(text.slice(limits[0].start,limits[0].end),'const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;','Changed request budget');

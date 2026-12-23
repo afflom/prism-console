@@ -1,7 +1,7 @@
 // Check the installed subscriptions against an independent last-started
 // oracle, including failures, not just the order of the final rows.
 import assert from 'node:assert/strict';
-import {cutoverImage,stageTransitionImage,readerSigningImage,readerFlowImage,streamRouteImage,combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
+import {sharedEnrollmentImage,streamRetryImage,streamSessionImage,cutoverImage,stageTransitionImage,readerSigningImage,readerFlowImage,streamRouteImage,combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 const file='/catalog/uor-foundation.json',uri='uor://example/channel';
 const query='query($u:String!){resolveResource(uri:$u)}';
@@ -14,7 +14,12 @@ async function exercise(image,requests,order,failures){
  for(const [address,resource] of requests){
   calls.push(run('  '+address+'\n'));
   await Promise.resolve();
-  assert.deepEqual(pending.at(-1).request,resource?[resource]:[query,{u:address}]);
+  const request=pending.at(-1).request;
+  if(!resource&&image.model.stream.identity){
+   assert.deepEqual(Object.keys(request[2]),['checkStream']);
+   assert.equal(typeof request[2].checkStream,'function');
+   assert.deepEqual(request,[query,{u:address},request[2]]);
+  }else assert.deepEqual(request,resource?[resource]:[query,{u:address}]);
  }
  const active=new Set(requests.map(([address])=>address));
  const rows=[],effects=[];
@@ -56,6 +61,9 @@ const direct=['https://example.invalid/feed','https://example.invalid/feed'];
 const inputs=[[graph,graph,graph,graph],[direct,graph,direct,graph],[catalog,alias,catalog,alias],
  [graph,direct,catalog,graph]];
 const inputsByFlag=new Map([
+ ['--shared-enrollment',[['shared-enrollment',sharedEnrollmentImage]]],
+ ['--stream-retry',[['stream-retry',streamRetryImage]]],
+ ['--stream-session',[['stream-session',streamSessionImage]]],
  ['--reader-flow',[['reader-flow',readerFlowImage]]],
  ['--stream-route',[['stream-route',streamRouteImage]]],
  ['--stream-lineage',[['reader-signing',readerSigningImage],['stage-transition',stageTransitionImage],['cutover',cutoverImage]]],
@@ -82,7 +90,7 @@ for(const [name,pin] of inputsByFlag.get(process.argv[2])){
  for(const change of changes){
   const model=structuredClone(image.model);
   change(model);
-  const altered={open:()=>image.open(model)};
+  const altered={model,open:()=>image.open(model)};
   await assert.rejects(exercise(altered,inputs[3],[0,1,2,3],0),assert.AssertionError);
  }
  console.log(name,count,'schedules and retries checked,',changes.length,'alterations detected');

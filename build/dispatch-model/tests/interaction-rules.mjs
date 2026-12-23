@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {combinedEnrollmentImage,enrollmentImage} from '../verifier/signing-journey.mjs';
+import {privateRows} from '../bootstrap/private-rows.mjs';
+import {sharedEnrollmentImage,privateRowsImage,combinedEnrollmentImage,enrollmentImage} from '../verifier/signing-journey.mjs';
 import {parse} from 'acorn';
 import {parent,child,changeInteractions} from '../bootstrap/interaction-rules.mjs';
 import {dispatchedRules} from '../bootstrap/interaction-dispatch.mjs';
@@ -17,6 +18,8 @@ const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
 const builds=new Map([
  ['--combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'],
  ['--issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],
+ ['--shared-enrollment',sharedEnrollmentImage],
+ ['--private-rows',privateRowsImage],
  ['--combined-enrollment',combinedEnrollmentImage],
  ['--interaction-dispatch','bc231cc76dceaf6a84c3d0ce9962103de7544b70a3533fda628f0d3153128ede']
 ]);
@@ -28,9 +31,10 @@ function app(name,pin){
  if(pin)assert.equal(sha(bytes),pin,name);
  return JSON.parse(bytes).assets;
 }
-const joined=flag==='--combined-enrollment';
-const old=joined?app('enrollment',enrollmentImage):app(parent,flag&&'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
-const baseModel=JSON.parse(fs.readFileSync('models/interaction-rules.json')),model=['--interaction-dispatch','--combined-enrollment'].includes(flag)?dispatchedRules(baseModel):baseModel,before=old['/manager-app.js'].bodyText;
+const rows=flag==='--private-rows'||flag==='--shared-enrollment',joined=rows||flag==='--combined-enrollment';
+const old=rows?app('combined-enrollment',combinedEnrollmentImage):joined?app('enrollment',enrollmentImage):app(parent,flag&&'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const baseModel=JSON.parse(fs.readFileSync('models/interaction-rules.json')),model=['--shared-enrollment','--private-rows','--interaction-dispatch','--combined-enrollment'].includes(flag)?dispatchedRules(baseModel):baseModel,before=old['/manager-app.js'].bodyText;
+if(rows)model.rows=privateRows();
 const emitted=early?null:app(flag?flag.slice(2):child,builds.get(flag));
 const after=early?changeInteractions([before]).join('').replace(marker,()=>JSON.stringify(model)):emitted['/manager-app.js'].bodyText;
 if(flag){
@@ -179,6 +183,10 @@ async function play(loaded,p){
 }
 
 const first=load(before),second=load(after),counts={sessions:0},seen=new Map();
+if(rows){
+ const {checkPrivateEffects}=await import('./private-row-effects.mjs');
+ for(const app of [first,second])await checkPrivateEffects(world=>app.make(...[...given,...app.names].map(key=>world[key])));
+}
 if(joined)for(const row of [first,second])assert.ok(row.names.includes('drawerRequest'));
 if(flag)assert.ok(!second.names.includes('setup'),'Setup data treated as a service');
 assert.deepEqual(first.names.filter(n=>!second.names.includes(n)),[]);

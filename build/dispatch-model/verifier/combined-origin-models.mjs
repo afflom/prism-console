@@ -1,4 +1,4 @@
-import {enrollmentParent,signingParent} from './combined-image.mjs';
+import {combinedEnrollmentParent,enrollmentParent,signingParent} from './combined-image.mjs';
 // Inputs to the independent assembler and packager. This step neither
 // consumes the installed kernel nor establishes approval of any kernel.
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import {transportFromModels} from './authoring.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
 const adapters=new Map([
+ [combinedEnrollmentParent,'4b8e74df1ce1aee348636bca444dced68088742ebec6e7b817da1ea6c0633fe3'],
  [enrollmentParent,'963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035'],
  [signingParent,'963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035'],
  ['72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035'],
@@ -23,7 +24,7 @@ export function combinedOriginModels(input,adapter,model,changes,operations){
  const expected=adapters.get(sha(input));
  assert.ok(expected,'Wrong source');
  assert.equal(sha(adapter),expected,'Wrong ledger adapter');
- assert.equal(model.origin,[signingParent,enrollmentParent].includes(sha(input))?'https://review.test':'https://bridge.test');
+ assert.equal(model.origin,[signingParent,enrollmentParent,combinedEnrollmentParent].includes(sha(input))?'https://review.test':'https://bridge.test');
  assert.equal(model.peerAudience,model.origin);
  assert.deepEqual(changes,['modeled-replay','separate-issuer']);
  const base=JSON.parse(input),old=asset(base,'workspace-source');

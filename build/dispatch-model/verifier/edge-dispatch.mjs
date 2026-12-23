@@ -27,7 +27,11 @@ export const helpers=[
 ];
 // The earlier check stands unchanged beside the new one.
 export const workerReview={"rules":"e229192948257a1fd79abae8fdb1258161442da9819627d4fb360d1ec8ca9d2a","compiled":"e8c56a9f1b4fb029d899497fc9a08852d5eac9ad9272295ae1e6e7b564607b7b","helpers":{"serveGraphPreview":"b6ca085e25401ae7339d0c31e154179fef7fe219313545fc486cdc5c7c135f68","compareIsolated":"c0fd7664d53a7f0252a5b203b6818164c8b17138e39d00187c81bac05af8248b","runWorkspaceFlow":"8c322e882baf5cd2259a9456654797cae4254cd16d0535e65cb3a3a6b346a856"}};
+export const projectionReview={"rules":"eecea17236773a5189ad126fdb21e9b0b0b7accc7ce9afb29f9d92b7b80d6348","compiled":"b83eb8bf6e3eb1cf2dabc0f38ada92baa8f8598d8c015b5e449b9f4189e343aa","helpers":{"serveGraphPreview":"b6ca085e25401ae7339d0c31e154179fef7fe219313545fc486cdc5c7c135f68","compareIsolated":"c0fd7664d53a7f0252a5b203b6818164c8b17138e39d00187c81bac05af8248b","runWorkspaceFlow":"8c322e882baf5cd2259a9456654797cae4254cd16d0535e65cb3a3a6b346a856","projectionActor":"a24541f919c0e925593e8f84b68f23abfb0840a304576d3a14c4b336311f98a5","projectionRequest":"b1b3776b550f75ea62653f225b44ee8e144e9d7dfea02e7ea8570051d7c386df"}};
+export const requestReview={"rules":"bd2216f727a5cf4a21ca21b96758b5424280cf782b153eed24f084cacaf3b8ee","compiled":"cbab46e535fcdd53f5bb06310f22f06f05892e28352f25f5cddad615427aaf91","helpers":{"serveGraphPreview":"b6ca085e25401ae7339d0c31e154179fef7fe219313545fc486cdc5c7c135f68","compareIsolated":"c0fd7664d53a7f0252a5b203b6818164c8b17138e39d00187c81bac05af8248b","runWorkspaceFlow":"8c322e882baf5cd2259a9456654797cae4254cd16d0535e65cb3a3a6b346a856","projectionActor":"a24541f919c0e925593e8f84b68f23abfb0840a304576d3a14c4b336311f98a5","projectionRequest":"b1b3776b550f75ea62653f225b44ee8e144e9d7dfea02e7ea8570051d7c386df","runKernelRequest":"da69c78ca4ad96b9942334c4ea3f18479b088921a0504d8a7c81f9a2515e4d10"}};
 function profile(runtime){
+ if(runtime.edgeDispatch?.review?.request)return requestReview;
+ if(runtime.edgeDispatch?.review?.projection)return projectionReview;
  return runtime.edgeDispatch?.review?workerReview:{rules,compiled};
 }
 export function priorCheck(runtime,check){
@@ -51,8 +55,8 @@ export function matchDispatchHelpers(runtime,tree,text){
  if(!own)return;
  const nodes=new Map(tree.body.map(n=>[n.type==='ExportDefaultDeclaration'?'default':n.id?.name,n]));
  const overrides=profile(runtime).helpers??{};
- const expected=helpers.map(([name,hash])=>[name,overrides[name]??hash]);
- assert.deepEqual(helpers.map(([name])=>{const n=nodes.get(name);return [name,n&&sha(text.slice(n.start,n.end))]}),expected,'Changed dispatch helper');
- const known=new Set(helpers.map(([name])=>name));
+ const list=[...new Map([...helpers,...Object.entries(overrides)])];
+ assert.deepEqual(list.map(([name])=>{const n=nodes.get(name);return [name,n&&sha(text.slice(n.start,n.end))]}),list,'Changed dispatch helper');
+ const known=new Set(list.map(([name])=>name));
  for(const n of tree.body)if(!n.declarations&&text.slice(n.start,n.end).includes('edgeDispatch'))assert.ok(known.has(n.id?.name),'Unlisted reader of the dispatch rules');
 }

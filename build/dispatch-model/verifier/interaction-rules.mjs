@@ -15,6 +15,7 @@ export const rules='cbcad207efccf3da07d945d43104e475308ca6855cf48c61fbe9e710c3e1
 // The rules after bootstrap/interaction-dispatch.mjs separates service/action/
 // template selection and commit decisions from the installInteractions interpreter.
 export const dispatched={rules:'1dfaaea5b8da3b183b0f2a700277ac75b707c3fee73f5ce603027fc0f846e328',compiled:'b6f7505676653ccfe4a37ade0e68e57d6d141746564e1c3d378b26e78e7dc4c3'};
+export const privateRowReview={"rules":"2ffafb29b570f3350485ed9719da4a4855c7c04371faa37ddecc6705bd4c04a1","compiled":"6f141abf73d5d1b5b1ad91e834f483d71fe26f3f150edd1a563f9758b2ad8062","helpers":["5dbeb2b209094a8eb3b37e8c1e987da762931df3ee7791ba8c6a1254ce537556","9b3837f5aef14b444a23bb018032ce220f475f37d219d30ab8e3f559b0e645e6","befc0c42b405335932e09f87188c5194962080dd203695d7844a1b3c948c4ebf","1a86daaa6f82eef7d33745dab28425dea71a63d4fdeee48907330063a46416f1","083442dc8dc3ae49fc0ba8bbdca611387ade5973c4623fbf573cf31529b1aabc","cf48df881b000cabb60b1b4069e3ede6016bf7820242e5d0875679fba6b1e37a"]};
 export const dispatchedHelpers=[
  ['flowStep','6f65df39ab924aae844fc29135dbd9e9fbffd6fbaa20611c8f892f2558fb911c'],
  ['flowText','9cfa023cdcab9b024339f73a7dbb1c3f0b7b7fcc6316498fc378b677f2bb9e07'],
@@ -139,7 +140,7 @@ export function interactionRulesPart(source,drivers){
  const {interactionRules}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!interactionRules&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated interaction projection');
- const reviewed=[{rules,compiled},dispatched].find(row=>row.rules===sha(canonical(interactionRules)));
+ const reviewed=[{rules,compiled},dispatched,privateRowReview].find(row=>row.rules===sha(canonical(interactionRules)));
  assert.ok(reviewed,'Unreviewed interaction rules');
  const found=[];
  (function visit(x){
@@ -157,7 +158,15 @@ export function matchInteractionHelpers(row,interactionRules,driver){
  // The flows, their named values and the row controls come from the model already.
  if(interactionRules?.servicePolicies){
   assert.deepEqual([row.mixed,row.model],[1,84]);
-  assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),dispatchedHelpers,'Changed interaction helper');
+  const expected=dispatchedHelpers.slice();
+  if(interactionRules.rows){
+   const start=expected.findIndex(([name])=>name==='runPrivateRow');
+   assert.ok(start>=0);
+   const names=['runPrivateRow','revokeSelectedAssistant','g','(anonymous)','(anonymous)','o'];
+   assert.deepEqual(expected.slice(start,start+names.length).map(([name])=>name),names);
+   for(const [i,name] of names.entries())expected[start+i]=[name,privateRowReview.helpers[i]];
+  }
+  assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),expected,'Changed interaction helper');
   return;
  }
  assert.deepEqual([row.mixed,row.model],[2,84]);
