@@ -596,10 +596,13 @@ Both engines emitted the same 8,371,098-byte serving image
 The real slot admitted the disposable maintainer for the access check.
 Anonymous, contributor, revoked, wrong-origin and wrong-ledger attempts
 failed, and an unconfigured slot returned no evidence. In Chromium the
-21 requests included 19 refusals (pending 821b46ac, five binding changes,
+23 attachment requests included 21 refusals (pending 821b46ac, five binding changes,
 two altered documents, the actual failed transcript even with both hashes
-recomputed, three malformed bodies, a changed ledger, an omitted verification
-and five altered standards fields). The rehearsal copy had SHA-256
+recomputed, three malformed bodies, a changed response ledger, two replay
+ledger failures, an omitted verification and five altered standards fields).
+The emitted mcpCall read the ledger header from nine intercepted MCP
+responses. A missing or mismatched header kept assembly blocked. These
+responses contained no Testnet verdict. The rehearsal copy had SHA-256
 b0681dce1ee6387bfd8ac7d70d923debcaa300301cf232f4f6786a33a876ba87.
 The standards check, assembly readback, telemetry and 398 signed inventory
 records matched. Using the pending bundle digest or dropping the head
