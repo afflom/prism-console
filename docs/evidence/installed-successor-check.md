@@ -63,3 +63,29 @@ The worker returned HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN at rank 30.
 The ledger remained at 97 new entries. The temporary installation was
 retired. The production handoff, signature and journey requirements
 are unchanged.
+
+## Does the combined preview reach the same gate?
+
+Build [combined-live on #8](https://github.com/afflom/prism-console/blob/bc4d1b5/docs/evidence/compiler-parts.md)
+and place the exact distribution at build/combined-live.json. With the
+same bound replay installation inputs as above, run
+`node tests/combined-live-stage.mjs`. This is a separate probe of the
+unsigned measurement. The signed child check still requires 821b46ac.
+
+| Input | Successful writes | First refused part | New writes on refusal |
+|---|---:|---:|---:|
+| Signed child 821b46ac | 97 | 98 | 0 |
+| Combined preview 6d0bb02f | 96 | 97 | 0 |
+
+Both runs stopped at the single 4,205-byte runtime declaration, with
+BLAKE3 `d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1`
+and chunk tag `82db547edf374f50f773d4a12b6e3e7049567275a6a2e018e937a9e4b8c8bb2e`.
+Both returned HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN at rank 30. Later
+assets, the distribution and the head have no receipts because the
+probe stopped. There was no proposal or inventory submission.
+
+The installed worker encodes a 7.9.0 emission. The archived 1.51.0
+receiver requires its own 7.8.0 emission and seal. Compare the content
+and chunk tag across receivers while keeping their signatures separate.
+The compact transport still requires the complete inventory and includes
+this runtime declaration inline.

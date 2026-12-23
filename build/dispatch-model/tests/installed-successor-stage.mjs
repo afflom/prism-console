@@ -7,12 +7,22 @@ import {join} from 'node:path';
 import {stagedBytes} from '../verifier/uorc.mjs';
 import {withDisposableWorkspace} from './disposable-workspace.mjs';
 
-export async function stageInstalledChild(raw){
+export function stageInstalledChild(raw){
+ return stageUntilRefusal(raw,'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9',97);
+}
+
+// A separate probe of the unsigned measurement, never a substitute for
+// the independently installed and signed child in installed-successor-check.
+export function stageCombinedLive(raw){
+ return stageUntilRefusal(raw,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',96);
+}
+
+async function stageUntilRefusal(raw,pin,expectedWrites){
  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
  const subject='uor://test-review/agents/staging',publicKeyRaw=publicKey.export({format:'jwk'}).x;
  const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
  const candidate=JSON.parse(raw);
- assert.equal(createHash('sha256').update(raw).digest('hex'),'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  await withDisposableWorkspace(async slot=>{
    const {image,installed,workspace}=slot;
    const text=JSON.parse(image).assets['/manager-app.js'].bodyText;
@@ -64,7 +74,11 @@ export async function stageInstalledChild(raw){
            console.log('First refusal',path,chunkIndex,part.length,written,error.slice(0,150));
            assert.equal(path,'/artifacts/runtime-capabilities.json');
            assert.equal(chunkIndex,0);
-           assert.equal(written,97);
+           assert.equal(written,expectedWrites);
+           assert.equal(chunks.length,1);
+           assert.equal(expected.blake3,'blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1');
+           assert.equal(expected.tagSha256,'82db547edf374f50f773d4a12b6e3e7049567275a6a2e018e937a9e4b8c8bb2e');
+           assert.equal(expected.emissionReceipt.admissionKernelVersion,'7.9.0');
            assert.equal(part.length,4205);
            assert.match(error,/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN.*Rank 30/);
            assert.equal(count(),initial+written);
