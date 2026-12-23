@@ -21,6 +21,7 @@ import {
 const subjects={
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'compact-browser':'5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d',
+ 'short-scopes':'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584',
  'combined-handoff':'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
  'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'
 };

@@ -115,3 +115,20 @@ and rejected the two older reports. Only runtime.accepted fails. The fresh
 on this subject. The witness is missing, ranks 30 and 32 fail, and the
 image remains ineligible for release. Recompute both documents after any
 further change to the subject.
+
+### Compact inventory service with bounded head reads
+
+Use #8 at 62d47ff and #48 at 4e84543 to reproduce short-scopes.json
+as described in runtime-admission.md. Copy it to this checkout's
+build/dispatch-model/build and run from build/dispatch-model.
+
+```sh
+node --max-old-space-size=2400 tests/capability-transcript-review.mjs short-scopes
+node --max-old-space-size=2400 tests/release-image-review.mjs short-scopes
+```
+
+The [317617da review](short-scopes-review.json) evaluated all 11 capability
+checks and refused 21 mutations. The 8,592-byte escaped transcript leaves
+24,328 bytes for the standards witness on this subject. Both earlier reports
+were rejected. The check runtime.accepted still fails. This rehearsal does
+not provide a publisher witness, runtime approval or release authorization.
