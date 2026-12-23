@@ -193,3 +193,26 @@ the three restarts. The active account passed 35 of 37 journeys with
 26 probes. After revocation, 33 passed with 25 probes. Each run rejected
 17 alterations. The disposable installation cannot establish the real
 Google or successor results. Private run records stay local.
+
+### Issuer transport and the isolated operator image
+
+Use the separate e78f20a3 and d5e40d05 files in the
+[operator procedure](browser-journeys.md#disposable-issuer-transport-for-the-operator-review).
+
+```sh
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/issuer-transport.json --evidence build/peer-issuer-transport.json
+node tests/combined-peer-review.mjs --issuer-transport
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-issuer-transport-bound.json --combined-live-origin --evidence build/peer-installed-issuer.json
+node tests/combined-peer-review.mjs --issuer-transport-origin
+```
+
+The two separate runs agreed with the public baseline. Each SQLite
+ledger retained 6, 9 and 15 entries across restarts. Chromium recorded
+26 active probes with 35 of 37 journeys and 25 revoked probes with
+33 of 37 journeys. The negative observations agreed across the native,
+portable and browser paths. J-29 and J-32 remain open. The reviewer
+checks each bundle and kernel separately. Only the isolated record
+also binds the parent digest and bridge.test origin. The records stay
+local because they include private run data.
