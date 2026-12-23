@@ -1,0 +1,71 @@
+{
+  "handle": {"prefixes": ["uor://", "@"], "end": "/", "uri": "uor://{handle}", "status": "onb-handle-status"},
+  "queries": {
+    "availability": "query($h:String!){checkHandleAvailability(handle:$h)}",
+    "account": "{ userAccount }",
+    "enroll": "query($h:String!,$pk:String!,$dn:String){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk,displayName:$dn)}",
+    "register": "mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}",
+    "change": "query($p:JSON,$l:JSON,$a:JSON,$s:JSON,$lp:JSON){prepareAccountUpdateStatement(profile:$p,linkedIdentities:$l,agents:$a,onboardingSkips:$s,linkProofs:$lp)}",
+    "update": "mutation($d:JSON!,$lp:JSON){updateUserAccount(dsseEnvelope:$d,linkProofs:$lp)}"
+  },
+  "changes": {"p": "profile", "l": "linkedIdentities", "a": "agents", "s": "onboardingSkips", "lp": "linkProofs"},
+  "steps": {
+    "answer": ["Invalid availability response", "is answer.available true", "is answer.valid true", "same answer.handle handle", "same answer.canonicalUri uri"],
+    "chosen": ["{answer.reason|Choose an available handle.}", "present answer.valid", "present answer.available"],
+    "enrollment": ["Unable to prepare account enrollment statement.", "present statement.paeBase64"],
+    "enrolled": ["Account registration was not admitted.", "present answer.enrolled"],
+    "active": ["Account changed. Check the active session.", "same identity active"],
+    "unlocked": ["Create or unlock your Prism account first.", "is signer true", "is unissued false", "present subject"],
+    "change": ["Unable to prepare signed account update.", "present statement.paeBase64"],
+    "updated": ["Account update failed.", "present answer.updated"],
+    "receipt": ["Account update receipt mismatch.", "same account.subject subject", "same account.publicKeyRaw key"],
+    "signedIn": ["Sign in with your Prism account key first.", "present subject", "present key"],
+    "token": ["Malformed OIDC id_token JWT proof.", "present claims.sub", "present claims.iss"],
+    "issuer": ["Token issuer does not match the selected provider.", "same issuer selected"],
+    "nonce": ["OIDC id_token nonce does not bind to this Prism account & key.", "same claims.nonce nonce"],
+    "email": ["Enter a valid email address (for example, name@gmail.com) or paste a provider id_token.", "within name size", "within host size", "within ending size", "is spaced false"],
+    "clipboard": ["Clipboard API unavailable in this context", "is writable true"]
+  },
+  "rules": {
+    "refused": ["is answer.available false"],
+    "current": ["same read latest", "same identity active"],
+    "own": ["present answer.found", "same answer.account.subject subject", "same answer.account.publicKeyRaw key", "!present answer.account.revoked"],
+    "progress": ["same owner active", "same answer.account.subject subject", "same answer.account.publicKeyRaw key", "!present answer.account.revoked", "present answer.onboardingProgress"],
+    "reuse": ["present custody", "present unissued"],
+    "verified": ["same link.issuer issuer", "same link.subject subject"],
+    "contact": ["same link.issuer issuer", "same link.email email", "!is link.verified true"]
+  },
+  "profile": {
+    "displayName": {"from": ["saved.displayName", "page.displayName", "answer.handle"], "else": "Member"},
+    "handle": {"from": ["answer.handle", "page.handle"]},
+    "bio": {"from": ["saved.bio", "page.bio"], "empty": true, "else": ""},
+    "link": {"from": ["saved.link", "page.link"], "empty": true, "else": ""},
+    "visibility": {"from": ["saved.visibility", "page.visibility"], "else": "everyone"},
+    "avatarDataUrl": {"from": ["saved.avatarDataUrl", "page.avatarDataUrl"], "else": ""}
+  },
+  "lists": ["orgs", "contacts"],
+  "role": "member",
+  "keys": {"issuance": "vault-issuance:{key}", "account": "uor-issuance", "active": "active-key-id", "page": "uor.activeCustodyPub.v1"},
+  "actions": {"enrolled": "enrollment", "profile": "profile"},
+  "providers": [["github", "GitHub"], ["microsoft", "Microsoft"], ["", "Google"]],
+  "proven": {"verified": true},
+  "contact": {"kind": "contact", "verified": false},
+  "topics": {"enrolled": "custody", "copied": "clipboard", "linked": "account"},
+  "texts": {
+    "checking": "Checking availability for {uri}…",
+    "free": "✓ {answer.canonicalUri} is available!",
+    "taken": "✗ {answer.reason|Handle unavailable}",
+    "enrolled": "Created sovereign account {answer.subject}",
+    "nonce": "uor.oidc-link.v1:{subject}:{key}",
+    "provider": ["{link.providerName|OIDC} · {link.email}", {"when": "is link.verified true", "then": " (Verified)", "else": " (Contact)"}],
+    "linked": "Verified {provider} identity {name}",
+    "saved": "Saved unverified {provider} contact {name} (not a login proof)",
+    "copied": "Copied {label}",
+    "copiedValue": "Copied {label}: {value}",
+    "manual": "Copy unavailable ({error.message}). Manual copy value: {value}",
+    "progress": {"when": ["present owner", "is valid false"], "then": "Setup progress unavailable", "else": "Setup {done}/{count}"},
+    "step": [{"when": "is complete true", "then": "✓ ", "else": "○ "}, "{number}. {label}", {"when": "is skipped true", "then": " (skipped)", "else": ""}],
+    "start": {"when": ["is valid true", "same done count"], "then": "Manage Account & Setup", "else": {"when": "present owner", "then": ["Continue Setup", {"when": "is valid true", "then": " ({done}/{count})", "else": ""}], "else": "Create Account / Get Started"}}
+  },
+  "progress": {"pill": "home-onboarding-progress-pill", "list": "home-onboarding-checklist", "start": "home-start-onboarding-btn", "complete": "pill pill-ok", "open": "pill"}
+}

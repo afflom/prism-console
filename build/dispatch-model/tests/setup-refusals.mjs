@@ -1,0 +1,57 @@
+// Altered functions and altered rules must be refused, on the image itself and
+// by the compiler. node tests/setup-refusals.mjs [--compiler [part/of]]
+// The compiler takes about 35 seconds for each altered rule set on one engine.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parse} from 'acorn';
+import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {helpers} from '../verifier/account-setup.mjs';
+import {boot,loadHost,sourcePath} from './runtime.mjs';
+const image=JSON.parse(readFileSync('build/account-setup.json')),clone=structuredClone;
+if(!process.argv.includes('--compiler')){
+ runtimeReview(image);
+ const own={'/manager-app.js':[...helpers.map(([name])=>name),'runCrossOsUserInteropCheck','identityReceipt','identityFacts','spelled','elsewhere','peerAddress'],
+  '/artifacts/edge-translator-shim.js':['exchangeFacts','spelled','elsewhere','projectionActor','projectionRequest','projectionBytes','peerAddress','directoryValue']};
+ const library='/artifacts/prism-runtime-library.json',parsed=JSON.parse(image.assets[library].bodyText);
+ function rewrite(path,around){
+  const lib=clone(parsed),parts=lib.drivers[path==='/manager-app.js'?'controller':'edgeHost'],hits=parts.flatMap((p,i)=>typeof p==='string'&&p.includes(around)?[i]:[]);
+  assert.equal(hits.length,1,around);parts[hits[0]]=parts[hits[0]].replace(around,()=>around.slice(0,20)+'0;'+around.slice(20));return JSON.stringify(lib);
+ }
+ let refused=0;const reasons={};
+ for(const [path,names] of Object.entries(own)){
+  const text=image.assets[path].bodyText,tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
+  for(const name of names){
+   const {body}=tree.body.find(n=>n.id?.name===name),at=body.start+1;
+   // The same change on the page and in the library, so that only the pin can notice.
+   const around=text.slice(at-20,at+30);
+   const changed={...image,assets:{...image.assets,[path]:{...image.assets[path],bodyText:text.slice(0,at)+'0;'+text.slice(at)},[library]:{...image.assets[library],bodyText:rewrite(path,around)}}};
+   try{runtimeReview(changed);assert.fail('Accepted a changed '+name)}catch(e){const why=e.message.split('\n')[0];assert.match(why,/^Changed/,name+': '+why);reasons[why.replace(/ \w+$/,'')]=(reasons[why.replace(/ \w+$/,'')]??0)+1;refused++}
+  }
+ }
+ // A rule that is changed in the source and on the page together.
+ const text=image.assets[sourcePath].bodyText;
+ for(const [section,from,to] of [['accountSetup','"is unissued false"','"is unissued true"'],['interop','"requestBytes":96','"requestBytes":97'],['interop','"same k hash",','']]){
+  assert.equal(text.split(from).length,2,from);
+  const page=image.assets['/manager-app.js'].bodyText;assert.equal(page.split(from).length,2,from);
+  const both=clone(image);both.assets[sourcePath].bodyText=text.replace(from,to);both.assets['/manager-app.js'].bodyText=page.replace(from,to);
+  assert.throws(()=>runtimeReview(both),/Unreviewed|Changed|Wrong/,section);refused++;
+ }
+ console.log(refused,'altered functions and rules refused',reasons);
+}else{
+ const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
+ const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
+ const [part,of]=(process.argv[3]??'0/1').split('/').map(Number);let tried=0;
+ for(const [i,[code,edit]] of [
+  ['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.steps.receipt.pop()],['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.role='owner'],
+  ['INVALID_INTEROP_POLICY',r=>r.interop.decisions.statement.pop()],['INVALID_INTEROP_POLICY',r=>r.interop.exchange.keyBytes=16],['INVALID_INTEROP_POLICY',r=>r.interop.audience='https://example.invalid']
+ ].entries()){
+  if(i%of!==part)continue;tried++;
+  const source=JSON.parse(image.assets[sourcePath].bodyText);edit(source.runtime);
+  const changed=new Map(assets);changed.set(sourcePath,{body:Buffer.from(JSON.stringify(source))});
+  for(const portable of [false,true]){
+   const r=await (await boot(host,wasmBytes,changed,portable))({action:'rebuild_workspace',context:{view:'bundle'}});
+   assert.ok(r.isError,code);assert.equal(r.structuredContent.code,code);
+  }
+ }
+ console.log(tried,'altered rule sets refused by the compiler on both engines');
+}

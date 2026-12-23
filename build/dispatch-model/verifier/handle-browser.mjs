@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {setupPin} from './account-setup.mjs';
 
 export const marker='@prism:handlePolicy@';
 const pin=x=>createHash('sha256').update(canonical(x)).digest('hex');
@@ -73,7 +74,7 @@ export function verifyHandleBrowser(tree,text){
    const nodes=tree.body.filter(n=>n.id?.name===name);
    assert.equal(nodes.length,1,'Missing handle consumer '+name);
    const {start,end}=nodes[0];
-   assert.equal(createHash('sha256').update(text.slice(start,end)).digest('hex'),digest,name==='ensureLocalCustodyKey'?'Changed custody key creation':'Changed handle consumer '+name);
+   assert.equal(createHash('sha256').update(text.slice(start,end)).digest('hex'),setupPin(text,name)??digest,name==='ensureLocalCustodyKey'?'Changed custody key creation':'Changed handle consumer '+name);
  }
  return commit;
 }
