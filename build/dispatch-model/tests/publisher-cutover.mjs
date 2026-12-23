@@ -2,15 +2,32 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {selectServingBytes} from '../verifier/serving-gate.mjs';
+import {mkdtempSync,renameSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {selectServingBytes,requireAuthorizedCutover} from '../verifier/serving-gate.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const origin='https://bridge.test';
 export async function publisherCutover(root,policy,archive,candidate,queue){
  const {openCutover}=await import(pathToFileURL(root+'/publisher/cutover.mjs'));
  const archivePolicy={...policy,route:{mode:'archive',archiveSha256:sha(archive)}};
- let current=archivePolicy,proof=queue,reads=0;
- const snapshot=()=>{reads++;return {policy:current,archive,candidate,queue:proof}};
- const open=()=>openCutover({origin,snapshot,selectServingBytes});
+ let reads=0;
+ const folder=mkdtempSync(join(tmpdir(),'publisher-route-'));
+ const file=join(folder,'route.json');
+ const cleanup=()=>rmSync(folder,{recursive:true,force:true});
+ process.once('exit',cleanup);
+ // The publisher owns this file. Only the fixture controller can replace it.
+ function install(settings,receipts=queue){
+   writeFileSync(file+'.next',JSON.stringify({route:settings.route,receipts}),{mode:0o600});
+   renameSync(file+'.next',file);
+ }
+ const snapshot=()=>{
+   reads++;
+   const {route,receipts}=JSON.parse(readFileSync(file));
+   return {policy:{...policy,route},archive,candidate,queue:receipts};
+ };
+ const served=[],observations=[];
+ const open=()=>openCutover({origin,snapshot,selectServingBytes,onServed:row=>served.push(row)});
  const warm=open(),rows=[];
  const expectedStages=['queued','beforeHead','afterHead','approved','promoted','rollback'];
  const index=()=>new Request(origin+'/');
@@ -19,7 +36,7 @@ export async function publisherCutover(root,policy,archive,candidate,queue){
  async function check(stage){
    assert.equal(stage,expectedStages[rows.length/2]);
    const promoted=stage==='promoted';
-   current=promoted?policy:archivePolicy;
+   install(promoted?policy:archivePolicy);
    const expected=promoted?candidate:archive,hash=sha(expected);
    const html=JSON.parse(expected).assets['/index.html'];
    const body=html.bodyText!==undefined?Buffer.from(html.bodyText):Buffer.from(html.bodyBase64,'base64');
@@ -35,20 +52,59 @@ export async function publisherCutover(root,policy,archive,candidate,queue){
        if(request.method==='GET')assert.ok(Buffer.from(await res.arrayBuffer()).equals(body));
        else assert.ok((await res.json()).result.tools.length);
      }
+     assert.equal(served.length,2);
+     const [indexImage,mcpImage]=served.splice(0);
+     assert.deepEqual(indexImage,mcpImage);
+     assert.equal(indexImage.installation,hash);
+     assert.equal(indexImage.assets['/index.html'],sha(body));
+     const source=indexImage.installation===archivePolicy.route.archiveSha256?'archive':'resolved';
+     observations.push({kind,stage,source,...indexImage});
      rows.push({stage,kind,hash,indexSha256:sha(body)});
+   }
+   if(stage==='rollback'){
+     for(const row of observations.slice(-2)){
+       const first=observations.find(r=>r.kind===row.kind);
+       assert.equal(row.kernelSha256,first.kernelSha256);
+       assert.deepEqual(row.assets,first.assets);
+     }
+   }
+   if((promoted||stage==='rollback')&&process.argv.includes('--publisher-browser')){
+     const {browserReadback}=await import('./publisher-cutover-browser.mjs');
+     await browserReadback(origin,openCutover({origin,snapshot,selectServingBytes}),expected,stage);
    }
    // Even a cached candidate cannot serve after revocation. Neither an invalid
    // selection nor a route change while awaiting compilation can fall through.
-   current=policy;
-   if(promoted||stage==='rollback')proof={...queue,promotion:undefined};
+   install(policy,promoted||stage==='rollback'?{...queue,promotion:undefined}:queue);
    for(const worker of [warm,open()])assert.equal((await worker.fetch(index())).status,503);
-   proof=queue;
-   current=archivePolicy;
+   install(archivePolicy);
    if(promoted){
      const changing=open().fetch(index());
-     current=policy;
+     install(policy);
      assert.equal((await changing).status,503);
    }
  }
- return {check,rows};
+ function verify(statuses,prior,next,image){
+   // The historical resolver fixture finds only 40 entries by live_* names.
+   // The pinned materialization also includes uor_admission_v2.v1510.rs.
+   const recovery=JSON.parse(archive);
+   const assets=Object.fromEntries(Object.entries(recovery.assets).map(([path,a])=>[path,
+     sha(Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8'))]));
+   const baseline={source:'archive',assets,kernelSha256:sha(Buffer.from(recovery.wasmBase64,'base64'))};
+   const historical={...assets};
+   assert.ok(historical['/artifacts/uor_admission_v2.rs']);
+   delete historical['/artifacts/uor_admission_v2.rs'];
+   assert.deepEqual({...prior,...image({...baseline,assets:historical})},prior);
+   const expected={...prior,...image(baseline)};
+   assert.equal(expected.assets,41);
+   for(const kind of ['warm','cold']){
+     const seen=observations.filter(r=>r.kind===kind);
+     assert.equal(seen.length,5);
+     const phases=seen.map((r,i)=>{
+       const {version,revision,status}=statuses[i];
+       return {stage:r.stage,version,revision,status,source:r.source,...image(r)};
+     });
+     requireAuthorizedCutover(phases,expected,next);
+   }
+ }
+ return {check,rows,verify};
 }

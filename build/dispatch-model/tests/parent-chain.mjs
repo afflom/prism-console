@@ -113,6 +113,7 @@ export async function chain(h,assets,last,doc,host){
      const next={...image({source:'resolved',kernelSha256:doc.manifest.sha256,assets:target}),
        version:targetVersion,revision:promoted.targetRevision};
      const check=()=>requireAuthorizedCutover(snapshots.slice(start),previous,next);
+     await gate?.verify(snapshots.slice(start),previous,next,image);
      if(requireSafe)check();
      else assert.throws(check,/Serving changed before promotion/);
    }

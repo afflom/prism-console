@@ -81,5 +81,5 @@ export function fixtureGate(h,p,archive,candidate,request){
    if(entry)assert.equal((await entry).rows.length,12);
    return {states,...entry?{publisher:(await entry).rows}:{},refused:[...refused,'duplicate voter','other image','no promotion']};
  }
- return {check,rollback};
+ return {check,rollback,async verify(...args){if(entry)(await entry).verify(...args)}};
 }

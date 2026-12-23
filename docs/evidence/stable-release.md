@@ -357,3 +357,36 @@ approval, 8dd11c33 opens only after promotion, and an explicit fixture
 rollback route restores 4149d5e0. Eleven substitution or omission checks
 fail. This is an offline comparison, with synthetic evidence and no
 publisher route changes. Live activation remains blocked.
+
+## Publisher entry cutover and rollback
+
+Use the publisher entry from #35 at 5121876. BRIDGE is its absolute
+build/dispatch-model directory. The historical resolver still fails
+--require-safe. This test runs that negative control and separately verifies
+the publisher entry from a temporary route and signed queue snapshot.
+Only the disposable controller replaces this snapshot, by atomic rename.
+
+```sh
+node tests/cutover-observations.mjs
+CHROMIUM=/usr/bin/chromium node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --guard --publisher-entry "$BRIDGE" --publisher-browser
+```
+
+Warm and cold requests passed the same five-phase promotion-order verifier.
+The entry audited the actual kernel and every loaded asset on both the
+index and tools/list responses. Queue version and revision came from SCM.
+The historical fixture finds 40 assets by filename. The independently pinned
+recovery image has 41, including /artifacts/uor_admission_v2.rs from the
+versioned source archive. The test proves the exact difference and then
+checks the complete recovery inventory. The promoted image has 42 assets.
+
+| Fresh Chromium 156.0.8078.79 session | Installation | Static paths checked | MCP tools |
+|---|---|---:|---:|
+| After disposable promotion | 8dd11c33 | 36 | 29 |
+| After rollback | 4149d5e0 | 35 | 29 |
+
+The browser fetched every non-dynamic asset and computed SHA-256 over the
+response bytes. Rollback also reproduced the full original loaded asset map
+and kernel. Missing authorization, a revoked promotion and a route switch
+during startup all failed closed. This exercise uses fixture keys, synthetic
+evidence and local requests only. Production still requires publisher-owned
+state, protection against replay and independent live verification.
