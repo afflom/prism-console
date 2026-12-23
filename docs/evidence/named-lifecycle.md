@@ -64,3 +64,25 @@ pins fail validation. The runner rejects workers.dev, trailing dots and
 nondefault ports before reading the profile. The reconnect fixture starts
 asynchronous custody restoration explicitly so the first Guest observation
 is independent of Chromium startup time.
+
+### Retained member across recovery and approval
+
+The [redacted histories](retained-history.json) come from a fresh
+disposable #35 signed recovery export on dd10b701. #10 enrolled the
+member in Chromium. #46 approved that same member on the private socket.
+Both lifecycle sessions restored that profile, including after restarting
+the workspace. The run exited zero after retirement with ten transitions,
+seven paired browser and MCP observations, 202 checked ledger responses,
+zero mismatches and nine rejected controls in each session. The peer
+remained unchanged and restarting the retired instance failed.
+
+Use absolute dispatch-model directories for #35, #10 and #46, respectively.
+Choose a new output path. The test generates fresh instance names and
+writes only after the disposable service closes.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/retained-lifecycle.mjs "$BRIDGE" "$ENROLLMENT" "$FOUNDING" build/retained-history.json
+```
+
+The loopback transport has its own report type and scope. It cannot
+satisfy the hosted report verifier.

@@ -103,11 +103,16 @@ export async function ensureEditorOpen(page){
 // Wrap one browser/MCP lifecycle run with strict origin + ledger header checks
 // across both the initial connect and reconnect.
 export async function runHostedLifecycle({
- origin,verified,profile,expectedSource,prefix,expectedOwner,
+ origin:reviewedOrigin,verified,profile,expectedSource,prefix,expectedOwner,loopback,
  launchContext,fetchImpl=globalThis.fetch,reconnect
 }){
  verified=verifiedInstallation(verified);
- checkTarget(verified,origin,expectedSource,prefix);
+ checkTarget(verified,reviewedOrigin,expectedSource,prefix);
+ const origin=loopback??reviewedOrigin;
+ if(loopback!==undefined){
+   const local=new URL(loopback);
+   assert.ok(local.origin===loopback&&local.protocol==='http:'&&local.hostname==='127.0.0.1'&&local.port);
+ }
  const safeProfile=checkExistingProfilePath(profile,repoRoot);
  const identity=verified.ledger;
  const mcpUrl=new URL('/mcp',origin).href;
@@ -258,6 +263,7 @@ export async function runHostedLifecycle({
    });
    checkHostedLifecycleReport(report,verified,expectedSource);
    assertNoLifecycleLeaks(JSON.stringify(report),secrets);
+   if(loopback)return {...report,type:'prism.testnet-lifecycle.disposable.v1',scope:'disposable-loopback'};
    return report;
  }finally{
    await context.close();
