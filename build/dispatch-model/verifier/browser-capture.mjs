@@ -45,9 +45,24 @@ export function checkPrivateDir(dir,checkoutRoot){
   return real;
 }
 
+// J-32 names the protocol field in its reviewed public postcondition.
+// Exclude only that entire top-level value from the marker scan. Require
+// canonical bytes so duplicate fields cannot disappear during parsing.
+function markerInput(text){
+  if(!text.includes('id_token'))return text;
+  let record;
+  try{record=JSON.parse(text)}catch{return text}
+  if(record?.id!=='J-32-onboarding-oidc-link-and-verify'||
+    typeof record.postcondition!=='string'||
+    sha(record.postcondition)!=='67fea621325a28c32ac500a5609a8e50373bd4013adb06f60e097c4f6e700f2a'||
+    canonical(record)!==text)return text;
+  delete record.postcondition;
+  return canonical(record);
+}
+
 export function assertRedacted(text,forbid=[]){
   assert.equal(typeof text,'string','Expected serialized evidence text');
-  assert.ok(!secretPattern.test(text),'Evidence contains a credential or token marker');
+  assert.ok(!secretPattern.test(markerInput(text)),'Evidence contains a credential or token marker');
   for(const item of forbid){
     if(typeof item==='string'&&item.length>0){
       assert.ok(!text.includes(item),'Evidence leaked a forbidden private value');

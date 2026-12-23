@@ -1117,3 +1117,26 @@ retained session. The archived receiver verified 394 of 397 records and
 exited 1. It refused runtime capabilities at position 98, the standards
 witness at 175 and the capability transcript at 176. No complete inventory
 digest was issued. The queue was unchanged and no submission took place.
+
+### J-32 holder observation on b2414887
+
+[Casey's operator report](https://github.com/afflom/prism-console/pull/27#issuecomment-8004023356)
+records six of six browser steps in three Chromium contexts on b2414887.
+The operator observed a Google link with an account-bound nonce, recovery,
+unlink and rejection of the old session and a fresh proof. The owner key
+remained usable. The report records five sealed provider events and 35
+checked responses with none off ledger. The operator independently replayed
+the redacted index at 448989e. The public review pin is
+`3f6c4cd441e31027e621c713df6f131564f2d5be70ea8743dc97ef4d014688d1`
+and the recovery digest is
+`b6534383b0c8651ce2f63aab51053b080aa512810f1fe84ba228b6ff6571df56`.
+This observation used a different installation session from the peer runs.
+It cannot be added to a different run's observed count.
+
+The operator used a local capture adjustment because the reviewed
+postcondition names the protocol field id_token. The checked-in scanner
+exempts only that exact postcondition on a canonical J-32 record. It checks
+all other fields for markers and all original bytes for forbidden values.
+After restoring the fixture, run `node tests/provider-capture-redaction.mjs`
+to verify unchanged action, readback and observation bytes and 20 refusal
+controls. The test uses synthetic values. It does not reproduce live consent.
