@@ -4,7 +4,7 @@
 //   node tests/release-handoff-network.mjs --config <config.json> --dry-run
 //   node tests/release-handoff-network.mjs --config <config.json> --stage <staged.json>
 //   node tests/release-handoff-network.mjs --config <config.json> --compare <staged.json> --records <export.json>
-//   node tests/release-handoff-network.mjs --rehearse
+//   node tests/release-handoff-network.mjs --rehearse [--replacement]
 //
 // --rehearse serves the same worker on 127.0.0.1 with a private SQLite ledger.
 // It proves this runner. It is not an observation of a hosted installation.
@@ -16,20 +16,21 @@ const {default:http}=await import('node:http');
 const {tmpdir}=await import('node:os');
 const {join}=await import('node:path');
 const {blake3}=await import('@noble/hashes/blake3');
-const {activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
+const {installation:image,activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
 const {canonical}=await import('../verifier/canonical.mjs');
 const {readPrivatePart}=await import('../verifier/private-part-read.mjs');
-const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,networkFields,partLimit,requireClosure,requireLedger,
+const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
  reviewNetworkHandoff,stagePlan}=await import('../verifier/release-handoff.mjs');
 const sha=v=>createHash('sha256').update(v).digest('hex'),digest=v=>'blake3:'+Buffer.from(blake3(v)).toString('hex');
-const candidateFile='build/release-handoff-candidate-testnet.json';
+const replacement=image!=='publisher-testnet',packageRequests=[installationRequest,replacementRequest];if(replacement)packageRequests.reverse();
+const candidateFile='build/release-handoff-candidate-'+(replacement?'replacement':'testnet')+'.json';
 const assets=new Map(Object.entries(installed.assets).map(([path,a])=>[path,{body:typeof a.bodyText==='string'?Buffer.from(a.bodyText):Buffer.from(a.bodyBase64,'base64')}]));
 const readJson=file=>JSON.parse(fs.readFileSync(file));
 
 // Everything here is checked before the first request.
 function prepare(config,rehearsal=false){
  for(const field of networkFields)assert.ok(config?.[field],'Missing '+field);
- const installation=hostedInstallation(config,fs.readFileSync(config.receipt),installedRaw,rehearsal);
+ const installation=hostedInstallation(config,fs.readFileSync(config.receipt),installedRaw,rehearsal,image);
  const raw=fs.readFileSync(candidateFile);
  assert.equal(sha(raw),config.candidateSha256,'Candidate differs from the fixture run');
  const accounts=readJson(config.identities),[author,other]=['author','other'].map(name=>{
@@ -150,7 +151,7 @@ async function rehearse(){
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  try{
    // A receipt in the published format. Its digests stand for no installation.
-   const receipt={type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',requestSha256:installationRequest,scope:'isolated-testnet',status:'installed',
+   const receipt={type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',requestSha256:packageRequests[0],scope:'isolated-testnet',status:'installed',
      bundleSha256:sha(installedRaw),entryPointSha256:sha(installed.assets['/artifacts/edge-translator-shim.js'].bodyText),ledgerSha256:ledger.ledgerId,
      slotSha256:sha('rehearsal slot'),recoveryReportSha256:sha('rehearsal recovery')},bytes=canonical(receipt);
    const people=(a,b)=>JSON.stringify({author:{subject:a.subject,jwk:a.jwk},other:{subject:b.subject,jwk:b.jwk}});
@@ -167,6 +168,15 @@ async function rehearse(){
    for(const field of networkFields)await offline('missing '+field,RegExp('^Missing '+field+'$'),{[field]:undefined});
    await offline('wrong receipt digest',/^Unauthenticated receipt bytes/,{receiptSha256:sha('other')});
    await offline('receipt for another image',/^Receipt differs from the requested installation/,{receipt:file('changed.json',canonical(changed)),receiptSha256:sha(canonical(changed))});
+   // The two packages differ in image, request and entry point. A receipt with
+   // the other package's image, its request, or both does not pass.
+   const swap={bundleSha256:installations[isolatedImages.find(name=>name!==image)],requestSha256:packageRequests[1]};
+   for(const [name,part] of [['image',{bundleSha256:swap.bundleSha256}],['request',{requestSha256:swap.requestSha256}],['image and request',swap]]){
+     const bytes=canonical({...receipt,...part});
+     await offline('receipt with the other package '+name,/^Receipt differs from the requested installation/,{receipt:file('other-'+name.length+'.json',bytes),receiptSha256:sha(bytes)});
+   }
+   await refuse('the other package as the expected image',/^Another package/,async()=>hostedInstallation(config,Buffer.from(bytes),installedRaw,true,isolatedImages.find(name=>name!==image)));
+   if(replacement)await refuse('the replacement in a hosted run',/^The operator has not selected this image/,async()=>hostedInstallation({...config,origin:'https://testnet.example'},Buffer.from(bytes),installedRaw,false,image));
    await offline('other ledger digest',/^Receipt names another ledger/,{ledgerSha256:sha('other')});
    await offline('stable host',/^The stable host is not a Testnet installation/,stable,false);
    await offline('stable host with a final dot',/^The stable host is not a Testnet installation/,{origin:'https://prism.uor.foundation.'},false);
@@ -209,7 +219,7 @@ async function rehearse(){
    const {installation:{origin,...installation},...rest}=report;
    const output={...rest,installation,note:'Local HTTP server on 127.0.0.1 with a private SQLite ledger, disposable accounts and a sample receipt. No hosted installation was contacted.',
      dryRun:{steps:dryRun.steps,requestsSent:0},workerStarts:starts,interrupted:{receiptsKept:kept.receipts.length,writesBeforeStop:4},ledgerWrites,publicWorkspaceCalls:0,refusals};
-   fs.writeFileSync('build/release-handoff-network.json',JSON.stringify(output,null,2)+'\n');
+   fs.writeFileSync('build/release-handoff-'+(replacement?'replacement-':'')+'network.json',JSON.stringify(output,null,2)+'\n');
    console.log('Local rehearsal passed.',report.responses,'responses checked,',ledgerWrites,'ledger writes,',report.staging.comparison.receipts,'records compared,',refusals.length,'refusals. Not a hosted run.');
  }finally{server.close();fs.rmSync(dir,{recursive:true,force:true})}
 }

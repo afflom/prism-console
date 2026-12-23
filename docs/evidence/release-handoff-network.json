@@ -8,39 +8,39 @@
   },
   "author": {
     "subject": "uor://network-author",
-    "publicKeyRaw": "11tboh8HZtNm_wkQe-Jk6SX43xMyya68ooCK7ArZRbc"
+    "publicKeyRaw": "Z3ADlC-BE-viIgMprstviWZ_gRmRAD5SgoRTVRcAI6k"
   },
   "responses": 948,
   "upload": {
     "draftId": "release-0f35205d384ce2f07f599f03522caa96830e49fe4b6005231a07a8196d844c39",
-    "manifestReceipt": "3f28651b144fe93c3525660a7c18f475c66407a41fc21932b0aae1329ad4cfc21e71526f586c4205",
+    "manifestReceipt": "3f28651b144fe93cec292ba871640ced93f30c41ff1c3cab13cf34d207051bef87f5390ef8b7127b",
     "parts": 25,
     "receipts": [
-      "3f28651b144fe93c17615d7b61436cd0bab392bab883d0372ed16434deee058cd29743ebd35644bd",
-      "3f28651b144fe93cbd30ab62600c1ccbdb2f7344758bf190cf564c5a6f48525dfa131563d6d14c3b",
-      "3f28651b144fe93cb287d3366078e25ccc538c0175953f6e8fd7d077843f68072cd60868eeccc947",
-      "3f28651b144fe93c073c5e9ed1f3e4b5eedc0ef3c70d67336ce5541ed834a0b378d3fc1e5300ee91",
-      "3f28651b144fe93cd26a0c42fc56059503cf4b5a40d0d50868fba16894a85086f75cee40598751f4",
-      "3f28651b144fe93c69031e0a154a68c93f4081b6ddc4218d43f3a25769523216c7b4d92c69bad735",
-      "3f28651b144fe93cd1f89d66730fc367ee836fd36418db4e38ea5968f9f6ffdd87fe74d1618ab29d",
-      "3f28651b144fe93caec645e90f8698482c63f240bde68122509450617865259c09fb2903bcb0b0af",
-      "3f28651b144fe93c53a53a52df83948ff4a0a6295c2202fc667c681f05d350954dc0bcd18f396fe3",
-      "3f28651b144fe93c9cb84bd89a856c644c64848cf14de09836a6ce807e27378267ba4e32ad3bbfcd",
-      "3f28651b144fe93ce0892c7700a767174a56bd920a75e90788aba378ee78457a979e5738816a4ba1",
-      "3f28651b144fe93c79f8cc28e85c285e982511dda8549ed0a7ed1bd2abe2b4f546b9861116e16bcb",
-      "3f28651b144fe93cac7b6160677e3a1d3130cc49922d3b335e617dc5eb883115bb9393495345b1d3",
-      "3f28651b144fe93cd6ed82e6de1f560a81a133c4b8bada1c87b488268a83f0e894ea6f526bfb968c",
-      "3f28651b144fe93cb1b49d3171904be101005afb42d6c18cfd5ae1dea0fe5d3ff91373f41bada5e1",
-      "3f28651b144fe93cce57b2cd539bc1788aec7b97cfad7d616563b953c181f48d347222603f403e99",
-      "3f28651b144fe93c16325b7b368c69e26c52955b3f188315076286cccf22f6c8a3ade385aef301dd",
-      "3f28651b144fe93c7317444df54609e0e758e373727ea100d99475e363791cd218a845ee29899354",
-      "3f28651b144fe93cb608ac98ce7e984cbcecf8deefebcb2f4d5900c7e91c1bb35c4109e4c5e372fe",
-      "3f28651b144fe93c8862a9386af62471bee496142b262316ff5e61600fde5ef0940f272ef51c04b8",
-      "3f28651b144fe93cc6e9ccbdfd389574acfd2c449cef878b075540da7e6d6f768f95479c1403a019",
-      "3f28651b144fe93c76a8b5959d70a9002c3b8ba25fa4c8499349e38fcab00330385230803415126f",
-      "3f28651b144fe93c0249e442596fac9586cd600000631cdfe99fc73af20fbbc1c8e39bba6812420a",
-      "3f28651b144fe93c4b53b9f1960cda1dabfbf9e23762ab12a7b716d43b4e121e18986c8ef50f19be",
-      "3f28651b144fe93c6220c6f74e266a0491a147ad136a11fe10e4f1c8ac90bf7b6f5ebda61cdf6bb9"
+      "3f28651b144fe93c6c490f90540985fcbb1966453048b56969085ea7089fc6f19ee60b2e95ce2936",
+      "3f28651b144fe93c40dbae5575a1de6fdd1f0ea3cb37b9db174139d1a54c13694de7934f6bb2c0d7",
+      "3f28651b144fe93c4139b837c9f7132b65b817802aa475f27ab675fae43277c127ffccc5e0fccf45",
+      "3f28651b144fe93c909012f54a498aa593296de3c55aa9563512e549f7e8c5d3795fb3ede6e07da8",
+      "3f28651b144fe93cc52827c0aea54676f70e566f0d3556a6d65432718276f337e751d51c529c4348",
+      "3f28651b144fe93c6716206f18f88a8b5e4db79002b7fb538f830ef04b3e382129467fc4b8428b4d",
+      "3f28651b144fe93c7cea52049c17faa6b177b1d2f7412aceed4b0625a4603d8fcaf4238ec15f8fe2",
+      "3f28651b144fe93c9db63a045e22f27ec86397f440141ace2ffe1eee40825461bc06fce8ca179303",
+      "3f28651b144fe93c0b30949ac5718dbeb4b1105e7605e11f4e7cd1207f956bf75b151ccbfa9c8e2a",
+      "3f28651b144fe93c1dcec1affb2649c8b7feea8fd6a4696278781988ffb9c5506ccd60c0e2ef4a71",
+      "3f28651b144fe93c22f77094e2ba47fe706df2df86887c686d259fd9bd39a7cf9bf3fa7d1d823890",
+      "3f28651b144fe93cb6245a75d59038cc587a31bf8a47cd53b8226e6485434efcaa7de0bc6ab481db",
+      "3f28651b144fe93cfd4081b3d3ed00c458b2bbb7ddfffd73abf56a624a9972c1fed55937b37221bb",
+      "3f28651b144fe93ca537ae0c8ace9eec3e4a0de09b48d2e1dfaaddc5f3a79227c7c145d06ebb52a5",
+      "3f28651b144fe93c070d083e141304b409bba190b08388365fa71fa70608d2f24b8a36626c94b0ea",
+      "3f28651b144fe93c2f52e7a8420f0d893d5177ad2117bed4c37674362937eafd7a3c3588f1cd2f7d",
+      "3f28651b144fe93cec18f88953ba1d0d25f51b32b7cd82645ba2c2716bae43207d5629b052903525",
+      "3f28651b144fe93c1f880de6baa8dd215e8aac3cb7b897075e799b0795b5cad07bb84812b8f9963b",
+      "3f28651b144fe93cd8038b088dbd17ee1fd060f9461c7d6c18ae2150f04c20c0d4474edb3a2295ce",
+      "3f28651b144fe93c1ca7a11b6c19c6aec9aa7ac9856a67c65d47eb7e960b85845b0ada7510c91180",
+      "3f28651b144fe93cf17ea5890a04de515c0a39dcb6db30e8d02d5b689d17ca1cca273244fd6c031a",
+      "3f28651b144fe93ceee9ab2c57396fbb568a57726bdf2a8b754ebff9fbbe19a2e0fe6a386dc884ba",
+      "3f28651b144fe93c2b2fe2c3c65784c9d80b9a76139561786b4f1ed27894118b2c4bdcc1066fde8b",
+      "3f28651b144fe93c822aeb4b6ab17781a6e8fa0a9e2f9155283ececabed35f239e8b3f48868c2558",
+      "3f28651b144fe93c35f92cf371791664c4a1eb2a97accd7acff786e0ed59d3b94ad6c91d3c5dedc1"
     ],
     "otherAccount": "DRAFT_NOT_FOUND"
   },
@@ -154,6 +154,26 @@
       "requestsSent": 0
     },
     {
+      "case": "receipt with the other package image",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt with the other package request",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "receipt with the other package image and request",
+      "reason": "Receipt differs from the requested installation",
+      "requestsSent": 0
+    },
+    {
+      "case": "the other package as the expected image",
+      "reason": "Another package",
+      "requestsSent": 0
+    },
+    {
       "case": "other ledger digest",
       "reason": "Receipt names another ledger",
       "requestsSent": 0
@@ -215,7 +235,7 @@
     },
     {
       "case": "existing result file",
-      "reason": "EEXIST: file already exists, open '[temporary file]'",
+      "reason": "EEXIST: file already exists, open '/tmp/handoff-network-nfY581/staged.json'",
       "requestsSent": 0
     },
     {

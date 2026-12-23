@@ -15,7 +15,11 @@ export const bundlePath='/kernel/uor-kernel-bundle.json',headPath='kernel-head.j
 export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c',
  'handoff-review':'8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b',
- 'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e'};
+ 'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e',
+ 'publisher-studio-review':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660'};
+// The second image is the proposed replacement package. It has a private
+// ledger too, but the operator has not selected it.
+export const isolatedImages=['publisher-testnet','publisher-studio-review'];
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -236,12 +240,19 @@ export function reviewReleaseHandoff(report){
    assert.match(staging.closure,/^Incomplete evidence: /);
    refusals(staging.serverRefusals,stageRefusals);refusals(staging.comparisonRefusals,comparisonRefusals,false);
    assert.equal(staging.proposalRows.rows,staging.ledgerWrites);refusals(staging.proposalRows.refusals,rowRefusals,false);
-   refusals(submission.refusals,submissionRefusals);
-   // These pass the server today. They must stay visible until it refuses them.
-   for(const gap of submission.serverGaps)assert.equal(gap.serverAccepted&&gap.comparisonRefused,true,gap.case);
+   // The replacement image refuses release files without a head before it reads a
+   // receipt, so a wrong receipt never shows its own refusal here.
+   const closed=report.installation==='publisher-studio-review',first=/INCOMPLETE_RELEASE_ARTIFACT_CLOSURE/;
+   refusals(submission.refusals,closed?{...submissionRefusals,'receipt absent from the ledger':first,'receipt for another file':first}:submissionRefusals);
+   // These pass the server in the earlier images. They stay visible there. The
+   // replacement image checks the whole closure and refuses every one.
+   for(const gap of submission.serverGaps){
+     assert.equal(gap.serverAccepted,!closed,gap.case);assert.equal(gap.comparisonRefused,true,gap.case);
+     if(closed)assert.match(gap.reason,first,gap.case);
+   }
    same(submission.serverGaps.map(g=>g.case),['kernel head without the last part','kernel head with exchanged parts','interface part from the installed revision','one of several controller parts']);
    // The isolated image must keep all workspace traffic on its private binding.
-   if(report.installation!=='publisher-testnet')assert.equal(r.transport,undefined);
+   if(!isolatedImages.includes(report.installation))assert.equal(r.transport,undefined);
    else{
      const {ledgerSha256,servedAssets,kernels,probes,reads,writes,responses,publicWorkspaceCalls}=r.transport;
      assert.match(ledgerSha256,/^[a-f0-9]{64}$/);assert.equal(servedAssets,report.candidate.assets-1);
@@ -263,9 +274,12 @@ export function reviewReleaseHandoff(report){
 // the operator gives over a channel other than the installation under test.
 // The fields and the request digest are the ones published with #35.
 export const installationRequest='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
+// The unsigned request of the replacement package, for a local rehearsal only.
+export const replacementRequest='e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90';
+const requests={'publisher-testnet':installationRequest,'publisher-studio-review':replacementRequest};
 const stableHosts=['prism.uor.foundation','uor.foundation'],hex=/^[a-f0-9]{64}$/;
 export const networkFields=['origin','receipt','receiptSha256','ledgerSha256','identities','candidateSha256'];
-export function hostedInstallation(config,receiptBytes,image,rehearsal=false){
+export function hostedInstallation(config,receiptBytes,image,rehearsal=false,installation='publisher-testnet'){
  for(const field of networkFields)assert.ok(typeof config?.[field]==='string'&&config[field],'Missing '+field);
  same(Object.keys(config).sort(),[...networkFields].sort(),'Unexpected configuration field');
  const {origin,receiptSha256,ledgerSha256,candidateSha256}=config,url=new URL(origin);
@@ -276,15 +290,16 @@ export function hostedInstallation(config,receiptBytes,image,rehearsal=false){
    assert.equal(url.protocol,'https:','The installation is reached over https');
    assert.ok(!/^localhost$|\.localhost$|^127\.|^\[/.test(url.hostname),'A hosted run needs a hosted installation');
  }
+ assert.ok(rehearsal||installation==='publisher-testnet','The operator has not selected this image');
  for(const id of [receiptSha256,ledgerSha256,candidateSha256])assert.match(id,hex);
  assert.equal(sha(receiptBytes),receiptSha256,'Unauthenticated receipt bytes');
- const receipt=JSON.parse(receiptBytes),{slotSha256,recoveryReportSha256}=receipt,imageSha256=installations['publisher-testnet'];
- assert.equal(sha(image),imageSha256);
+ const receipt=JSON.parse(receiptBytes),{slotSha256,recoveryReportSha256}=receipt,imageSha256=installations[installation];
+ assert.ok(Object.hasOwn(requests,installation));assert.equal(sha(image),imageSha256,'Another package');
  assert.equal(receipt.ledgerSha256,ledgerSha256,'Receipt names another ledger');
  const ids=[ledgerSha256,slotSha256,recoveryReportSha256];
  for(const id of ids)assert.ok(typeof id==='string'&&hex.test(id)&&!/^0+$/.test(id),'Invalid receipt digest');
  assert.equal(new Set([...ids,imageSha256,receiptSha256]).size,5,'Repeated receipt digest');
- const expected={type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',requestSha256:installationRequest,scope:'isolated-testnet',status:'installed',
+ const expected={type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',requestSha256:requests[installation],scope:'isolated-testnet',status:'installed',
    bundleSha256:imageSha256,entryPointSha256:sha(JSON.parse(image).assets['/artifacts/edge-translator-shim.js'].bodyText),ledgerSha256,slotSha256,recoveryReportSha256};
  assert.ok(Buffer.from(canonical(expected)).equals(receiptBytes),'Receipt differs from the requested installation');
  return {origin,imageSha256,receiptSha256,ledgerSha256,slotSha256};

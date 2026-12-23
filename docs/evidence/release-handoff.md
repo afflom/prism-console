@@ -202,6 +202,35 @@ image:
   which passed here on the package with manifest `6d4f63ef…`. Closure of a head
   with more than 64 tags needs the change in #48, which this image does not have.
 
+## The proposed replacement package
+
+`--replacement` repeats every step on `574b3a3e`, the package proposed on #35 to
+replace `f200541f`. **The operator has not selected it, so this is a compatibility
+check only.** The results are in
+[release-handoff-replacement.json](release-handoff-replacement.json).
+
+- Both engines rebuilt `bbe75866596437120b31605bc7693cac2c14accc93a077240b8ad2a3131758dc`,
+  8,363,355 bytes, kernel `9cfb08a0…`. That is the successor published on #30 from the
+  compiler alone.
+- Both staged 221 bundle parts, 173 file parts and one kernel head, and matched all 395
+  records. The published count of 398 includes the three evidence files, which are
+  refused before staging as before.
+- **The service now refuses all four inputs that only the comparison used to refuse:**
+  a head without its last part, a head with exchanged parts, a part from the installed
+  revision, and one of several controller parts. The head coverage from #48 does this.
+- A wrong receipt is refused too, but for the missing head, before the receipt is read.
+  So this run does not show the receipt check on its own.
+- 36 altered copies of the report were refused.
+
+The [local network rehearsal](release-handoff-replacement-network.json) uses request
+`e7f78247`. It checked 950 responses, made 421 ledger writes and matched 395 records.
+
+The receipt contract stays the same, and the two packages do not mix. In both
+directions the runner refused a receipt with the other package's image, its request, or
+both, and the other package as the expected image. A hosted run refuses `574b3a3e`
+until the operator pin moves. Switching needs the two pins here to change together with
+#35 and #46.
+
 ## The image with modeled review rules
 
 `--handoff-review` repeats every step on `8b7d41de`, the [#8 image](https://github.com/afflom/prism-console/blob/migration/handoff-model/docs/evidence/handoff-review.md)
@@ -261,9 +290,9 @@ and byte. It relies on the operator that the export came from that ledger.
 The [local rehearsal](release-handoff-network.json) served the same worker from
 127.0.0.1 with a private SQLite ledger and a sample receipt. It used the native
 engine. It checked 948 responses, made 420 ledger writes and compared 394 records.
-It refused 29 altered inputs, including a wrong receipt digest, another or missing
-ledger header, the stable host, each missing field, a redirect, another image and
-an altered export. The review refuses this record as a hosted observation.
+It refused 33 altered inputs, including a receipt from the replacement package, a
+wrong receipt digest, another or missing ledger header, the stable host, each missing
+field, a redirect, another image and an altered export. The review refuses this record as a hosted observation.
 
 ## Graph-only submission
 
@@ -300,4 +329,4 @@ The promoted version label therefore does not mean that a new kernel is served.
 ## Checks on this report
 
 The reviewer states each required condition separately from the run. It refused
-all 33 altered copies of the report, and all 36 for the Testnet image.
+all 33 altered copies of the report, and all 36 for each of the two Testnet images.
