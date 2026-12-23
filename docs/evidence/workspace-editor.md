@@ -201,3 +201,22 @@ Changing one byte in the page withdraws all 134 classifications
 above. The editor retains 57 application callbacks and handoff
 retains 14. These counts describe this build only. They do not
 establish a passing release declaration.
+
+### Editor comparison on the directory and handoff build
+
+Run `node tests/workspace-editor.mjs --transaction-editor` after
+building directory-transaction and transaction-editor. The
+[comparison](transaction-editor.json) pins 36d25810 and 263051a0.
+The editor added 13,130 bytes, giving 8,342,671 before evidence.
+Across 8,000 sessions, the comparison recorded 374 wording changes.
+Every one of 322 rule checks affected a decision. The real preview
+checked 81 state and event pairs in the generated kernel. Five
+changed models failed with BAD_CONTROLLER_PROJECTION. Changing each
+of the 43 controller functions separately also failed review.
+
+With 263051a0 linked as build/bundle.json in a scratch directory,
+`node "$root/tests/browser.mjs" --authoring --authority` previewed,
+saved, restored after reload and previewed again in Chromium. The
+kernel revision moved from 85b01332 to 67d049a4. Both guest engines
+passed 86 stage checks each and refused the weakened handoff commit
+during rebuild. These observations concern private authoring only.

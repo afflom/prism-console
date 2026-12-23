@@ -1,3 +1,4 @@
+import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 // Independent review in #8 issuecomment-7971404404. Each occurrence is
@@ -144,9 +145,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
    }
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[
-     ...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites
-   ]);
+   if(path==='/artifacts/edge-translator-shim.js'){
+     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites]);
+     reviewSelection(bundle,rows,tree);
+   }
    return;
  }
  // Independent review #8 issuecomment-7978344881 also covers the
@@ -232,6 +234,37 @@ function reviewRoutedHandoff(rows,tree,successor,composed=false){
    assert.equal(hit.kind,'library');
    if(hit.reviewed)assert.equal(hit.reviewed.owner,owner);
    else hit.reviewed={owner,category:'generic-interpreter'};
+ }
+}
+// Only on reviewedEditorTransaction. The v3 policy and ordered callback
+// digests are pinned separately. Check the ownership of nested sites too.
+function reviewSelection(bundle,rows,tree){
+ const {runtime}=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.equal(runtime.releaseSelection.type,'prism.release.selection.v3');
+ matchReleaseHelpers(rows,tree,runtime);
+ const groups={
+   rekorPostJson:[
+     ['rekorPostJson','generic-transport'],['rekorFetchSortedEntries','generic-transport'],
+     ['verifyRekorEnvelope','generic-crypto'],['decodeKernelBundle','generic-encoding'],['verifyAndDecodeKernelEntry']
+   ],
+   DELEGATION_LEDGER_SUFFIX:[
+     ['versionAllows'],['firstVerified'],['recordSigner','generic-encoding'],['statementFits'],
+     ['resolveDelegatedOperatorKeys'],['resolveEdgeKernel'],['resolveChunkedAsset','generic-transport']
+   ]
+ };
+ for(const [entry,owners] of Object.entries(groups)){
+   const row=rows.find(r=>r.entry===entry);
+   assert.equal(row.classification.category,'model-target');
+   const located=owners.flatMap(([owner,category='generic-interpreter'])=>{
+     const hits=insideOwner(tree,owner,row.callbacks);
+     assert.equal(hits[0]?.name,owner);
+     for(const hit of hits){
+       assert.ok(hit.kind==='library'&&!hit.reviewed);
+       hit.reviewed={owner,category};
+     }
+     return hits;
+   });
+   assert.deepEqual(located,row.callbacks,'Moved release helper in '+entry);
  }
 }
 function reviewEditor(rows,tree){
