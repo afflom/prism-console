@@ -724,3 +724,158 @@ The [new count](lexical-approved.json) is 655 application callbacks in 22
 groups and 182 generic callbacks. The original lexical-review.json records
 the pre-review count. The approval does not cover the private translator,
 a generated child or the remaining application callbacks.
+
+#### Exercising the combined review rules
+
+From the 4931d293 build with draft-signing.json present, run
+
+```sh
+node --max-old-space-size=2700 tests/handoff-review.mjs --studio --update
+node --max-old-space-size=2700 tests/handoff-review.mjs --studio --portable --update
+cmp build/lexical-{native,portable}.json
+node --expose-gc tests/stage.mjs --bundle build/lexical-native.json
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2450 tests/studio-paths.mjs --review --browser
+```
+
+The [native run](lexical-native.json) compared 69,591 cases against the
+original controller. All decisions and outgoing requests agreed, including
+3,430 refusals. Some error text differs. The [portable run](lexical-portable.json)
+repeated 187 cases including the valid journeys and edited size limits.
+Both engines reproduced the installed image, refused 12 invalid edits and
+emitted the same 5b9729a2 child after setting the review part limit to
+30,000. The child accepted 30,000 bytes and refused 30,001, and passed
+86 staging checks on each engine. [Chromium](lexical-browser.json) previewed
+the field style, review part limit, account read count and signing limit
+through the graphical controls. These are local tests with fixture identities.
+
+#### Runtime admission on 4931d293
+
+Reproduce from build/dispatch-model after the lexical build. Copy the reports
+to docs/evidence before running the admission check, which compares the
+committed observations against the input image.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+node tests/compiler-service-browser.mjs --review-scopes --direct
+node tests/compiler-service-browser.mjs --review-scopes --bindings
+node tests/integrated-runtime.mjs --review-scopes
+node tests/runtime-isolation.mjs --review-scopes
+node tests/runtime-lineage.mjs build/generation-check.mjs --review-scopes
+node tests/isolated-generations.mjs --review-scopes
+cp build/lexical-{fields,bindings,generation,isolation,lineage,isolated-generations}.json ../../docs/evidence/
+node tests/runtime-admission.mjs build/lexical.json --review-scopes
+cmp build/runtime-admission.json ../../docs/evidence/lexical-admission.json
+cmp build/runtime-declaration.json ../../docs/evidence/runtime-declaration.json
+node tests/runtime-admission.mjs build/lexical.json --review-scopes --require-acceptance
+```
+
+The last command must fail with `Unresolved runtime inventory`.
+The [report](lexical-admission.json) counts 655 application callbacks across
+22 groups and 182 generic callbacks. Chromium submitted all [158 forms](lexical-bindings.json)
+and [27 direct controls](lexical-fields.json) at the request boundary.
+The 25 earlier controls still match their previous request digest after
+normalizing the source revision. These interceptions do not prove compilation
+of every possible edit.
+
+Both engines generated [42 outputs across nine targets](lexical-generation.json).
+The [isolated run](lexical-isolated-generations.json) reproduced the same
+4931d293, fadc0be7 and ade545c9 sequence as the [lineage run](lexical-lineage.json)
+with three refused source reads, a refused subprocess and zero fetch attempts.
+Live publisher eval_rule on ranks 30 and 32 for the unchanged declaration
+and the two isolated counterexamples reproduced [four refusals](runtime-publisher.json).
+
+#### Initial Studio operation
+
+This isolated experiment starts at 4931d293. It leaves the publisher and
+release inputs unchanged. From build/dispatch-model run
+
+```sh
+node bootstrap/studio-operation.mjs
+node tests/studio-operation.mjs
+node tests/studio-operation.mjs --portable
+cmp build/studio-operation-{native,portable}.json
+CHROMIUM=/usr/bin/chromium node tests/studio-paths.mjs --browser --operation
+CHROMIUM=/usr/bin/chromium node tests/studio-paths.mjs --browser --operation-child
+```
+
+The initial choice comes from the UI model. The editor permits first or a
+declared template key. The controller applies it only on first population
+and falls back to the first offered operation if unavailable. The compiler
+shares navigation and route expressions within the existing binding and
+node limits. Both engines refused seven invalid inputs including inherited
+property names, emitted the same d91fa263 child and reverted byte for byte
+to 3b87e43d. The new image is 8,356,085 bytes. Chromium previewed the
+[preference](studio-operation-browser.json) and its
+[reversal](studio-operation-native-browser.json) and matched both the
+selection and initial payload to create_prism and record_otel_signal
+respectively on fresh pages. The vocabulary, hint rendering and other
+controller decisions still require review. No generic approval transfers.
+
+#### Browser measurement capacity
+
+Run `node bootstrap/measurement-fit.mjs "$JOURNEYS/build/measurements.json"`
+from build/dispatch-model with JOURNEYS pointing at the #27 dispatch-model
+directory. This uses the 9be5f4e2 experiment, separate from the Studio
+operation experiment. The controller rewrite reverses its local identifier
+changes and verifies parsed tree equality across whitespace changes. It
+keeps the previously reviewed handoff functions out of renaming. With FIT
+set to the absolute path of build/measurement-fit.json, repeat in #27
+after generating its measurement-parent.json.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/measurement-browser.mjs "$FIT" build/measurement-fit-browser.json
+node tests/measurement-review.mjs "$FIT" measurement-fit-browser build/measurement-fit-report.json
+```
+
+The [comparison](measurement-fit-report.json) matches all 26 rows and the
+same six negative checks, retaining the unauthenticated J-14 failure.
+The image occupies 8,356,485 bytes. The 32,536 bytes for the evidence pair
+leave 3,001 bytes above the previous estimate. Actual evidence, independent
+callback review and combined installation remain outstanding.
+
+#### Preserving reviewed graph helpers
+
+The earlier bc88f9d9 experiment fails exact surface helper review. Keep it
+as a negative control. Repeat the measurement-fit command with
+`--preserve-helpers` to exclude the complete graph helper slot and produce
+8da9de8e and the combined Studio image b0e2a65d. Run
+`node tests/measurement-helpers.mjs`. Both pass the unchanged helper checks
+with 664 application callbacks and 166 generic callbacks across their new
+module hashes. The previous 16 site approvals have not been transferred.
+
+With FIT set to build/measurement-combined.json's absolute path, repeat
+the two #27 commands above replacing measurement-fit-browser and
+measurement-fit-report with measurement-combined-browser and
+measurement-combined-report. The [combined comparison](measurement-combined-report.json)
+matches all 26 rows including the J-14 refusal. The combined image uses
+8,358,993 bytes, leaving 30,028 bytes for both documents, 493 bytes above
+the historical estimate. Only actual evidence can establish fit.
+
+Run `node tests/studio-site-comparison.mjs --combined` for the
+[16 callback comparisons](combined-site-comparison.json) against 4931d293.
+All callback spans match. Fifteen enclosing functions are byte-identical.
+checkPersonalStatement is two bytes shorter with the same syntax tree
+after excluding source positions. The comparison grants no approvals.
+
+### Combined image after callback review
+
+[Independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7976502487)
+covers 13 browser and three edge sites only on b0e2a65d with the exact
+55d311e4 and c59ad503 modules. Both comparison runs now exercise refusal
+of changed modules, changed image, renamed, moved and modified callbacks.
+The preserved image remains at 664 and 166. The reviewed combined image
+has 648 model-target callbacks across 22 groups and 182 generic callbacks.
+
+Repeat the 4931d293 commands above with --combined-scopes in place of
+--review-scopes, build/measurement-combined.json as input and combined-
+in place of lexical- for output reports. Compare build/runtime-admission.json
+to [combined-admission.json](combined-admission.json). Chromium submitted
+all 28 direct edits including setStudioOperation with record_otel_signal
+and all 158 forms. After normalizing expectedSource and excluding only
+that additional edit, both request sequences match 4931d293. Native and
+portable runs matched 42 outputs for nine targets and the two successors
+91aa4032 and 82f8b927, including in isolation. The declaration and
+rule revision match the previous publisher inputs. Both local engines
+still refuse ranks 30 and 32. The required acceptance run stops at
+Unresolved runtime inventory. No fresh publisher release was submitted.

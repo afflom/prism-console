@@ -13,8 +13,10 @@ const portable=process.argv.includes('--portable'),engine=portable?'portable':'n
 const full=!portable;
 const sha=x=>createHash('sha256').update(x).digest('hex'),clone=structuredClone;
 const read=name=>JSON.parse(fs.readFileSync('build/'+name+'.json'));
-const priorRaw=fs.readFileSync('build/draft-signing.json'),image=read('handoff-review');
+const name=process.argv.includes('--studio')?'lexical':'handoff-review';
+const priorRaw=fs.readFileSync('build/draft-signing.json'),image=read(name);
 assert.equal(sha(priorRaw),'663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73');
+if(name==='lexical')assert.equal(sha(JSON.stringify(image)),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
 const prior=JSON.parse(priorRaw),library='/artifacts/prism-runtime-library.json';
 const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const start=async bundle=>{
@@ -27,14 +29,14 @@ const digest=bytes=>'blake3:'+host.blake3Hex(bytes),b64=bytes=>Buffer.from(bytes
 
 // The installed compiler reproduces its own image.
 const same=(await compile({expectedSource,view:'bundle'})).bundle;
-assert.equal(sha(JSON.stringify(same)),sha(fs.readFileSync('build/handoff-review.json')));
+assert.equal(sha(JSON.stringify(same)),sha(fs.readFileSync('build/'+name+'.json')));
 
 // 1. The policy is edited through Prism, within its bounds only.
 const edit={op:'setReviewPartLimit',value:30000};
 const {bundle:child,releaseReady,checkpoint}=await compile({expectedSource,view:'bundle',edits:[edit]});
 assert.equal(releaseReady,false);assert.deepEqual(checkpoint.operations,[edit]);
 const childRaw=JSON.stringify(child);
-fs.writeFileSync('build/handoff-review-'+engine+'.json',childRaw);
+fs.writeFileSync('build/'+name+'-'+engine+'.json',childRaw);
 const childSource=JSON.parse(child.assets[sourcePath].bodyText);
 assert.equal(childSource.runtime.handoffReview.limits.partBytes,30000);
 const refusedEdits=[];
@@ -272,8 +274,8 @@ const sized=async(api,size)=>{
 const limits={installed:[38500,38501],edited:[30000,30001]};
 for(const api of [before,after])assert.deepEqual([await sized(api,38500),await sized(api,38501)],[38500,'Invalid part inventory.']);
 assert.deepEqual([await sized(limited,30000),await sized(limited,30001)],[30000,'Invalid part inventory.']);
-const report={type:'prism.handoff-review.comparison.v1',engine,prior:sha(priorRaw),image:sha(fs.readFileSync('build/handoff-review.json')),edited:sha(childRaw),
+const report={type:'prism.handoff-review.comparison.v1',engine,prior:sha(priorRaw),image:sha(fs.readFileSync('build/'+name+'.json')),edited:sha(childRaw),
  refusedEdits,comparison:full?'every record':'valid records and stated cases',compared:totals.same,accepted:totals.accepted,refused:totals.refused,refusedInOtherWords:totals.otherWords.length,
  rules:full?{deciding:decided,repeatedElsewhere:repeated}:undefined,limits};
-if(process.argv.includes('--update'))fs.writeFileSync('../../docs/evidence/handoff-review-'+engine+'.json',JSON.stringify(report,null,2)+'\n');
+if(process.argv.includes('--update'))fs.writeFileSync('../../docs/evidence/'+name+'-'+engine+'.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,1));

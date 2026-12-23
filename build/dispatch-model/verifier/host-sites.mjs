@@ -56,10 +56,13 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  if(path==='/manager-app.js'&&browser==='1503394acf8edd2305c11f6f11a7d0ca4166a40434e8b89b919f0e30c2944b92')
    matchSites(rows,tree,guardedSites);
- // #8 issuecomment-7974936873 is limited to this development image.
- if(browser==='12e5e85720566ac57c6907b3781d950a59f0b1dc4bd22ffafdf9a1a4d0063b26'&&
-    edge==='c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350'&&
-    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc'){
+ // #8 issuecomments 7974936873 and 7976502487 cover only these exact triples.
+ const image=browser==='12e5e85720566ac57c6907b3781d950a59f0b1dc4bd22ffafdf9a1a4d0063b26'
+   ?'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc'
+   :browser==='55d311e4e75ecc4c0c1a84141c50339758b7863807ce5b72ada38743545315c1'
+   ?'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547':null;
+ if(image&&edge==='c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350'&&
+    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===image){
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites]);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
    return;
