@@ -454,3 +454,28 @@ and recovery on the worker. No external identity is contacted.
 
 The two new callbacks are still application logic. This composition has
 701 application and 166 generic callbacks before independent review.
+
+### Reconciled callback inventory
+
+After building the four images above, run `node tests/authority-helpers.mjs`
+from `build/dispatch-model`. The [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7988033838)
+covers 22 browser callbacks and 16 edge callbacks per image. It reconciles
+the 35 [clock sites](clock-sites.json) with the four access helpers.
+Both lists include `issuerDecode`, which counts once.
+
+| Image | Application callbacks | Generic callbacks | Total |
+| --- | ---: | ---: | ---: |
+| Served directory dc66c912 | 661 | 204 | 865 |
+| Factored directory d49cef41 | 661 | 204 | 865 |
+| Issuer controls d2d1f9b2 | 661 | 204 | 865 |
+| Browser identity 398d347a | 663 | 204 | 867 |
+
+These counts supersede the earlier measurements for these four images.
+The test checks callback bytes and enclosing declarations, repeats the
+edge checks with a separate inventory, and rejects moved callbacks.
+A changed image loses the approval. In the changed release controller
+the review covers only the digest in `checkedGraphOperations` and the
+equality and encoding helpers in `releaseReview`. In the updated browser
+identity check it covers only the byte formatter in
+`runCrossOsUserInteropCheck`. The identity decisions remain application
+logic. The runtime declaration and publisher verdict are unchanged.

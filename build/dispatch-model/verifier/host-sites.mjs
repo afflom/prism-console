@@ -78,16 +78,18 @@ const callSites=[
  ["runKernelRequest","finalize","48e9ac524c043d97dff08b2cba186194d921903c3cad19622125d4c9e131b208","generic-host",["runKernelRequest"]],
  ["runKernelRequest","start","5a4b07ae05a97dff3b94a529ca3ffa9c72a9f34649b1c7ef4c980c03976502cf","generic-transport",["runKernelRequest"]]
 ];
-// #8 issuecomment-7987449482 covers only these two complete images.
-// verifyAuthorityHosts also pins the enclosing declarations. issuerDecode
-// has an earlier review, so reuse its existing site exactly once.
-const accessImages=new Set([
+// Independent review on #8, issuecomment-7988033838. Each key covers one image,
+// including its browser and model projections. A changed image falls back
+// to the application inventory even when it has the same edge script.
+const authorityImages=new Set([
  'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2',
- 'd49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89'
+ 'd49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89',
+ 'd2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08',
+ '398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449'
 ]);
+// issuerDecode already occurs in combinedSites. Count it only once.
 const accessSites=[
  ['ISSUER','oidcJson','819bb0c5b84bc12cb0a86643bdd9f509c07cfe133a2fa1dfc451cd1d7d3ed0c9','generic-host',['oidcJson']],
- combinedSites.find(([entry,name])=>entry==='ISSUER'&&name==='issuerDecode'),
  ['ISSUER','issuerSign','074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad','generic-crypto',['issuerSign']],
  ['INTEROP','projectionBytes','e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e','generic-host',['projectionBytes']]
 ];
@@ -95,22 +97,20 @@ export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserS
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
- if(path==='/artifacts/edge-translator-shim.js'&&edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
-    accessImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'))){
-   matchSites(rows,tree,accessSites);
-   return;
- }
  // Independent review #8 issuecomment-7978344881 also covers the
  // editable default. Pair each browser with only its own complete image.
  const approvedImage=new Map([
    ['429af85f9de656797ad3c0a7f2cd0faa1eb95d3b674224dece52977111e8559d','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408'],
    ['182a2cb4063d3675f11e5b0c6dddb4a8b7e3a3623c25c6f76d8a9521a7ada41e','cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f']
  ]).get(browser);
- if(approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
-    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage){
+ const authority=edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
+   authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+ const clock=approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
+   createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage;
+ if(authority||clock){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites]);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...(authority?accessSites:[])]);
    return;
  }
  if(path==='/manager-app.js'&&browser==='1503394acf8edd2305c11f6f11a7d0ca4166a40434e8b89b919f0e30c2944b92')
