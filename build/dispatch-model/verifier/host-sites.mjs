@@ -10,6 +10,7 @@ import {reviewedSigningHelpers} from './signing-helpers-review.mjs';
 import {reviewedInteractionHelpers} from './interaction-helpers-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {reviewedDispatchSites} from './edge-dispatch-sites.mjs';
+import {helpers as flowHelpers} from './editor-flows.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -194,6 +195,9 @@ const accountReaders=[
 // The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
 // the functions that edge-dispatch.mjs lists. No review covers those.
 const dispatchImages=new Set(['0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
+// The workspace editor's order of work on e78f20a3. Only the console differs,
+// and only in the functions that editor-flows.mjs lists.
+const flowImages=new Set(['e74f6a43b5b8954b63e5af6eb864df5ebc02ffbd7b242de21b82ea29eb54c451']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
 const readbackImages=new Set([streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
@@ -226,7 +230,7 @@ const reviewedIssuerImages=[
  // only to the two images with the new helpers, never to openBrowserUri.
  ...orderedImages,
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- journeyReadback,...dispatchImages
+ journeyReadback,...dispatchImages,...flowImages
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -415,7 +419,7 @@ function bindPrimitiveReview(bundle){
 function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
-   reviewEditor(rows,tree);
+   reviewEditor(rows,tree,flowImages.has(digest));
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
@@ -688,15 +692,17 @@ function reviewIssuer(rows,tree){
  }
  assert.equal(total,9);
 }
-function reviewEditor(rows,tree){
+function reviewEditor(rows,tree,flows){
  const group=rows.find(r=>r.entry==='rebuildWorkspace');
- assert.equal(group.library,93);
+ assert.equal(group.library,flows?flowHelpers.length:93);
  assert.equal(group.classification.category,'model-target');
  const categories={
    'generic-interpreter':['executeMachine','checkTransitions','deskStep','deskText','deskReport','deskWays','deskCall','deskRefusal'],
    'generic-display':['showWorkspaceGraph','drawMachine','machineField','deskLabel','deskShow','deskLayout','nextLabel','targetName','serviceField','selectedFields','showContract']
  };
  for(const [category,owners] of Object.entries(categories))for(const owner of owners){
+   // The flows build each request, so no function is left for that.
+   if(flows&&owner==='deskCall')continue;
    const hits=insideOwner(tree,owner,group.callbacks);
    assert.equal(hits[0]?.name,owner);
    for(const hit of hits){
@@ -704,7 +710,7 @@ function reviewEditor(rows,tree){
      hit.reviewed={owner,category};
    }
  }
- assert.equal(group.callbacks.filter(c=>c.reviewed).length,36);
+ assert.equal(group.callbacks.filter(c=>c.reviewed).length,flows?35:36);
 }
 function matchSites(rows,tree,selected,rewritten=[]){
  for(const [entry,name,sha256,category,all] of selected){
