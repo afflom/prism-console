@@ -151,3 +151,27 @@ separately and allows browser and Node versions to vary. It rejects
 a missing hash, persistence record, probe set or review. This covers
 35 of 37 journeys with the peer active and 33 after revocation. The
 provider and signed successor journeys still require independent runs.
+
+## Same image as the HTTPS provider runner
+
+Use the [combined projection](browser-journeys.md#combined-platform-projection-for-the-provider-run)
+from 6d0bb02f. After verifying its installed digest and private ledger, run
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --approval --durable --combined-live-origin \
+  --bundle build/publisher-combined-bound.json --evidence build/peer-installed-live.json
+node tests/combined-peer-review.mjs --combined-live-origin
+```
+
+The browser used the exact ed96eadf distribution served by the J-32
+preflight. This separate replay used another disposable SQLite ledger
+through the worker's private service binding. It rejected any public
+ledger request. It held back one approval index entry and verified 6,
+9 and 15 signed entries after separate restarts. The 26 active and 25
+revoked probes matched the earlier observations, including 35 of 37
+journeys active, 33 after revocation and 17 rejected alterations per run.
+The comparison pins the origin, both distributions, kernel and scope.
+It compares the persistence, probes and review with peer-persistence.json.
+The preflight and browser replay share bytes, with separate authorities
+and ledgers. J-29, the real Google step and release admission remain open.

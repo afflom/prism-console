@@ -1,3 +1,4 @@
+import {candidate,projected} from '../verifier/combined-origin.mjs';
 // Outcome matrix for the identity projection route (J-14). Three identity
 // authorities run as separate processes with their own keys and loopback HTTP
 // endpoints. Every scenario is observed by an MCP-authenticated client on the
@@ -18,7 +19,8 @@ const measurements=process.argv.includes('--measurements');
 const promotion=process.argv.includes('--graph')?(await import('./peer-promotion.mjs')).peerPromotion():null;
 const durable=process.argv.includes('--durable');
 if(durable)assert.ok(promotion&&process.argv.includes('--approval')&&process.argv.includes('--personal')&&measurements);
-const storage=durable?(await import('./peer-storage.mjs')).peerStorage():null;
+const bound=process.argv.includes('--combined-live-origin');
+const storage=durable?(await import('./peer-storage.mjs')).peerStorage(bound):null;
 const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal(promotion,storage):null;
 if(personal)assert.ok(measurements);
 const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval(storage?.delay):null;
@@ -29,7 +31,13 @@ const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
-const origin='https://prism.uor.foundation',route='/oauth/identity/projections';
+if(bound){
+ assert.equal(sha(raw),projected);
+ assert.ok(durable);
+ assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.interop.audience,'https://bridge.test');
+}else assert.notEqual(sha(raw),projected,'Use --combined-live-origin');
+const origin=bound?'https://bridge.test':'https://prism.uor.foundation',route='/oauth/identity/projections';
+if(bound)Object.assign(decoded,storage.binding);
 const kernels={
  native:{...decoded,publisherDirectory:fixtureDirectory(...(promotion?.certs??[])),compiled:await host.compileKernel(decoded.wasmBytes)},
  portable:{...decoded,publisherDirectory:fixtureDirectory(),compiled:{parsed:host.parseWasmPortable(decoded.wasmBytes)}}
@@ -234,9 +242,9 @@ try{
    const served=end.role==='peer'?peerServed:(await end.tell({})).served;
    endpoints.push({role:end.role,uri:end.uri,address:'127.0.0.1:'+end.port,pid:end.child.pid,publicKey:end.key,served});
  }
- const record={journey:'J-14',probes,bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
+ const record={journey:'J-14',probes,...bound?{candidateSha256:candidate,origin}:{},bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
    ...storage?{persistence:storage.evidence}:{},
-   scope:storage?'Local SQLite publisher storage, intercepted transport, disposable keys and three loopback authorities. No hosted verdict.':'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
+   scope:bound?'Disposable HTTPS projection, local SQLite service binding, intercepted browser transport and three loopback authorities. No hosted verdict.':storage?'Local SQLite publisher storage, intercepted transport, disposable keys and three loopback authorities. No hosted verdict.':'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
    mcpClient:'No separate MCP tool; the MCP row is an MCP-authenticated client on the same route.',
    browserEngine:'Chromium '+browser.version(),node:process.version,endpoints,matrix,pageErrors:errors};
  const save=()=>{

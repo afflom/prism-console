@@ -9,7 +9,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {initialize,openStorage} from '../publisher/storage.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
-export function peerStorage(){
+export function peerStorage(bound=false){
  const dir=mkdtempSync(join(tmpdir(),'peer-storage-')),file=join(dir,'ledger.sqlite');
  const id=randomBytes(32).toString('hex'),prior=globalThis.fetch;
  const erase=()=>rmSync(dir,{recursive:true,force:true});
@@ -27,15 +27,18 @@ export function peerStorage(){
  globalThis.fetch=async (url,init={})=>{
    const target=new URL(url);
    if(target.origin!=='https://rekor.sigstore.dev')return prior(url,init);
+   assert.ok(!bound,'Unexpected public ledger request in bound worker');
    const path=target.pathname;
    assert.equal(target.href,target.origin+path);
    assert.equal(init.method,'POST');
-   const response=await send(path,init.body);
+   return observe(path,init.body,await send(path,init.body));
+ };
+ async function observe(path,body,response){
    if(path===entries&&response.status===201){
      const keys=Object.keys(await response.clone().json());
      assert.equal(keys.length,1);
-     posts.set(keys[0],Buffer.from(init.body));
-     capturedPosts.push(JSON.parse(init.body));
+     posts.set(keys[0],Buffer.from(body));
+     capturedPosts.push(JSON.parse(body));
    }
    if(path==='/api/v1/index/retrieve'&&withheld&&response.ok){
      const rows=await response.clone().json();
@@ -47,8 +50,16 @@ export function peerStorage(){
      }
    }
    return response;
- };
+ }
  return {
+   binding:{ledgerId:id,workspaceLedger:{async fetch(request){
+     assert.ok(bound);
+     const url=new URL(request.url);
+     assert.equal(url.origin,'https://ledger.invalid');
+     assert.equal(request.headers.get('x-prism-ledger'),id);
+     const body=await request.clone().text();
+     return observe(url.pathname,body,await storage.service.fetch(request));
+   }}},
    delay(uuid){
      assert.ok(posts.has(uuid)&&!withheld);
      return withheld={uuid,hidden:0};
