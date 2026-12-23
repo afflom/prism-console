@@ -1,11 +1,16 @@
 # Review package for three release groups
 
-`rekorPostJson`, `DELEGATION_LEDGER_SUFFIX` and `requireMatch` are three of the open groups
-in #8. Their rules moved to the source model in [release-selection](release-selection.md)
-and [handoff-review](handoff-review.md). They stay open until someone who did not write
-them reviews the 81 callbacks in the 28 functions that are left. This page and
-[release-sites.json](release-sites.json) are the input for that review. **Nothing here is
-approved or classified.**
+The [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7983254588)
+covers the 53 console callbacks in 18 functions that interpret the 42
+[handoff steps](handoff-review.md) and implement their protocol operations.
+The inventory counts them under `generic-interpreter` only for the two
+complete distributions named in [release-sites.json](release-sites.json).
+The test changes a byte outside those functions in each distribution
+and checks that all 53 callbacks return to the application inventory.
+
+The two [edge groups](release-selection.md) retain their 28 callbacks in
+the application inventory. The full set of three groups remains unapproved.
+The release decision still requires the [runtime checks](runtime-admission.md).
 
 The functions are the same, byte for byte, in `1b420669` and `823780b8`, so one review can
 cover both images. The JSON gives each function's digest, each callback's digest and place,
@@ -53,7 +58,7 @@ on 3,000 ledgers.
 
 The comparison with the old code is in [handoff-review](handoff-review.md).
 
-## Questions for the reviewer
+## Original review questions
 
 1. Is any entry in the last column a policy that should be editable in the model?
 2. Do the constants in the JSON hold a rule that the tables above leave out?

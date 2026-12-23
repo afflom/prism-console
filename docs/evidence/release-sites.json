@@ -1,6 +1,9 @@
 {
  "type": "prism.release-sites.v1",
  "approved": false,
+ "reviewedGroups": [
+  "requireMatch"
+ ],
  "images": [
   "1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef",
   "823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895"
@@ -9,7 +12,7 @@
   {
    "module": "/manager-app.js",
    "group": "requireMatch",
-   "category": "model-target",
+   "category": "generic-interpreter",
    "sites": 53,
    "functions": [
     {

@@ -54,8 +54,10 @@ node "$REVIEW/tests/account-ownership-review.mjs" build/measured-owner.json
 The runtime reviewer reconstructs the ordered controller from enabled
 models. The profile branch precedes handoff, whose tail includes signing
 when enabled. It rejects missing, duplicated, reordered, unknown and
-misdirected branches and changed rules. The two combined images still
-have 22 unresolved groups and 670 callbacks classified as model targets.
+misdirected branches and changed rules. The original inventory counted 670 application
+callbacks. The [handoff review](release-sites.md) covers 53 of those
+callbacks on `1b420669` and `823780b8`. The gap control keeps its earlier
+classification.
 
 ## Graphical reachability and text boundaries
 

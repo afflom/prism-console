@@ -6,10 +6,10 @@
   "inheritedWasm": 0,
   "functions": 831,
   "counts": {
-    "modelTargets": 22,
-    "generic": 22,
-    "modelTargetCallbacks": 670,
-    "genericCallbacks": 166
+    "modelTargets": 21,
+    "generic": 23,
+    "modelTargetCallbacks": 617,
+    "genericCallbacks": 219
   },
   "generic": [
     {
@@ -67,6 +67,14 @@
       "library": 20,
       "mixed": 0,
       "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "requireMatch",
+      "role": "release handoff and staging",
+      "library": 53,
+      "mixed": 0,
+      "category": "generic-interpreter"
     },
     {
       "path": "/manager-app.js",
@@ -243,15 +251,6 @@
       "mixed": 0,
       "moveTo": "compiler authoring models (#5, #6)",
       "note": "workspace edit compilation entry point"
-    },
-    {
-      "path": "/manager-app.js",
-      "entry": "requireMatch",
-      "role": "release handoff and staging",
-      "library": 53,
-      "mixed": 0,
-      "moveTo": "release handoff models (#4, #29, #30)",
-      "note": "staging and handoff acceptance checks"
     },
     {
       "path": "/manager-app.js",
