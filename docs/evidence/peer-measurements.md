@@ -52,3 +52,32 @@ records each, including a missing seal and an unverified media receipt.
 J-24 failed. J-26 durable handoff, J-29 release handoff and J-32 provider
 linking were absent. This in-memory fixture does not establish hosted
 acceptance.
+
+## Private draft across a real graph promotion
+
+Use the [live continuity build](https://github.com/afflom/prism-console/blob/7fdcb98/docs/evidence/live-version-review.md)
+from #8. The [public projection](peer-graph.json) contains the diagnostic
+steps and counts. Credentials and raw draft receipts remain in memory.
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --bundle build/live-continuity.json --evidence build/peer-graph-run.json
+jq '{bundleSha256,kernelSha256,scope,browserEngine,node,probes,review}' build/peer-graph-run.json
+```
+
+The test directory issued contributor scope to the enrolled browser key.
+The holder stored a private sealed draft against 1.52.0. Two other
+disposable keys proposed, approved and promoted a separate change on
+the same in-memory ledger. At 1.53.0 the holder published a personal
+application and confirmed the rebase. The driver replayed the promoted
+operations from the original revision, rejected a missing link and
+changed operation, and checked the distinct draft and queue receipts.
+It found one 1.54.0 proposal with the reviewed operations and confirmed
+the draft's dismissal. The 1.54.0 proposal stayed queued.
+
+Two runs reproduced 34 passes out of 37. The active and revoked checks
+each rejected 12 substitutions. Revocation withdrew J-13 and J-14,
+leaving 32 passes. MJ-38 checked workspace 1.53.0 on direct GraphQL
+and MCP while retaining the installed 1.52.0 checkpoint specification.
+J-24 failed without the approval driver. J-29 and J-32 were missing.
+These runs use disposable authorities and do not certify a hosted ledger.

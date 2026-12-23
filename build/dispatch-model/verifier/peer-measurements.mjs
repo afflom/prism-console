@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {reviewBrowserProbes} from './browser-probes.mjs';
 
-export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,personal=false,approval=null){
+export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,personal=false,approval=null,live=null){
  const replay=reviewBrowserProbes(ui,suite,inspection);
  const ids=ui.userJourneys.map(j=>j.id);
  const rows=new Map(suite.results.map(row=>[row.id,row]));
@@ -44,6 +44,26 @@ export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,person
  assert.deepEqual(assistant.evidence.steps,[{step:'register',role:'contributor'},{step:'authorized',ownList:true},
    {step:'isolation',status:403},{step:'revoked',status:401,inactive:true}]);
  const checked=[enrollment,profile,assistant];
+ if(live){
+   const handoff=rows.get('J-26-durable-rekor-draft-scm-handoff');
+   assert.ok(handoff?.pass);
+   assert.deepEqual(handoff.evidence.steps,[{step:'draft',private:true,durable:true},
+     {step:'revision',parentMatches:true,rebased:true},{step:'queue',sameOperations:true},{step:'dismiss',absent:true}]);
+   checked.push(handoff);
+   const continuity=rows.get('MJ-38');
+   assert.ok(continuity?.pass);
+   const trace=continuity.evidence.steps;
+   assert.deepEqual(trace.map(x=>x.step),['/graphql','execute_graphql','prism_flow_run']);
+   const [direct,mcp,run]=trace.map(x=>x.value);
+   assert.equal(live.version,'1.53.0');
+   assert.deepEqual(direct,{data:{workspace:live}});
+   assert.deepEqual(mcp,direct);
+   assert.equal(run.sent.specVersion,inspection.version);
+   assert.equal(run.sent.flowId,'journey-38');
+   assert.ok(run.elapsedMs>3000);
+   assert.deepEqual(run.sent,run.restored);
+   assert.equal(run.tamper,'FLOW_CHECKPOINT_SEAL_MISMATCH');
+ }
  if(personal){
    const publication=rows.get('J-27-namespace-sovereign-personal-scm');
    const launch=rows.get('J-28-personal-prism-app-launch');

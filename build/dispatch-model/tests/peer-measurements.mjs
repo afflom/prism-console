@@ -45,8 +45,9 @@ export async function peerMeasurements({review,page,doc,raw,origin,subject,calls
    await page.waitForFunction(()=>window.nextPeerRun,null,{timeout:240000});
    const suite=JSON.parse(await output.textContent());
    receipt?.check();
+   const live=personal?.promotion?await workspace():null;
    const input={suite,calls:calls.splice(0)};
-   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked,!!personal,receipt?.expected);
+   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked,!!personal,receipt?.expected,live);
    const summary=check(input);
    // Challenge the independent replay without exposing the raw account data.
    const changes=[
@@ -57,6 +58,12 @@ export async function peerMeasurements({review,page,doc,raw,origin,subject,calls
      x=>x.suite.results.push(x.suite.results[0]),
      x=>x.suite.allPassed=!x.suite.allPassed
    ];
+   if(personal?.promotion)changes.push(
+     x=>x.suite.results.find(r=>r.id==='J-26-durable-rekor-draft-scm-handoff').evidence.steps[1].rebased=false,
+     x=>x.suite.results.find(r=>r.id==='J-26-durable-rekor-draft-scm-handoff').evidence.steps[3].absent=false,
+     x=>x.suite.results.find(r=>r.id==='MJ-38').evidence.steps[0].value.data.workspace.version=model.version,
+     x=>x.suite.results.find(r=>r.id==='MJ-38').evidence.steps[2].value.sent.specVersion=live.version
+   );
    if(personal)changes.push(
      x=>x.suite.results.find(r=>r.id==='J-27-namespace-sovereign-personal-scm').evidence.steps[1].sealed=false,
      x=>x.suite.results.find(r=>r.id==='J-28-personal-prism-app-launch').evidence.steps[1].receiptVerified=false

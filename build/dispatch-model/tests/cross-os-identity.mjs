@@ -15,10 +15,12 @@ import {expected,reviewCrossOsIdentity} from '../verifier/cross-os-identity.mjs'
 
 const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?fallback:process.argv[at+1]};
 const measurements=process.argv.includes('--measurements');
-const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal():null;
+const promotion=process.argv.includes('--graph')?(await import('./peer-promotion.mjs')).peerPromotion():null;
+const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal(promotion):null;
 if(personal)assert.ok(measurements);
 const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval():null;
 if(approval)assert.ok(measurements,'--approval requires --measurements');
+if(promotion)assert.ok(personal);
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
@@ -26,7 +28,7 @@ const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyT
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const origin='https://prism.uor.foundation',route='/oauth/identity/projections';
 const kernels={
- native:{...decoded,publisherDirectory:fixtureDirectory(),compiled:await host.compileKernel(decoded.wasmBytes)},
+ native:{...decoded,publisherDirectory:fixtureDirectory(...(promotion?.certs??[])),compiled:await host.compileKernel(decoded.wasmBytes)},
  portable:{...decoded,publisherDirectory:fixtureDirectory(),compiled:{parsed:host.parseWasmPortable(decoded.wasmBytes)}}
 };
 const request=(engine,path,init)=>host.runKernelRequest(kernels[engine],null,new Request(origin+path,init),new URL(origin+path));
@@ -185,6 +187,11 @@ try{
    await page.waitForFunction(v=>document.getElementById('prof-bio-input')?.value===v,bio);
  }
  accountKey=(await graphql('native','{ userAccount }')).userAccount.account.publicKeyRaw;
+ // The isolated directory must issue the enrolled public key before SCM writes.
+ if(promotion){
+   assert.ok(accountKey&&subject==='uor://'+handle);
+   for(const kernel of Object.values(kernels))kernel.publisherDirectory=fixtureDirectory(...promotion.certs,{subject,publicKey:{raw:accountKey},role:'contributor'});
+ }
  await page.goto(origin+'/#home');
  await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
  const detail=page.locator('details:has(#prof-interop-btn)');
