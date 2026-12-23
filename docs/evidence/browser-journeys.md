@@ -1600,3 +1600,40 @@ The two distinct synthetic signers stand in for the two humans. The
 second founder's key remained in the browser. The companion revision
 run tests delegated credentials separately. All versions and approvals
 are disposable. No real human signature or production handoff occurred.
+
+### Signing reader handoff and provider checks
+
+From build/dispatch-model, set BRIDGE to the same directory in #8 at
+8373340. Use a fresh disposable installation and Chromium profile.
+
+```sh
+node tests/shared-browser-fixture.mjs --reader-signing
+cp build/reader-signing.json build/publisher-signing-review.json "$BRIDGE/build/"
+export PRISM_DISPOSABLE_IMAGE_SHA256=2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402
+node tests/agent-handoff-demand.mjs --reader-signing "$BRIDGE"
+node tests/provider-demand.mjs --reader-signing --smoke
+node tests/provider-demand-review.mjs
+node tests/provider-link-hosted-review.mjs
+```
+
+J-29 compared the delegated SDK with the independent assembly on review.test.
+All 8,075,000 bytes matched SHA-256
+`1b415fc5c5b602e0fd788b7b32c0f0fbeefa3f525909c76216e3d94f9ebe5cde`.
+The comparison refused 14 substitutions and 12 altered plans. The agent
+saved 28 private records over 35 responses. A revoked retry returned 401
+after restart. A fresh profile read five files in 27 parts over 41 ledger
+responses. The maintainer rechecked six responses without publisher writes.
+
+Append "$EVIDENCE" "$STABLE" from #34 at fcc4d33 and #38 at 132f0f2
+to the handoff command for the archived 1.51.0 receiver. It accepted
+384 of 387 posts for 1.52.0, with accepted row hash
+`e41a74229feb6525bf3b95fbe31e28a09bae834e752dbbb2b44103a71b1052dc`.
+Runtime capabilities, the standards witness and capability transcript
+were refused. Exit 1 and a null inventory hash preserve this failure.
+No submission occurred.
+
+The separate smoke run checked J-30 and the first five J-32 steps over
+11 ledger responses. It kept the contact unverified and retired the
+temporary installation. The older combined image still used bridge.test
+and passed its smoke run over ten responses. Hosted report controls use
+synthetic inputs. J-32 still needs a real provider link.

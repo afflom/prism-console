@@ -40,3 +40,12 @@ export function selectedOrigin(args){
  if(args.length===1&&args[0]==='--issuer-transport')return issuerTransport;
  throw Error('Expected no arguments, --issuer-transport, --shared-browser or --combined-browser');
 }
+
+// This installation uses review.test for isolated SDK and browser runs.
+export const signingBrowser=Object.freeze({
+ seedPath:'build/reader-signing.json',projectionPath:'build/publisher-signing-review.json',
+ candidate:'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0',
+ projected:'2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402',
+ kernel:'12244bbecae74e6385d9702e28282fc1227144a280332a7faaa03880d304af4b',
+ successor:'1b415fc5c5b602e0fd788b7b32c0f0fbeefa3f525909c76216e3d94f9ebe5cde'
+});

@@ -274,7 +274,7 @@ try{
   if(flag('loopback-port')||flag('loopback-cert')){
     assert.ok(capture&&!local,'Temporary HTTPS requires a verified installation and browser capture');
     const {loopback}=await import('./provider-loopback.mjs');
-    transport=loopback(origin,Number(option('loopback-port')),option('loopback-cert'));
+    transport=loopback(origin,Number(option('loopback-port')),option('loopback-cert'),candidateSha256);
     const probe=await transport.post(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})});
     assert.equal(probe.status,200);

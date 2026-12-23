@@ -141,7 +141,7 @@ export async function captureJ30({
   onBeforeReadback=async()=>{},
 }){
   const parsed=new URL(origin);
-  const transport=loopbackTls?(await import("./provider-loopback.mjs")).loopback(origin,loopbackTls.port,loopbackTls.cert):null;
+  const transport=loopbackTls?(await import("./provider-loopback.mjs")).loopback(origin,loopbackTls.port,loopbackTls.cert,sha(bundleBytes)):null;
   if(!allowHttp){
     assert.equal(checkedOrigin(origin),installation.origin,'Hosted origin differs from verified installation');
   }else{

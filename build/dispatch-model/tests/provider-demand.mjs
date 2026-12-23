@@ -1,5 +1,5 @@
 import {demandOptions,reviewDirectory} from './provider-demand-options.mjs';
-import {selectedOrigin} from '../verifier/combined-origin.mjs';
+import {selectedOrigin,signingBrowser} from '../verifier/combined-origin.mjs';
 // Start a fresh installation, prove reachability before accepting credentials,
 // and retire the workspace when the holder presses Enter or disconnects.
 import assert from 'node:assert/strict';
@@ -16,8 +16,9 @@ import {captureJ30} from './j30-browser-capture.mjs';
 import {createSessionRecorder} from '../verifier/browser-capture.mjs';
 import {googleIssuer} from '../verifier/provider-link.mjs';
 
-const combined=['--combined-live','--issuer-transport','--shared-browser','--combined-browser'].includes(process.argv[2]);
-const {candidate,projected,projectionPath}=combined?
+const signing=process.argv[2]==='--reader-signing';
+const combined=signing||['--combined-live','--issuer-transport','--shared-browser','--combined-browser'].includes(process.argv[2]);
+const {candidate,projected,projectionPath}=signing?signingBrowser:combined?
  selectedOrigin(process.argv[2]==='--combined-live'?[]:[process.argv[2]]):{};
 const {mode,audience,evidence}=demandOptions(process.argv.slice(combined?3:2));
 const expected=combined?projected:'dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
@@ -32,13 +33,14 @@ await withDisposableWorkspace(async slot=>{
  const clients=model.externalIdentityProviders.find(p=>p.issuer===googleIssuer).clientIds;
  assert.ok(clients.length&&clients.every(id=>typeof id==='string'&&id.length));
  assert.ok(clients.includes(audience??clients[0]),'Google audience absent from the installed policy');
- assert.equal(origin,'https://bridge.test');
+ const domain=signing?'review.test':'bridge.test';
+ assert.equal(origin,'https://'+domain);
  const key=join(dir,'key.pem'),cert=join(dir,'cert.pem');
- execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=bridge.test',
-   '-addext','subjectAltName=DNS:bridge.test','-keyout',key,'-out',cert],{stdio:'ignore'});
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN='+domain,
+   '-addext','subjectAltName=DNS:'+domain,'-keyout',key,'-out',cert],{stdio:'ignore'});
  const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(req,res)=>{
    try{
-     if(req.headers.host!=='bridge.test'||req.socket.servername!=='bridge.test'||!/^\/(?![\/\\])/.test(req.url)){
+     if(req.headers.host!==domain||req.socket.servername!==domain||!/^\/(?![\/\\])/.test(req.url)){
        res.writeHead(421);return res.end();
      }
      const {host,connection,'content-length':length,'transfer-encoding':encoding,...headers}=req.headers;
@@ -49,7 +51,7 @@ await withDisposableWorkspace(async slot=>{
  });
  server.listen(0,'127.0.0.1');await once(server,'listening');
  try{
-   const port=server.address().port,transport=loopback(origin,port,cert);
+   const port=server.address().port,transport=loopback(origin,port,cert,imageSha256);
    const probe=await transport.post(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})});
    assert.equal(probe.status,200);
