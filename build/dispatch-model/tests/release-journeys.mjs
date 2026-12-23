@@ -33,7 +33,7 @@ assert.throws(()=>check(pair()),/Machine run/);
 m.environment={ledger:{...verified}};
 assert.throws(()=>check(pair()),/Machine run/);
 m.scope='publisher-testnet';
-check(pair());
+assert.throws(()=>check(pair()),/Missing independent publisher machine replay/);
 for(const mutate of [
  (x,y)=>y.candidate.sha256='0'.repeat(64),
  (x,y)=>delete y.environment,
@@ -59,4 +59,4 @@ for(const mutate of [
  mutate(x,y);
  assert.throws(()=>check({browser:encode(x),machine:encode(y)}),assert.AssertionError);
 }
-console.log('Real incomplete pair refused, synthetic control passed, nineteen altered pairs refused');
+console.log('Real incomplete pair refused, relabeled fixture refused, nineteen altered pairs refused');

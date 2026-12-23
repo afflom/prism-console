@@ -125,7 +125,7 @@ const same=(call,want)=>call.kind===want.kind&&call.http===want.http&&call.error
 
 // Recompute what the candidate bytes fix. An assertion that fails here means
 // the recorded outcome is not the outcome these bytes produce.
-function outcomes(id,v,c){
+export function outcomes(id,v,c){
  const {bundle,manifest,model,ui,policy}=c,kernel=bundle.manifest.admissionKernelVersion,version=manifest.version;
  const rule=bundle.manifest.ruleTableKappa,parent=model.parentRevision,empty=['EMPTY_GRAPH_DELTA','EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'];
  const agent=subjectUri.operator,testnet=ui.builtInPrisms.find(p=>p.prism==='prism-testnet');
@@ -195,8 +195,8 @@ function outcomes(id,v,c){
   assert.equal(read.rows.find(r=>r[0]===c.context.uri)[2],sha(JSON.stringify(c.context)));
   assert.equal(read.tool,sha(canon(c.context)));assert.deepEqual(read.absent,[404,-32002]);break;}
  case 'MJ-18':assert.deepEqual(v,[405,[202,''],0]);break;
- case 'MJ-19':{const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
- case 'MJ-20':{const keys=JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);assert.deepEqual(v,[keys,keys]);break;}
+ case 'MJ-19':{if(c.publisher){assert.deepEqual(v,[c.publisher.metadata,c.publisher.metadata]);break;}const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
+ case 'MJ-20':{const keys=c.publisher?.jwks??JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);assert.deepEqual(v,[keys,keys]);break;}
  case 'MJ-21':assert.deepEqual(v,['issuer, issuerPublicKeyRaw, and non-empty resources array required',-32001]);break;
  case 'MJ-22':assert.deepEqual(v,['INVALID_REVISION_REFERENCE','AUTHENTICATION_REQUIRED']);break;
  case 'MJ-23':assert.deepEqual(v[0],[true,version,kernel,manifest.tools.length]);assert.equal(v[1][0],bundle.manifest.sourceBlake3);assert.equal(v[1][2],false);
@@ -247,7 +247,7 @@ function outcomes(id,v,c){
   assert.deepEqual(v[0],[next,...route]);assert.deepEqual([v[1][0],v[1][1],v[1][2],v[1][4],v[1][5],v[1][6]],[next,route[0],false,0,'private',next]);assert.ok(v[1][3]>0);break;}
  case 'MJ-46':assert.deepEqual(v,['UNKNOWN_RUNTIME_SERVICE','UNDECLARED_RUNTIME_CONTEXT']);break;
  case 'MJ-47':assert.deepEqual(v,[1,'INVALID_FLOW_POLICY_VALUE','INVALID_FLOW_POLICY_VALUE']);break;
- case 'MJ-48':assert.equal(v[0][0],false);{const u='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';assert.deepEqual(v[0][1],[u,u,'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);}assert.equal(v[1][0],policy.standards.length);break;
+ case 'MJ-48':if(c.publisher){assert.deepEqual(v[0],c.publisher.standards);assert.equal(v[1][0],policy.standards.length);break;}assert.equal(v[0][0],false);{const u='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';assert.deepEqual(v[0][1],[u,u,'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);}assert.equal(v[1][0],policy.standards.length);break;
  case 'MJ-49':assert.equal(v[0][0],bundle.manifest.sha256);assert.match(v[0][1],/^blake3:[0-9a-f]{64}$/);assert.equal(v[1][1],v[0][1]);
   assert.deepEqual([v[0][2],v[1][2]],[false,false]);assert.match(v[1][0],/^[0-9a-f]{64}$/);break;
  default:refuse('unreviewed-addition',id+' has no reviewed outcome statement');
@@ -263,7 +263,7 @@ export const recordedDifferences=[
  {action:'admission',subjects:['anonymous','operator','foreign'],browser:502,mcp:200}
 ];
 
-export function review(report,bytes,policy,changes=reviewedChanges){
+export function review(report,bytes,policy,changes=reviewedChanges,publisher=null){
  const bundle=JSON.parse(bytes),digest=sha(bytes);
  if(report.type!=='prism.machine-journeys.replay.v1')refuse('unknown-report','type '+report.type);
  if(report.partial!==false)refuse('omission','the report says it is partial');
@@ -271,7 +271,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
  const found=inventory(bundle);
  reviewInventory(found,policy,changes);
  if(canon(report.inventory.contracts)!==canon(found.contracts))refuse('inventory-disagreement','the inventory read through the protocol differs from the candidate bytes');
- const c={bundle,policy,...found};
+ const c={bundle,policy,publisher,...found};
  const seen=new Map(),sessions=new Set(report.inventory.sessions??[report.inventory.session.ordinal]),numbers=new Set();
  const take=(calls,where)=>{
   let last=0;
@@ -332,7 +332,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
   if(compared.has(key))refuse('duplicate-observation','shared action '+key+' is recorded twice');
   if(row.runId!==report.runId||row.bundleSha256!==digest)refuse('stale-response','shared action '+key+' belongs to another run or other bytes');
   compared.set(key,row);take(row.calls,'shared '+key);
-  const known=recordedDifferences.find(d=>d.action===row.action&&d.subjects.some(k=>subjectUri[k]===row.subject));
+  const known=!publisher&&recordedDifferences.find(d=>d.action===row.action&&d.subjects.some(k=>subjectUri[k]===row.subject));
   const agree=row.browser.status===row.mcp.status&&row.browser.sha256===row.mcp.sha256;
   if(known?row.browser.status!==known.browser||row.mcp.status!==known.mcp||row.equal!==false:!agree||row.equal!==true)refuse('browser-mcp-divergence',key);
   if(row.tool&&row.tool.equal!==true)refuse('browser-mcp-divergence',key+' and tool '+row.tool.name);
@@ -457,7 +457,7 @@ export function summarize(report,verdict,refused){
   inventory:{expected:verdict.ids,sources:verdict.counts,reviewedBaseline:'verifier/policy.json machine',reviewedChanges},
   totals:{journeys:verdict.ids.length,observations:report.observations.length,sessions:verdict.sessions,requests:verdict.requests,coverage:verdict.coverage},
   journeys:verdict.results.map(({id,steps,source,outcomeSha256,rows})=>({id,source,steps,subjects:rows[0].subjects,enginesAgree:true,outcomeSha256,native:brief(rows[0]),portable:brief(rows[1])})),
-  recordedDifferences,
+  recordedDifferences:report.scope==='publisher-testnet'?[]:recordedDifferences,
   sharedActions:report.comparisons.map(({action,engine,subject,browser,mcp,equal,tool,code})=>({action,engine,subject,browserStatus:browser.status,mcpStatus:mcp.status,code,sha256:browser.sha256,equal,tool:tool?{name:tool.name,equal:tool.equal}:null})),
   sweep:report.sweep.map(({tool,engine,http,error,sha256})=>({tool,engine,http,error,sha256})),
   live:report.live,negativeCases:refused};

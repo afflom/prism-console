@@ -57,7 +57,7 @@ export async function verifySubmission(context,raw,trust,{files,final,envelope})
  const transcript=checkTranscript(context,raw,trust.capabilityReport,JSON.parse(final).assets[binding.subject.evidence[1]].bodyText);
  assert.equal(transcript.allChecksPassed,true,'Capability transcript reports a failure');
  assert.deepEqual(transcript.failed,[]);
- requireJourneys(context.candidate,sha(raw),trust.journeyReports,binding.journeys,trust.authenticatedLedger);
+ requireJourneys(context.candidate,sha(raw),trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof);
  const projected=projectWitness(context,JSON.parse(files.standards));
  assert.ok([projected.body,projected.full].includes(JSON.parse(final).assets[binding.subject.evidence[0]].bodyText),'Witness differs from independent projection');
  const review=await reviewEvidence(context,raw,files,final,{publicKey:trust.publicKey,envelope,binding});

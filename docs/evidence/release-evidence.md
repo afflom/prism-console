@@ -227,3 +227,43 @@ wasm-tools binaries above. The available x86-64 Linux release of
 wasm-tools 1.258.0 hashes to 282e0014d38daf233cb10fb92815813b339e2b7f8b4734f6698f0176c7d99424.
 It cannot establish the reviewed validator identity. No fresh witness
 or final fit is claimed.
+
+### Machine replay on a reviewed publisher installation
+
+Use BRIDGE for #35 at 07b92d9 with the review-v2 isolated package.
+MACHINE_BUILD is the directory with #28's historical runtime-integration.json
+and machine-journeys-report.json. From build/dispatch-model run
+
+```sh
+node tests/publisher-machine.mjs "$BRIDGE/build/review-slot.json" "$MACHINE_BUILD"
+node tests/machine-slot.mjs "$BRIDGE"
+```
+
+The original fixture still replays 49 journeys on both engines. The
+isolated control tests the three full discovery documents on both
+interfaces, JWKS against the independent key-set digest and missing,
+foreign or stale responses. MJ-48 compares the ordered contradiction
+codes and verdict to a new two-engine admission run on the exact image.
+Four refusals were observed. Two pending documents and all passed are
+separate counterexamples. Changing scope and ledger labels cannot
+upgrade the old report.
+
+For a publisher review call reviewPublisherMachine in
+verifier/publisher-machine.mjs with the bundle Buffer, original raw
+capture Buffer and an independently authenticated object containing
+installation (the #35 verifyModeledInstallation result), captureSha256
+and jwksSha256 (SHA-256 of canonical JSON). The report must record the
+verified origin and ledger in environment and the response origin and
+ledgerSha256 header on every call. MJ-19 records the complete server,
+OpenID and resource documents in order on both interfaces. Each fetched
+document must have HTTP 200. Historical browser differences cannot
+authorize publisher discrepancies. Use the result Buffer as the machine
+journey report and pass proof as trust.machineProof in the same reviewer
+process. Recompute by replay after restart. The J-29 control now tests
+the shape separately and checks that release refuses its synthetic pair.
+
+Two disconnected opens of the actual alternate slot matched the OAuth
+server and resource projections with the returned documents. The OpenID
+endpoint returned 503 and the supplied JWKS differed from the projected
+set. Both block full machine replay on this diagnostic package. No writes
+or publisher claims were made.

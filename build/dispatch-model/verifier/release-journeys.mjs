@@ -1,5 +1,6 @@
 // Inputs are the reviewer's own reports after raw replay, never candidate
 // telemetry. Bind exact bytes, including environment and refusal details.
+import {requirePublisherReplay} from './publisher-machine.mjs';
 import {checkJourneyLedgers} from './publisher-ledger.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -13,7 +14,11 @@ export function journeyDigests(reports){
    return [name,sha(reports[name])];
  }));
 }
-export function requireJourneys(candidate,digest,reports,signed,authenticatedLedger){
+export function requireJourneys(candidate,digest,reports,signed,authenticatedLedger,machineProof){
+ checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger);
+ requirePublisherReplay(machineProof,reports.machine);
+}
+export function checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger){
  assert.ok(signed,'Missing independent journey reviews');
  assert.deepEqual(journeyDigests(reports),signed,'Journey review changed');
  const b=JSON.parse(reports.browser),m=JSON.parse(reports.machine);

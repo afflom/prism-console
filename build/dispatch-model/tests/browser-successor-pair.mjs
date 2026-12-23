@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
-import {journeyDigests,requireJourneys} from '../verifier/release-journeys.mjs';
+import {journeyDigests,checkJourneyShape,requireJourneys} from '../verifier/release-journeys.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 export async function replaySuccessor(raw,run,independent){
@@ -41,10 +41,11 @@ export function checkPair(raw,successor,ledger,original,reviewed,rejected,record
    environment:{ledger},inventory:{expected:journeys.map(r=>r.id)},journeys};
  const pair=(b,m=fixture)=>({browser:pack(b),machine:pack(m)});
  function test(reports,bound=journeyDigests(reports)){
-   return requireJourneys(image,installed,reports,bound,ledger);
+   return checkJourneyShape(image,installed,reports,bound,ledger);
  }
  const reports=pair(reviewed);
  test(reports);
+ assert.throws(()=>requireJourneys(image,installed,reports,journeyDigests(reports),ledger),/Missing independent publisher machine replay/);
  const signed=journeyDigests(reports);
  assert.throws(()=>test(pair(original),signed),/Journey review changed/);
  assert.throws(()=>test(pair({...reviewed,bundleSha256:sha(successor)})),assert.AssertionError);
