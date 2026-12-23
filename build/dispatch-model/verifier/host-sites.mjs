@@ -2,7 +2,7 @@ import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage} fro
 import {reviewedSigningSites} from './signing-sites.mjs';
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
-import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
+import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
@@ -155,7 +155,7 @@ const streamCollection='2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d0
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const drawerCollection='207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d';
 const orderedReadback='c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67';
-const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
+const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -175,6 +175,33 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+// Stage adapters on the media reader and its pinned descendants.
+// Leave launch ordering, parallel lookup, error recovery and reset selection open.
+// The same key adapter must occur exactly once under each of its two owners.
+export const reviewedStageAdapters=[
+ ['current','eb3e9bf15a03bdd73a4e4b30879a8a0b87121143ebe219661f94ce2366811adf','generic-host',['openPersonalAppStage']],
+ ['route','cdc15cf83ed56427b0d947cea206b0330136ea887524d49802f036b25cb09b31','generic-host',['openPersonalAppStage']],
+ ['key','8dfd571a33221e7a9d7e1bbfc958f5ff82c5417ff49243b6b50295e1569a36e6','generic-host',['openPersonalAppStage','stepPersonalAppEvent']],
+ ['emission','a030be4457b6d4fbb05fabbc11e80988b587e2c9ed7bd3a617e6a79da264361a','generic-host',['openPersonalAppStage']],
+ ['visit','76f9ec1ba5c505fbe750803f0e0f70b8ffa1d19f354435ed7bc64c83a08d54f2','generic-host',['openPersonalAppStage']],
+ ['current','3e1f1ea65556c0bfecbdbce9e86932fed5a02610f5b5a20de6a9550f5146b803','generic-host',['stepPersonalAppEvent']],
+ ['current','3f79990b5d685a89eb539786df7dc0056d388692c124495f33c5297caff859e1','generic-host',['stepPersonalAppEvent']],
+ ['observe','a9a7e269bf5b33bb01e3f455c654517f1843c243c500c5caab55dcef031d6154','generic-host',['stepPersonalAppEvent']],
+ ['select','17b3ce8b85c3ef35ee73417cce690d6cec0568462c16f94a5d00b0b11efcad25','generic-display',['openPersonalAppStage']],
+ ['address','74d7754bca85854a46fa141ed78876fa21cf501ee3162c312b539d3e70c08297','generic-display',['openPersonalAppStage']],
+ ['wait','becb473787b08fea4d249ae7e248c0156d449de2562fad305106fd085f88a5f3','generic-display',['openPersonalAppStage']],
+ ['describe','40b12329a85ff21944d9ae7c2b68e80030f0145815be56edafead7eaefec2b8f','generic-display',['openPersonalAppStage']],
+ ['log','e5474b9ee7f7af747cde43437f1b8e664d4764b708400dbe30d9b67501a55976','generic-display',['stepPersonalAppEvent']],
+ ['call','9e6e27d5a34423a8bfc756bdc5528eb4c3a377ea9ccf1a596a54f609d59ca5d9','generic-transport',['openPersonalAppStage']],
+ ['confirm','d909eb94f8cf034d88d4ae57b999d274af72eb6494f0755eac9ca442190e2a50','generic-transport',['openPersonalAppStage']],
+ ['run','2076002fc1117462cb538c1ac66d79c2b393ab6cea5f316eaf713b77a8358a55','generic-transport',['stepPersonalAppEvent']],
+ ['body','161aeb1bbda6bc21dd68caedf53746fc04af7124d5758faf8d58d73ed1b2b3cc','generic-interpreter',['openPersonalAppStage']],
+ ['model','96f8081246525c08bd71316d6f9f1f3e27eadc49030f31b1c97c21f48aca8c3d','generic-interpreter',['openPersonalAppStage']],
+ ['receipt','24984e83d7135ca6753e39e249057c186c8724587b6b647fd2da141c39373b09','generic-interpreter',['openPersonalAppStage']],
+ ['resolve','29bf3730f60b8bc546bb7efe03e564f1093f67cc34ce577d2999ae83e288f005','generic-interpreter',['openPersonalAppStage']],
+ ['stage','f263bc8abbc2ea768cc0ef9c3801fe682a3491aa8104a7b2ae52c7ad08904cde','generic-interpreter',['openPersonalAppStage']],
+ ['apply','482867b2bd549e95c6041071501d7545206be7248409eba1c35ec3dc4c5f7653','generic-interpreter',['stepPersonalAppEvent']]
+].map(site=>['renderBrowserSurface',...site]);
 // Final independent review on b689766b (#8, issuecomment-8008497935).
 export const readerOwnershipSites=[
  ['renderHome','reader','f255756e40617c4f6af96662422d1ab39987d36adf3ea3cfac8494d34c79608b','generic-host',['drawerRequest']],
@@ -242,14 +269,14 @@ const accountReaders=[
 // see composed-review. checkPersonalStatement is not the reviewed one.
 // The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
 // the functions that edge-dispatch.mjs lists. No review covers those.
-const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
+const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
 // The workspace editor's order of work on e78f20a3. Only the console differs,
 // and only in the functions that editor-flows.mjs lists.
 const flowImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedBrowserImage,'e74f6a43b5b8954b63e5af6eb864df5ebc02ffbd7b242de21b82ea29eb54c451']);
 // The same with the editor's choices, locks and places in the model.
-const policyImages=new Set([setupFlowsImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
+const policyImages=new Set([setupFlowsImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
-const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
+const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,setupFlowsImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
@@ -468,15 +495,15 @@ function bindPrimitiveReview(bundle){
 }
 function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const setupModel=digest===setupFlowsImage;
- const signingModel=digest===signingFlowsImage||digest===readerSigningImage||setupModel;
- const mediaReader=digest===readerMediaImage||digest===readerSigningImage||setupModel;
+ const signingModel=digest===signingFlowsImage||digest===readerSigningImage||digest===namespacePageImage||setupModel;
+ const mediaReader=digest===readerMediaImage||digest===readerSigningImage||digest===namespacePageImage||setupModel;
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree,setupModel?4:signingModel?3:policyImages.has(digest)?2:flowImages.has(digest)?1:0);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
- if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites]);
+ if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites,...reviewedStageAdapters]);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];

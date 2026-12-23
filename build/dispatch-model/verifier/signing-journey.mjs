@@ -1,5 +1,5 @@
 import {reviewedAs} from './unused-data.mjs';
-import {compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
+import {namespacePage,pageHelpers,compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
 import {committedCreation,flowCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
@@ -21,7 +21,7 @@ export function signingJourneyPart(source,drivers){
  assert.equal(count,1,'Missing or repeated signing projection');
  const {attempts}=model;
  assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
- assert.equal(sha(canonical({...model,attempts:6})),model.flows?flowsRules:rules,'Unreviewed signing rules');
+ assert.equal(sha(canonical({...model,attempts:6})),model.personal?namespacePage.rules:model.flows?flowsRules:rules,'Unreviewed signing rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -31,7 +31,7 @@ export function signingJourneyPart(source,drivers){
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
  const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
  assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
- assert.equal(check[1],model.flows?flowsCompiled:compiled,'The compiler checks other rules');
+ assert.equal(check[1],model.personal?namespacePage.compiled:model.flows?flowsCompiled:compiled,'The compiler checks other rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
  return [JSON.stringify(model)];
@@ -135,6 +135,7 @@ export const custodyKey=[committedCreation,flowCreation,'1a3dff77c2d942f58bda3ab
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
+export const namespacePageImage='d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88';
 export const readerSigningImage='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 export const readerMediaImage='b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b';
 export const readerOwnerImage='9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d';
@@ -145,6 +146,7 @@ export const combinedPortsImage='7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a
 export const combinedFlowsImage='c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613';
 export const combinedEditorImage='6ac03e7025e4f0f271ccf3030e9ea71063a2ef21c1a4fde2ffc933766b90b1d1';
 export const combinedBrowserImage='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+export const readbackFlowsImage='eccf7716b625c1ed25f756062a3cd2d6d73d5839d64a42b5e56a7d1c38b6be05';
 export const stagePortsImage='d8ab0d0c58d304323e776ccc25df30ceafc71a0b0f1963ce3c673e92487a10f7';
 export const readerFlowImage='0efd278a219739c627e9e4095631d499219d7fbd642db495c652868cea64e11d';
 export const sessionPinsImage='385361435b30b3d09daee9a49b2e72dd9997c4bc5cf26c33da9155746c5bbde1';
@@ -163,8 +165,8 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),flowHelpers,'Changed signing helper');return}
- const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage].includes(image)?orderedRefreshDigest:
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===namespacePageImage?pageHelpers:flowHelpers,'Changed signing helper');return}
+ const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');

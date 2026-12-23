@@ -51,7 +51,7 @@ const base=inventory(parent,baseline),next=inventory(child,image);
 const accepted=sites=>sites.filter(s=>s.reviewed);
 assert.equal(accepted(base).length,12);
 if(media){
- assert.equal(accepted(next).length,29);
+ assert.equal(accepted(next).length,52);
  assert.equal(next.length,base.length);
  for(const [i,site] of base.entries()){
   const item=next[i];
@@ -73,7 +73,9 @@ if(actions){
 for(const owner of owners){
  const group=sites=>sites.filter(s=>s.owner===owner&&!s.reviewed);
  const launch=['openPersonalAppStage','stepPersonalAppEvent'].includes(owner);
- if(media?launch:launch!==ports)assert.deepEqual(group(next),group(base));
+ if(media&&launch){
+  assert.deepEqual(group(next).map(s=>s.name),owner==='openPersonalAppStage'?[owner,'run','(anonymous)']:[owner]);
+ }else if(!media&&launch!==ports)assert.deepEqual(group(next),group(base));
  console.error(owner,group(base).length,'->',group(next).length,'open');
 }
 const report={baseline,image,path,entry,sites:next};

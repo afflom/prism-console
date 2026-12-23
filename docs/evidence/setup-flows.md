@@ -39,7 +39,7 @@ stay. Only the review of `deskRun` itself is open again.
 ## Checks
 
 - `tests/account-setup.mjs --flows`: 12,000 random sessions with faults and account
-  changes in between send, store, show and refuse the same things. One ends in
+  changes in between send, store, show and refuse the same things. 56 end in
   other words: an updated account that comes back without a profile stopped the
   old page with an engine error, and is now refused as "Account update receipt
   mismatch."
@@ -47,8 +47,8 @@ stay. Only the review of `deskRun` itself is open again.
   the independent conditions in that test expect. 3,000 of them, also with failed
   queries, send the same requests and give the same report as the parent. The
   other half of the test, on the worker, is unchanged.
-- `node tests/account-setup.mjs 3000 --flows --rules` changes each of 779 rules and
-  values. 13 have no effect. Two repeat another check. The others are a missing
+- `node tests/account-setup.mjs 3000 --flows --rules` changes each of 778 rules and
+  values. 12 have no effect. Two repeat another check. The others are a missing
   value that reads the same as another missing one, an owner that is passed with
   an empty answer, or the fallback for a link without an issuer or address. Of 293
   changes to the identity flows, one has no effect, for the same reason.
@@ -67,7 +67,7 @@ stay. Only the review of `deskRun` itself is open again.
 This group goes from 30 open callbacks to 21, and 12 of those are functions of
 one line or the interpreter's two new parts. `renderAccountProgress` keeps five,
 which only draw what `values.progress` returns. With `deskRun`, this image has
-eight fewer open callbacks than its parent.
+eight fewer open callbacks than its parent: 227 against 235.
 
 Someone other than the author has to review these. I didn't run Chromium, a real
 enrolment, the independent assembly or a live client on this image.

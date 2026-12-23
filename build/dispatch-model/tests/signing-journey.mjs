@@ -56,7 +56,7 @@ assert.ok(!between(texts[1].replaceAll('causalConfirm ','')));
 
 // 1. The compiler reproduces its image, and Prism edits the one open number.
 let run,edited=null,refusedEdits=[],child,compile;const refusedModels={};
-// Only the first of the four processes repeats this part.
+// Skip compiler reproduction in explicit partitions.
 if(!early&&!process.argv.some(a=>a.startsWith('--part='))){
  const image=JSON.parse(imageRaw),host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {wasmBytes,assets}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
@@ -115,7 +115,7 @@ function consoleOf(script){
  visit(roots.map(name=>({type:'Identifier',name})));
  return [...used].sort((a,b)=>a.start-b.start).map(n=>script.slice(n.start,n.end)).join('\n');
 }
-const build=source=>{const make=new Function(...stubs,source+'\nreturn {'+roots.join(',')+(flows?',confirmed:()=>confirmedReview,scope:()=>scmNamespaceScope':'')+'};');return world=>make(...stubs.map(name=>world[name]))};
+const build=source=>{const make=new Function(...stubs,'suppliedRules',source+'\nreturn {'+roots.join(',')+(flows?',confirmed:()=>confirmedReview,scope:()=>scmNamespaceScope':'')+'};');return (world,suppliedRules)=>make(...stubs.map(name=>world[name]),suppliedRules)};
 const sources=texts.map(consoleOf),[before,after]=sources.map(build);
 const constant=(text,name)=>{const n=declared(text).find(n=>n.type==='VariableDeclaration'&&n.declarations[0].id.name===name);return new Function('return '+text.slice(n.declarations[0].init.start,n.declarations[0].init.end))()};
 const protocol=constant(texts[0],'reviewProtocol'),configuration={scmReview:{pageSize:3,quorum:1},display:{proposals:{rebase:'needs_rebase',visible:['ready_to_sign','approved_ready_to_promote']}}};
@@ -277,10 +277,10 @@ const altered=(facts,path,value)=>{
  }
  return next;
 };
-const share=process.argv.find(a=>a.startsWith('--part='))?.slice(7),[part,shares]=(share??'0/4').split('/').map(Number);
+const share=process.argv.find(a=>a.startsWith('--part='))?.slice(7),[part,shares]=(share??'0/1').split('/').map(Number);
 const totals={same:0,accepted:0,refused:0},words=[],apart=[],reached=new Map(),samples=[];
 async function compare(input,journey,label){
- // One of the four processes compares. The others need the new code's answers.
+ // The first partition compares. Others need only the new answers.
  const b=arrange(await observe(after,input,journey),journey),a=flows&&part>0?b:arrange(await observe(before,input,journey),journey),error=a.error;
  // A record that the old code could not even read stops it with an engine
  // message, which names whatever was read first. Everything else must match.
@@ -421,12 +421,32 @@ console.log(engine,JSON.stringify(totals),'other words',words.length);
 if(flag('explain'))for(const row of [...words.slice(0,60),['known differences',apart.length],...apart])console.log('  ',...row);
 
 // 4. The model decides. Change one value or leave out one check, and at least
-// one case ends differently. Four processes share the values.
+// one case ends differently. Run in one process unless explicitly partitioned.
 const decide={changed:0,silent:[],distinct:0};
 if(!portable){
  const others=share?[]:Array.from({length:shares-1},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],...process.argv.slice(2).filter(a=>a!=='--update'),'--part='+(i+1)+'/'+shares],{maxBuffer:1e8}));
  assert.equal(sources[1].split(inline).length,2);
- const policy=change=>{const next=clone(model);change(next);return build(sources[1].replace(inline,()=>JSON.stringify(next)))};
+ // Reuse one compiled controller. Supply a fresh model per observation, as
+ // the old literal did, without compiling a new script for every rule change.
+ const injected=sources[1].replace(inline,'suppliedRules');
+ // Mutating history traversal can remove cycle detection. A valid rebase
+ // visits at most one more head than the number of links. Bound only the
+ // altered test programs. Compare the same harness with unchanged rules below.
+ let guarded=injected;
+ if(flows){
+  const runners=declared(injected).filter(n=>n.id?.name==='deskRun');
+  assert.equal(runners.length,1);
+  const at=runners[0].body.start+1;
+  guarded='let walks=0;\n'+injected.slice(0,at)+
+   "if(arguments[0]==='walk'&&++walks>arguments[1].history.length+1)throw Error('Mutation exceeded rebase history');"+
+   injected.slice(at);
+ }
+ const runPolicy=build(guarded);
+ const policy=change=>{
+  const next=clone(model);change(next);
+  const serialized=JSON.stringify(next);
+  return world=>runPolicy(world,JSON.parse(serialized));
+ };
  const set=(m,path,value)=>{path.slice(0,-1).reduce((v,k)=>v[k],m)[path.at(-1)]=value};
  const cases=[];
  (function walk(x,path){
@@ -450,10 +470,11 @@ if(!portable){
  // tell whether a changed value matters.
  const readers=new Map();let reads;
  const watched=(x,path)=>x&&typeof x==='object'?new Proxy(x,{get:(t,k,r)=>{const v=Reflect.get(t,k,r);return typeof k==='string'&&Object.hasOwn(t,k)&&k!=='length'?(v&&typeof v==='object'?watched(v,[...path,k]):(reads.add([...path,k].join('.')),v)):v}}):x;
- const recorder=build(sources[1].replace(inline,'globalThis.watchedModel'));
+ const recorder=build(injected),control=policy(()=>{});
  for(const [n,[input,journey]] of distinct.entries()){
-  reads=new Set();globalThis.watchedModel=watched(model,[]);
-  comparable(await observe(recorder,input,journey));
+  reads=new Set();const traced=watched(model,[]);
+  assert.equal(comparable(arrange(await observe(control,input,journey),journey)),distinct[n][2],'Unchanged model drift: '+journey);
+  comparable(await observe(world=>recorder(world,traced),input,journey));
   for(const name of reads){if(!readers.has(name))readers.set(name,[]);readers.get(name).push(n)}
  }
  for(const [n,[name,change]] of cases.entries()){

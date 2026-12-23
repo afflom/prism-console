@@ -1,0 +1,3658 @@
+{
+  "flows": {
+    "recordAccountAction": [
+      {
+        "try": [
+          {
+            "let": {
+              "spec": [
+                "at",
+                "readback.actions",
+                "kind"
+              ],
+              "facts": {
+                "reply": "reply",
+                "key": "state.custody.publicKeyRaw"
+              }
+            }
+          },
+          {
+            "if": [
+              "or",
+              [
+                "not",
+                [
+                  "is",
+                  "'recorded",
+                  "facts"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "is",
+                  "kind",
+                  "facts"
+                ]
+              ]
+            ],
+            "then": [
+              {
+                "return": null
+              }
+            ]
+          },
+          {
+            "let": {
+              "mark": [
+                "merge",
+                {
+                  "identity": [
+                    "marker",
+                    [
+                      "list",
+                      "reply.subject",
+                      "facts.key"
+                    ]
+                  ],
+                  "page": [
+                    "page"
+                  ],
+                  "kind": "kind",
+                  "version": "config.modelKappa"
+                },
+                [
+                  "pick",
+                  "spec.keep",
+                  {
+                    "config": "config"
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "each": [
+              "entries",
+              "spec.digest"
+            ],
+            "then": [
+              {
+                "do": [
+                  "setKey",
+                  "mark",
+                  "item.0",
+                  [
+                    "marker",
+                    [
+                      "graphVal",
+                      "facts",
+                      "item.1"
+                    ]
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "if": "spec.clears",
+            "then": [
+              {
+                "do": [
+                  "sessionRemove",
+                  [
+                    "slot",
+                    "spec.clears"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "do": [
+              "sessionSet",
+              [
+                "slot",
+                "kind"
+              ],
+              [
+                "json",
+                "mark"
+              ]
+            ]
+          }
+        ],
+        "catch": []
+      }
+    ],
+    "report": [
+      {
+        "let": {
+          "spec": [
+            "at",
+            "readback.reports",
+            "kind"
+          ],
+          "notes": "spec.notes",
+          "steps": []
+        }
+      },
+      {
+        "try": [
+          {
+            "step": "'plan",
+            "with": {
+              "plan": [
+                "if",
+                [
+                  "hasOwn",
+                  "spec.plans",
+                  "receipt"
+                ],
+                [
+                  "at",
+                  "spec.plans",
+                  "receipt"
+                ],
+                null
+              ],
+              "checks": "checks"
+            }
+          },
+          {
+            "do": [
+              "flow",
+              "reader",
+              {
+                "receipt": "receipt",
+                "notes": "notes",
+                "steps": "steps",
+                "ctx": "ctx"
+              }
+            ],
+            "as": "end"
+          },
+          {
+            "return": [
+              "if",
+              [
+                "eq",
+                "end",
+                null
+              ],
+              null,
+              {
+                "id": "id",
+                "pass": [
+                  "not",
+                  "end"
+                ],
+                "detail": [
+                  "or",
+                  "end",
+                  [
+                    "atIdx",
+                    "spec.details",
+                    0
+                  ]
+                ],
+                "evidence": {
+                  "steps": "steps"
+                }
+              }
+            ]
+          }
+        ],
+        "catch": [
+          {
+            "return": {
+              "id": "id",
+              "pass": false,
+              "detail": [
+                "atIdx",
+                "spec.details",
+                1
+              ],
+              "evidence": {
+                "steps": "steps"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "readOwnChecked": [
+      {
+        "step": "'signed",
+        "with": "facts"
+      },
+      {
+        "do": [
+          "ask",
+          "'account",
+          {}
+        ],
+        "as": "row"
+      },
+      {
+        "step": "'holder",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "row": "row",
+            "address": [
+              "text",
+              "'address",
+              {
+                "row": "row"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "return": "row.account"
+      }
+    ],
+    "accountEnrollment": [
+      {
+        "do": [
+          "ask",
+          "'claim",
+          {
+            "h": "record.handle"
+          },
+          {}
+        ],
+        "as": "probe"
+      },
+      {
+        "step": "'claimed",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "probe": "probe",
+            "record": "record"
+          }
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'claimed"
+            },
+            [
+              "pick",
+              "notes.claimed",
+              {
+                "probe": "probe"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "step": "'reads",
+        "with": "facts"
+      },
+      {
+        "each": [
+          "range",
+          1,
+          "config.accountObservation.reads"
+        ],
+        "then": [
+          {
+            "do": [
+              "flow",
+              "'readOwnChecked",
+              {
+                "facts": "facts"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "do": [
+          "ask",
+          "'who",
+          {}
+        ],
+        "as": "who"
+      },
+      {
+        "step": "'sameKey",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "who": "who"
+          }
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'sameKey"
+            },
+            [
+              "pick",
+              "notes.sameKey",
+              {}
+            ]
+          ]
+        ]
+      }
+    ],
+    "accountProfile": [
+      {
+        "let": {
+          "profile": "record.profile"
+        }
+      },
+      {
+        "step": "'published",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "profile": "profile",
+            "digest": [
+              "marker",
+              "profile"
+            ]
+          }
+        ]
+      },
+      {
+        "let": {
+          "u": [
+            "text",
+            "'profile",
+            "facts"
+          ]
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'resource",
+          {
+            "u": "u"
+          }
+        ],
+        "as": "row"
+      },
+      {
+        "step": "'projected",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "row": "row",
+            "u": "u",
+            "profile": "profile"
+          }
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'published"
+            },
+            [
+              "pick",
+              "notes.published",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "let": {
+          "call": [
+            "rpc",
+            "readback.requests.anonymous",
+            "readback.requests.query",
+            {
+              "query": [
+                "atIdx",
+                "readback.queries.resource",
+                0
+              ],
+              "variables": {
+                "u": "u"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "do": [
+          "send",
+          "readback.requests.tools",
+          "call"
+        ],
+        "as": "reply"
+      },
+      {
+        "do": [
+          "replyJson",
+          "reply"
+        ],
+        "as": "answer"
+      },
+      {
+        "let": {
+          "seen": [
+            "merge",
+            "facts",
+            {
+              "call": "call",
+              "reply": "reply",
+              "answer": "answer",
+              "u": "u",
+              "profile": "profile",
+              "view": "answer.result.structuredContent.data.resolveResource",
+              "refusal": {
+                "jsonrpc": "call.jsonrpc",
+                "id": "call.id",
+                "error": "readback.terms.withheld"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "step": "'answered",
+        "with": "seen"
+      },
+      {
+        "step": [
+          "if",
+          [
+            "is",
+            "'everyone",
+            "seen"
+          ],
+          "'shown",
+          "'withheld"
+        ],
+        "with": "seen"
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'visibility"
+            },
+            [
+              "pick",
+              "notes.visibility",
+              {
+                "reply": "reply"
+              }
+            ]
+          ]
+        ]
+      }
+    ],
+    "accountCheck": [
+      {
+        "let": {
+          "facts": "ctx.facts"
+        }
+      },
+      {
+        "if": [
+          "not",
+          "facts.me"
+        ],
+        "then": [
+          {
+            "return": null
+          }
+        ]
+      },
+      {
+        "let": {
+          "mark": [
+            "readSlot",
+            [
+              "slot",
+              "receipt"
+            ]
+          ]
+        }
+      },
+      {
+        "let": {
+          "facts": [
+            "merge",
+            "facts",
+            {
+              "receipt": "receipt",
+              "mark": "mark"
+            }
+          ]
+        }
+      },
+      {
+        "if": [
+          "or",
+          [
+            "not",
+            "mark"
+          ],
+          [
+            "not",
+            [
+              "is",
+              "'mine",
+              "facts"
+            ]
+          ]
+        ],
+        "then": [
+          {
+            "return": null
+          }
+        ]
+      },
+      {
+        "step": "'reloaded",
+        "with": "facts"
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'reload"
+            },
+            [
+              "pick",
+              "notes.reload",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          "'readOwnChecked",
+          {
+            "facts": "facts"
+          }
+        ],
+        "as": "record"
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'account"
+            },
+            [
+              "pick",
+              "notes.account",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          [
+            "at",
+            {
+              "enrollment": "'accountEnrollment",
+              "profile": "'accountProfile"
+            },
+            "receipt"
+          ],
+          {
+            "facts": "facts",
+            "record": "record",
+            "notes": "notes",
+            "steps": "steps"
+          }
+        ]
+      }
+    ],
+    "observeAccount": [
+      {
+        "let": {
+          "facts": {
+            "me": [
+              "identity"
+            ],
+            "owner": "state.issuance.certificate.subject",
+            "key": "state.custody.publicKeyRaw",
+            "page": [
+              "page"
+            ]
+          }
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'report",
+          {
+            "kind": "'account",
+            "id": "journey.id",
+            "receipt": "journey.execution.receipt",
+            "checks": "journey.execution.checks",
+            "reader": "'accountCheck",
+            "ctx": {
+              "facts": "facts"
+            }
+          }
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "checkPersonalStatement": [
+      {
+        "let": {
+          "facts": {
+            "me": [
+              "identity"
+            ],
+            "ns": "state.issuance.certificate.subject",
+            "prepared": "prepared",
+            "ask": "ask",
+            "row": "prepared",
+            "keyed": [
+              "not",
+              [
+                "not",
+                "ask.dk"
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "let": {
+          "uri": [
+            "text",
+            "'prism",
+            "facts"
+          ]
+        }
+      },
+      {
+        "let": {
+          "facts": [
+            "merge",
+            "facts",
+            {
+              "uri": "uri",
+              "chosen": {
+                "uri": [
+                  "or",
+                  "ask.pm.uri",
+                  "uri"
+                ],
+                "prism": [
+                  "or",
+                  "ask.pm.prism",
+                  "prepared.prism"
+                ],
+                "version": [
+                  "or",
+                  "ask.ver",
+                  "prepared.version"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "step": "'statement",
+        "with": "facts"
+      },
+      {
+        "step": "ask.vis",
+        "with": "facts"
+      },
+      {
+        "do": [
+          "sha256",
+          [
+            "text",
+            "'revision",
+            "facts"
+          ]
+        ],
+        "as": "commit"
+      },
+      {
+        "step": "'commit",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "commit": "commit"
+          }
+        ]
+      },
+      {
+        "let": {
+          "kind": [
+            "if",
+            "prepared.sealed",
+            "'sealed",
+            "'open"
+          ]
+        }
+      },
+      {
+        "let": {
+          "facts": [
+            "merge",
+            "facts",
+            {
+              "statement": [
+                "prepStmt",
+                "prepared"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "do": [
+          "sha256",
+          [
+            "text",
+            [
+              "cat",
+              "kind",
+              "'Tag"
+            ],
+            "facts"
+          ]
+        ],
+        "as": "tag"
+      },
+      {
+        "let": {
+          "facts": [
+            "merge",
+            "facts",
+            {
+              "subject": [
+                "list",
+                {
+                  "name": [
+                    "text",
+                    [
+                      "cat",
+                      "kind",
+                      "'Name"
+                    ],
+                    "facts"
+                  ],
+                  "digest": {
+                    "sha256": "tag"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "step": "'envelope",
+        "with": "facts"
+      },
+      {
+        "step": "kind",
+        "with": "facts"
+      },
+      {
+        "return": "facts.me"
+      }
+    ],
+    "recordPersonalCommit": [
+      {
+        "let": {
+          "facts": {
+            "owner": "owner",
+            "prepared": "prepared",
+            "published": "published"
+          }
+        }
+      },
+      {
+        "step": "'receipt",
+        "with": "facts"
+      },
+      {
+        "do": [
+          "setStage",
+          null
+        ]
+      },
+      {
+        "try": [
+          {
+            "do": [
+              "sessionRemove",
+              "readback.slot"
+            ]
+          },
+          {
+            "if": [
+              "is",
+              "'kept",
+              "facts"
+            ],
+            "then": [
+              {
+                "do": [
+                  "sessionSet",
+                  "readback.slot",
+                  [
+                    "json",
+                    {
+                      "owner": "owner",
+                      "version": "config.modelKappa",
+                      "page": [
+                        "page"
+                      ],
+                      "system": [
+                        "marker",
+                        "systemBefore"
+                      ],
+                      "binding": [
+                        "privBind",
+                        [
+                          "merge",
+                          "published",
+                          {
+                            "revision": "published.commitRevision"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "catch": []
+      }
+    ],
+    "stageAction": [
+      {
+        "do": [
+          "setStage",
+          null
+        ]
+      },
+      {
+        "let": {
+          "exec": "app.exec",
+          "result": "exec.executionResult",
+          "uri": "app.uri",
+          "owner": [
+            "identity"
+          ],
+          "model": "app.receipt.sourceModelKappa"
+        }
+      },
+      {
+        "let": {
+          "facts": {
+            "dk": "dk",
+            "prior": "prior",
+            "args": "args",
+            "app": "app",
+            "exec": "exec",
+            "result": "result",
+            "model": "model",
+            "uri": "uri",
+            "open": [
+              "eq",
+              "app",
+              "state.browser.appStage"
+            ],
+            "ran": [
+              "stageRes",
+              "exec",
+              "uri",
+              "model"
+            ],
+            "installed": "state.installedPrisms",
+            "frame": {
+              "sandbox": [
+                "iframeAttr",
+                "'browser-stage",
+                "'iframe",
+                "'sandbox"
+              ],
+              "html": [
+                "iframeAttr",
+                "'browser-stage",
+                "'iframe",
+                "'srcdoc"
+              ]
+            },
+            "event": [
+              "at",
+              "exec.umlEventIndex",
+              "args.event"
+            ],
+            "next": [
+              "at",
+              "exec.umlStateIndex",
+              "result.nextStateName"
+            ]
+          }
+        }
+      },
+      {
+        "if": [
+          "is",
+          "'stage",
+          "facts"
+        ],
+        "then": [
+          {
+            "do": [
+              "setStage",
+              {
+                "owner": "owner",
+                "uri": "uri",
+                "model": "model",
+                "wasm": "exec.wasmSha256",
+                "args": [
+                  "merge",
+                  "args",
+                  {}
+                ],
+                "transition": [
+                  "marker",
+                  "result"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "personalLaunch": [
+      {
+        "let": {
+          "uri": "row.uri",
+          "modelKappa": "row.modelKappa"
+        }
+      },
+      {
+        "step": "'launched",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "kept": [
+              "eq",
+              "seen",
+              [
+                "stage"
+              ]
+            ],
+            "row": "row",
+            "uri": "uri",
+            "installed": "state.installedPrisms"
+          }
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'pin"
+            },
+            [
+              "pick",
+              "notes.pin",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'media"
+            },
+            [
+              "pick",
+              "notes.media",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "mcp",
+          [
+            "atIdx",
+            "readback.requests.call",
+            1
+          ],
+          {
+            "name": "readback.requests.app",
+            "arguments": "seen.args"
+          },
+          "options"
+        ],
+        "as": "response"
+      },
+      {
+        "let": {
+          "exec": [
+            "or",
+            "response.structuredContent",
+            "response"
+          ]
+        }
+      },
+      {
+        "step": "'replayed",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "kept": [
+              "eq",
+              "seen",
+              [
+                "stage"
+              ]
+            ],
+            "exec": "exec",
+            "ran": [
+              "stageRes",
+              "exec",
+              "uri",
+              "modelKappa"
+            ],
+            "transition": [
+              "marker",
+              "exec.executionResult"
+            ]
+          }
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'transition"
+            },
+            [
+              "pick",
+              "notes.transition",
+              {}
+            ]
+          ]
+        ]
+      }
+    ],
+    "personalPublication": [
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'reload"
+            },
+            [
+              "pick",
+              "notes.reload",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'private"
+            },
+            [
+              "pick",
+              "notes.private",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "ask",
+          "'workspace",
+          {},
+          {}
+        ],
+        "as": "live"
+      },
+      {
+        "step": "'system",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "live": "live",
+            "digest": [
+              "marker",
+              "live"
+            ]
+          }
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          "'checkedParent",
+          {
+            "live": "live",
+            "installed": "target"
+          }
+        ],
+        "as": "parent"
+      },
+      {
+        "step": "'parent",
+        "with": {
+          "parent": "parent"
+        }
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'system"
+            },
+            [
+              "pick",
+              "notes.system",
+              {}
+            ]
+          ]
+        ]
+      }
+    ],
+    "personalCheck": [
+      {
+        "let": {
+          "facts": "ctx.facts",
+          "seen": "ctx.seen"
+        }
+      },
+      {
+        "if": [
+          "not",
+          "facts.me"
+        ],
+        "then": [
+          {
+            "return": null
+          }
+        ]
+      },
+      {
+        "let": {
+          "mark": [
+            "readSlot",
+            "readback.slot"
+          ]
+        }
+      },
+      {
+        "let": {
+          "facts": [
+            "merge",
+            "facts",
+            {
+              "mark": "mark"
+            }
+          ]
+        }
+      },
+      {
+        "if": [
+          "or",
+          [
+            "not",
+            "mark"
+          ],
+          [
+            "not",
+            [
+              "is",
+              "receipt",
+              "facts"
+            ]
+          ]
+        ],
+        "then": [
+          {
+            "return": null
+          }
+        ]
+      },
+      {
+        "step": "'priorPage",
+        "with": "facts"
+      },
+      {
+        "do": [
+          "draftKey"
+        ],
+        "as": "dk"
+      },
+      {
+        "step": "'unlocked",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "dk": "dk"
+          }
+        ]
+      },
+      {
+        "let": {
+          "options": [
+            "draftOpts",
+            "dk"
+          ]
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'personal",
+          {
+            "ns": "facts.ns"
+          },
+          "options"
+        ],
+        "as": "index"
+      },
+      {
+        "step": "'index",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "index": "index"
+          }
+        ]
+      },
+      {
+        "let": {
+          "rows": [
+            "filter",
+            "index.containers",
+            "'r",
+            [
+              "eq",
+              [
+                "privBind",
+                "r"
+              ],
+              "mark.binding"
+            ]
+          ]
+        }
+      },
+      {
+        "let": {
+          "row": [
+            "atIdx",
+            "rows",
+            0
+          ]
+        }
+      },
+      {
+        "step": "'container",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "rows": "rows",
+            "row": "row",
+            "uri": [
+              "text",
+              "'prism",
+              [
+                "merge",
+                "facts",
+                {
+                  "row": "row"
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          [
+            "at",
+            {
+              "launch": "'personalLaunch",
+              "publication": "'personalPublication"
+            },
+            "receipt"
+          ],
+          {
+            "facts": "facts",
+            "seen": "seen",
+            "row": "row",
+            "options": "options",
+            "target": "ctx.target",
+            "notes": "notes",
+            "steps": "steps"
+          }
+        ]
+      },
+      {
+        "step": "'unchanged",
+        "with": {
+          "mark": "mark",
+          "again": [
+            "readSlot",
+            "readback.slot"
+          ]
+        }
+      }
+    ],
+    "observePersonal": [
+      {
+        "let": {
+          "seen": [
+            "stage"
+          ],
+          "facts": {
+            "me": [
+              "identity"
+            ],
+            "ns": "state.issuance.certificate.subject",
+            "seen": "seen",
+            "page": [
+              "page"
+            ]
+          }
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'report",
+          {
+            "kind": "'personal",
+            "id": "journey.id",
+            "receipt": "journey.execution.receipt",
+            "checks": "journey.execution.checks",
+            "reader": "'personalCheck",
+            "ctx": {
+              "facts": "facts",
+              "seen": "seen",
+              "target": "target"
+            }
+          }
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "proposalHead": [
+      {
+        "do": [
+          "ask",
+          "'head",
+          {}
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "checkedParent": [
+      {
+        "if": [
+          "eq",
+          [
+            "prop",
+            "live",
+            "'version"
+          ],
+          [
+            "prop",
+            "installed",
+            "'version"
+          ]
+        ],
+        "then": [
+          {
+            "return": [
+              "eq",
+              "live.revision",
+              "installed.revision"
+            ]
+          }
+        ]
+      },
+      {
+        "let": {
+          "gt": [
+            "graphTarget",
+            "live.version"
+          ]
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'proposals",
+          {}
+        ],
+        "as": "queue"
+      },
+      {
+        "return": [
+          "is",
+          "'promoted",
+          {
+            "live": "live",
+            "queue": "queue"
+          }
+        ]
+      }
+    ],
+    "requireCurrentReview": [
+      {
+        "do": [
+          "flow",
+          "'proposalHead",
+          {}
+        ],
+        "as": "head"
+      },
+      {
+        "let": {
+          "staged": [
+            "not",
+            [
+              "not",
+              "proposal.stagedArtifacts.length"
+            ]
+          ],
+          "facts": {
+            "proposal": "proposal",
+            "key": "key",
+            "head": "head",
+            "from": [
+              "or",
+              "parent",
+              "head"
+            ],
+            "candidate": "reviewProtocol.candidate",
+            "signer": "state.custody",
+            "locked": "state.sessionLocked",
+            "approval": [
+              "map",
+              "reviewProtocol.policy.approval",
+              "'f",
+              [
+                "at",
+                "proposal",
+                "f"
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "step": "'current",
+        "with": "facts"
+      },
+      {
+        "step": [
+          "if",
+          "staged",
+          "'kernelParent",
+          "'graphParent"
+        ],
+        "with": [
+          "merge",
+          "facts",
+          {
+            "target": [
+              "or",
+              "staged",
+              [
+                "graphTarget",
+                "head.version"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "step": "'selected",
+        "with": [
+          "merge",
+          "facts",
+          {
+            "shown": [
+              "reviewed",
+              "proposal.candidateUuid"
+            ]
+          }
+        ]
+      }
+    ],
+    "assemblyReadback": [
+      {
+        "let": {
+          "owner": [
+            "identity"
+          ],
+          "files": [
+            "prop",
+            "draft",
+            "'artifactManifest"
+          ]
+        }
+      },
+      {
+        "if": [
+          "is",
+          "'assembled",
+          {
+            "draft": "draft"
+          }
+        ],
+        "then": [
+          {
+            "do": [
+              "setHandoff",
+              "'release",
+              {
+                "owner": "owner",
+                "assembled": true,
+                "manifest": [
+                  "marker",
+                  "files"
+                ],
+                "blocked": [
+                  "not",
+                  [
+                    "admitted",
+                    "receipt"
+                  ]
+                ],
+                "parts": [
+                  "prop",
+                  "plan",
+                  "'uploadCount"
+                ],
+                "files": [
+                  "prop",
+                  "files",
+                  "'length"
+                ],
+                "id": "draft.draftId",
+                "kernel": [
+                  "prop",
+                  [
+                    "prop",
+                    "receipt",
+                    "'kernel"
+                  ],
+                  "'sha256"
+                ],
+                "bundle": "receipt.bundleBlake3",
+                "source": "receipt.sourceBlake3"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inspectHandoff": [
+      {
+        "step": "'owned",
+        "with": {
+          "entry": "entry"
+        }
+      },
+      {
+        "if": "entry.sealed",
+        "then": [
+          {
+            "do": [
+              "draftKey"
+            ],
+            "as": "dk"
+          }
+        ],
+        "else": [
+          {
+            "let": {
+              "dk": null
+            }
+          }
+        ]
+      },
+      {
+        "let": {
+          "options": [
+            "draftOpts",
+            "dk"
+          ]
+        }
+      },
+      {
+        "step": "'opened",
+        "with": {
+          "entry": "entry",
+          "keyed": [
+            "or",
+            [
+              "not",
+              "entry.sealed"
+            ],
+            [
+              "not",
+              [
+                "not",
+                "dk"
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'drafts",
+          {
+            "dk": "dk"
+          },
+          "options"
+        ],
+        "as": "list"
+      },
+      {
+        "step": "'listed",
+        "with": {
+          "entry": "entry",
+          "list": "list"
+        }
+      },
+      {
+        "let": {
+          "rows": [
+            "filter",
+            "list.drafts",
+            "'r",
+            [
+              "eq",
+              [
+                "prop",
+                "r",
+                "'draftId"
+              ],
+              "entry.id"
+            ]
+          ]
+        }
+      },
+      {
+        "step": [
+          "if",
+          "dismissed",
+          "'dismissed",
+          "'retained"
+        ],
+        "with": {
+          "entry": "entry",
+          "rows": "rows",
+          "row": [
+            "atIdx",
+            "rows",
+            0
+          ]
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'proposals",
+          {},
+          {}
+        ],
+        "as": "queue"
+      },
+      {
+        "step": "'queued",
+        "with": {
+          "entry": "entry",
+          "queue": "queue"
+        }
+      },
+      {
+        "step": "'submitted",
+        "with": {
+          "entry": "entry",
+          "row": [
+            "find",
+            "queue",
+            "'r",
+            [
+              "eq",
+              "r.candidateUuid",
+              "entry.submitted.candidateUuid"
+            ]
+          ]
+        }
+      },
+      {
+        "return": {
+          "dk": "dk",
+          "options": "options"
+        }
+      }
+    ],
+    "finishGraphHandoff": [
+      {
+        "let": {
+          "key": [
+            "if",
+            "release",
+            "'release",
+            "'graph"
+          ],
+          "subject": "state.issuance.certificate.subject"
+        }
+      },
+      {
+        "let": {
+          "entry": {
+            "id": "draft.draftId",
+            "record": "draft.rekorUuid",
+            "subject": "subject",
+            "owner": "owner",
+            "sealed": "draft.sealed",
+            "initial": "draft.expectedRevision",
+            "submitted": "submitted",
+            "statement": "statement"
+          }
+        }
+      },
+      {
+        "step": "'handed",
+        "with": {
+          "entry": "entry",
+          "draft": "draft"
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'inspectHandoff",
+          {
+            "entry": "entry",
+            "dismissed": false
+          }
+        ],
+        "as": "seen"
+      },
+      {
+        "step": "'unmoved",
+        "with": {
+          "entry": "entry"
+        }
+      },
+      {
+        "do": [
+          "ask",
+          "'dismiss",
+          {
+            "id": "entry.id",
+            "dk": "seen.dk"
+          },
+          "seen.options"
+        ],
+        "as": "ack"
+      },
+      {
+        "step": "'acknowledged",
+        "with": {
+          "entry": "entry",
+          "ack": "ack",
+          "used": [
+            "list",
+            "entry.record",
+            "submitted.candidateUuid"
+          ]
+        }
+      },
+      {
+        "do": [
+          "setHandoff",
+          "key",
+          [
+            "merge",
+            [
+              "if",
+              "release",
+              [
+                "getHandoff",
+                "key"
+              ],
+              {}
+            ],
+            "entry",
+            {
+              "dismissed": true
+            }
+          ]
+        ]
+      }
+    ],
+    "handoffRelease": [
+      {
+        "step": "'files",
+        "with": {
+          "entry": "entry"
+        }
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'manifest"
+            },
+            [
+              "pick",
+              "notes.manifest",
+              {
+                "entry": "entry"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'rebuild"
+            },
+            [
+              "pick",
+              "notes.rebuild",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "if": "entry.blocked",
+        "then": [
+          {
+            "return": "readback.texts.blocked"
+          }
+        ]
+      },
+      {
+        "let": {
+          "staged": "entry.statement.stagedArtifacts",
+          "last": [
+            "atIdx",
+            "entry.statement.operations",
+            -1
+          ]
+        }
+      },
+      {
+        "step": "'staged",
+        "with": {
+          "entry": "entry",
+          "staged": "staged",
+          "last": "last"
+        }
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'stage"
+            },
+            [
+              "pick",
+              "notes.stage",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "return": [
+          "list",
+          "'submit"
+        ]
+      }
+    ],
+    "handoffGraph": [
+      {
+        "step": "'draft",
+        "with": {
+          "entry": "entry"
+        }
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'draft"
+            },
+            [
+              "pick",
+              "notes.draft",
+              {}
+            ]
+          ]
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          "'proposalHead",
+          {}
+        ],
+        "as": "live"
+      },
+      {
+        "let": {
+          "gt": [
+            "graphTarget",
+            "live.version"
+          ]
+        }
+      },
+      {
+        "let": {
+          "targeted": [
+            "is",
+            "'targeted",
+            {
+              "entry": "entry",
+              "live": "live",
+              "target": "gt"
+            }
+          ]
+        }
+      },
+      {
+        "if": "targeted",
+        "then": [
+          {
+            "do": [
+              "flow",
+              "'checkedParent",
+              {
+                "live": "live",
+                "installed": "target"
+              }
+            ],
+            "as": "cp"
+          }
+        ],
+        "else": [
+          {
+            "let": {
+              "cp": false
+            }
+          }
+        ]
+      },
+      {
+        "step": "'parent",
+        "with": {
+          "parent": "cp"
+        }
+      },
+      {
+        "do": [
+          "push",
+          "steps",
+          [
+            "merge",
+            {
+              "step": "'revision"
+            },
+            [
+              "pick",
+              "notes.revision",
+              {
+                "rebased": [
+                  "neq",
+                  "entry.initial",
+                  "live.revision"
+                ]
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "return": [
+          "list",
+          "'queue",
+          "'dismiss"
+        ]
+      }
+    ],
+    "handoffCheck": [
+      {
+        "let": {
+          "entry": [
+            "getHandoff",
+            "receipt"
+          ]
+        }
+      },
+      {
+        "if": [
+          "or",
+          [
+            "not",
+            "entry"
+          ],
+          [
+            "not",
+            [
+              "is",
+              "'owned",
+              {
+                "entry": "entry"
+              }
+            ]
+          ]
+        ],
+        "then": [
+          {
+            "return": null
+          }
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          [
+            "at",
+            {
+              "release": "'handoffRelease",
+              "graph": "'handoffGraph"
+            },
+            "receipt"
+          ],
+          {
+            "entry": "entry",
+            "target": "ctx.target",
+            "notes": "notes",
+            "steps": "steps"
+          }
+        ],
+        "as": "next"
+      },
+      {
+        "if": [
+          "isStr",
+          "next"
+        ],
+        "then": [
+          {
+            "return": "next"
+          }
+        ]
+      },
+      {
+        "do": [
+          "flow",
+          "'inspectHandoff",
+          {
+            "entry": "entry",
+            "dismissed": true
+          }
+        ]
+      },
+      {
+        "step": "'same",
+        "with": {
+          "kept": [
+            "eq",
+            "entry",
+            [
+              "getHandoff",
+              "receipt"
+            ]
+          ]
+        }
+      },
+      {
+        "each": "next",
+        "then": [
+          {
+            "do": [
+              "push",
+              "steps",
+              [
+                "merge",
+                {
+                  "step": "item"
+                },
+                [
+                  "pick",
+                  [
+                    "at",
+                    "notes",
+                    "item"
+                  ],
+                  {}
+                ]
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "observeHandoff": [
+      {
+        "do": [
+          "flow",
+          "'report",
+          {
+            "kind": "'handoff",
+            "id": "journey.id",
+            "receipt": "journey.execution.receipt",
+            "checks": "journey.execution.checks",
+            "reader": "'handoffCheck",
+            "ctx": {
+              "target": "target"
+            }
+          }
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "observeJourney": [
+      {
+        "do": [
+          "callJourney",
+          "journey.execution.type",
+          "journey",
+          "target",
+          [
+            "confirmed"
+          ]
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "continuityPost": [
+      {
+        "do": [
+          "send",
+          "path",
+          "body"
+        ],
+        "as": "reply"
+      },
+      {
+        "step": "'ok",
+        "with": {
+          "reply": "reply"
+        }
+      },
+      {
+        "do": [
+          "replyJson",
+          "reply"
+        ],
+        "as": "out"
+      },
+      {
+        "return": "out"
+      }
+    ],
+    "continuityCall": [
+      {
+        "let": {
+          "sent": [
+            "rpc",
+            "seq",
+            "name",
+            "given"
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityPost",
+          {
+            "path": "readback.requests.tools",
+            "body": "sent"
+          }
+        ],
+        "as": "answer"
+      },
+      {
+        "let": {
+          "flag": "answer.result.isError"
+        }
+      },
+      {
+        "step": "'called",
+        "with": {
+          "sent": "sent",
+          "answer": "answer",
+          "refused": "refused",
+          "flag": [
+            "if",
+            [
+              "isUndef",
+              "flag"
+            ],
+            false,
+            "flag"
+          ]
+        }
+      },
+      {
+        "return": "answer.result.structuredContent"
+      }
+    ],
+    "continuityDirect": [
+      {
+        "let": {
+          "args": {
+            "query": [
+              "atIdx",
+              "readback.queries.workspace",
+              0
+            ],
+            "variables": {}
+          }
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityPost",
+          {
+            "path": "readback.requests.graph",
+            "body": "args"
+          }
+        ],
+        "as": "direct"
+      },
+      {
+        "let": {
+          "live": "direct.data.workspace",
+          "okBase": [
+            "and",
+            [
+              "not",
+              "direct.errors"
+            ],
+            "live"
+          ]
+        }
+      },
+      {
+        "if": "okBase",
+        "then": [
+          {
+            "if": [
+              "sameRec",
+              "live",
+              "target"
+            ],
+            "then": [
+              {
+                "let": {
+                  "same": true
+                }
+              }
+            ],
+            "else": [
+              {
+                "do": [
+                  "flow",
+                  "'checkedParent",
+                  {
+                    "live": "live",
+                    "installed": "target"
+                  }
+                ],
+                "as": "cp"
+              },
+              {
+                "if": "cp",
+                "then": [
+                  {
+                    "do": [
+                      "flow",
+                      "'proposalHead",
+                      {}
+                    ],
+                    "as": "head"
+                  },
+                  {
+                    "let": {
+                      "same": [
+                        "sameRec",
+                        "live",
+                        "head"
+                      ]
+                    }
+                  }
+                ],
+                "else": [
+                  {
+                    "let": {
+                      "same": false
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "else": [
+          {
+            "let": {
+              "same": "okBase"
+            }
+          }
+        ]
+      },
+      {
+        "step": "'workspace",
+        "with": {
+          "same": "same"
+        }
+      },
+      {
+        "return": {
+          "value": "direct",
+          "direct": "direct",
+          "args": "args",
+          "seq": "seq"
+        }
+      }
+    ],
+    "continuityThrough": [
+      {
+        "let": {
+          "seq": [
+            "add",
+            "seq",
+            1
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityCall",
+          {
+            "seq": "seq",
+            "name": "readback.requests.query",
+            "given": "args",
+            "refused": false
+          }
+        ],
+        "as": "answer"
+      },
+      {
+        "step": "'transports",
+        "with": {
+          "direct": "direct",
+          "answer": "answer"
+        }
+      },
+      {
+        "return": {
+          "value": "answer",
+          "direct": "direct",
+          "args": "args",
+          "seq": "seq"
+        }
+      }
+    ],
+    "continuityResumed": [
+      {
+        "let": {
+          "first": [
+            "atIdx",
+            "execution.chain",
+            0
+          ],
+          "last": [
+            "atIdx",
+            "execution.chain",
+            1
+          ],
+          "flowId": "execution.flowId",
+          "waitMs": "execution.waitMs",
+          "fl": "readback.flow"
+        }
+      },
+      {
+        "let": {
+          "seq": [
+            "add",
+            "seq",
+            1
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityCall",
+          {
+            "seq": "seq",
+            "name": "fl.tool",
+            "given": {
+              "flowId": "flowId",
+              "action": "fl.create",
+              "steps": [
+                "list",
+                {
+                  "id": "first"
+                },
+                {
+                  "id": "last",
+                  "requires": [
+                    "list",
+                    "first"
+                  ]
+                }
+              ]
+            },
+            "refused": false
+          }
+        ],
+        "as": "initial"
+      },
+      {
+        "let": {
+          "seq": [
+            "add",
+            "seq",
+            1
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityCall",
+          {
+            "seq": "seq",
+            "name": "fl.tool",
+            "given": {
+              "flowId": "flowId",
+              "action": "fl.advance",
+              "flowState": "initial",
+              "event": {
+                "type": "fl.event"
+              }
+            },
+            "refused": false
+          }
+        ],
+        "as": "sent"
+      },
+      {
+        "step": "'dispatched",
+        "with": {
+          "sent": "sent",
+          "first": "first",
+          "last": "last",
+          "flowId": "flowId",
+          "target": "target",
+          "ready": [
+            "list",
+            "first"
+          ],
+          "barrier": [
+            "list",
+            {
+              "stepId": "last",
+              "waitingFor": "first",
+              "code": "fl.barrier"
+            }
+          ]
+        }
+      },
+      {
+        "let": {
+          "body": [
+            "omit",
+            "sent",
+            [
+              "list",
+              "'checkpointKappa",
+              "'emissionReceipt",
+              "'cloudEvent"
+            ]
+          ]
+        }
+      },
+      {
+        "step": "'checkpoint",
+        "with": {
+          "sent": "sent",
+          "digest": [
+            "marker",
+            "body"
+          ]
+        }
+      },
+      {
+        "let": {
+          "saved": [
+            "json",
+            "sent"
+          ],
+          "start": [
+            "nowPerf"
+          ]
+        }
+      },
+      {
+        "do": [
+          "sleep",
+          "waitMs"
+        ]
+      },
+      {
+        "let": {
+          "elapsedMs": [
+            "floor",
+            [
+              "sub",
+              [
+                "nowPerf"
+              ],
+              "start"
+            ]
+          ]
+        }
+      },
+      {
+        "step": "'waited",
+        "with": {
+          "elapsedMs": "elapsedMs"
+        }
+      },
+      {
+        "let": {
+          "seq": [
+            "add",
+            "seq",
+            1
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityCall",
+          {
+            "seq": "seq",
+            "name": "fl.tool",
+            "given": {
+              "flowId": "flowId",
+              "action": "fl.read",
+              "flowState": [
+                "parse",
+                "saved"
+              ]
+            },
+            "refused": false
+          }
+        ],
+        "as": "restored"
+      },
+      {
+        "step": "'restored",
+        "with": {
+          "sent": "sent",
+          "restored": "restored"
+        }
+      },
+      {
+        "let": {
+          "seq": [
+            "add",
+            "seq",
+            1
+          ]
+        }
+      },
+      {
+        "do": [
+          "flow",
+          "'continuityCall",
+          {
+            "seq": "seq",
+            "name": "fl.tool",
+            "given": {
+              "flowId": "flowId",
+              "action": "fl.read",
+              "flowState": [
+                "merge",
+                "sent",
+                {
+                  "credits": [
+                    "sub",
+                    "sent.credits",
+                    1
+                  ]
+                }
+              ]
+            },
+            "refused": true
+          }
+        ],
+        "as": "invalid"
+      },
+      {
+        "step": "'tampered",
+        "with": {
+          "invalid": "invalid"
+        }
+      },
+      {
+        "return": {
+          "value": {
+            "sent": "sent",
+            "elapsedMs": "elapsedMs",
+            "restored": "restored",
+            "tamper": "invalid.code"
+          },
+          "direct": "direct",
+          "args": "args",
+          "seq": "seq"
+        }
+      }
+    ],
+    "observeContinuity": [
+      {
+        "let": {
+          "outSteps": [],
+          "at": "'definition",
+          "seq": 0,
+          "args": null,
+          "direct": null
+        }
+      },
+      {
+        "try": [
+          {
+            "step": "'policy",
+            "with": {
+              "execution": "execution",
+              "steps": "steps",
+              "expected": [
+                "keys",
+                "readback.order"
+              ],
+              "distinct": [
+                "distinctSize",
+                "execution.chain"
+              ]
+            }
+          },
+          {
+            "each": "steps",
+            "then": [
+              {
+                "let": {
+                  "at": "item"
+                }
+              },
+              {
+                "do": [
+                  "flow",
+                  [
+                    "at",
+                    {
+                      "direct": "'continuityDirect",
+                      "through": "'continuityThrough",
+                      "resumed": "'continuityResumed"
+                    },
+                    [
+                      "at",
+                      "readback.order",
+                      "item"
+                    ]
+                  ],
+                  {
+                    "execution": "execution",
+                    "target": "target",
+                    "args": "args",
+                    "direct": "direct",
+                    "seq": "seq"
+                  }
+                ],
+                "as": "res"
+              },
+              {
+                "let": {
+                  "args": "res.args",
+                  "direct": "res.direct",
+                  "seq": "res.seq"
+                }
+              },
+              {
+                "do": [
+                  "push",
+                  "outSteps",
+                  {
+                    "step": "item",
+                    "value": "res.value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "return": {
+              "id": "id",
+              "pass": true,
+              "detail": "readback.texts.continuity",
+              "evidence": {
+                "steps": "outSteps"
+              }
+            }
+          }
+        ],
+        "catch": [
+          {
+            "return": {
+              "id": "id",
+              "pass": false,
+              "detail": [
+                "text",
+                "'failed",
+                {
+                  "at": "at",
+                  "error": "error"
+                }
+              ],
+              "evidence": {
+                "steps": "outSteps"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "summarizeJourneys": [
+      {
+        "let": {
+          "expected": [
+            "map",
+            [
+              "prop",
+              "model",
+              "'userJourneys"
+            ],
+            "'j",
+            [
+              "prop",
+              "j",
+              "'id"
+            ]
+          ],
+          "counts": [
+            "tally",
+            "results",
+            "'id"
+          ],
+          "seen": [
+            "keys",
+            "counts"
+          ],
+          "total": "expected.length"
+        }
+      },
+      {
+        "let": {
+          "missingJourneys": [
+            "filter",
+            "expected",
+            "'id",
+            [
+              "not",
+              [
+                "hasOwn",
+                "counts",
+                "id"
+              ]
+            ]
+          ],
+          "duplicateJourneys": [
+            "filter",
+            "seen",
+            "'id",
+            [
+              "gt",
+              [
+                "at",
+                "counts",
+                "id"
+              ],
+              1
+            ]
+          ],
+          "unexpectedJourneys": [
+            "filter",
+            "seen",
+            "'id",
+            [
+              "not",
+              [
+                "includes",
+                "expected",
+                "id"
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "let": {
+          "passed": [
+            "count",
+            "results",
+            "'r",
+            [
+              "and",
+              [
+                "includes",
+                "expected",
+                "r.id"
+              ],
+              [
+                "eq",
+                [
+                  "at",
+                  "counts",
+                  "r.id"
+                ],
+                1
+              ],
+              [
+                "eq",
+                "r.pass",
+                true
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "let": {
+          "allPassed": [
+            "is",
+            "'complete",
+            {
+              "total": "total",
+              "passed": "passed",
+              "distinct": [
+                "distinctSize",
+                "expected"
+              ],
+              "missingJourneys": "missingJourneys",
+              "duplicateJourneys": "duplicateJourneys",
+              "unexpectedJourneys": "unexpectedJourneys"
+            }
+          ]
+        }
+      },
+      {
+        "return": {
+          "type": "readback.terms.report",
+          "version": "config.consoleVersion",
+          "expectedJourneys": "total",
+          "executedJourneys": [
+            "count",
+            [
+              "distinctList",
+              "expected"
+            ],
+            "'id",
+            [
+              "hasOwn",
+              "counts",
+              "id"
+            ]
+          ],
+          "modelKappa": [
+            "prop",
+            "model",
+            "'modelKappa"
+          ],
+          "sourceBlake3": [
+            "prop",
+            "cp",
+            "'source"
+          ],
+          "bundleBlake3": [
+            "prop",
+            "cp",
+            "'bundleBlake3"
+          ],
+          "missingJourneys": "missingJourneys",
+          "duplicateJourneys": "duplicateJourneys",
+          "unexpectedJourneys": "unexpectedJourneys",
+          "passed": "passed",
+          "total": "total",
+          "allPassed": "allPassed",
+          "results": "results"
+        }
+      }
+    ],
+    "observeReview": [
+      {
+        "let": {
+          "outSteps": [],
+          "requests": "readback.requests",
+          "review": "readback.review",
+          "facts": {
+            "plan": "plan",
+            "steps": "steps",
+            "review": "review",
+            "receipt": "receipt",
+            "target": "target"
+          }
+        }
+      },
+      {
+        "try": [
+          {
+            "step": "'review",
+            "with": "facts"
+          },
+          {
+            "let": {
+              "read": [
+                "init",
+                "'open"
+              ]
+            }
+          },
+          {
+            "do": [
+              "fetchOpen",
+              "requests.graph",
+              [
+                "merge",
+                "read",
+                "requests.ask",
+                {
+                  "body": [
+                    "json",
+                    {
+                      "query": [
+                        "atIdx",
+                        "readback.queries.proposals",
+                        0
+                      ]
+                    }
+                  ]
+                }
+              ]
+            ],
+            "as": "reply"
+          },
+          {
+            "step": "'reachable",
+            "with": {
+              "reply": "reply"
+            }
+          },
+          {
+            "do": [
+              "replyJson",
+              "reply"
+            ],
+            "as": "content"
+          },
+          {
+            "let": {
+              "queue": "content.data.releaseProposals",
+              "facts": [
+                "merge",
+                "facts",
+                {
+                  "queue": "queue"
+                }
+              ]
+            }
+          },
+          {
+            "step": "'listing",
+            "with": [
+              "merge",
+              "facts",
+              {
+                "content": "content"
+              }
+            ]
+          },
+          {
+            "if": "receipt",
+            "then": [
+              {
+                "do": [
+                  "flow",
+                  "'proposalHead",
+                  {}
+                ],
+                "as": "head"
+              },
+              {
+                "do": [
+                  "flow",
+                  "'checkedParent",
+                  {
+                    "live": "head",
+                    "installed": "target"
+                  }
+                ],
+                "as": "cp"
+              },
+              {
+                "step": "'approvalParent",
+                "with": {
+                  "parent": "cp"
+                }
+              },
+              {
+                "let": {
+                  "facts": [
+                    "merge",
+                    "facts",
+                    {
+                      "target": "head"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "let": {
+              "rows": [
+                "filter",
+                "queue",
+                "'r",
+                [
+                  "is",
+                  "'pending",
+                  [
+                    "merge",
+                    "facts",
+                    {
+                      "row": "r"
+                    }
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "if": [
+              "not",
+              "rows.length"
+            ],
+            "then": [
+              {
+                "return": {
+                  "id": "id",
+                  "pass": false,
+                  "detail": "readback.texts.none"
+                }
+              }
+            ]
+          },
+          {
+            "let": {
+              "chosen": [
+                "or",
+                [
+                  "find",
+                  "rows",
+                  "'r",
+                  [
+                    "eq",
+                    "r.candidateUuid",
+                    "receipt.candidateUuid"
+                  ]
+                ],
+                [
+                  "maxBy",
+                  "rows",
+                  "'logIndex"
+                ]
+              ]
+            }
+          },
+          {
+            "let": {
+              "facts": [
+                "merge",
+                "facts",
+                {
+                  "chosen": "chosen"
+                }
+              ]
+            }
+          },
+          {
+            "step": "'single",
+            "with": "facts"
+          },
+          {
+            "do": [
+              "push",
+              "outSteps",
+              [
+                "merge",
+                {
+                  "step": [
+                    "atIdx",
+                    "review.checks",
+                    0
+                  ]
+                },
+                [
+                  "pick",
+                  [
+                    "atIdx",
+                    "review.notes",
+                    0
+                  ],
+                  "facts"
+                ]
+              ]
+            ]
+          },
+          {
+            "do": [
+              "fetchOpen",
+              [
+                "text",
+                "'candidate",
+                "facts"
+              ],
+              "read"
+            ],
+            "as": "preview"
+          },
+          {
+            "let": {
+              "received": [
+                "headersOf",
+                "preview",
+                "requests.received"
+              ]
+            }
+          },
+          {
+            "let": {
+              "facts": [
+                "merge",
+                "facts",
+                {
+                  "preview": "preview",
+                  "received": "received"
+                }
+              ]
+            }
+          },
+          {
+            "step": "'previewed",
+            "with": "facts"
+          },
+          {
+            "do": [
+              "push",
+              "outSteps",
+              [
+                "merge",
+                {
+                  "step": [
+                    "atIdx",
+                    "review.checks",
+                    1
+                  ]
+                },
+                [
+                  "pick",
+                  [
+                    "atIdx",
+                    "review.notes",
+                    1
+                  ],
+                  "facts"
+                ]
+              ]
+            ]
+          },
+          {
+            "step": "'approved",
+            "with": "facts"
+          },
+          {
+            "do": [
+              "push",
+              "outSteps",
+              [
+                "merge",
+                {
+                  "step": [
+                    "atIdx",
+                    "review.checks",
+                    2
+                  ]
+                },
+                [
+                  "pick",
+                  [
+                    "atIdx",
+                    "review.notes",
+                    2
+                  ],
+                  "facts"
+                ]
+              ]
+            ]
+          },
+          {
+            "do": [
+              "flow",
+              "'proposalHead",
+              {}
+            ],
+            "as": "head2"
+          },
+          {
+            "step": "'confirmed",
+            "with": [
+              "merge",
+              "facts",
+              {
+                "head": "head2",
+                "digest": [
+                  "marker",
+                  "chosen.operations"
+                ]
+              }
+            ]
+          },
+          {
+            "do": [
+              "push",
+              "outSteps",
+              [
+                "merge",
+                {
+                  "step": [
+                    "atIdx",
+                    "review.checks",
+                    3
+                  ]
+                },
+                [
+                  "pick",
+                  [
+                    "atIdx",
+                    "review.notes",
+                    3
+                  ],
+                  "facts"
+                ]
+              ]
+            ]
+          },
+          {
+            "return": {
+              "id": "id",
+              "pass": true,
+              "detail": "readback.texts.reviewed",
+              "evidence": {
+                "steps": "outSteps"
+              }
+            }
+          }
+        ],
+        "catch": [
+          {
+            "return": {
+              "id": "id",
+              "pass": false,
+              "detail": "error.message",
+              "evidence": {
+                "steps": "outSteps"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "flowWrites": {
+    "recordAccountAction": [
+      "spec",
+      "facts",
+      "mark",
+      "item"
+    ],
+    "report": [
+      "spec",
+      "notes",
+      "steps",
+      "end"
+    ],
+    "readOwnChecked": [
+      "row"
+    ],
+    "accountEnrollment": [
+      "probe",
+      "item",
+      "who"
+    ],
+    "accountProfile": [
+      "profile",
+      "u",
+      "row",
+      "call",
+      "reply",
+      "answer",
+      "seen"
+    ],
+    "accountCheck": [
+      "facts",
+      "mark",
+      "record"
+    ],
+    "observeAccount": [
+      "facts",
+      "out"
+    ],
+    "checkPersonalStatement": [
+      "facts",
+      "uri",
+      "commit",
+      "kind",
+      "tag"
+    ],
+    "recordPersonalCommit": [
+      "facts"
+    ],
+    "stageAction": [
+      "exec",
+      "result",
+      "uri",
+      "owner",
+      "model",
+      "facts"
+    ],
+    "personalLaunch": [
+      "uri",
+      "modelKappa",
+      "response",
+      "exec"
+    ],
+    "personalPublication": [
+      "live",
+      "parent"
+    ],
+    "personalCheck": [
+      "facts",
+      "seen",
+      "mark",
+      "dk",
+      "options",
+      "index",
+      "rows",
+      "row"
+    ],
+    "observePersonal": [
+      "seen",
+      "facts",
+      "out"
+    ],
+    "proposalHead": [
+      "out"
+    ],
+    "checkedParent": [
+      "gt",
+      "queue"
+    ],
+    "requireCurrentReview": [
+      "head",
+      "staged",
+      "facts"
+    ],
+    "assemblyReadback": [
+      "owner",
+      "files"
+    ],
+    "inspectHandoff": [
+      "dk",
+      "options",
+      "list",
+      "rows",
+      "queue"
+    ],
+    "finishGraphHandoff": [
+      "key",
+      "subject",
+      "entry",
+      "seen",
+      "ack"
+    ],
+    "handoffRelease": [
+      "staged",
+      "last"
+    ],
+    "handoffGraph": [
+      "live",
+      "gt",
+      "targeted",
+      "cp"
+    ],
+    "handoffCheck": [
+      "entry",
+      "next",
+      "item"
+    ],
+    "observeHandoff": [
+      "out"
+    ],
+    "observeJourney": [
+      "out"
+    ],
+    "continuityPost": [
+      "reply",
+      "out"
+    ],
+    "continuityCall": [
+      "sent",
+      "answer",
+      "flag"
+    ],
+    "continuityDirect": [
+      "args",
+      "direct",
+      "live",
+      "okBase",
+      "cp",
+      "head",
+      "same"
+    ],
+    "continuityThrough": [
+      "seq",
+      "answer"
+    ],
+    "continuityResumed": [
+      "first",
+      "last",
+      "flowId",
+      "waitMs",
+      "fl",
+      "seq",
+      "initial",
+      "sent",
+      "body",
+      "saved",
+      "start",
+      "elapsedMs",
+      "restored",
+      "invalid"
+    ],
+    "observeContinuity": [
+      "outSteps",
+      "at",
+      "seq",
+      "args",
+      "direct",
+      "item",
+      "res"
+    ],
+    "summarizeJourneys": [
+      "expected",
+      "counts",
+      "seen",
+      "total",
+      "missingJourneys",
+      "duplicateJourneys",
+      "unexpectedJourneys",
+      "passed",
+      "allPassed"
+    ],
+    "observeReview": [
+      "outSteps",
+      "requests",
+      "review",
+      "facts",
+      "read",
+      "reply",
+      "content",
+      "queue",
+      "head",
+      "cp",
+      "rows",
+      "chosen",
+      "preview",
+      "received",
+      "head2"
+    ]
+  }
+}

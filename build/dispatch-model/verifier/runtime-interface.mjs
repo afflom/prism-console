@@ -215,7 +215,7 @@ export function classifyCallbacks(bundle){
      matchBrowsingHelpers(tree,text,browsing,services['compiler.driverModule']);
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browserProbes)matchProbeHelpers(tree,text);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.journeyReadback)matchReadbackHelpers(tree,text);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.journeyReadback)matchReadbackHelpers(tree,text,readDoc(bundle,'prism-workspace-source').runtime.journeyReadback);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules){
      const {interactionRules,services}=readDoc(bundle,'prism-workspace-source').runtime;
      matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'),interactionRules,services['compiler.driverModule']);

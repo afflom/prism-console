@@ -61,6 +61,8 @@ function plan(n){
   linkOidcIdentity:[one(['https://accounts.google.com','https://github.com','https://login.microsoftonline.com/x']),one(['a@b.co','A@B.co ','x@y.zz','@b.co','a@.co','a@b.','a b@c.dd','ab.co','a@bco','',null,'a@b.c']),one(['','',undefined,jwt(claims),jwt(claims),jwt(claims),'a.b','h..s'])],
   toggleOnboardingSkip:[one(['profile','identities'])],normalizeHandleLocal:[one(['uor://@x/y','@@x','X/','/','',null,'uor://uor://a',' @a '])],isValidHandleLocal:[one(['ann','uor://admin','a--b','-a','a-'])]}[operation];
  p.full=n%7===0;
+ // Now and then an updated account comes back without its profile.
+ if(flows&&n%60===7&&p.answer.account){p.answer.account.profile=null;p.args=[{profile:{displayName:'x'}}]}
  return p;
 }
 async function play(make,p){
