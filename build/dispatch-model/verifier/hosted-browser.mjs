@@ -1,6 +1,6 @@
 import {verifyAdmissionObservation} from './admission.mjs';
 import {blake3} from '@noble/hashes/blake3';
-import {checkedOrigin} from './browser-installation.mjs';
+import {checkedOrigin,packageEvidence} from './browser-installation.mjs';
 // Replay independently reviewed redacted browser records. The receipt pin
 // and the review index pin are supplied outside the browser and its reports.
 import assert from 'node:assert/strict';
@@ -254,7 +254,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
  assert.equal(installation.imageSha256,imageSha256);
  assert.equal(installation.receiptSha256,ledger.installationSha256);
  const expectedRebuilt=successorBytes==null?imageSha256:(assert.ok(Buffer.isBuffer(successorBytes),'Expected successor bundle Buffer'),sha(successorBytes));
- const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger,...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})};
+ const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger,...packageEvidence(installation),...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})};
  const bundle=JSON.parse(bytes);
  const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
  checkInventory(graph,policy.browser);
@@ -335,7 +335,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
  compareOutcomes(graph,outcomes);
  const observed=outcomes.filter(r=>r.status==='observed').map(r=>r.id);
  const incomplete=outcomes.filter(r=>r.status!=='observed').map(r=>r.id);
- return {bundleSha256:imageSha256,environment:{engine:index.engine,ledger,slotSha256:subject.slotSha256,...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})},
+ return {bundleSha256:imageSha256,environment:{engine:index.engine,ledger,slotSha256:subject.slotSha256,...packageEvidence(installation),...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})},
    reviewSha256:reviewPin,expected:policy.browser,baseline:policy.browser.slice(0,28),additional:policy.browser.slice(28),
    observed,incomplete,sessionPassed:observed,outcomes,releaseReady:incomplete.length===0};
 }

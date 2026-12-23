@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
 import {createSessionRecorder,captureSubject,journeySpec,sealJourneyObservation,writeReviewIndex,sha} from '../verifier/browser-capture.mjs';
 import {reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
-export function peerReplay(bundleBytes,origin,ledgerSha256){
+export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const receiptSha256=sha('disconnected peer fixture');
  const ledger={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:receiptSha256,ledgerSha256};
- const installation={origin,imageSha256:sha(bundleBytes),slotSha256:sha('fixture slot'),ledger,receiptSha256};
+ const installation={...packaging,origin,imageSha256:sha(bundleBytes),slotSha256:sha('fixture slot'),ledger,receiptSha256};
  const subject=captureSubject(installation),spec=journeySpec(bundleBytes,'J-14-cross-os-user-interop');
  const files=new Map(),sessions=[];
  let peer;

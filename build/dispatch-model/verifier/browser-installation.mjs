@@ -4,7 +4,9 @@ import {isAbsolute,relative,resolve,sep} from 'node:path';
 
 export function browserInstallation(bridge,verifier,folder,receipt,env){
  const fields=['PRISM_TESTNET_MODEL','PRISM_TESTNET_IMAGE','PRISM_MODEL_PIN','PRISM_IMAGE_PIN','PRISM_REQUEST_PIN'];
- if(!fields.some(k=>Object.hasOwn(env,k))){
+ const packaging=['PRISM_PACKAGE_DIR','PRISM_PACKAGE_PIN','PRISM_SLOT_PIN'];
+ const packaged=packaging.some(k=>Object.hasOwn(env,k));
+ if(!packaged&&!fields.some(k=>Object.hasOwn(env,k))){
    const bytes=readFileSync(resolve(bridge,'build/publisher-testnet.json'));
    return {bytes,installation:verifier.verifyInstallation(bytes,receipt,env.PRISM_RECEIPT_PIN)};
  }
@@ -15,9 +17,14 @@ export function browserInstallation(bridge,verifier,folder,receipt,env){
    return readFileSync(actual);
  }
  const bytes=independent(env.PRISM_TESTNET_IMAGE);
- const installation=verifier.verifyModeledInstallation(bytes,independent(env.PRISM_TESTNET_MODEL),{
+ let installation=verifier.verifyModeledInstallation(bytes,independent(env.PRISM_TESTNET_MODEL),{
    modelSha256:env.PRISM_MODEL_PIN,imageSha256:env.PRISM_IMAGE_PIN,requestSha256:env.PRISM_REQUEST_PIN
  },receipt,env.PRISM_RECEIPT_PIN);
+ if(packaged){
+   assert.ok(packaging.every(k=>env[k]),'Incomplete slot package inputs');
+   independent(resolve(env.PRISM_PACKAGE_DIR,'SHA256SUMS'));
+   installation=verifier.bindSlotPackage(installation,env.PRISM_REQUEST_PIN,env);
+ }
  assert.ok(installation.origin);
  return {bytes,installation};
 }
@@ -27,4 +34,15 @@ export function checkedOrigin(origin){
  assert.ok(site.origin===origin&&site.protocol==='https:'&&site.hostname.replace(/\.$/,'')!=='prism.uor.foundation',
    'Expected a verified isolated HTTPS origin');
  return origin;
+}
+
+export function packageEvidence(installation){
+ const fields=['requestSha256','packageManifestSha256'];
+ if(!fields.some(k=>Object.hasOwn(installation,k)))return {};
+ assert.ok(installation.origin);
+ for(const key of fields){
+   assert.match(installation[key],/^[a-f0-9]{64}$/);
+   assert.notEqual(installation[key],'0'.repeat(64));
+ }
+ return Object.fromEntries(fields.map(k=>[k,installation[k]]));
 }

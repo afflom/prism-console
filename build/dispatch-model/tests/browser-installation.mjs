@@ -38,6 +38,24 @@ try{
    if(modeled){
      assert.throws(()=>run({...env,PRISM_IMAGE_PIN:undefined}));
      assert.throws(()=>run({...env,PRISM_TESTNET_MODEL:folder}));
+     const pkg={...env,PRISM_PACKAGE_DIR:join(bridge,'build/review-v2'),PRISM_SLOT_PIN:sha('slot'),
+       PRISM_PACKAGE_PIN:'69fb0b5bfe6887816eb112b745f37ca30a3b62c5027c9927cfeb315839facbcd'};
+     const bound=run(pkg).installation,subjectWithPackage=captureSubject(bound);
+     const review=subject=>{
+       const indexBytes=pack({type:'prism.browser.review.v1',subject,engine:'Chromium 1.2.3.4',rows:[]});
+       return reviewHostedBrowser({bytes,installation:bound,indexBytes,reviewPin:sha(indexBytes)});
+     };
+     assert.equal(review(subjectWithPackage).environment.packageManifestSha256,pkg.PRISM_PACKAGE_PIN);
+     assert.equal(subjectWithPackage.requestSha256,pkg.PRISM_REQUEST_PIN);
+     assert.throws(()=>review(subject));
+     assert.throws(()=>replay(subjectWithPackage));
+     for(const key of ['requestSha256','packageManifestSha256']){
+       assert.throws(()=>review({...subjectWithPackage,[key]:sha('wrong')}));
+       assert.throws(()=>captureSubject({...bound,[key]:undefined}));
+     }
+     for(const key of ['PRISM_SLOT_PIN','PRISM_PACKAGE_PIN','PRISM_PACKAGE_DIR'])
+       assert.throws(()=>run({...pkg,[key]:undefined}));
+     assert.throws(()=>run({...pkg,PRISM_PACKAGE_PIN:sha('other')}));
      assert.throws(()=>run({...env,PRISM_REQUEST_PIN:sha('other')}));
    }
  }
