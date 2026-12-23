@@ -1214,3 +1214,16 @@ comparison operations, path selection and draft key policy. The
 renderBootstrapAnchorHtml group retains four application callbacks.
 Strict inventory still has 16 open groups on both images. These reviews
 do not apply to the modified live-preview worker.
+
+### Edge response and offline bootstrap title
+
+The [six-report index](authority-runtime/51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e-index.json)
+has SHA-256 35e1018341a160c326825800f413fd4577945b4359565d3c76d9af7586f8c79c.
+The [admission report](authority-runtime/edge-response-admission.json)
+on 8e3fe26 records 832 generated functions with zero inherited Wasm,
+158 browser form submissions and all 41 direct controls. Both engines
+reproduced 95d823de and 31f3dc0e in sequence and in separate processes.
+Integrated runtime checked 42 cases and nine refusals per engine.
+Independent owner checks retain 363 generic callbacks. The 579
+application callbacks leave 16 groups open. Strict admission refused
+the image and runtime.accepted remained false.
