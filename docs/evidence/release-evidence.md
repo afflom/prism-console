@@ -622,3 +622,9 @@ delegation flag must be false. The request body is compared against the
 expected lookup as it streams in. The page compares the ledger with the
 Testnet reply and the standards fields with the exact projected witness,
 including the per-row execution mode.
+
+For the #8 composition at 4fed64f, pass its build/served-directory.json
+as the first argument to tests/served-successor.mjs and append
+`--directory-policy` after the stable directory. This switches only the
+controller pin to dc66c912. The child and queue fixtures stay the same.
+Both pinned controllers passed the signing and transport rehearsal.

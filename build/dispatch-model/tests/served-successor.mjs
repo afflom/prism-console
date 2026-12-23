@@ -19,7 +19,10 @@ const [served,child,stable]=process.argv.slice(2);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const image=readFileSync(served);
-assert.equal(sha(image),'013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9');
+const expectedController=process.argv.includes('--directory-policy')
+ ? 'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2'
+ : '013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9';
+assert.equal(sha(image),expectedController);
 const script=JSON.parse(image).assets['/manager-app.js'].bodyText;
 const names=['UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest','sameRecord','requireMatch','attachSuccessor','testnetReview','handoffModel','handoffRule','reviewStep','graphValue','coversStandards','admittedSuccessors','admittedReceipt','assemblyReadback','b64e','proposalReview','releaseReview','reviewProtocol'];
 const code=parse(script,{ecmaVersion:'latest',sourceType:'module'}).body.filter(n=>names.includes(n.id?.name??n.declarations?.[0]?.id?.name)).map(n=>script.slice(n.start,n.end));
