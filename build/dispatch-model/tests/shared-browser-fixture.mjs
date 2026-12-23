@@ -16,10 +16,11 @@ function restore(parent,parentPin,patch,patchPin,path,pin){
  else writeFileSync(path,data,{flag:'wx',mode:0o600});
  console.log(path,pin);
 }
-const reset=process.argv.length===3&&process.argv[2]==='--reader-reset';
+const owner=process.argv.length===3&&process.argv[2]==='--reader-owner';
+const reset=owner||process.argv.length===3&&process.argv[2]==='--reader-reset';
 const session=reset||process.argv.length===3&&process.argv[2]==='--reader-session';
 const combined=session||process.argv.length===3&&process.argv[2]==='--combined-browser';
-assert.ok(process.argv.length===2||combined,'Expected no arguments, --combined-browser or --reader-session or --reader-reset');
+assert.ok(process.argv.length===2||combined,'Expected no arguments, --combined-browser, --reader-session, --reader-reset or --reader-owner');
 restore('build/handoff-files-seed.json','41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d',
  'shared-browser','6cd046fe335d97b71b2973f0764e2d29706d2748e969cc0b4dac6fee23ffb28f',
  sharedBrowser.seedPath,sharedBrowser.candidate);
@@ -40,3 +41,6 @@ if(session)restore(combinedBrowser.seedPath,combinedBrowser.candidate,
 if(reset)restore('build/reader-session.json','1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51',
  'reader-reset','53c015de812e32cac67fc39dba55a4e34e51f9a7c84b7e0fe3e6e7b34cf913b8',
  'build/reader-reset.json','ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241');
+if(owner)restore('build/reader-reset.json','ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241',
+ 'reader-owner','cb66ec2f0ed203dc1cef3acc4161ea576db705eefe896a4623679e4e6730c535',
+ 'build/reader-owner.json','9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d');

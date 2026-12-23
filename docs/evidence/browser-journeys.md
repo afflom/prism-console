@@ -1447,3 +1447,39 @@ No deployment, account sign-in or publisher submission occurred.
 Both engines opened the same MCP compiler source
 `blake3:666955b8834f05df65c40325bd8882695884bc240c4d4dbace722c6868369c20`
 and refused two wrong issuers and two wrong resources each.
+
+### Check reader ownership without a drawer refresh
+
+The [unsigned owner request](owner-review-request.json) uses the
+[9b0920a0 build](https://github.com/afflom/prism-console/blob/0a495ec/docs/evidence/stage-ports.md#check-the-navigation-owner-independently-of-the-drawer).
+This separate offline test leaves the enrollment fixture 4fb5dfd8 intact.
+The browser comparison uses the three preceding review.test images.
+
+```sh
+node tests/shared-browser-fixture.mjs --reader-owner
+seed=build/reader-owner.json
+s=9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/owner-review-bound.json
+b=67457f90aff969dd48710d3fbb090f33f57bfb2aa40fa4a694993e5feabce57e
+image=build/publisher-owner-review.json
+i=5cfacf62e63b419fbaa9e1bc5405b2d3ab6b7c1470e6fa4efc3c6106da813262
+request=../../docs/evidence/owner-review-request.json
+r=428a86fdb2acb5327b7c19d35b5afca5f262aedd00349cacca3364d3e46977d9
+node bootstrap/combined-origin.mjs --reader-owner --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/owner-review-slot --model "$model" "$m" "$image" "$i"
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$request"
+node bootstrap/package-slot.mjs build/owner-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/owner-review-slot && sha256sum -c SHA256SUMS)
+node tests/team-reader.mjs --reader-owner
+```
+
+Both engines opened source
+`blake3:f6186a3f77f07237b69f1b7691c8f249e7c0c477411a6a2fce369743f986590a`.
+The image occupies 8,040,604 bytes in 212 parts. All six package files
+verified. Chromium checked 40 delayed replies, 12 pending key changes
+and ten cases without an immediate drawer refresh. Only 5cfacf62 passed
+the simulated 401, enrollment, startup, first certificate and tab cases.
+The checks used synthetic data and sent no publisher request.
