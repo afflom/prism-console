@@ -55,7 +55,7 @@ function checkMemberProfilePath(profile){
   const real=fs.realpathSync(profile);
   assert.ok(fs.statSync(real).isDirectory(),'Member profile must be a directory');
   const relative=path.relative(checkoutRoot,real);
-  assert.ok(relative.startsWith('..')&&!path.isAbsolute(relative),'Member profile must be outside the checkout');
+  assert.ok(relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative),'Member profile must be outside the checkout');
   assert.equal(fs.readdirSync(real).length,0,'Member profile directory must be empty before the run');
   return real;
 }
@@ -418,6 +418,13 @@ if(memberReopen){
       /Worker ledger differs from installation/);
     await assert.rejects(enrollmentJourney({origin,identity,memberProfile:path.resolve('tests')}),/outside the checkout/);
     await assert.rejects(enrollmentJourney({origin,identity,memberProfile}),/must be empty before the run/);
+    const inTree=fs.mkdtempSync(path.join(checkoutRoot,'..member-'));
+    const nestedInTree=path.join(inTree,'nested');
+    fs.mkdirSync(nestedInTree);
+    try{
+      await assert.rejects(enrollmentJourney({origin,identity,memberProfile:inTree}),/outside the checkout/);
+      await assert.rejects(enrollmentJourney({origin,identity,memberProfile:nestedInTree}),/outside the checkout/);
+    }finally{fs.rmSync(inTree,{recursive:true,force:true})}
     // The runner stops on the first response from another ledger, and refuses a fixture identity.
     served=sha('another ledger');
     await assert.rejects(enrollmentJourney({origin,identity}),/Worker ledger differs from installation/);
@@ -427,9 +434,9 @@ if(memberReopen){
       sameAccount:true,sameKeyFingerprint:true,sameLedger:true,pathRedacted:true,
       hostedReportAccepted:true,wrongAccountRefused:true,wrongLedgerRefused:true,
       profileInsideCheckoutRefused:true,nonEmptyProfileRefused:true,
-      alteredHandoffsRefused:Object.keys(memberFaults).length,
+      dotDotMemberPathsRefused:true,alteredHandoffsRefused:Object.keys(memberFaults).length,
       responsesChecked:memberHandoff.readback.responsesChecked};
-    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,memberProfileWrongAccount:true,memberProfileWrongLedger:true,memberProfileInsideCheckout:true,memberProfileNotEmpty:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true])),...Object.fromEntries(Object.keys(memberFaults).map(name=>['memberProfile/'+name,true]))};
+    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,memberProfileWrongAccount:true,memberProfileWrongLedger:true,memberProfileInsideCheckout:true,memberProfileNotEmpty:true,memberProfileDotDotMember:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true])),...Object.fromEntries(Object.keys(memberFaults).map(name=>['memberProfile/'+name,true]))};
     const text=JSON.stringify(report,null,2)+'\n';
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');

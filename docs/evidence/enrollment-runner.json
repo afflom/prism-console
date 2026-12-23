@@ -9,9 +9,9 @@
     "responsesOffLedger": 0
   },
   "api": {
-    "handle": "j30-h-dfdd5f3c",
-    "keyFingerprint": "sha256:db470182985a73563770dcc6d68ea4b008de7e3e37f2c61939e05b837a54d6d2",
-    "duplicateKeyFingerprint": "sha256:5998647857679f655951b04c8103ab7400cb645cbe6f60549fcb272822786f18",
+    "handle": "j30-h-494cc6b7",
+    "keyFingerprint": "sha256:4036ff84afb570a79df4f0450b54687512c32c5a98da7a9c0f5470c43a7a0483",
+    "duplicateKeyFingerprint": "sha256:3fad83daf618952d137aabf672ee6b8447c9bdc840201b7dd1dbb8bbdda06388",
     "ledgerIndex": 4456000000,
     "enrollment": {
       "flags": {
@@ -80,8 +80,8 @@
   "browser": [
     {
       "finish": "click",
-      "handle": "j30-w-84a04546",
-      "keyFingerprint": "sha256:abcf64ddf6ecb623fe286992b30ef589f4ae6d622d2cfe0acf0f7b4b7a30465f",
+      "handle": "j30-w-a9fb5919",
+      "keyFingerprint": "sha256:292aedcdbe40a373e86438811e7ac60d2232dbb98b328a0ca9acfb903fa68622",
       "progress": {
         "flags": {
           "accountCreated": true,
@@ -103,14 +103,14 @@
       },
       "freshSessionReadback": {
         "browserProcess": "new",
-        "signedInAs": "j30-w-84a04546"
+        "signedInAs": "j30-w-a9fb5919"
       },
       "pageErrors": []
     },
     {
       "finish": "keyboard",
-      "handle": "j30-w-0dbb50e0",
-      "keyFingerprint": "sha256:9ed82c3866d80a815f0ee488acd13821f8167f60051a507f617be85295fbd420",
+      "handle": "j30-w-2dec531b",
+      "keyFingerprint": "sha256:b7d33d55477a13f615822265aacf13fae9e1e789a89cf07ad3b24180625aaed8",
       "progress": {
         "flags": {
           "accountCreated": true,
@@ -132,7 +132,7 @@
       },
       "freshSessionReadback": {
         "browserProcess": "new",
-        "signedInAs": "j30-w-0dbb50e0"
+        "signedInAs": "j30-w-2dec531b"
       },
       "pageErrors": []
     }
@@ -149,6 +149,7 @@
     "wrongLedgerRefused": true,
     "profileInsideCheckoutRefused": true,
     "nonEmptyProfileRefused": true,
+    "dotDotMemberPathsRefused": true,
     "alteredHandoffsRefused": 7,
     "responsesChecked": 3
   },
@@ -171,6 +172,7 @@
     "memberProfileWrongLedger": true,
     "memberProfileInsideCheckout": true,
     "memberProfileNotEmpty": true,
+    "memberProfileDotDotMember": true,
     "missingKeyFingerprint": true,
     "duplicateKeyFingerprintReused": true,
     "initialVerifiedStepsChanged": true,
