@@ -389,3 +389,22 @@ Run `node --max-old-space-size=3400 tests/modeled-release.mjs "$BRIDGE" "$REVIEW
 to exercise the selector without network requests. The fresh issuer run
 reproduced dd10b701 and child fd443ed6, rejecting ten changed inputs.
 This check ends before staging or submission.
+
+Pass `--stage` to run the full multipart staging and SQLite ledger-export
+comparison rehearsal over `--rehearsal-loopback` (strictly
+`http://127.0.0.1:<port>`, recorded with `scope: "local-rehearsal"` and
+refused as a `publisher-testnet` report; omitting `--rehearsal-loopback`
+keeps `--stage` and `--compare` strictly HTTPS):
+
+```sh
+node --max-old-space-size=3400 tests/modeled-release.mjs "$BRIDGE" "$REVIEW_ROOT" --stage
+```
+
+Verified locally against `#35` `origin/main` (`c6179d3`) and `#31`
+`2cd917e7` (`dd10b701` → `fd443ed65648a90c4adf3af777f1aace66ed00c0bb74d37ce776d570cfec8625`):
+- `uploadParts`: `25` (dropped 5th reply recovered, duplicate retries idempotent, private readback & cross-account denial passed, `publishedConsole` held submission and reproduced `fd443ed6`)
+- `responses`: `950` ledger-checked responses
+- `stagedReceipts`: `395` (`394` parts + `1` kernel head), `proposalRows`: `395`
+- `evidenceRefused`: `/artifacts/runtime-capabilities.json`, `/artifacts/standards-conformance-witness.json`, `/artifacts/capability-conformance-transcript.json`
+- `compareRefusals`: `5` (missing entry, altered attestation, wrong `ledgerSha256`, swapped entries, wrong installation `receiptSha256`)
+- `releaseReady`: `false`, zero credentials in output, no submission or approval.

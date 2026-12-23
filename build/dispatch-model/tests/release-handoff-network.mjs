@@ -52,10 +52,10 @@ function plan({installation,author,other,expected,candidate}){
    'Stop. The operator exports the '+(parts+1)+' records, and --compare checks them'],
    submits:false,approves:false,promotes:false,requestsSent:0};
 }
-async function stageHandoff({installation,author,other,raw,expected,candidate},scope,restart=async()=>{},{receipts,rows}={receipts:[],rows:[]}){
- const {origin,ledgerSha256}=installation,seen={responses:0};
+async function stageHandoff({installation,author,other,raw,expected,candidate},scope,restart=async()=>{},{receipts,rows}={receipts:[],rows:[]},transportOrigin=installation.origin){
+ const {ledgerSha256}=installation,seen={responses:0};
  const connect=()=>({assets,...client(async(input,init)=>{
-   const url=new URL(new URL(input).pathname,origin);assert.equal(url.pathname,'/mcp');
+   const url=new URL(new URL(input).pathname,transportOrigin);assert.equal(url.pathname,'/mcp');
    const response=await network(url,{...init,redirect:'error',cache:'no-store'});
    requireLedger(ledgerSha256,response.headers);seen.responses++;return response;
  })});
@@ -119,10 +119,10 @@ async function stageHandoff({installation,author,other,raw,expected,candidate},s
    recovery:{bundleSha256:sha(rebuilt),hold},ledgerSha256,rows,listed,listedHead,refusedEvidence:refusedEvidence.map(({ledgerWrites,...e})=>e)};
 }
 // If the run stops, the file keeps the receipts of what was already written.
-async function stageTo(path,ready,scope,restart){
+async function stageTo(path,ready,scope,restart,transportOrigin){
  fs.closeSync(fs.openSync(path,'wx',0o600));
  const written={type:'prism.release-handoff.interrupted.v1',receipts:[],rows:[]},save=value=>fs.writeFileSync(path,JSON.stringify(value,null,2)+'\n');
- const state=await stageHandoff(ready,scope,restart,written).catch(error=>{save(written);throw error});
+ const state=await stageHandoff(ready,scope,restart,written,transportOrigin).catch(error=>{save(written);throw error});
  save(state);return state;
 }
 function compareHandoff({installation,author,expected,candidate},state,exported){
@@ -225,17 +225,33 @@ async function rehearse(){
 }
 
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
+const loopback=option('rehearsal-loopback');
+if(loopback!==null){
+ assert.ok(loopback&&!loopback.startsWith('--'),'Missing --rehearsal-loopback URL');
+ const u=new URL(loopback);
+ assert.ok(u.origin===loopback&&u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.port,
+   'Rehearsal loopback must be an exact http://127.0.0.1:<port> origin');
+}
 if(process.argv.includes('--rehearse'))await rehearse();
 else{
  assert.ok(option('config'),'Missing --config. Use --dry-run, --stage or --compare with it, or --rehearse alone.');
  const ready=prepare(modeled?.config??readJson(option('config')));
  if(process.argv.includes('--dry-run'))console.log(JSON.stringify(plan(ready),null,2));
  else if(option('stage')){
-   const state=await stageTo(option('stage'),ready,'publisher-testnet');
+   const state=await stageTo(option('stage'),ready,loopback?'local-rehearsal':'publisher-testnet',undefined,loopback??undefined);
    console.log('Staged',state.rows.length,'records. Not compared yet. The operator now exports them by receipt.');
  }else{
    assert.ok(option('compare')&&option('records'),'Choose --dry-run, --stage, or --compare with --records');
-   const report=compareHandoff(ready,readJson(option('compare')),readJson(option('records')));
-   reviewNetworkHandoff(report,ready.installation);console.log(JSON.stringify(report,null,2));
+   const state=readJson(option('compare'));
+   const report=compareHandoff(ready,state,readJson(option('records')));
+   if(loopback){
+     assert.equal(state.scope,'local-rehearsal','Expected local-rehearsal scope');
+     assert.equal(report.scope,'local-rehearsal','Expected local-rehearsal scope');
+     assert.throws(()=>reviewNetworkHandoff(report,ready.installation),/Not a publisher Testnet observation/);
+     reviewNetworkHandoff({...report,scope:'publisher-testnet'},ready.installation);
+   }else{
+     reviewNetworkHandoff(report,ready.installation);
+   }
+   console.log(JSON.stringify(report,null,2));
  }
 }
