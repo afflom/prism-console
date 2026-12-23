@@ -1,7 +1,7 @@
 // Check the installed subscriptions against an independent last-started
 // oracle, including failures, not just the order of the final rows.
 import assert from 'node:assert/strict';
-import {combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
+import {streamRouteImage,combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 const file='/catalog/uor-foundation.json',uri='uor://example/channel';
 const query='query($u:String!){resolveResource(uri:$u)}';
@@ -55,7 +55,7 @@ const graph=[uri],catalog=['uor://uor.foundation',file],alias=['https://example.
 const direct=['https://example.invalid/feed','https://example.invalid/feed'];
 const inputs=[[graph,graph,graph,graph],[direct,graph,direct,graph],[catalog,alias,catalog,alias],
  [graph,direct,catalog,graph]];
-for(const [name,pin] of [['combined-browser',combinedBrowserImage],['display-session',displaySessionImage]]){
+for(const [name,pin] of process.argv.includes('--stream-route')?[['stream-route',streamRouteImage]]:[['combined-browser',combinedBrowserImage],['display-session',displaySessionImage]]){
  const image=load(name,pin);
  let count=0;
  for(const requests of inputs)for(const order of schedules)for(let failures=0;failures<16;failures++){
