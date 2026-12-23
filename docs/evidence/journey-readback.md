@@ -61,9 +61,13 @@ refused. The comparison counts them apart, as `earlier`.
 
 ## Independent review of the emitted helpers
 
-This review was made on `467eb63f`. `readbackRule` changed in the correction, so
-its two sites are open again on `15a11c4a` and `c02bcefe`. The two of the new
-`readbackShape` are open too. The other eleven keep their approval.
+The original review covered `467eb63f`. The [independent comparison](shared-browser.md)
+checks the new `readbackShape` and the revised `readbackRule`. Each is a
+generic interpreter with one inner callback. Neither contains an identifier
+alphabet, a protocol prefix or an application length limit. The model
+supplies these values. The verifier binds the two helpers and their
+callbacks to their exact owners and bodies, bringing the reviewed reader
+total to 15 sites.
 
 On 467eb63f the verifier at a790e87 found 480 open callbacks. The
 independent review below covers 13 of them. The resulting counts are
@@ -163,9 +167,9 @@ not text. They agree on all of them. The test also changes each field of each
 shape and sees every change.
 
 `467eb63f` and `d020162a` stay as negative controls. This branch no longer builds
-them. Commit `7d36747` does, with the same two options. Copy them to other names,
-because the corrected builds use the same files. The `--drawer-collection` step
-still names `d020162a` as its parent and has to be built again on `c02bcefe`.
+them. Commit `7d36747` does, with the same two options. Keep those files under separate names.
+The corrected [drawer](drawer-collection.md) and [shared browser](shared-browser.md)
+both use `c02bcefe` as their input.
 
 ```sh
 node --expose-gc tests/stage.mjs --bundle build/latest-order.json
@@ -203,10 +207,10 @@ refused earlier as described above. No other differences were observed.
 Chromium preserved the latest document in all 15 overlap cases.
 
 The composition check verifies both sets of reviewed helpers, refuses
-moving any of 264 browser and 108 worker sites and rejects 38 changes to
+moving any of 268 browser and 125 worker sites and rejects 38 changes to
 fixed release fields. It compares the direct review to a private snapshot
 before using the snapshot for repeated callback mutations. The integrated
-image has 507 application sites and 533 generic sites across its 1,040
+image has 486 application sites and 554 generic sites across its 1,040
 library and mixed callbacks. The common control has a different inventory.
 
 From `build/dispatch-model`, use the existing [ordered browser

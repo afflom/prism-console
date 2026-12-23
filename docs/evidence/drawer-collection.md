@@ -1,10 +1,9 @@
 # Personal drawer selection and stale responses
 
-This compatibility build starts at ordered-readback d020162a on #8.
-It keeps the ordered record and refresh helpers, guarded navigation and
-journey readbacks. It also inherits the parent's dynamic pattern check,
-so it is unsuitable for submission. Neither this build nor the other
-three browser inputs in this comparison carry release approval.
+The corrected build starts at ordered readback c02bcefe. It keeps the
+ordered record and refresh helpers, guarded navigation and journey
+readbacks. The [shared browser](shared-browser.md) also includes offline
+recovery. These are separate comparison inputs for #8.
 
 The [collection model](../../build/dispatch-model/models/drawer-collection.json)
 chooses the list, key, stored selection, retention rule, record, query,
@@ -31,9 +30,9 @@ node tests/drawer-collection-review.mjs
 node --max-old-space-size=2700 tests/drawer-collection-review.mjs --compiler
 ```
 
-Native and portable rebuilds produced 8,348,589 bytes, SHA-256
-`9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482`.
-This adds 1,422 bytes to d020162a, leaving 40,018 before evidence.
+Native and portable rebuilds produced 8,349,517 bytes, SHA-256
+`207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d`.
+This adds 1,422 bytes to c02bcefe, leaving 39,090 before evidence.
 
 Chromium executed the emitted functions with local storage and transport
 substitutes. All four images agreed in 3,000 seeded sessions. In separate
@@ -42,14 +41,18 @@ locking, replacing custody, starting a later sync, merging directly or
 locking while awaiting a key. The new build refused all six.
 
 The review compared all unrelated browser declarations, the entire worker
-and 371 reviewed callbacks. All matched. The five new drawer callbacks
+and 394 reviewed callbacks. All matched. The five new drawer callbacks
 remain open for independent review, down from nine in the ordered input.
-498 other callbacks remain open. The verifier refused a change to each of
+477 other callbacks remain open. The verifier refused a change to each of
 the four declarations and to each of three model rules.
 
-The compiler also refused all three changes on both engines. Run
-`node --expose-gc tests/stage.mjs --bundle build/drawer-collection.json`
-to see the inherited release blocker. At be6a1cd both engines checked
-15 script chunks and rejected /manager-app.js at zero-based index 6 of
-10 with BRITTLE_ADMISSION_PATTERN_FORBIDDEN. Each passed the other 86
-checks. The staging command exited 1.
+The compiler also refused all three changes on both engines.
+
+## Earlier refusal
+
+At a66672c the same drawer step took d020162a as input. Its output
+`9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482`
+retained the dynamic pattern check. The staging command rejected
+/manager-app.js at zero-based index 6 of 10 with
+BRITTLE_ADMISSION_PATTERN_FORBIDDEN. Keep that image under
+`build/drawer-collection-control.json` for the optional predicate comparison.

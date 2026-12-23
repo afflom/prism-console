@@ -18,7 +18,9 @@ function load(name,pin){
    config:JSON.parse(assets['/index.html'].bodyText.match(/<script[^>]*id="uor-model"[^>]*>([^<]*)<\/script>/)[1])};
 }
 const parent=load('issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
-const {ui,runtime,script,config}=process.argv.includes('--ordered-readback')
+const {ui,runtime,script,config}=process.argv.includes('--shared-browser')
+ ?load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb')
+ :process.argv.includes('--ordered-readback')
  ?load('ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67')
  :load('journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0');
 assert.deepEqual(ui.userJourneys,parent.ui.userJourneys);

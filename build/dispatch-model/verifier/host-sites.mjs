@@ -136,9 +136,10 @@ const browsingSites=[
 // callers, including launch, navigation, subscriptions and pins, stay open.
 // The combined browser retains the ordered helpers and the readback changes.
 // tests/composed-review.mjs --ordered-readback compares both boundaries.
-const drawerCollection='9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482';
+const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
+const drawerCollection='207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d';
 const orderedReadback='c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67';
-const orderedImages=new Set([drawerCollection,orderedReadback,
+const orderedImages=new Set([sharedBrowser,drawerCollection,orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -187,12 +188,14 @@ const accountReaders=[
 // the functions that edge-dispatch.mjs lists. No review covers those.
 const dispatchImages=new Set(['0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
-const readbackImages=new Set([drawerCollection,orderedReadback,journeyReadback]);
+const readbackImages=new Set([sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
-// readbackRule changed after that review and waits for another one.
+// The shape and rule comparison is in tests/readback-predicate-review.mjs.
 const readbackSites=[
+ ['readbackRule','generic-interpreter','09da69adee6c24f2c1f22775dd11f6181d21f991cbc4182ccfa7963fd6ceb1d4'],
+ ['readbackShape','generic-interpreter','31f103dd498701aca5d69d5ea2a68aa6724cfacf8c4950222a803cae23bbc90a'],
  ['readbackRow','generic-interpreter','ce33e8f47a79a903781a50de0febe136a28d563dd9a94b0658f1f3408a396990'],
  ['readbackStep','generic-interpreter'],
  ['readbackText','generic-display'],

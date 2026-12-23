@@ -22,6 +22,7 @@ const code=source('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695
 assert.ok(source('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8')===code);
 assert.ok(source('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d')===code);
 const variants=[
+ ['shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb'],
  ['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec'],
  ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],
  ['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4'],
@@ -29,7 +30,7 @@ const variants=[
  ['latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
  ['journey-readback','15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0'],
  ['ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67'],
- ['drawer-collection','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482'],
+ ['drawer-collection','207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d'],
  ['recovery-page','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e'],
 ];
 const extra=process.argv.slice(2);

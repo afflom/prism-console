@@ -11,8 +11,11 @@ const read=(name,pin)=>{
  assert.equal(sha(raw),pin);
  return JSON.parse(raw);
 };
-const child=read('drawer-collection','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482');
-const parent=read('ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96');
+const shared=process.argv.includes('--shared-browser');
+const child=shared
+ ?read('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb')
+ :read('drawer-collection','207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d');
+const parent=read('ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67');
 const edge='/artifacts/edge-translator-shim.js',browser='/manager-app.js';
 const doc=key=>JSON.parse(child.assets[key].bodyText);
 const source=doc(sourcePath),{drivers}=doc('/artifacts/prism-runtime-library.json');
@@ -54,7 +57,20 @@ if(process.argv.includes('--compiler')){
  const a=inspect(parent),b=inspect(child);
  assert.ok(a.open.length>0);
  assert.equal(b.owners.length,Object.keys(collectionDigests).length);
- assert.deepEqual(a.unchanged,b.unchanged);
+ if(shared){
+   // Account for just the independently reviewed recovery worker.
+   const expected=read('recovery-page','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e');
+   assert.equal(b.unchanged.worker,sha(expected.assets[edge].bodyText));
+   assert.notEqual(a.unchanged.worker,b.unchanged.worker);
+   const page='renderBootstrapAnchorHtml';
+   const reviews=b.unchanged.approved.filter(([path,entry])=>path===edge&&entry===page);
+   assert.equal(reviews.some(([,,name])=>name===page),false);
+   assert.deepEqual(reviews.filter(([,,name])=>name==='esc'),[
+    [edge,page,'esc','cc293fa9244218718646088fa82eb2d82afbd13701ff4a67ebafff04fd1d189f',{owner:page,category:'generic-encoding'}]
+   ]);
+   const {worker,...before}=a.unchanged,{worker:afterWorker,...after}=b.unchanged;
+   assert.deepEqual(before,after);
+ }else assert.deepEqual(a.unchanged,b.unchanged);
  assert.equal(a.other,b.other);
  for(const change of changes){
   const altered=structuredClone(source);

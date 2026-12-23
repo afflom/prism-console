@@ -25,10 +25,12 @@ function load(name,pin){
 }
 const parent=load('issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const ordered=load('browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4');
-const combined=load('ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96');
+const combined=load('ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67');
 assert.equal(ordered.code,combined.code);
 assert.deepEqual(ordered.browse,combined.browse);
-const child=load('drawer-collection','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482');
+const child=process.argv.includes('--shared-browser')
+ ?load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb')
+ :load('drawer-collection','207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});

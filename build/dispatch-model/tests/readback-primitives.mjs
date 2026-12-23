@@ -37,13 +37,18 @@ const env={readback,
  AbortSignal:{timeout:ms=>({ms})},
  fetch:async(...args)=>{calls.push(args);return 'response'}
 };
-const names=['readbackRule','readbackRow','readbackStep','readbackText','readbackPick','readbackSlot',
+const names=['readbackRule','readbackShape','readbackRow','readbackStep','readbackText','readbackPick','readbackSlot',
  'readbackAsk','readbackInit','readbackSend','readbackCall'];
-// readbackRule changed after the review. It is exercised here, not approved.
-assert.deepEqual(names.slice(1),readbackSiteOwners);
-const api=Function(...Object.keys(env),['graphValue','readbackShape',...names].map(extract).join('\n')+
+assert.deepEqual(names,readbackSiteOwners);
+const api=Function(...Object.keys(env),['graphValue',...names].map(extract).join('\n')+
  '\nreturn {'+names.join(',')+'}').apply(null,Object.values(env));
 const {readbackRule:rule,readbackPick:pick,readbackStep:step}=api;
+// A different alphabet, prefix and length constraint must work without
+// changing either interpreter or the application model on disk.
+readback.shapes.custom={prefix:'Ω.',first:'~',chars:'~1',least:2,most:3};
+for(const [v,expected] of [['Ω.~1',true],['Ω.~~~',true],['Ω.1~',false],
+ ['Ω.~',false],['Ω.~111',false],['Ω.~2',false],['X.~1',false]])
+ assert.equal(rule({v},'like v custom'),expected);
 for(const [op,yes,no] of [
  ['equal v n',1,'1'],['like v pattern','xx',1],['integer v',-3,1.5],
  ['whole v',0,-1],['whole v',Number.MAX_SAFE_INTEGER,2**53],['over v n',2,1],
@@ -78,4 +83,4 @@ for(const [jsonrpc,method,timeoutMs] of [['2.0','tools/call',10000],['other','me
  assert.equal(await api.readbackSend('/sample',packet),'response');
  assert.deepEqual(calls.splice(0),[['/sample',{...model.requests.post,signal:{ms:timeoutMs},body:JSON.stringify(packet)}]]);
 }
-console.log('Ten emitted reader helpers and three inner callbacks checked');
+console.log('Eleven emitted reader helpers and four inner callbacks checked');

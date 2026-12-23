@@ -96,7 +96,7 @@ if(views){
    }
  }
 }
-const readerReview={readbackRow:2,readbackText:1,readbackStep:1,readbackPick:2,
+const readerReview={readbackRule:2,readbackShape:2,readbackRow:2,readbackText:1,readbackStep:1,readbackPick:2,
  readbackSlot:1,readbackAsk:1,readbackInit:1,readbackSend:1,readbackCall:1};
 if(observed){
  // The readback step changes only its own declarations. Every approval stays
@@ -450,7 +450,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?264:observed?253:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?268:observed?257:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
