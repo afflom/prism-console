@@ -811,3 +811,25 @@ to 3b87e43d. The new image is 8,356,085 bytes. Chromium previewed the
 selection and initial payload to create_prism and record_otel_signal
 respectively on fresh pages. The vocabulary, hint rendering and other
 controller decisions still require review. No generic approval transfers.
+
+#### Browser measurement capacity
+
+Run `node bootstrap/measurement-fit.mjs "$JOURNEYS/build/measurements.json"`
+from build/dispatch-model with JOURNEYS pointing at the #27 dispatch-model
+directory. This uses the 9be5f4e2 experiment, separate from the Studio
+operation experiment. The controller rewrite reverses its local identifier
+changes and verifies parsed tree equality across whitespace changes. It
+keeps the previously reviewed handoff functions out of renaming. With FIT
+set to the absolute path of build/measurement-fit.json, repeat in #27
+after generating its measurement-parent.json.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/measurement-browser.mjs "$FIT" build/measurement-fit-browser.json
+node tests/measurement-review.mjs "$FIT" measurement-fit-browser build/measurement-fit-report.json
+```
+
+The [comparison](measurement-fit-report.json) matches all 26 rows and the
+same six negative checks, retaining the unauthenticated J-14 failure.
+The image occupies 8,356,485 bytes. The 32,536 bytes for the evidence pair
+leave 3,001 bytes above the previous estimate. Actual evidence, independent
+callback review and combined installation remain outstanding.
