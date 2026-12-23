@@ -56,3 +56,48 @@ pending tabs and late replies across a signer switch.
 This evidence concerns isolated executions. The runtime declarations
 remain unchanged. No hosted provider enrollment, signed release evidence,
 live staging, signature or activation is claimed here.
+
+### Independent isolated operator assembly
+
+With the #27 review.test image in build/publisher-enrollment-review.json,
+run `node tests/signing-assembly.mjs --enrollment`. The parent is
+3eb80adf and the installed SHA-256 is
+`f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403`.
+Only the controller rule differs from the previous signing reader.
+The verifier checks both the installed and restored form of that rule
+and the full service order. It accepts only the two lineage edits
+interleaved with the reviewed width edits. The independent kernel
+`72ab560ee65dbe8b568191ade28d70aeda49b167278ea2a7645dc6cad4cf5ad2`
+and 42 assets produced 8,157,747 bytes at
+`d1e1245dde35046bf170a1e0af78044dbc5e704ee9f462554f5c3eb22967a451`.
+The earlier test without the flag still reproduced 1b415fc5.
+This assembly uses no SDK response as its expected bytes.
+
+## Independent review of 18 setup callbacks
+
+`tests/setup-adapters.mjs` independently exercises and binds 18 mechanical,
+interpreter, DOM-projection and storage-forwarding callbacks shared identically
+by `fe4c0693` (`--setup-flows`) and `3eb80adf` (`--enrollment`):
+
+- `rebuildWorkspace`: `deskRun` (`7fca2e176109...`, exact diff from prior
+  `80d384ca...` is dispatching `plan === setup ? setupStep : journeyStep`).
+- `runCrossOsUserInteropCheck` (17 sites):
+  - 8 one-line `deskRun` adapters (`runCrossOsUserInteropCheck`,
+    `checkHandleLive`, `hydrateUserAccountFromRekor`, `enrollNewUserAccount`,
+    `getOidcLinkNonce`, `commitAccountUpdate`, `linkOidcIdentity`,
+    `toggleOnboardingSkip`).
+  - `accountProgressReceipt` (`295d302f10e4...`).
+  - `renderAccountProgress` (`091a1285e5ed...`) and its 4 inner DOM-projection
+    callbacks (`b9d3e5667f42...`, `fe1644ea2849...`, `0c17c0946553...`,
+    `04a3b3cfdd91...`).
+  - 2 inner `setupValue` callbacks (`numbered` `cfc8c9df9f28...`, `pairs`
+    `61a9e23247c1...`).
+  - 1 inner `setupAct` callback (`putMeta` `3f71b65f2075...`).
+
+Four policy-bearing sites remain open on both images: `setupValue`
+(`4dec9f0a9936...`), `setupAct` (`d826d27492a6...`), and `setupAct`'s two
+`gather` callbacks (`d8708215172f...`, `9717c1301c84...`).
+
+All 36 digest and location controls per image (72 total) failed as expected.
+With the prior stream-lineage review (`1a676a4`), this leaves 169 open on
+`fe4c0693` and 681 reviewed / 127 open on `3eb80adf`. No image bytes changed.

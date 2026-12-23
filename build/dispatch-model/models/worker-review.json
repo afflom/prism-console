@@ -1,0 +1,35 @@
+{
+  "preview": {
+    "record": "workspace",
+    "list": "releaseProposals",
+    "operation": "workspace_preview",
+    "identity": "candidateUuid",
+    "revision": "revision",
+    "method": "POST",
+    "format": "application/json"
+  },
+  "comparison": {
+    "eligible": {"generated":true,"releaseReady":false},
+    "paired": {"reference":"reference","candidate":"candidate"},
+    "isolated": {"candidate":"candidate"},
+    "failures": {
+      "revision":"Changed revision",
+      "asset":"Changed revision asset",
+      "missing":"Missing revision asset",
+      "unread":"External reads omitted"
+    }
+  },
+  "flow": {
+    "key": {"length":43,"characters":"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"},
+    "state": {"phase":"start"},
+    "dispatch":"workspace_dispatch",
+    "permit":"workspace_permit",
+    "action":"action",
+    "maximumWrites":1,
+    "responses": {
+      "sameTool":{"forwardFailure":true},
+      "public":{},
+      "draft":{"recover":"recoveredPrivatePart","confirm":"committedPrivatePart"}
+    }
+  }
+}

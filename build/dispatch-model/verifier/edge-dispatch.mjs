@@ -26,19 +26,23 @@ export const helpers=[
  ['default','9bb6cd5c58f639f241eafb301dfc34b02b2cd633f5d5fa4f12d81f98b6a74ce4']
 ];
 // The earlier check stands unchanged beside the new one.
+export const workerReview={"rules":"e229192948257a1fd79abae8fdb1258161442da9819627d4fb360d1ec8ca9d2a","compiled":"e8c56a9f1b4fb029d899497fc9a08852d5eac9ad9272295ae1e6e7b564607b7b","helpers":{"serveGraphPreview":"b6ca085e25401ae7339d0c31e154179fef7fe219313545fc486cdc5c7c135f68","compareIsolated":"c0fd7664d53a7f0252a5b203b6818164c8b17138e39d00187c81bac05af8248b","runWorkspaceFlow":"8c322e882baf5cd2259a9456654797cae4254cd16d0535e65cb3a3a6b346a856"}};
+function profile(runtime){
+ return runtime.edgeDispatch?.review?workerReview:{rules,compiled};
+}
 export function priorCheck(runtime,check){
  if(!Object.hasOwn(runtime,'edgeDispatch')){
    assert.ok(!JSON.stringify(check).includes('edgeDispatch'),'The dispatch rules are missing');
    return check;
  }
  const {$all}=check.unless;
- assert.deepEqual($all?.slice(1),[guard(compiled)],'The compiler does not check the dispatch rules');
+ assert.deepEqual($all?.slice(1),[guard(profile(runtime).compiled)],'The compiler does not check the dispatch rules');
  return {...check,unless:$all[0]};
 }
 export function dispatchPart(runtime){
  if(!Object.hasOwn(runtime,'edgeDispatch'))return null;
  assert.ok(runtime.edgeCalls&&runtime.releaseSelection&&runtime.workspaceProtocol&&runtime.edgeDisplay?.preview,'Dispatch rules without the models they use');
- assert.equal(sha(canonical(runtime.edgeDispatch)),rules,'Unreviewed dispatch rules');
+ assert.equal(sha(canonical(runtime.edgeDispatch)),profile(runtime).rules,'Unreviewed dispatch rules');
  return {tail:[';const edgeDispatch=',{$json:field}],text:';const edgeDispatch='+JSON.stringify(runtime.edgeDispatch)};
 }
 export function matchDispatchHelpers(runtime,tree,text){
@@ -46,7 +50,9 @@ export function matchDispatchHelpers(runtime,tree,text){
  assert.equal(own,reads,'Dispatch rules and their readers do not belong together');
  if(!own)return;
  const nodes=new Map(tree.body.map(n=>[n.type==='ExportDefaultDeclaration'?'default':n.id?.name,n]));
- assert.deepEqual(helpers.map(([name])=>{const n=nodes.get(name);return [name,n&&sha(text.slice(n.start,n.end))]}),helpers,'Changed dispatch helper');
+ const overrides=profile(runtime).helpers??{};
+ const expected=helpers.map(([name,hash])=>[name,overrides[name]??hash]);
+ assert.deepEqual(helpers.map(([name])=>{const n=nodes.get(name);return [name,n&&sha(text.slice(n.start,n.end))]}),expected,'Changed dispatch helper');
  const known=new Set(helpers.map(([name])=>name));
  for(const n of tree.body)if(!n.declarations&&text.slice(n.start,n.end).includes('edgeDispatch'))assert.ok(known.has(n.id?.name),'Unlisted reader of the dispatch rules');
 }

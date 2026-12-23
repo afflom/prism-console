@@ -12,7 +12,7 @@ import {reviewedStreamCollection,routedStreamCollection,openStreamCollection} fr
 const original=['combined-editor','combined-session','session-pins'];
 const routed=['stream-route','reader-flow','stage-ports','combined-flows','combined-ports','signing-flows',
  'reader-session','reader-reset','reader-actions','reader-owner','reader-media','reader-signing',
- 'namespace-page','stage-plan','stage-transition','cutover','setup-flows','enrollment'];
+ 'namespace-page','stage-plan','stage-transition','cutover','setup-flows','enrollment','combined-enrollment'];
 const routedOpen=[
  ...openStreamCollection.slice(0,2),
  ...Object.entries({

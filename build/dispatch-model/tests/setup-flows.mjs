@@ -10,6 +10,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {reviewedSetupFlows} from '../verifier/host-sites.mjs';
 import {readerSigningImage} from '../verifier/signing-journey.mjs';
 import {compiled as priorGuard} from '../verifier/account-setup.mjs';
 import {compiled as guard,setupFlowsImage} from '../verifier/setup-flows.mjs';
@@ -71,7 +72,9 @@ assert.deepEqual([...acts,...operators].filter(name=>!used.has(name)),[],'Unused
 // Reviews stay where the callback and its function's name are unchanged.
 const all=b=>runtimeReview(b).callbacks.modules.flatMap(m=>m.rows.map(row=>[m.path,row])),reviews=b=>all(b).flatMap(([path,row])=>row.callbacks.filter(c=>c.reviewed).map(c=>[path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' ')));
 const open=b=>runtimeReview(b).decisions.counts.modelTargetCallbacks,now=reviews(image),old=reviews(parent),lost=old.filter(line=>!now.includes(line));
-assert.deepEqual(now.filter(line=>!old.includes(line)),[]);
+const added=reviewedSetupFlows.flatMap(([entry,name,h,category,owners])=>owners.map(owner=>[page,entry,name,h,category,owner].join(' ')));
+assert.equal(added.length,18);
+assert.deepEqual(now.filter(line=>!old.includes(line)).sort(),added.sort());
 assert.deepEqual([...new Set(lost.map(line=>line.split(' ').at(-1)))].sort(),['deskRun','identityReceipt','runCrossOsUserInteropCheck']);
 // A changed function is refused, also when library and console agree.
 const text=image.assets[page].bodyText;let refused=0;

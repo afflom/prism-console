@@ -1,4 +1,5 @@
-import {signingParent} from './combined-image.mjs';
+import {enrollmentParent,signingParent} from './combined-image.mjs';
+const enrollmentSlot='f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403';
 const signingSlot='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
 import {combinedOriginModels} from './combined-origin-models.mjs';
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
@@ -78,15 +79,15 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
 // the base adapter. Never take a driver from a proposed successor.
 export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  const base=sha(baseBytes);
- if(base===browserParent||base===signingParent){
-  assert.equal(sha(image),base===signingParent?signingSlot:browserSlot,'No reviewed browser installation');
+ if(base===browserParent||base===enrollmentParent||base===signingParent){
+  assert.equal(sha(image),base===enrollmentParent?enrollmentSlot:base===signingParent?signingSlot:browserSlot,'No reviewed browser installation');
   assert.equal(sha(canonical(operations)),browserEdits,'Unreviewed browser successor edits');
  }
  if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
  const installed=sha(image);
  if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
    return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
- assert.equal(installed,base===signingParent?signingSlot:base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ assert.equal(installed,base===enrollmentParent?enrollmentSlot:base===signingParent?signingSlot:base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
  if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
  const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
  const model=readOriginModel(modelBytes,modelSha256,changes);
@@ -108,7 +109,7 @@ const browserSlot='433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba
 const browserEdits='02cd96b688de3135ff4e3909367bfed43f5c53b75bfd494e945a696ab94e8267';
 const browserReplay=Symbol('combined browser replay');
 export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[],inspect){
- const signing=sha(baseBytes)===signingParent;
+ const signing=[enrollmentParent,signingParent].includes(sha(baseBytes));
  const browser=signing||sha(baseBytes)===browserParent;
  if(browser){
   assert.equal(sha(canonical(operations)),browserEdits,'The origin image has no reviewed base for these edits');
@@ -124,12 +125,12 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const installation=sha(seedBytes);
  // Direct parent verification never admits edits. Only the exact four
  // reviewed operations enter the independent isolated kernel path.
- if(installation===signingParent)assert.ok(originProfile===browserReplay&&kernelOnly,'Expected isolated signing reader replay');
+ if(installation===enrollmentParent||installation===signingParent)assert.ok(originProfile===browserReplay&&kernelOnly,'Expected isolated signing reader replay');
  if(installation===browserParent&&originProfile!==browserReplay){
    assert.deepEqual(operations,[],'Unexpected browser parent edit');
    assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
  }
- const studio=installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
+ const studio=installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;

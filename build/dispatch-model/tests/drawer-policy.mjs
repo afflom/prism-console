@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import {load} from './stream-fixture.mjs';
-import {drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
+import {combinedEnrollmentImage,enrollmentImage,drawerPolicyImage,stageTransitionImage} from '../verifier/signing-journey.mjs';
 
-const parent=load('stage-transition',stageTransitionImage),child=load('drawer-policy',drawerPolicyImage);
+const joined=process.argv[2]==='--combined-enrollment';
+assert.equal(process.argv.length,joined?3:2);
+const parent=joined?load('enrollment',enrollmentImage):load('stage-transition',stageTransitionImage);
+const child=joined?load('combined-enrollment',combinedEnrollmentImage):load('drawer-policy',drawerPolicyImage);
 const next=structuredClone(child.model);
 delete next.collection.policy;
 assert.deepEqual(next,parent.model);
