@@ -10,14 +10,14 @@ assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
 const pack = x => Buffer.from(canonical(x));
 const {privateKey, publicKey} = generateKeyPairSync('ed25519');
 const stewardKey = publicKey.export({format:'jwk'}).x;
-const bundleSha256 = '5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b';
+const bundleSha256 = 'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
 const kernelSha256 = 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822';
 const ledgerSha256 = sha('ledger'), slotSha256 = sha('slot');
 const installationBytes = pack({
   type:'prism.publisher.installation.v1', publisher:'uor://uor.foundation',
-  requestSha256:'60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44',
+  requestSha256:'5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594',
   scope:'isolated-testnet', status:'installed', bundleSha256,
-  entryPointSha256:'5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826',
+  entryPointSha256:'2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611',
   ledgerSha256, slotSha256, recoveryReportSha256:sha('recovery'),
 });
 const installationSha256 = sha(installationBytes);

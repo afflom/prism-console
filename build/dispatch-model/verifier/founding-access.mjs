@@ -432,14 +432,14 @@ export function reviewPublisherAccess({installationBytes, reportBytes, signature
   assert.equal(sha256Hex(installationBytes), installationSha256, 'Installation pin mismatch');
   assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
   assert.ok(Number.isSafeInteger(sequence) && sequence > 0);
-  const bundleSha256 = '5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b';
+  const bundleSha256 = 'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
   const kernelSha256 = 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822';
   const {slotSha256, ledgerSha256, recoveryReportSha256} = JSON.parse(installationBytes);
   const installation = {
     type: 'prism.publisher.installation.v1', publisher: ORGANIZATION_STEWARD,
-    requestSha256: '60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44',
+    requestSha256: '5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594',
     scope: 'isolated-testnet', status: 'installed', bundleSha256,
-    entryPointSha256: '5a0334255e4d91567419542c51e364054e4bcf5cfba433cc2db11b06103a9826',
+    entryPointSha256: '2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611',
     slotSha256, ledgerSha256, recoveryReportSha256,
   };
   assert.ok(Buffer.from(canonical(installation)).equals(installationBytes), 'Wrong installation');
