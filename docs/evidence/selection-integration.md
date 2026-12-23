@@ -83,3 +83,14 @@ The native selection comparison matched 4,000 ledgers, 16,000 visits and
 The [admission report](selection-admission.json) still has 22 application groups,
 673 callbacks and 166 generic callbacks. Adding --require-acceptance refuses
 the open inventory. This is a local result only.
+
+The portable comparison matched 60 ledgers, 240 visits and 1,436 requests.
+The [portable result](selection-measurement-combined-short-portable.json)
+and [native result](selection-measurement-combined-short-native.json) record
+the independent refusals. Both produced the same edited child.
+
+The [publisher result](runtime-publisher.json) reproduced on four fresh
+prism_compile eval_rule requests for the unchanged a6ba195a declaration
+and 30432789 rule revision. For ranks 30 and 32, the actual declaration
+and each isolated counterexample compiled and returned admissible false.
+Both local engines returned the same four decisions and runtime.accepted false.
