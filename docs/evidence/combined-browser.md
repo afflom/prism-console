@@ -61,3 +61,27 @@ groups also have to preserve every reviewed input. One change to each
 of the three rule sets was refused. The routed stream filter and
 notification capture different local names, so the old stream review
 does not apply unchanged. This build has no publisher verdict.
+
+### Reader integration on c1194cc9
+
+With reader-flow and the historical display and navigation comparison
+images present, run the following from build/dispatch-model.
+
+```sh
+node tests/reader-inventory.mjs --combined-flows
+node tests/reader-flow.mjs --combined-flows
+node tests/browsing-overlap.mjs --combined-flows
+node tests/reader-display.mjs --combined-flows
+node tests/installed-intents.mjs --combined-flows
+node tests/browsing.mjs 8000 build/reader-flow.json build/combined-flows.json
+```
+
+The 56 reader sites matched 0efd278a including the 12 display reviews.
+All 8,000 paired sessions agreed. The combined build passed ten displays,
+twenty substitutions and fifteen navigation overlaps with no stale updates.
+In Chromium, J-13 identified each of 163 individual flow replacements and
+163 detached receivers by target and event, including later registrations
+for shared operations. This isolates the registration check with synthetic
+prerequisite results. The test also rejected 95 intent omissions and
+attributed 315 faults. The scoped pin checks passed through lock, failed
+read, account switch, return, unpin and reload.

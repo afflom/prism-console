@@ -8,7 +8,7 @@ import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
 import {readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {readerDigests,orderDigests} from '../verifier/browsing.mjs';
-import {stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const path='/manager-app.js',entry='renderBrowserSurface';
 const images=[
@@ -22,6 +22,7 @@ const images=[
 ];
 if(process.argv.includes("--combined-browser"))images.push(["combined-browser",combinedBrowserImage]);
 if(process.argv.includes('--reader-flow'))images.push(['reader-flow',readerFlowImage]);
+if(process.argv.includes('--combined-flows'))images.push(['combined-flows',combinedFlowsImage]);
 if(process.argv.includes('--stage-ports'))images.push(['stage-ports',stagePortsImage]);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
@@ -37,7 +38,7 @@ try{
    assert.equal(hits.length,1);
    return text.slice(hits[0].start,hits[0].end);
   }
-  assert.equal(sha(emitted(entry)),(['stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
+  assert.equal(sha(emitted(entry)),(['combined-flows','stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
   const code=[entry,'browseFirst','graphValue'].map(emitted).join('\n');
   const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
   const browse=source.runtime.browsing;

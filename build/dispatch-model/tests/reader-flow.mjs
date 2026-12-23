@@ -1,10 +1,10 @@
 // Replay selected reader rules in isolation and challenge the compiled model.
 import assert from 'node:assert/strict';
-import {readerFlowImage} from '../verifier/signing-journey.mjs';
+import {combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart} from '../verifier/browsing.mjs';
-const {tree,text,pick,model,bundle,source}=load('reader-flow',readerFlowImage);
+const {tree,text,pick,model,bundle,source}=process.argv.includes('--combined-flows')?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
 const changes=[m=>m.reader.cards.reverse(),m=>m.reader.tabs.launch='source',m=>m.rules.anotherStage=['present uri'],
  m=>m.reader.navigation.fallback='unresolved',m=>m.flows.resolve.splice(3,1)];
