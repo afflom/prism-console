@@ -35,7 +35,7 @@ export async function onboardingBridge(root,bytes,installation,connect,env){
    const [code]=await once(worker,'exit');
    if(failure)throw failure;
    assert.equal(code,0);
-   assert.equal(restarts,3);
+   assert.equal(restarts,process.argv.includes("--assistants")?7:process.argv.includes("--custody")?5:3);
    assert.ok(captured);
    return captured;
  }finally{

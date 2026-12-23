@@ -28,7 +28,11 @@ const peer={publisher:model.publisher};
 const matrix=[];
 try{
 const at=process.argv.indexOf('--capture');
-const replay=at<0?null:(await import(resolve(process.argv[at+1],'tests/peer-replay.mjs'))).peerReplay(raw,origin,probe.ledgerSha256);
+const packaging=process.argv.includes('--shell')?{
+ packageManifestSha256:probe.evidence.manifestSha256,
+ requestSha256:createHash('sha256').update(read('publisher-installation-request.json')).digest('hex')
+}:{};
+const replay=at<0?null:(await import(resolve(process.argv[at+1],'tests/peer-replay.mjs'))).peerReplay(raw,origin,probe.ledgerSha256,packaging);
 const results=[];
  for(const [role,end] of Object.entries(ends)){
    peer[role]={uri:end.uri,key:end.key,port:end.port};
@@ -135,8 +139,9 @@ const results=[];
    assert.ok(replay);
    const {onboardingBridge}=await import("./slot-onboarding-bridge.mjs");
    const captured=await onboardingBridge(process.argv[at+1],raw,replay.installation,()=>probe.connection(authorization,peer),env);
-   assert.equal(probe.writes(),3);
+   assert.equal(probe.writes(),process.argv.includes("--assistants")?9:process.argv.includes("--custody")?5:3);
    const review=replay.combine(captured);
+   for(const [key,value] of Object.entries(packaging))assert.equal(review.environment[key],value);
    console.log(review.observed,review.incomplete.length);
    writeFileSync(variant==='peer'?'build/peer-onboarding.json':'build/profile-onboarding.json',JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
  }
