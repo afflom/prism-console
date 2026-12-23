@@ -16,8 +16,13 @@ const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JS
 // Four parts need about 2 GB each. To run them yourself, use --part 0 to 3 and
 // then --from with the four files that hold their answers.
 const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part'));
-const answers=part!==null?[]:at('--from')?.split(',').map(f=>fs.readFileSync(f,'utf8'))??Array.from({length:parts},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],'--part',String(i)],{maxBuffer:1e7}).then(r=>r.stdout));
-const raws=['progress-browser','text-present'].map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),read=(b,p)=>JSON.parse(b.assets[p].bodyText);
+const peer=process.argv.includes('--peer-text');
+const labels=peer?['peer-address','peer-text']:['progress-browser','text-present'];
+const pins=peer?['760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']:
+ ['70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995'];
+const answers=part!==null?[]:at('--from')?.split(',').map(f=>fs.readFileSync(f,'utf8'))??Array.from({length:parts},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],...(peer?['--peer-text']:[]),'--part',String(i)],{maxBuffer:1e7}).then(r=>r.stdout));
+const raws=labels.map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),read=(b,p)=>JSON.parse(b.assets[p].bodyText);
+assert.deepEqual(raws.map(sha),pins);
 const [source,next]=[prior,image].map(b=>read(b,sourcePath)),[library,fresh]=[prior,image].map(b=>read(b,libraryPath)),{services}=source.runtime;
 
 // 1. Undoing the pass gives back the whole source and library.
@@ -111,11 +116,17 @@ for(const [i,name] of names.entries())if(i%parts===part){
  rows[name]=noticed;console.error(name,noticed);
 }
 if(part!==null){console.log(JSON.stringify(rows));process.exit()}
-for(const answer of await Promise.all(answers))Object.assign(rows,JSON.parse(answer));
+assert.equal(answers.length,parts);
+for(const [index,answer] of (await Promise.all(answers)).entries()){
+ const observations=JSON.parse(answer);
+ assert.deepEqual(Object.keys(observations),names.filter((_,i)=>i%parts===index));
+ for(const count of Object.values(observations))assert.ok(Number.isInteger(count)&&count>=0&&count<=4*cases);
+ Object.assign(rows,observations);
+}
 assert.equal(Object.keys(rows).length,names.length);
 const quiet=names.filter(n=>!rows[n]);
 const report={type:'prism.named-text-test.v1',before:sha(raws[0]),after:sha(raws[1]),bytes:raws[1].length,change:raws[1].length-raws[0].length,left:8388607-raws[1].length,tests,services:names.length,inputsPerService:cases,
  servicesThatNoticeABrokenTest:names.length-quiet.length,others:quiet};
-const evidence='../../docs/evidence/named-text-test.json';
+const evidence='../../docs/evidence/'+(peer?'peer-text-test':'named-text-test')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

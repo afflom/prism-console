@@ -72,3 +72,21 @@ node --max-old-space-size=2600 tests/named-text-test.mjs
 
 The test runs four parts at once and needs about 8 GB. `installTextTest(source,lib,host)` also works
 on a later image, so it can go last.
+
+## Peer address comparison
+
+Run `node --max-old-space-size=2600 tests/named-text-test.mjs --peer-text`
+after generating the peer-address and peer-text builds. For a serial
+run, pass `--part 0` through `--part 3` separately and redirect stdout
+to four files. Then pass `--from file0,file1,file2,file3` with the
+same image selection. The combiner checks each service set and order.
+
+The [comparison](peer-text-test.json) covers 297 substitutions in 107
+services from 760e202a to 2fa6b525. The two kernels returned the same
+results and state on at least 300 inputs per service. The broken
+predicate controls were detected in 52 services. The other 55 are
+listed in the report and are a limit of the input coverage. The image
+uses 8,311,690 bytes, saving 46,841 and leaving 76,917 before attachment.
+The offline peer-address handoff now resolves the review POST as
+described in [isolated identity](isolated-identity.md). That run used
+the parent image only.
