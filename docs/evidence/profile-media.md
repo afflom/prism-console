@@ -16,3 +16,18 @@ node tests/slot-peer.mjs build/peer-media --profile-fix --media
 Manifest SHA-256 is `95223921313a975092d6ef535afe76bde06728fddb6643d16b5a4fbd51a7910c`.
 GET returned the packaged bytes, HEAD returned only metadata, both carried the
 installation ledger header, POST returned 405 and an unknown suffix returned 404.
+
+For the full browser run, use #27 at 5f620e8 for JOURNEYS, including
+its profile rebuild. Set CHROMIUM to the browser executable and run
+
+```sh
+node tests/slot-peer.mjs build/peer-media --browser --capture "$JOURNEYS" --onboarding --profile-fix --media
+```
+
+The [Chromium 156 run](profile-media.json) passed 14 journeys in 28
+separate contexts. The audio URL uses the stable hostname in the catalog.
+The browser test intercepts that one URL, retrieves it from the local
+slot and verifies the whole body against the image before playback.
+Other external navigation requests are blocked. The compiler receipt
+matched the bundle, source and kernel. Every removed receipt failed
+its own journey. 23 journeys remain incomplete on this disposable ledger.
