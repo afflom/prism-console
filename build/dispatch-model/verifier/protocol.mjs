@@ -34,7 +34,8 @@ function edgeEffectDeclaration(policy){
 }
 export function edgeProtocol(runtime){
  const declarations=workspaceDeclarations(runtime);
- return Object.hasOwn(runtime,'edgeDisplay')?declarations+releaseModelPart(runtime):declarations;
+ const effectSuffix=Object.hasOwn(runtime,'edgeEffectPolicy')?edgeEffectDeclaration(runtime.edgeEffectPolicy):'';
+ return declarations+effectSuffix+(Object.hasOwn(runtime,'edgeDisplay')?releaseModelPart(runtime):'');
 }
 function workspaceDeclarations(runtime){
  const approved={endpoint:'/mcp',method:'POST',version:'2.0',call:'tools/call',draft:'prism_workspace_draft',
@@ -45,8 +46,7 @@ function workspaceDeclarations(runtime){
   }};
  assert.deepEqual(runtime.workspaceProtocol,approved);
  const declarations=';\nconst workspaceProtocol='+JSON.stringify(approved);
- const effectSuffix=Object.hasOwn(runtime,'edgeEffectPolicy')?edgeEffectDeclaration(runtime.edgeEffectPolicy):'';
- if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations+effectSuffix;
+ if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations;
  const view=runtime.edgeDisplay;
  for(const field of ['title','notice','load','paste'])assert.equal(typeof view[field],'string');
  if(view.running||view.type){
@@ -58,7 +58,7 @@ function workspaceDeclarations(runtime){
    assert.equal(typeof page.title,'string');
    assert.ok(Buffer.byteLength(page.title)<=64&&page.title.length>0);
  }
- return declarations+';const edgeDisplay='+JSON.stringify(view)+effectSuffix;
+ return declarations+';const edgeDisplay='+JSON.stringify(view);
 }
 const words=s=>s.split(' ');
 const identity=words('bundleBlake3 sourceBlake3 kernelSha256 reviewSubjectBlake3');
