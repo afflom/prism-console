@@ -457,3 +457,50 @@ Verified locally on a disposable `dd10b701` on-demand installation (`origin/main
   `incompleteCount: 36`, `tamperedRefused: 6`, `releaseReady: false`.
 - `tests/browser-step-capture.mjs` and `.github/acceptance.test.mjs` (13/13)
   passed.
+
+### J-32 provider linking and independent recovery
+
+Use the [provider runner](../../build/dispatch-model/tests/provider-link-hosted.mjs)
+on the same verified installation as the other journeys. The optional
+`--browser-evidence` mode collects the six browser steps and five recovery
+events in one run. It requires the complete #35 verified result with its
+HTTPS origin, slot digest and ledger, plus the corresponding image. The
+runner compares the origin and image before contacting the worker.
+
+Run these commands from `build/dispatch-model`. Keep the state, proof
+files and report in a private directory outside the checkout. The [provider
+instructions](provider-link.md#live-j-32-run-and-hosted-runner) describe the Google client
+and how the nonce binds the initial proof to the account.
+
+```sh
+node tests/provider-link-hosted.mjs --prepare "$PRIVATE/state.json" --image "$IMAGE"
+# Obtain two distinct Google proofs as described in provider-link.md.
+node tests/provider-link-hosted.mjs --origin "$ORIGIN" --installation "$VERIFIED" \
+  --image "$IMAGE" --state "$PRIVATE/state.json" \
+  --link-token "$PRIVATE/link.jwt" --fresh-token "$PRIVATE/fresh.jwt" \
+  --write "$PRIVATE/provider.json" --browser-evidence "$PRIVATE/j32"
+```
+
+Use a fresh output directory. The first browser saves an unverified
+contact through onboarding and links the verified identity through
+Account. The second browser recovers and unlinks the identity. The
+initial session and a fresh proof in a third browser must both receive
+401. The runner checks all three contexts, replays the observation in
+memory and emits a review index with a `providerReview` digest. Include
+that row and its referenced records in the independent review for the
+same subject. Keep the review pin separate from the evidence directory.
+
+For a disconnected check, set `BRIDGE` to the #8 dispatch-model directory
+and select an [isolated image](https://github.com/afflom/prism-console/blob/138eee5d34bb1fbef813cb0fdcef450b681f479e/docs/evidence/isolated-identity.md).
+Set `CHROMIUM` to the local browser executable as needed.
+
+```sh
+node tests/provider-link-reconcile.mjs --provider-link verifier/provider-link.mjs \
+  --browser-image "$BRIDGE/build/isolated-handle.json"
+PRISM_DISPOSABLE_IMAGE_SHA256=9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27 \
+  node tests/provider-contact-demand.mjs "$BRIDGE"
+```
+
+The first test uses intercepted Chromium requests and synthetic recovery
+events. The second uses the actual onboarding UI and a temporary ledger,
+ending after the unverified contact. Neither run establishes a live sign-in.

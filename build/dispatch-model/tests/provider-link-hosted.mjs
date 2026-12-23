@@ -44,7 +44,14 @@ const bearerToken=(subject,publicKeyRaw,privateKey)=>{
   const message='uor1.'+claim;
   return message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
 };
-const childRaw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
+const evidence=option('browser-evidence');
+if(flag('browser-evidence')){
+  assert.ok(evidence&&option('installation')&&option('image')&&option('origin')&&!flag('local')&&!flag('prepare'),
+    'Browser capture requires --origin, --installation, --image and a new --browser-evidence directory');
+  assert.ok(!fs.existsSync(evidence),'Use a new evidence directory');
+}
+if(flag('image'))assert.ok(option('image'),'Missing --image path');
+const childRaw=fs.readFileSync(option('image')??new URL('../build/handoff-files-child.json',import.meta.url));
 const childBundle=JSON.parse(childRaw);
 const oauthModel=JSON.parse(childBundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
 const providerPolicy=oauthModel.externalIdentityProviders?.find(row=>row.issuer===googleIssuer);
@@ -135,7 +142,7 @@ const originOption=option('origin');
 assert.ok(local!==Boolean(originOption),'Choose either --local or --origin <url>');
 let origin,scope,mode,expectedLedger,candidateSha256,ledgerReport,localRuntime=null;
 const opened=[];
-let server=null;
+let server=null,capture,store;
 const seen={checked:0,off:0};
 const observeHeaders=headers=>{
   seen.checked++;
@@ -241,6 +248,15 @@ try{
       assert.equal(ledger.installationSha256,verified.receiptSha256,'Ledger identity names another receipt');
       assert.notEqual(ledger.installationSha256,ledger.ledgerSha256);
       if(option('candidate'))assert.equal(option('candidate'),verified.imageSha256,'Candidate differs from verified image');
+      if(verified.origin!==undefined)assert.equal(verified.origin,origin,'Different installation origin');
+      if(option('image'))assert.equal(sha256(childRaw),verified.imageSha256,'Different installation image');
+      if(evidence){
+        const {providerBrowser}=await import('./provider-browser.mjs');
+        const {createEvidenceStore}=await import('../verifier/browser-capture.mjs');
+        capture=providerBrowser({installation:verified,origin,bytes:childRaw});
+        store=createEvidenceStore(evidence,{checkoutRoot:path.resolve(import.meta.dirname,'../../..'),
+          forbid:[linkToken,freshToken,state.subject,state.publicKeyRaw,state.privateKeyPkcs8,linkClaims.email]});
+      }
       candidateSha256=verified.imageSha256;
       expectedLedger=ledger.ledgerSha256;
       ledgerReport={...ledger};
@@ -289,7 +305,7 @@ try{
   const enrolledAccount=await readAccount(ownerToken);
   assert.equal(enrolledAccount?.handle,state.handle,'Enrolled handle differs from the prepared state');
   assert.equal(enrolledAccount?.account?.publicKeyRaw,state.publicKeyRaw,'Enrolled key differs from the prepared state');
-  const openBrowser=async seed=>{
+  const openBrowser=async (seed,id)=>{
     const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j32-profile-'));
     const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,
       args:['--no-sandbox'],serviceWorkers:'block'});
@@ -306,6 +322,7 @@ try{
     });
     const entry={profile,context,page,errors};
     opened.push(entry);
+    if(capture)await capture.attach(page,id);
     if(seed){
       await page.goto(origin+'/');
       await page.evaluate(async ({privateKeyPkcs8,publicKeyRaw})=>{
@@ -354,12 +371,15 @@ try{
     linkedSession,freshSession,initialAttempt,freshAttempt,initialProof,freshProof]).size,9);
 
   // Original browser: save contact as a typed entry, then link the live proof.
-  const first=await openBrowser(true);
-  await first.page.locator('#acct-oidc-email').fill(contactEmail);
-  const contactWrite=first.page.waitForResponse(response=>response.url()===origin+'/mcp'&&
-    response.request().postData()?.includes('updateUserAccount('));
-  await first.page.locator('#acct-oidc-link-btn').click();
-  assert.equal((await contactWrite).status(),200);
+  const first=await openBrowser(true,browserDigest.initial);
+  if(capture)await capture.contact(first.page,contactEmail);
+  else{
+    await first.page.locator('#acct-oidc-email').fill(contactEmail);
+    const contactWrite=first.page.waitForResponse(response=>response.url()===origin+'/mcp'&&
+      response.request().postData()?.includes('updateUserAccount('));
+    await first.page.locator('#acct-oidc-link-btn').click();
+    assert.equal((await contactWrite).status(),200);
+  }
   await first.page.locator('#acct-providers-list').getByText(/Contact \(unverified\)/).waitFor();
   let account=await readAccount(ownerToken);
   let counts=checkLinkedIdentities({...account.account,onboardingProgress:account.onboardingProgress});
@@ -393,7 +413,7 @@ try{
   assert.equal(loginLookup.sc?.oidcIssuer,googleIssuer);
 
   // Separate clean browser recovers the same verified identity and contact.
-  const second=await openBrowser(true);
+  const second=await openBrowser(true,browserDigest.recovery);
   await second.page.locator('#acct-providers-list').getByText(/Verified ×/).waitFor();
   await second.page.locator('#acct-providers-list').getByText(/Contact \(unverified\)/).waitFor();
   const recovered=await readAccount(ownerToken);
@@ -426,7 +446,7 @@ try{
   assert.equal(revoked.status,401);
   assert.match(JSON.stringify(revoked.json),new RegExp(rejectReason));
   // A fresh provider sign-in using a new proof in a third browser is denied too.
-  const third=await openBrowser(false);
+  const third=await openBrowser(false,browserDigest.fresh);
   const fresh=await pageMcp(third.page,freshToken);
   assert.equal(fresh.status,401);
   assert.match(JSON.stringify(fresh.json),new RegExp(rejectReason));
@@ -474,6 +494,11 @@ try{
     redaction:'No provider tokens, bearer tokens, raw provider subjects, email addresses or personal contact data are recorded.'
   };
   checkProviderLinkReport(report);
+  if(capture){
+    store.addForbidden(contactEmail,ownerToken,...opened.map(b=>b.profile));
+    const reviewPin=await capture.finish(report,store);
+    console.error('J-32 private browser review SHA-256 '+reviewPin);
+  }
   const text=JSON.stringify(report,null,2)+'\n';
   if(option('write')){
     fs.writeFileSync(option('write'),text);

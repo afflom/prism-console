@@ -245,3 +245,66 @@ console.log(JSON.stringify({
   isolatedRefused,
   mutationsRefused:refused
 },null,2));
+
+// Intercept every request. Exercise the same capture code as the hosted
+// runner without saving a positive report or contacting a provider.
+if(option('browser-image')){
+ const {chromium}=await import('playwright');
+ const {providerBrowser}=await import('./provider-browser.mjs');
+ const bytes=fs.readFileSync(option('browser-image'));
+ const origin='https://capture.test';
+ const report=structuredClone(shared);
+ report.environment.candidateSha256=sha(bytes);
+ const installation={origin,imageSha256:sha(bytes),slotSha256,receiptSha256:installationSha256,ledger:report.environment.ledger};
+ const capture=providerBrowser({installation,origin,bytes});
+ assert.throws(()=>providerBrowser({installation,origin:'https://other.test',bytes}));
+ assert.throws(()=>providerBrowser({installation,origin,bytes:Buffer.from('{}')}));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try{
+   const open=async id=>{
+     const page=await browser.newPage({serviceWorkers:'block'});
+     await capture.attach(page,id);
+     await page.route('**/*',route=>{
+       const mcp=new URL(route.request().url()).pathname==='/mcp';
+       const body=mcp?JSON.stringify({result:{structuredContent:{data:{updateUserAccount:true}}}}):
+         `<button id="onb-tab-3">Providers</button><button id="onb-prov-google-btn">Google</button>
+         <input id="onb-oidc-email-input"><button id="onb-link-oidc-btn">Save</button>
+         <div id="onb-linked-list"></div><button id="acct-oidc-link-btn">Link</button>
+         <script>for(const id of ['onb-link-oidc-btn','acct-oidc-link-btn']){
+           document.getElementById(id).onclick=async()=>{
+             await fetch('/mcp',{method:'POST',body:JSON.stringify({query:'mutation { updateUserAccount(input:{}) }'})});
+             document.getElementById('onb-linked-list').textContent='Contact (unverified)';
+           };
+         }</script>`;
+       return route.fulfill({body,contentType:mcp?'application/json':'text/html',headers:{'x-prism-ledger':ledgerSha256}});
+     });
+     await page.goto(origin+'/#account');
+     await page.evaluate(()=>fetch('/mcp',{method:'POST'}).then(r=>r.text()));
+     return page;
+   };
+   const first=await open(initialBrowser);
+   await assert.rejects(capture.attach(first,full('duplicate')),/Reused/);
+   await capture.contact(first,'contact@example.test');
+   await open(recoveryBrowser);
+   await open(freshBrowser);
+   const saved=new Map();
+   const writeCanonical=value=>{
+     const data=Buffer.from(canonical(value)),hash=sha(data);
+     assert.ok(!data.toString().includes('contact@example.test'));
+     saved.set(hash,value);
+     return {hash,bytes:data};
+   };
+   const store={writeCanonical,writeNamed:(_,value)=>writeCanonical(value)};
+   await assert.rejects(capture.finish(report,store),/Missing required journey step evidence/);
+   await first.locator('#acct-oidc-link-btn').click();
+   const mismatch=structuredClone(report);
+   mismatch.events[1].browser=mismatch.events[2].browser=full('unrelated');
+   await assert.rejects(capture.finish(reseal(mismatch),store));
+   assert.equal(saved.size,0);
+   const pin=await capture.finish(report,store);
+   const [row]=saved.get(pin).rows;
+   assert.equal(saved.get(row.receipt).steps.length,6);
+   assert.equal(saved.get(row.providerReview).events.length,5);
+   console.log('Intercepted J-32 capture passed with six graph steps and five recovery events');
+ }finally{await browser.close()}
+}
