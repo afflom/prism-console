@@ -4,12 +4,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {fixtureDirectory} from './runtime.mjs';
-import {publisherResolver,studioPin} from './publisher-resolver.mjs';
+import {publisherResolver,studioPin,ownedPin} from './publisher-resolver.mjs';
 import {imageFile,pinnedImage,images} from '../verifier/publisher-images.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
-const studio=process.argv.includes('--studio');
+const owned=process.argv.includes('--studio-owned');
+const studio=owned?'owned':process.argv.includes('--studio');
+const prefix=owned?'build/publisher-studio-owned':'build/publisher-studio';
 if(!studio)assert.equal(pinnedImage,images.testnet[1]);
-const raw=readFileSync(studio?'build/publisher-studio.json':imageFile);
+const raw=readFileSync(studio?prefix+'.json':imageFile);
 
 const dir=mkdtempSync(join(tmpdir(),'ledger-'));
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
@@ -81,8 +83,8 @@ try{
  assert.equal(leaks,0);
  assert.equal(counts.writes,2);
  assert.deepEqual(resolver.unknown,[]);
- const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:studio?studioPin:pinnedImage,
+ const report={scope:'Local resolver and two SQLite fixtures. No publisher installation.',bundleSha256:owned?ownedPin:studio?studioPin:pinnedImage,
   engines:['native','portable'],ledgers:2,coldReopen:true,...counts,publicWorkspaceCalls:leaks,
   resolverCalls:resolver.reads,refusals:6,hostedInstallationVerified:false};
- writeFileSync(studio?'build/publisher-studio-ledger.json':'build/publisher-testnet-ledger.json',JSON.stringify(report,null,2)+'\n');
+ writeFileSync(studio?prefix+'-ledger.json':'build/publisher-testnet-ledger.json',JSON.stringify(report,null,2)+'\n');
 }finally{rmSync(dir,{force:true,recursive:true})}

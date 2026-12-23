@@ -419,3 +419,23 @@ The original installer without --studio still produced f200541f byte
 for byte. The existing package manifest 6d4f63ef and all five files
 matched. The new experiment does not change the installation request or
 authorize deployment. Only f200541f is in the reviewed operator package.
+
+### Testing the merged provider ownership rules
+
+The f200541f package remains limited to isolated tests. It predates the
+#12 protection against a second account linking an existing provider
+identity. The following local control uses #8's Studio build with the
+ownership rules installed before the last name compaction pass.
+
+```sh
+(cd "$ADMISSION" && node --max-old-space-size=2350 bootstrap/studio-paths.mjs --ownership)
+node --max-old-space-size=2350 bootstrap/testnet-ledger.mjs --studio-owned "$ADMISSION/build/studio-owned.json"
+node --max-old-space-size=2400 tests/testnet-ledger.mjs --studio-owned
+```
+
+Input 784e60c9 yielded 6fc8df34, 8,373,641 bytes. This matches applying
+the corrected ownership transform to the 433e8309 private image byte for
+byte. [Two SQLite ledgers](publisher-studio-owned-ledger.json) passed cold
+reopen, 19 reads, two writes and six refusals on the local resolver with
+zero public workspace requests. This does not update operator pins or
+demonstrate real provider enrollment.
