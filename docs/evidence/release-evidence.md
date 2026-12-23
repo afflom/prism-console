@@ -938,3 +938,22 @@ The [installed worker comparison](installed-successor-check.md) stopped
 at the first refusal on the unsealed combined preview, after 96 writes.
 No later missing receipts are counted as independent failures. Neither
 candidate is ready for release.
+
+### Combined account display and browser probes
+
+Use the measurement procedure with combined-account-views from
+[#8](https://github.com/afflom/prism-console/blob/54c0e8f/docs/evidence/account-views.md).
+The [review](combined-account-views-review.json) and
+[measurement](combined-account-views-measurement.json) pin 5a7c0e23.
+Both evidence bodies fit in 8,338,142 bytes with 50,465 bytes left.
+Both engines completed 36 positive and 79 negative standards checks.
+The capability review checked 35 advertised capabilities and refused
+21 substitutions. The transcript still failed runtime.accepted.
+
+Rank 30 and rank 32 refused the two-body copy. No result verified,
+and all 12 signed negative cases were refused. The staging fixture
+recorded 173 writes for 174 signatures and rejected 16 mutations.
+The synthetic successor rehearsal checked 398 signed records, six
+receipt substitutions and 21 refusals across 23 attachment requests.
+The [installed check](installed-successor-check.md) reports the separate
+first refusal. These measurements do not authorize release.

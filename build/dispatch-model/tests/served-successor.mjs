@@ -28,6 +28,7 @@ const controllers=new Map([
  ['--directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de'],
  ['--issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'],
  ['--live-version','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba'],
+ ['--combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],
  ['--combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'],
  ['--catalog-locals','6f2683025ca6b823d6dea19ac5f009157bef5bf7d99f5da6b8961e2023389eb4'],
  ['--edge-response','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'],
