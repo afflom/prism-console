@@ -205,6 +205,28 @@ const displayReaders=[
  ['APP_STREAM_TYPES','browseCards','1f933636d51731ccad23cf25be764606aa74f1175f125d5bd33422e5bfc46985','generic-display',['browseCards']],
 ];
 // Measurement readers only. Source implementations and test sequencing stay open.
+// Exact member locations, excluding the application operations in this object.
+const sourceReaders=[
+ ['browserSamples','graph','be68c3c5edf4886d005a417350b4708c0db2f16ef954605c145183c08ad5f017','generic-transport',['probeSources.graph']],
+ ['browserSamples','read','84a6bce6a0e7827e04c5c4128ce40d5467db8222f4355687adfde67d00532dc7','generic-transport',['probeSources.read']],
+ ['browserSamples','status','b70edf13735b8ea0c3b9570079027fb1c4db50eb9e0418888fa6193021b02a46','generic-transport',['probeSources.status']],
+ ['browserSamples','answer','f71e956b35fe2b9e5d1e0cc19916516db39bd7e10d1ee16d9256b59d06831db0','generic-transport',['probeSources.answer']],
+ ['browserSamples','reply','889188041957a0140a766f2ccba7d7382813e0fa80dfcfd498ee3019d98b4dd1','generic-transport',['probeSources.reply']],
+ ['browserSamples','(anonymous)','c080bcec3682bfe7ed646b685e24b1616cf8d4fac84c5b1cdef04aed76c6ea36','generic-transport',['probeSources.reply']],
+ ['browserSamples','state','6c6bc04fcfc99b9017ef0ef86c1c8f2be93a7ed0ee5b402176a958c4fbb4ab08','generic-interpreter',['probeSources.state']],
+ ['browserSamples','setting','105450369f7783f9e80767de7282dd13b7ebf0671c18f4857a6d009f1d8b089c','generic-interpreter',['probeSources.setting']],
+ ['browserSamples','model','192fc50c615f59e67f623f618538cbf1ae25f4b8292342a4f4a21b57aa9efba6','generic-interpreter',['probeSources.model']],
+ ['browserSamples','style','487d0128c8a2bf746f5ebf809eec42eb3df0700bb33b4270761406c5e5b18a89','generic-host',['probeSources.style']],
+ ['browserSamples','(anonymous)','2c8314723942be4839e59650530c6f958a7746fdcc795ea54e9935d8ef7e3286','generic-host',['probeSources.style']],
+ ['browserSamples','offers','85233966cb5df2876a06114a300321ec7e14ccff4dc21900232f9f0552b7ee3a','generic-host',['probeSources.offers']],
+ ['browserSamples','worker','52ebd7c1299fe7178737b5811bd65797745b96864dfb4f74b75fd2b346471da6','generic-host',['probeSources.worker']],
+ ['browserSamples','attribute','d646525ffdb01bf67b57d347ab8471ce1b9b86555a264abd8ee4d560e0b7f086','generic-host',['probeSources.attribute']],
+ ['browserSamples','present','64e00c9c8ce684c8443d74b8198f92226c04d0455a6d5ae5e8377e5663cb7b59','generic-host',['probeSources.present']],
+ ['browserSamples','count','c378209d880f167835b8260f5eb7694c71d72789d3134e5d76eb463d86a3e095','generic-host',['probeSources.count']],
+ ['browserSamples','each','ebe49dea2d58cbbd378646083d48ed0ca0ad58645d99bb0649baeecb8bf13f6d','generic-host',['probeSources.each']],
+ ['browserSamples','(anonymous)','7ee0e71f59eeebfb3d561631533d96c0744121ee283d700e4532791365a49535','generic-host',['probeSources.each']],
+ ['browserSamples','(anonymous)','8375494ce61b892d4cf1004d32a849909eaebe8a4cdbccb8f8be539ddfa642fa','generic-host',['probeSources.each']],
+];
 const probeReaders=[
  ['browserSamples','probePick','ba61095cb42b8672eb94289945b6434ecd57a4dd0f7bee1034d66f0b0073166f','generic-interpreter',['probePick']],
  ['browserSamples','(anonymous)','c9dfc26f7788a5ed3799270b5d14a409df40ad1863e51eccacd99ca553919b8e','generic-interpreter',['probePick']],
@@ -305,7 +327,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
- if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,probeReaders);
+ if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,[...probeReaders,...sourceReaders]);
  if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
  if(path==='/manager-app.js'&&viewImages.has(digest))matchSites(rows,tree,viewReaders);
  if(composed){
@@ -388,7 +410,13 @@ export function reviewHostSites(rows,tree,display){
  matchSites(rows,tree,display?.offline?sites.filter(([entry])=>entry!=='renderBootstrapAnchorHtml'):sites);
 }
 function insideOwner(tree,owner,hits){
- const declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
+ let declarations;
+ if(owner.startsWith('probeSources.')){
+   const groups=tree.body.filter(n=>n.type==='VariableDeclaration'&&n.declarations[0].id.name==='probeSources');
+   assert.equal(groups.length,1,'Missing probe sources');
+   declarations=groups[0].declarations[0].init.properties.filter(p=>
+     !p.computed&&'probeSources.'+p.key.name===owner);
+ }else declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
    :n.type===(owner==='DirectoryUnavailable'?'ClassDeclaration':'FunctionDeclaration')&&n.id.name===owner);
  assert.equal(declarations.length,1,'Missing host context '+owner);

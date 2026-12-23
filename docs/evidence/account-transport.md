@@ -38,3 +38,7 @@ The worker was byte-identical. Only the account model and delegatedQuery
 changed in the manager. The composed review verified 220 browser and 70
 worker sites, and refused all relocations. The changed callback remains
 in the application inventory pending independent review.
+
+Both engines and the independent verifier refused all six altered models.
+The later [source adapter review](browser-probes.md) checks 19 additional
+sites on this distribution. The delegated query itself remains open.

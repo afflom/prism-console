@@ -271,6 +271,18 @@ for(const path of ['/manager-app.js',edge]){
    }
    if(probed&&row.entry==='browserSamples'){
      assert.equal(row.callbacks.length,64);
+     // Check each adapter independently of the verifier's object property lookup.
+     for(const [i,name,count,category] of [
+       [4,'graph',1,'transport'],[6,'read',1,'transport'],[7,'status',1,'transport'],
+       [8,'answer',1,'transport'],[9,'reply',2,'transport'],
+       [12,'state',1,'interpreter'],[13,'setting',1,'interpreter'],[14,'model',1,'interpreter'],
+       [15,'style',2,'host'],[17,'offers',1,'host'],[18,'worker',1,'host'],
+       [26,'attribute',1,'host'],[27,'present',1,'host'],[28,'count',1,'host'],[29,'each',3,'host']
+     ]){
+       assert.equal(row.callbacks[i].name,name);
+       for(const c of row.callbacks.slice(i,i+count))
+         expected.push(key({...c,reviewed:{owner:'probeSources.'+name,category:'generic-'+category}}));
+     }
      for(const [name,count] of Object.entries({probePick:2,probeFetch:1,probeGraph:1,probePort:4,browserSamples:2,probeProject:2,evaluateBrowserProbe:3})){
        assert.ok(reviewedOwners(bundle).includes(name));
        const node=tree.body.find(n=>n.id?.name===name);
@@ -305,7 +317,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=probed?220:live?184:browsed?141:ruled?132:126;
+ const browserSites=probed?239:live?184:browsed?141:ruled?132:126;
  const workerSites=answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
