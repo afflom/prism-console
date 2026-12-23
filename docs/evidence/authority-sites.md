@@ -338,3 +338,20 @@ inputs. Both engines refused all 12 invalid compiler policies and
 reproduced each of the other three combinations of the two switches.
 The edited images start with d7cf5426 (deny wildcard), f4886c6c
 (ignore legacy claims) and 309a208c (both).
+
+The [factored index](authority-runtime/d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89-index.json)
+uses SHA-256 27ae4f4a3f1223580cda32a3c2c79c85b563bdf19226abfab2feb533feb1d814
+and the dc66c912 edge pin above. Set image to build/factored-directory.json
+and digest to its full SHA-256. Both engines reproduced 42 outputs and
+two isolated successors (deb571b6 and 6e5625ec) without fetches. The
+158 forms and 38 direct fields matched Chromium. The declaration and
+rank responses still match the recorded publisher refusal. With
+`--require-acceptance`, the test fails on the 21 outstanding groups.
+
+The expanded tests/authority-freshness.mjs runs 27 failures per engine.
+It checks revocation, principal mismatch, invalid signature and missing
+payload at all four steps. It also checks expiry, lifetime, nonce,
+namespace, reflection, audience, resolver availability, future issuance,
+revision, step ordering and anchor replacement. Each refusal stops at the
+expected observation and returns no statements. Unavailable resolution
+is distinguished from invalid evidence.
