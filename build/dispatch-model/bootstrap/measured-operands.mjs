@@ -7,6 +7,7 @@ import {installBrowserChecks} from './browser-checks.mjs';
 import {installAssistantRegistration} from './assistant-registration.mjs';
 import {installDirectoryDecisions} from './directory-decisions.mjs';
 import {installHandoffTransaction} from './handoff-transaction.mjs';
+import {installBrowsing} from './browsing.mjs';
 import {installAccountSetup} from './account-setup.mjs';
 import {installIdentityExchange} from './identity-exchange.mjs';
 import {installIdentityObservations} from './identity-observations.mjs';
@@ -42,6 +43,10 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--browsing-paths',['browsing','browsing-paths',installFlatPaths,
+   'f94525acd581958deb4854d5f88c4fb0d3c200e821568ed94a3d88f024ac735f','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7']],
+ ['--browsing',['combined-setup','browsing',installBrowsing,
+   '58ffec7b4d41aade444bf9dd53d9a34bbbeda4889bc69e5a7cd189be763e35ec','f94525acd581958deb4854d5f88c4fb0d3c200e821568ed94a3d88f024ac735f']],
  ['--combined-paths',['combined-setup','combined-paths',installFlatPaths,
    '58ffec7b4d41aade444bf9dd53d9a34bbbeda4889bc69e5a7cd189be763e35ec','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8']],
  ['--combined-setup',['combined-identity','combined-setup',installAccountSetup,

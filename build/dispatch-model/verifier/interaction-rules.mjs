@@ -82,7 +82,7 @@ export function interactionRulesPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The interaction rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(source.runtime.accountSetup?-5:-4),fixed(compiled),'The compiler does not check the interaction rules');
+ assert.deepEqual(checks.at(-4-['accountSetup','browsing'].filter(name=>source.runtime[name]).length),fixed(compiled),'The compiler does not check the interaction rules');
  assert.ok(drivers.controller[at-1].endsWith('const flowRules=')&&drivers.controller[at+1].startsWith(';function flowStep('));
  return [JSON.stringify(interactionRules)];
 }

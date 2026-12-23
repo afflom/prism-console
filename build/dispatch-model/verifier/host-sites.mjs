@@ -136,21 +136,25 @@ export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b9
 // Its five Testnet functions stay in the application inventory.
 export const reviewedProbeImage='5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757';
 export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56';
-// The combined build with the interaction, identity and account setup rules.
-// tests/composed-review.mjs --combined-paths compares its unchanged owners, and
+// The combined builds with the interaction, identity and account setup rules,
+// and with the browsing rules. tests/composed-review.mjs --combined-paths and
+// --browsing-paths compare their unchanged owners, and
 // tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
-export const reviewedRuleImage='352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8';
+export const reviewedRuleImages=Object.freeze([
+ '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
+ 'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'
+]);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
-const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage]);
+const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
- const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||digest===reviewedRuleImage;
+ const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
- if(digest===reviewedRuleImage)reviewIdentityReaders(path,rows,tree);
+ if(reviewedRuleImages.includes(digest))reviewIdentityReaders(path,rows,tree);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){

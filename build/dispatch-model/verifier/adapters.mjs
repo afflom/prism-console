@@ -5,6 +5,7 @@ import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
 import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
 import {marker as accountControlMarker,accountControlPart} from './account-control.mjs';
 import {marker as editorMarker,workspaceEditorPart} from './workspace-editor.mjs';
+import {marker as browsingMarker,browsingPart} from './browsing.mjs';
 import {marker as setupMarker,accountSetupPart} from './account-setup.mjs';
 import {marker as interactionMarker,interactionRulesPart} from './interaction-rules.mjs';
 import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
@@ -80,7 +81,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
  const [handle]=handlePart(source,drivers);
  const [identity]=identityPart(source,drivers);
- const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers),[browsing]=browsingPart(source,drivers);
  const controller=drivers.controller.flatMap(row=>{
    if(row===marker)return [['surfaceBindings',bindings]];
    if(row===handleMarker)return [['handlePolicy',handle]];
@@ -89,6 +90,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
    if(row===signingMarker)return [['signingJourney',signing]];
    if(row===accountControlMarker)return [['accountControl',accountControl]];
    if(row===editorMarker)return [['workspaceEditor',workspaceEditor]];
+   if(row===browsingMarker)return [['browsing',browsing]];
    if(row===setupMarker)return [['accountSetup',accountSetup]];
    if(row===interactionMarker)return [['interactionRules',interactionRules]];
    if(row===accountProfileMarker){

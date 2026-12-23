@@ -1,0 +1,75 @@
+// Check that the home screen, explorer and browser read their decisions from the
+// source model, and that only the listed code applies them.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
+export const marker='@prism:browsing@';
+const model={$get:[input('ui'),'browsing']};
+export const field={$json:model},projection={$get:[input('root'),'runtime','browsing']};
+export const branch=rest=>({$branch:[{$equal:[input('piece'),marker]},field,rest]});
+export const fixed=digest=>({$equal:[{$blake3:{$canonical:model}},digest]});
+// The rules as written, and their digest in the compiler.
+export const rules='d4b7d3d0759b0af738d846c169cccd7c32a1d791957bb471dddbfdf24ec49b17',compiled='2b8e5be967137464471d5bb3d3d0062e94fc36962ac2d659b57fb3ddb859f312';
+// Exact bodies of the functions that read the rules. They stay counted until
+// someone other than the author reviews them.
+export const helpers=[
+ ['renderHome','7567411650d9487e9e3c0efa9c86e55b0521dbd5561d145edfbd182d927b1c1c'],
+ ['renderDockPinned','1702b90480b211753f130fb154c876f4da02618748089eeda9d204a7812f82e9'],
+ ['savePersonalPins','097d1690fdb957135158dc29477297a40ef9cc0b83ef5dcac2be2e863cc1fa48'],
+ ['mergePersonalPrisms','2b4efd7642fe4b0eae156246300f20b60160e6560666ed5f545cfbc99d7f5d77'],
+ ['syncPersonalPrismsIntoDrawer','1ff44317513473f72e56b14d57a87db6c442f798b85a16cd315c861640cdd922'],
+ ['mkDrawerCard','4ee2ada79783e4723a187c91477f86e496657c316fe4e7383c911e0b9dfb739c'],
+ ['renderDrawer','acef9304405157903fa6b1ffd33c70f4f84c2297c4df5ea1a0d6426692b44d03'],
+ ['openDrawer','6fe7c617d21dbc74f37fd5ee30f0fa1e6f6eb01809054884b3fa03bea99b74da'],
+ ['closeDrawer','1446420d2b34463938be10c1faf8e1aaa2724b0e7e8486ff4f633552b3794ca8'],
+ ['browseText','35204c480bd8631267a655e8daf1a294ecd2851711530466ebb57f9218e2a291'],
+ ['browseIs','230029fb5fce7f34afeabbdcc683420b0363d5cc8098385def54d8bef84c4dfd'],
+ ['browseStep','84c8b7397ab5a322da5393b9d1170979c6d2678821aad714df4675dbc533ba4b'],
+ ['browseFirst','4a51b54f9abd8f784d0c8b68881388f55551bd84410dc9708141a8dcaf58bd1b'],
+ ['browseNode','a8e7b36a17e77f248cfa8ab1d788ad7f59e41684d7c7255ad828cfd87c9f8846'],
+ ['browseView','9eff06e02d778c02e8bfa68671e41ff32f33e7953e040b9747ab0172debad494'],
+ ['browseStore','1a28b400bc98f2a201944bd26313c394b2213fe9aa120046ee39193cacc7b969'],
+ ['browseSigner','82229a46a9a3285ed7e2fcb0b602f2417f0746e73ce53e481d56312962e2d1c6'],
+ ['browseKey','6e0a95fd145e9c68b7c62e0f60d30dbfa11ea8f5a2d8e5d7123df2cdad9ca293'],
+ ['normalizeTypedItem','d0b1538ee6a3d368f7161fd24b91f2b62f4ce0b7810a5ec677812fe20edd16ab'],
+ ['extractStreamEntities','b07c34ceb0f304057e7e5bd0e03ca4de4e86890d33bdc4302d0c7aca2bf9506a'],
+ ['subscribeSource','2395ee558122f8a7f120ada4993ffa8bf865d2e958aac43f868254b17931969b'],
+ ['renderMediaStage','1148c82b19d9dddae781f4f76ebdd67d9093cdd088dd2618fdd5771dd9c4a5d9'],
+ ['syncMediaSession','076b37da7d7d08724febc04034c239b58a59da90bce56ef9e5b16afcabf84fb5'],
+ ['renderExplorer','29129a0435acd27b5cb29923b42470b5397aa1b621befc78809b76e5f998fa3f'],
+ ['extractUorUris','ac3ab0a4729ce0e46638d072148d689b4a59d347b3120365253b30e2fdaa32d5'],
+ ['mkUorBtn','34362726e6bdaceff9666f3f2f6bd52fab44da57312b4dc0cf965cf1799cab42'],
+ ['renderValNode','edd247e0541113dd89f25cab2776b5bda4b81960ed50ef5b23d6845749ea9aa5'],
+ ['browseVisit','bca773c8d1535851ff7086d02d309a8c0c062a5a178f4651f951ed96d00fc5ab'],
+ ['browseLinks','05302d1faed29958715346f33e91ca7221942ac46c19e3c6c6a5324144a37b16'],
+ ['browseCards','1f933636d51731ccad23cf25be764606aa74f1175f125d5bd33422e5bfc46985'],
+ ['browseSpecs','5b696d0281bd105c7f7cedc22e018eb869fd68e3b7f2ee24e2b3bc2272f93e19'],
+ ['renderBrowserSurface','bdfdcaecfd8f933f0cc43783091495c11a7476fa28c1030730da466ddcb89911'],
+ ['openBrowserUri','dc8d6d35abf6982a0322bac4f973cd16a1b30058f2d5c8ff0ddc14558b2e47cf'],
+ ['resolveOmniboxUri','23af924f9fe7a5dff8dd1268231e78dafe596c9f774ae05146dd61b8c2ed42e2'],
+ ['openPersonalAppStage','ef92e8d2429e4de30c9835432ef4a460aae187b50688b8d899f9415296ceb359'],
+ ['browseState','03cf188d530b027a3bbe656bc1c943ed105d81ae6d91113a67c2abdf69b7ff17'],
+ ['stepPersonalAppEvent','108fb5a901783bd72f6231621a38a57c44ea7069ea47d3721a1d360838ada46c']
+];
+export function browsingPart(source,drivers){
+ const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
+ if(!browsing&&at<0)return [];
+ assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
+ assert.equal(sha(canonical(browsing)),rules,'Unreviewed browsing rules');
+ const found=[];
+ (function visit(x){
+  if(!x||typeof x!=='object')return;
+  if(Object.hasOwn(x,'browsing'))found.push(x.browsing);
+  Object.values(x).forEach(visit);
+ })(source.runtime.services['compiler.assetDocuments']);
+ assert.deepEqual(found,[projection],'The browsing rules do not come from the source model');
+ const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
+ assert.deepEqual(checks.at(-4),fixed(compiled),'The compiler does not check the browsing rules');
+ assert.ok(drivers.controller[at-1].endsWith('const browse=')&&drivers.controller[at+1].startsWith(';const streamTypes='));
+ return [JSON.stringify(browsing)];
+}
+export function matchBrowsingHelpers(tree,text){
+ const found=tree.body.filter(n=>n.type==='FunctionDeclaration'&&helpers.some(([name])=>name===n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]);
+ assert.deepEqual(found,helpers,'Changed browsing helper');
+}

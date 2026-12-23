@@ -5,6 +5,7 @@ import {branch as handoff} from './handoff-review.mjs';
 import {branch as accountControl} from './account-control.mjs';
 import {branch as workspaceEditor} from './workspace-editor.mjs';
 import {branch as interactionRules} from './interaction-rules.mjs';
+import {branch as browsing} from './browsing.mjs';
 import {branch as accountSetup} from './account-setup.mjs';
 import {marker as accountProfileMarker} from './account-profile.mjs';
 export const marker='@prism:surfaceBindings@';
@@ -57,6 +58,7 @@ export function surfaceParts(source,drivers){
  if(runtime.workspaceEditor)tail=workspaceEditor(tail);
  if(runtime.interactionRules)tail=interactionRules(tail);
  if(runtime.accountSetup)tail=accountSetup(tail);
+ if(runtime.browsing)tail=browsing(tail);
  assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},tail]});
  return [text];
 }
