@@ -1738,3 +1738,24 @@ Copy it alongside the original input on #8 to check signing assembly.
 Both inventories passed, including the review.test J-23 operand.
 Eight substitutions failed. The earlier installation results and
 conformance reports are specific to 3eb80adf.
+
+To compare the SDK with the independent assembler, set `runtime`,
+`release` and `stable` to the absolute dispatch-model directories from
+#8 f3b1f42, #34 cba173e and #38 132f0f2 respectively.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=9f5fe4e917bc1ae7415590a79a3d4cae12d88faae2a6f208ed555ca0613c3c95
+export CHROMIUM=/usr/bin/chromium
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs --combined-enrollment "$runtime" "$release" "$stable"
+```
+
+The SDK matched all 8,166,584 bytes of
+`44c9ce54c3800737d99f200dcd4eb1ee7e143f1c4130f32ede67e9167e50ede5`.
+Fourteen substitutions and twelve changed plans failed. The agent saved
+29 records over 36 responses. The reader checked five files and 28 parts
+over 39 responses. The maintainer rechecked six without publisher writes.
+The command fails at the archived receiver. It accepted 388 of 391 posts
+with row hash `5dfdfd928120fb217105703af0920f25bf95cb8c97c893932f68b111cfe0b427`.
+The runtime declaration and both pending evidence documents failed
+at 100, 174 and 175. No inventory resulted, the queue stayed unchanged
+and there was no submission. J-29 remains open.
