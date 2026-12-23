@@ -2,10 +2,15 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
+import {fixtureGate} from './serving-gate.mjs';
+import {requireAuthorizedCutover} from '../verifier/serving-gate.mjs';
+import {recoveryBytes} from '../verifier/rollout.mjs';
 import {fixtureMutations} from './parent-cutover.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 export async function chain(h,assets,last,doc,host){
  const invoke=fixtureMutations(h);
+ const guarded=process.argv.includes('--guard');
+ let gate;
  const baseline=await h.serving('baseline');
  const snapshots=[],batches=[],active=new Map();
  const target=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,
@@ -50,9 +55,15 @@ export async function chain(h,assets,last,doc,host){
    const queued=await capture('queued',p);
    assert.equal(queued.status,'ready_to_sign');
    assert.equal(queued.source,'archive');
+   if(guarded&&i===3){
+     gate=fixtureGate(h,p,recoveryBytes(),Buffer.from(JSON.stringify(doc)),
+       {expectedRevision,targetVersion,operations,summary:h.summary,stagedArtifacts:rows});
+     await gate.check('queued');
+   }
    for(const row of rows){
      const u=row.artifactUuid;
      if(row.kind==='kernel-head'){
+       await gate?.check('beforeHead');
        const prior=await capture('beforeHead',p);
        assert.equal(prior.source,'archive');
        assert.equal(prior.revision,expectedRevision);
@@ -69,14 +80,16 @@ export async function chain(h,assets,last,doc,host){
      assert.deepEqual(read(id),statement);
      active.set(id,u);
    }
+   await gate?.check('afterHead');
    const signed=await capture(i===3?'afterHead':'countersigned',p);
    // Record the observed early switch as a release blocker.
    assert.equal(signed.source,i===3?'resolved':'archive');
    assert.equal(signed.revision,expectedRevision);
    assert.equal(signed.status,'ready_to_sign');
    const approval=await invoke('prepareReleaseApprovalStatement','',{p});
-   const approved=await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64)});
+   const approved=await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64,process.argv.includes('--guard'))});
    assert.equal(approved.approved,true);
+   await gate?.check('approved',approved.approvalUuid);
    const ready=await capture('approved',p);
    assert.equal(ready.source,signed.source);
    assert.equal(ready.revision,expectedRevision);
@@ -84,6 +97,7 @@ export async function chain(h,assets,last,doc,host){
    const promotion=await invoke('preparePromotionStatement','',{p});
    const promoted=await invoke('deployApprovedRelease',',dsseEnvelope:$d',{p,d:h.signed(promotion.payloadBase64)});
    assert.equal(promoted.promoted,true);
+   await gate?.check('promoted',promoted.promotionUuid);
    const after=await capture('promoted',p);
    assert.equal(after.source,signed.source);
    assert.equal(after.version,version);
@@ -96,6 +110,14 @@ export async function chain(h,assets,last,doc,host){
    batches.push({version,rows:rows.length,expectedRevision,witnessSummary,verified:active.size,payloadBytes:outcome.payloadBytes});
  }
  assert.equal(active.size,238);
+ assert.throws(()=>requireAuthorizedCutover(snapshots),/Serving changed before promotion/);
+ if(process.argv.includes('--require-safe'))requireAuthorizedCutover(snapshots);
+ if(guarded){
+   const report={scope:'Offline publisher preflight, isolated keys, no live enforcement',...await gate.rollback()};
+   console.log(report);
+   if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/serving-gate.json',JSON.stringify(report,null,2)+'\n');
+   return;
+ }
  if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/parent-chain.json',JSON.stringify({
    eligibleForStable:false,earlyActivation:true,scope:'Disposable archived receiver, historical documents, synthetic witness and fixture credentials only',batches,snapshots
  },null,2)+'\n');

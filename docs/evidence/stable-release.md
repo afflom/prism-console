@@ -316,3 +316,36 @@ reported the old revision. An approval check at promotion time would be
 too late for this receiver. The regression records the early switch and
 explicitly sets eligibleForStable to false. It does not authorize any
 intermediate release, head countersign or change to stable.
+
+#### Publisher preflight and the live enforcement gap
+
+The first enforcement point is the already installed worker. In
+work/live_artifacts__edge-translator-shim.js its fetch handler calls
+resolveEdgeKernel at line 1151. The resolver returns cached selections at
+line 761 and searches active heads at lines 794–835. Authentication of the
+current deployment route must precede both the cache and mutable lookup.
+A guard loaded from the proposed image cannot protect that selection.
+
+The separate [preflight](../../build/dispatch-model/verifier/serving-gate.mjs)
+uses independently trusted route and review inputs. It matches the exact
+candidate, parent, version, revision, release identifier and staged inventory.
+It verifies queue signatures, distinct approval and promotion before returning
+a copy of the reviewed, materialized image. A pinned archive route selects
+the recovery image without resolving a replacement head. The publisher must
+control the current route and prevent replay of obsolete route settings.
+This adapter does not supply that trusted state or proof of live enforcement.
+
+```sh
+node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --guard --write
+node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --require-safe
+```
+
+The second command must fail on the unmodified archived resolver with
+`Serving changed before promotion`. The [first control](serving-gate.json)
+uses two disposable identities and real archived queue statements. Six
+fresh loads decode the selected image, compile its kernel and run MCP
+tools/list. The fully materialized archive 4149d5e0 stays selected through
+approval, 8dd11c33 opens only after promotion, and an explicit fixture
+rollback route restores 4149d5e0. Eleven substitution or omission checks
+fail. This is an offline comparison, with synthetic evidence and no
+publisher route changes. Live activation remains blocked.

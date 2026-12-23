@@ -45,7 +45,11 @@ function makeLedgerHarness(target=archive){
   const subject='uor://fixture-780-control';
   const certificate={subject,publicKey:{raw:publicKeyRaw},issuer:'uor://uor.foundation',role:'maintainer',
     revoked:false,attestedClaims:[{role:'maintainer',issuer:'uor://uor'}]};
-  const directory=fixtureDirectory(certificate);
+  const approver=generateKeyPairSync('ed25519');
+  const approverRaw=approver.publicKey.export({format:'jwk'}).x;
+  const second={...certificate,subject:'uor://fixture-780-approver',publicKey:{raw:approverRaw}};
+  const directory=fixtureDirectory(certificate,...(process.argv.includes('--guard')?[second]:[]));
+  const issuedCertificates=directory.issuedCertificates;
   const assets=new Map(decoded.assets);
   for(const [assetPath,meta] of Object.entries(blob.chunkManifest??{})){
     if(assets.has(assetPath))continue;
@@ -55,7 +59,7 @@ function makeLedgerHarness(target=archive){
       assets.set(assetPath,{contentType:meta.contentType??'application/json',body:new Uint8Array(bytes)});
     }catch{}
   }
-  assets.set('/proposals.json',{contentType:'application/json',body:new TextEncoder().encode(JSON.stringify({issuedCertificates:[{certificate}]}))});
+  assets.set('/proposals.json',{contentType:'application/json',body:new TextEncoder().encode(JSON.stringify({issuedCertificates}))});
   const kernel={publisherDirectory:directory,compiled,assets,chunkManifest:new Map(),trustedKeys:new Set()};
 
   const prevFetch=globalThis.fetch;
@@ -66,7 +70,7 @@ function makeLedgerHarness(target=archive){
       return new Response(null,{status:404});
     }
     if(u.href==='https://ipfs.filebase.io/ipns/'+proposalIpns+'/proposals.json'){
-      return new Response(JSON.stringify({issuedCertificates:[{certificate}]}),{status:200,headers:{'content-type':'application/json'}});
+      return new Response(JSON.stringify({issuedCertificates}),{status:200,headers:{'content-type':'application/json'}});
     }
     if(u.origin!=='https://rekor.sigstore.dev'){
       throw Error('Unexpected outbound fetch: '+u.origin+u.pathname);
@@ -121,8 +125,9 @@ function makeLedgerHarness(target=archive){
 
   let rpcId=0;
   const call=async(name,args={})=>{
-    const claim='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-    const authorization='Bearer '+claim+'.'+sign(null,Buffer.from(claim),privateKey).toString('base64url');
+    const reviewing=args?.variables?.d?.publicKeyRaw===approverRaw;
+    const claim='uor1.'+Buffer.from(JSON.stringify({sub:reviewing?second.subject:subject,publicKeyRaw:reviewing?approverRaw:publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+    const authorization='Bearer '+claim+'.'+sign(null,Buffer.from(claim),reviewing?approver.privateKey:privateKey).toString('base64url');
     const req=new Request('https://prism.uor.foundation/mcp',{
       method:'POST',
       headers:{'content-type':'application/json',authorization},
@@ -136,11 +141,11 @@ function makeLedgerHarness(target=archive){
     const r=await call('execute_graphql',{query,variables});
     return {httpStatus:r.httpStatus,rpcError:r.rpcError,data:r.sc?.data??null,errors:r.sc?.errors??null,isError:r.isError};
   };
-  const signed=payloadBase64=>{
+  const signed=(payloadBase64,reviewing=false)=>{
     const payload=Buffer.from(payloadBase64,'base64');
     const payloadType='application/vnd.in-toto+json';
     const pae=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
-    return {payloadType,payloadBase64,publicKeyRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
+    return {payloadType,payloadBase64,publicKeyRaw:reviewing?approverRaw:publicKeyRaw,signatureBase64:sign(null,pae,reviewing?approver.privateKey:privateKey).toString('base64')};
   };
   const queue=async()=>{
     const q=await gql('query { workspace { version revision } releaseProposals { candidateUuid targetVersion status logIndex } }');
@@ -350,7 +355,7 @@ function makeLedgerHarness(target=archive){
   }
 
   return {
-    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,signed,
+    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,signed,directory,summary:draft.summary,
     async serving(step){
       const fresh=await loadHost(shimText+'\nexport {resolveEdgeKernel,resolveChunkedAsset};\n// cold '+step);
       const live=await fresh.resolveEdgeKernel(scope.slice(0,-1),()=>{throw Error('No remote IPFS')},{authKeys:[publicKeyRaw]});
