@@ -14,7 +14,11 @@ const raw=readFileSync(process.argv[2]||'build/handoff-files-child.json');
 const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
 // Independently measured input sizes for the promoted graph preview and
 // model-driven browsing images. These pins apply to this offline test only.
+const installedChild='821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9';
+const combinedLive='6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be';
 const measured=new Map([
+ [installedChild,[9,176,221]],
+ [combinedLive,[10,176,219]],
  ['b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552',[9,176,220]],
  ['a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7',[10,177,220]]
 ]);
@@ -340,6 +344,25 @@ const parentChunkIds=parentIndexChunks.map(r=>r.artifactUuid);
 const parentTransport={bytes:parentBytes,chunkIds:parentChunkIds,lookup:parentLookup};
 const parentCompact=compactRows(raw,parentStagedArtifacts,directory,parentTransport,'1.51.0');
 assert.equal(parentCompact.length,12);
+// #34's first rejected asset on a disposable installation. Synthetic
+// signatures here test transport requirements only. No publisher receipts.
+if([installedChild,combinedLive].includes(sha(raw))){
+ const path='/artifacts/runtime-capabilities.json';
+ const position=sha(raw)===installedChild?98:97;
+ const row=parentStagedArtifacts[position];
+ assert.equal(row.path,path);
+ assert.equal(row.blake3,'blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1');
+ assert.equal(row.tagSha256,'82db547edf374f50f773d4a12b6e3e7049567275a6a2e018e937a9e4b8c8bb2e');
+ assert.equal(Buffer.byteLength(bundle.assets[path].bodyText),4205);
+ assert.deepEqual(parentCompact[4],row);
+ assert.equal(parentStagedArtifacts.filter(r=>r.path===path).length,1);
+ const missing=parentReceipts.with(position,undefined);
+ assert.throws(()=>parentInventory(raw,missing,directory),/Incomplete parent staging/);
+ const lookup=new Map(parentLookup);
+ assert.ok(lookup.delete(row.artifactUuid));
+ assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{...parentTransport,lookup},'1.51.0'),/Wrong ledger receipt/);
+ console.log('Required runtime declaration at full index',position,'and compact index 4. Both omissions refused.');
+}
 assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,parentTransport),/does not match receiver 7\.9\.0/);
 assert.throws(()=>compactRows(raw,stagedArtifacts,directory,transport,'1.51.0'),/does not match receiver 1\.51\.0/);
 assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{...parentTransport,receiver:'7.9.0'},'1.51.0'),/Receiver differs/);

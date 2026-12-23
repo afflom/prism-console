@@ -553,3 +553,33 @@ rejected mixed receipts and compared all 42 assets. Both simulations
 verified the 1.51.0 to 1.52.0 transition against the retained parent
 and recovered the archived bytes with SHA-256
 `4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+
+## First refusal and the 1.51.0 inventory
+
+Reproduce against the two inputs of the [installed worker comparison](https://github.com/afflom/prism-console/blob/8a13b6f/docs/evidence/installed-successor-check.md).
+Use the same local prerequisites as the preceding rehearsal. Set INPUTS to
+the build directory containing the two exact distributions on #34.
+
+```sh
+node tests/stable-release.mjs "$INPUTS/installed-successor.json"
+node tests/stable-release.mjs "$INPUTS/combined-live.json"
+```
+
+| Image | Asset parts | Distribution parts | Full rows including head | Runtime row index | Compact row index |
+|---|---:|---:|---:|---:|---:|
+| 821b46ac | 176 | 221 | 398 | 98 | 4 |
+| 6d0bb02f | 176 | 219 | 396 | 97 | 4 |
+
+Indices start at zero with the head. The 1.51.0 simulation recomputed
+the same 4,205-byte runtime declaration, BLAKE3 and chunk tag as #34.
+In each rehearsal, removing just that receipt failed the full comparison
+and the compact ledger lookup. The 12 inline rows include the same
+declaration after the head, one index part and two standards rows.
+A complete synthetic inventory passed both comparisons, checked all
+42 assets and refused mixed receiver receipts.
+
+The installed worker stopped at rank 30 while staging that declaration,
+before any inventory submission. It produced no receipt for the runtime
+row. Changing the transport cannot supply that missing receipt. A real
+1.51.0 submission also requires original controller 7.8.0 emissions and
+seals. Neither simulation supplies publisher signatures.
