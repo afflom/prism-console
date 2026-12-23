@@ -1,3 +1,4 @@
+import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
@@ -414,7 +415,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
- if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,readbackSites);
+ if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){

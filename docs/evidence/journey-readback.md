@@ -225,3 +225,38 @@ node tests/journey-routing.mjs --ordered-readback
 node tests/readback-primitives.mjs --ordered-readback
 node tests/journey-readback.mjs 12000 build/latest-order.json build/ordered-readback.json
 ```
+
+## Nested callback review on the shared browser
+
+At 316b3f2 the recordAccountAction group still had 79 open callbacks
+after the earlier reader review. The [nested adapter tests](../../build/dispatch-model/tests/readback-composition.mjs)
+execute 20 of these in isolation from the emitted module. They bind the
+body, name, parent function and location of each closure. Moving any of the
+20 outside its parent or changing its digest must fail. The test also checks
+that each enclosing function remains open.
+
+| Enclosing function | Generic callbacks | What the comparison exercises |
+|---|---:|---|
+| readbackIs | 1 | Positive and negated calls to the supplied evaluator |
+| readbackReport and observeReview | 3 | Two projections into step logs and one named response header lookup |
+| checkPersonalStatement | 1 | UTF-8 hashing of model-selected text |
+| requireCurrentReview | 1 | Lookup by a supplied field name |
+| observeContinuity | 3 | JSON after the response check, numbered RPC envelopes and timer forwarding |
+| summarizeJourneys | 5 | Extracting IDs, set membership, presence and duplicate counts |
+| releaseReview | 6 | Assertion, element comparison, two nonempty field checks and two supplied comparisons |
+
+The 59 remaining sites include the selection and order of account,
+personal and handoff observations, route selection, continuity and
+approval steps, release authorization, identity checks and the criteria
+for counting a journey as passed. The test uses arbitrary facts, Unicode,
+synthetic response errors and different field names. No request is sent.
+The host-site verifier applies this review only on the four images with
+the corrected readback interpreter.
+
+```sh
+node tests/readback-composition.mjs
+node tests/composed-review.mjs --ordered-readback
+node tests/composed-review.mjs --journey-readback
+node tests/drawer-collection-review.mjs
+node tests/drawer-collection-review.mjs --shared-browser
+```
