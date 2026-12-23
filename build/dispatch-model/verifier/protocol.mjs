@@ -14,6 +14,24 @@ export const protocolPins={
  assetDocuments:'ede17d1e434cab6194178faa2a419af01a4dabeca3095d43851197d82d781b80'
 };
 const hash=x=>'blake3:'+Buffer.from(blake3(Buffer.from(canonical(x)))).toString('hex');
+function edgeEffectDeclaration(policy){
+ assert.ok(policy&&typeof policy==='object'&&!Array.isArray(policy),'INVALID_EDGE_EFFECT_POLICY');
+ const timeoutMs=policy.fetch?.timeoutMs,retryAttempts=policy.fetch?.retryAttempts,defaultTtlSec=policy.cache?.defaultTtlSec;
+ assert.ok(Number.isInteger(timeoutMs)&&timeoutMs>=1000&&timeoutMs<=60000,'INVALID_EDGE_EFFECT_POLICY');
+ assert.ok(Number.isInteger(retryAttempts)&&retryAttempts>=1&&retryAttempts<=3,'INVALID_EDGE_EFFECT_POLICY');
+ assert.ok(Number.isInteger(defaultTtlSec)&&defaultTtlSec>=1&&defaultTtlSec<=3600,'INVALID_EDGE_EFFECT_POLICY');
+ const expected={
+   allowedOps:['batch','fetch_cid','fetch_cid_batch','fetch_ipns','fetch','sha256','ed25519_verify','cache_get','cache_set','cache_del'],
+   requiredScheme:'https://',
+   delegatedPrefix:'uor_cap1.',
+   fallbackStatus:502,
+   timeoutStatus:504,
+   fetch:{defaultMethod:'GET',timeoutMs,retryAttempts,retryMethods:['GET'],retryPathSuffixes:['/retrieve'],responseHeaders:['location','content-type','retry-after']},
+   cache:{defaultTtlSec,minTtlMs:1000,maxTtlMs:86400000}
+ };
+ assert.equal(canonical(policy),canonical(expected),'INVALID_EDGE_EFFECT_POLICY');
+ return ';const edgeEffectPolicy='+JSON.stringify(policy);
+}
 export function edgeProtocol(runtime){
  const declarations=workspaceDeclarations(runtime);
  return Object.hasOwn(runtime,'edgeDisplay')?declarations+releaseModelPart(runtime):declarations;
@@ -27,7 +45,8 @@ function workspaceDeclarations(runtime){
   }};
  assert.deepEqual(runtime.workspaceProtocol,approved);
  const declarations=';\nconst workspaceProtocol='+JSON.stringify(approved);
- if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations;
+ const effectSuffix=Object.hasOwn(runtime,'edgeEffectPolicy')?edgeEffectDeclaration(runtime.edgeEffectPolicy):'';
+ if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations+effectSuffix;
  const view=runtime.edgeDisplay;
  for(const field of ['title','notice','load','paste'])assert.equal(typeof view[field],'string');
  if(view.running||view.type){
@@ -39,7 +58,7 @@ function workspaceDeclarations(runtime){
    assert.equal(typeof page.title,'string');
    assert.ok(Buffer.byteLength(page.title)<=64&&page.title.length>0);
  }
- return declarations+';const edgeDisplay='+JSON.stringify(view);
+ return declarations+';const edgeDisplay='+JSON.stringify(view)+effectSuffix;
 }
 const words=s=>s.split(' ');
 const identity=words('bundleBlake3 sourceBlake3 kernelSha256 reviewSubjectBlake3');
