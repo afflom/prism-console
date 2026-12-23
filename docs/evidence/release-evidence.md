@@ -1435,3 +1435,68 @@ The declaration remained 4,205 bytes with SHA-256
 Each attempt to assert either flag prematurely failed. The measured
 runtime.accepted result remains false and ranks 30 and 32 still refuse.
 No production installation or new publisher verdict is claimed.
+
+## Cutover boundary on d8319ec2
+
+**Hold publication.** The unbound [combined reader and signing image](https://github.com/afflom/prism-console/blob/56533ac/docs/evidence/signing-flows.md#combine-signing-with-the-media-reader)
+still declares both claims false. Its declaration has the same digest
+a6ba195a as the prior measurement. No measurement or receipt from that
+parent transfers. The hosted publisher decides admission. Counting
+functions is a local review aid.
+
+Place the exact image under build/dispatch-model/build/reader-signing.json.
+From build/dispatch-model run `node tests/enrollment-boundary.mjs`.
+This check pins the image, checks the named service and flow definitions
+and executes the emitted handoff input guards. The table separates
+definition checks from end-to-end observations.
+
+| Operation | In the pinned image | Boundary still to verify |
+| --- | --- | --- |
+| Enrollment | account.enrollment, account.authenticate and account.verifiedIdentity | Provider response and persistent credentials are environment inputs. Chromium locally recovered a non-exportable key on this build. That does not prove new hosted enrollment. |
+| Organization authority | namespace.authority, authority.canMaintain and authority.ownsKey | A live subject, authoritative ledger and role assignment are necessary. No external authoring program was identified for these checks. |
+| Delegated MCP editing | delegation.verify, agent.revisionAccess, agent.permit and agent.workspace | A client transports edits and a scoped grant. The available test driver supplies operations. No evidence here proves the founding team's delegation. |
+| Private resume | The editor's attach flow reopens by reference and expected source. The storage model provides draft.open and draft.seal. | A durable private ledger and a fresh authorized session are required. The earlier team installation exercised another image. |
+| Generation | prism_compile with rebuild_workspace, compiler.emitProgram, compiler.portableTables, compiler.planeProgram and compiler.assembleImage | Both engines reproduced the unbound build. JavaScript supplies the host environment. No workstation compiler is identified in the build flow. The migration script that composed this parent is a separate source transformation. |
+| Review | The browser reopens the checkpoint, replays the resident compiler and compares the manifest and bytes. release.review and release.approval are present. | An independent reviewer, current parent, signed candidate and trusted ledger are still required. |
+| Submission | The signing flow checks the parent and version, checks the graph, then stages the release. | The workspace handoff consumes a separate graph batch. Submission also requires an authenticated independent evidence service. |
+
+### What the user must author
+
+The Studio controls can produce a batch in studio-payload-input. The
+workspace action reads the separate workspace-operations text input.
+The handoff model trims that input, requires it alongside the summary
+and parses it. The compiler projects context.operations separately
+from the checkpoint's editor operations. An ordinary graph submission
+can construct a create operation from a draft model. That fallback
+does not populate this earlier handoff input.
+
+The test executes the served editor instructions and guards. Whitespace,
+malformed JSON and an empty array all fail. A supplied nonempty array
+passes the input guard only. It has no Testnet verdict or approval.
+The current test in #8 fills the field with serialized operations.
+Before claiming a graphical workflow, demonstrate a fresh Studio batch
+entering the workspace without hand-authored JSON, including a changed
+preview and a second confirmation. A gap between two browser fields
+does not imply that an external compiler was used.
+
+### Where the publisher is needed
+
+Both evidence documents are pending. The emitted checkedGraphOperations
+calls attachSuccessor with the replay ledger. That function looks up
+the exact parent, subject and bundle at /reviewed-successor and checks
+the x-prism-ledger response. The endpoint name occurs in the source
+and controller only. The [gateway](installed-successor-check.md) supplies
+the independently approved pair. This is a required deployment binding.
+It does not itself require a user to author code. The standalone image
+cannot supply its own independent verdict. Neither an assumed response
+nor successful progress telemetry suffices.
+
+The 258 open sites can be reviewed by function group if the exact
+implementations and captured variables match, the model inputs can
+be varied independently, and tests reject mutations to the controls
+or placement. The 36 signing and editor sites and 19 reader sites
+already demonstrate this method. An unchanged function name alone
+does not establish equivalence. The remaining 27 launch and event
+callbacks still need independent assessment of parallel transport,
+lookup fallback and reset selection. The other open groups likewise
+remain subject to review. There is no blanket host exemption.
