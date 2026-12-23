@@ -8,6 +8,7 @@ import {successorInventory} from './served-successor.mjs';
 import {accountControlPart,matchAccountHelpers} from './account-control.mjs';
 import {workspaceEditorPart,matchEditorHelpers} from './workspace-editor.mjs';
 import {browsingPart,matchBrowsingHelpers} from './browsing.mjs';
+import {probesPart,matchProbeHelpers} from './browser-probes.mjs';
 import {accountSetupPart,matchSetupHelpers} from './account-setup.mjs';
 import {interactionRulesPart,matchInteractionHelpers} from './interaction-rules.mjs';
 import {verifyAuthorityHosts} from './authority-hosts.mjs';
@@ -121,7 +122,7 @@ function modelRanges(bundle,path){
  const lib=doc('prism-runtime-library'),source=doc('prism-workspace-source');
  const parts=sections(source,lib.drivers);
  if(path==='/manager-app.js')
-   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...identityPart(source,lib.drivers),...handlePart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers),...workspaceEditorPart(source,lib.drivers),...interactionRulesPart(source,lib.drivers),...accountSetupPart(source,lib.drivers),...browsingPart(source,lib.drivers)]
+   return [parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(source),...surfaceParts(source,lib.drivers),...handoffPart(source,lib.drivers),...identityPart(source,lib.drivers),...handlePart(source,lib.drivers),...signingJourneyPart(source,lib.drivers),...accountProfilePart(source,lib.drivers),...accountControlPart(source,lib.drivers),...workspaceEditorPart(source,lib.drivers),...interactionRulesPart(source,lib.drivers),...accountSetupPart(source,lib.drivers),...browsingPart(source,lib.drivers),...probesPart(source,lib.drivers)]
      .map(piece=>{const start=piece&&bundle.assets[path].bodyText.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const startHost=bundle.assets[path].bodyText.indexOf(parts.host);
  const hostParts=[parts.host];
@@ -163,12 +164,13 @@ export function classifyCallbacks(bundle){
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);
    const overlapsModel=node=>ranges.some(([a,b])=>node.start<b&&node.end>a);
+   const starts=markers.map(([entry])=>opening(bundle,entry));
    const rows=[];
    let current=null,index=0;
    for(const statement of tree.body){
      const root=statement.declaration??statement;
      const key=root.id?.name??root.declarations?.[0]?.id?.name;
-     if(key&&key===opening(bundle,markers[index]?.[0])){
+     if(key&&key===starts[index]){
        const [entry,role]=markers[index];
        const classification=classifications[path]?.[entry];
        assert.ok(classification,'Unclassified module entry '+path+' '+entry);
@@ -207,6 +209,7 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing)matchBrowsingHelpers(tree,text);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browserProbes)matchProbeHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules)matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'));
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,readDoc(bundle,'prism-workspace-source').runtime.edgeDisplay);}

@@ -68,10 +68,11 @@ export function edgeCallbackInventory(bundle){
  const parts=sections(source,lib.drivers);
  const ranges=[parts.host,parts.issuerBindings,...signingParts(source.runtime,lib.drivers)].map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
+ const starts=markers.map(([entry])=>opening(bundle,entry));
  const rows=[];let index=0,current=null;
  for(const statement of tree.body){
    const root=statement.declaration??statement,key=root.id?.name??root.declarations?.[0]?.id?.name;
-   if(key&&key===opening(bundle,markers[index]?.[0])){
+   if(key&&key===starts[index]){
      const [entry,role]=markers[index],classification=classifications[entry];
      assert.ok(classification,'Unclassified edge entry '+entry);
      current={entry,role,classification,line:statement.loc.start.line,library:0,mixed:0,model:0,callbacks:[]};

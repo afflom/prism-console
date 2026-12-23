@@ -69,6 +69,8 @@ given its name and digest.
 - The dispatcher: 40,000 random effects as expected, and all 62 changes to its
   policy have an effect. Identity: 6,000 requests and 6,000 answers as expected.
 - Account setup: 6,000 random sessions equal to the parent of that step.
+- #30's private handoff journey passes in full on both engines, on a private copy
+  of this image (`fa3d8c8b…`). 36 altered reports were refused.
 - The first review at `eb846f0` left 577 application callbacks in 15 groups.
 
 ## Integration review of the same bytes

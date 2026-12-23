@@ -12,6 +12,9 @@ export const field={$json:{$get:[input('runtime'),'releaseSelection']}};
 // The delegation ledger name was the first statement of its group. It is in
 // the model now, so the group starts at its first function. Its name stays.
 export function opening(bundle,entry){
+ // The projected inputs and source adapters precede browserSamples.
+ // Keep those callbacks with the probes, outside account observations.
+ if(entry==='browserSamples'&&source(bundle).runtime.browserProbes)return 'probes';
  return entry==='DELEGATION_LEDGER_SUFFIX'&&source(bundle).runtime.releaseSelection?'versionAllows':entry;
 }
 // An effect route can select only the protected host actions reviewed here.

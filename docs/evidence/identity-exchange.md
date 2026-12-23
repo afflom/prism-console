@@ -128,3 +128,6 @@ done
 
 Both projections yielded
 `04192d34275b080170a37e66ccd036427588ad4c38a723acb31b5fdcb0f7a907`.
+
+#30's private handoff journey passes in full on both engines, on private copies of
+`352aa7f3…` and `6d0bb02f…`. 36 altered reports were refused each time.

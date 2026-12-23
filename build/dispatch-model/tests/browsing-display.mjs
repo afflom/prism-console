@@ -20,6 +20,10 @@ function readers(name,pin){
 }
 const code=readers('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');
 assert.deepEqual(code,readers('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'));
+if(process.argv[2]==='--browser-probes'){
+ assert.deepEqual(code,readers('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'));
+ assert.deepEqual(code,readers('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'));
+}else assert.equal(process.argv.length,2);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});

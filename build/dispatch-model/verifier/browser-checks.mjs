@@ -17,6 +17,8 @@ export function verifyBrowserChecks(bundle,source,tree,text){
  const reader=projections.get(sha(canonical(model)));
  assert.ok(reader,'Unreviewed browser measurements');
  assert.deepEqual(JSON.parse(bundle.assets[path].bodyText).browserMeasurements,model,'Browser measurement projection changed');
+ // The functions of bootstrap/browser-probes.mjs have their own list.
+ if(source.runtime.browserProbes)return;
  const owners=[
    ['browserSamples',reader],
    ['evaluateBrowserProbe','176a23b9078b8aee7820d0a7b83566d8b8493f64aaf93f5cda606bfa3bad758f'],
