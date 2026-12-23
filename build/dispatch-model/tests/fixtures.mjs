@@ -13,6 +13,8 @@ export function delayIndex(uuid,reads=1){
   return observation;
 }
 let nextLogIndex = 4456000000;
+// Start a run on an empty ledger, so one observation cannot depend on another's writes.
+export function resetLedger(){rekorDb.clear();rekorIdx.clear();withheld=null;}
 
 globalThis.fetch = async (url, init = {}) => {
   const uStr = String(url);

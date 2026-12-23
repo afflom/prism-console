@@ -1,0 +1,165 @@
+{
+  "scope": "Kernel checkpoint replay with disposable signed SQLite records",
+  "imageSha256": "5b42b15d209bfcc2607b0a1883c82a60c2fc3d1853ab16e2d3d8f1ed301147cb",
+  "bytes": 8356731,
+  "kernelSha256": "b8ec96b0aa9e12fc02caeb05edc56bf4853db507af923e7d3ac9b4c9f61a62d0",
+  "chunks": 220,
+  "results": [
+    {
+      "engine": "native",
+      "name": "covered",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 12
+    },
+    {
+      "engine": "native",
+      "name": "missing",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 28
+    },
+    {
+      "engine": "native",
+      "name": "reordered",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "native",
+      "name": "unpinned",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "native",
+      "name": "repeated",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "native",
+      "name": "failed signature",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 30
+    },
+    {
+      "engine": "native",
+      "name": "malformed",
+      "batches": [],
+      "phase": 27
+    },
+    {
+      "engine": "native",
+      "name": "oversized",
+      "batches": [],
+      "phase": 27
+    },
+    {
+      "engine": "portable",
+      "name": "covered",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 12
+    },
+    {
+      "engine": "portable",
+      "name": "missing",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 28
+    },
+    {
+      "engine": "portable",
+      "name": "reordered",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "portable",
+      "name": "unpinned",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "portable",
+      "name": "repeated",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 29
+    },
+    {
+      "engine": "portable",
+      "name": "failed signature",
+      "batches": [
+        64,
+        64,
+        64,
+        28
+      ],
+      "phase": 30
+    },
+    {
+      "engine": "portable",
+      "name": "malformed",
+      "batches": [],
+      "phase": 27
+    },
+    {
+      "engine": "portable",
+      "name": "oversized",
+      "batches": [],
+      "phase": 27
+    }
+  ]
+}
