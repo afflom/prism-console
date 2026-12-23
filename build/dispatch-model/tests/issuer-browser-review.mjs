@@ -7,12 +7,36 @@ import {chromium} from 'playwright';
 import {loadHost,sourcePath} from './runtime.mjs';
 
 const bytes=readFileSync('build/issuer-transport.json');
+const edge='/artifacts/edge-translator-shim.js';
+const sibling=readFileSync('build/issuer-pages.json');
+assert.equal(createHash('sha256').update(sibling).digest('hex'),'61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec');
 assert.equal(createHash('sha256').update(bytes).digest('hex'),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {assets}=JSON.parse(bytes);
 const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
-const host=await loadHost(assets['/artifacts/edge-translator-shim.js'].bodyText+
- '\nexport {ISSUER,consentDocument,renderConsent};');
+assert.ok(assets[edge].bodyText===JSON.parse(sibling).assets[edge].bodyText,'Different issuer worker');
+const host=await loadHost(assets[edge].bodyText+
+ '\nexport {ISSUER,consentDocument,renderConsent,issuerText,issuerKeys};');
 assert.deepEqual(host.ISSUER.pages,issuer.pages);
+// Inspect the actual emitted helpers with an independent text and key oracle.
+const sample=String.fromCharCode(...Array.from({length:95},(_,i)=>i+32))+'π🌐';
+const escapes={'&':'&#38;','<':'&#60;','>':'&#62;','"':'&#34;',"'":'&#39;'};
+assert.equal(host.issuerText(sample),Array.from(sample,c=>escapes[c]??c).join(''));
+const rsa={name:'RSASSA-PKCS1-v1_5',modulusLength:2048,hash:'SHA-256',publicExponent:new Uint8Array([1,0,1])};
+const make=(algorithm,extractable=false)=>crypto.subtle.generateKey(algorithm,extractable,['sign','verify']);
+const keys={RS256:await make(rsa),EdDSA:await make('Ed25519')};
+const records=await host.issuerKeys({keys});
+assert.deepEqual(records.map(r=>r.alg),['RS256','EdDSA']);
+for(const record of records){
+ const {privateKey,publicKey}=keys[record.alg];
+ const kid='issuer-'+createHash('sha256').update(Buffer.from(await crypto.subtle.exportKey('spki',publicKey))).digest('hex');
+ assert.equal(record.kid,kid);
+ assert.equal(record.sign,privateKey);
+ assert.equal(record.verify,publicKey);
+ assert.deepEqual(record.jwk,{...await crypto.subtle.exportKey('jwk',publicKey),kid,alg:record.alg,use:'sig'});
+}
+const refused=[{RS256:undefined},{EdDSA:undefined},{RS256:keys.EdDSA},{EdDSA:keys.RS256},
+ {EdDSA:await make('Ed25519',true)},{RS256:await make({...rsa,hash:'SHA-384'})}];
+for(const change of refused)await assert.rejects(host.issuerKeys({keys:{...keys,...change}}),/Issuer key unavailable/);
 const origin='https://issuer.example.test',redirect_uri='https://client.example.test/callback';
 const client_id='display-test',state='state-A',challenge='a'.repeat(43);
 const request=new URL(issuer.discovery.authorization_endpoint);
@@ -64,6 +88,8 @@ try{
    await open(key);
    await page.getByText(issuer.pages[key].script.missing,{exact:true}).waitFor();
    assert.ok(await page.locator('#allow').isDisabled());
+   // The upgrade handler must abort an open that would create a key store.
+   assert.deepEqual(await page.evaluate(async()=>await indexedDB.databases()),[]);
  }
  await open('setup');
  const pub=await page.evaluate(async name=>{

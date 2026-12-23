@@ -1,5 +1,5 @@
 // Altered functions and altered rules must be refused, on the image itself and
-// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing|--browser-probes|--issuer-pages|--issuer-transport] [--compiler] [part/of]
+// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing|--browser-probes|--issuer-pages|--issuer-transport|--browsing-order] [--compiler] [part/of]
 // The compiler takes about 35 seconds for each altered rule set on one engine.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -7,13 +7,13 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {helpers as setupHelpers} from '../verifier/account-setup.mjs';
-import {helpers as browsingHelpers} from '../verifier/browsing.mjs';
+import {helpers as browsingHelpers,orderDigests} from '../verifier/browsing.mjs';
 import {helpers as probeHelpers} from '../verifier/browser-probes.mjs';
 import {helpers as issuerHelpers,reviewedIssuerFunctions} from '../verifier/issuer-pages.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-const joined=process.argv.includes('--issuer-transport'),issuer=joined||process.argv.includes('--issuer-pages'),probes=process.argv.includes('--browser-probes'),browsing=probes||process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
-const helpers=probes?probeHelpers:browsing?browsingHelpers:setupHelpers,clone=structuredClone;
-const raw=readFileSync(joined?'build/issuer-transport.json':issuer?'build/issuer-pages.json':probes?'build/browser-probes.json':browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
+const joined=process.argv.includes('--issuer-transport'),issuer=joined||process.argv.includes('--issuer-pages'),probes=process.argv.includes('--browser-probes'),ordered=process.argv.includes('--browsing-order'),browsing=probes||ordered||process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
+const helpers=probes?probeHelpers:ordered?[...Object.entries(orderDigests),...browsingHelpers.filter(([name])=>!orderDigests[name])]:browsing?browsingHelpers:setupHelpers,clone=structuredClone;
+const raw=readFileSync(joined?'build/issuer-transport.json':issuer?'build/issuer-pages.json':probes?'build/browser-probes.json':ordered?'build/browsing-order.json':browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
 if(combined)assert.equal(createHash('sha256').update(raw).digest('hex'),'352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8');
 const image=JSON.parse(raw);
 const shard=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));
@@ -43,7 +43,7 @@ if(!process.argv.includes('--compiler')){
  }
  // A rule that is changed in the source and on the page together.
  const text=image.assets[sourcePath].bodyText;
- for(const [section,from,to] of part?[]:issuer?[['issuer','"loopback":["localhost"','"loopback":["example.test"'],['issuer','"minBits":2048','"minBits":1024'],['issuer',"default-src 'none'; connect-src 'self'; frame","default-src 'none'; connect-src *; frame"]]:probes?[['browserProbes','"is allPassed true"','"present total"'],['browserProbes','"id":"defect-probe"','"id":"other-probe"']]:browsing?[['browsing','"is reply.verified true"','"present reply"'],['browsing','"list":12','"list":13']]:[['accountSetup','"is unissued false"','"is unissued true"'],['interop','"requestBytes":96','"requestBytes":97'],['interop','"same k hash",','']]){
+ for(const [section,from,to] of part?[]:issuer?[['issuer','"loopback":["localhost"','"loopback":["example.test"'],['issuer','"minBits":2048','"minBits":1024'],['issuer',"default-src 'none'; connect-src 'self'; frame","default-src 'none'; connect-src *; frame"]]:probes?[['browserProbes','"is allPassed true"','"present total"'],['browserProbes','"id":"defect-probe"','"id":"other-probe"']]:ordered?[['browsing','"is reply.verified true"','"present reply"'],['browsing','"emission","body","model","receipt"','"body","model"'],['browsing','"starts","https://"','"starts","ftp://"']]:browsing?[['browsing','"is reply.verified true"','"present reply"'],['browsing','"list":12','"list":13']]:[['accountSetup','"is unissued false"','"is unissued true"'],['interop','"requestBytes":96','"requestBytes":97'],['interop','"same k hash",','']]){
   assert.equal(text.split(from).length,2,from);
   const target=issuer?'/artifacts/edge-translator-shim.js':'/manager-app.js',page=image.assets[target].bodyText;assert.equal(page.split(from).length,2,from);
   const both=clone(image);both.assets[sourcePath].bodyText=text.replace(from,to);both.assets[target].bodyText=page.replace(from,to);
@@ -54,7 +54,7 @@ if(!process.argv.includes('--compiler')){
  const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
  let tried=0;
- for(const [i,[code,edit]] of (issuer?[['INVALID_ISSUER_POLICY',r=>r.issuer.algorithms.RS256.minBits=1024],['INVALID_ISSUER_POLICY',r=>r.issuer.grants.maxBody++],['INVALID_ISSUER_POLICY',r=>r.issuer.pages.consent.policy='default-src *']]:probes?[['BAD_CONTROLLER_PROJECTION',r=>r.browserProbes.requests.read.credentials='include']]:browsing?[['BAD_CONTROLLER_PROJECTION',r=>r.browsing.steps.receipt.pop()]]:[
+ for(const [i,[code,edit]] of (issuer?[['INVALID_ISSUER_POLICY',r=>r.issuer.algorithms.RS256.minBits=1024],['INVALID_ISSUER_POLICY',r=>r.issuer.grants.maxBody++],['INVALID_ISSUER_POLICY',r=>r.issuer.pages.consent.policy='default-src *']]:probes?[['BAD_CONTROLLER_PROJECTION',r=>r.browserProbes.requests.read.credentials='include']]:ordered?[['BAD_CONTROLLER_PROJECTION',r=>r.browsing.flows.check.splice(5,1)],['BAD_CONTROLLER_PROJECTION',r=>r.browsing.sources.push(['starts','javascript:'])]]:browsing?[['BAD_CONTROLLER_PROJECTION',r=>r.browsing.steps.receipt.pop()]]:[
   ['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.steps.receipt.pop()],['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.role='owner'],
   ['INVALID_INTEROP_POLICY',r=>r.interop.decisions.statement.pop()],['INVALID_INTEROP_POLICY',r=>r.interop.exchange.keyBytes=16],['INVALID_INTEROP_POLICY',r=>r.interop.audience='https://example.invalid']
  ]).entries()){

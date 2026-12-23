@@ -51,7 +51,7 @@ text, and only the two script elements with the nonce run.
   were changed in the source and the worker together. The compiler refuses 3
   altered rules on both engines.
 - **Release checks:** 86 staging checks per engine and the ownership review pass.
-- **Not run:** Chromium, and a live client.
+- **Provider sign-in:** A live client remains untested. See the separate Chromium run below.
 
 ## Independent review of four functions
 
@@ -68,16 +68,32 @@ on this image only.
   lifetime, whose account is still in the directory.
 - `finishGrant` gives both tokens their own random part and stores only digests.
 
+## Independent review of the issuer adapters
+
+The two images 61f5683c and e78f20a3 have byte-identical workers.
+Their page scripts changed relative to their parents. The review binds
+the 12 previously inspected storage and signing helpers to the new callers
+and checks both upgrade handlers. On a clean origin Chromium confirmed
+that neither page creates a custody database. Both pages still require
+a user choice to sign. See the browser run below.
+
+The text encoder and its replacement callback passed a character-by-character
+comparison over printable ASCII and Unicode text. The issuer key adapter and
+its parameter check selected the two algorithms in discovery order and
+reproduced both public JWKs and key IDs. Missing keys, substituted algorithms,
+an extractable signing key and a mismatched RSA hash were refused in six
+cases. Only temporary key pairs were used.
+
+Each of these 18 sites must occur in its reviewed function with the
+reviewed bytes. Altering the digest or moving the site fails the check.
+The parent inventory is loaded once per test and reused across comparisons.
+
 ## Still open
 
-The author can't review the rest. These wait for someone else: `issuerText`,
-`issuerDocument`, `issuerKeys`, `browserConsent`, `consentDocument`,
-`runConsentDialog`, `renderConsent`, `openGrant`, and the four functions where
-one limit or path now comes from the model: `redeemIdentityCode`,
-`exchangeIdentityCode`, `transactGrant` and `identityRequest`. The 12 small
-helpers inside the two page scripts are the same, but the scripts around them
-changed, so their earlier review isn't carried over. That leaves 45 open
-callbacks in this group.
+27 callbacks in the issuer group still need review or modeling. These include
+the page decisions in `browserConsent` and `runConsentDialog`, the document
+builders, grant transactions, code exchange and identity routing. Approval
+of the nested adapters does not cover their callers.
 
 ## Replay from build/dispatch-model
 
@@ -116,7 +132,7 @@ Do not use it as the Google sign-in observation.
 
 The same 15 measurement adapters match byte for byte across b758f28b,
 5a7c0e23, d9ba3c6f and e78f20a3. The combined review checked 239 browser
-and 79 worker sites, rejected all relocations and refused 38 altered
+and 97 worker sites, rejected all relocations and refused 38 altered
 release fields. The issuer comparison matched 6,000 sessions and the
 independent verifier refused 19 function and rule substitutions.
 

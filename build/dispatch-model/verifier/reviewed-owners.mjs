@@ -13,7 +13,7 @@ export function reviewedOwners(bundle){
  const directory=runtime.directory?.decisions?reviewedDirectoryOwners:[];
  const effects=runtime.directory?.decisions&&runtime.edgeEffectPolicy.routes?reviewedEffectOwners:[];
  const readers=runtime.interop?.exchange?['exchangeFacts','identityFacts','peerAddress','spelled','elsewhere']:[];
- const issuer=runtime.issuer?.pages?reviewedIssuerFunctions.map(([name])=>name):[];
+ const issuer=runtime.issuer?.pages?['issuerText','issuerKeys',...reviewedIssuerFunctions.map(([name])=>name)]:[];
  const browsing=runtime.browsing?reviewedViewOwners:[];
  const view=bundle.assets['/manager-app.js'].bodyText.includes('config.display.platform')?['loadPlatformData','loadSchemaStudio','renderStudioFields']:[];
  return [...new Set([...view,...issuer,...browsing,...reviewedSiteOwners,...readers,...directory,...effects,...bundle.assets['/manager-app.js'].bodyText.includes('admittedSuccessors')?successorOwners:[],...surfaceHelpers,'signFrame',...runtime.handoffReview?handoff.map(([name])=>name):[],...runtime.signingJourney?signing.map(([name])=>name):[],...runtime.releaseSelection?Object.values(active(runtime)?.helpers??selection).flat().map(([name])=>name):[]])].filter(name=>name!=='(anonymous)');

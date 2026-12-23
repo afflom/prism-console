@@ -155,7 +155,9 @@ const accountReaders=[
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
 const reviewedIssuerImages=[
  '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
- 'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'
+ 'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',
+ // Changes 11 functions that no review covers, and adds 4. The rest is the same.
+ 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4'
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -556,9 +558,20 @@ function reviewPlatformView(rows,tree){
    else hit.reviewed={owner,category:'generic-interpreter'};
  }
 }
+// tests/issuer-browser-review.mjs checks both callers on the exact same
+// worker. Keep application decisions in both page scripts unclassified.
+const pageSites=[
+ ...sites.filter(([entry])=>entry==='ISSUER'),
+ ['ISSUER','onupgradeneeded','41793d5015bd068f0e2439880f07a51b319a14bac1b9e1d887a387698862eacb','generic-storage',['browserConsent','runConsentDialog']],
+ ['ISSUER','issuerText','dfb5787e3c693e07af7675d5cacc33f022edf46fd6f26ef4448fc2a0c2a6b394','generic-display',['issuerText']],
+ ['ISSUER','(anonymous)','6092ee9104e7a867a0a68d7f46f77862d5860d66fa57117a96f7efec30ae355d','generic-display',['issuerText']],
+ ['ISSUER','issuerKeys','a18a7847f4551aa4960e2cf69c527f9df0ef6d0a79345735a01ede3dc98709de','generic-crypto',['issuerKeys']],
+ ['ISSUER','(anonymous)','126557575f4cc2b170dec67bc81655a75d854bbffe2db9b2a4ede215983af5d9','generic-crypto',['issuerKeys']]
+];
 // Four functions of the issuer that apply its request rules, check a token and
 // seal a grant. authority-hosts.mjs pins their bodies. See tests/issuer-review.mjs.
 function reviewIssuer(rows,tree){
+ matchSites(rows,tree,pageSites);
  const group=rows.find(r=>r.entry==='ISSUER');
  assert.equal(group.classification.category,'model-target');
  let total=0;
