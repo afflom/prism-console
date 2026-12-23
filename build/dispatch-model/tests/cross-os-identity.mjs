@@ -14,6 +14,7 @@ import './fixtures.mjs';
 import {expected,reviewCrossOsIdentity} from '../verifier/cross-os-identity.mjs';
 
 const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?fallback:process.argv[at+1]};
+const measurements=process.argv.includes('--measurements');
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
@@ -81,10 +82,13 @@ page.on('pageerror',error=>errors.push(error.message));
 await page.route('**/*',async item=>{
  const r=item.request(),u=new URL(r.url());
  if(u.origin!==origin)return item.abort();
- if(u.pathname==='/mcp'||u.pathname==='/graphql'||u.pathname===route){
-   const reply=await request('native',u.pathname,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
+ const dynamic=measurements&&(!['GET','HEAD'].includes(r.method())||
+   (doc.manifest.previewParam&&u.searchParams.has(doc.manifest.previewParam))||
+   doc.manifest.dynamicPaths.includes(u.pathname)||doc.manifest.dynamicPrefixes.some(p=>u.pathname.startsWith(p)));
+ if(u.pathname==='/mcp'||u.pathname==='/graphql'||u.pathname===route||dynamic){
+   const reply=await request('native',u.pathname+u.search,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
    const text=await reply.text();
-   if(u.pathname!==route){
+   if(u.pathname==='/mcp'||u.pathname==='/graphql'){
      const data=JSON.parse(text).result?.structuredContent?.data;
      if(data?.userAccount?.account&&r.headers().authorization)auth=r.headers().authorization;
      if(data?.registerUserAccount?.enrolled)subject=data.registerUserAccount.subject;
@@ -156,8 +160,14 @@ try{
  assert.ok(auth);
  await by('onb-tab-2').click();
  await by('onb-bio-input').fill(bio);
+ if(measurements)await by('onb-visibility-select').selectOption('private');
  await by('onb-save-profile-btn').click();
  await page.waitForFunction(()=>/published/i.test(document.getElementById('onb-profile-status').textContent));
+ if(measurements){
+   await page.evaluate(()=>localStorage.clear());
+   await page.goto(origin+'/#profile');await page.reload();
+   await page.waitForFunction(v=>document.getElementById('prof-bio-input')?.value===v,bio);
+ }
  accountKey=(await graphql('native','{ userAccount }')).userAccount.account.publicKeyRaw;
  await page.goto(origin+'/#home');
  await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
@@ -180,15 +190,23 @@ try{
    await fault('peer','revoked');
    return {priorSuccess};
  },()=>fault('peer',null));
+ let probes;
+ if(measurements){
+   const {peerMeasurements}=await import('./peer-measurements.mjs');
+   probes=await peerMeasurements({page,doc,raw,origin,subject,calls,fault});
+   await page.goto(origin+'/#home');
+   await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
+   if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();
+ }
+ const peerServed=(await ends.peer.tell({})).served;
  await observe('unavailable-peer',()=>new Promise(done=>{ends.peer.child.once('exit',done);ends.peer.child.kill()}));
 
  const endpoints=[];
  for(const end of Object.values(ends)){
-   const served=end.role==='peer'?matrix.flatMap(row=>[...Object.values(row.route),row.browser].flatMap(seen=>seen.endpointResponses))
-     .filter(call=>call.role==='peer'&&call.status).length:(await end.tell({})).served;
+   const served=end.role==='peer'?peerServed:(await end.tell({})).served;
    endpoints.push({role:end.role,uri:end.uri,address:'127.0.0.1:'+end.port,pid:end.child.pid,publicKey:end.key,served});
  }
- const record={journey:'J-14',bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
+ const record={journey:'J-14',probes,bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
    scope:'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
    mcpClient:'No separate MCP tool; the MCP row is an MCP-authenticated client on the same route.',
    browserEngine:'Chromium '+browser.version(),node:process.version,endpoints,matrix,pageErrors:errors};
