@@ -18,11 +18,16 @@ import {installTextTest} from './named-text-test.mjs';
 import {installPeerRules} from './peer-rules.mjs';
 import {factorSpan} from './factor-span.mjs';
 import {factorHeaders} from './factor-headers.mjs';
+import {installWorkspaceEditor} from './workspace-editor.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
+   '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
+ ['--authority-editor',['authority-text','authority-editor',installWorkspaceEditor,
+   'd96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
  ['--handoff-transaction',['identity-observations','handoff-transaction',installHandoffTransaction,
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1']],
  ['--identity-observations',['authority-text','identity-observations',installIdentityObservations,'d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354']],
@@ -36,6 +41,8 @@ const variants=new Map([
    '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
  ['--peer-text',['peer-address','peer-text',installTextTest,
    '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']],
+ ['--workspace-editor',['routed-text','workspace-editor',installWorkspaceEditor,
+   'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
  ['--routed-text',['routed-headers','routed-text',installTextTest,
    '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']],
  ['--routed-headers',['effect-routes','routed-headers',factorHeaders,

@@ -1,0 +1,158 @@
+# Workspace editor and compiler controls in the source model
+
+The `rebuildWorkspace` group is the part of the console that edits the workspace, previews a
+change, saves it privately, hands it over and runs Testnets. It also checks every release that
+the compiler returns. Its checks, requests, reports, layouts and messages were code. They are now
+in [one model](../../build/dispatch-model/models/workspace-editor.json) that the compiler projects
+into the console.
+
+| Image | SHA-256 | Bytes | Left |
+|---|---|---|---|
+| Before, [`--routed-text`](named-text-test.md) | `dad17f6f…` | 8,304,815 | 83,792 |
+| After, `--workspace-editor` | `f450f767…` | 8,317,949 | 70,658 |
+| [`--authority-text`](authority-sites.md) | `d96a42f5…` | 8,311,703 | 76,904 |
+| After, `--authority-editor` | `c20e4001…` | 8,324,833 | 63,774 |
+| Newest build, `--identity-observations` | `99642ea5…` | 8,319,637 | 68,970 |
+| After, `--observed-editor` | `9bea3a7a…` | 8,332,767 | **55,840** |
+
+The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 26,700 are left.
+
+Files: [code](../../build/dispatch-model/src/workspace-editor.js),
+[transform](../../build/dispatch-model/bootstrap/workspace-editor.mjs),
+[pins](../../build/dispatch-model/verifier/workspace-editor.mjs),
+[test](../../build/dispatch-model/tests/workspace-editor.mjs), [report](workspace-editor.json).
+
+## What the model holds
+
+| Field | Decides |
+|---|---|
+| `steps` | What must be true at each point, and the message when it is not |
+| `reports` | The fields of the release subject, and what each result shows |
+| `paths`, `entries`, `digests` | Which files are checked, and against which digest |
+| `compiler`, `drafts`, `verifier`, `artifact`, `registry` | The tools that are called and their fixed arguments |
+| `refusals` | The message for each refusal of a Testnet command |
+| `models`, `inputs`, `layouts` | Which form needs which data, which inputs it offers and which fields it shows |
+| `texts` | Every other label and message |
+
+The compiler refuses any other rule set before it emits the console. No rule has an edit form
+yet. `ui.configuration.authoring` keeps the actions and modes it already held.
+
+## Proof
+
+- **Same behavior:** 8,000 random sessions of one to six clicks, with broken, late and refused
+  replies and 32 ways for a release to be wrong. Requests, page, messages, stored cursors and
+  state equal those of `dad17f6f`.
+- **In 374 of them the old code failed on a broken reply with an error such as “Cannot read
+  properties of undefined”.** The new code stops at the same click, after the same requests, but may
+  name the reason. What follows in those sessions is not compared.
+- **Every rule matters:** change any of the 322 rules and values, and some session differs.
+- **A real edit:** both consoles preview one transition with the compiler's own answers, run the
+  generated kernel over 81 state and event pairs, and show the same page.
+- **Other rules are refused:** five changed models, such as a public draft or no check of the
+  kernel, return `BAD_CONTROLLER_PROJECTION`.
+- **Changes are caught:** each of the 43 functions was changed in the library and in the served
+  file together. The release review refused every one. None of the 14 old functions was pinned.
+- **The release still works:** both engines reproduce every image above. `f450f767` and `c20e4001`
+  pass 86 staging checks per engine and #31's ownership checks (37 and 26, at `a945f6c5`).
+- **#30's journey** at `d1c7c07d` completes on both engines on a private copy of an earlier build of
+  this step, `d2662f13…`: 394 staged records, 7 refused submissions and 9 refused private reviews. Its console is
+  the same as in `f450f767`, byte for byte. Only the compiler's check of the model moved.
+  One recorded text differs, as [before this step](named-text-test.md).
+- On `9bea3a7a`: both engines, `runtimeReview` (which pins the same functions), 86 staging checks per
+  engine and the ownership review. The 8,000 sessions ran on `f450f767`, which has the same model and rules.
+- **Original comparison omitted** Chromium and a live Testnet. The independent Chromium run follows below.
+
+**Stricter in one way:** where two values must be equal, two missing values no longer count as
+equal. A release without a parent revision, for example, is now refused. The images here all have one.
+
+I dropped five rules that could never decide, because another rule of the same step refuses
+the same cases, and a sixth because every preview holds an edit.
+
+## For the reviewer
+
+The group remains partially open. It had 61 callbacks and has 93, because long functions are now 43 short
+ones. Decisions in **bold** are still code. Hashes are in the report.
+
+| Function | Callbacks | What it does |
+|---|---|---|
+| `rebuildWorkspace` | 5 | Checks a release. **Order:** reply, size, kernel, source, every file, console model, entry files, release subject |
+| `compileLiveBundlesInPrism` | 1 | Rebuilds and shows the report |
+| `showWorkspaceGraph` | 6 | Draws the build graph as text |
+| `executeMachine` | 7 | Runs **every** state and event of all machines in the generated kernel and compares each result. Any host call is refused. Names its five errors in code |
+| `drawMachine`, `machineField`, `checkTransitions` | 5 | Draw a machine and check an edited transition |
+| `deskStep`, `deskText`, `deskLabel`, `deskShow`, `deskReport`, `deskWays`, `deskLayout`, `deskCall`, `deskRefusal`, `nextLabel`, `targetName` | 13 | Apply the model. **A step without rules fails.** `deskWays` needs one of several rule lists |
+| `serviceField`, `selectedFields`, `showContract` | 5 | Show the selected field or contract |
+| `selectService` | 2 | Opens a form. **A late answer for an earlier form is dropped** |
+| `selectRecord`, `selectInterface`, `selectInputs`, `selectContract`, `selectModel` | 14 | Fill one kind of form each |
+| `listFields` | 2 | Lists the constants of a service, by `authoring.constants` |
+| `workspaceRequest`, `draftRequest`, `savedDraft` | 3 | Send one request. **A draft request needs the draft key** |
+| `pinWorkspace` | 1 | **Stops if the stable workspace changed since the first look** |
+| `clearReview`, `restoreMenus` | 7 | Forget a review, add the menu entries of a private revision |
+| `editWorkspace` | 2 | Routes a click. **One at a time, and any failure clears the review** |
+| `readRegistry`, `editTestnet`, `applyCommand` | 11 | Read the Testnets, build, run or change one. **Order:** read, move old cursors, same owner, reviewed head, then send. Afterwards read again |
+| `inspectTestnet` | 1 | Runs the Testnet of a private revision |
+| `prepareHandoff` | 3 | **First click reviews, second click saves, and only if nothing changed in between** |
+| `saveRevision`, `openRevision` | 3 | Save and reopen a private revision. **Three patterns for its id are code**, since admission refuses patterns built from text |
+| `previewRevision` | 2 | Builds an edit or a reopened revision and checks it before it is kept |
+
+## Reproduce
+
+From `build/dispatch-model`, with the parents built as in [authority-sites](authority-sites.md):
+
+```sh
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --workspace-editor   # on --routed-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --authority-editor   # on --authority-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --observed-editor    # on --identity-observations
+node --max-old-space-size=2200 tests/workspace-editor.mjs
+```
+
+The test takes about four minutes and runs four parts at once, about 1.5 GB each.
+
+## Independent editor review on 9bea3a7a
+
+Both engines rebuilt 8,332,767 bytes from the identity observations
+image. SHA-256 was
+`9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773`.
+The independent inventory in `verifier/host-sites.mjs` recognizes 36 of
+the 93 callbacks only on this image. The original group and all hashes
+are retained. A one-byte change to the page restores the count to 93.
+
+* 17 callbacks in `executeMachine`, `checkTransitions`, `deskStep`,
+  `deskText`, `deskReport`, `deskWays`, `deskCall` and `deskRefusal`
+  check the transition ABI or apply the supplied rules, templates,
+  report projections and request names. Machine indexing and error
+  codes implement the fixed interface. The model supplies the states,
+  events, transitions and destination.
+* 19 callbacks in `showWorkspaceGraph`, `drawMachine`, `machineField`,
+  `deskLabel`, `deskShow`, `deskLayout`, `nextLabel`, `targetName`,
+  `serviceField`, `selectedFields` and `showContract` render the model
+  and read selections. They make no ledger or release calls.
+* The 57 other callbacks remain in the application inventory, including
+  compiler verification order, form dispatch, private storage, named
+  instance operations and handoff. This review does not grant admission.
+
+Run `node tests/editor-review.mjs` after building `--observed-editor`.
+It changes each of eight transition results across two machines,
+exercises missing selections and a prohibited host call, checks the
+projected controls and verifies the count on changed and unchanged images.
+
+The existing browser harness reads `build/bundle.json` for authoring.
+From `build/dispatch-model` with Chromium available, use a disposable
+working directory so that file stays untouched.
+
+```sh
+root="$PWD"
+scratch=$(mktemp -d)
+mkdir "$scratch/build"
+ln -s "$root/build/observed-editor.json" "$scratch/build/bundle.json"
+(cd "$scratch" && node "$root/tests/browser.mjs" --authoring --authority)
+unlink "$scratch/build/bundle.json"
+rmdir "$scratch/build" "$scratch"
+```
+
+Chromium previewed a projection, saved its private reference and
+restored the identical report after reloading. A second projection
+retained the original edit and changed the kernel from `02a77734` to
+`5fa0e0ab`. The console requested one save and one open without a raw
+checkpoint. The test used the fixture ledger, browser and worker in
+one disposable workspace.
