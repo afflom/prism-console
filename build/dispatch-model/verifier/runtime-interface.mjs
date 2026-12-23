@@ -1,3 +1,4 @@
+import {verifyProgressBrowser} from './progress-browser.mjs';
 import {handlePart,verifyHandleBrowser} from './handle-browser.mjs';
 import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
 import {verifyServedSuccessor} from './served-successor.mjs';
@@ -137,7 +138,7 @@ export function classifyCallbacks(bundle){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
-   if(path==='/manager-app.js'){verifyIdentityBrowser(tree,text);verifyHandleBrowser(tree,text);}
+   if(path==='/manager-app.js'){verifyIdentityBrowser(tree,text);verifyHandleBrowser(tree,text);verifyProgressBrowser(readDoc(bundle,'prism-workspace-source'),tree,text);}
    const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text);
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);

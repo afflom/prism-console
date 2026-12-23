@@ -7,10 +7,13 @@ import {factorOperands} from './factor-operands.mjs';
 import {installIssuerControls} from './authority-controls.mjs';
 import {installIdentityBrowser} from './identity-browser.mjs';
 import {installHandleBrowser} from './handle-browser.mjs';
+import {installProgressBrowser} from './progress-browser.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--progress-browser',['handle-browser','progress-browser',installProgressBrowser,
+   'fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6','70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266']],
  [undefined,['served-directory','factored-directory',factorOperands,
    'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2',factored]],
  ['--issuer-controls',['factored-directory','issuer-controls',installIssuerControls,factored,issuer]],

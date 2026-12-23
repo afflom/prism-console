@@ -9,8 +9,14 @@ import {observe} from './slot-peer-browser.mjs';
 import {createHash} from 'node:crypto';
 const edited=process.argv.includes('--edited');
 const isolated=process.argv.indexOf('--isolated');
-assert.ok(!edited||isolated===-1);
+const progress=process.argv.includes('--progress')?(await import('./progress-browser.mjs')).progressProbe():null;
+assert.ok([edited,isolated!==-1,progress].filter(Boolean).length<=1);
 function standardImage(){
+ if(progress){
+   const raw=readFileSync('build/progress-browser.json');
+   assert.equal(createHash('sha256').update(raw).digest('hex'),'70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266');
+   return JSON.parse(raw);
+ }
  const raw=readFileSync(edited?'build/identity-browser-edited.json':'build/identity-browser.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),edited?'51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4':'398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449');
  return JSON.parse(raw);
@@ -52,6 +58,7 @@ async function exercise(){
   const asset=kernel.assets.get(url.pathname==='/'?'/index.html':url.pathname);
   if(init.method==='GET'&&asset)return new Response(asset.body,{headers:{'content-type':asset.contentType}});
   const response=await host.runKernelRequest(kernel,null,new Request(url,init),url);
+  if(progress&&url.pathname==='/mcp'&&init.method==='POST')return progress.response(response);
   if(url.pathname!==route||!change)return response;
   assert.ok(response.ok);
   const result=await response.json();
@@ -101,6 +108,7 @@ async function exercise(){
       binding.fault=fault;
       await check(fault,status);
     }
+    if(progress)await progress.check(page);
   }
  };
  await observe(slot,{}, {privateKey,publicKey},subject,recorder);

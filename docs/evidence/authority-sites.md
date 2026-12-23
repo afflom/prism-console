@@ -550,3 +550,29 @@ in Chromium and observed signed revocation, an unavailable peer and
 successful recovery. Requests ran through runKernelRequest on the isolated
 origin with fixture peer authorities. This test does not exercise a
 deployed resolver or authorize a release.
+
+### Setup progress readback
+
+Run the following from build/dispatch-model with build/handle-browser.json
+and CHROMIUM set to the browser executable.
+
+```sh
+node bootstrap/measured-operands.mjs --progress-browser
+node tests/identity-browser.mjs --progress
+node tests/progress-provenance.mjs
+```
+
+On fcbc6985, changing completedSteps alone from 1 to 4 in a holder's
+userAccount response displayed Setup 4/4 beside three unchecked tabs.
+The child 70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266
+uses the tab fields and the recorded skips to check both totals and
+the canonical order of the skipped sections. A verified step supersedes
+a previous skip and counts once. Native and portable rebuilds produced
+the same 8,356,814 bytes with 31,793 free.
+
+Chromium rejected 12 altered account replies, clearing all four flags.
+An actual signed profile skip persisted across reload. A simulated
+later verification kept the total at two and changed the profile tab
+from skipped to verified. The peer checks also refused all 16 substitutions.
+The verifier rejected three consumer changes, two guest service changes
+and two tab substitutions. No callbacks were reclassified.
