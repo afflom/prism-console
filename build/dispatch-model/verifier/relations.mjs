@@ -1,6 +1,7 @@
 // Development review only. The private request cannot choose the parent,
 // reviewed dependencies, required comparisons, or verifier.
 import assert from 'node:assert/strict';
+import {tableText} from './handoff-review.mjs';
 export const installed='fcbf40b56204566b83f62677754581835a321b959cdd8941666716880474249b';
 export const partPins={
  planeDocument:'125eafe938fc59dbc23cbe1b7e9921013ed5fb15d041a10bc9d04ba05b300a6e',
@@ -81,9 +82,11 @@ export function relationProgram(source){
    .map(([control,row])=>({op:'defineContract',control,value:row.targets}));
  const selected=resolveRelations(edits);
  for(const [key,spec] of Object.entries(selected))assert.deepEqual(catalog.contracts[key],spec);
+ const chosen=[...required,...Object.values(selected).map(s=>s.inputs)];
+ if(source.runtime.handoffReview)return tableText('relations',chosen.map(pair=>pair.map(x=>x.record+'.'+x.field).join(' = ')));
  const access=({record,field})=>'r["'+record+'"]?.["'+field+'"]';
  const name=x=>x.record+'.'+x.field;
- const lines=[...required,...Object.values(selected).map(s=>s.inputs)].map(pair=>{
+ const lines=chosen.map(pair=>{
    const [a,b]=pair.map(access);
    return 'requireMatch(typeof '+a+"==='string'&&"+a+'.length>0&&'+a+'==='+b+',"Private handoff mismatch · '+pair.map(name).join(' = ')+'");';
  });
