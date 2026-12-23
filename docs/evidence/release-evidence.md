@@ -805,3 +805,22 @@ and 79 negative profile checks passed. Of 173 signed parts only the
 runtime declaration failed staging. The transcript failed runtime.accepted,
 the copy failed ranks 30 and 32, and all 12 signed negative submissions
 failed despite successful telemetry.
+
+### Directory and handoff transaction
+
+Select `directory-transaction` for the [36d25810 review](directory-transaction-review.json)
+and [measurement](directory-transaction-measurement.json). The first two
+observation attempts timed out under load. Replaying the same probes
+with dedicated CPU time and unchanged deadlines completed. Each engine
+passed 36 positive and 79 negative checks. Both evidence bodies together
+bring the copy to 8,358,662 bytes, leaving 29,945. Of 174 signed parts,
+173 were written. The runtime declaration failed. The staging checks
+also rejected 16 mutations, truncation and three signed name violations.
+The transcript still fails runtime.accepted, the materialized copy fails
+ranks 30 and 32 with zero verified results, and 12 signed negatives fail
+even with successful telemetry.
+
+With `--directory-transaction`, the served successor test used the
+independent 821b46ac child and disposable signing keys. Chromium made
+23 attachment requests with 21 refusals. Six receipt substitutions
+failed. The synthetic 398-record queue tested the receiver only.

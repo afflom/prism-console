@@ -25,6 +25,7 @@ const controllers=new Map([
  ['--factored','d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89'],
  ['--successor-policy','9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a'],
  ['--authority-parts','91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2'],
+ ['--directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de'],
  ['--peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65'],
  ['--identity-browser','398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449'],
  ['--handle-browser','fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6'],

@@ -1,0 +1,143 @@
+{
+  "refusedSigned": [
+    "measured pair",
+    "witness empty",
+    "witness pending",
+    "witness failed",
+    "witness stale",
+    "witness contradictory",
+    "transcript empty",
+    "transcript pending",
+    "transcript failed",
+    "transcript stale",
+    "transcript contradictory",
+    "failed capability check"
+  ],
+  "scope": "Local measurement of a refused candidate. No signing or release approval.",
+  "reviewedChild": "36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de",
+  "anchor": {
+    "reviewSubjectBlake3": "blake3:e64dde939829b9697af16b57a812fd56387d68d757b1261d4f9a9e8b0ea5f65b",
+    "documents": {
+      "/artifacts/standards-conformance-witness.json": "d58832739a894b249df42f4ec19dd93425496afb11b6184c1d8ee36faf826ef8",
+      "/artifacts/capability-conformance-transcript.json": "3aaaee5c6826d5c12c1bf86016d8848df196640e7c5387f4035483472289f3b6"
+    }
+  },
+  "measurement": {
+    "fullSha256": "4848f3e407de85d63dd923ac81f17cc6c513348b2780b8422c1293486960d46e",
+    "fullEscaped": 27819,
+    "projectedSha256": "d58832739a894b249df42f4ec19dd93425496afb11b6184c1d8ee36faf826ef8",
+    "projectedEscaped": 20943,
+    "availableForTranscript": 38537
+  },
+  "capability": {
+    "sha256": "3aaaee5c6826d5c12c1bf86016d8848df196640e7c5387f4035483472289f3b6",
+    "escaped": 8592,
+    "remaining": 50888,
+    "failed": [
+      "runtime.accepted"
+    ],
+    "allChecksPassed": false
+  },
+  "engines": [
+    {
+      "engine": "native",
+      "kernelSha256": "a7f851d938a16db331de38a45f87fd7f57508a5b172f7a0c2b6765ef5a389b1b",
+      "bundleSha256": "36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de",
+      "catalog": "blake3:2d17dab0b74e9122c08d9210658e232b4832cd3c72f553726175b3711110b42b",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:b2a76711e7605cbb85bea0c3b684fecbac9b3a701d3dbb9bc2117c9668161dca",
+      "positive": 36,
+      "negative": 79
+    },
+    {
+      "engine": "portable",
+      "kernelSha256": "a7f851d938a16db331de38a45f87fd7f57508a5b172f7a0c2b6765ef5a389b1b",
+      "bundleSha256": "36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de",
+      "catalog": "blake3:2d17dab0b74e9122c08d9210658e232b4832cd3c72f553726175b3711110b42b",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:b2a76711e7605cbb85bea0c3b684fecbac9b3a701d3dbb9bc2117c9668161dca",
+      "positive": 36,
+      "negative": 79
+    }
+  ],
+  "withBothBodies": 8358662,
+  "remaining": 29945,
+  "subjectAfter": "blake3:599922330f0106a81365681502c7a1e98979a67bc857e709569c54313d3beab4",
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "evaluations": [
+      {
+        "rank": 27,
+        "admissible": true
+      },
+      {
+        "rank": 28,
+        "admissible": true
+      },
+      {
+        "rank": 29,
+        "admissible": true
+      },
+      {
+        "rank": 30,
+        "admissible": false
+      },
+      {
+        "rank": 31,
+        "admissible": true
+      },
+      {
+        "rank": 32,
+        "admissible": false
+      },
+      {
+        "rank": 33,
+        "admissible": true
+      },
+      {
+        "rank": 34,
+        "admissible": true
+      },
+      {
+        "rank": 38,
+        "admissible": true
+      },
+      {
+        "rank": 39,
+        "admissible": true
+      },
+      {
+        "rank": 40,
+        "admissible": true
+      },
+      {
+        "rank": 41,
+        "admissible": true
+      },
+      {
+        "rank": 42,
+        "admissible": true
+      }
+    ],
+    "allPassed": false,
+    "verifiedCount": 0,
+    "catalogCount": 36,
+    "contradictions": [
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "plantedDefectsCaught": 52
+  },
+  "releaseReady": false
+}
