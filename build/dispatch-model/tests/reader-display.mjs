@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection}=readerOptions(['--combined-browser', '--reader-flow', '--combined-ports', '--combined-flows', '--stage-ports']);
+const {image:selection}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--reader-session','--combined-browser', '--reader-flow', '--combined-ports', '--combined-flows', '--stage-ports']);
 // Exercise the emitted ordered reader with instrumented presentation sinks.
 // No launch, network or custody service is available to the page.
 import assert from 'node:assert/strict';
@@ -9,8 +9,8 @@ import {chromium} from 'playwright';
 import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
 import {readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
-import {readerDigests,orderDigests} from '../verifier/browsing.mjs';
-import {combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {ownerDigests,readerActions,readerDigests,orderDigests} from '../verifier/browsing.mjs';
+import {readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const path='/manager-app.js',entry='renderBrowserSurface';
 const images=[
@@ -24,6 +24,10 @@ const images=[
 ];
 if(selection==='--combined-browser')images.push(["combined-browser",combinedBrowserImage]);
 if(selection==='--reader-flow')images.push(['reader-flow',readerFlowImage]);
+if(selection==='--reader-owner')images.push(['reader-owner',readerOwnerImage]);
+if(selection==='--reader-actions')images.push(['reader-actions',readerActionsImage]);
+if(selection==='--reader-reset')images.push(['reader-reset',readerResetImage]);
+if(selection==='--reader-session')images.push(['reader-session',readerSessionImage]);
 if(selection==='--combined-ports')images.push(['combined-ports',combinedPortsImage]);
 if(selection==='--combined-flows')images.push(['combined-flows',combinedFlowsImage]);
 if(selection==='--stage-ports')images.push(['stage-ports',stagePortsImage]);
@@ -41,7 +45,7 @@ try{
    assert.equal(hits.length,1);
    return text.slice(hits[0].start,hits[0].end);
   }
-  assert.equal(sha(emitted(entry)),(['combined-ports','combined-flows','stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
+  assert.equal(sha(emitted(entry)),name==='reader-owner'?ownerDigests.renderBrowserSurface:name==='reader-actions'?readerActions.display:(['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name)?readerDigests:orderDigests)[entry]);
   const code=[entry,'browseFirst','graphValue'].map(emitted).join('\n');
   const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
   const browse=source.runtime.browsing;
@@ -53,7 +57,7 @@ try{
    const stage=el(browse.browser.stage),doc={id:'fallback',extra:{name:'chosen'},omit:'skip',nil:null,blank:'',zero:0,flag:false,last:3,feed:[1,2]};
    const page={doc,uri,tab:reader.tabs.default,history:[uri],cursor:0};
    const state={browser:page,places:[{uri:'other'},{uri}]};
-   const env={browse,config,state,el,browseMake:node,renderValNode:v=>String(v),
+   const env={drawerRequest:{reader:()=>false},browse,config,state,el,browseMake:node,renderValNode:v=>String(v),
     browseText:(_,x)=>String(x.saved),browseIs:(k,f)=>k==='test'&&f.doc===doc,
     extractUorUris:()=>[uri,'first','second','third'],browseSpecs:()=>null,
     browseLinks:(key,links,uri,{count})=>[key+'('+links.join(',')+'/'+count+')'],

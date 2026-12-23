@@ -14,12 +14,26 @@ import {materializedOperator} from '../publisher/adapter.mjs';
 import {exportInstallation} from '../publisher/export-installation.mjs';
 import {interruptAndRecover,checkExport} from './interrupted-activation.mjs';
 import {disposableIssuer} from './disposable-issuer.mjs';
+export const sessionReview='ce175d47cd622ae26c44186b2ddee417a03706d4f7da9b597cffdbc85390e62a';
+export const resetReview='4fb5dfd8e12b6176b3192b6d5f17fd741f22acf5b4bac029584b30a71ef5dc71';
+const reviewedImages=new Map([
+ [sessionReview,'publisher-session-review.json'],
+ [resetReview,'publisher-reset-review.json']
+]);
 export async function withDisposableWorkspace(exercise,stewardControl,issuedCertificates=[],governance=false){
 const dir=mkdtempSync(join(tmpdir(),'private-member-'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 let running,server,failed;
 try{
  const {model,keys}=await disposableIssuer();
+ // Keep the new issuer key pairs in memory. Take only the origin and
+ // public client metadata from the reviewed second-origin fixture.
+ if(reviewedImages.has(process.env.PRISM_DISPOSABLE_IMAGE_SHA256)){
+   const raw=readFileSync(new URL('./combined-review-origin.json',import.meta.url));
+   assert.equal(sha(raw),'ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04');
+   const {origin,peerAudience,client}=JSON.parse(raw);
+   Object.assign(model,{origin,peerAudience,client});
+ }
  const workspace=join(dir,'workspace'),packageDirectory=join(dir,'package'),memberProfile=join(dir,'member');
  const modelBytes=Buffer.from(canonical(model)),path=join(dir,'model.json'),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
@@ -27,6 +41,7 @@ try{
  const historical='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
  const imageSha256=process.env.PRISM_DISPOSABLE_IMAGE_SHA256??historical;
  const file=new Map([
+   ...reviewedImages,
    ['433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f','publisher-combined-browser-bound.json'],
    ['b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6','publisher-shared-browser-bound.json'],
    ['d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','publisher-issuer-transport-bound.json'],

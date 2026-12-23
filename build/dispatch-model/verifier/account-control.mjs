@@ -140,7 +140,24 @@ const flows={
   ['loadConnectedAgents','8f91a245e474aba2c89dc0180561fd9d0d17e72ea39089839add1cd1806b6e17']
  ]
 };
+// v6 moves all remaining domain rules out of accountVal into declarative
+// expressions, enforces explicit flowWrites allowlists in accountPut, makes
+// takeField's trim/clear effects explicit, and binds the audience listener to
+// audienceEvent. All 45 callbacks stay counted until independently reviewed.
+const flowsPolicy={
+ rules:'6b32c2af4f8289e0dbd97edfff9fdec6a1ab485dfa45bceec7c0d3c1fd413d45',
+ compiled:'1581069b2bffc3a607d463eaf5c236a4b605f69ed3e541e3dedc8f377da9bdf4',
+ helpers:flows.helpers.map(pair=>({
+  accountPut:['accountPut','33b72783ac69d12529111d58a534f422488568d6e8db8211574c733ce3b07ab6'],
+  accountVal:['accountVal','8e2f67924129fdb4856fe89096487b0ccbee76e22653ae0b4772bac4ca209d46'],
+  accountAct:['accountAct','0b6fd9466ed71e16e995813a6198b36975d794baf64724ca83fdb368a545e3f2'],
+  accountSync:['accountSync','77fa2439b0fe2045afce5bf30eb0feb1e52f0199807444381af2a8016f092687'],
+  accountRun:['accountRun','b4e19c1d5523f562607628040c7f428f2769d8853426e02d7578a1c967e24d87']
+ })[pair[0]]??(pair[1]==='72f189288df71a47e57948f08f9c9900c954faca805d047380c69f3f9836c807'
+  ?['(anonymous)','3defd08a8368b3b6cf4de5fd4ac320e54c1f4f05162e363a773330ed34d8d2ab']:pair))
+};
 function version(model){
+ if(model.type==='prism.account.control.v6')return flowsPolicy;
  if(model.type==='prism.account.control.v5')return flows;
  if(model.type==='prism.account.control.v4')return transport;
  if(model.type==='prism.account.control.v3')return views;
@@ -155,7 +172,7 @@ export function accountControlPart(source,drivers){
  const {photoPixels}=accountControl,pins=version(accountControl);
  assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
  const defaults={...accountControl,photoPixels:160};
- if(pins===views||pins===transport||pins===flows){
+ if(pins===views||pins===transport||pins===flows||pins===flowsPolicy){
    const n=accountControl.initialsLength;
    assert.ok(Number.isSafeInteger(n)&&n>=1&&n<=4,'Profile initials out of range');
    defaults.initialsLength=2;
@@ -169,7 +186,7 @@ export function accountControlPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The account rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-2),(pins===views||pins===transport||pins===flows?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
+ assert.deepEqual(checks.at(-2),(pins===views||pins===transport||pins===flows||pins===flowsPolicy?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
  assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
  return [JSON.stringify(accountControl)];
 }

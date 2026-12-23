@@ -1,6 +1,6 @@
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
-import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
+import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
@@ -153,7 +153,7 @@ const streamCollection='2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d0
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const drawerCollection='207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d';
 const orderedReadback='c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67';
-const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
+const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -216,14 +216,14 @@ const accountReaders=[
 // see composed-review. checkPersonalStatement is not the reviewed one.
 // The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
 // the functions that edge-dispatch.mjs lists. No review covers those.
-const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
+const dispatchImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
 // The workspace editor's order of work on e78f20a3. Only the console differs,
 // and only in the functions that editor-flows.mjs lists.
 const flowImages=new Set([stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedBrowserImage,'e74f6a43b5b8954b63e5af6eb864df5ebc02ffbd7b242de21b82ea29eb54c451']);
 // The same with the editor's choices, locks and places in the model.
-const policyImages=new Set([signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
+const policyImages=new Set([readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,'a930909e2d1f5788843c1a937ffa62e47a8dea45720d527adbdc8fc5e105f246']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
-const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
+const readbackImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,signingFlowsImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,stageImage,namespaceRefresh,streamCollection,sharedBrowser,drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
@@ -476,7 +476,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
      if(reviewedIssuerImages.includes(digest)){
        matchSites(rows,tree,reviewedAccountSetup);
        matchSites(rows,tree,reviewedAccountDisplay);
-       if([accountFlowImage,combinedFlowsImage,combinedPortsImage,signingFlowsImage].includes(digest))matchSites(rows,tree,reviewedAccountFlows);
+       if(digest===accountFlowImage||digest===combinedFlowsImage||digest===readerOwnerImage||digest===readerActionsImage||digest===readerResetImage||digest===readerSessionImage||digest===combinedPortsImage||digest===signingFlowsImage)matchSites(rows,tree,reviewedAccountFlows);
        if(digest!=='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec')matchSites(rows,tree,reviewedAccountTransport);
        matchSites(rows,tree,reviewedSigningHelpers,digest===signingFlowsImage?signingAnew:[]);
        matchSites(rows,tree,reviewedInteractionHelpers);

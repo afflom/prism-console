@@ -1,0 +1,6 @@
+[
+ {"tab":"app","when":"anotherStage","action":"launch"},
+ {"tab":"app","action":"stage"},
+ {"tab":"source","action":"source"},
+ {"tab":"links","action":"links"}
+]

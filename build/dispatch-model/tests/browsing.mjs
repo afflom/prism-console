@@ -76,7 +76,7 @@ async function play(make,p){
  const log=[],say=(...x)=>log.push(plain(x)),shown=()=>say('stage text',nodes.get('browser-stage')?.textContent),state=clone(p.state),nodes=new Map(),el=id=>{if(!id||p.absent.includes(id))return null;if(!nodes.has(id)){const e=new Element('#'+id);if(id==='prism-app-drawer')e.hidden=p.hidden;if(id==='drawer-search-input')e.value=p.search;nodes.set(id,e)}return nodes.get(id)};
  const answer=x=>p.wrap?{structuredContent:x}:x;let hash=p.hash;
  const world={state,config,document:{getElementById:el,createElement:t=>new Element(t),activeElement:{focus:()=>say('returned')}},location:{get hash(){return hash},set hash(v){hash=v;say('hash',v)}},localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='store')throw Error('full')}},navigator:p.hidden?{mediaSession:{}}:{},MediaMetadata:class{constructor(x){say('metadata',x)}},
-  fetch:async u=>{say('fetch',u);if(p.fault==='fetch')throw Error('Offline {x}');return {json:async()=>p.found?clone(p.doc):null}},
+  fetch:async u=>{say('fetch',u);if(p.fault==='fetch')throw Error('Offline {x}');return {ok:true,status:200,json:async()=>p.found?clone(p.doc):null}},
   gql:async(q,v,o)=>{say('gql',q,v,o);shown();if(p.fault==='gql')throw Error('Refused {x}');return q.includes('namespacePrisms')?{namespacePrisms:{containers:clone(p.personal)}}:q.includes('verifyEmissionReceipt')?{verifyEmissionReceipt:{verified:p.verified,...p.reply}}:{resolveResource:p.found?clone(p.doc):null}},
   mcpCall:async(m,c,o)=>{say('mcp',m,c,o);shown();if(p.fault==='mcp')throw Error('No tool');return c.name==='prism_render_media'?p.fault==='media'?null:answer({bodyText:p.body,emissionReceipt:clone(p.receipt)}):answer(clone(p.exec))},
   deriveDraftKey:async()=>{say('derive');if(p.key==='throw')throw Error('k');return p.key},bindRow:(e,action,row)=>{e.rows.push(plain([action,row]))},
@@ -86,12 +86,31 @@ async function play(make,p){
  try{result=['done',await run[p.operation](...clone(p.args))];await new Promise(r=>setImmediate(r))}catch(e){result=['failed',e.constructor===Error?e.message:e.constructor.name]}
  return JSON.stringify([plain(result),log,[...nodes].sort((a,b)=>a[0]<b[0]?-1:1).map(([id,n])=>[id,show(n)]).filter(([,n])=>JSON.stringify(n.slice(1))!=='[{},[],[],null,null,null,null,null]'),plain(state),hash,plain(run.media())]);
 }
+// Count every changed session first. For the owner comparison, additionally
+// replay the parent on a page with the prior address's content removed.
+// The new trace must agree in full, including reads, faults and effects.
+const ownerCheck=args.includes('--reader-owner');
+if(ownerCheck){
+ assert.deepEqual(files,['build/reader-actions.json','build/reader-owner.json']);
+ assert.ok(!args.includes('--rules'));
+}
+let cleared=0;
 const first=load(old),second=load(next);let different=0,sessions=0;const ends={};
 for(let n=part;n<N;n+=of){
  sessions++;const x=await play(first,plan(n)),y=await play(second,plan(n)),k=plan(n).operation+' '+JSON.parse(x)[0][0];ends[k]=(ends[k]??0)+1;
+ if(ownerCheck&&x!==y){
+  const p=plan(n),page=p.state.browser,uri=String(p.args[0]||'').trim();
+  if(p.operation==='openPersonalAppStage'&&uri&&page.uri!==uri){
+   page.doc=null;page.appStage=null;
+   if(await play(first,p)===y){cleared++;continue}
+  }
+ }
  if(x!==y&&different++<4){let i=0;while(x[i]===y[i])i++;console.log('session',n,plan(n).operation,plan(n).fault,'\n old',x.slice(Math.max(0,i-160),i+260),'\n new',y.slice(Math.max(0,i-160),i+260))}
 }
-console.log({sessions,different});
+if(ownerCheck){
+ console.log({sessions,changed:different+cleared,cleared,unexplained:different});
+ if(sessions===8000&&N===8000)assert.equal(cleared,345);
+}else console.log({sessions,different});
 if(!args.includes('--rules')){console.log(ends);process.exit(different?1:0)}
 
 // ---- change each rule and value in turn

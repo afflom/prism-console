@@ -1,14 +1,20 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--combined-flows'],true);
+const {image:selection,compiler}=readerOptions(['--reader-owner','--reader-actions','--reader-reset','--combined-flows'],true);
 // Replay selected reader rules in isolation and challenge the compiled model.
 import assert from 'node:assert/strict';
-import {combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
+import {readerOwnerImage,readerActionsImage,readerResetImage,combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart} from '../verifier/browsing.mjs';
-const {tree,text,pick,model,bundle,source}=selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
+const owner=selection==='--reader-owner';
+const actions=owner||selection==='--reader-actions';
+const {tree,text,pick,model,bundle,source}=owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):selection==='--reader-reset'?load('reader-reset',readerResetImage):selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
-const changes=[m=>m.reader.cards.reverse(),m=>m.reader.tabs.launch='source',m=>m.rules.anotherStage=['present uri'],
+const changes=actions?[
+ m=>m.reader.actions.reverse(),m=>m.reader.actions[0].when='unresolved',
+ m=>m.reader.actions[0].action='source',m=>m.reader.actions[2].tab='app',
+ m=>m.reader.actions.pop()
+]:[m=>m.reader.cards.reverse(),m=>m.reader.tabs.launch='source',m=>m.rules.anotherStage=['present uri'],
  m=>m.reader.navigation.fallback='unresolved',m=>m.flows.resolve.splice(3,1)];
 browsingPart(source,drivers);
 for(const change of changes){
@@ -33,7 +39,7 @@ if(compiler){
  }
  console.log('Both engines refused',changes.length,'altered reader models');
 }
-const names=['renderBrowserSurface','resolveOmniboxUri','openBrowserUri','browseIs','browseFlow','journeyIs','graphValue','handoffRule','sameRecord','canonJsonStr'];
+const names=[...owner?['drawerRequest']:[],'browseSigner','renderBrowserSurface','resolveOmniboxUri','openBrowserUri','browseIs','browseFlow','journeyIs','graphValue','handoffRule','sameRecord','canonJsonStr'];
 const code=names.map(name=>{
  const hits=tree.body.filter(n=>pick(n)===name);
  assert.equal(hits.length,1,name);
@@ -46,7 +52,7 @@ function open(){
  const stage={replaceChildren:(...children)=>effects.push(['display',...children])};
  const env={state:{browser:page},config,browse,location:{hash:''},txt:()=>{},browseRecord:()=>({}),
   browseMake:()=>'',browseText:()=>'',browseKey:async()=>({options:{}}),
-  el:id=>id===browse.browser.stage?stage:null,extractUorUris:()=>[],
+  browseLinks:key=>[key],el:id=>id===browse.browser.stage?stage:null,extractUorUris:()=>[],
   browseCards:(view,rows)=>[view,rows],browseSpecs:()=>[3],browseView:name=>[name],
   openPersonalAppStage:(address,d)=>effects.push(['launch',address,d]),
   browseVisit:u=>effects.push(['visit',u]),
@@ -66,8 +72,19 @@ function open(){
  assert.deepEqual(effects.pop(),['display',['spec',[3]]]);
  page.tab='source';render();
  assert.deepEqual(effects.pop(),['display','source']);
- browse.reader.tabs.launch='source';render();
+ if(actions)browse.reader.actions[0].tab='source';
+ else browse.reader.tabs.launch='source';
+ render();
  assert.deepEqual(effects.pop(),['launch',uri,doc]);
+ if(actions){
+  const rule=browse.reader.actions[0];
+  rule.action='source';render();
+  assert.deepEqual(effects.pop(),['display','source']);
+  rule.action='links';render();
+  assert.deepEqual(effects.pop(),['display','links']);
+  rule.action='launch';page.appStage={uri};render();
+  assert.deepEqual(effects.pop(),['display','source']);
+ }
 }
 {
  const {submit,browse,effects,location,page,uri}=open();
@@ -88,8 +105,20 @@ for(const fail of [false,true]){
  await go(uri,true,doc);
  const before=structuredClone({page,effects});
  if(fail)pending[0].reject(Error('late'));
- else pending[0].resolve({json:async()=>({feed:[99]})});
+ else pending[0].resolve({ok:true,json:async()=>({feed:[99]})});
  await first;
  assert.deepEqual({page,effects},before);
 }
 console.log('Card priority, tab launch, omnibox arguments and two delayed local outcomes passed');
+
+if(actions||selection==='--reader-reset')for(const ok of [true,false]){
+ const {go,pending,browse,page}=open();
+ const work=go(browse.foundation.uri);
+ await new Promise(resolve=>setImmediate(resolve));
+ let parsed=false;
+ pending[0].resolve({ok,status:ok?200:404,json:async()=>{parsed=true;return {feed:[99]}}});
+ await work;
+ assert.equal(parsed,ok);
+ if(ok)assert.deepEqual(page.doc,{feed:[99]});
+ else assert.equal(page.doc.kind,browse.failed);
+}

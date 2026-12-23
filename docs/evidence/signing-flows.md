@@ -33,13 +33,14 @@ code alone.
 
 ## Checks
 
-- `tests/signing-journey.mjs --flows` compares the console with its parent. All
-  8,820 cases send, sign, store, show and refuse the same things. 18 of the 3,002
-  refusals use other words. They include broken replies where the engine names
-  another missing field.
-- One of those is a real difference: if the reply that stores the kernel head has
-  no record ID, the old code went on, and this one stops with `Failed staging
-  chunk kernel-head.json`.
+- `tests/signing-journey.mjs --flows` compares the console with its parent in
+  8,820 cases. In 8,797 both send, sign, store, show and refuse exactly the same.
+  In 18 both refuse a record that can't be read, and the engine names another
+  field. The test names the other five:
+  - Two searches with a broken filter and two releases without a list of outputs
+    are refused by both, for another reason.
+  - If the reply that stores the kernel head has no record ID, the old code went
+    on. This one stops with `Failed staging chunk kernel-head.json`.
 - 1,666 of 1,670 changes of one rule or value give another result in some case.
   The other four repeat a check that another step also makes. They are listed in
   `signing-flows-native.json`.

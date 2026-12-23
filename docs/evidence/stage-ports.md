@@ -71,3 +71,132 @@ duplicate and conflicting image selectors before starting a browser or
 loading an image. The command checks exercise 18 invalid selections.
 All 8,000 paired sessions agreed. The integrated image passed ten
 display cases and refused twenty substitutions.
+
+## Pending replies across signer changes
+
+The combined-ports child `--reader-session` occupies 8,031,801 bytes
+with SHA-256
+`1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51`.
+Reader, launch and event operations capture the signer and credential
+before awaiting results. A change observed by the drawer also revokes the
+navigation ticket, including a lock followed by a return to the same
+identity. This guards pending updates. It does not purge browser history
+or revoke requests already sent.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-session
+node --expose-gc tests/stage.mjs --bundle build/reader-session.json
+node tests/stage-commit.mjs --reader-session
+node tests/installed-intents.mjs --combined-flows
+node tests/installed-intents.mjs --combined-ports
+node tests/installed-intents.mjs --reader-session
+node tests/browsing-overlap.mjs --reader-session
+node tests/reader-display.mjs --reader-session
+node tests/browsing.mjs 8000 build/combined-ports.json build/reader-session.json
+```
+
+In isolated Chromium a delayed synthetic resolveResource reply changed
+the document, history and visible stage after switching subjects on both
+c1194cc9 and 7204f2e7. All three stayed clean on 1638ad93. The separate
+handler test rejected 18 delayed successes and failures across subject,
+lock and credential changes. There were no stale writes in 15 navigation
+overlaps. Both engines passed 16 chunks and 86 admission cases each.
+The initial comparison preserved all 557 approvals and 315 open callbacks.
+All 8,000 paired sessions agreed. Both compiler engines also rejected all five altered stage models on the 7204f2e7 parent.
+
+## Clear the reader and check before sending
+
+Build `--reader-reset` from 1638ad93. SHA-256
+`ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241`
+covers 8,032,509 bytes. A change of signer observed by the drawer now
+removes the document, app stage, address, proof, pill and navigation
+history. The reader shows the start links. A key lookup finishing after
+a navigation or identity change can no longer send the old request.
+The local fallback checks HTTP success before parsing JSON.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-reset
+node --expose-gc tests/stage.mjs --bundle build/reader-reset.json
+node tests/installed-intents.mjs --reader-session
+node tests/installed-intents.mjs --reader-reset
+node tests/stage-commit.mjs --reader-reset
+node tests/reader-flow.mjs --reader-reset
+node tests/browsing-overlap.mjs --reader-reset
+node tests/reader-display.mjs --reader-reset
+node tests/browsing.mjs 8000 build/reader-session.json build/reader-reset.json
+```
+
+The 1638ad93 control still sends after lock, subject change and newer
+navigation. The new child stops all three and keeps the same-key case.
+The reader test accepts a successful local copy and rejects a 404 without
+parsing its body. Both engines passed 16 chunks and 86 admission cases.
+All 8,000 paired sessions with successful HTTP fixtures agreed. The
+18 delayed handlers and 15 navigation overlaps passed. The callback
+comparison retained 557 approvals with 315 open.
+
+## Select the reader action from the model
+
+Build `--reader-actions` from ae4a084b. The [ordered rules](../../build/dispatch-model/models/reader-actions.json)
+select the first matching tab and condition. The matching action can launch,
+show an existing stage, show source or list links. A nonmatching tab keeps
+the normal document view. The reader test switches the same tab between
+three actions and verifies the current-stage condition.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-actions
+node --expose-gc tests/stage.mjs --bundle build/reader-actions.json
+node tests/reader-flow.mjs --reader-actions
+node tests/reader-flow.mjs --reader-actions --compiler
+node tests/reader-inventory.mjs --reader-actions
+node tests/stage-commit.mjs --reader-actions
+node tests/reader-display.mjs --reader-actions
+node tests/installed-intents.mjs --reader-actions
+node tests/browsing-overlap.mjs --reader-actions
+node tests/browsing.mjs 8000 build/reader-reset.json build/reader-actions.json
+```
+
+SHA-256 `a67fd8eb79edd707a5d00e9c6923396a3f3c39d6c5e463cc2fc06661bf5232c9`
+covers 8,032,957 bytes. Both engines passed 16 chunks and 86 checks.
+Only the outer renderBrowserSurface changed in the reader inventory.
+The 12 display reviews and 557 approvals across the image were unchanged.
+315 callbacks remain open for independent review.
+
+## Check the navigation owner independently of the drawer
+
+Start from reader-actions at a67fd8eb. The `--reader-owner` build is
+8,034,997 bytes with SHA-256
+`9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d`.
+The [owner check](../../build/dispatch-model/src/reader-owner.js)
+uses the signer and credential captured by the current navigation.
+It runs on reader operations, completion and drawer refresh. A late drawer
+refresh therefore cannot discard a newer page on the basis of an old drawer
+snapshot. A completed public document can survive the first certificate
+for the same credential. A pending navigation drops the old document
+before a tab can display it under a different address.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-owner
+node --expose-gc tests/stage.mjs --bundle build/reader-owner.json
+node tests/installed-intents.mjs --reader-actions
+node tests/installed-intents.mjs --reader-owner
+node tests/stage-commit.mjs --reader-owner
+node tests/reader-flow.mjs --reader-owner
+node tests/browsing-overlap.mjs --reader-owner
+node tests/reader-display.mjs --reader-owner
+node tests/browsing.mjs 8000 --reader-owner build/reader-actions.json build/reader-owner.json
+```
+
+Chromium reproduced the stuck wait card and delayed clearing on the
+parent. The child returned to the start links after simulated loss of
+authorization, enrollment and startup key loading. A later drawer refresh
+preserved the new document. The first certificate and pending tab tests
+also passed. The harness changes identity state directly and uses controlled
+replies. It does not perform a live enrollment.
+
+Of 8,000 pairs, 345 app launches changed. In each case the address
+differed from the prior page. Replaying the parent with only that document
+and app stage removed reproduced the full child trace for every difference.
+Both engines passed 16 chunks and 86 checks. All 18 late success and
+failure cases and 15 overlaps passed. The 557 prior approvals stayed
+unchanged. The new owner check is unreviewed, bringing the open count
+to 316.
