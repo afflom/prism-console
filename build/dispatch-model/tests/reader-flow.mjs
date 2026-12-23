@@ -1,10 +1,12 @@
+import {readerOptions} from './reader-options.mjs';
+const {image:selection,compiler}=readerOptions(['--combined-flows'],true);
 // Replay selected reader rules in isolation and challenge the compiled model.
 import assert from 'node:assert/strict';
 import {combinedFlowsImage,readerFlowImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart} from '../verifier/browsing.mjs';
-const {tree,text,pick,model,bundle,source}=process.argv.includes('--combined-flows')?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
+const {tree,text,pick,model,bundle,source}=selection==='--combined-flows'?load('combined-flows',combinedFlowsImage):load('reader-flow',readerFlowImage);
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
 const changes=[m=>m.reader.cards.reverse(),m=>m.reader.tabs.launch='source',m=>m.rules.anotherStage=['present uri'],
  m=>m.reader.navigation.fallback='unresolved',m=>m.flows.resolve.splice(3,1)];
@@ -14,7 +16,7 @@ for(const change of changes){
  change(candidate.runtime.browsing);
  assert.throws(()=>browsingPart(candidate,drivers),/Unreviewed browsing rules/);
 }
-if(process.argv.includes('--compiler')){
+if(compiler){
  const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  for(const change of changes){

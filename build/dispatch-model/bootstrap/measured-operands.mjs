@@ -91,6 +91,8 @@ function installCombinedFlows(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--combined-ports',['combined-flows','combined-ports',installStagePorts,
+   'c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613','7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87']],
  ['--combined-flows',['combined-browser','combined-flows',installCombinedFlows,
    '72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613']],
  ['--stage-ports',['reader-flow','stage-ports',installStagePorts,

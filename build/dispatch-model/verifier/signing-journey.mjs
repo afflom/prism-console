@@ -134,6 +134,7 @@ export const custodyKey=[committedCreation,'1a3dff77c2d942f58bda3ab781cb137f262f
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
+export const combinedPortsImage='7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87';
 export const combinedFlowsImage='c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613';
 export const combinedEditorImage='6ac03e7025e4f0f271ccf3030e9ea71063a2ef21c1a4fde2ffc933766b90b1d1';
 export const combinedBrowserImage='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
@@ -155,7 +156,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image){
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage].includes(image)?orderedRefreshDigest:
+ const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');
