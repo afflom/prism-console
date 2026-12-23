@@ -21,11 +21,14 @@ import {factorSpan} from './factor-span.mjs';
 import {factorHeaders} from './factor-headers.mjs';
 import {installWorkspaceEditor} from './workspace-editor.mjs';
 import {installInteractionRules} from './interaction-rules.mjs';
+import {installFlatPaths} from './flat-paths.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--flat-paths',['interaction-rules','flat-paths',installFlatPaths,
+   '9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6','4ae6785b81b2345dc6b017bda750fadee0a1cea52ab205dac0e84af621ca8876']],
  ['--interaction-rules',['transaction-editor','interaction-rules',installInteractionRules,
    '263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6']],
  ['--transaction-editor',['directory-transaction','transaction-editor',installWorkspaceEditor,'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
@@ -110,8 +113,10 @@ assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
 const unchanged=bridge?[]:['/artifacts/edge-translator-shim.js'];
-if([factorOperands,installTextTest].includes(install))unchanged.push('/manager-app.js');
+if([factorOperands,installTextTest,installFlatPaths].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
+// This pass changes how a rule is written, not what is compiled.
+if(install===installFlatPaths)assert.equal(sha(Buffer.from(bundle.wasmBase64,'base64')),sha(wasmBytes));
 assert.ok(child.length<8388608);
 console.log(sha(child),child.length,8388607-child.length);
 assert.ok(pack(await build(kernel,true)).equals(child),'Portable rebuild drift');
