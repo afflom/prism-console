@@ -38,6 +38,7 @@ for path in /lib /lib64 /usr/lib /usr/share /etc/fonts; do mounts+=(-v "$path:$p
 for file in ca.pem server.key server.pem; do mounts+=(-v "$work/$file:/$file:ro"); done
 docker run --rm --pull never --network none --add-host bridge.test:127.0.0.1 --shm-size 1g \
   "${mounts[@]}" -v "$work/nss:/root/.pki/nssdb:ro" \
+  -e NO_PROXY=127.0.0.1,localhost,bridge.test -e no_proxy=127.0.0.1,localhost,bridge.test \
   -e PRISM_DISPOSABLE_IMAGE_SHA256="$installed" -e HOME=/root \
   -e NODE_EXTRA_CA_CERTS=/ca.pem -e CHROMIUM=/usr/lib/chromium/chromium \
   -w "/g/$root" "$runner" /bin/node --max-old-space-size=2750 tests/isolated-operator.mjs
