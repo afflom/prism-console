@@ -74,3 +74,21 @@ for(const portable of [false,true]){
  assert.equal(graphTarget('1.2147483647.0'),'1.2147483648.0');
  console.log(portable?'portable':'native','three matching successors, two browser guards and one arithmetic difference');
 }
+
+// Determine whether a staged proposal can reach the later graph policy.
+// The probe throws at that branch. Stop every other route at its first
+// guard, without constructing an artifact claim or signing anything.
+const marker='function graphTarget(version){';
+assert.equal(review.split(marker).length,2);
+const instrumented=review.replace(marker,marker+"throw Error('graph fallback reached');");
+const {compare}=Function([emitted('reviewProtocol'),emitted('testnetReview'),instrumented,
+ 'return releaseReview(reviewProtocol,testnetReview,{})'].join('\n'))();
+for(const route of ['scm','mcp']){
+ const probe=(kind,version,targetVersion)=>compare(null,{kind,route,version,
+  vars:{expectedRevision:'a'.repeat(64),targetVersion}});
+ await assert.rejects(probe('kernel','1.51.0','1.52.0'),/Refresh the proposal parent/);
+ await assert.rejects(probe('kernel','1.52.0'),/Version and release intent disagree/);
+ await assert.rejects(probe('kernel','1.52.0','1.53.0'),/Reviewed changes are required/);
+ await assert.rejects(probe('graph','1.52.0'),/graph fallback reached/);
+}
+console.log('SCM and MCP require explicit kernel targets. Both graph controls reached graphTarget.');

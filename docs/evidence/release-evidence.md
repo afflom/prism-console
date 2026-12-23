@@ -1658,3 +1658,18 @@ remain false. Native and portable runtime.accepted failed. The two results
 and both negative controls match the [prior publisher evaluation](https://github.com/afflom/prism-console/blob/56533ac/docs/evidence/runtime-publisher.json)
 on the identical declaration and rule revision. No new publisher approval,
 successor binding, signature or final distribution is implied.
+
+### Version routing for the first artifact upgrade
+
+The later graph arithmetic above cannot choose the first artifact target.
+In the exact d8319ec2 reader, `tests/reader-boundary.mjs` places a throwing
+probe at graphTarget in a test-only copy. Both SCM and MCP graph controls
+reach it. Both kernel routes reject a 1.51.0 parent in this 1.52.0 reader,
+require an explicit target on a 1.52.0 parent and reach the missing
+operations check with 1.53.0 supplied. None calls the graph fallback.
+
+The first upgrade starts on the installed 1.51.0 reader. The [#38 live
+head comparison](https://github.com/afflom/prism-console/blob/c06336d5/docs/evidence/stable-release.md#live-unsigned-head-for-the-combined-reader-and-signing-image)
+checked preparation with an explicit 1.52.0 target. The artificial overflow
+case is a separate later-graph concern. This finding neither changes the
+runtime declarations nor supplies publisher evidence or approval.
