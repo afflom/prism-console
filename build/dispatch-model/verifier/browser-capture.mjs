@@ -23,16 +23,21 @@ const enginePattern=/^Chromium \d+(\.\d+){3}$/;
 
 export {sha};
 
+function isOutsideCheckout(rootReal,target){
+  const rel=path.relative(rootReal,target);
+  return (rel==='..'||rel.startsWith('..'+path.sep))&&!path.isAbsolute(rel);
+}
+
 export function checkPrivateDir(dir,checkoutRoot){
   assert.equal(typeof dir,'string','Private evidence directory path is required');
   assert.ok(path.isAbsolute(dir),'Private evidence directory must be an absolute path');
   assert.equal(typeof checkoutRoot,'string','Checkout root path is required');
   const rootReal=fs.realpathSync(checkoutRoot);
+  assert.ok(isOutsideCheckout(rootReal,path.resolve(dir)),'Private evidence directory must be outside the checkout');
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
   const real=fs.realpathSync(dir);
   assert.ok(fs.statSync(real).isDirectory(),'Private evidence path must be a directory');
-  const rel=path.relative(rootReal,real);
-  assert.ok(rel.startsWith('..')&&!path.isAbsolute(rel),'Private evidence directory must be outside the checkout');
+  assert.ok(isOutsideCheckout(rootReal,real),'Private evidence directory must be outside the checkout');
   fs.chmodSync(real,0o700);
   return real;
 }

@@ -83,7 +83,7 @@ function checkMemberProfilePath(profile){
   const real=fs.realpathSync(profile);
   assert.ok(fs.statSync(real).isDirectory(),'Member profile must be a directory');
   const rel=path.relative(checkoutRoot,real);
-  assert.ok(rel.startsWith('..')&&!path.isAbsolute(rel),'Member profile must be outside the checkout');
+  assert.ok((rel==='..'||rel.startsWith('..'+path.sep))&&!path.isAbsolute(rel),'Member profile must be outside the checkout');
   assert.equal(fs.readdirSync(real).length,0,'Member profile directory must be empty before the run');
   return real;
 }
@@ -412,8 +412,22 @@ async function runSelfTest(){
 
     // 4a. Missing slotSha256 (#10 gap)
     refuse(()=>captureSubject({...installation,slotSha256:undefined}));
-    // 4b. Output dir inside checkout
+    // 4b. Output dir and member profile inside checkout (including ..member & symlink escape)
     refuse(()=>checkPrivateDir(path.join(checkoutRoot,'build','dispatch-model','build'),checkoutRoot));
+    refuse(()=>checkPrivateDir(path.join(checkoutRoot,'..member-test'),checkoutRoot));
+    refuse(()=>checkPrivateDir(path.join(checkoutRoot,'build','..member-test'),checkoutRoot));
+    const inTreeMember=fs.mkdtempSync(path.join(checkoutRoot,'..member-profile-'));
+    const linkDir=fs.mkdtempSync(path.join(os.tmpdir(),'j30-link-'));
+    const symlinkMember=path.join(linkDir,'escape');
+    try{
+      fs.symlinkSync(checkoutRoot,symlinkMember);
+      refuse(()=>checkMemberProfilePath(inTreeMember));
+      refuse(()=>checkMemberProfilePath(symlinkMember));
+      refuse(()=>checkPrivateDir(symlinkMember,checkoutRoot));
+    }finally{
+      fs.rmSync(inTreeMember,{recursive:true,force:true});
+      fs.rmSync(linkDir,{recursive:true,force:true});
+    }
     // 4c. Non-https origin without allowHttp
     await refuseAsync(()=>captureJ30({origin,bundleBytes:raw,installation,outDir:tmp,checkoutRoot,allowHttp:false}));
     // 4d. Missing each of the 6 graph steps

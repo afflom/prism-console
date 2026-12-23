@@ -21,7 +21,7 @@ function open(bytes,pin){
 }
 function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
-function verifyFacts(id,f,subject,load,reviewStage){
+function verifyFacts(id,f,subject,load,reviewStage,expectedRebuilt=subject.imageSha256){
  switch(id){
  case 'J-24-race-free-causal-consistency-and-preview':
    same(f,{previewStatus:200,dhtFallback:false,channel:'isolated-testnet',promoted:subject.imageSha256,
@@ -37,7 +37,7 @@ function verifyFacts(id,f,subject,load,reviewStage){
    const rows=reviewStage(receipts);
    assert.ok(rows.length>1&&rows[0].kind==='kernel-head');
    same(f,{staging:f.staging,head:rows[0].predicateSha256,parts:rows.length-1,
-     rebuilt:subject.imageSha256,source:'browser',agent:'web',graphSubmitted:true});
+     rebuilt:expectedRebuilt,source:'browser',agent:'web',graphSubmitted:true});
    break;
  }
  case 'J-32-onboarding-oidc-link-and-verify':
@@ -55,11 +55,12 @@ function verifyFacts(id,f,subject,load,reviewStage){
  }
 }
 
-export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,load,reviewStage}){
+export function reviewHostedBrowser({bytes,successorBytes=null,installation,indexBytes,reviewPin,load,reviewStage}){
  const ledger=publisherLedger(installation.ledger);
  const imageSha256=sha(bytes);
  assert.equal(installation.imageSha256,imageSha256);
  assert.equal(installation.receiptSha256,ledger.installationSha256);
+ const expectedRebuilt=successorBytes==null?imageSha256:(assert.ok(Buffer.isBuffer(successorBytes),'Expected successor bundle Buffer'),sha(successorBytes));
  const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger};
  const graph=JSON.parse(JSON.parse(bytes).assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
  checkInventory(graph,policy.browser);
@@ -107,7 +108,7 @@ export function reviewHostedBrowser({bytes,installation,indexBytes,reviewPin,loa
        same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
        assert.equal(step.observed,true);
      }
-     verifyFacts(id,record.facts,subject,load,reviewStage);
+     verifyFacts(id,record.facts,subject,load,reviewStage,expectedRebuilt);
      // J-32 requires revocation of the existing session. A separately
      // reviewed fresh login and pre-unlink recovery can also support #12.
      let provider={};

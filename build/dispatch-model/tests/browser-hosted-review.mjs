@@ -178,4 +178,65 @@ for(const change of [
  change(changed);
  incomplete({...provider,providerReview:save(changed)});
 }
-console.log({scope:'Synthetic controls only',stagedParts:receipts.length-1,refused,providerChanges:refused-previous});
+
+// Distinct independently-replayed successor for J-29 while keeping installation binding on `raw`.
+const successorBundle=structuredClone(bundle);
+successorBundle.assets['/brand-theme.css'].bodyText+='\n/* independent-successor-check */\n';
+const successorRaw=Buffer.from(canonical(successorBundle),'utf8');
+assert.notEqual(sha(successorRaw),sha(raw));
+const succReceipts=[],succKc=[];
+for(const part of stageInputs(successorRaw)){
+ succReceipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
+ if(part.path==='/kernel/uor-kernel-bundle.json')succKc.push({blake3:part.blake3,tagSha256:part.tagSha256});
+}
+const succHeadResult=await run({query,variables:{...variables,kbb:b3(successorRaw),kc:succKc,rt:succKc.map(x=>x.tagSha256)}},
+  'execute_graphql','tools/call',{authorization});
+assert.ok(!succHeadResult.isError,JSON.stringify(succHeadResult.structuredContent).slice(0,140));
+const succHead=succHeadResult.structuredContent.data.prepareKernelHead;
+succReceipts.unshift({artifactUuid:uuid(succHead.payloadBase64),envelope:signed(Buffer.from(succHead.payloadBase64,'base64'))});
+const succHeadSha=sha(canonical(JSON.parse(Buffer.from(succHead.payloadBase64,'base64')).predicate));
+const j29Graph=graph.find(g=>g.id.startsWith('J-29'));
+const succFacts={staging:save(succReceipts),head:succHeadSha,parts:succReceipts.length-1,
+  rebuilt:sha(successorRaw),source:'browser',agent:'web',graphSubmitted:true};
+const succRow=row(j29Graph,succFacts);
+const succRows=rows.map(r=>r.id===j29Graph.id?succRow:r);
+const succIndex={...index,rows:succRows};
+const succReview=(input,overrides={})=>review(input,{
+  successorBytes:successorRaw,
+  reviewStage:r=>inventory(successorRaw,r,directory),
+  ...overrides,
+});
+// 1. Independently replayed successor passes 37/37 and retains installation binding.
+const succFull=succReview(succIndex);
+assert.equal(succFull.observed.length,37);
+assert.deepEqual(succFull.incomplete,[]);
+assert.equal(succFull.releaseReady,true);
+assert.equal(succFull.bundleSha256,sha(raw));
+assert.equal(succFull.environment.ledger.installationSha256,installation.receiptSha256);
+let successorRefused=0;
+const succIncomplete=(input,overrides={})=>{
+  const out=succReview(input,overrides);
+  assert.equal(out.observed.length,36);
+  assert.deepEqual(out.incomplete,[j29Graph.id]);
+  assert.equal(out.releaseReady,false);
+  successorRefused++;
+};
+// 2. Installed digest claimed as rebuilt when reviewing successor.
+succIncomplete({...succIndex,rows:rows.map(r=>r.id===j29Graph.id?row(j29Graph,{...succFacts,rebuilt:sha(raw)}):r)});
+// 3. Browser-claimed arbitrary digest.
+succIncomplete({...succIndex,rows:rows.map(r=>r.id===j29Graph.id?row(j29Graph,{...succFacts,rebuilt:sha('browser-claimed')}):r)});
+// 4. Dropped receipt from successor staging.
+succIncomplete({...succIndex,rows:rows.map(r=>r.id===j29Graph.id?row(j29Graph,{...succFacts,staging:save(succReceipts.slice(0,-1))}):r)});
+// 5. Installation's receipts paired with successor bundle.
+succIncomplete({...succIndex,rows:rows.map(r=>r.id===j29Graph.id?row(j29Graph,{...succFacts,staging:facts['J-29'].staging,head:facts['J-29'].head,parts:facts['J-29'].parts}):r)});
+// 6. Omitting successorBytes when J-29 stages successorRaw reproduces & refuses old mismatch.
+const withoutSuccessor=review(succIndex);
+assert.equal(withoutSuccessor.observed.length,36);
+assert.deepEqual(withoutSuccessor.incomplete,[j29Graph.id]);
+assert.equal(withoutSuccessor.releaseReady,false);
+successorRefused++;
+// 7. Substituting installation.imageSha256 with successorRaw digest throws.
+assert.throws(()=>succReview(succIndex,{installation:{...installation,imageSha256:sha(successorRaw)}}));
+successorRefused++;
+
+console.log({scope:'Synthetic controls only',stagedParts:receipts.length-1,successorParts:succReceipts.length-1,refused:refused+successorRefused,providerChanges:refused-previous,successorRefused});
