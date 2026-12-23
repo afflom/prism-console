@@ -740,3 +740,26 @@ The [archived receiver](agent-directory-staging.json) verified 394
 of 397 positions. The runtime declaration at 98, standards witness at
 175 and capability transcript at 176 failed. The command exited 1
 with the queue unchanged and no submission or inventory digest.
+
+### J-33 stale assistant list in two Chromium tabs
+
+Use BRIDGE from #8 at e63c355 and build the isolated transaction
+editor and issuer registration installations from its isolated
+identity instructions. With Chromium and Node 22 available, run
+
+```sh
+PRISM_DISPOSABLE_IMAGE_SHA256=ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c \
+ node tests/stale-registration.mjs "$BRIDGE" --original
+PRISM_DISPOSABLE_IMAGE_SHA256=2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520 \
+ node tests/stale-registration.mjs "$BRIDGE"
+```
+
+Two tabs sharing an enrolled profile filled the onboarding registration
+form while the account had no assistants. The first registered tabalpha.
+The second still showed the old list when it registered tabbeta.
+A separate signed client made five roster reads in each run. On
+ad5d42da only tabbeta survived. On 2faa484a both aliases and both
+public keys matched after closing Chromium, restarting the workspace
+and reopening the profile. The independent reads matched the disposable
+ledger. These sequential clicks exercise stale page state and do not
+test writes concurrent with the commit. Live J-33 evidence remains open.

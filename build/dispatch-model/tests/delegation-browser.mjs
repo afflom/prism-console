@@ -92,6 +92,33 @@ export async function assistantBrowser(slot,member){
  try{await open()}catch(error){await context?.close();throw error}
  return {
    alice,
+   // Keep both tabs open on the same empty roster until their own clicks.
+   // The parent runner checks the signed account through a separate client.
+   async registerFromTwoTabs(first,second,owner){
+     assert.ok(slot.disposable&&/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(origin));
+     const stale=await context.newPage();
+     stale.setDefaultTimeout(40000);
+     await stale.goto(origin+'/#home');
+     await stale.waitForFunction(h=>document.getElementById('noti-custody-text').textContent.includes(h),member.handle);
+     for(const [tab,grant] of [[page,first],[stale,second]]){
+       await tab.goto(origin+'/#onboarding');
+       await tab.locator('#onb-tab-4').click();
+       await tab.locator('#onb-agent-alias-input').fill(grant.agentAlias);
+       await tab.locator('#onb-agent-pk-input').fill(grant.agentPublicKeyRaw);
+       await tab.waitForLoadState('networkidle');
+     }
+     assert.equal((await owner.agents()).length,0);
+     const submit=async(tab,grant)=>{
+       await tab.locator('#onb-register-agent-btn').click();
+       await tab.locator('#onb-agents-list').getByText(grant.agentAlias,{exact:false}).first().waitFor();
+       await read(grant,owner);
+     };
+     await submit(page,first);
+     assert.ok(!(await stale.locator('#onb-agents-list').innerText()).includes(first.agentAlias));
+     await submit(stale,second);
+     await rec.flush();
+     return owner.agents();
+   },
    // Only a newly created loopback test profile may share its synthetic
    // workspace encryption key. The member's signing key stays in Chromium.
    async connectDisposableDrafts(agent){
