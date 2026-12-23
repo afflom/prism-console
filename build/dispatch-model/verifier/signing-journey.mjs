@@ -150,7 +150,6 @@ export const combinedFlowsImage='c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b
 export const combinedEditorImage='6ac03e7025e4f0f271ccf3030e9ea71063a2ef21c1a4fde2ffc933766b90b1d1';
 export const combinedBrowserImage='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
 export const readbackFlowsImage='eccf7716b625c1ed25f756062a3cd2d6d73d5839d64a42b5e56a7d1c38b6be05';
-export const accountSetupFlowsImage='f826a3377133809ac6a9ad4b2834c08afcadbfea43379ecfd9e12c4c4e284495';
 export const stagePortsImage='d8ab0d0c58d304323e776ccc25df30ceafc71a0b0f1963ce3c673e92487a10f7';
 export const readerFlowImage='0efd278a219739c627e9e4095631d499219d7fbd642db495c652868cea64e11d';
 export const sessionPinsImage='385361435b30b3d09daee9a49b2e72dd9997c4bc5cf26c33da9155746c5bbde1';
@@ -170,7 +169,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
  if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),(image===namespacePageImage||image===cutoverImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
- const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,accountSetupFlowsImage].includes(image)?orderedRefreshDigest:
+ const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');
