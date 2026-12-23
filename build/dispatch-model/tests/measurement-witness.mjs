@@ -1,0 +1,24 @@
+// Local measurement only, without authorizing or attaching either document.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {assembleComponent} from '../verifier/component.mjs';
+import {identify} from '../verifier/subject.mjs';
+import {projectWitness} from '../verifier/release-evidence.mjs';
+import {reviewedChild} from './measurement-inputs.mjs';
+const raw=readFileSync('build/measurement-combined.json');
+assert.equal(createHash('sha256').update(raw).digest('hex'),reviewedChild);
+const candidate=JSON.parse(raw),asset=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
+const component=assembleComponent(asset('prism-runtime-library').kernel,asset('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
+const identified=identify(raw.toString(),component);
+const context={candidate,identified,assembly:{reviewedChild},catalog:asset('standards-catalog')};
+const review=JSON.parse(readFileSync('../../docs/evidence/combined-release-review.json'));
+assert.equal(review.sha256,reviewedChild);
+assert.deepEqual(review.identified,identified);
+const stale=JSON.parse(readFileSync('../../docs/evidence/standards-report.json'));
+assert.throws(()=>projectWitness(context,stale),/another review subject/);
+const report=JSON.parse(readFileSync('build/measurement-probes/standards-report.json'));
+const {measurement}=projectWitness(context,report);
+const remaining=measurement.availableForTranscript-review.capability.escaped;
+console.log({scope:'Local measurement only',reviewedChild,measurement,transcript:review.capability,remaining});
+assert.ok(remaining>=0,'Insufficient space for both documents');
