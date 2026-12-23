@@ -1,4 +1,4 @@
-import {releaseModelPart} from './release-selection.mjs';
+import {checkedRoutes,releaseModelPart} from './release-selection.mjs';
 import {witnessAssignmentPort,tightenWitness} from './witness-policy-editor.mjs';
 // Independent review of the offline bootstrap and the permitted edge effects.
 import assert from 'node:assert/strict';
@@ -21,6 +21,7 @@ function edgeEffectDeclaration(policy){
  assert.ok(Number.isInteger(retryAttempts)&&retryAttempts>=1&&retryAttempts<=3,'INVALID_EDGE_EFFECT_POLICY');
  assert.ok(Number.isInteger(defaultTtlSec)&&defaultTtlSec>=1&&defaultTtlSec<=3600,'INVALID_EDGE_EFFECT_POLICY');
  const expected={
+   ...checkedRoutes(policy),
    allowedOps:['batch','fetch_cid','fetch_cid_batch','fetch_ipns','fetch','sha256','ed25519_verify','cache_get','cache_set','cache_del'],
    requiredScheme:'https://',
    delegatedPrefix:'uor_cap1.',

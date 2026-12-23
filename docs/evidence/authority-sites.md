@@ -746,3 +746,52 @@ The old standalone ingress runner passed the entire workspace object
 as an origin, producing an invalid authorization target at case 19 on
 both images. Passing the served origin also verified all 65 cases on
 the isolated f440024d image, including the four stable-origin refusals.
+
+### Private reads and delegated verification in the effect model
+
+From the corrected peer image `760e202a`, run these commands in
+`build/dispatch-model`. The two focused test suites use wasm-tools
+for in-memory access to existing guest slots.
+
+```sh
+node bootstrap/measured-operands.mjs --effect-routes
+node tests/effect-routes.mjs
+node bootstrap/measured-operands.mjs --routed-headers
+node tests/effect-routes.mjs --routed-headers
+node tests/factor-headers.mjs --routed-headers
+node tests/compare-authority.mjs build/routed-headers.json
+```
+
+The first build installs two records in `runtime.edgeEffectPolicy.routes`.
+The private-directory path takes precedence over static assets for CID
+and IPNS reads. A delegated prefix selects the grant check, which runs
+only after signature verification succeeds. The shared asset reader
+resolves an IPNS miss through its own name and restricts chunk manifests
+to CID reads. Subsequent rebuilds consume the installed model. Editing
+timeouts, retries and cache lifetime keeps the route restrictions intact.
+
+| Image | SHA-256 | Bytes | Room before attachment |
+| --- | --- | ---: | ---: |
+| effect-routes | `34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f` | 8,358,308 | 30,299 |
+| routed-headers | `6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9` | 8,351,656 | 36,951 |
+
+Both engines reproduced each image. The combined build applies the
+six-plan header change after installing the routes. All 115 ingress and
+reply results matched its parent on both engines. Six changed header sets
+failed. The effect tests exercised ten operations, rejected eleven invalid
+policies per engine and verified the default and edited projections. Both
+inventories rejected coordinated substitutions in the library and worker.
+
+The single `execEffect` callback has SHA-256
+`548bcce6dc702fc880283fa93637d3f2302f0f236d19894f62ceb5cac865f3d3`.
+It stays in the application count pending independent review. The raw
+inventory for the combined image counts 703 application and 166 generic
+callbacks. The comparison finds 38 matching helper bodies and the same
+changed enclosing browser function as the reviewed peer image. It confers
+no approval on either new image. The room figures exclude release evidence.
+
+With each image as the disposable fixture's `build/bundle.json`,
+`tests/grants.mjs --sharing-only` and `tests/directory.mjs` verified named
+inbox and stream grants, cross-resource and wildcard refusals, role
+changes, revocation, private reads despite a poisoned static asset, and
+anonymous and signed rebuilds. The signers were throwaway test identities.

@@ -1,3 +1,4 @@
+import {installEffectRoutes} from './effect-routes.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -16,8 +17,12 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--routed-headers',['effect-routes','routed-headers',factorHeaders,
+   '34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9']],
  ['--headers',['peer-address','json-headers',factorHeaders,
    '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a']],
+ ['--effect-routes',['peer-address','effect-routes',installEffectRoutes,
+   '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f']],
  ['--peer-address',['shared-span','peer-address',installPeerAddress,
    '79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
  ['--shared-span',['peer-rules','shared-span',factorSpan,
@@ -56,7 +61,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installPeerRules||install===installPeerAddress;
+const bridge=install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

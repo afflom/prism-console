@@ -1,0 +1,16 @@
+[
+  {
+    "operations": ["fetch_cid", "fetch_ipns"],
+    "field": "path",
+    "match": "path",
+    "operand": ["directory", "path"],
+    "action": "directory"
+  },
+  {
+    "operations": ["ed25519_verify"],
+    "field": "text",
+    "match": "prefix",
+    "operand": ["policy", "delegatedPrefix"],
+    "action": "verifyGrant"
+  }
+]
