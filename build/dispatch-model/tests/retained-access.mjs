@@ -70,7 +70,7 @@ export async function retainedAccess(directory,exercise){
       if(url.pathname==='/mcp')assert.equal(resp.headers.get('x-prism-ledger'),pins.ledgerSha256);
       return resp;
     };
-    await exercise({owner,origin,restart:()=>slot.restart(),endpoint:model.origin+"/mcp",image:slot.image,capturedPosts,checked,memberProfile,
+    await exercise({owner,origin,restart:()=>slot.restart(),endpoint:model.origin+'/mcp',image:slot.image,capturedPosts,checked,memberProfile,
      isolated:{workspaceLedger:storage.service,ledgerId:pins.ledgerSha256},
      reopen,async closeProfile(){await context.close()},
      async approve(){
@@ -78,6 +78,11 @@ export async function retainedAccess(directory,exercise){
        proof=await approve();
        await reopen();
        return {receipt:proof.receipt,directory:slot.gateway.directory};
+     },
+     directoryDigest:()=>sha256Hex(canonical(slot.gateway.directory)),
+     founders(observations){
+       assertRedacted(JSON.stringify(observations));
+       result={scope:'disposable-loopback',imageSha256:slot.imageSha256,observations};
      },
      finish(report){
        const {trust,signature}=proof;

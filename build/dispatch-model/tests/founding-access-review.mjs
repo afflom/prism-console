@@ -493,6 +493,11 @@ const ownerRoleBindingsR1=await readRoleBindings(t2,owner);
 assertRoleBindings(ownerAfterR1,ownerRoleBindingsR1,
   REQUIRED_GOVERNABLE_RESOURCES.map(resourceUri=>({resourceUri,role:'maintainer'})));
 const redactedOwnerBindings=redactBindingRows(ownerRoleBindingsR1);
+if(live&&process.argv[4]==='--founders'){
+ const {founderRights}=await import('./founder-rights.mjs');
+ return founderRights({live,t2,owner,afflom,other,submitGovernedChange,assertApprovalRequired,
+  readWhoAmI,readRoleBindings,readOrganizations,readWorkspace,signEnvelope});
+}
 
 const r1ColdNative=await coldRuntime(directoryAfter,false);
 const r1ColdPortable=await coldRuntime(directoryAfter,true);

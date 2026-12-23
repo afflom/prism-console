@@ -1556,3 +1556,47 @@ Revision references and keys stay out of the report.
 * The two graph versions 1.53.0 and 1.54.0 existed only on this disposable
   ledger. The workspace was retired. No human signed, no production user
   joined and no live provider journey is credited.
+
+### One additional foundation binding for a second founder
+
+[Separate observations](founder-rights.json) on 2ba3524f leave the
+original access report intact. Use the same disposable setup as above.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=4000 tests/founding-access-review.mjs --retained build/founder-rights.json --founders
+```
+
+1. Enroll the second person under their own custody key. The package
+   operator needs the subject, publicKeyRaw and verified enrollment
+   report for this installation. The private control socket's
+   [prepare operation](../../build/dispatch-model/verifier/steward-command.mjs)
+   builds the maintainer certificate receipt. The pinned steward must
+   authorize those exact bytes, including image, package, directory
+   digests, subject and key fingerprints, and current sequence. The
+   operator supplies the detached signature with the same inputs to
+   apply, then checks the reopened gateway and persisted access. This
+   is the operator handoff. It grants a directory certificate. The
+   modeled graph alone cannot issue one.
+2. After the founding proposal established the original four steward
+   and second founder's six maintainer bindings, the second founder
+   proposed one upsert_role_binding on their own uor://uor.foundation
+   resource with role steward. Early promotion failed. The existing
+   steward approved independently and the proposer promoted it.
+3. Following gateway restart and profile reopen, both identities still
+   reported isMaintainer. The binding key is subject plus resource.
+   The new steward row replaces that resource's maintainer row, leaving
+   five other maintainer rows, including SCM. The first founder kept
+   all four steward rows. The directory digest stayed identical and
+   uor://uor.foundation remained organizational steward.
+4. The original founder then proposed one contributor grant. The
+   second founder approved it in the fresh session. The original
+   founder promoted it. The ordinary recipient's whoAmI still reported
+   member with no embedded bindings. The separate roleBindings query
+   returned the contributor grant. This verifies the combined rights,
+   without attributing approval solely to a graph role.
+
+The two distinct synthetic signers stand in for the two humans. The
+second founder's key remained in the browser. The companion revision
+run tests delegated credentials separately. All versions and approvals
+are disposable. No real human signature or production handoff occurred.
