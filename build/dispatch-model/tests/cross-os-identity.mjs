@@ -17,6 +17,8 @@ const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?f
 const measurements=process.argv.includes('--measurements');
 const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal():null;
 if(personal)assert.ok(measurements);
+const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval():null;
+if(approval)assert.ok(measurements,'--approval requires --measurements');
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
@@ -84,16 +86,23 @@ if(personal)await page.context().route('**/*',item=>item.abort());
 page.setDefaultTimeout(12000);
 const by=id=>page.locator('#'+id);
 page.on('pageerror',error=>errors.push(error.message));
-await page.route('**/*',async item=>{
+const serve=reviewer=>async item=>{
  const r=item.request(),u=new URL(r.url());
  if(u.origin!==origin||r.headers()['service-worker']==='script')return item.abort();
  const dynamic=measurements&&(!['GET','HEAD'].includes(r.method())||
    (doc.manifest.previewParam&&u.searchParams.has(doc.manifest.previewParam))||
    doc.manifest.dynamicPaths.includes(u.pathname)||doc.manifest.dynamicPrefixes.some(p=>u.pathname.startsWith(p)));
  if(u.pathname==='/mcp'||u.pathname==='/graphql'||u.pathname===route||dynamic){
+   const args=approval&&u.pathname==='/mcp'&&r.method()==='POST'?r.postDataJSON()?.params?.arguments:null;
+   if(args&&approval.before(args,reviewer))return item.fulfill({status:403,body:'{}'});
    const reply=await request('native',u.pathname+u.search,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
    const text=await reply.text();
-   if(u.pathname==='/mcp'||u.pathname==='/graphql'){
+   if(args)approval.after(args,JSON.parse(text),reviewer);
+   if(approval&&u.pathname==='/'&&u.searchParams.has('candidate')){
+     if(reviewer)approval.preview(u,reply);
+     return item.fulfill({status:reply.status,headers:Object.fromEntries(reply.headers),body:text});
+   }
+   if(reviewer&&(u.pathname==='/mcp'||u.pathname==='/graphql')){
      if(personal&&u.pathname==='/mcp'&&r.method()==='POST')personal.observe(r,JSON.parse(text));
      const data=JSON.parse(text).result?.structuredContent?.data;
      if(data?.userAccount?.account&&r.headers().authorization)auth=r.headers().authorization;
@@ -104,7 +113,8 @@ await page.route('**/*',async item=>{
  const asset=decoded.assets.get(u.pathname==='/'?'/index.html':u.pathname);
  if(!asset)return item.fulfill({status:404,body:'{}'});
  return item.fulfill({contentType:asset.contentType,body:Buffer.from(asset.body)});
-});
+};
+await page.route('**/*',serve(true));
 const graphql=async(engine,query)=>{
  const reply=await request(engine,'/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:auth},
    body:JSON.stringify({jsonrpc:'2.0',id:21,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables:{}}}})});
@@ -199,7 +209,8 @@ try{
  let probes;
  if(measurements){
    const {peerMeasurements}=await import('./peer-measurements.mjs');
-   probes=await peerMeasurements({page,doc,raw,origin,subject,calls,fault,personal,request,workspace:async()=>(await graphql('native','{ workspace { version revision } }')).workspace});
+   const review=approval?workspace=>approval.exercise({workspace,browser,page,origin,subject,accountKey,kernels,serve}):null;
+   probes=await peerMeasurements({review,page,doc,raw,origin,subject,calls,fault,personal,request,workspace:async()=>(await graphql('native','{ workspace { version revision } }')).workspace});
    await page.goto(origin+'/#home');
    await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
    if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();

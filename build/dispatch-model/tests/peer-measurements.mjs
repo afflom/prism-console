@@ -6,7 +6,7 @@ import {blake3} from '@noble/hashes/blake3';
 import {reviewPeerRun} from '../verifier/peer-measurements.mjs';
 const digest=x=>'blake3:'+Buffer.from(blake3(x)).toString('hex');
 
-export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,personal,request,workspace}){
+export async function peerMeasurements({review,page,doc,raw,origin,subject,calls,fault,personal,request,workspace}){
  const uiPath='/artifacts/console-ui-model.json',ui=JSON.parse(doc.assets[uiPath].bodyText);
  const source=doc.assets['/artifacts/prism-workspace-source.json'].bodyText;
  const model=JSON.parse(source);
@@ -24,6 +24,7 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,
  await page.locator('#onb-test-agent-btn').click();
  await page.waitForFunction(()=>document.getElementById('onb-agent-out').textContent.includes('revocation verified'),null,{timeout:40000});
 
+ const receipt=review?await review(workspace):null;
  await page.goto(origin+'/#testnet');
  const run=async revoked=>{
    calls.length=0;
@@ -43,8 +44,9 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,
    await page.locator('#testnet-run-btn').click();
    await page.waitForFunction(()=>window.nextPeerRun,null,{timeout:240000});
    const suite=JSON.parse(await output.textContent());
+   receipt?.check();
    const input={suite,calls:calls.splice(0)};
-   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked,!!personal);
+   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked,!!personal,receipt?.expected);
    const summary=check(input);
    // Challenge the independent replay without exposing the raw account data.
    const changes=[
@@ -59,6 +61,16 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,
      x=>x.suite.results.find(r=>r.id==='J-27-namespace-sovereign-personal-scm').evidence.steps[1].sealed=false,
      x=>x.suite.results.find(r=>r.id==='J-28-personal-prism-app-launch').evidence.steps[1].receiptVerified=false
    );
+   if(receipt){
+     const steps=x=>x.suite.results.find(r=>r.id==='J-24-race-free-causal-consistency-and-preview').evidence.steps;
+     changes.push(
+       x=>steps(x)[0].candidateUuid=steps(x)[2].approvalUuid,
+       x=>steps(x)[1].revision=steps(x)[3].parent,
+       x=>steps(x)[2].logIndex++,
+       x=>steps(x)[3].operations='blake3:stale',
+       x=>steps(x)[3].parent=steps(x)[3].target
+     );
+   }
    for(const change of changes){
      const copy=structuredClone(input);
      change(copy);
@@ -73,6 +85,6 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,
    const revoked=await run(true);
    assert.deepEqual(revoked.missing,active.missing);
    assert.deepEqual(revoked.failed.filter(id=>!/^J-1[34]-/.test(id)),active.failed);
-   return {expected,active,revoked};
+   return {expected,active,revoked,...receipt&&{approval:receipt.summary}};
  }finally{await fault('peer',null)}
 }

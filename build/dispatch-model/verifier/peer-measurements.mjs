@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {reviewBrowserProbes} from './browser-probes.mjs';
 
-export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,personal=false){
+export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,personal=false,approval=null){
  const replay=reviewBrowserProbes(ui,suite,inspection);
  const ids=ui.userJourneys.map(j=>j.id);
  const rows=new Map(suite.results.map(row=>[row.id,row]));
@@ -53,6 +53,12 @@ export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,person
    assert.deepEqual(launch.evidence.steps,[{step:'pin',pinned:true},{step:'media',sandboxed:true,receiptVerified:true},
      {step:'transition',sameModule:true,sameTransition:true}]);
    checked.push(publication,launch);
+ }
+ if(approval){
+   const row=rows.get('J-24-race-free-causal-consistency-and-preview');
+   assert.equal(row?.pass,true);
+   assert.deepEqual(row.evidence.steps,approval);
+   checked.push(row);
  }
  const steps=Object.fromEntries(checked.map(r=>[r.id,r.evidence.steps]));
  return {...replay,observed:[...rows.keys()],steps,total:ids.length,executed:rows.size,journeysPassed:suite.passed,allPassed:suite.allPassed,
