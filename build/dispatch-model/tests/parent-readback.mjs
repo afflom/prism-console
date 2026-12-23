@@ -1,15 +1,17 @@
+import {generateKeyPairSync,createHash,sign} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {parentReadback,inventory,parentStatements,stageInputs} from '../verifier/stable-release.mjs';
+import {parentInventory,parentReadback,inventory,parentStatements,stageInputs} from '../verifier/stable-release.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 const bridge=resolve(process.argv[2]);
-assert.ok(process.argv.includes('--view'));
+const selected=process.argv[3]==='--selected';
+assert.ok(selected||process.argv.includes('--view'));
+if(selected)assert.match(process.argv[5],/^[a-f0-9]{64}$/);
 const {parentStaging}=await import(bridge+'/tests/parent-staging.mjs');
 const {fixtureFetch}=await import(bridge+'/tests/fixtures.mjs');
-const raw=readFileSync(bridge+'/build/publisher-combined-view.json');
-import {generateKeyPairSync,createHash,sign} from 'node:crypto';
-const {rows,certificate,report}=await parentStaging(raw,new URL('../verifier/stable-release.mjs',import.meta.url));
+const raw=readFileSync(selected?process.argv[4]:bridge+'/build/publisher-combined-view.json');
+const {rows,certificate,report}=await parentStaging(raw,new URL('../verifier/stable-release.mjs',import.meta.url),undefined,selected?process.argv[5]:undefined);
 const directory=fixtureDirectory(certificate);
 const receipts=[];
 const inner=text=>Buffer.from(text,'base64').toString();
@@ -27,9 +29,21 @@ for(const row of rows){
  receipts.push({artifactUuid,envelope:{payloadType,payloadBase64:entry.attestation.data,publicKeyRaw:keyid,signatureBase64:inner(sig)}});
 }
 const result=parentReadback(raw,receipts,directory);
+if(selected){
+ assert.equal(report.bundleSha256,process.argv[5]);
+ assert.equal(report.assemblyVersion,'1.52.0');
+ assert.equal(report.graphqlVersion,'1.51.0');
+ assert.equal(result.acceptedRowsSha256,report.acceptedRowsSha256);
+ assert.equal(result.verified,report.verifiedPosts);
+ assert.deepEqual(result.missing.map(r=>r.path),report.refused.map(r=>r.path));
+ console.log(JSON.stringify({report,result}));
+ if(process.argv.includes('--require-complete'))parentInventory(raw,receipts,directory);
+ process.exitCode=result.missing.length?1:0;
+}else{
 assert.equal(result.verified,393);
 assert.equal(result.acceptedRowsSha256,report.acceptedRowsSha256);
 assert.equal(result.inventorySha256,null);
+assert.throws(()=>parentInventory(raw,receipts,directory),/Incomplete parent staging/);
 assert.deepEqual(result.missing.map(r=>r.path),report.refused.map(r=>r.path));
 assert.throws(()=>inventory(raw,receipts,directory),/Wrong staged bytes/);
 assert.throws(()=>parentReadback(raw,receipts.with(1,receipts[2]),directory),/Parent statement mismatch/);
@@ -65,3 +79,8 @@ const stale=JSON.parse(Buffer.from(all[0].envelope.payloadBase64,'base64'));
 stale.predicate.version='1.51.0';
 assert.throws(()=>parentReadback(raw,all.with(0,signStatement(stale)),syntheticDirectory),/Parent statement mismatch/);
 console.log('Synthetic full control verified. Mixed issuer and stale version refused.');
+const ordered=parentInventory(raw,all,syntheticDirectory);
+assert.equal(ordered[0].path,'kernel-head.json');
+assert.deepEqual(ordered.map(row=>row.artifactUuid),all.map(row=>row.artifactUuid));
+assert.throws(()=>parentInventory(raw,all.with(0,signStatement(stale)),syntheticDirectory),/Parent statement mismatch/);
+}

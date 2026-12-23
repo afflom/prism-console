@@ -390,3 +390,47 @@ and kernel. Missing authorization, a revoked promotion and a route switch
 during startup all failed closed. This exercise uses fixture keys, synthetic
 evidence and local requests only. Production still requires publisher-owned
 state, protection against replay and independent live verification.
+
+## Unsigned preparation and queue readback
+
+Use #34 d030340 and #35 eebdfaf for RELEASE and BRIDGE, each pointing
+to build/dispatch-model. Inspect the independently selected generation
+and exercise its full-size archived 1.51.0 receiver from this directory.
+
+```sh
+pin=1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef
+image="$RELEASE/build/owner-fixed.json"
+node verifier/stable-command.mjs inspect "$pin" "$RELEASE" "$image" "$RELEASE/build/owner-fixed-capability-transcript-report.json"
+node tests/parent-readback.mjs "$BRIDGE" --selected "$image" "$pin" --require-complete
+```
+
+[Inspection](owner-preparation.json) reported refused ranks 28, 30 and
+32. [The isolated receiver](parent-staging-1b420669.json) accepted 394
+of 397 records including all 220 bundle parts. The runtime declaration
+and both pending evidence bodies were refused. The complete inventory
+check exited unsuccessfully as intended. No unsigned request was created.
+The MCP head carries 1.52.0. The GraphQL 1.51.0 head cannot substitute.
+
+For a passing subject use a trusted private operator module. Its default
+export provides releaseRoot, bridge, the #34 reviewInputs object, sealed
+directory and detached envelope path. It also supplies read-only calls.
+
+| Call | Return |
+| --- | --- |
+| readRehearsal(finalSha256) | Independent recovery history with auditEntries, auditHeadDigest, parentRevision, finalBundleSha256, restoredBundleSha256, inventorySha256 and kernelSha256 |
+| readReceipts(finalSha256) | #30 ordered publisher receipts, head first, with artifactUuid and signed envelope |
+| readParent() | Fresh live version, revision, bundleSha256, kernelSha256 and directory under live, plus rollback Buffer |
+| readQueue() | Signed candidate, candidateUuid, approval envelopes and any promotion envelope |
+
+```sh
+node verifier/stable-command.mjs prepare "$pin" "$OPERATOR" "$NEW_REQUEST"
+node verifier/stable-command.mjs queue "$pin" "$OPERATOR" "$NEW_REQUEST"
+```
+
+Both commands repeat #34 verification, isolate the archived receiver
+replay, and verify the actual signed inventory separately. prepareStable
+explicitly selects the parent contract. It never retries an invalid
+receipt under a different controller. The concern derives from the
+sealed bytes, source and verified review. Queue mode compares the exact
+unsigned request bytes before checking the independent readback and the
+operator's requiredApprovals. Neither command signs, sends or promotes.

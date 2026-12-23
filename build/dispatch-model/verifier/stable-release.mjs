@@ -89,7 +89,7 @@ export function inventory(raw,receipts,directory){
 
 // Use only independent review results and fresh publisher state as inputs.
 // No authority is derived from a draft's operations or its success telemetry.
-export function prepareStable({raw,receipts,directory,review,rehearsal,live,rollback,operations,summary}){
+export function prepareStable({raw,receipts,directory,review,rehearsal,live,rollback,operations,summary,receiver}){
  assert.equal(live.version,'1.51.0');
  const bundle=JSON.parse(raw);
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
@@ -111,7 +111,10 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
    assert.notEqual(evidence.type,'uor.verification-pending.v1');
    assert.equal(evidence.kernelSha256,bundle.manifest.sha256);
  }
- const stagedArtifacts=inventory(raw,receipts,directory);
+ // The first upgrade explicitly selects the archived contract. Never
+ // retry an invalid receipt under another admission controller.
+ assert.ok(receiver===undefined||receiver==='1.51.0');
+ const stagedArtifacts=receiver==='1.51.0'?parentInventory(raw,receipts,directory):inventory(raw,receipts,directory);
  assert.equal(rehearsal.inventorySha256,sha(canonical(stagedArtifacts)));
  assert.equal(rehearsal.kernelSha256,stagedArtifacts[0].sha256);
  assert.ok(operations.length&&summary);
@@ -320,6 +323,14 @@ export function* parentStatements(raw){
 // A missing position may be inspected for diagnostics, never used to build a
 // signing request. Preserve its index instead of shifting subsequent records.
 export function parentReadback(raw,receipts,directory){
+ return checkParent(raw,receipts,directory).report;
+}
+export function parentInventory(raw,receipts,directory){
+ const {rows,report}=checkParent(raw,receipts,directory);
+ assert.equal(report.missing.length,0,'Incomplete parent staging');
+ return rows;
+}
+function checkParent(raw,receipts,directory){
  const seen=new Set(),missing=[],rows=[];
  let next=1;
  for(const expected of parentStatements(raw)){
@@ -340,5 +351,5 @@ export function parentReadback(raw,receipts,directory){
      artifactUuid,label:path,path,...(head?{sha256:expected.sha256}:{}),blake3,tagSha256,emissionReceipt,admissionSealSha256};
  }
  assert.equal(receipts.length,next,'Incorrect parent receipt count');
- return {verified:seen.size,missing,acceptedRowsSha256:sha(canonical(rows.filter(Boolean))),inventorySha256:missing.length?null:sha(canonical(rows))};
+ return {rows,report:{verified:seen.size,missing,acceptedRowsSha256:sha(canonical(rows.filter(Boolean))),inventorySha256:missing.length?null:sha(canonical(rows))}};
 }
