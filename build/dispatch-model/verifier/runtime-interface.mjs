@@ -177,8 +177,10 @@ export function classifyCallbacks(bundle){
      });
    }
    assert.equal(index,markers.length,path);
-   // A changed writer must not inherit the previous adapter's classification.
-   if(custodyCommit)rows.find(r=>r.entry==='openCustodyDb').classification={
+   // Independent replay in tests/custody-commit.mjs covers the five
+   // IndexedDB adapters only, on the measured commit image. The writers
+   // and selection logic stay in their application groups.
+   if(custodyCommit&&sha(JSON.stringify(bundle))!=='cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e')rows.find(r=>r.entry==='openCustodyDb').classification={
      category:'model-target',moveTo:'account key storage (#10)',note:'atomic vault storage pending independent review'
    };
    if(path==='/manager-app.js'&&rows.at(-1).entry==='verifyEmissionBeforeRender'&&

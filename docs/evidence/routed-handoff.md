@@ -52,3 +52,26 @@ node tests/authority-helpers.mjs --peer-address
 node tests/authority-helpers.mjs --routed
 node tests/routed-handoff.mjs
 ```
+
+## Separate device storage review
+
+Both engines reproduced the [device storage build](authority-sites.md#device-key-persistence-before-enrollment)
+`cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e`.
+Run `node tests/custody-commit.mjs` with that image and its parent.
+
+On that exact build the five IndexedDB functions own all 26 callbacks
+in the storage group. They open the database, read values, insert keys,
+write metadata and enumerate or append vault entries. The append path
+receives the key and activation choice from the caller, checks the
+stored values and waits for the transaction to commit. The enrollment
+and selection decisions remain outside that group. Changing an unrelated
+asset returns all 26 callbacks to the application inventory.
+
+Chromium refused eight persistence faults, two failed reads and a
+duplicate insertion. Four nonextractable keys signed after reload.
+Eight changes and six combinations of old and new code failed the
+controller checks. With a simulated issuance, both a normal vault and
+an older keypair without a vault index kept the selected key through
+a second enrollment attempt and reload. Both keys remained available
+and the original signed successfully. The test stops at the request
+to prepare enrollment and makes no provider or publisher calls.
