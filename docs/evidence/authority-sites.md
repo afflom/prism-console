@@ -84,3 +84,65 @@ limits legacy claims to the fixed issuer and maintainer role. Grant checking
 still runs in acceptsGrantee. The lifetime and freshness edits demonstrate
 projection, with no claim of exhaustive timing coverage. This build does
 not close the host inventory or enable release.
+
+## Composition with the release trust rules
+
+Start with the signing machine at
+`eafca4c1f87b56ba26d33b98de4db6a2b56e976df208fb164141b18cdd922803`.
+Run these commands once in a clean output directory.
+
+```sh
+node bootstrap/measured-profile.mjs build/signing-machine-fixed.json build/release-trust.json --release-trust
+node bootstrap/measured-authority.mjs --release-trust
+node tests/authority-composition.mjs
+CHROMIUM=/usr/bin/chromium node tests/draft-signing-browser.mjs --authority --release-trust
+```
+
+The second build starts with the [release trust image](release-trust.md)
+at 312b87db. The test starts each edit from the same resulting image,
+then applies all four in one checkpoint. It checks native and portable bytes,
+the unchanged release selection model, all directory and issuer settings,
+the peer policy and the full translator. The host probes present the same
+maintainer as active and revoked and check a contributor with the same
+provider claims. They exercise wildcard streams, an agent inbox and a
+stream belonging to somebody else.
+
+| Input or edit | SHA-256 | Bytes |
+| --- | --- | --- |
+| authority-trust.json | a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1 | 8355473 |
+| setStreamWildcard | f4a100ff69b9805aa43023d405cbb9b3eaecbe3b1716b917803cd1ce9b7581bf | 8355477 |
+| setLegacyClaims | 7acf72895693085adeb7ad1e00164ab4198a9d076334a42fc9b0f33ef8c6aa34 | 8355473 |
+| setIssuerCodeLifetime | 4c60e13856231af6c384a117e5e7be096a01b8112ebdc64e05db42dff995df0a | 8355473 |
+| setPeerFreshness | c75eab706973de4f68237f71a57335283395f128f6938f3852710dfde9be47f3 | 8355473 |
+| authority-trust-edited.json | 42b75873b792c08750132b6bf424d5aa6d3808e81e62055de86d236d61a5ed41 | 8355477 |
+
+Use the same scratch grant, directory and issuer commands on the first and
+last images. The combined edit leaves 33,130 bytes below the upper bound.
+The release certificate fallback in resolveEdgeKernel obtains a different
+directory through IPNS. Testing the private directory does not establish
+that fallback's role eligibility or revocation behavior.
+
+### Signed time boundaries
+
+From each scratch directory run the following with the absolute tests path
+and a Playwright Chromium installation.
+
+```sh
+node "$TESTS/authority-freshness.mjs"
+node "$TESTS/issuer.mjs" --lifetime
+```
+
+The peer test enrolls a disposable account and requests projections signed
+by three different authorities. Both engines verify four observations per
+successful request. Test durations are 15, 16, 30 and 31 seconds. The
+30-second model accepts the first three and the 15-second model accepts
+only the first. Both refuse revocation, a changed revision and a bad
+signature. Issuer tests obtain a separate browser approval for every code,
+advance only the redemption clock, and restore it after each request.
+
+| Code lifetime | Age 39s | Age 40s | Age 59s | Age 60s |
+| --- | --- | --- | --- | --- |
+| 60s | 200 | 200 | 200 | 400 |
+| 40s | 200 | 400 | 400 | 400 |
+
+Both RS256 and EdDSA must agree. An expired code must return invalid_grant.

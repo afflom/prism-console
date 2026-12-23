@@ -118,6 +118,27 @@ try{
    await reject(algorithm+' id as bearer',info(id_token),401,'invalid_token');
    await reject(algorithm+' revoked identity',info(access_token,revoked),401,'invalid_token');
    receipts.push({client_id,algorithm,nonce,id_token,userinfo});
+   if(process.argv.includes('--lifetime')){
+     // A distinct, freshly approved code at each age. Change only the
+     // worker clock for redemption and restore it before the next consent.
+     for(const age of [39,40,59,60]){
+       await page.goto(auth());
+       await page.locator('#allow').click({timeout:5000});
+       await page.waitForURL(redirect_uri+'?**',{timeout:5000});
+       const next=new URL(page.url()).searchParams.get('code');
+       assert.ok(next&&next!==code);
+       const {iat}=JSON.parse(Buffer.from(next.split('.')[1],'base64url'));
+       const now=Date.now;
+       try{
+         Date.now=()=>(iat+age)*1000;
+         cache();
+         const response=await exchange({code:next});
+         assert.equal(response.status,age<policy.codeSeconds?200:400,algorithm+' age '+age);
+         if(!response.ok)assert.equal((await response.json()).error,'invalid_grant');
+       }finally{Date.now=now;cache()}
+     }
+     console.log(algorithm,'checked ages 39, 40, 59 and 60 at lifetime',policy.codeSeconds);
+   }
  }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
