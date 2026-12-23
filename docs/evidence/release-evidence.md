@@ -1151,3 +1151,67 @@ derived 4,205-byte declaration matched the served asset exactly, SHA-256
 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
 Re-pinning altered observations and turning on either flag failed.
 The matching measurement still refuses ranks 30 and 32.
+
+### Combined editor and worker size rehearsal
+
+Use [#8 at 791da66](https://github.com/afflom/prism-console/commit/791da66) for BRIDGE.
+This checks whether the optional stream collection, editor flows, edge
+dispatch and namespace refresh can fit with both measured documents.
+The build still has the populated drawer defect. It predates the separate
+stage ordering change. Keep it out of hosted selection and promotion.
+
+Supply the pinned stream-collection, editor-flows and edge-dispatch images
+in BRIDGE/build. The builder checks their complete digests. It compares
+the worker bytes and the three runtime models with the individual builds
+and checks the emitted refresh function against its reviewed digest.
+Two procedures produced the same 8,372,424 bytes on both engines.
+The first applied the namespace correction to an intermediate build
+`cc7940f2`. The command below folds the correction into the editor and
+worker build directly.
+
+Use the same dependencies, contributor transcript and tools as the shared
+browser measurement. Run from #34's build/dispatch-model directory with
+BRIDGE set to the absolute path of #8's build/dispatch-model directory.
+
+```sh
+export PRISM_MEASURE_IMAGE=guarded-capacity
+node --max-old-space-size=2520 tests/guarded-capacity.mjs "$BRIDGE"
+node --expose-gc --max-old-space-size=2640 tests/stage.mjs --bundle build/guarded-capacity.json
+node tests/capability-transcript-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/release-image-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The expected final result is a refusal for insufficient space. All measurements
+refer to SHA-256 `9bea12a5b8d2fcd1dc9ff1d1d696eda5f2dc425c866ac54a3ec387f45910db75`.
+
+| Serialized item | Bytes |
+| --- | ---: |
+| Candidate including two placeholders | 8,372,424 |
+| Replaceable placeholders | 414 |
+| Space available for both documents | 16,597 |
+| Projected standards witness | 20,943 |
+| Capability transcript | 8,592 |
+| Copy with both measured bodies | 8,401,545 |
+| Excess over 8,388,607 | 12,938 |
+
+The witness alone exceeded the available space by 4,346 bytes.
+Replacing only the two body strings in memory and serializing the copy
+independently confirmed the shortfall. The measured witness SHA-256 was
+`d7afd1ed91b6b6b11e6d4c3da9c5d4c588f34fb75f9456250f98951ae334c95c`
+and the transcript SHA-256 was
+`959339416a1bba4bc155a78df102f811a152c3ab15f72dce3b493eded12f39db`.
+These sizes apply only to this rehearsal. Measure each successor with fresh
+evidence before drawing conclusions about release fit.
+
+Each engine checked 15 script parts, passed 86 stage checks and agreed on
+36 positive and 79 negative standards cases. Both produced records digest
+`blake3:f990fb0677c06d7228a7d5d0dc720d3e9ec3c4ea02996b499c976fd052aa5719`.
+The capability check covered 35 advertised capabilities and refused 21
+mutations. Only `runtime.accepted` failed among the 11 checks. Before
+evidence replacement, ranks 28, 30 and 32 refused. The isolated receiver
+verified 174 signatures, recorded 173 writes and refused the runtime
+declaration. No signed submission or admission of the oversized copy
+was attempted.
