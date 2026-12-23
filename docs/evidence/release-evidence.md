@@ -631,3 +631,12 @@ as the first argument to tests/served-successor.mjs and append
 `--directory-policy` after the stable directory. This switches only the
 controller pin to dc66c912. The child and queue fixtures stay the same.
 Both pinned controllers passed the signing and transport rehearsal.
+
+Two more #8 images use the same three arguments followed by exactly one
+selector. For build/factored-directory.json use `--factored` (d49cef41).
+For build/issuer-controls.json use `--issuer-controls` (d2d1f9b2).
+The runner rejects unknown selectors and any mismatch between selector
+and image. Both passed the ledger, attachment, disposable signature and
+synthetic queue tests. This checks the emitted browser code on a common
+child fixture. It does not establish a positive publisher verdict for
+either served kernel.

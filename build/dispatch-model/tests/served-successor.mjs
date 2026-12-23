@@ -19,10 +19,14 @@ const [served,child,stable]=process.argv.slice(2);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const image=readFileSync(served);
-const expectedController=process.argv.includes('--directory-policy')
- ? 'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2'
- : '013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9';
-assert.equal(sha(image),expectedController);
+const controllers=new Map([
+ [undefined,'013f8b9e2f6d052a433a89c869a8c0da4995cde0634eea1e462f468169417bb9'],
+ ['--directory-policy','dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2'],
+ ['--factored','d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89'],
+ ['--issuer-controls','d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08']
+]);
+assert.ok(process.argv.length<=6&&controllers.has(process.argv[5]),'Unknown controller');
+assert.equal(sha(image),controllers.get(process.argv[5]));
 const script=JSON.parse(image).assets['/manager-app.js'].bodyText;
 const names=['mcpCall','UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest','sameRecord','requireMatch','attachSuccessor','testnetReview','handoffModel','handoffRule','reviewStep','graphValue','coversStandards','admittedSuccessors','admittedReceipt','assemblyReadback','b64e','proposalReview','releaseReview','reviewProtocol'];
 const code=parse(script,{ecmaVersion:'latest',sourceType:'module'}).body.filter(n=>names.includes(n.id?.name??n.declarations?.[0]?.id?.name)).map(n=>script.slice(n.start,n.end));
