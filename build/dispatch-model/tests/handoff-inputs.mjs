@@ -94,7 +94,9 @@ if(bridge){
    const {image,modelPath,packageDirectory,receipt,installed}=slot;
    const base=readFileSync(join(bridge,'build/publisher-studio-ownership.json'));
    const model=readFileSync(modelPath),request=readFileSync(join(packageDirectory,'publisher-installation-request.json'));
-   const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt)};
+   // The reviewed dd10b701 package keeps the peer audience and has a separate issuer.
+   const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt),
+     changes:['kept-audience','modeled-replay','separate-issuer']};
    assert.equal(installed.receiptSha256,pins.receiptSha256);
    const doc=JSON.parse(image);
    const compiler=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);

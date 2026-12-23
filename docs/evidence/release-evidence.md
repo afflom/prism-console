@@ -491,7 +491,11 @@ bytes and review. No command submits a release.
 For a modeled workspace supply `workspace.origin` with the #31 files
 (base, model, request and receipt Buffers) and pins (modelSha256,
 imageSha256, requestSha256 and receiptSha256). Its image must match
-trustedRoot. This is the workspace base. The signed #35 installation for
+trustedRoot. For the newer packages, also set `workspace.origin.pins.changes`
+from the [independently reviewed layout](https://github.com/afflom/prism-console/blob/9c2e05b3/docs/evidence/independent-review.md#later-builds).
+Use `["kept-audience","modeled-replay"]` for `a33a0f8c`. For `dd10b701`
+append `"separate-issuer"`. Omitting this list selects the original layout.
+The signed #35 installation for
 journey replay must match the rebuilt candidate. The J-29 verifier uses
 the trusted directory and #38 inventory over successorBytes when present,
 otherwise the reproduced candidate.
