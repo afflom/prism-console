@@ -21,21 +21,42 @@ const transaction={...modeled,
  attachSuccessor:'319a580f25d24a197a0ef05f9a0414bbbefe6fd33b6790325dc84b21d5155aed',
  checkedGraphOperations:'0d0de37aa3d9890b3e7c2f169af1882da62473575c0acd3adcd6ae5b257ad4ea'
 };
+// The live graph review, approver and promotion recheck travel together.
+// This only identifies the application statements for the inventory.
+const live={
+ releaseReview:'dd5019cc79ab6a6164123fd696adcf1681fdc25050f16b452c2737e64b1fa4a1',
+ signAndPromoteProposal:'6ddfa66fbe3315f6ab0170cd77d29d6e74be0ad7dc29614fd24fce482f3061f4',
+ requireCurrentReview:'e3093a00a4decd9ce6ffa6d480da55c942a51fd1ca770244d75a9b18d22d3c62'
+};
+const readback={
+ signAndPublishPersonalDraft:'40c09cbacd97815fe042cc02f647fec9d3eee2bb3cd8328e3c8366054e7c9f7b',
+ recordPersonalCommit:'5f99c4e5e89c48097286c79440f3db7a305a6efd4c4ef6357d12c63c83ac4b80',
+ observePersonal:'73d872e09523bddc9aaf15ddbf5e0992e2bcda750e7522249b3e55da27b15eaf',
+ checkedParent:'76d3f76c9ec037555c3b1842c29c793bce7899e8aecdc45faa1dc2715fb6867b',
+ observeHandoff:'0c333f39bd52ee5fc785a5ff145409f7725c35f0fb79ce7c3c759dfcd176cb50'
+};
 export const successorOwners=Object.keys(pins);
-export function verifyServedSuccessor(tree,text,projected=false,commit=false){
- const expected=commit?transaction:projected?modeled:pins;
+export function verifyServedSuccessor(...args){
+ return Boolean(successorInventory(...args));
+}
+export function successorInventory(tree,text,projected=false,commit=false){
  if(!/admittedSuccessors|admittedReceipt|attachSuccessor|replayLedgers|reviewed-successor/.test(text))return false;
+ const hash=node=>createHash('sha256').update(text.slice(node.start,node.end)).digest('hex');
+ const changed=commit&&tree.body.some(node=>Object.hasOwn(live,node.id?.name)&&live[node.id.name]===hash(node));
+ const extended=tree.body.some(node=>node.id?.name==='checkedParent'||(Object.hasOwn(readback,node.id?.name)&&readback[node.id.name]===hash(node)));
+ assert.ok(!extended||changed,'Missing live graph review');
+ const expected=changed?{...transaction,...live,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
  const seen=new Set();
  for(const node of tree.body){
    const key=node.id?.name??node.declarations?.[0]?.id?.name;
-   if(!Object.hasOwn(pins,key))continue;
+   if(!Object.hasOwn(expected,key))continue;
    assert.ok(!seen.has(key),'Duplicate successor declaration '+key);
    seen.add(key);
-   const digest=createHash('sha256').update(text.slice(node.start,node.end)).digest('hex');
+   const digest=hash(node);
    assert.equal(digest,expected[key],'Changed successor declaration '+key);
  }
- assert.deepEqual(seen,new Set(successorOwners),'Incomplete successor controller');
- return true;
+ assert.deepEqual(seen,new Set(Object.keys(expected)),'Incomplete successor controller');
+ return {variant:extended?{...live,...readback}:changed?{...live}:null};
 }
 const added=[
  ['admittedReceipt',pins.admittedReceipt],
@@ -50,9 +71,10 @@ const projectedHelpers=[
  ['admittedReceipt',modeled.admittedReceipt],['attachSuccessor',modeled.attachSuccessor],
  added[2],added[3],['check','afd711837352dc62d49e019f5567bcc6225ca42991db08b889c2d76c7ce32af5']
 ];
-export function successorHelpers(helpers,projected=false,commit=false){
+export function successorHelpers(helpers,projected=false,commit=false,variant){
  const projectedSites=commit?projectedHelpers.map(row=>row[0]==='attachSuccessor'?[row[0],transaction.attachSuccessor]:row):projectedHelpers;
  return helpers.flatMap(row=>{
+   if(variant&&Object.hasOwn(variant,row[0]))return [[row[0],variant[row[0]]]];
    if(row[0]==='checkedGraphOperations')return [...(projected?projectedSites:added),
      ['checkedGraphOperations',commit?transaction.checkedGraphOperations:pins.checkedGraphOperations]];
    if(commit&&row[0]==='current')return [['current','f36f57852c45350ade8d495b02da9a10e5441daa8148ce8c715492d6eb224dde']];
