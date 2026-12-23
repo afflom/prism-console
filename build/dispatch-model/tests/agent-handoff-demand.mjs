@@ -1,6 +1,10 @@
 // Disposable contributor SDK -> private SCM. No publisher connection.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
+import {titleSuccessor} from '../verifier/agent-successor.mjs';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {checkPlan,uploadPlan} from './agent-plan.mjs';
 import {agentProcess} from './mcp-delegation-journey.mjs';
 import {installation} from './mcp-delegation-hosted.mjs';
@@ -8,6 +12,8 @@ import {assistantBrowser} from './delegation-browser.mjs';
 import {captureDraftReadback} from './handoff-demand.mjs';
 
 const root=resolve(process.argv[2]);
+const replay=process.argv.length===5;
+assert.ok(replay||process.argv.length===3,'Supply BRIDGE and optionally EVIDENCE STABLE');
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  const {origin,image,installed,memberProfile}=slot;
@@ -20,7 +26,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  const worker=installation(origin,ledgerSha256);
  const browser=await assistantBrowser({image,origin,memberProfile,installed,disposable:true},member);
  const agent=agentProcess(origin,slot.model.origin+'/mcp',ledgerSha256);
- let plan,checked;
+ let plan,checked,successor;
  try{
    await agent.ready;
    const {publicKeyRaw}=await agent.send('key');
@@ -47,9 +53,29 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    const context={view:'handoff',expectedSource:JSON.parse(image).manifest.sourceBlake3,includeUploads:true,
      edits:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
      operations:[{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]};
+   successor=titleSuccessor(image,slot.imageSha256,context);
+   const observed=await call('prism_compile',{action:'rebuild_workspace',
+     context:{view:'bundle',expectedSource:context.expectedSource,edits:context.edits}});
+   assert.equal(observed.releaseReady,false);
+   assert.ok(successor.bytes.equals(Buffer.from(JSON.stringify(observed.bundle))),'SDK distribution mismatch');
+   console.log('Independent distribution matches SDK',successor.sha256,successor.bytes.length);
    plan=await call('prism_compile',{action:'rebuild_workspace',context});
    const policy=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText).graph.handoff;
    const header=plan.finish.arguments;
+   successor.compare(plan);
+   const substitutions=[
+     p=>p.reviewSubject.publisher='uor://other',p=>p.reviewSubjectBlake3='other',
+     p=>p.outputs['/index.html']='other',p=>p.kernel.sha256='0'.repeat(64),
+     p=>p.machineComponent.blake3='other',p=>p.checkpoint.resultSource='other',
+     p=>p.binding.publisher='uor://other',p=>p.finish.arguments.draftId='other',
+     p=>p.finish.arguments.artifactManifest[0].blake3='other',p=>p.bundleBytes++
+   ];
+   for(const change of substitutions){
+     const wrong=structuredClone(plan);
+     change(wrong);
+     assert.throws(()=>successor.compare(wrong),assert.AssertionError);
+   }
+   console.log('Independent comparison rejected',substitutions.length,'substitutions');
    checkPlan(plan,context,policy);
    const changes=[
      p=>p.uploads.pop(),p=>p.uploads.reverse(),p=>p.uploads[0].name='execute_graphql',
@@ -81,6 +107,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    assert.equal(worker.seen.off,0);
  }finally{agent.close();await browser.close()}
  console.log('Agent responses',checked);
+ successor.compare(plan);
  const reopened=await captureDraftReadback(slot,root,plan);
  assert.equal(reopened.imageSha256,slot.imageSha256);
  assert.deepEqual(reopened.ledger,installed.ledger);
@@ -93,5 +120,20 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  assert.ok(readback.responsesChecked>0);
  assert.equal(readback.ledgerSha256,ledgerSha256);
  assert.deepEqual(session.effectiveRoleRead,approval.after.session.effectiveRoleRead);
- console.log('Maintainer rechecked',readback.responsesChecked,'responses. No staging or submission.');
+ console.log('Maintainer rechecked',readback.responsesChecked,'responses. No publisher writes.');
+ if(replay){
+   // Reuse the receiver and receipt verifier in their own process. A
+   // partial inventory must propagate the independent CLI's failing status.
+   const evidence=resolve(process.argv[3]),stable=resolve(process.argv[4]);
+   const dir=mkdtempSync(resolve(tmpdir(),'prism-agent-successor-'));
+   try{
+     const file=resolve(dir,'bundle.json');
+     writeFileSync(file,successor.bytes,{flag:'wx',mode:0o600});
+     const check=spawnSync(process.execPath,[resolve(stable,'tests/parent-readback.mjs'),
+       evidence,'--selected',file,successor.sha256],{cwd:evidence,stdio:'inherit'});
+     if(check.error)throw check.error;
+     assert.equal(check.signal,null);
+     process.exitCode=check.status;
+   }finally{rmSync(dir,{recursive:true,force:true})}
+ }
 });

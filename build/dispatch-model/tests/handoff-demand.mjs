@@ -64,6 +64,7 @@ export async function captureDraftReadback(slot,root,agentPlan){
    const output=await card.locator(':scope > pre').textContent();
    assert.match(output,/^Reproduced/);
    assert.ok(output.includes(edit.bundle)&&output.includes(edit.kernel));
+   if(agentPlan)assert.ok(output.includes(agentPlan.reviewSubjectBlake3),'Different browser review subject');
    await rec.flush();
    assert.equal(rec.responsesOffLedger,0);
    assert.equal(rec.pageErrors.length,0);

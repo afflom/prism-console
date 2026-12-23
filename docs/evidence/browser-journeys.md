@@ -610,3 +610,50 @@ control also passed with 93 SDK responses, 74 browser responses and two
 six-response identity checks. These counts describe individual runs.
 The independent release comparison, complete staging and submission on
 the proposed build remain open.
+
+### Independent J-29 successor and receiver readback
+
+The delegated upload runner now projects the `setTitle` edit “SCM Δ”
+from the verified installation before the SDK requests a build. The
+reviewer uses the title projection from the handoff verifier and rebuilds
+the component independently. The SDK must return the same distribution
+byte for byte. The plan must match the review subject, checkpoint,
+binding and five file digests before the first upload. Chromium receives
+the draft through SCM after revocation and restart. Its rendered review
+must identify the same bundle, kernel and review subject.
+
+Use the same isolated address image as above. BRIDGE is the absolute
+build/dispatch-model directory from c88a17b9. EVIDENCE and STABLE point
+to the corresponding directories from 1870776f and afb65a09. The first
+command runs through browser readback. The second repeats it on a fresh
+installation and checks the entire successor in the archived receiver.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2
+node tests/agent-handoff-demand.mjs "$BRIDGE"
+node tests/agent-handoff-demand.mjs "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The second command passes only the reconstructed distribution and its
+SHA-256 to the existing parent readback test. It deletes the temporary
+copy on exit. The evidence checkout retains its usual measurement
+report in build/parent-staging-19de67d1.json.
+
+| Observation | Value |
+| --- | --- |
+| Installation | f440024d |
+| Rebuilt SHA-256 | `19de67d14200c298ac8d77fe1b8dd3348a87c34e83cee2b1a84c189984031fd1` |
+| Review subject | `blake3:d4a4fdec59c09afd65db436286223fdc7ecc0793a1165efd5b973b7fd6d01614` |
+| Bytes and served assets | 8,363,939 bytes and 42 assets |
+| Rejected changes | 10 successor substitutions and 12 altered upload plans |
+
+This run checked 33 SDK responses, 36 browser responses and six more
+on the resumed account. The [receipt comparison](agent-successor-staging.json)
+used the archived 1.51.0 receiver with an isolated ledger and a disposable
+signer to check the 1.52.0 assembly. Of 398
+positions (176 asset parts, 221 distribution parts and the head),
+395 verified. Position 98 lacked an admissible runtime declaration,
+175 lacked a verified standards witness and 176 lacked a verified
+capability transcript. The reader returned no inventory digest and
+exited with status 1. The queue stayed unchanged. The result covers
+only this isolated edit and supplies no hosted approval or submission.

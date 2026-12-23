@@ -1,0 +1,51 @@
+{
+  "report": {
+    "scope": "Archived 1.51.0 kernel and translator with disposable directory and in-memory ledger",
+    "bundleSha256": "19de67d14200c298ac8d77fe1b8dd3348a87c34e83cee2b1a84c189984031fd1",
+    "controller": "7.8.0",
+    "graphqlVersion": "1.51.0",
+    "assemblyVersion": "1.52.0",
+    "attempts": 398,
+    "verifiedPosts": 395,
+    "acceptedRowsSha256": "cb3d2ba0e125af3b4f24b924d6ebb821177343a08917be093824f2c1339a196f",
+    "bundleParts": 221,
+    "refused": [
+      {
+        "path": "/artifacts/runtime-capabilities.json",
+        "index": 0,
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN"
+      },
+      {
+        "path": "/artifacts/standards-conformance-witness.json",
+        "index": 0,
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+      },
+      {
+        "path": "/artifacts/capability-conformance-transcript.json",
+        "index": 0,
+        "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN"
+      }
+    ],
+    "queueUnchanged": true,
+    "submitted": false
+  },
+  "result": {
+    "verified": 395,
+    "missing": [
+      {
+        "position": 98,
+        "path": "/artifacts/runtime-capabilities.json"
+      },
+      {
+        "position": 175,
+        "path": "/artifacts/standards-conformance-witness.json"
+      },
+      {
+        "position": 176,
+        "path": "/artifacts/capability-conformance-transcript.json"
+      }
+    ],
+    "acceptedRowsSha256": "cb3d2ba0e125af3b4f24b924d6ebb821177343a08917be093824f2c1339a196f",
+    "inventorySha256": null
+  }
+}
