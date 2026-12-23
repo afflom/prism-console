@@ -35,6 +35,19 @@ export function publisherInstallation(identity){
 
 // Validate the output of #35's verifyModeledInstallation (or verifyInstallation
 // with an explicit isolated origin).
+// Legacy receipts may carry just the slot pin. A package binds all three pins.
+function installationPackage(value){
+ const fields=['slotSha256','requestSha256','packageManifestSha256'];
+ const packaged=fields.slice(1).some(key=>Object.hasOwn(value,key));
+ if(!packaged&&!Object.hasOwn(value,'slotSha256'))return {};
+ return Object.fromEntries((packaged?fields:fields.slice(0,1)).map(key=>{
+   assert.ok(Object.hasOwn(value,key)&&typeof value[key]==='string','Missing '+key);
+   assert.match(value[key],hex64,key);
+   assert.notEqual(value[key],'0'.repeat(64),key);
+   return [key,value[key]];
+ }));
+}
+
 export function verifiedInstallation(verified){
  const {origin,imageSha256,receiptSha256,ledger}=verified??{};
  for(const id of [imageSha256,receiptSha256]){
@@ -47,7 +60,8 @@ export function verifiedInstallation(verified){
  const site=new URL(origin);
  assert.ok(site.origin===origin&&site.protocol==='https:','Verified origin must be an exact HTTPS origin');
  assert.notEqual(site.hostname.replace(/\.$/,''),stableHost,'Verified origin must not be stable');
- return {origin,imageSha256,receiptSha256,ledger:identity};
+ assert.ok(!site.port&&!site.hostname.endsWith('.')&&!/(^|\.)workers\.dev$/.test(site.hostname),'Unsupported Testnet origin');
+ return {origin,imageSha256,receiptSha256,ledger:identity,...installationPackage(verified)};
 }
 
 export function checkTarget(verified,requestedOrigin,expectedSource,prefix){
@@ -100,6 +114,7 @@ export function redactLifecycleReport({verified,expectedSource,prefix,owner,sess
      imageSha256:verified.imageSha256,
      receiptSha256:verified.receiptSha256,
      expectedSource,
+     ...installationPackage(verified),
      ledger:verified.ledger,
      responsesChecked,
      responsesOffLedger
@@ -128,6 +143,7 @@ export function checkHostedLifecycleReport(report,verified,expectedSource){
  assert.equal(env.origin,check.origin,'Report origin differs from verified installation');
  assert.equal(env.imageSha256,check.imageSha256,'Report image differs from verified installation');
  assert.equal(env.receiptSha256,check.receiptSha256,'Report receipt differs from verified installation');
+ assert.deepEqual(installationPackage(env),installationPackage(check),'Report package differs from verified installation');
  assert.deepEqual(publisherInstallation(env.ledger),check.ledger,'Report ledger differs from verified installation');
  if(expectedSource!==undefined){
    assert.equal(env.expectedSource,expectedSource,'Report source differs from reviewed image');
@@ -228,6 +244,7 @@ export function checkHostedLifecycleReport(report,verified,expectedSource){
    origin:check.origin,
    imageSha256:check.imageSha256,
    receiptSha256:check.receiptSha256,
+   ...installationPackage(check),
    ledgerSha256:check.ledger.ledgerSha256,
    transitions:report.history.length,
    observations:report.observations.length,

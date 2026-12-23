@@ -55,3 +55,12 @@ node tests/named-hosted.mjs \
 ```
 
 `--self-test` verified 7 installation refusals, 6 profile path checks, 32 report and sequence contradiction refusals, envelope acceptance of the recorded `named-rehearsal.json`, a headless Chromium reconnect/custody/editor-state regression (`docLoads: 2`), and fail-closed refusals for wrong ledger, redirect, and mismatched owner. No hosted run has been performed yet; acceptance remains open pending the publisher Testnet installation.
+
+The same self-test covers receipt-only, slot-only and packaged installations.
+For a package it retains the slot, request and manifest digests in both
+the redacted report and review summary. Keeping the ledger constant while
+substituting or removing any pin fails review. Empty, zero and malformed
+pins fail validation. The runner rejects workers.dev, trailing dots and
+nondefault ports before reading the profile. The reconnect fixture starts
+asynchronous custody restoration explicitly so the first Guest observation
+is independent of Chromium startup time.

@@ -106,6 +106,7 @@ export async function runHostedLifecycle({
  origin,verified,profile,expectedSource,prefix,expectedOwner,
  launchContext,fetchImpl=globalThis.fetch,reconnect
 }){
+ verified=verifiedInstallation(verified);
  checkTarget(verified,origin,expectedSource,prefix);
  const safeProfile=checkExistingProfilePath(profile,repoRoot);
  const identity=verified.ledger;
@@ -362,6 +363,32 @@ async function runSelfTest(){
    responsesChecked:24,
    responsesOffLedger:0
  });
+ for(const unsafe of ['https://slot.account.workers.dev',origin+'.',origin+':8443']){
+   await assert.rejects(runHostedLifecycle({origin:unsafe,verified:{...verified,origin:unsafe},expectedSource,prefix:'trial'}),/Unsupported Testnet origin/);
+ }
+ const slot={slotSha256:sha('slot')};
+ const pins={...slot,requestSha256:sha('request'),packageManifestSha256:sha('manifest')};
+ for(const fields of [slot,pins]){
+   const installation=verifiedInstallation({...verified,...fields});
+   const report=redactLifecycleReport({
+     verified:installation,expectedSource,prefix:sampleReport.prefix,owner:'uor://operator',
+     sessions:sampleReport.sessions,result:sampleReport,responsesChecked:24,responsesOffLedger:0
+   });
+   const reviewed=checkHostedLifecycleReport(report,installation,expectedSource);
+   assert.throws(()=>checkHostedLifecycleReport(report,verified,expectedSource),/Report package/);
+   assert.throws(()=>checkHostedLifecycleReport(sampleReport,installation,expectedSource),/Report package/);
+   for(const [key,value] of Object.entries(fields)){
+     assert.equal(reviewed[key],value);
+     const changed={...installation,[key]:sha('substitute')};
+     assert.throws(()=>checkHostedLifecycleReport(report,changed,expectedSource),/Report package/);
+     for(const bad of ['0'.repeat(64),'invalid',[value],null]){
+       assert.throws(()=>verifiedInstallation({...installation,[key]:bad}));
+     }
+     const missing=structuredClone(report);
+     delete missing.environment[key];
+     assert.throws(()=>checkHostedLifecycleReport(missing,installation,expectedSource));
+   }
+ }
  const summary=checkHostedLifecycleReport(sampleReport,verified,expectedSource);
  assert.deepEqual([summary.transitions,summary.observations,summary.sessions],[10,7,2]);
 
@@ -543,7 +570,7 @@ async function runSelfTest(){
        <div id="workspace-status">Idle</div>
      </details>
      <script>
-       setTimeout(() => {
+       window.restoreCustody = () => setTimeout(() => {
          document.getElementById('noti-custody-text').textContent = 'Signed in as uor://operator';
        }, 120);
      </script>
@@ -559,6 +586,7 @@ async function runSelfTest(){
    });
    await loadHostedDocument(page,testOrigin,false);
    assert.equal(await page.locator('#noti-custody-text').textContent(),'Guest');
+   await page.evaluate(()=>{window.restoreCustody()});
    await waitForRestoredCustody(page,undefined);
    assert.equal(await page.locator('#noti-custody-text').textContent(),'Signed in as uor://operator');
    await ensureEditorOpen(page);
@@ -572,6 +600,7 @@ async function runSelfTest(){
    assert.equal(docLoads,2);
    assert.equal(await page.evaluate(()=>window.__staleDocMarker),undefined);
    assert.equal(await page.locator('#workspace-editor').evaluate(el=>Boolean(el.open)),false);
+   await page.evaluate(()=>{window.restoreCustody()});
    await waitForRestoredCustody(page,'uor://operator');
    await ensureEditorOpen(page);
    assert.equal(await page.locator('#workspace-editor').evaluate(el=>Boolean(el.open)),true);
