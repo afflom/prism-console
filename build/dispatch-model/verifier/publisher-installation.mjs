@@ -1,3 +1,4 @@
+export {bindSlotPackage} from "./slot-package.mjs";
 // Offline only. The expected receipt digest must come from the Foundation
 // operator via an authenticated channel independent of the slot under test.
 import assert from 'node:assert/strict';

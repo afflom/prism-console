@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {dirname,relative,sep} from 'node:path';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
-import {installationRequest,verifyInstallation,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
+import {bindSlotPackage,installationRequest,verifyInstallation,verifyModeledInstallation} from '../verifier/publisher-installation.mjs';
 import {observePublisherLedger} from '../verifier/publisher-ledger.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Use the same reviewed inputs as the browser recorder. A modeled run must
@@ -26,7 +26,10 @@ if(receipt==='--model'){
    for(const pin of [...Object.values(pins),PRISM_RECEIPT_PIN])assert.match(pin,/^[a-f0-9]{64}$/);
    const verified=verifyModeledInstallation(readFileSync(PRISM_TESTNET_IMAGE),
      readFileSync(PRISM_TESTNET_MODEL),pins,readFileSync(input),PRISM_RECEIPT_PIN);
-   writeFileSync(output,canonical(verified),{mode:0o600,flag:'wx'});
+   const packaging=['PRISM_PACKAGE_DIR','PRISM_PACKAGE_PIN','PRISM_SLOT_PIN'];
+   const result=packaging.some(k=>Object.hasOwn(process.env,k))?
+     bindSlotPackage(verified,pins.requestSha256,process.env):verified;
+   writeFileSync(output,canonical(result),{mode:0o600,flag:'wx'});
  }catch{
    // Do not include raw assertion diffs, local paths or private receipt data.
    console.error('Modeled installation refused. Check the private receipt, reviewed inputs and new output path.');

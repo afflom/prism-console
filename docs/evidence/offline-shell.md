@@ -43,3 +43,30 @@ store and local preference. In separate contexts the browser checked the
 rule table and all nine component intents, rejected both planted defects,
 and accepted unchanged controls on either side. 20 journeys remain open.
 This is a disconnected rehearsal, with no publisher installation credit.
+
+## Package handoff
+
+The same image and request occur in three different packages. For an
+operator handoff use the modeled installation command in
+[publisher bridge](publisher-bridge.md) with these additional environment
+variables in both the producer and browser runner.
+
+* PRISM_PACKAGE_DIR points to the materialized package used by the slot.
+* PRISM_PACKAGE_PIN is the SHA-256 of its SHA256SUMS file, reviewed independently.
+* PRISM_SLOT_PIN is the operator-confirmed slot digest paired with that package.
+
+All three must be present together. Compare the two pins against the
+operator's deployment record outside the installation. Inspecting a local
+package alone cannot establish which files an operator loaded. The
+receipt format and slot identity stay unchanged. The verified handoff adds
+requestSha256 and packageManifestSha256. Reviewers must match both on
+capture and replay. The unextended interface remains available for older
+installations.
+
+```sh
+node tests/package-handoff.mjs build/peer-profile build/peer-media build/peer-shell-v2
+```
+
+All three intended pairs passed. All six cross-pairs failed, as did changing
+pinned.mjs, changing the slot, supplying partial package inputs and trying
+to replace the private output. These checks used disposable receipt data.
