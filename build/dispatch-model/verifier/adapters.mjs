@@ -1,5 +1,6 @@
 import {marker,surfaceParts} from './surface-bindings.mjs';
 import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
+import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
@@ -69,10 +70,11 @@ export function reviewAdapters(bundle){
 export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
- const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers);
+ const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
  const controller=drivers.controller.map(row=>{
    if(row===marker)return ['surfaceBindings',bindings];
    if(row===handoffMarker)return ['handoffReview',rules];
+   if(row===signingMarker)return ['signingJourney',signing];
    if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
    if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
    if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];

@@ -43,7 +43,7 @@ export function surfaceParts(source,drivers){
  assert.equal(pieces.join(''),text);
  let branch=controller.value.$map.select.$branch;
  while(!branch[0].$equal?.[0]?.$type)branch=branch[2].$branch;
- assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},source.runtime.handoffReview?handoff:{$input:'piece'}]});
+ assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},source.runtime.handoffReview?handoff(source.runtime):{$input:'piece'}]});
  return [text];
 }
 
