@@ -13,6 +13,9 @@ export function stageInstalledChild(raw){
 
 // A separate probe of the unsigned measurement, never a substitute for
 // the independently installed and signed child in installed-successor-check.
+export function stageIssuerTransport(raw){
+ return stageUntilRefusal(raw,'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',96);
+}
 export function stageCombinedAccountViews(raw){
  return stageUntilRefusal(raw,'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',96);
 }

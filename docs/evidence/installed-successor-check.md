@@ -100,3 +100,13 @@ reopened the ledger. The first 96 parts were recorded. Part 97 was the
 same 4,205-byte declaration with the same BLAKE3 and chunk tag as above.
 Rank 30 refused it with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN and the count
 did not increase. This unsigned input supplies no successor receipt.
+
+## Issuer transport staging
+
+Run `node tests/combined-live-stage.mjs --issuer-transport` with
+build/issuer-transport.json from #8. The input is e78f20a3, before
+any isolated-origin or ledger changes. On a new disposable installation,
+one write survived restart and the ledger reached 96 writes. The worker
+then refused the 4,205-byte runtime-capabilities.json at part index 0
+with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN (rank 30). The count remained
+96. No later part or signed successor is implied by this result.
