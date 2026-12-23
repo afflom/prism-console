@@ -1,0 +1,68 @@
+{
+  "scope": "Disposable signed authorities only",
+  "image": "b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa",
+  "manifestSha256": "0638f7a9dcbbf018773874bced37f200ce94839d8d17249f99d087fbbafa4bbe",
+  "slotOpens": 3,
+  "ledgerHeaders": 22,
+  "matrix": [
+    {
+      "scenario": "anonymous",
+      "status": 401
+    },
+    {
+      "scenario": "unbound",
+      "status": 503
+    },
+    {
+      "scenario": "anonymous",
+      "status": 401
+    },
+    {
+      "scenario": "verified",
+      "status": 200
+    },
+    {
+      "scenario": "key",
+      "status": 403
+    },
+    {
+      "scenario": "expired",
+      "status": 403
+    },
+    {
+      "scenario": "signer",
+      "status": 403
+    },
+    {
+      "scenario": "revoked",
+      "status": 403
+    },
+    {
+      "scenario": "anonymous",
+      "status": 401
+    },
+    {
+      "scenario": "verified",
+      "status": 200
+    },
+    {
+      "scenario": "key",
+      "status": 403
+    },
+    {
+      "scenario": "expired",
+      "status": 403
+    },
+    {
+      "scenario": "signer",
+      "status": 403
+    },
+    {
+      "scenario": "revoked",
+      "status": 403
+    }
+  ],
+  "browserChecks": 2,
+  "ledgerWrites": 1,
+  "publisherVerified": false
+}

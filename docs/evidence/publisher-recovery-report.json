@@ -1,0 +1,18 @@
+{
+  "publisher": "uor://uor.foundation",
+  "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b",
+  "kernelSha256": "cda7750491448860642a33e824fa568f1a1212ffa77777fa6e7c0fdedddec4eb",
+  "assets": 42,
+  "chunks": 218,
+  "inventoryDigest": "7eae141336815fbc350345e11e04e36ace6cc1527ba1d249683cb0c007f99890",
+  "parentTranslator": "8de5976ea52c43a7d31b2887e655ab0f7eef752c9125e407ed498d84c59a9625",
+  "candidateTranslator": "edfc142103f1c60641a32d810f55bc71529601fd1dac386a3124fd30d9570e91",
+  "discoveredTools": 29,
+  "directoryRecognized": false,
+  "legacyDirectoryReads": 1,
+  "stagedRetainsParent": true,
+  "missingChunkRetainsParent": true,
+  "restoredParent": true,
+  "hostedInstallationVerified": false
+}

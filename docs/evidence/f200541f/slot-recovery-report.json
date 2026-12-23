@@ -1,0 +1,46 @@
+{
+  "package": {
+    "manifestSha256": "6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99",
+    "slotOpens": 5,
+    "ledgerHeaders": 0,
+    "resolverStates": [
+      {
+        "state": "parent",
+        "accepted": false
+      },
+      {
+        "state": "staged",
+        "accepted": false
+      },
+      {
+        "state": "missing",
+        "accepted": false
+      },
+      {
+        "state": "active",
+        "accepted": true
+      },
+      {
+        "state": "restored",
+        "accepted": false
+      }
+    ]
+  },
+  "publisher": "uor://uor.foundation",
+  "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+  "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822",
+  "assets": 42,
+  "chunks": 220,
+  "inventoryDigest": "295fae0cdf6fc92fa6f24c9c2d278475a2f4b34ef207867f35b03847a346aa84",
+  "parentTranslator": "8de5976ea52c43a7d31b2887e655ab0f7eef752c9125e407ed498d84c59a9625",
+  "candidateTranslator": "2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611",
+  "discoveredTools": 29,
+  "directoryRecognized": false,
+  "legacyDirectoryReads": 1,
+  "stagedRetainsParent": true,
+  "missingChunkRetainsParent": true,
+  "restoredParent": true,
+  "legacyIndexReads": 4,
+  "hostedInstallationVerified": false
+}

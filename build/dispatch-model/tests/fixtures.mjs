@@ -72,3 +72,5 @@ globalThis.fetch = async (url, init = {}) => {
   throw Error("Unexpected network in fixture");
 };
 
+// Keep a direct reference when another test replaces global fetch.
+export const fixtureFetch=globalThis.fetch;
