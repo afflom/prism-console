@@ -1,0 +1,13 @@
+{
+  "workspace": "uor://uor/containers",
+  "version": "1.51.0",
+  "channel": "stable",
+  "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "executable": "blake3:1a8b52f8dc8cfba3e3a5f5c944d6141b28d166663b890cb7538504b043d9c3d5",
+  "promotion": "3f28651b144fe93c8c0962a1e46ea56c9ef4aa33a7ac22ca9b0293fa772b5b89e862a520e849fac8",
+  "candidate": "3f28651b144fe93c61f3d766d4e2401316cc2dfd27a6434f3b55cf2506f74e3c03c487d890f7f81f",
+  "release": "blake3:89eea175d88c13211a508efb45db27cf0536b752a14e4620e943bf9145898394",
+  "kernelManifest": "blake3:d3be069ddcf8ff05e9fc378754d4ae6208e662023ea2bb8e0fbd09f915b8fb1f",
+  "mcpRevision": "d4a123b247ed29a52ccf1899a123b67964c4fac917365a442e97c2afb17f2514",
+  "admissionKernelVersion": "7.8.0"
+}

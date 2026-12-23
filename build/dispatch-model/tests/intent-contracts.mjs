@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {loadHost,boot,fixtureDirectory} from './runtime.mjs';
 import {installBrowserDecisions,uiPath} from '../bootstrap/browser-decisions.mjs';
-import {installIntentContracts,readContracts} from '../bootstrap/intent-contracts.mjs';
-import {reviewIntentContracts,journeyVerdicts,checkIntentDigests,compareObservation} from '../verifier/intent-contracts.mjs';
+import {installIntentContracts,readContracts,settleOnlyFlag} from '../bootstrap/intent-contracts.mjs';
+import {reviewIntentContracts,journeyVerdicts,checkIntentDigests,compareObservation,intentCoverage,readingCovers} from '../verifier/intent-contracts.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const raw=fs.readFileSync('build/handoff-files-seed.json');
@@ -86,17 +86,57 @@ for(const [prism,name] of [['prism-user','checkInterop'],['prism-compiler','buil
  }
 }
 
-// Every browser observation must name a declared control of its action.
+// 5b. Settlement alone is not a postcondition. Every contract states an expected
+//     state or output, and a contract that only says the operation settles is refused.
+assert.ok(!contracts.expectations.includes('settled'));
+const everyContract=[...Object.entries(contracts.actions),...Object.entries(contracts.rowActions)];
+for(const [name,contract] of everyContract)
+ assert.ok(contract.expect.length>0&&contract.expect.every(entry=>contracts.expectations.includes(entry[0])),name);
+const settlementOnly=[];
+for(const [group,name] of [['actions','filterDrawer'],['actions','workspace'],['rowActions','homeLink'],['rowActions','revoke']]){
+ const weak=structuredClone(contracts);weak[group][name].expect=[['settled',group==='actions'?'flow':'row']];
+ const found=review(ui,weak).findings.filter(f=>f.code==='CONTRACT_INCOMPLETE'&&f.action===name);
+ assert.ok(found.length>0,name);
+ settlementOnly.push({contract:name,refused:found[0].code});
+}
+
+// Every browser observation must name a declared control of its action, or a row action.
+const named=item=>item.row??item.action;
+const contractOf=item=>item.row?contracts.rowActions[item.row]:contracts.actions[item.action];
 for(const item of contracts.observations){
- const contract=contracts.actions[item.action];
- assert.ok(contract,item.action);
- assert.ok(contract.graphical.some(entry=>entry.startsWith(item.control+'.')),item.control);
- assert.ok(item.expect.every(entry=>contracts.observationChecks.includes(entry[0])),item.action);
+ const contract=contractOf(item);
+ assert.ok(contract&&Boolean(item.row)!==Boolean(item.action),named(item));
+ if(item.row)assert.ok(item.locator,item.row);
+ else assert.ok(contract.graphical.some(entry=>entry.startsWith(item.control+'.')),item.control);
+ assert.ok(item.expect.every(entry=>contracts.observationChecks.includes(entry[0])),named(item));
+ // A placeholder mapping names a declared target of this contract and a target this observation reads.
+ for(const [declared,target] of Object.entries(item.covers??{})){
+  assert.ok(contract.expect.some(entry=>entry[1]===declared),named(item)+' '+declared);
+  assert.ok(item.expect.some(entry=>entry[1]===target),named(item)+' '+target);
+ }
+}
+// A reading covers only the declared expectation with the same target. Two text
+// targets and one reading leave the other target missing; so does a reading of
+// another attribute, and a placeholder without an explicit mapping.
+{
+ const sample={notDriven:{},rowActions:{},actions:{sample:{family:'read',expect:[['text','first-out','a'],['text','second-out','b'],
+  ['attribute','first-out','aria-busy','false'],['text','{output}','c'],['route','{route}']]}}};
+ const missing=observation=>intentCoverage(sample,[{action:'sample',...observation}])[0].missing.map(entry=>entry.slice(0,2).join(' '));
+ assert.deepEqual(missing({declared:[['textIncludes','first-out','a']]}),['text second-out','attribute first-out','text {output}','route {route}']);
+ assert.deepEqual(missing({declared:[['text','second-out','b'],['attribute','first-out','aria-label','x'],['route','home']]}),
+  ['text first-out','attribute first-out','text {output}']);
+ assert.deepEqual(missing({declared:[['text','third-out','c'],['attribute','first-out','aria-busy','false']],covers:{'{output}':'third-out'}}),
+  ['text first-out','text second-out','route {route}']);
+ assert.ok(!readingCovers(['count','#first-out li',1],['text','first-out','a']));
+}
+for(const name of Object.keys(contracts.notDriven)){
+ assert.ok(contracts.actions[name]||contracts.rowActions[name],name);
+ assert.ok(!contracts.observations.some(item=>named(item)===name),name);
 }
 const report={environment:'local fixture',node:process.version,seedSha256:sha(raw),
  candidate:{sha256:sha(JSON.stringify(candidate)),bytes:Buffer.byteLength(JSON.stringify(candidate)),uiModel:ui.modelKappa,sealedDigests:sealed},
  inventory:clean.inventory,gaps:clean.gaps,families,
- plantedFaults:{removedBinding:summary(missing),substitutedEffect:summary(wrong)}};
+ plantedFaults:{removedBinding:summary(missing),substitutedEffect:summary(wrong)},settlementOnlyContracts:settlementOnly};
 const write=()=>{
  fs.writeFileSync('build/intent-contracts.json',JSON.stringify(report,null,2)+'\n');
  if(process.argv.includes('--write'))fs.writeFileSync('../../docs/evidence/intent-contracts.json',JSON.stringify(report,null,2)+'\n');
@@ -130,28 +170,99 @@ for(const [name,fault] of Object.entries(faults)){
  globalThis.gc?.();
 }
 
+// 7b. A candidate that settles without the intended change. Its interface model and
+//     sealed digests equal the candidate's, so neither the verifier nor a digest sees it.
+const settling=await installIntentContracts(base,host,null,true);
+globalThis.gc?.();
+assert.deepEqual(model(settling),ui);
+assert.deepEqual(review(model(settling)).findings,[]);
+assert.equal(checkIntentDigests(model(settling),contracts,hash),sealed);
+assert.notEqual(settling.assets['/manager-app.js'].bodyText,candidate.assets['/manager-app.js'].bodyText);
+
 // 8. Drive the real controls and compare what the page shows with the declared postcondition.
 const {chromium}=await import('playwright');
 const {previewPolicy}=await import('./browser-draft.mjs');
-await import('./fixtures.mjs');
+const {resetLedger}=await import('./fixtures.mjs');
 const origin='https://prism.uor.foundation';
 const read=expect=>Promise.all(expect.map(([kind,a,b])=>{
  const node=a==='@root'?document.documentElement:a==='@body'?document.body:document.getElementById(a);
  switch(kind){
   case 'route':return location.hash.slice(1);
   case 'text':case 'textIncludes':return node?node.textContent:null;
-  case 'value':return node?node.value:null;
-  case 'attribute':return node?node.getAttribute(b):null;
+  case 'value':case 'valueIncludes':return node?node.value:null;
+  case 'attribute':case 'attributeIncludes':return node?node.getAttribute(b):null;
   case 'hidden':return node?node.hidden:null;
   case 'focus':return document.activeElement?document.activeElement.id:null;
-  case 'stored':return localStorage.getItem(a);
+  case 'stored':case 'storedIncludes':return localStorage.getItem(a);
+  case 'count':return document.querySelectorAll(a).length;
+  case 'chooser':return globalThis.openedChooser??null;
   case 'clipboardEqualsText':return navigator.clipboard.readText().then(clipboard=>({clipboard,text:node?node.textContent:null}));
   default:return null;
  }
 }));
 // The same reading must be refused when the declaration states a different outcome.
-const falsify=expect=>expect.map(([kind,a,b,c])=>kind==='route'||kind==='focus'?[kind,a+'-other']:
- kind==='hidden'?[kind,a,!b]:kind==='attribute'?[kind,a,b,c+'-other']:[kind,a,b+'-other']);
+const falsify=expect=>expect.map(([kind,a,b,c])=>kind==='route'||kind==='focus'||kind==='chooser'?[kind,a+'-other']:
+ kind==='hidden'?[kind,a,!b]:kind==='count'?[kind,a,b+1]:kind==='attribute'||kind==='attributeIncludes'?[kind,a,b,c+'-other']:[kind,a,b+'-other']);
+// A control without an id is found by where it is drawn and what it says.
+const locate=(page,spec)=>{
+ if(typeof spec==='string')return page.locator(spec);
+ let found=page.locator(spec.css,spec.text?{hasText:spec.text}:undefined);
+ if(spec.then)found=found.locator(spec.then);
+ return spec.nth===undefined?found.first():found.nth(spec.nth);
+};
+async function step(page,[kind,a,b]){
+ switch(kind){
+  case 'goto':await page.goto(origin+'/#'+a);break;
+  case 'click':await locate(page,a).click();break;
+  case 'fill':await locate(page,a).fill(b);break;
+  case 'waitValue':await page.waitForFunction(([id,value])=>document.getElementById(id)?.value===value,[a,b]);break;
+  case 'waitText':await page.waitForFunction(([id,value])=>document.getElementById(id)?.textContent.includes(value),[a,b],{timeout:30000});break;
+  default:assert.fail('Unknown step '+kind);
+ }
+}
+const picture=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+const clip=value=>typeof value==='string'&&value.length>160?value.slice(0,160)+'…':value;
+// One observation on one bundle. `flag` names the operation that the settle-only
+// candidate runs without its steps; the readings are then expected not to match.
+async function drive(decoded,item,flag=null){
+ resetLedger();
+ const {context,page,errors,kernel}=await open(decoded,item.clipboard==='granted'?['clipboard-read','clipboard-write']:[]);
+ if(flag)await context.addInitScript(name=>{globalThis.settleOnly=name},flag);
+ let before=[],observed=[],rejected=item.expect;
+ try{
+  if(item.identity==='maintainer')await previewPolicy(page,kernel,true);
+  await page.goto(origin+'/#'+item.at);
+  if(item.after)await page.locator('#'+item.after).click();
+  for(const entry of item.setup??[])await step(page,entry);
+  before=await page.evaluate(read,item.expect);
+  const target=item.locator?locate(page,item.locator):item.control.startsWith('@')?null:page.locator('#'+item.control);
+  switch(item.input){
+   case 'pointer':await target.click({timeout:item.wait??10000});break;
+   case 'keyboard':await target.focus();await page.keyboard.press('Enter');break;
+   case 'select':await target.selectOption(item.value);break;
+   case 'type':await target.focus();await page.keyboard.type(item.value);break;
+   case 'fill':await target.fill(item.value);break;
+   case 'press':await page.keyboard.press(item.value);break;
+   case 'file':await target.setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:picture});break;
+   case 'dispatch':await target.dispatchEvent(item.value);break;
+   case 'chooser':{
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser',{timeout:flag?1500:5000}).catch(()=>null),target.click()]);
+    const id=chooser?await chooser.element().getAttribute('id'):null;
+    await page.evaluate(id=>{globalThis.openedChooser=id},id);break;
+   }
+   default:assert.fail('Unknown input '+item.input);
+  }
+  for(const entry of item.then??[])await step(page,entry);
+  const deadline=Date.now()+(flag?1500:item.wait??5000);
+  do{
+   observed=await page.evaluate(read,item.expect);
+   rejected=compareObservation(item.expect,observed);
+   if(rejected.length)await page.waitForTimeout(100);
+  }while(rejected.length&&Date.now()<deadline);
+ }catch(error){errors.push('driver: '+error.message.split('\n')[0])}
+ await context.close();
+ return {before,observed,rejected,errors};
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 async function open(decoded,permissions=[]){
  const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
@@ -188,31 +299,18 @@ const observations=[],runs={};
 try{
  report.browser=browser.version();
  const decoded=await decode(candidate);
+ const inert=await decode(settling);
  for(const item of contracts.observations){
-  const {context,page,errors,kernel}=await open(decoded,item.clipboard==='granted'?['clipboard-read','clipboard-write']:[]);
-  let observed=[],rejected=item.expect,refused=false;
-  try{
-  if(item.identity==='maintainer')await previewPolicy(page,kernel,true);
-  await page.goto(origin+'/#'+item.at);
-  if(item.after)await page.locator('#'+item.after).click();
-  const target=page.locator('#'+item.control);
-  if(item.input==='pointer')await target.click({timeout:item.wait??10000});
-  else if(item.input==='keyboard'){await target.focus();await page.keyboard.press('Enter')}
-  else if(item.input==='select')await target.selectOption(item.value);
-  else if(item.input==='type'){await target.focus();await page.keyboard.type(item.value)}
-  else assert.fail('Unknown input '+item.input);
-  const deadline=Date.now()+(item.wait??5000);
-  do{
-   observed=await page.evaluate(read,item.expect);
-   rejected=compareObservation(item.expect,observed);
-   if(rejected.length)await page.waitForTimeout(100);
-  }while(rejected.length&&Date.now()<deadline);
-  refused=compareObservation(falsify(item.expect),observed).length>0;
-  }catch(error){errors.push('driver: '+error.message.split('\n')[0])}
-  const clip=value=>typeof value==='string'&&value.length>160?value.slice(0,160)+'…':value;
-  observations.push({action:item.action,family:contracts.actions[item.action].family,control:item.control,input:item.input,
-   declared:item.expect,observed:observed.map(clip),pass:rejected.length===0,wrongDeclarationRefused:refused,pageErrors:errors});
-  await context.close();
+  const {before,observed,rejected,errors}=await drive(decoded,item);
+  // The same control on the settle-only candidate: the listener runs and nothing changes.
+  const flag=item.row?settleOnlyFlag.row(item.row):settleOnlyFlag.action(item.action);
+  const idle=await drive(inert,item,flag);
+  observations.push({...(item.row?{row:item.row}:{action:item.action}),family:contractOf(item).family,
+   control:item.control??item.locator,input:item.input,declared:item.expect,...(item.covers?{covers:item.covers}:{}),before:before.map(clip),observed:observed.map(clip),
+   pass:rejected.length===0,changedByOperation:compareObservation(item.expect,before).length>0,
+   wrongDeclarationRefused:compareObservation(falsify(item.expect),observed).length>0,pageErrors:errors,
+   settleOnly:{observed:idle.observed.map(clip),refused:idle.rejected.length>0,
+    pageErrors:idle.errors}});
  }
  for(const [name,bundle] of Object.entries({candidate,...faulty}))
   runs[name]=await testnet(bundle).catch(error=>({error:error.message.split('\n')[0],results:[]}));
@@ -222,6 +320,12 @@ const observedFamilies=[...new Set(observations.map(row=>row.family))];
 report.observations=observations;
 report.familiesNotObserved=contracts.families.filter(family=>!observedFamilies.includes(family));
 report.actionsNotObserved=Object.keys(contracts.actions).filter(name=>!observations.some(row=>row.action===name));
+report.rowActionsNotObserved=Object.keys(contracts.rowActions).filter(name=>!observations.some(row=>row.row===name));
+// The coverage record: for every contract, whether a browser drove it, which declared
+// expectations no reading covers yet, and whether the settle-only candidate was refused.
+report.settleOnlyCandidate={sha256:sha(JSON.stringify(settling)),uiModel:model(settling).modelKappa,sealedDigests:sealed,nodeVerifier:[],
+ refused:observations.filter(row=>row.settleOnly.refused).length,of:observations.length};
+report.coverage=intentCoverage(contracts,observations);
 
 // 9. Testnet on the candidate reports no intent fault. On each faulty candidate the journey
 //    that owns the altered control, and the journey that checks intent contracts, fail and
@@ -239,10 +343,21 @@ for(const [name,suite] of Object.entries(runs)){
 report.testnet.candidate.keeper=runs.candidate.results.find(row=>row.id===keeper[0]);
 write();
 for(const row of observations){
- assert.ok(row.pass,row.action+' declared '+JSON.stringify(row.declared)+' observed '+JSON.stringify(row.observed));
- assert.ok(row.wrongDeclarationRefused,row.action);
- assert.deepEqual(row.pageErrors,[],row.action);
+ const name=row.row??row.action;
+ assert.ok(row.pass,name+' declared '+JSON.stringify(row.declared)+' observed '+JSON.stringify(row.observed));
+ assert.ok(row.wrongDeclarationRefused,name);
+ assert.deepEqual(row.pageErrors,[],name);
+ // The reading did not hold before the operation, and does not hold when the
+ // operation settles without its steps.
+ assert.ok(row.changedByOperation,name+' held before the operation '+JSON.stringify(row.before));
+ assert.ok(row.settleOnly.refused,name+' passed on the settle-only candidate '+JSON.stringify(row.settleOnly.observed));
+ assert.deepEqual(row.settleOnly.pageErrors,[],name+' settle-only');
 }
+for(const row of report.coverage){
+ assert.ok(row.driven||row.missing.length===row.declared.length,row.name);
+ assert.ok(row.driven||row.missing.length>0,row.name);
+}
+assert.equal(report.coverage.length,everyContract.length);
 assert.ok(report.machine[0].passing.generated&&!report.machine[0].passing.isError);
 assert.ok(report.machine[0].failing.isError,'A stale source revision must be refused');
 assert.deepEqual(intentRows(runs.candidate),[]);
@@ -262,5 +377,7 @@ for(const name of Object.keys(faulty)){
 assert.deepEqual(report.testnet.removedBinding.nodeVerifier,summary(missing));
 assert.deepEqual(report.testnet.substitutedEffect.nodeVerifier,summary(wrong));
 assert.deepEqual(report.familiesNotObserved,[]);
+console.log(observations.filter(row=>row.settleOnly.refused).length+' of '+observations.length+' readings were refused on the settle-only candidate; '+
+ report.coverage.filter(row=>!row.driven).length+' contracts are not driven and are listed in the coverage record.');
 console.log(observations.length+' operations matched their declared postconditions. Testnet named the theme action on both faulty candidates through '+
  [...new Set(Object.keys(faulty).flatMap(name=>intentRows(runs[name]).map(row=>row.id)))].join(', ')+'.');

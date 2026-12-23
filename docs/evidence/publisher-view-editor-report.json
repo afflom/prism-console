@@ -1,0 +1,11 @@
+{
+  "bundleSha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+  "browser": "151.0.7922.34",
+  "preview": [
+    {
+      "op": "setPublisherTitle",
+      "value": "Publisher service overview"
+    }
+  ],
+  "ledgerWrites": 0
+}

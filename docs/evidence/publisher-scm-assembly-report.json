@@ -1,0 +1,20 @@
+{
+  "operation": "assemble_kernel_bundle",
+  "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "9eef5ae1c8b410e52f6f29e15026f87b4aafb45d1c6a18dc3a486d45398bcad3",
+  "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
+  "kernelBytes": 1665074,
+  "chunkCount": 217,
+  "payloadSha256": "1994438b97636cf2734174d3b16fb48ae19459fd22253e218ab139813dd04c41",
+  "predicateSha256": "2bb2a823a44b7dae5bd482719da8572e3a5edf72ab5890bd334ce9b52644af48",
+  "requestedVersion": "1.52.0",
+  "preparedVersion": "1.52.0",
+  "versionMatches": true,
+  "browserExpectsPaeBase64": true,
+  "hasPaeBase64": false,
+  "verifiedDssePae": true,
+  "verifiedHeadSeal": true,
+  "signed": false,
+  "staged": false,
+  "descriptorBlake3": "blake3:78452ac0d1e85bda0d1fdbf6557ca3eddc42fe4f903d9df1f4f202925257b971"
+}

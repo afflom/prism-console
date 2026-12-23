@@ -1,0 +1,30 @@
+{
+  "scope": "Archived 1.51.0 kernel and translator with disposable directory and in-memory ledger",
+  "bundleSha256": "dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703",
+  "controller": "7.8.0",
+  "graphqlVersion": "1.51.0",
+  "assemblyVersion": "1.52.0",
+  "attempts": 396,
+  "verifiedPosts": 393,
+  "acceptedRowsSha256": "9fc7f6aae485145a8938712b4d7606e27ffb81188f490ef51d1417e917f74fc4",
+  "bundleParts": 220,
+  "refused": [
+    {
+      "path": "/artifacts/runtime-capabilities.json",
+      "index": 0,
+      "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN"
+    },
+    {
+      "path": "/artifacts/standards-conformance-witness.json",
+      "index": 0,
+      "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    },
+    {
+      "path": "/artifacts/capability-conformance-transcript.json",
+      "index": 0,
+      "code": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN"
+    }
+  ],
+  "queueUnchanged": true,
+  "submitted": false
+}
