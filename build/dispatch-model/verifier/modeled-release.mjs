@@ -10,8 +10,13 @@ const pack=x=>Buffer.from(canonical(x));
 const dependency=(root,file)=>import(pathToFileURL(join(root,file)));
 
 export async function modeledRelease(config,edits){
- const {bridge,reviewRoot,model,base,packageDirectory,authorizationKey,installation,identities,candidate,candidateSha256,pins}=config;
- assert.deepEqual(Object.keys(config).sort(),Object.keys({bridge,reviewRoot,model,base,packageDirectory,authorizationKey,installation,identities,candidate,candidateSha256,pins}).sort());
+ const {bridge,reviewRoot,model,base,packageDirectory,authorizationKey,installation,identities,candidate,candidateSha256,pins,changes}=config;
+ const requiredKeys=['bridge','reviewRoot','model','base','packageDirectory','authorizationKey','installation','identities','candidate','candidateSha256','pins'];
+ for(const key of Object.keys(config))assert.ok(requiredKeys.includes(key)||key==='changes','Unexpected config key: '+key);
+ for(const key of requiredKeys)assert.ok(Object.hasOwn(config,key),'Missing config key: '+key);
+ if(changes!==undefined){
+   assert.ok(Array.isArray(changes)&&changes.every(c=>typeof c==='string'&&c.length>0),'Invalid changes list');
+ }
  assert.ok(isAbsolute(bridge)&&isAbsolute(reviewRoot));
  const {origin,imageSha256,requestSha256,packageManifestSha256,slotSha256,ledgerSha256}=pins;
  assert.deepEqual(pins,{origin,imageSha256,requestSha256,packageManifestSha256,slotSha256,ledgerSha256});
@@ -30,7 +35,7 @@ export async function modeledRelease(config,edits){
  assert.equal(sha(raw),candidateSha256,'Wrong candidate');
  const {verifyOriginInstallation}=await dependency(reviewRoot,'verifier/origin-installation.mjs');
  const review=verifyOriginInstallation({image,request,model:modelBytes,receipt,base:readFileSync(base)},
-   {modelSha256:sha(modelBytes),imageSha256,requestSha256,receiptSha256},edits,raw);
+   {modelSha256:sha(modelBytes),imageSha256,requestSha256,receiptSha256,...(changes!==undefined?{changes}:{})},edits,raw);
  assert.equal(review.bundle,candidateSha256);
  assert.deepEqual(review.ledger,verified.ledger);
  return {image,raw,installation:{...pins,receiptSha256,recoveryReportSha256}};

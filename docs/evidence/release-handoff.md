@@ -436,3 +436,19 @@ order failed `#38` `inventory()`, six valid-signer head mutations
 both `compareStaging` and `#38` `inventory()`, and the incomplete
 negative case was refused by `inventoryReceipts` and
 `reviewNetworkHandoff(..., { expectComplete: true })`.
+
+### Real-TLS HTTPS J-29 rehearsal with `#31@9c2e05b3`
+
+`verifier/modeled-release.mjs` accepts an optional `changes` array
+(forwarded to `#31`'s `verifyOriginInstallation` pins; `#35`
+`verifyHandoff` still receives only the 6 selection fields).
+`--rehearsal-loopback` accepts `http://127.0.0.1:<port>` or
+`https://127.0.0.1:<port>` while keeping `scope: "local-rehearsal"` and
+refusing `publisher-testnet` review.
+
+Verified over real TLS HTTPS against `#35` `origin/main` (`c6179d3`) and
+`#31` `9c2e05b3` with `changes: ["kept-audience","modeled-replay","separate-issuer"]`
+(`dd10b701` → `fd443ed65648a90c4adf3af777f1aace66ed00c0bb74d37ce776d570cfec8625`):
+- Explicit wrong/incomplete `changes` lists (`[]`, `["kept-audience","modeled-replay"]`) refused.
+- Untrusted CA (`NODE_EXTRA_CA_CERTS=other.pem`) refused before any staging write (`rows: []`).
+- Full multipart flow over trusted disposable CA (`operator.pem`): `uploadParts: 25`, `responses: 950`, `stagedReceipts: 395` (`394` parts + `1` head), `proposalRows: 395`, `outcome: "incomplete-evidence"`, `complete: false`, `closure: "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json"`, `compareRefusals: 5`, `releaseReady: false`, zero credentials leaked.

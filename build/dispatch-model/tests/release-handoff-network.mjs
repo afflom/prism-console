@@ -242,8 +242,8 @@ const loopback=option('rehearsal-loopback');
 if(loopback!==null){
  assert.ok(loopback&&!loopback.startsWith('--'),'Missing --rehearsal-loopback URL');
  const u=new URL(loopback);
- assert.ok(u.origin===loopback&&u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.port,
-   'Rehearsal loopback must be an exact http://127.0.0.1:<port> origin');
+ assert.ok(u.origin===loopback&&(u.protocol==='http:'||u.protocol==='https:')&&u.hostname==='127.0.0.1'&&u.port,
+   'Rehearsal loopback must be an exact http(s)://127.0.0.1:<port> origin');
 }
 if(process.argv.includes('--rehearse'))await rehearse();
 else{
