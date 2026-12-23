@@ -132,3 +132,33 @@ checks and refused 21 mutations. The 8,592-byte escaped transcript leaves
 24,328 bytes for the standards witness on this subject. Both earlier reports
 were rejected. The check runtime.accepted still fails. This rehearsal does
 not provide a publisher witness, runtime approval or release authorization.
+
+### Integrated handoff, ownership and queue editor
+
+Build [4931d293 on #8](https://github.com/afflom/prism-console/blob/00b672d/docs/evidence/runtime-admission.md#handoff-review-with-the-compact-queue-ownership-and-studio)
+and copy build/lexical.json to build/dispatch-model/build here. Keep the
+earlier short-scopes.json for the binding regression. From build/dispatch-model
+with the original capability report in build/, run
+
+```sh
+node tests/replay-bindings.mjs
+node --max-old-space-size=2400 tests/capability-transcript-review.mjs lexical
+node --max-old-space-size=2400 tests/release-image-review.mjs lexical
+```
+
+The replay service exports checks through a local named d on this build.
+The verifier follows that reference and requires the count and allPassed
+to read the same unique definition. On both the old and new image, a
+consistent rename preserved all 11 rules and changed the service digest.
+Eight malformed bindings or lists failed per image.
+
+[Measured subject and admission](lexical-review.json) cover the 8,353,955-byte
+editor. Both engines evaluated 11 checks for 35 advertised capabilities.
+The suite refused 21 mutations and the subject check rejected both previous
+reports. Only runtime.accepted failed in the capability transcript. The
+pre-attachment admission run refused ranks 28, 30 and 32.
+
+The fresh transcript uses 8,592 escaped bytes, leaving 26,474 of 35,066 for
+the standards witness. The earlier 20,943-byte witness estimate would
+leave 5,531 bytes. A new independent witness and final attachment checks
+are still required. This local measurement does not authorize release.
