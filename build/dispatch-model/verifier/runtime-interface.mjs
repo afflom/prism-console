@@ -1,3 +1,4 @@
+import {expandPlans,verifyCompilerParts} from './compiler-parts.mjs';
 import {verifyPlatformView} from './platform-view.mjs';
 import {verifyBrowserChecks} from './browser-checks.mjs';
 import {verifyProgressBrowser} from './progress-browser.mjs';
@@ -147,6 +148,7 @@ export function classifyCallbacks(bundle){
    let custodyCommit=false;
    if(path==='/manager-app.js'){
      const source=readDoc(bundle,'prism-workspace-source');
+     verifyCompilerParts(source,readDoc(bundle,'prism-runtime-library'));
      verifyIdentityBrowser(tree,text,source.runtime.interop);
      custodyCommit=verifyHandleBrowser(tree,text);
      verifyProgressBrowser(source,tree,text);
@@ -261,19 +263,21 @@ export function runtimeInterface(bundle){
  const interpreterAction=actions.expandPlan;
  assert.ok(interpreterAction?.sealed,'Interpreter action is not sealed');
  const interpreterFn=k.functions[interpreterSlot];
+ // Named parts are compared as they read when written out.
+ const written=body=>body&&expandPlans(body,interpreterAction.terms??{});
  const tags=new Set();
  (function visit(node){
    if(Array.isArray(node)){
      if(typeof node[0]==='string')tags.add(node[0]);
      for(const child of node.slice(1))visit(child);
    }else if(node&&typeof node==='object')for(const child of Object.values(node))visit(child);
- })(interpreterAction.body);
+ })(written(interpreterAction.body));
  const interpreter={
    service:'compiler.expandPlan',action:'expandPlan',slot:interpreterSlot,
    type:interpreterFn.type,kinds:interpreterAction.kinds,sealed:true,
    dictionaryEntries:Object.keys(interpreterAction.dictionary??{}).length,
    locals:interpreterAction.locals??[],vocabulary:[...tags].sort(),
-   bodySha256:sha(canonical(interpreterAction.body)),
+   bodySha256:sha(canonical(written(interpreterAction.body))),
    layout:interpreterFn.layouts?.[0]??null,
    passthrough:false,closedVocabulary:true
  };
@@ -286,7 +290,7 @@ export function runtimeInterface(bundle){
    const fn=slot>=0?k.functions[slot]:null;
    sealed.push({tag,service:service,kinds:action.kinds??fn?.kinds??null,slot:slot>=0?slot:null,
      type:fn?.type??null,action:fn?.action??tag,sealed:true,
-     bodySha256:sha(canonical(action.body??action.exact??null)),
+     bodySha256:sha(canonical(written(action.body)??action.exact??null)),
      layout:fn?.layouts?.[0]??null});
  }
  sealed.sort((a,b)=>String(a.service).localeCompare(String(b.service)));
