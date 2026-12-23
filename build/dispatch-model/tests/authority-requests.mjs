@@ -34,7 +34,7 @@ export function authorityRequests({runtime,graph}){
  }
  include(ranges.length===1,windows);
  include(Object.hasOwn(runtime,'accountControl'),{setProfilePhotoSize:128});
- include(['prism.account.control.v3','prism.account.control.v4','prism.account.control.v5'].includes(runtime.accountControl?.type),{setProfileInitials:3});
+ include(['prism.account.control.v3','prism.account.control.v4','prism.account.control.v5','prism.account.control.v6'].includes(runtime.accountControl?.type),{setProfileInitials:3});
  include(Object.hasOwn(runtime.edgeDisplay??{},'offline'),{setBootstrapTitle:'Observation'},'text');
  return requests;
 }

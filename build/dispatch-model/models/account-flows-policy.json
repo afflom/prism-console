@@ -1,0 +1,193 @@
+{
+  "flows": {
+    "readOwn": [
+      {"check": "unlocked", "with": {"identity": "identity"}},
+      {"do": ["gql", "'account", {}, {"requireAuth": true}], "as": "res"},
+      {"let": {"reply": "res.userAccount", "account": "reply.account"}},
+      {"check": "current", "with": {"identity": "identity", "reply": "reply", "account": "account", "own": {"subject": "state.issuance.certificate.subject", "key": "state.custody.publicKeyRaw"}}},
+      {"return": "account"}
+    ],
+    "contact": [
+      {"if": ["is", "'contact", {"link": ["find", "reply.account.linkedIdentities", "'x", ["sameId", "x", {"issuer": "issuer", "email": "email"}]], "progress": "reply.onboardingProgress"}], "then": [
+        {"do": ["setResult", "'contact", {"owner": ["identity"], "provider": ["provider", "issuer"]}]}
+      ]}
+    ],
+    "linked": [
+      {"let": {"owner": ["identity"], "contact": ["getResult", "'contact"], "matches": ["count", "reply.account.linkedIdentities", "'x", ["sameId", "x", "link"]]}},
+      {"do": ["delResult", "'identity"]},
+      {"if": ["is", "'linked", {"identity": "owner", "contact": "contact", "matches": "matches", "provider": ["provider", "link.issuer"], "progress": "reply.onboardingProgress"}], "then": [
+        {"do": ["setResult", "'linked", {"owner": "owner", "subject": ["idDigest", "link"], "proof": ["marker", "token"]}]}
+      ]}
+    ],
+    "unlink": [
+      {"do": ["takeField", "inputId", {"trim": true, "clear": true}], "as": "token"},
+      {"let": {"owner": ["identity"], "linked": ["getResult", "'linked"]}},
+      {"do": ["flow", "'readOwn", {"identity": "owner"}], "as": "account"},
+      {"let": {"links": ["or", "account.linkedIdentities", []]}},
+      {"let": {"kept": ["filter", "links", "'x", ["not", ["sameId", "x", "link"]]]}},
+      {"check": "listed", "with": {"removed": ["sub", "links.length", "kept.length"]}},
+      {"let": {"live": false}},
+      {"if": ["and", "token", ["is", "'proven", ["if", ["and", ["eq", "link.verified", true], ["eq", "linked.owner", "owner"]], {"link": "link", "identity": "owner", "linked": "linked", "subject": ["idDigest", "link"], "proof": ["marker", "token"]}, {"link": "link", "identity": "owner", "linked": "linked"}]]], "try": [
+        {"let": {"claims": ["jwt", "token"]}},
+        {"do": ["query", "token", "'session"], "as": "seen"},
+        {"let": {"live": ["is", "'live", {"session": "seen.data.whoAmI", "account": "account", "fresh": ["gt", "claims.exp", ["add", ["nowSec"], "accounts.limits.sessionSeconds"]]}]}}
+      ], "catch": []},
+      {"check": "same", "with": {"identity": "owner"}},
+      {"do": ["commit", {"linkedIdentities": "kept"}], "as": "upd"},
+      {"let": {"rest": "upd.account.linkedIdentities"}},
+      {"check": "removed", "with": {"identity": "owner", "exact": ["and", ["isArray", "rest"], ["not", ["some", "rest", "'x", ["sameId", "x", "link"]]], ["eq", "kept.length", "rest.length"], ["every", "kept", "'x", ["some", "rest", "'y", ["sameId", "y", "x"]]]]}},
+      {"if": "live", "try": [
+        {"do": ["query", "token", "'session"], "as": "end"},
+        {"if": ["is", "'ended", {"status": "end.status", "identity": "owner", "active": ["identity"], "fresh": ["gt", ["at", ["jwt", "token"], "'exp"], ["nowSec"]]}], "then": [
+          {"do": ["setResult", "'identity", {"owner": "owner", "subject": "linked.subject"}]}
+        ]}
+      ], "catch": []},
+      {"if": ["eq", "link.verified", true], "then": [
+        {"do": ["delResult", "'linked"]}
+      ]},
+      {"do": ["notify", "'account", "accounts.texts.unlinked"]}
+    ],
+    "signQuery": [
+      {"let": {"text": ["cat", "'uor1.", ["b64uJson", {"publicKeyRaw": "key", "iat": ["nowSec"]}]]}},
+      {"do": ["sign", "'Ed25519", "pair.privateKey", "text"], "as": "sig"},
+      {"check": "same", "with": {"identity": "identity"}},
+      {"do": ["query", ["cat", "text", "'.", ["b64u", "sig"]], "name", "vars", "timeout"], "as": "out"},
+      {"return": "out"}
+    ],
+    "assistant": [
+      {"let": {"identity": ["identity"], "active": false, "confirmed": false}},
+      {"check": "plan", "with": {"identity": "identity", "plan": "plan", "busy": ["busy"]}},
+      {"do": ["setBusy", true]},
+      {"do": ["delResult", "'assistant"]},
+      {"try": [
+        {"do": ["genKey", "'Ed25519", false, ["list", "'sign", "'verify"]], "as": "pair"},
+        {"do": ["exportKey", "'jwk", "pair.publicKey"], "as": "jwk"},
+        {"let": {"key": "jwk.x", "alias": ["cat", "plan.aliasPrefix", ["uuid", 8]]}},
+        {"do": ["flow", "'readOwn", {"identity": "identity"}], "as": "account"},
+        {"let": {"agents": ["or", "account.agents", []], "passed": false}},
+        {"check": "unused", "with": {"used": ["some", "agents", "'x", ["or", ["eq", "x.agentAlias", "alias"], ["eq", "x.agentPublicKeyRaw", "key"]]]}},
+        {"try": [
+          {"let": {"active": true}},
+          {"do": ["commit", {"agents": ["append", "agents", {"agentAlias": "alias", "agentPublicKeyRaw": "key", "role": "plan.role", "revoked": false, "addedAt": ["isoNow"]}]}], "as": "added"},
+          {"check": "added", "with": {"added": ["some", "added.account.agents", "'x", ["and", ["eq", "x.agentPublicKeyRaw", "key"], ["eq", "x.agentAlias", "alias"], ["is", "'granted", {"agent": "x", "plan": "plan"}]]]}},
+          {"do": ["flow", "'signQuery", {"identity": "identity", "pair": "pair", "key": "key", "name": "'assistant", "timeout": "plan.timeoutMs"}], "as": "seen"},
+          {"check": "read", "with": {"session": "seen.data.whoAmI", "uri": ["text", "'agent", {"owner": "account.subject", "alias": "alias"}], "listed": ["some", "seen.data.userAgents.agents", "'x", ["and", ["eq", "x.agentPublicKeyRaw", "key"], ["eq", "x.agentAlias", "alias"]]]}},
+          {"do": ["flow", "'signQuery", {"identity": "identity", "pair": "pair", "key": "key", "name": "'foreign", "vars": {"ns": ["cat", "'uor://", ["uuid", 18]]}, "timeout": "plan.timeoutMs"}], "as": "iso"},
+          {"check": "isolated", "with": "iso"},
+          {"let": {"passed": true}}
+        ], "finally": [
+          {"do": ["flow", "'readOwn", {"identity": "identity"}], "as": "cur"},
+          {"let": {"now": ["or", "cur.agents", []]}},
+          {"if": ["some", "now", "'x", ["and", ["eq", "x.agentPublicKeyRaw", "key"], ["eq", "x.agentAlias", "alias"], ["not", "x.revoked"]]], "then": [
+            {"do": ["commit", {"agents": ["map", "now", "'x", ["if", ["and", ["eq", "x.agentPublicKeyRaw", "key"], ["eq", "x.agentAlias", "alias"]], ["merge", "x", {"revoked": true}], "x"]]}]},
+            {"do": ["flow", "'readOwn", {"identity": "identity"}], "as": "after"},
+            {"let": {"active": ["some", "after.agents", "'x", ["and", ["eq", "x.agentPublicKeyRaw", "key"], ["eq", "x.agentAlias", "alias"], ["not", "x.revoked"]]]}}
+          ], "else": [
+            {"let": {"active": "passed"}}
+          ]}
+        ]},
+        {"do": ["flow", "'signQuery", {"identity": "identity", "pair": "pair", "key": "key", "name": "'assistant", "timeout": "plan.timeoutMs"}], "as": "end"},
+        {"if": ["is", "'revoked", {"active": "active", "status": "end.status", "identity": "identity", "now": ["identity"]}], "then": [
+          {"do": ["setResult", "'assistant", {"owner": "identity", "agent": ["marker", ["list", "alias", "key"]]}]},
+          {"let": {"confirmed": true}}
+        ]}
+      ], "catch": [], "finally": [
+        {"do": ["setBusy", false]}
+      ]},
+      {"check": "inactive", "with": {"held": "active", "alias": "alias"}},
+      {"check": "confirmed", "with": {"confirmed": "confirmed"}},
+      {"return": "accounts.texts.checked"}
+    ],
+    "observe": [
+      {"let": {"evidence": {"steps": []}}},
+      {"try": [
+        {"let": {"plan": ["at", "accounts.readbacks", "receipt"]}},
+        {"check": "observe", "with": {"checks": "checks", "plan": "plan"}},
+        {"let": {"result": ["getResult", "receipt"], "owner": ["identity"]}},
+        {"if": ["or", ["not", "owner"], ["neq", "result.owner", "owner"]], "then": [
+          {"return": null}
+        ]},
+        {"do": ["flow", "'readOwn", {"identity": "owner"}], "as": "account"},
+        {"must": ["eq", "result", ["getResult", "receipt"]]},
+        {"must": ["is", "receipt", {"agents": ["filter", "account.agents", "'x", ["eq", ["marker", ["list", "x.agentAlias", "x.agentPublicKeyRaw"]], "result.agent"]], "unlinked": ["and", ["isArray", "account.linkedIdentities"], ["not", ["some", "account.linkedIdentities", "'x", ["and", "x.verified", ["eq", ["idDigest", "x"], "result.subject"]]]]]}]},
+        {"let": {"evidence": {"steps": ["clone", "plan.evidence"]}}},
+        {"return": {"id": "id", "pass": true, "detail": "accounts.texts.observed", "evidence": "evidence"}}
+      ], "catch": [
+        {"return": {"id": "id", "pass": false, "detail": "accounts.texts.unobserved", "evidence": "evidence"}}
+      ]}
+    ],
+    "register": [
+      {"let": {"alias": ["or", ["trim", "name"], "accounts.assistants.alias"], "key": ["trim", "rawKey"], "role": ["if", ["includes", "accounts.assistants.roles", "wanted"], "wanted", "accounts.assistants.roles.0"]}},
+      {"check": "key", "with": {"key": "key"}},
+      {"let": {"identity": ["identity"], "prior": ["clone", "state.userAccount.agents"]}},
+      {"do": ["flow", "'readOwn", {"identity": "identity"}], "as": "own"},
+      {"let": {"roster": "own.agents"}},
+      {"check": "roster", "with": {"identity": "identity", "available": ["isArray", "roster"]}},
+      {"let": {"agents": []}},
+      {"each": "roster", "then": [
+        {"if": ["is", "'keepAgent", {"agent": "item", "alias": "alias", "key": "key"}], "then": [
+          {"do": ["push", "agents", "item"]}
+        ], "else": [
+          {"check": "replaceAgent", "with": {"seen": ["and", ["isArray", "prior"], ["some", "prior", "'x", ["sameRec", "x", "item"]]]}}
+        ]}
+      ]},
+      {"do": ["push", "agents", {"agentAlias": "alias", "agentPublicKeyRaw": "key", "role": "role", "revoked": false, "addedAt": ["isoNow"]}]},
+      {"do": ["commit", {"agents": "agents"}], "as": "upd"},
+      {"check": "registered", "with": {"identity": "identity", "agents": "agents", "receipt": "upd.account"}},
+      {"do": ["notify", "'account", ["text", "'connected", {"alias": "alias", "role": ["roleLabel", "role"]}]]},
+      {"return": "upd"}
+    ],
+    "generate": [
+      {"let": {"identity": ["identity"]}},
+      {"check": "unlocked", "with": {"identity": "identity"}},
+      {"let": {"alias": ["or", ["trim", "name"], "accounts.assistants.generated"], "role": ["if", ["includes", "accounts.assistants.roles", "wanted"], "wanted", "accounts.assistants.roles.0"]}},
+      {"do": ["genKey", "'Ed25519", true, ["list", "'sign", "'verify"]], "as": "pair"},
+      {"do": ["exportKey", "'spki", "pair.publicKey"], "as": "spki"},
+      {"do": ["exportKey", "'pkcs8", "pair.privateKey"], "as": "pkcs8"},
+      {"let": {"pubRaw": ["b64uTail", "spki", 32]}},
+      {"check": "same", "with": {"identity": "identity"}},
+      {"do": ["flow", "'register", {"name": "alias", "rawKey": "pubRaw", "wanted": "role"}], "as": "upd"},
+      {"check": "same", "with": {"identity": "identity"}},
+      {"let": {"owner": ["or", "state.issuance.certificate.subject", ["text", "'owner", "state"]]}},
+      {"let": {"subject": ["text", "'agent", {"owner": "owner", "alias": "alias"}]}},
+      {"do": ["download", {"subject": "subject", "owner": "owner", "agentAlias": "alias", "role": "role", "publicKeyRaw": "pubRaw", "privateKeyPkcs8Base64": ["b64e", "pkcs8"], "endpoint": "accounts.assistants.endpoint"}, ["text", "'file", {"alias": "alias"}]]},
+      {"return": {"upd": "upd", "pubRaw": "pubRaw", "alias": "alias", "subject": "subject"}}
+    ],
+    "agents": [
+      {"let": {"list": []}},
+      {"if": ["not", ["locked"]], "try": [
+        {"do": ["gqlFull", "'assistant", {}, {"requireAuth": true}], "as": "res"},
+        {"let": {"claims": ["at", "res.meta", "accounts.actor", "'claims"], "agents": "res.data.userAgents.agents"}},
+        {"if": ["isArray", "claims"], "then": [{"let": {"state.liveActorClaims": "claims"}}]},
+        {"if": ["and", "res.data.whoAmI.authenticated", ["isArray", "agents"]], "then": [{"let": {"list": "agents"}}]}
+      ], "catch": []},
+      {"let": {"state.userAgentsList": "list"}},
+      {"do": ["renderAccount"]}
+    ],
+    "captureAudience": [
+      {"if": ["includes", "accounts.audience", "control.id"], "then": [
+        {"do": ["setAudience", "control", ["identity"]]}
+      ]}
+    ]
+  },
+  "flowWrites": {
+    "state": ["liveActorClaims", "userAgentsList"],
+    "flows": {
+      "readOwn": ["res", "reply", "account"],
+      "contact": [],
+      "linked": ["owner", "contact", "matches"],
+      "unlink": ["token", "owner", "linked", "account", "links", "kept", "live", "claims", "seen", "upd", "rest", "end"],
+      "signQuery": ["text", "sig", "out"],
+      "assistant": ["identity", "active", "confirmed", "pair", "jwk", "key", "alias", "account", "agents", "passed", "added", "seen", "iso", "cur", "now", "after", "end"],
+      "observe": ["evidence", "plan", "result", "owner", "account"],
+      "register": ["alias", "key", "role", "identity", "prior", "own", "roster", "agents", "item", "upd"],
+      "generate": ["identity", "alias", "role", "pair", "spki", "pkcs8", "pubRaw", "upd", "owner", "subject"],
+      "agents": ["list", "res", "claims", "agents"],
+      "captureAudience": []
+    }
+  },
+  "audienceEvent": {
+    "type": "change",
+    "flow": "captureAudience"
+  }
+}
