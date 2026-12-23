@@ -79,3 +79,26 @@ preservation on failed requests when that fix arrives.
 These are isolated checks. The runtime declaration remains unchanged.
 Real provider enrollment, independent installation, release evidence,
 publisher acceptance and human signature remain separate steps.
+
+## Independent assembly of the isolated successor
+
+The controller and edge host were the only changed service rules
+relative to 3eb80adf. Both installed and expanded layouts are checked.
+The isolated adapter has SHA-256
+`4b8e74df1ce1aee348636bca444dced68088742ebec6e7b817da1ea6c0633fe3`.
+The independent assembler reads it from the designated installation
+before applying the four compiler edits.
+
+Place the #27 isolated review.test installation
+`9f5fe4e917bc1ae7415590a79a3d4cae12d88faae2a6f208ed555ca0613c3c95`
+in build/publisher-combined-enrollment-review.json alongside
+build/combined-enrollment.json. Run
+`node tests/signing-assembly.mjs --combined-enrollment`.
+
+Both bindings and all 42 assets passed. The reconstructed kernel
+hashes to `9e873e8fcedf64aa34652de0898869c7b446a7a9011800f03ff7fb92b1081dca`
+and the distribution to
+`44c9ce54c3800737d99f200dcd4eb1ee7e143f1c4130f32ede67e9167e50ede5`.
+A changed installation, different origin, unbound replay, missing,
+reversed and repeated edits were refused. These checks establish
+reproducibility only. No proposal was signed or submitted.
