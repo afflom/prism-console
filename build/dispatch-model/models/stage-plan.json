@@ -1,0 +1,14 @@
+{
+  "start": "launch",
+  "verify": "check",
+  "failure": {"surface": "card", "message": "error"},
+  "parallel": [
+    {"tool": "render", "args": "render", "output": "media"},
+    {"tool": "run", "args": "start", "output": "exec"},
+    {"query": "resolveQuery", "reuse": "reuse", "args": "resolve", "output": "lookup", "onError": null}
+  ],
+  "launchChecks": ["!present rendered.isError", "!present ran.isError", "is exec.status \"executed\"", "same exec.uri uri", "present exec.modelKappa"],
+  "eventChecks": ["!present answer.isError", "is exec.status \"executed\"", "same exec.uri uri", "same exec.modelKappa before.modelKappa"],
+  "refusal": "Application execution refused or returned a different application.",
+  "event": {"when": "same reset reset", "then": "reset", "else": "advance"}
+}

@@ -335,3 +335,48 @@ console.log(bundleSha256,decisions.counts);
 for(const {entry,library,mixed} of decisions.modelTargets)if(library+mixed)console.log(entry,library+mixed);
 NODE
 ```
+
+### Stage plan on the combined signing reader
+
+This separate variant keeps d8319ec2 available for review. Its
+[plan](../../build/dispatch-model/models/stage-plan.json) supplies the
+start and verification flows, current failure display, parallel jobs,
+optional lookup fallback and event selection. Comparing reset with itself
+uses the rule interpreter's non-null equality, so zero is a reset and
+absence advances. The controller retains the navigation and custody
+checks. Only the two stage declarations and the projected browsing model
+changed in the browser. No new callback approvals were assigned.
+
+Restore reader-signing.json from #27 at 844ef56 with
+`node tests/shared-browser-fixture.mjs --reader-signing`. Copy it to
+build/ here. The broader stage test also uses the existing
+stream-collection.json baseline. From build/dispatch-model run
+
+```sh
+node bootstrap/measured-operands.mjs --stage-plan
+node tests/stage-commit.mjs --stage-plan
+node tests/stage-commit.mjs --stage-plan --compiler
+CHROMIUM=/usr/bin/chromium node tests/installed-intents.mjs --stage-plan
+```
+
+The variant is 8,069,525 bytes with SHA-256
+`1979e06385122dc48b65ecbc303bd885a62d5e229861ed898ee7084a73bdfbbc`.
+The test holds three requests before releasing any of them, reverses
+dispatch, changes the lookup to required, changes failure display and
+propagation, overrides reset and omits the two flows in memory. The 29
+port checks and 18 late responses still pass. Chromium checked 163
+listeners, 33 row controls, 95 omissions and 315 attributed faults.
+
+Kevin's refusal case is covered by the launch and event checks in the
+plan. Both check the tool envelope, executed status and URI. Launch
+requires a model identifier. The event requires the open app's model
+identifier. Six launch cases fail before the history update. Twelve
+event and reset failures leave the previous state, execution, controls
+and log intact. Both emitted click listeners surfaced the refusal at
+the notification boundary. These are controlled reply tests.
+
+Of the 616 prior approvals, 615 still match by owner, body and category.
+The event run transport changed to check the raw envelope and lost its
+approval. The 236 open callbacks include that site and the four stage
+decisions awaiting independent review. The event apply and launch stage
+bodies retain their exact approvals. Counts use the c96b42c parent.

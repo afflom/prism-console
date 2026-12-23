@@ -27,7 +27,7 @@ export async function reviewStagePorts(child,open){
     calls.push({method,name,args});
     const payload=name===model.stage.render?
      {bodyText:'document',emissionReceipt:receipt,otherBody:'other',otherReceipt:{...receipt,target:'different'}}:
-     {modelKappa:mismatch?'different':'k',umlStateIndex:{start:0,reset:2},
+     {status:'executed',uri,modelKappa:mismatch?'different':'k',umlStateIndex:{start:0,reset:2},
       executionResult:{nextState:3,nextStateName:'three',otherState:4,otherName:'four'},
       otherResult:{nextState:5,nextStateName:'five'}};
     return {structuredContent:payload,alternate:{...payload,bodyText:'alternate'}};
