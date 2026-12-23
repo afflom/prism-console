@@ -16,7 +16,9 @@ that work is in and someone else reviews the remaining functions.
 | Before, from [clock-effects](clock-effects.md) | `dd2c1fdb…` | 8,341,644 |
 | After, on that image | `59bc5508…` | 8,350,507 |
 
-On the second pair this step costs 8,863 bytes and leaves 38,100 below the limit.
+On the second pair this step costs 8,863 bytes and leaves 38,100 below the limit. The
+[callback step](runtime-admission.md) for `executeMachine` also applies on top. That
+gives `38e45931…`, 8,351,794 bytes, with 81 linked transitions on both engines.
 
 ## What the model holds
 
