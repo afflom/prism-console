@@ -6,7 +6,8 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {reviewIndependentReview} from '../verifier/independent-review.mjs';
 import {observeSession,preparePublisherReview,receiptType} from '../verifier/publisher-review.mjs';
-import {newKey,reviewerSubject,sha,signWith} from './independent-review-session.mjs';
+import {newKey,reviewerSubject,sha,signWith,trustedReviewer} from './independent-review-session.mjs';
+import {withRevokedReviewer} from './independent-review-refusals.mjs';
 import {createPublicKey} from 'node:crypto';
 const fixture=JSON.parse(readFileSync('../../docs/evidence/independent-review.json')),publisher='uor://uor.foundation';
 const digest=letter=>letter.repeat(64),ledgerSha256=digest('b');
@@ -20,6 +21,18 @@ function install(change={}){
  return {receipt,installation:{kind:'publisher-testnet',publisher,installationSha256:sha(receipt),ledgerSha256:JSON.parse(receipt).ledgerSha256}};
 }
 const key=newKey(),stranger=newKey();
+test('revocation control changes only the named reviewer in either directory order',()=>{
+ const other='uor://other-maintainer';
+ for(const reverse of [false,true]){
+   const directory=certify(key);
+   directory.issuedCertificates.push(...certify(stranger,{subject:other}).issuedCertificates);
+   if(reverse)directory.issuedCertificates.reverse();
+   const changed=withRevokedReviewer(directory,reviewerSubject);
+   assert.throws(()=>trustedReviewer(changed,reviewerSubject),/revoked/);
+   assert.equal(trustedReviewer(changed,other),stranger.x);
+   assert.equal(trustedReviewer(directory,reviewerSubject),key.x);
+ }
+});
 // The last character of a 32-byte key has two unused bits.
 const digits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const respell=x=>x.slice(0,-1)+digits[digits.indexOf(x.at(-1))^1];

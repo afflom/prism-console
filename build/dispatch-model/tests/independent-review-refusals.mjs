@@ -11,6 +11,15 @@ import {putPrivatePart} from '../verifier/workspace-parts.mjs';
 import {installation,load,manager,name,newKey,readerPackage,replay,reviewerSubject,root,signWith,store,trustedReviewer,worker} from './independent-review-session.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
+// Change only the selected reviewer in a private copy, regardless of directory order.
+export function withRevokedReviewer(directory,subject){
+ const copy=structuredClone(directory);
+ const rows=copy.issuedCertificates.filter(({certificate})=>certificate.subject===subject);
+ assert.equal(rows.length,1,'Expected one reviewer certificate');
+ rows[0].certificate.revoked=true;
+ return copy;
+}
+
 export async function exerciseRefusals(group,{session,root,manager,reviewerSubject,name,seed,active,openChild,
  evidence,lineage,writes,originArgs}){
  assert.ok(['build','distribution','assembler','evidence'].includes(group));
@@ -116,7 +125,7 @@ const groups={
      await refuse('untrusted signer','unlisted signature under the reviewer name',()=>save({signatureBase64:signed}),/Invalid review signature/);
      await refuse('untrusted signer','saved review opened with another pin',()=>reopen(draft,key(stranger.x)),/Reviewer differs from trusted key/);
      await refuse('untrusted signer','review signed by the delegated access key',()=>save({publicKeyRaw:reviewer.key.x}),/Reviewer differs from trusted key/);
-     const revoked=structuredClone(directory);revoked.issuedCertificates[0].certificate.revoked=true;
+     const revoked=withRevokedReviewer(directory,reviewerSubject);
      await refuse('untrusted signer','revoked reviewer certificate',async()=>trustedReviewer(revoked,reviewerSubject),/revoked/);
      const readers={revision:open(session.first),assembler:call=>openWorkspaceAssembler(call,session.assembler),
        observations:call=>readWorkspaceObservations(call,context,raw,evidence.observations),'signed review':call=>reopen(call)};
