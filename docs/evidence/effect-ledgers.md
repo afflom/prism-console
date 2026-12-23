@@ -34,3 +34,19 @@ reopened each and retrieved only the expected record. Six negative cases
 covered missing, crossed, disconnected, inconsistent and redirecting
 bindings plus disconnection after a successful probe. Each run observed
 zero public workspace calls. All four remain isolated tests.
+
+### Measured account profile
+
+Use the measured-profile.json from #8 at 821bd6a or its byte-identical
+single-branch build. From build/dispatch-model run
+
+```sh
+node bootstrap/testnet-ledger.mjs --measured-profile "$RUNTIME/build/measured-profile.json"
+node tests/testnet-ledger.mjs --measured-profile
+```
+
+The [two-ledger control](publisher-measured-profile-ledger.json) converted
+38ac0953 to 099bb725. It used 8,363,667 bytes, leaving 24,940 below the
+limit. Both engines checked isolation and a cold reopen, with six refusals
+and no public workspace calls. The extra storage binding consumes 6,332
+bytes. Use the unconverted image for the original size measurement.
