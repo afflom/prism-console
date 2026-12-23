@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
+import {stagePlan} from '../verifier/release-handoff.mjs';
 import {operatorDraft} from './operator-successor.mjs';
 import {operatorSuccessor,titleSuccessor} from '../verifier/agent-successor.mjs';
 import {issuerTransport,sharedBrowser} from '../verifier/combined-origin.mjs';
@@ -20,13 +21,22 @@ const expectedSource=JSON.parse(image).manifest.sourceBlake3;
 const child=operatorSuccessor(image,{edits:draft.edits,expectedSource},draft.bytes);
 const control=titleSuccessor(image,installed.imageSha256,{edits:[{op:'setTitle',value:'SCM Δ'}],expectedSource});
 function inputs(bytes){
+ // For J-29 compare the receiver with the browser plan before checking
+ // the pinned digest. Equal counts alone cannot identify the edited child.
+ const plan=shared?stagePlan(bytes):null;
+ const expected=plan&&[...plan.parts].flatMap(([path,parts])=>parts.map(part=>({path,payload:part.payloadBase64})));
  const hash=createHash('sha256');
  let count=0;
  for(const part of stageInputs(bytes)){
+   if(expected){
+     assert.equal(expected[count]?.path,part.path,'Receiver path differs at part '+count);
+     assert.ok(expected[count].payload===part.payloadBase64,'Receiver payload differs at part '+count);
+   }
    hash.update(part.path).update('\0').update(part.payloadBase64).update('\n');
    count++;
  }
  assert.equal(count,396);
+ if(expected)assert.equal(count,expected.length);
  return hash.digest('hex');
 }
 const submitted=inputs(child.bytes),title=inputs(control.bytes);
