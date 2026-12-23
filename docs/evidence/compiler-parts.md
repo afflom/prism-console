@@ -61,15 +61,17 @@ given its name and digest.
 
 - 86 staging checks on each engine, and the ownership review (37 cases, 26 that
   have to fail).
-- `tests/composed-review.mjs --combined-live`: 152 browser and 64 worker sites,
-  with the nine of the browsing readers. Each one is refused when it moves.
+- `tests/composed-review.mjs --combined-live`: 152 browser and 70 worker sites,
+  with the nine of the browsing readers and six worker helpers. Each one is refused when it moves.
   `releaseReview`, `runKernelRequest` and `serveGraphPreview` hold reviewed
   helpers and are changed by the live steps. The helpers are the same, and the
   three functions are those of `b3b26e96`.
 - The dispatcher: 40,000 random effects as expected, and all 62 changes to its
   policy have an effect. Identity: 6,000 requests and 6,000 answers as expected.
 - Account setup: 6,000 random sessions equal to the parent of that step.
-- 15 nonempty groups, 577 application callbacks.
+- 15 nonempty groups, 571 application callbacks.
+- #30's private handoff journey passes in full on both engines, on a private copy
+  of this image (`fa3d8c8b…`). 36 altered reports were refused.
 - Not run: Chromium and a live Testnet.
 
 ## Reproduce from build/dispatch-model

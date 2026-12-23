@@ -1,5 +1,5 @@
 // Altered functions and altered rules must be refused, on the image itself and
-// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing] [--compiler] [part/of]
+// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing|--browser-probes] [--compiler] [part/of]
 // The compiler takes about 35 seconds for each altered rule set on one engine.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -8,10 +8,11 @@ import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {helpers as setupHelpers} from '../verifier/account-setup.mjs';
 import {helpers as browsingHelpers} from '../verifier/browsing.mjs';
+import {helpers as probeHelpers} from '../verifier/browser-probes.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-const browsing=process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
-const helpers=browsing?browsingHelpers:setupHelpers,clone=structuredClone;
-const raw=readFileSync(browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
+const probes=process.argv.includes('--browser-probes'),browsing=probes||process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
+const helpers=probes?probeHelpers:browsing?browsingHelpers:setupHelpers,clone=structuredClone;
+const raw=readFileSync(probes?'build/browser-probes.json':browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
 if(combined)assert.equal(createHash('sha256').update(raw).digest('hex'),'352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8');
 const image=JSON.parse(raw);
 const shard=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));
@@ -23,25 +24,25 @@ if(!process.argv.includes('--compiler')){
  const own=browsing?{'/manager-app.js':helpers.map(([name])=>name)}:{'/manager-app.js':[...helpers.map(([name])=>name),'runCrossOsUserInteropCheck','identityReceipt','identityFacts','spelled','elsewhere','peerAddress'],
   '/artifacts/edge-translator-shim.js':['exchangeFacts','spelled','elsewhere','projectionActor','projectionRequest','projectionBytes','peerAddress','directoryValue']};
  const library='/artifacts/prism-runtime-library.json',parsed=JSON.parse(image.assets[library].bodyText);
- function rewrite(path,around){
+ function rewrite(path,around,insert){
   const lib=clone(parsed),parts=lib.drivers[path==='/manager-app.js'?'controller':'edgeHost'],hits=parts.flatMap((p,i)=>typeof p==='string'&&p.includes(around)?[i]:[]);
-  assert.equal(hits.length,1,around);parts[hits[0]]=parts[hits[0]].replace(around,()=>around.slice(0,20)+'0;'+around.slice(20));return JSON.stringify(lib);
+  assert.equal(hits.length,1,around);parts[hits[0]]=parts[hits[0]].replace(around,()=>around.slice(0,20)+insert+around.slice(20));return JSON.stringify(lib);
  }
  let refused=0;const reasons={};
  for(const [path,names] of Object.entries(own)){
   const text=image.assets[path].bodyText,tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
   for(const [i,name] of names.entries()){
    if(i%of!==part)continue;
-   const {body}=tree.body.find(n=>n.id?.name===name),at=body.start+1;
+   const node=tree.body.find(n=>n.id?.name===name||n.declarations?.[0].id.name===name),at=(node.body??node.declarations[0].init).start+1,insert=node.body?'0;':'extra:0,';
    // The same change on the page and in the library, so that only the pin can notice.
    const around=text.slice(at-20,at+30);
-   const changed={...image,assets:{...image.assets,[path]:{...image.assets[path],bodyText:text.slice(0,at)+'0;'+text.slice(at)},[library]:{...image.assets[library],bodyText:rewrite(path,around)}}};
+   const changed={...image,assets:{...image.assets,[path]:{...image.assets[path],bodyText:text.slice(0,at)+insert+text.slice(at)},[library]:{...image.assets[library],bodyText:rewrite(path,around,insert)}}};
    try{runtimeReview(changed);assert.fail('Accepted a changed '+name)}catch(e){const why=e.message.split('\n')[0];assert.match(why,/^Changed/,name+': '+why);reasons[why.replace(/ \w+$/,'')]=(reasons[why.replace(/ \w+$/,'')]??0)+1;refused++}
   }
  }
  // A rule that is changed in the source and on the page together.
  const text=image.assets[sourcePath].bodyText;
- for(const [section,from,to] of part?[]:browsing?[['browsing','"is reply.verified true"','"present reply"'],['browsing','"list":12','"list":13']]:[['accountSetup','"is unissued false"','"is unissued true"'],['interop','"requestBytes":96','"requestBytes":97'],['interop','"same k hash",','']]){
+ for(const [section,from,to] of part?[]:probes?[['browserProbes','"is allPassed true"','"present total"'],['browserProbes','"id":"defect-probe"','"id":"other-probe"']]:browsing?[['browsing','"is reply.verified true"','"present reply"'],['browsing','"list":12','"list":13']]:[['accountSetup','"is unissued false"','"is unissued true"'],['interop','"requestBytes":96','"requestBytes":97'],['interop','"same k hash",','']]){
   assert.equal(text.split(from).length,2,from);
   const page=image.assets['/manager-app.js'].bodyText;assert.equal(page.split(from).length,2,from);
   const both=clone(image);both.assets[sourcePath].bodyText=text.replace(from,to);both.assets['/manager-app.js'].bodyText=page.replace(from,to);
@@ -52,7 +53,7 @@ if(!process.argv.includes('--compiler')){
  const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
  let tried=0;
- for(const [i,[code,edit]] of (browsing?[['BAD_CONTROLLER_PROJECTION',r=>r.browsing.steps.receipt.pop()]]:[
+ for(const [i,[code,edit]] of (probes?[['BAD_CONTROLLER_PROJECTION',r=>r.browserProbes.requests.read.credentials='include']]:browsing?[['BAD_CONTROLLER_PROJECTION',r=>r.browsing.steps.receipt.pop()]]:[
   ['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.steps.receipt.pop()],['BAD_CONTROLLER_PROJECTION',r=>r.accountSetup.role='owner'],
   ['INVALID_INTEROP_POLICY',r=>r.interop.decisions.statement.pop()],['INVALID_INTEROP_POLICY',r=>r.interop.exchange.keyBytes=16],['INVALID_INTEROP_POLICY',r=>r.interop.audience='https://example.invalid']
  ]).entries()){

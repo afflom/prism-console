@@ -37,6 +37,9 @@ Five services keep their form, because the release review compares them as a who
 `account.progress`, `compiler.edgeHost`, `compiler.controller`, `compiler.assetDocuments` and
 `compiler.witnessAssignment`.
 
+#30's private handoff journey passes in full on both engines, on private copies of
+`352aa7f3…` and `6d0bb02f…`. 36 altered reports were refused each time.
+
 ## Reproduce
 
 ```sh
