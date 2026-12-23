@@ -576,3 +576,10 @@ later verification kept the total at two and changed the profile tab
 from skipped to verified. The peer checks also refused all 16 substitutions.
 The verifier rejected three consumer changes, two guest service changes
 and two tab substitutions. No callbacks were reclassified.
+
+The [progress index](authority-runtime/70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266-index.json)
+has SHA-256 c5245da96d576e733aceba918d9020f729f7dafdc5bbb9fed16680f37a5d67f6.
+Both engines reproduced all 42 outputs and isolated generations 79c137b7
+and 375e9121. Chromium submitted 158 forms and 40 direct fields.
+Admission counted 701 application and 166 generic callbacks at this
+revision and refused 21 unresolved groups.
