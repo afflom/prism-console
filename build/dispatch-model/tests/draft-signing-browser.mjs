@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
-const raw=readFileSync('build/draft-signing.json');
+import {createHash} from 'node:crypto';
+const selection=process.argv.includes('--selection');
+const raw=readFileSync(selection?'build/selection-measurement-combined-short.json':'build/draft-signing.json');
+if(selection)assert.equal(createHash('sha256').update(raw).digest('hex'),'fe8d04ec7eafbc39189e390a46f4011831a6631c3149b2797d229544a2a55600');
 const host=await loadHost(JSON.parse(raw).assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decode=b=>host.decodeKernelBundle(b,null,b.manifest.sha256,0,new Set(),'fixture');
 const {chromium}=await import('playwright');
@@ -28,11 +31,12 @@ async function check(bytes){
     return route.fulfill({contentType:asset.contentType,body:Buffer.from(asset.body)});
   });
   const {go}=await previewPolicy(page,kernel,true);
-  await page.locator('#workspace-target').selectOption('setDraftFrameLimit');
-  await page.locator('#workspace-value').fill('65536');
+  const op=selection?'setReleaseRefresh':'setDraftFrameLimit',value=selection?120:65536;
+  await page.locator('#workspace-target').selectOption(op);
+  await page.locator('#workspace-value').fill(String(value));
   await go('preview',/^Previewed/);
   const shown=JSON.parse(await page.locator('#comp-output').textContent());
-  assert.deepEqual(shown.operations,[{op:'setDraftFrameLimit',value:65536}]);
+  assert.deepEqual(shown.operations,[{op,value}]);
   assert.deepEqual(errors,[]);
   console.log(browser.version(),shown.operations);
 }

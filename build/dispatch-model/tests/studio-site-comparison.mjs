@@ -14,10 +14,17 @@ const sites=[...read('primitive-review').candidates,...previous.sites.map(site=>
  ...site,entry:previous.entry,owner:previous.owner,path:browser
 }))];
 assert.equal(sites.length,16);
+const selection=process.argv.includes('--selection-scopes');
 const combined=process.argv.includes('--combined');
+if(selection){
+ assert.ok(!combined);
+ sites.push(...read('combined-primitives').sites.filter((s,i)=>i<10||[14,16,17,18].includes(i)));
+ assert.equal(sites.length,30);
+}
 const prior=readFileSync('build/lexical.json');
 assert.equal(sha(prior),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
-const raw=combined?readFileSync('build/measurement-combined.json'):prior;
+const raw=selection?readFileSync('build/selection-measurement-combined-short.json'):combined?readFileSync('build/measurement-combined.json'):prior;
+if(selection)assert.equal(sha(raw),'fe8d04ec7eafbc39189e390a46f4011831a6631c3149b2797d229544a2a55600');
 if(combined)assert.equal(sha(raw),'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547');
 const bundle=JSON.parse(raw),review=runtimeReview(bundle);
 const report={image:sha(raw),scope:'Exact source matches for independent review only',modules:[]};
@@ -27,11 +34,18 @@ for(const path of [browser,edge]){
  const inventories=[review.callbacks.modules.find(m=>m.path===path).rows];
  if(path===edge)inventories.push(edgeCallbackInventory(bundle).rows);
  const results=[];
- const original=JSON.parse(prior).assets[path].bodyText;
+ const baseline=selection?readFileSync('build/measurement-combined.json'):prior;
+ if(selection)assert.equal(sha(baseline),'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547');
+ const original=JSON.parse(baseline).assets[path].bodyText;
  const oldTree=parse(original,{ecmaVersion:'latest',sourceType:'module'});
  const structural=n=>sha(JSON.stringify(n,(key,value)=>['start','end','loc'].includes(key)?undefined:value));
  for(const rows of inventories){
    const initial=structuredClone(rows);
+   if(selection){
+     reviewPrimitiveSites(bundle,path,initial,tree);
+     assert.deepEqual(initial,rows);
+     continue;
+   }
    const recorded=read(combined?'combined-site-comparison':'studio-site-comparison').modules.find(m=>m.path===path).sites.slice();
    if(combined)for(const [i,s] of read("combined-primitives").sites.entries()){
      if(s.path!==path)continue;
@@ -83,6 +97,7 @@ for(const path of [browser,edge]){
      assert.ok(hits.length<=1);
      if(!hits.length)return null;
      const [hit]=hits;
+     if(selection)assert.equal(hit.reviewed,undefined);
      assert.equal(match({...hit,sha256:sha(source+' ')}),false);
      assert.equal(match({...hit,line:1,column:0}),false);
      return {line:hit.line,column:hit.column};
@@ -90,13 +105,13 @@ for(const path of [browser,edge]){
    for(const record of matches)assert.deepEqual(record,matches[0]);
    assert.ok(matches[0],owner+" "+name);
    results.push({entry,owner,name,sha256,location:matches[0]});
-   if(combined){
+   if(combined||selection){
      assert.ok(matches[0]);
      const old=oldTree.body.filter(n=>n.id?.name===owner);
      assert.equal(old.length,1);
      const before=original.slice(old[0].start,old[0].end),after=text.slice(fn.start,fn.end);
      assert.equal(structural(fn),structural(old[0]),owner);
-     if(owner==='checkPersonalStatement')assert.equal(before.length-after.length,2);
+     if(!selection&&owner==='checkPersonalStatement')assert.equal(before.length-after.length,2);
      else assert.ok(before===after,owner);
      results.at(-1).enclosing={prior:sha(before),current:sha(after),tree:structural(fn)};
    }
@@ -104,4 +119,4 @@ for(const path of [browser,edge]){
  }
  report.modules.push({path,sha256:sha(text),inventories:inventories.length,sites:results});
 }
-writeFileSync(combined?'build/combined-site-comparison.json':'build/studio-site-comparison.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(selection?'build/selection-site-comparison.json':combined?'build/combined-site-comparison.json':'build/studio-site-comparison.json',JSON.stringify(report,null,2)+'\n');

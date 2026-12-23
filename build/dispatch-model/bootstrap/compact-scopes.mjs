@@ -118,9 +118,11 @@ export function compactScopes(source,lib,host,shortest=false,lexical=false){
 if(import.meta.main){
  const lexical=process.argv.includes('--lexical');
  const short=lexical||process.argv.includes('--short');
- const output=lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
- const raw=readFileSync(lexical?'build/studio-checked.json':short?'build/service-edge.json':'build/account-inventory.json');
- assert.equal(sha(raw),lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+ const selection=process.argv.includes('--selection');
+ if(selection)assert.ok(lexical);
+ const output=selection?'build/release-selection-combined':lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
+ const raw=readFileSync(selection?'build/selection-studio-checked.json':lexical?'build/studio-checked.json':short?'build/service-edge.json':'build/account-inventory.json');
+ assert.equal(sha(raw),selection?'6d2341ec8a4bd3e885eaae79144e6c215602bcfd47678004c6fd1b1ad146c621':lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
  const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
  const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
