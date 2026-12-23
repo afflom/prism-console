@@ -1,12 +1,12 @@
 // Verify the first four J-29 steps on a disposable installation. A retained
 // member uploads from Chromium and reopens SCM across a worker restart.
-// This does not perform the web-agent upload or submit a release.
+// An agent session can instead supply its saved plan. No submission.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {createSessionRecorder,journeySpec,sha,assertRedacted} from '../verifier/browser-capture.mjs';
-export async function captureDraftReadback(slot,root){
+export async function captureDraftReadback(slot,root,agentPlan){
  const {loadHostedDocument,waitForRestoredCustody,ensureEditorOpen}=await import(resolve(root,'tests/named-hosted.mjs'));
  const {origin,memberProfile,image:bundleBytes,installed:installation}=slot;
  const spec=journeySpec(bundleBytes,'J-29-zero-host-web-agent-release-handoff');
@@ -17,35 +17,42 @@ export async function captureDraftReadback(slot,root){
    page.setDefaultTimeout(180000);
    await rec.attachPage(page,origin);
    await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-   let header;
-   page.on('request',r=>{
-     if(r.url()!==origin+'/mcp'||r.method()!=='POST')return;
-     const p=r.postDataJSON()?.params;
-     if(p?.name==='prism_workspace_draft'&&p.arguments?.action==='put')header=p.arguments;
-   });
-   await loadHostedDocument(page,origin,false);
-   await waitForRestoredCustody(page);
-   await ensureEditorOpen(page);
-   const field=id=>page.locator('#workspace-'+id);
-   const action=async(id,expected)=>{
-     await field(id).click();
-     await page.waitForFunction(()=>!/^Checking|^Saving encrypted/.test(document.getElementById('workspace-status').textContent));
-     const result=await field('status').textContent();
-     console.log(id,expected.test(result));
-     assert.match(result,expected);
-   };
-   await field('value').fill('SCM Δ');
-   await action('preview',/^Previewed/);
-   const edit=JSON.parse(await page.locator('#comp-output').textContent());
-   await field('summary').fill('Review a Testnet model edit');
-   await field('operations').fill(JSON.stringify([{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]));
-   await action('handoff',/^Review the changes/);
-   await action('handoff',/^Saved SCM draft/);
+   let header,edit;
+   if(agentPlan){
+     header=agentPlan.finish.arguments;
+     edit={bundle:agentPlan.bundleBlake3,kernel:agentPlan.binding.kernelSha256};
+     assert.ok(edit.bundle&&edit.kernel);
+   }else{
+     page.on('request',r=>{
+       if(r.url()!==origin+'/mcp'||r.method()!=='POST')return;
+       const p=r.postDataJSON()?.params;
+       if(p?.name==='prism_workspace_draft'&&p.arguments?.action==='put')header=p.arguments;
+     });
+     await loadHostedDocument(page,origin,false);
+     await waitForRestoredCustody(page);
+     await ensureEditorOpen(page);
+     const field=id=>page.locator('#workspace-'+id);
+     const action=async(id,expected)=>{
+       await field(id).click();
+       await page.waitForFunction(()=>!/^Checking|^Saving encrypted/.test(document.getElementById('workspace-status').textContent));
+       const result=await field('status').textContent();
+       console.log(id,expected.test(result));
+       assert.match(result,expected);
+     };
+     await field('value').fill('SCM Δ');
+     await action('preview',/^Previewed/);
+     edit=JSON.parse(await page.locator('#comp-output').textContent());
+     await field('summary').fill('Review a Testnet model edit');
+     await field('operations').fill(JSON.stringify([{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]));
+     await action('handoff',/^Review the changes/);
+     await action('handoff',/^Saved SCM draft/);
+   }
    assert.ok(header?.artifactManifest);
    assert.equal(header.releaseKappa,edit.bundle);
    await rec.flush();
    assert.equal(rec.evidenceForStep('workspaceDraftArtifact'),null);
    await slot.restart();
+   if(agentPlan)await loadHostedDocument(page,origin,false);
    await page.goto(origin+'/#scm');
    await page.reload();
    await waitForRestoredCustody(page);
@@ -62,7 +69,8 @@ export async function captureDraftReadback(slot,root){
    assert.equal(rec.pageErrors.length,0);
    const [upload,put,list,read,submit]=spec.steps;
    assert.equal(submit,'submitGraphDelta');
-   for(const key of [upload,put,list,read])assert.equal(rec.evidenceForStep(key,spec.id)?.ok,true,key);
+   if(agentPlan)for(const key of [upload,put])assert.equal(rec.evidenceForStep(key,spec.id),null);
+   for(const key of agentPlan?[list,read]:[upload,put,list,read])assert.equal(rec.evidenceForStep(key,spec.id)?.ok,true,key);
    assert.equal(rec.evidenceForStep(submit),null);
    const proof=rec.evidenceForStep(read,spec.id);
    const files=header.artifactManifest;

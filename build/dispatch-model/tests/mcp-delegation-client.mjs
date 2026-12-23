@@ -5,7 +5,7 @@
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-const [,,endpoint,loopback]=process.argv;
+const [,,endpoint,loopback,ledger]=process.argv;
 const {publicKey,privateKey}=generateKeyPairSync('ed25519');
 const publicKeyRaw=publicKey.export({format:'jwk'}).x;
 const signed=claims=>{
@@ -13,22 +13,32 @@ const signed=claims=>{
  return payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url');
 };
 const mint=(claims={})=>signed({publicKeyRaw,iat:Math.floor(Date.now()/1000),...claims});
+let checked=0,offLedger=false;
 let client,draftKey,bearer=mint,retained,last;
 // The public endpoint is the only MCP address. The loopback listener carries it
 // to the isolated worker because this fixture has no external network.
 const exchange=async(input,init)=>{
+ if(offLedger)throw Error('Ledger mismatch');
  const url=new URL(input);
  if(url.origin!==new URL(endpoint).origin)throw Error('Unexpected outbound request');
  const headers=new Headers(init?.headers);
  const token=bearer();
  if(token)headers.set('authorization','Bearer '+token);
  if(draftKey)headers.set('x-uor-draft-key',draftKey);
- const response=await fetch(loopback+url.pathname+url.search,{...init,headers});
+ const response=await fetch(loopback+url.pathname+url.search,{...init,headers,redirect:'error'});
+ if(ledger){
+   if(response.headers.get('x-prism-ledger')!==ledger){
+     offLedger=true;
+     throw Error('Ledger mismatch');
+   }
+   checked++;
+ }
  last={status:response.status};
  return response;
 };
 const actions={
  key:()=>({publicKeyRaw}),
+ ledger:()=>({checked,offLedger}),
  // Sign an OAuth authorization code with the agent key. No human key is used.
  authorizeCode:claims=>{
    const payload=Buffer.from(JSON.stringify({...claims,publicKeyRaw})).toString('base64url');

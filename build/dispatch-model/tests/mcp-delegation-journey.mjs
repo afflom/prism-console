@@ -12,8 +12,8 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 const fingerprint=key=>'sha256:'+sha(key);
 const now=()=>Math.floor(Date.now()/1000);
 
-function agentProcess(loopback,endpoint){
- const child=fork('tests/mcp-delegation-client.mjs',[endpoint,loopback],{env:{},stdio:['ignore','inherit','inherit','ipc'],
+export function agentProcess(loopback,endpoint,ledger){
+ const child=fork('tests/mcp-delegation-client.mjs',[endpoint,loopback,...(ledger?[ledger]:[])],{env:{},stdio:['ignore','inherit','inherit','ipc'],
    execArgv:['--permission','--allow-fs-read=tests/mcp-delegation-client.mjs','--allow-fs-read=node_modules','--allow-fs-read=package.json']});
  let id=0;const pending=new Map();
  const stopped=code=>{for(const {reject} of pending.values())reject(Error('Agent process exit '+code));pending.clear()};

@@ -569,3 +569,44 @@ On f440024d the combined run checked 93 SDK responses and 73 SCM
 responses on one ledger. It reproduced five files from 25 parts.
 Each subsequent profile read checked six responses and rejected nine
 altered observations. The separate SCM-only control checked 74 responses.
+
+### J-29 from a delegated contributor to a maintainer in SCM
+
+Use the same BRIDGE and isolated address image as the combined runner
+above. Run from the browser journey branch in `build/dispatch-model` with
+the locked dependencies installed in that directory. The SDK child runs
+with restricted file access.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2
+node tests/agent-handoff-demand.mjs "$BRIDGE"
+```
+
+A disposable steward approves a newly enrolled maintainer. The maintainer
+registers an SDK contributor in Chromium. After restart the contributor
+checks its identity, calls `prism_compile` with a title edit and requests
+the private handoff plan. The agent checks the requested operations, file
+list, manifest and part bytes before sending any write. It fills the
+manifest with the returned receipt IDs, then saves it. The maintainer
+revokes the grant. A repeat save after restart must fail with HTTP 401.
+
+The test shares the temporary profile's workspace encryption key in
+memory with the SDK child. The child uses its own signing key. This test
+only runs on loopback with a fresh profile. It does not demonstrate how
+an external agent would obtain scoped draft access in production. Do
+not give a production workspace key to an agent.
+
+In a new Chromium session the maintainer selects the specific SCM draft.
+The session must contain no browser upload or save. The readback checks
+the private manifest and every pinned part, then compares the reproduced
+bundle and kernel identifiers against the agent's plan. A fresh session
+checks the maintainer's identity, role and ledger once more.
+
+On f440024d the SDK checked 32 ledger responses and saved 25 parts
+plus one manifest for five files. Twelve altered plans failed before any
+writes. The browser verified 36 ledger responses during readback and
+six more during the identity check. The separate J-33 and browser-upload
+control also passed with 93 SDK responses, 74 browser responses and two
+six-response identity checks. These counts describe individual runs.
+The independent release comparison, complete staging and submission on
+the proposed build remain open.

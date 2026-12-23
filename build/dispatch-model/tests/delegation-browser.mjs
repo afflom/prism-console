@@ -92,6 +92,18 @@ export async function assistantBrowser(slot,member){
  try{await open()}catch(error){await context?.close();throw error}
  return {
    alice,
+   // Only a newly created loopback test profile may share its synthetic
+   // workspace encryption key. The member's signing key stays in Chromium.
+   async connectDisposableDrafts(agent){
+     assert.ok(slot.disposable&&/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(origin));
+     const query=page.waitForRequest(req=>req.url()===origin+'/mcp'&&req.method()==='POST'&&
+       req.headers()['x-uor-draft-key']&&req.postData()?.includes('workspaceDrafts'));
+     await page.goto(origin+'/#scm');
+     await by('scm-drafts-refresh-btn').click();
+     const key=(await query).headers()['x-uor-draft-key'];
+     assert.ok(key&&key.length===43);
+     await agent.send('connect',{key});
+   },
    async register(grant,owner){
      await page.goto(origin+'/#onboarding');
      await by('onb-tab-4').click();
