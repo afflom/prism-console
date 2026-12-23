@@ -16,7 +16,7 @@ const {default:http}=await import('node:http');
 const {tmpdir}=await import('node:os');
 const {join}=await import('node:path');
 const {blake3}=await import('@noble/hashes/blake3');
-const {installation:image,activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
+const {modeled,installation:image,activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
 const {canonical}=await import('../verifier/canonical.mjs');
 const {readPrivatePart}=await import('../verifier/private-part-read.mjs');
 const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
@@ -29,9 +29,9 @@ const readJson=file=>JSON.parse(fs.readFileSync(file));
 
 // Everything here is checked before the first request.
 function prepare(config,rehearsal=false){
- for(const field of networkFields)assert.ok(config?.[field],'Missing '+field);
- const installation=hostedInstallation(config,fs.readFileSync(config.receipt),installedRaw,rehearsal,image);
- const raw=fs.readFileSync(candidateFile);
+ if(!modeled)for(const field of networkFields)assert.ok(config?.[field],'Missing '+field);
+ const installation=modeled?.installation??hostedInstallation(config,fs.readFileSync(config.receipt),installedRaw,rehearsal,image);
+ const raw=modeled?.raw??fs.readFileSync(candidateFile);
  assert.equal(sha(raw),config.candidateSha256,'Candidate differs from the fixture run');
  const accounts=readJson(config.identities),[author,other]=['author','other'].map(name=>{
    const {subject,jwk}=accounts[name]??{};assert.match(subject??'',/^uor:\/\/./,'Missing identity '+name);
@@ -43,7 +43,7 @@ function prepare(config,rehearsal=false){
 }
 function plan({installation,author,other,expected,candidate}){
  const staged=[...expected.parts].filter(([path])=>!Object.hasOwn(evidenceRefused,path)),parts=staged.reduce((n,[,p])=>n+p.length,0);
- return {installation,candidate,accounts:{author:author.subject,other:other.subject},steps:[
+ return {installation,candidate,accounts:modeled?2:{author:author.subject,other:other.subject},steps:[
    'Compare all '+assets.size+' files with the pinned image',
    'Upload the private revision, lose one reply, resume from receipts and read every part back',
    'Rebuild the candidate from the saved draft and compare it with the fixture run',
@@ -120,7 +120,7 @@ async function stageHandoff({installation,author,other,raw,expected,candidate},s
 }
 // If the run stops, the file keeps the receipts of what was already written.
 async function stageTo(path,ready,scope,restart){
- fs.closeSync(fs.openSync(path,'wx'));
+ fs.closeSync(fs.openSync(path,'wx',0o600));
  const written={type:'prism.release-handoff.interrupted.v1',receipts:[],rows:[]},save=value=>fs.writeFileSync(path,JSON.stringify(value,null,2)+'\n');
  const state=await stageHandoff(ready,scope,restart,written).catch(error=>{save(written);throw error});
  save(state);return state;
@@ -228,7 +228,7 @@ const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:pr
 if(process.argv.includes('--rehearse'))await rehearse();
 else{
  assert.ok(option('config'),'Missing --config. Use --dry-run, --stage or --compare with it, or --rehearse alone.');
- const ready=prepare(readJson(option('config')));
+ const ready=prepare(modeled?.config??readJson(option('config')));
  if(process.argv.includes('--dry-run'))console.log(JSON.stringify(plan(ready),null,2));
  else if(option('stage')){
    const state=await stageTo(option('stage'),ready,'publisher-testnet');

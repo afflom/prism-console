@@ -34,14 +34,18 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 // imports this file and uses that image.
 const direct=process.argv[1]===fileURLToPath(import.meta.url),replacement=['replacement','ownership'].find(name=>process.argv.includes('--'+name)),isolated=!direct||Boolean(replacement)||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
 const installation=isolated?isolatedImages[['replacement','ownership'].indexOf(replacement)+1]:other??'handoff-files-child';
-const directory='build/',endpoint=new URL(isolated?'https://handoff.test/mcp':'https://prism.uor.foundation/mcp');
-const installedRaw=fs.readFileSync(directory+installation+'.json'),installed=JSON.parse(installedRaw);
-assert.equal(sha(installedRaw),installations[installation]);
+import {edits} from './handoff-edits.mjs';
+import {modeledRelease} from '../verifier/modeled-release.mjs';
+export let modeled;
+if(process.argv.includes('--modeled')){
+ assert.ok(!direct&&!replacement&&!other&&!process.argv.includes('--rehearse')&&process.argv.includes('--config'));
+ const config=JSON.parse(fs.readFileSync(process.argv[process.argv.indexOf('--config')+1]));
+ modeled={config,...await modeledRelease(config,edits)};
+}
+const directory='build/',endpoint=new URL(modeled?modeled.installation.origin+'/mcp':isolated?'https://handoff.test/mcp':'https://prism.uor.foundation/mcp');
+const installedRaw=modeled?.image??fs.readFileSync(directory+installation+'.json'),installed=JSON.parse(installedRaw);
+if(!modeled)assert.equal(sha(installedRaw),installations[installation]);
 const uiPath='/artifacts/console-ui-model.json',sourcePath='/artifacts/prism-workspace-source.json';
-// The revision changes the interface, its text encoding and the kernel.
-const edits=[{op:'definePage',value:'Handoff'},{op:'setPageTitle',control:'Handoff',value:'Übergabe 引き渡し 🚀'},
- {op:'setPageText',control:'Handoff',value:'Δ rebuilt'},
- {op:'setTransition',prism:'prism-compiler',from:'Idle',event:'summon',value:'OfflineReady'}];
 const operations=[{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}];
 const summary='Stage the rebuilt console and kernel';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));

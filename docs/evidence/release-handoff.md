@@ -364,3 +364,28 @@ The promoted version label therefore does not mean that a new kernel is served.
 
 The reviewer states each required condition separately from the run. It refused
 all 33 altered copies of the report, and all 36 for each of the two Testnet images.
+
+### On-demand installation
+
+Use `node --max-old-space-size=3200 tests/release-handoff-network.mjs --modeled --config "$PRIVATE_CONFIG" --dry-run`.
+Keep the same selectors for `--stage STATE` and `--compare STATE --records EXPORT`.
+The private JSON configuration has the following fields.
+
+* `bridge` and `reviewRoot` are absolute trusted dispatch-model paths for #35 and #31.
+* `model`, `base`, `packageDirectory`, `installation` point to the public model,
+  reviewed Studio base, deployed package and #35 exported installation.json.
+* Supply the independent operator public JWK as `authorizationKey` and the
+  active selection as `pins` (origin, imageSha256, requestSha256,
+  packageManifestSha256, slotSha256 and ledgerSha256).
+* `candidate` is the exact bundle from the installation for the edits in
+  tests/handoff-edits.mjs. Supply its independent `candidateSha256` and the
+  private `identities` file used by the fixed-image command.
+
+The signed recovery and the independent rebuild of both images precede
+loading account keys. The complete installation binding must match again
+at comparison. Keep all three output files private.
+
+Run `node --max-old-space-size=3400 tests/modeled-release.mjs "$BRIDGE" "$REVIEW_ROOT"`
+to exercise the selector without network requests. The fresh issuer run
+reproduced dd10b701 and child fd443ed6, rejecting ten changed inputs.
+This check ends before staging or submission.
