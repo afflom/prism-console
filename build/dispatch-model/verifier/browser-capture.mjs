@@ -202,7 +202,12 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     const matching=[];
     for(const [key,spec] of specs){
       if(!spec.path||spec.path.split('?')[0]!==url.pathname)continue;
-      if(spec.path.includes('?')&&spec.path!==url.pathname+url.search)continue;
+      if(spec.path==='/?candidate=preview'){
+        const ids=url.searchParams.getAll('candidate');
+        const headers=response.headers();
+        if(ids.length!==1||!/^[a-f0-9]{80}$/.test(ids[0])||response.status()!==200||
+          headers['x-uor-candidate-uuid']!==ids[0]||!/^[a-f0-9]{64}$/.test(headers['x-uor-candidate-revision']??''))continue;
+      }else if(spec.path.includes('?')&&spec.path!==url.pathname+url.search)continue;
       const selector=key.split('#')[1];
       const anonymousField=tool==='execute_graphql'&&method==='POST'&&!request.headers().authorization&&
         ['userAgents','roleBindings'].includes(selector)&&

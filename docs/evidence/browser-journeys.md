@@ -391,3 +391,39 @@ CHROMIUM=/usr/bin/chromium node tests/patch-step-capture.mjs "$LEGACY_IMAGE" "$M
 
 Chromium captured each matching response and refused both substitutions
 on 2b032237 and 3ebc4732. This test checks asset capture only.
+
+### J-24 candidate preview, promotion and causal readback
+
+[`tests/slot-preview.mjs`](../../build/dispatch-model/tests/slot-preview.mjs)
+exports `captureJ24`, `slotPreview`, and `readStableSnapshot` for the combined
+capture (with optional `preview: true` in `tests/peer-replay.mjs`) and runs
+standalone against `main`'s on-demand `dd10b701` installation (`--model-governance`
+enabled on `publisher/materialized.mjs` so valid `GET /?candidate=<80-hex>`
+previews reach the kernel while invalid shapes fail closed) and `#17`'s
+`runHostedLifecycle`.
+
+`verifier/browser-capture.mjs` now matches step `'/?candidate=preview'` only on
+a real `200` response for a single 80-hex `?candidate=` query carrying matching
+`x-uor-candidate-uuid`, 64-hex `x-uor-candidate-revision`, and `x-prism-ledger`
+(rejecting literal `400` `/?candidate=preview` requests).
+
+Verified locally on a disposable `dd10b701` on-demand installation (`origin/main`
+`f4cc79d`, `Chromium`, no hosted credit claimed):
+- `withApprovedMember`: `Resumed approval 6 checked`, `64` enrollment responses,
+  `3` restarts, `12` member transition responses, `0` off-ledger.
+- `#17` `runHostedLifecycle`: `202` ledger-checked responses, redacted leak
+  check passed.
+- J-24 (`captureJ24`): contributor submitted a disposable Studio proposal;
+  distinct steward-approved maintainer verified negative preview probes
+  (`[503, 404, 503]`), loaded `/?candidate=<uuid>#scm` (`200`,
+  `private, no-store`, exact headers and preview JSON), approved and promoted
+  via `#scm-sign-top-btn` (`submitReleaseSignature`, `preparePromotionStatement`,
+  `waitForCausalWrite` backed by `deployApprovedRelease` digests), observed
+  post-promotion preview `404`, restarted the slot, confirmed causal readback
+  matched in a fresh readback session (`causalReadMatched: true`), and verified
+  read-only `https://prism.uor.foundation` (`1.51.0`) unchanged before/after
+  (`stableChanged: false`).
+- `reviewHostedBrowser`: `observed: ["J-24-race-free-causal-consistency-and-preview"]`,
+  `incompleteCount: 36`, `tamperedRefused: 6`, `releaseReady: false`.
+- `tests/browser-step-capture.mjs` and `.github/acceptance.test.mjs` (13/13)
+  passed.

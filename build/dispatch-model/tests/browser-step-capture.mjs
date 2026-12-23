@@ -54,5 +54,30 @@ try{
  assert.equal(ui.evidenceForStep('/mcp#prism_compile'),null);
  assert.equal(ui.responsesOffLedger,1);
  assert.ok(ui.ledgerError);
- console.log('Seven observed steps and three refusals on intercepted Chromium requests');
+ const candidateUuid='b'.repeat(80),candidateRevision='c'.repeat(64);
+ const previewPage=await browser.newPage();
+ await rec.attachPage(previewPage,origin);
+ await previewPage.route('**/*',route=>{
+   const u=new URL(route.request().url());
+   if(u.searchParams.get('candidate')==='preview'){
+     return route.fulfill({status:400,body:'',contentType:'text/plain',headers:{'x-prism-ledger':ledger.ledgerSha256}});
+   }
+   if(u.searchParams.get('candidate')===candidateUuid){
+     return route.fulfill({status:200,body:'<html><body>preview</body></html>',contentType:'text/html',
+       headers:{'x-prism-ledger':ledger.ledgerSha256,'x-uor-candidate-uuid':candidateUuid,'x-uor-candidate-revision':candidateRevision}});
+   }
+   return route.fulfill({status:200,body:'<html><body>ok</body></html>',contentType:'text/html',headers:{'x-prism-ledger':ledger.ledgerSha256}});
+ });
+ await previewPage.goto(origin+'/');
+ await previewPage.evaluate(()=>fetch('/?candidate=preview').then(r=>r.status));
+ await rec.flush();
+ assert.equal(rec.evidenceForStep('/?candidate=preview'),null,'400 literal /?candidate=preview must not match');
+ await previewPage.evaluate(id=>fetch('/?candidate='+id).then(r=>r.status),candidateUuid);
+ await rec.flush();
+ const previewEv=rec.evidenceForStep('/?candidate=preview');
+ assert.equal(previewEv?.kind,'request');
+ assert.equal(previewEv?.httpStatus,200);
+ assert.equal(previewEv?.ok,true);
+ await previewPage.close();
+ console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');
 }finally{await browser.close()}
