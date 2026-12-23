@@ -137,3 +137,57 @@ node --max-old-space-size=2400 tests/release-sites.mjs --trust
 ```
 
 `1b420669` and `823780b8` still reproduce and stay the controls.
+
+## Independent selection review on the combined editor
+
+The review applies to the [combined editor](workspace-editor.md) only,
+`263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e`.
+It uses disposable identities and an in-memory ledger. It makes no claim
+about the deployed directory, actual publishers or release acceptance.
+
+The two groups have 11 and 23 callbacks. All 12 enclosing functions
+match the declarations in `d96a42f5`. The verifier checks the ordered
+v3 callback digests again and checks that each occurrence is inside
+the reviewed function. The earlier image keeps its original inventory.
+
+| Functions | Scope of the review |
+| --- | --- |
+| `rekorPostJson`, `rekorFetchSortedEntries`, `resolveChunkedAsset` | Transport, log ordering, complete batches when required, and joining verified parts. The model specifies the endpoints, retry and batch limits, record type and candidate count. |
+| `verifyRekorEnvelope`, `recordSigner`, `decodeKernelBundle` | First-signature verification, key extraction, bundle decoding and digest comparison. |
+| `versionAllows`, `statementFits`, `firstVerified`, `verifyAndDecodeKernelEntry` | Apply the component comparisons and record patterns and decode the first matching record. |
+| `resolveDelegatedOperatorKeys`, `resolveEdgeKernel` | Apply modeled grant, revocation, certificate, signer, source order, digest and cache rules. The processor replays the delegation log oldest first. |
+
+Run from `build/dispatch-model` after building the images for the
+combined editor review.
+
+```sh
+node tests/selection-review.mjs
+node --max-old-space-size=2140 tests/selection-compiler-review.mjs
+node --max-old-space-size=2140 tests/composed-review.mjs
+node --max-old-space-size=2140 tests/unpinned-functions.mjs build/transaction-editor.json --selection
+node --max-old-space-size=2140 tests/editor-review.mjs --transaction-editor
+```
+
+Both execution paths passed 30 explicit cases each. These include
+operator patch limits, revoked and restored grants, a missing second
+batch containing a revocation, signed chunks, certificate eligibility,
+DNS precedence and site fallback. A missing batch disqualified the
+operator while retaining the maintainer release. Offline refresh kept
+the last verified release under the existing unbounded stale policy.
+
+Both compilers refused refresh intervals of 59 and 301 seconds and
+three substitutions to the digest, completeness and certificate rules.
+Changing the refresh to 120 seconds produced identical bytes at
+`3fe248714fb54f43ea925d00e792c530dd939fae66339eee6d0c9f073c265c3b`.
+The worker kept the cached release one millisecond before the configured
+boundary and read the new release at that boundary, at 300 seconds
+on the parent and 120 on the child.
+
+The independent verifier refused substitutions to 38 fixed fields and
+five invalid refresh values. Changing any one of the 12 enclosing
+functions in both the library and served worker together failed with
+`Changed release helper`. All 106 browser and 57 edge relocation
+controls failed as intended. A page substitution withdrew all 189
+image-specific classifications including storage. The combined image
+has 337 generic and 572 application callbacks across 909 sites, with
+17 nonempty application groups. No publisher gate or served byte changed.

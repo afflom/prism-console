@@ -6,6 +6,7 @@ import {parse} from 'acorn';
 import {reviewedOwners} from '../verifier/reviewed-owners.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
+import {releaseModelPart} from '../verifier/release-selection.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
 
 function load(stem,pin){
@@ -53,6 +54,26 @@ for(const path of ['/manager-app.js',edge]){
    const prior=isDirectory?moduleReview(directory,path):row.entry==='rebuildWorkspace'?alternate:original;
    const old=prior.rows.find(r=>r.entry===row.entry);
    assert.ok(old,row.entry);
+   if(['rekorPostJson','DELEGATION_LEDGER_SUFFIX'].includes(row.entry)){
+     const categories={
+       'generic-transport':['rekorPostJson','rekorFetchSortedEntries','resolveChunkedAsset'],
+       'generic-crypto':['verifyRekorEnvelope'],
+       'generic-encoding':['decodeKernelBundle','recordSigner'],
+       'generic-interpreter':['verifyAndDecodeKernelEntry','versionAllows','firstVerified','statementFits',
+         'resolveDelegatedOperatorKeys','resolveEdgeKernel']
+     };
+     assert.equal(old.callbacks.length,row.entry==='rekorPostJson'?11:23);
+     let name,category;
+     for(const c of old.callbacks){
+       const found=Object.keys(categories).find(k=>categories[k].includes(c.name));
+       if(found){
+         name=c.name;category=found;
+         assert.equal(owner(name),prior.owner(name),name);
+       }
+       assert.ok(name&&!c.reviewed);
+       expected.push(key({...c,reviewed:{owner:name,category}}));
+     }
+   }
    if(isDirectory){
      const names=['DirectoryUnavailable','directoryValue','directoryMatches','directoryFields','readDirectory','directoryEffect','acceptsGrantee'];
      assert.equal(old.callbacks.length,names.length);
@@ -82,7 +103,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?23:106);
+ assert.equal(sites.length,path===edge?57:106);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -98,6 +119,30 @@ for(const path of ['/manager-app.js',edge]){
  }
  console.log(path,sites.length,'verified and the same number of moved sites refused');
 }
+// A field becoming editable by mistake must fail the independent verifier,
+// even if the generated worker and its source are changed in concert.
+const {runtime}=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+const model=runtime.releaseSelection;
+assert.equal(model.refreshSeconds,300);
+const project=releaseSelection=>releaseModelPart({...runtime,releaseSelection});
+for(const refreshSeconds of [60,120,300])project({...model,refreshSeconds});
+for(const refreshSeconds of [59,301,'120',null,60.5])
+ assert.throws(()=>project({...model,refreshSeconds}),/Release refresh out of range/);
+let refused=0;
+function checkFields(value,path=[]){
+ if(value!==null&&typeof value==='object'){
+   for(const [name,child] of Object.entries(value))checkFields(child,[...path,name]);
+   return;
+ }
+ if(path.join('.')==='refreshSeconds')return;
+ const changed=structuredClone(model);
+ const target=path.slice(0,-1).reduce((parent,key)=>parent[key],changed);
+ target[path.at(-1)]=typeof value==='boolean'?!value:typeof value==='number'?value+1:value===null?0:value+'!';
+ assert.throws(()=>project(changed),/Unreviewed release rules/,path.join('.'));
+ refused++;
+}
+checkFields(model);
+console.log(refused,'fixed release fields refused substitutions');
 const counts=decisions.counts;
 assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callbacks.totals.libraryAndMixed);
 assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
@@ -105,5 +150,8 @@ const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
 assert.equal(outstanding('requireMatch'),0);
+console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);
+assert.equal(outstanding('rekorPostJson'),0);
+assert.equal(outstanding('DELEGATION_LEDGER_SUFFIX'),0);
 assert.equal(renewedSites,14);
 console.log(counts);

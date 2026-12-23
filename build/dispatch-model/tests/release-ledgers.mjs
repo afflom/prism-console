@@ -131,5 +131,5 @@ async function observe(host,{ledger,documents,names,dns,faults,cidFails,visits=u
  return {outcomes,log};
 }
 const worlds=(n,from=0)=>Array.from({length:n},(_,i)=>{seed=from+i;return world()});
-return {worlds,observe,parties,entry,types,tag,wasm};
+return {worlds,observe,parties,entry,types,tag,wasm,frame};
 }
