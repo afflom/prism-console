@@ -3,14 +3,18 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parseExpressionAt} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
-import {readerActions,mediaDigests,stagePlan} from '../verifier/browsing.mjs';
+import {readerActions,mediaDigests,stagePlan,stageTransition} from '../verifier/browsing.mjs';
 import {changer} from './handoff-review.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-export function installStagePlan(source,lib,host){
+export function installStageTransition(source,lib,host){
+ return installStagePlan(source,lib,host,true);
+}
+export function installStagePlan(source,lib,host,transition=false){
  const next=structuredClone(source.runtime.browsing),parts=lib.drivers.controller;
  assert.equal(sha(canonical(next)),readerActions.rules);
  next.stage.plan=JSON.parse(readFileSync(new URL('../models/stage-plan.json',import.meta.url)));
+ if(transition)next.stage.commit.advance.transition=JSON.parse(readFileSync(new URL('../models/stage-transition.json',import.meta.url)));
  const compiled=host.blake3Hex(Buffer.from(canonical(next)));
  const pins={compiled,rules:sha(canonical(next)),helpers:{}};
  function update(name,replace){
@@ -50,9 +54,16 @@ export function installStagePlan(source,lib,host){
  });
  update('stepPersonalAppEvent',edit=>{
   edit('result=exec?.[p.result]||{};', 'requireMatch(journeyIs(rules.plan.eventChecks,{answer,exec,uri,before}),rules.plan.refusal);result=exec?.[p.result]||{};');
+  if(transition)edit('result=exec?.[p.result]||{};',`
+   result=exec?.[p.result]||{};
+   const guard=rule.transition;
+   if(guard){
+    const target=result[rule.state];
+    requireMatch(Number.isSafeInteger(target)&&target>=guard.minimum,journeyText(guard.message,{event,from}));
+   }`);
   edit('reset!=null?rules.commit.reset:rules.commit.advance','rules.commit[journeyText(rules.plan.event,{reset,event})]');
  });
- assert.deepEqual(pins,stagePlan);
+ assert.deepEqual(pins,transition?stageTransition:stagePlan);
  changer(source,lib,host)('compiler.controller',output=>{
   const guards=output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.filter(g=>g.$equal?.[1]===readerActions.compiled);
   assert.equal(guards.length,1);

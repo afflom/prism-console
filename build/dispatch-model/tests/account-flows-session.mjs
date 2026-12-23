@@ -11,6 +11,7 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {bounds} from '../bootstrap/account-control.mjs';
 import {accountControlPart} from '../verifier/account-control.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {cutoverImage,readerSigningImage} from '../verifier/signing-journey.mjs';
 import {authorityRequests} from './authority-requests.mjs';
 
 const clone=structuredClone;
@@ -19,12 +20,13 @@ const raw=name=>fs.readFileSync('build/'+name+'.json');
 const app=b=>b.assets['/manager-app.js'].bodyText;
 const worker='/artifacts/edge-translator-shim.js';
 
-const priorRaw=raw('issuer-transport'),prior=JSON.parse(priorRaw);
-const v6Raw=raw('account-flows-policy'),v6=JSON.parse(v6Raw);
-const imageRaw=raw('account-flows-session'),image=JSON.parse(imageRaw);
-assert.equal(sha(priorRaw),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
-assert.equal(sha(v6Raw),'9a772b42e5310a9d6c64f08434a14d2d932efa6fe2b61aff1d6b3ebd0c2f30ad');
-assert.equal(sha(imageRaw),'990129c22f749ca76ae696eaecd393e03467046524f688a6eaccfac92e00082d');
+const cutover=process.argv.includes('--cutover');
+const priorRaw=raw(cutover?'reader-signing':'issuer-transport'),prior=JSON.parse(priorRaw);
+const v6Raw=cutover?null:raw('account-flows-policy');
+const imageRaw=raw(cutover?'cutover':'account-flows-session'),image=JSON.parse(imageRaw);
+assert.equal(sha(priorRaw),cutover?readerSigningImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+if(!cutover)assert.equal(sha(v6Raw),'9a772b42e5310a9d6c64f08434a14d2d932efa6fe2b61aff1d6b3ebd0c2f30ad');
+assert.equal(sha(imageRaw),cutover?cutoverImage:'990129c22f749ca76ae696eaecd393e03467046524f688a6eaccfac92e00082d');
 assert.ok(imageRaw.length<8388608);
 assert.equal(sha(image.assets[worker].bodyText),sha(prior.assets[worker].bodyText));
 
@@ -42,13 +44,21 @@ assert.deepEqual(authorityRequests(source),authorityRequests(priorSource));
 
 // 1. Callback inventory checks: 59 -> 45, all 45 unreviewed and 100% identical to v6 (9a772b42).
 const cbRow=b=>runtimeReview(b).callbacks.modules.find(m=>m.path==='/manager-app.js').rows.find(r=>r.entry==='delegationResults');
-const beforeRow=cbRow(prior),v6Row=cbRow(v6),afterRow=cbRow(image);
-assert.equal(beforeRow.callbacks.length,59);
+const beforeRow=cbRow(prior),afterRow=cbRow(image);
+assert.equal(beforeRow.callbacks.length,cutover?45:59);
 assert.equal(afterRow.callbacks.length,45);
 assert.equal(afterRow.mixed,0);
 assert.equal(afterRow.model,0);
-assert.equal(afterRow.callbacks.filter(c=>c.reviewed).length,0);
-assert.deepEqual(afterRow.callbacks.map(c=>[c.name,c.sha256]),v6Row.callbacks.map(c=>[c.name,c.sha256]));
+const sites=row=>row.callbacks.map(c=>[c.name,c.sha256]);
+if(cutover){
+ const changed=sites(afterRow).filter(([,digest],i)=>beforeRow.callbacks[i].sha256!==digest).map(([name])=>name);
+ assert.deepEqual(changed,['accountPut','accountVal','accountAct','accountSync','accountRun','(anonymous)']);
+ const approved=row=>row.callbacks.filter(c=>c.reviewed).map(c=>[c.sha256,c.reviewed]);
+ assert.deepEqual(approved(afterRow),approved(beforeRow).filter(([,s])=>!['accountSync','accountRun'].includes(s.owner)));
+}else{
+ assert.equal(afterRow.callbacks.filter(c=>c.reviewed).length,0);
+ assert.deepEqual(sites(afterRow),sites(cbRow(JSON.parse(v6Raw))));
+}
 
 // 2. Harness loading.
 const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])];
@@ -380,6 +390,10 @@ for(const [badPath,re] of [
  writeRefused++;
 }
 
+// Release the differential corpus before loading the kernel.
+worlds.length=expected.length=0;hooks.clear();
+if(cutover)console.error(total,"sessions,",sessionImproved,"stale replies improved,",decided,"model mutations detected,",writeRefused,"write refusals");
+
 // 7. Compiler guard & editable bounds (native or --portable).
 const portable=process.argv.includes('--portable');
 const host=await loadHost(image.assets[worker].bodyText);
@@ -413,6 +427,7 @@ for(const alter of guardChanges){
  assert.equal(r.structuredContent.code,'BAD_CONTROLLER_PROJECTION');
 }
 
+if(cutover)console.error(guardChanges.length,"altered models refused");
 // 8. Tampered-helper refusal across every FunctionDeclaration in delegationResults.
 const text=app(image),[from,to]=cut(text);
 let guarded=0;
@@ -439,7 +454,7 @@ console.log(JSON.stringify({
  bytes:imageRaw.length,
  headroom:8388607-imageRaw.length,
  deltaBytes:imageRaw.length-priorRaw.length,
- callbacks:{before:beforeRow.callbacks.length,after:afterRow.callbacks.length,identicalToV6:true},
+ callbacks:{before:beforeRow.callbacks.length,after:afterRow.callbacks.length,...cutover?{retained:afterRow.callbacks.filter(c=>c.reviewed).length}:{identicalToV6:true}},
  cases:total,
  sessionImproved,
  explicitSessionTests:6,

@@ -45,3 +45,25 @@ as state minus one. A refused call is a different case. Recheck the
 missing-transition fix before selecting a release build. This unbound
 image supplies no independent evidence or release approval. Do not
 reuse earlier reports, staging records or proposal references for it.
+
+## Agent session and receiver checks on 9cd89c0f
+
+From build/dispatch-model run
+`node --max-old-space-size=3536 tests/account-flows-session.mjs --cutover`.
+The comparison uses the actual v5 parent and v7 child. Six account sites
+changed, including the audience listener. Of the 41 account approvals
+on the parent, 39 are still byte-identical and retained. The test also
+checks the account schema and editable bounds.
+
+In 8,000 native sessions the only eight changes in outcome were
+intentional stale or absent identity cases. Six targeted session checks,
+59 model substitutions and four forbidden write cases passed. The
+compiler refused ten altered account models. The verifier refused
+changes to all 29 account functions.
+
+The [archived 1.51.0 receiver](https://github.com/afflom/prism-console/pull/38#issuecomment-8010259299)
+attempted 390 disposable records with 214 bundle parts. It verified 387
+and refused the runtime declaration, standards witness and capability
+transcript. The inventory digest was null. No live submission occurred.
+Use the selected-image readback from #38 at c06336d5 with the bridge at
+ff61172c and this build's full digest to reproduce the refusal.

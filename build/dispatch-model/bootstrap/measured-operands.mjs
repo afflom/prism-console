@@ -1,4 +1,4 @@
-import {installStagePlan} from './stage-plan.mjs';
+import {installStagePlan,installStageTransition} from './stage-plan.mjs';
 import {installNamespacePage} from './namespace-page.mjs';
 import {installReaderMedia} from './reader-media.mjs';
 import {installReaderOwner} from './reader-owner.mjs';
@@ -20,6 +20,7 @@ import {installAccountTransport} from './account-transport.mjs';
 import {installAccountFlows} from './account-flows.mjs';
 import {installAccountFlowsPolicy} from './account-flows-policy.mjs';
 import {installAccountFlowsSession} from './account-flows-session.mjs';
+import {installAccountSetupFlows} from './account-setup-flows.mjs';
 import {installReadbackFlows} from './readback-flows.mjs';
 import {installAccountViews} from './account-views.mjs';
 import {installEdgeResponse} from './edge-response.mjs';
@@ -108,11 +109,21 @@ function installCutover(source,lib,host){
   .map(step=>step(source,lib,host));
  return ()=>{for(const apply of finish)apply()};
 }
+// The same with the stage's missing-transition fix and account setup, whose
+// interpreter signing and the editor share.
+function installCutoverSetup(source,lib,host){
+ const finish=[installStageTransition,installNamespacePage,installAccountFlowsSession,installReadbackFlows,installSetupFlows]
+  .map(step=>step(source,lib,host));
+ return ()=>{for(const apply of finish)apply()};
+}
 const variants=new Map([
+ ['--cutover-setup',['reader-signing','cutover-setup',installCutoverSetup,
+   'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1']],
  ['--setup-flows',['reader-signing','setup-flows',installSetupFlows,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','fe4c0693b976c58f4e1da2e65b307e7016ecd2c7c903a7565c61a15719cdfa0d']],
  ['--cutover',['reader-signing','cutover',installCutover,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','9cd89c0fa91e79fbd56410ab898f821f41a5f06990d05970af5d7426e5b62b5e']],
+ ['--stage-transition',['reader-signing','stage-transition',installStageTransition,'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','2f992d5b608a1777fd0e3adc7128f470c92aebb4399c93e5e6d2119dc39e009d']],
  ['--stage-plan',['reader-signing','stage-plan',installStagePlan,'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','1979e06385122dc48b65ecbc303bd885a62d5e229861ed898ee7084a73bdfbbc']],
  ['--namespace-page',['reader-signing','namespace-page',installNamespacePage,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88']],
@@ -153,6 +164,8 @@ const variants=new Map([
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','9a772b42e5310a9d6c64f08434a14d2d932efa6fe2b61aff1d6b3ebd0c2f30ad']],
  ['--account-flows-session',['issuer-transport','account-flows-session',installAccountFlowsSession,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','990129c22f749ca76ae696eaecd393e03467046524f688a6eaccfac92e00082d']],
+ ['--account-setup-flows',['combined-browser','account-setup-flows',installAccountSetupFlows,
+   '72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','f826a3377133809ac6a9ad4b2834c08afcadbfea43379ecfd9e12c4c4e284495']],
  ['--edge-dispatch',['recovery-page','edge-dispatch',installEdgeDispatch,
    'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e','0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']],
  ['--editor-flows',['issuer-transport','editor-flows',installEditorFlows,
@@ -319,7 +332,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installSetupFlows||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installCutoverSetup||install===installSetupFlows||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installAccountSetupFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -332,7 +345,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installUnusedData?['/manager-app.js','/artifacts/edge-translator-shim.js']:install===installEdgeDispatch?['/manager-app.js']:[installSharedBrowser,installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installSetupFlows,installCutover,installReadbackFlows,installSigningFlows,installAccountFlowsPolicy,installAccountFlowsSession,installCombinedFlows,installReaderActions,installStagePorts,installReaderFlow,installEditorPolicy,installStreamRoute,installAccountFlows,installDrawerOrder,installStageCommit,installStreamCollection,installEditorFlows,installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installUnusedData?['/manager-app.js','/artifacts/edge-translator-shim.js']:install===installEdgeDispatch?['/manager-app.js']:[installSharedBrowser,installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installCutoverSetup,installSetupFlows,installCutover,installReadbackFlows,installAccountSetupFlows,installSigningFlows,installAccountFlowsPolicy,installAccountFlowsSession,installCombinedFlows,installReaderActions,installStagePorts,installReaderFlow,installEditorPolicy,installStreamRoute,installAccountFlows,installDrawerOrder,installStageCommit,installStreamCollection,installEditorFlows,installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.
