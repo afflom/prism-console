@@ -101,3 +101,34 @@ deployment. The active run passed all 35 exercised journeys, including
 J-24. With the peer revoked only J-14 and its J-13 aggregate failed.
 Both runs rejected 17 alterations each. J-29 and J-32 were absent
 from both runs. The ledger and keys were disposable.
+
+## Signed persistence on the offline title build
+
+Use the [51b916f5 build](https://github.com/afflom/prism-console/blob/4ea180a/docs/evidence/live-version-review.md#combined-and-editable-offline-view)
+from #8 and a Node build with SQLite. Run from build/dispatch-model.
+
+```sh
+node --max-old-space-size=2520 tests/cross-os-identity.mjs --measurements \
+  --personal --graph --approval --durable --bundle build/edge-response.json \
+  --evidence build/peer-sqlite-run.json
+jq '{bundleSha256,kernelSha256,scope,browserEngine,node,persistence,probes,review}' build/peer-sqlite-run.json
+```
+
+The [public projection](peer-persistence.json) records three restarts
+of the private SQLite ledger. The driver routes ledger requests locally
+to publisher/storage.mjs and delays one approval index read. The first
+restart follows promotion, the second follows private publication and
+the last follows peer revocation. After closing the writer, a separate
+read-only process verified all 6, 9 and 15 signed entries respectively,
+including the statement identifiers, index tags and body digests. A
+one-bit signature change failed for each entry. The writer refused
+a substituted ledger ID on every reopen and returned the original
+bytes for every entry when reopened with the correct ID.
+
+The active and revoked results match the in-memory run on the same
+image, including 17 rejected alterations per run. The approval log
+index differs because the private publisher uses its own sequence.
+All 35 exercised journeys passed with the peer active. Revocation
+failed J-14 and its J-13 aggregate. This uses local transport and
+disposable authorities. J-29 and J-32 are absent. No hosted verdict
+or release authorization follows from these observations.

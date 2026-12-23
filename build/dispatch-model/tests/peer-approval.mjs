@@ -18,7 +18,7 @@ function signedPredicate(envelope,expectedKey,post){
  return JSON.parse(bytes).predicate;
 }
 
-export function peerApproval(){
+export function peerApproval(delay=delayIndex){
  let proposal,approval,promotion,delayed,proposer,reviewerKey,blocked=0;
  const order=[],previews=[],envelopes=[];
  let running=false;
@@ -40,7 +40,7 @@ export function peerApproval(){
    }else{
      assert.ok(reviewer&&proposal?.candidateUuid&&variables.p===proposal.candidateUuid,'Wrong review target');
      if(op==='submitReleaseSignature')assert.ok(variables.d.publicKeyRaw===reviewerKey,'Wrong approval signer');
-     if(op==='preparePromotionStatement'&&!delayed)delayed=delayIndex(approval.approvalUuid);
+     if(op==='preparePromotionStatement'&&!delayed)delayed=delay(approval.approvalUuid);
    }
    if(op==='submitGraphDelta'||op==='submitReleaseSignature')envelopes.push(variables.d);
    order.push(op);

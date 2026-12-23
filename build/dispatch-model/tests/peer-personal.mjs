@@ -5,7 +5,7 @@ import {reviewDraftRebase} from '../verifier/hosted-browser.mjs';
 import {createHash} from 'node:crypto';
 import {personalFixture} from './personal-fixture.mjs';
 
-export function peerPersonal(promotion){
+export function peerPersonal(promotion,storage){
  let graph,proposal,dismissed,queue,draftReceipt;
  let draftKey,authorization,prepared,published,receipt,rendered,executed;
  function observe(req,reply){
@@ -46,6 +46,7 @@ export function peerPersonal(promotion){
      draftReceipt=ack.rekorUuid;
      assert.match(draftReceipt,/^[0-9a-f]{80}$/);
      before=await promotion.promote(request,workspace);
+     await storage?.restart();
      await page.reload();
      await by('scm-scope-personal-btn').click();
      await by('scm-personal-refresh-btn').click();
@@ -71,6 +72,7 @@ export function peerPersonal(promotion){
    assert.equal(published.version,'0.2.0');
    assert.deepEqual(await workspace(),before);
    await draft.waitFor({state:'detached'});
+   await storage?.restart();
    await page.reload();
    await by('scm-scope-personal-btn').click();
    await by('scm-personal-refresh-btn').click();

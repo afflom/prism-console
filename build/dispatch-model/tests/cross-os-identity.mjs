@@ -16,9 +16,12 @@ import {expected,reviewCrossOsIdentity} from '../verifier/cross-os-identity.mjs'
 const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?fallback:process.argv[at+1]};
 const measurements=process.argv.includes('--measurements');
 const promotion=process.argv.includes('--graph')?(await import('./peer-promotion.mjs')).peerPromotion():null;
-const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal(promotion):null;
+const durable=process.argv.includes('--durable');
+if(durable)assert.ok(promotion&&process.argv.includes('--approval')&&process.argv.includes('--personal')&&measurements);
+const storage=durable?(await import('./peer-storage.mjs')).peerStorage():null;
+const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal(promotion,storage):null;
 if(personal)assert.ok(measurements);
-const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval():null;
+const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval(storage?.delay):null;
 if(approval)assert.ok(measurements,'--approval requires --measurements');
 if(promotion)assert.ok(personal);
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
@@ -222,6 +225,7 @@ try{
    await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
    if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();
  }
+ await storage?.restart();
  const peerServed=(await ends.peer.tell({})).served;
  await observe('unavailable-peer',()=>new Promise(done=>{ends.peer.child.once('exit',done);ends.peer.child.kill()}));
 
@@ -231,7 +235,8 @@ try{
    endpoints.push({role:end.role,uri:end.uri,address:'127.0.0.1:'+end.port,pid:end.child.pid,publicKey:end.key,served});
  }
  const record={journey:'J-14',probes,bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
-   scope:'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
+   ...storage?{persistence:storage.evidence}:{},
+   scope:storage?'Local SQLite publisher storage, intercepted transport, disposable keys and three loopback authorities. No hosted verdict.':'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
    mcpClient:'No separate MCP tool; the MCP row is an MCP-authenticated client on the same route.',
    browserEngine:'Chromium '+browser.version(),node:process.version,endpoints,matrix,pageErrors:errors};
  const save=()=>{
@@ -257,6 +262,7 @@ try{
  assert.ok(changed.every(Boolean),'A changed record passed review');
  assert.deepEqual(errors,[]);
 }finally{
+ await storage?.close();
  await browser.close();
  for(const end of Object.values(ends))end.child.kill();
 }
