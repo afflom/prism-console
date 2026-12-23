@@ -89,6 +89,9 @@ const results={
  'J-27-namespace-sovereign-personal-scm':{workspace:workspace.parentRevision,visibility:'private',sealed:true,
    published:true,ownerMatches:true,systemWrites:0},
  'J-28-personal-prism-app-launch':{pinned:true,verified:true,sandbox:'',nextState:'Bound',matches:true},
+ 'J-21':{catalog:catalog.items.flatMap(row=>[...row.embeds||[],row]).map(item=>item.kappa),privateReload:true,
+   issuer:'https://accounts.google.com',focus:'acct-oidc-email',operation:{op:'upsert_concern',prism:'console-ui',
+   payload:{id:'schema-driven-check',pattern:'pat.schema-generated-forms',summary:'Isolated persistence observation'}}},
  'J-13':{baseline:uiModel.userJourneys.map(j=>j.id).filter(id=>/^J-(0[1-9]|1[0-4])-/.test(id)).sort(),
    registered:uiModel.interactions.length,blocked:[],drift:[],orphans:0,attempts:[],fullSuite:false,
    warning:'Testnet did not qualify this workspace. No patch was proposed.',
@@ -256,6 +259,9 @@ for(const patch of [{workspace:sha('other')},{visibility:'public'},{sealed:false
  incomplete(row(graph.find(g=>g.id.startsWith('J-27-namespace')),{}, {},patch));
 for(const patch of [{pinned:false},{verified:false},{sandbox:'allow-scripts'},{nextState:'Unbound'},{matches:false}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-28-personal')),{}, {},patch));
+for(const patch of [{catalog:results['J-21'].catalog.slice(1)},{issuer:'http://localhost'},
+ {operation:{...results['J-21'].operation,op:'delete'}}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-21')),{}, {},patch));
 for(const patch of [{ratio:1},{ratio:22},{minimum:1},{mode:'other'},{fg:'other'},{bg:'other'}]){
  const samples=structuredClone(results['J-13'].samples);
  Object.assign(samples[0],patch);

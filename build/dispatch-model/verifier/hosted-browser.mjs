@@ -111,6 +111,22 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.nextState,'Bound');
    assert.equal(observed.matches,true);
    break;
+ case 'J-21-hoare-triple-persistence-and-protocol-closure':{
+   const feed=catalog();
+   assert.equal(feed.totalItems,feed.items.length);
+   const kappas=feed.items.flatMap(row=>[...row.embeds||[],row]).map(({kappa,...item})=>{
+     assert.equal(kappa,hash(Buffer.from(canonical(item))));
+     return kappa;
+   });
+   assert.ok(kappas.length);
+   assert.deepEqual(observed.catalog,kappas);
+   assert.deepEqual(observed.operation,{op:'upsert_concern',prism:'console-ui',payload:{
+     id:'schema-driven-check',pattern:'pat.schema-generated-forms',summary:'Isolated persistence observation'}});
+   assert.equal(observed.issuer,'https://accounts.google.com');
+   assert.equal(observed.focus,'acct-oidc-email');
+   assert.equal(observed.privateReload,true);
+   break;
+ }
  case 'J-13-in-prism-testnet-j01-j14':{
    const ui=model('/artifacts/console-ui-model.json');
    const baseline=ui.userJourneys.map(j=>j.id).filter(id=>/^J-(0[1-9]|1[0-4])-/.test(id)).sort();

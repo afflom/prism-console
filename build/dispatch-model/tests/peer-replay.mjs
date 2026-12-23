@@ -19,7 +19,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const store={writeCanonical:save,writeNamed:(_,doc)=>save(doc)};
  return {
    installation,
-   combine({rows,engine,files:more},{studio=false,queue=false,personal=false,grants=false}={}){
+   combine({rows,engine,files:more},{studio=false,queue=false,personal=false,grants=false,persistence=false}={}){
      assert.equal(engine,peer.engine);
      for(const [id,data] of more){
        assert.equal(sha(data),id);
@@ -35,6 +35,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
        ...(queue?['J-10-install-scm-stakeholder-app']:[]),'J-11-in-prism-compiler',
        ...(studio?['J-12-schema-generated-forms']:[]),...(diagnostic?[diagnostic.id]:[]),spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
        'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
+       ...(persistence?['J-21-hoare-triple-persistence-and-protocol-closure']:[]),
        'J-22-wasm-admission-planted-defect-rejection','J-23-mcp-oauth-cimd-compliance',
        ...(separateNamespace(bundleBytes)?[machineJourney]:[]),
        'J-26-zero-trust-user-isolation-and-threat-model',
