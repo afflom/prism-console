@@ -1637,3 +1637,48 @@ The separate smoke run checked J-30 and the first five J-32 steps over
 temporary installation. The older combined image still used bridge.test
 and passed its smoke run over ten responses. Hosted report controls use
 synthetic inputs. J-32 still needs a real provider link.
+
+### Combined enrollment installation and provider preflight
+
+The isolated review.test image is derived from #8 at d7462db9.
+The [request](enrollment-review-request.json) is unsigned. From
+build/dispatch-model with fresh output paths run
+
+```sh
+node tests/shared-browser-fixture.mjs --enrollment
+seed=build/enrollment.json
+s=3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/enrollment-review-bound.json
+b=293ab6bc582c080e55c516959904d22195a7ef6aa222c09750cf73787701ae59
+image=build/publisher-enrollment-review.json
+i=f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403
+request=../../docs/evidence/enrollment-review-request.json
+r=7a45677f585cd1ea120f90e3a6d6ab6578399dfeb76e46e37708e1276efbae4c
+node bootstrap/combined-origin.mjs --enrollment --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/enrollment-review-slot --model "$model" "$m" "$image" "$i"
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$request"
+node bootstrap/package-slot.mjs build/enrollment-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/enrollment-review-slot && sha256sum -c SHA256SUMS)
+```
+
+The installed image contains 8,155,175 bytes. All six package files
+passed checksum verification. Native and portable MCP matched GraphQL
+on source `blake3:487380ac3e4a0441dc2d1ee4e9489a5ed153ec2b0ee332ab0974d52e957e67d4`.
+Both rejected two wrong issuers and two wrong resources. The J-23
+client metadata URL is the only allowed journey operand change.
+The two inventories passed and eight substitutions failed.
+
+```sh
+node tests/combined-inventory.mjs --enrollment
+CHROMIUM=/usr/bin/chromium node tests/provider-demand.mjs --enrollment --smoke
+node tests/provider-demand-review.mjs
+node tests/provider-link-hosted-review.mjs
+```
+
+The fresh profile completed J-30 and the first five steps of J-32.
+Ten ledger responses confirmed that the contact stayed unverified.
+The hosted report test rejected 19 synthetic alterations. Live provider
+verification and the remaining J-32 steps remain outstanding.

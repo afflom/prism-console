@@ -49,3 +49,11 @@ export const signingBrowser=Object.freeze({
  kernel:'12244bbecae74e6385d9702e28282fc1227144a280332a7faaa03880d304af4b',
  successor:'1b415fc5c5b602e0fd788b7b32c0f0fbeefa3f525909c76216e3d94f9ebe5cde'
 });
+
+export const enrollmentBrowser=Object.freeze({
+ seedPath:'build/enrollment.json',projectionPath:'build/publisher-enrollment-review.json',
+ candidate:'3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1',
+ projected:'f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403',
+ kernel:'72ab560ee65dbe8b568191ade28d70aeda49b167278ea2a7645dc6cad4cf5ad2',
+ successor:'d1e1245dde35046bf170a1e0af78044dbc5e704ee9f462554f5c3eb22967a451'
+});

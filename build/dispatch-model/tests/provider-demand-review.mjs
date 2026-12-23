@@ -8,8 +8,8 @@ import {assertRedacted,sha} from '../verifier/browser-capture.mjs';
 import {demandOptions,reviewDirectory} from './provider-demand-options.mjs';
 
 import {loopback} from "./provider-loopback.mjs";
-import {signingBrowser} from "../verifier/combined-origin.mjs";
-for(const [origin,pin] of [["https://bridge.test",signingBrowser.projected],["https://review.test",undefined],["https://review.test","0".repeat(64)],["https://other.test",signingBrowser.projected]]){
+import {signingBrowser,enrollmentBrowser} from "../verifier/combined-origin.mjs";
+for(const [origin,pin] of [["https://bridge.test",enrollmentBrowser.projected],["https://bridge.test",signingBrowser.projected],["https://review.test",undefined],["https://review.test","0".repeat(64)],["https://other.test",signingBrowser.projected]]){
  assert.throws(()=>loopback(origin,443,"missing.pem",pin),assert.AssertionError);
 }
 const base=mkdtempSync(join(tmpdir(),'j30-output-'));
