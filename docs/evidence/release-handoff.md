@@ -29,7 +29,7 @@ node --max-old-space-size=2500 tests/release-handoff-network.mjs --rehearse
 
 `--testnet` needs `build/publisher-testnet.json` from the
 [#35 recipe](https://github.com/afflom/prism-console/pull/35), with SHA-256
-`5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b`. It also saves
+`f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e`. It also saves
 the rebuilt candidate, which the last command needs.
 
 The native engine takes about 4 minutes and the portable engine about 20. Each
@@ -164,8 +164,8 @@ bytes. Three things differ:
 
 ## The Testnet image
 
-`--testnet` repeats every step on `5195b768`, the image planned for the hosted
-Testnet. **This is still a fixture run.** Requests enter through the generated
+The two-engine results below describe the previous image `5195b768` at
+[f36bd9c1](https://github.com/afflom/prism-console/tree/f36bd9c1). Use that revision to reproduce this historical fixture. The current network rehearsal uses `f200541f` as described below. Requests enter through the generated
 translator, as in the #35 tests. It resolves its kernel from signed fixture
 records and reaches the workspace ledger only through a private service binding
 on a SQLite file. Each cold worker opens the file again. The results are in
@@ -206,6 +206,18 @@ image:
 
 ## Runner for the hosted run
 
+The runner now checks the [#35 request](https://github.com/afflom/prism-console/blob/0510b211/docs/evidence/publisher-installation-request.json)
+with digest `5ef3fdc3` and image `f200541f`. The [current package checks](https://github.com/afflom/prism-console/blob/0510b211/docs/evidence/f200541f/slot-countersign.json)
+cover the private receipt read that failed on the previous image.
+
+For the current local rehearsal, the native fixture ran through the cold
+review rebuild. The unmodified network runner then rebuilt the same candidate
+from the recovered draft, compared it byte for byte and staged it on SQLite.
+The candidate was 8,360,028 bytes with SHA-256
+`3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15`.
+The three missing evidence files still prevent submission. This run covers
+the network path only. The earlier two-engine report remains separate.
+
 [`tests/release-handoff-network.mjs`](../../build/dispatch-model/tests/release-handoff-network.mjs)
 runs the upload, readback, rebuild, staging and comparison over HTTP. **It has not
 been run against a hosted installation.** It never submits, approves or promotes.
@@ -225,23 +237,23 @@ Keep these files outside the checkout. The configuration has exactly these field
 | `receiptSha256` | Receipt digest, obtained from the operator over a separate authenticated channel |
 | `ledgerSha256` | Private ledger digest |
 | `identities` | Path of `{author:{subject,jwk},other:{subject,jwk}}`. The installation must list `author` as a maintainer |
-| `candidateSha256` | Rebuilt candidate from the fixture run, `f36c20bb…ccfd` |
+| `candidateSha256` | Rebuilt candidate from the fixture run, `3179d9e5…1a15` |
 
 The runner checks all of them before its first request. It refuses the stable
 host, and it stops at the first response without the expected `x-prism-ledger`.
 It then compares all 42 files with the pinned image before it writes. A hosted
-run stores about 419 records on the Testnet ledger. An interrupted run keeps the
+run stores about 420 records on the Testnet ledger. An interrupted run keeps the
 receipts of what it wrote. It does not resume.
 
 No worker tool we tried returns a staged record before submission. The operator
-must therefore export the 393 records by receipt, as
+must therefore export the 394 records by receipt, as
 `{type:"prism.testnet.ledger-export.v1",ledgerSha256,entries}`, where `entries` is
 the reply of `/api/v1/log/entries/retrieve`. The comparison checks each signature
 and byte. It relies on the operator that the export came from that ledger.
 
 The [local rehearsal](release-handoff-network.json) served the same worker from
 127.0.0.1 with a private SQLite ledger and a sample receipt. It used the native
-engine. It checked 946 responses, made 419 ledger writes and compared 393 records.
+engine. It checked 948 responses, made 420 ledger writes and compared 394 records.
 It refused 29 altered inputs, including a wrong receipt digest, another or missing
 ledger header, the stable host, each missing field, a redirect, another image and
 an altered export. The review refuses this record as a hosted observation.

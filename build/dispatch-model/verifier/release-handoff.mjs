@@ -14,7 +14,7 @@ export const bundlePath='/kernel/uor-kernel-bundle.json',headPath='kernel-head.j
 // isolated Testnet image from #35.
 export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c',
- 'publisher-testnet':'5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b'};
+ 'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e'};
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -261,7 +261,7 @@ export function reviewReleaseHandoff(report){
 // Network mode. The installation receipt is trusted only through a digest that
 // the operator gives over a channel other than the installation under test.
 // The fields and the request digest are the ones published with #35.
-export const installationRequest='60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44';
+export const installationRequest='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
 const stableHosts=['prism.uor.foundation','uor.foundation'],hex=/^[a-f0-9]{64}$/;
 export const networkFields=['origin','receipt','receiptSha256','ledgerSha256','identities','candidateSha256'];
 export function hostedInstallation(config,receiptBytes,image,rehearsal=false){

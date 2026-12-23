@@ -2,50 +2,50 @@
   "scope": "local-rehearsal",
   "releaseReady": false,
   "candidate": {
-    "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
-    "bundleBytes": 8358122,
+    "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
+    "bundleBytes": 8360028,
     "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903"
   },
   "author": {
     "subject": "uor://network-author",
-    "publicKeyRaw": "zhW9xDTqgyJZn7a0GIn6SCOeBNe9OPEI16QQUtRndf0"
+    "publicKeyRaw": "11tboh8HZtNm_wkQe-Jk6SX43xMyya68ooCK7ArZRbc"
   },
-  "responses": 946,
+  "responses": 948,
   "upload": {
-    "draftId": "release-f855a0e70f44ef557b528f2cf6375da373d6b5e2197a21d4b722d10ef3fd26e2",
-    "manifestReceipt": "3f28651b144fe93cf1e13884325abffa5d6237253428c132a727d389e83c660f4aa136b470455c11",
+    "draftId": "release-0f35205d384ce2f07f599f03522caa96830e49fe4b6005231a07a8196d844c39",
+    "manifestReceipt": "3f28651b144fe93c3525660a7c18f475c66407a41fc21932b0aae1329ad4cfc21e71526f586c4205",
     "parts": 25,
     "receipts": [
-      "3f28651b144fe93c8d7ea20a781877f6c31054bf5d7a52f957b748c444edb887d25eec4ab03dd5a2",
-      "3f28651b144fe93cf72cef33c8a7a27b546533c19c2242d59ff675ddbf470e85f9c38edbb319c01b",
-      "3f28651b144fe93c29b4b5e91e33f2acdcca18e0d05cab4920cf1111bb1c6c6282b5400ee184c874",
-      "3f28651b144fe93c3fdd9d94e7f50387ff1745b97d4a46ccea5e11f9e1d5576c8e0aa439ad54e779",
-      "3f28651b144fe93c0f45ab5f5582b1a7ba02c3c811aca16948037f73b6a4d9a4fbf77a9d3a412d5b",
-      "3f28651b144fe93c380f9319685826b2d264b9a533285a97f7ef7093cd18fab5d26ffdfc6aa941cc",
-      "3f28651b144fe93cd313c105b06a77fc36fc3afd879a47d43a23c120426829588d87911771b67131",
-      "3f28651b144fe93c928e304708a021f3fe881ea3aed0df60a6114d2ade762addcb642e87374f38de",
-      "3f28651b144fe93ca9b3f22a69d6ee35f8fe3249834fd2741f0f7073abd154f76ede7b07de89eacd",
-      "3f28651b144fe93cc2651d47a0a69a054601c11f93c372674a7302f2c3b9b8a55e4f25f9d337347f",
-      "3f28651b144fe93cb4f88f419515de8fc18c70346d6ff7da502b010ee5b8d64aa194fc03bc3b1522",
-      "3f28651b144fe93c99da05739ee9f23291839573a6982c9cdfa98ca55bed54763d4271f5af079fa9",
-      "3f28651b144fe93c6ac6ba2c51a1d211450d13677a2080b25589b31e689cb9ee71e69ece70b5ba12",
-      "3f28651b144fe93cfae6f04c9b3faea58b3563b9027c3e76cd3596eb2a60d43fced5a6d7ff8859d4",
-      "3f28651b144fe93c22824946cd8137505dd3947f766457a5f117eebc55257a50cc51bdd98c916b9d",
-      "3f28651b144fe93c5f4624b17d0d43c863a193aa5783f46a68f862f62114cf67c32dc501356b588a",
-      "3f28651b144fe93cc7f61837d46b4a50e3df430f95a50f1cb495dbb84cbe867e71e10e249c949467",
-      "3f28651b144fe93cb1a5ec862be156db75c5b9d5eab130ba2c0331e95a84c484f3d09a268012f21f",
-      "3f28651b144fe93ce0cd238f6f934cb40feb7c160ae0a2b119e0101a9ed979cf065809799e464c25",
-      "3f28651b144fe93c344af600d8562c9fb0f059ebcf6fe6ae1dc861e724c004553ad3fdfcb0004af1",
-      "3f28651b144fe93c39a23c53f5c79b49f4bf03e81f74efb1c39e1623c8855f29eda5d9364d9cac8d",
-      "3f28651b144fe93c9f347b30b8a7a8b255465f3a0c0ee3b6f1d3adfd874485ecec2c3fc3a5de76f9",
-      "3f28651b144fe93c80f30ad281f38041a3b4073fa93340d9c1e29426d7a0a0e9e81e6bf90ea45d71",
-      "3f28651b144fe93c8cb79aee09498de82b5481cbf53a47882b4b73054cfffb013318b0f7bce5e421",
-      "3f28651b144fe93c1cf137aa975dcb0db2be5dd193d4f38ec360420dfaec1f3ae2a50a50c57523e5"
+      "3f28651b144fe93c17615d7b61436cd0bab392bab883d0372ed16434deee058cd29743ebd35644bd",
+      "3f28651b144fe93cbd30ab62600c1ccbdb2f7344758bf190cf564c5a6f48525dfa131563d6d14c3b",
+      "3f28651b144fe93cb287d3366078e25ccc538c0175953f6e8fd7d077843f68072cd60868eeccc947",
+      "3f28651b144fe93c073c5e9ed1f3e4b5eedc0ef3c70d67336ce5541ed834a0b378d3fc1e5300ee91",
+      "3f28651b144fe93cd26a0c42fc56059503cf4b5a40d0d50868fba16894a85086f75cee40598751f4",
+      "3f28651b144fe93c69031e0a154a68c93f4081b6ddc4218d43f3a25769523216c7b4d92c69bad735",
+      "3f28651b144fe93cd1f89d66730fc367ee836fd36418db4e38ea5968f9f6ffdd87fe74d1618ab29d",
+      "3f28651b144fe93caec645e90f8698482c63f240bde68122509450617865259c09fb2903bcb0b0af",
+      "3f28651b144fe93c53a53a52df83948ff4a0a6295c2202fc667c681f05d350954dc0bcd18f396fe3",
+      "3f28651b144fe93c9cb84bd89a856c644c64848cf14de09836a6ce807e27378267ba4e32ad3bbfcd",
+      "3f28651b144fe93ce0892c7700a767174a56bd920a75e90788aba378ee78457a979e5738816a4ba1",
+      "3f28651b144fe93c79f8cc28e85c285e982511dda8549ed0a7ed1bd2abe2b4f546b9861116e16bcb",
+      "3f28651b144fe93cac7b6160677e3a1d3130cc49922d3b335e617dc5eb883115bb9393495345b1d3",
+      "3f28651b144fe93cd6ed82e6de1f560a81a133c4b8bada1c87b488268a83f0e894ea6f526bfb968c",
+      "3f28651b144fe93cb1b49d3171904be101005afb42d6c18cfd5ae1dea0fe5d3ff91373f41bada5e1",
+      "3f28651b144fe93cce57b2cd539bc1788aec7b97cfad7d616563b953c181f48d347222603f403e99",
+      "3f28651b144fe93c16325b7b368c69e26c52955b3f188315076286cccf22f6c8a3ade385aef301dd",
+      "3f28651b144fe93c7317444df54609e0e758e373727ea100d99475e363791cd218a845ee29899354",
+      "3f28651b144fe93cb608ac98ce7e984cbcecf8deefebcb2f4d5900c7e91c1bb35c4109e4c5e372fe",
+      "3f28651b144fe93c8862a9386af62471bee496142b262316ff5e61600fde5ef0940f272ef51c04b8",
+      "3f28651b144fe93cc6e9ccbdfd389574acfd2c449cef878b075540da7e6d6f768f95479c1403a019",
+      "3f28651b144fe93c76a8b5959d70a9002c3b8ba25fa4c8499349e38fcab00330385230803415126f",
+      "3f28651b144fe93c0249e442596fac9586cd600000631cdfe99fc73af20fbbc1c8e39bba6812420a",
+      "3f28651b144fe93c4b53b9f1960cda1dabfbf9e23762ab12a7b716d43b4e121e18986c8ef50f19be",
+      "3f28651b144fe93c6220c6f74e266a0491a147ad136a11fe10e4f1c8ac90bf7b6f5ebda61cdf6bb9"
     ],
     "otherAccount": "DRAFT_NOT_FOUND"
   },
   "recovery": {
-    "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
+    "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
     "hold": "Independent verification pending. No assets were staged."
   },
   "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
@@ -53,10 +53,10 @@
   "staging": {
     "comparison": {
       "files": 40,
-      "parts": 392,
-      "bytes": 13808327,
+      "parts": 393,
+      "bytes": 13812107,
       "heads": 1,
-      "receipts": 393,
+      "receipts": 394,
       "absent": [
         "/artifacts/runtime-capabilities.json",
         "/artifacts/standards-conformance-witness.json",
@@ -64,7 +64,7 @@
       ],
       "complete": false
     },
-    "proposalRows": 393,
+    "proposalRows": 394,
     "closure": "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json",
     "refusedEvidence": [
       {
@@ -88,8 +88,8 @@
     ]
   },
   "installation": {
-    "imageSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
-    "receiptSha256": "438333b24696120857109d2658a5ab2e384a1b1670da8b68e76c7d14781eb037",
+    "imageSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+    "receiptSha256": "93143e4b137434da1d9e49ac65fe585b4b88b2af15674fb7ab98c0ae55b42cc1",
     "ledgerSha256": "b6c5ca3c9d6353bf16a16759d57dac02740cd92cd9426dd3fb68b75ae1c8d09d",
     "slotSha256": "281f7c93d250a14c9dfe8b0e6e59f97599fc40f0d5f4f791171eeab4cab9f794"
   },
@@ -99,9 +99,9 @@
       "Compare all 42 files with the pinned image",
       "Upload the private revision, lose one reply, resume from receipts and read every part back",
       "Rebuild the candidate from the saved draft and compare it with the fixture run",
-      "Stage 392 parts of 40 files and one kernel head, 393 ledger writes",
+      "Stage 393 parts of 40 files and one kernel head, 394 ledger writes",
       "Expect 3 evidence refusals",
-      "Stop. The operator exports the 393 records, and --compare checks them"
+      "Stop. The operator exports the 394 records, and --compare checks them"
     ],
     "requestsSent": 0
   },
@@ -110,7 +110,7 @@
     "receiptsKept": 3,
     "writesBeforeStop": 4
   },
-  "ledgerWrites": 419,
+  "ledgerWrites": 420,
   "publicWorkspaceCalls": 0,
   "refusals": [
     {
@@ -215,7 +215,7 @@
     },
     {
       "case": "existing result file",
-      "reason": "EEXIST: file already exists, open '/tmp/handoff-network-2n6KZi/staged.json'",
+      "reason": "EEXIST: file already exists, open '[temporary file]'",
       "requestsSent": 0
     },
     {
