@@ -201,7 +201,9 @@ const readbackSites=[
 export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
+const recoveryImage='f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e';
 const reviewedIssuerImages=[
+ recoveryImage,
  '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
  'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',
  // Ordered browser and both navigation fixes. The order review applies
@@ -431,7 +433,9 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
      if(reviewedIssuerImages.includes(digest)){
        reviewIssuer(rows,tree);
-       matchSites(rows,tree,reviewedDispatch);
+       // Keep even the unchanged escape closure open in a changed renderer.
+       matchSites(rows,tree,digest===recoveryImage
+         ?reviewedDispatch.filter(site=>!site[4].includes('renderBootstrapAnchorHtml')):reviewedDispatch);
      }
      reviewSelection(bundle,rows,tree);
    }

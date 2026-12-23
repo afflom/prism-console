@@ -100,3 +100,46 @@ If it stays, three things need a change. `--page` shows each of them.
 - It writes the DNS keys into its script with `JSON.stringify`. A value with
   `</script>` ends the script there. Only someone who controls the DNS record
   can do that.
+
+## Recovery page correction on the issuer control
+
+The optional `--recovery-page` step keeps the original image available.
+It replaces only the offline program in the edge driver. The emitted worker
+is byte-identical outside renderBootstrapAnchorHtml, including the request
+router. The manifest path still returns the publisher view.
+
+The browser checks the whole package before enabling signing. For every
+item it reconstructs DSSE pre-authentication encoding from the UTF-8
+payload type and the decoded statement, compares it with the supplied
+encoding and signs only the reconstruction. A changed textarea invalidates
+the selection. Both the stored ID and exported public key must match a DNS
+publisher entry. The page derives the PEM from this key and verifies each
+signature locally before posting. Runtime strings enter the inline program
+as JSON with less-than characters escaped. Key labels use textContent.
+
+The isolated result was 8,316,274 bytes, SHA-256
+`f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e`.
+The older e78f20a3 worker reproduced the three findings above. The corrected
+worker had none in the same local page suite. Both runs exercised 4,000
+entry cases. Eleven additional invalid inputs stopped before the first
+signature or post, including invalid later chunks, mismatched key metadata,
+changed displayed text and a missing authorization. Chromium used a fresh
+nonextractable Ed25519 private key in a disposable IndexedDB profile, an
+intercepted ledger and a Unicode statement. Independent verification of the
+captured envelope, public key and both hashes passed. No live ledger or
+publisher key was used. The renderer and its nested escape helper remain
+open for independent review.
+
+Run from build/dispatch-model after producing build/issuer-transport.json.
+Set CHROMIUM to the local Chromium executable.
+
+```sh
+node --max-old-space-size=2650 bootstrap/measured-operands.mjs --recovery-page
+node tests/worker-dispatch-review.mjs 4000 --page
+node tests/worker-dispatch-review.mjs 4000 --page --recovery
+node tests/recovery-browser.mjs
+node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/recovery-page.json
+```
+
+Native and portable each passed 86 framing, statement and model admission
+checks. This exercise does not establish signed release admission.

@@ -12,8 +12,10 @@ import {openDispatch,reviewedDispatch} from '../verifier/worker-dispatch.mjs';
 
 const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!a.startsWith('--change=')),on=name=>!parts.length||parts.includes(name),count=Number(args.find(a=>/^\d+$/.test(a))??4000);
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js';
-const raw=readFileSync('build/issuer-transport.json');
-assert.equal(sha(raw),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+const recovery=args.includes('--recovery');
+if(recovery)assert.ok(parts.includes('--page'));
+const raw=readFileSync(recovery?'build/recovery-page.json':'build/issuer-transport.json');
+assert.equal(sha(raw),recovery?'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e':'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const image=JSON.parse(raw),original=image.assets[edge].bodyText;
 const source=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText),{runtime}=source;
 // Changes that the comparisons below must notice, each in a reviewed adapter
@@ -59,8 +61,11 @@ if(change===undefined){
  const groups=['serveGraphPreview','runKernelRequest','renderBootstrapAnchorHtml'];
  const rows=runtimeReview(image).callbacks.modules.find(m=>m.path===edge).rows.filter(r=>groups.includes(r.entry));
  const listed=reviewed=>rows.flatMap(r=>r.callbacks.filter(c=>!!c.reviewed===reviewed).map(c=>[r.entry,c.name,c.sha256].join()));
- assert.deepEqual(listed(false).sort(),openDispatch.map(r=>r.join()).sort());
- for(const row of reviewedDispatch)assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
+ const changed=site=>recovery&&site[4].includes('renderBootstrapAnchorHtml');
+ const unresolved=[...openDispatch,...reviewedDispatch.filter(changed).map(site=>site.slice(0,3))];
+ assert.deepEqual(listed(false).sort(),unresolved.map(r=>recovery&&r[1]==='renderBootstrapAnchorHtml'
+   ?[r[0],r[1],'4376ebaa209086a12d83d53583781710b2fe5632aff34eb3cbe48f8220b51931'].join():r.join()).sort());
+ for(const row of reviewedDispatch.filter(site=>!changed(site)))assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
 }
 // The functions around the reviewed ones are replaced by recorders.
 const doubles=['runKernelRequest','compareIsolated','runSavedMachine','createHostEnv','instantiateKernel','execEffect','openGrant','finishGrant','renderConsent','identityRequest',
@@ -394,16 +399,25 @@ if(on('--page')){
  for(const [value,times] of [['<i>&"',1],['<t>',1],['k"<b>',1],['<d>',1]])assert.equal(markup.split(html(value)).length-1,times,value);
  assert.ok(!/<i>|<t>|<b>|<d>/.test(markup));saw('recovery page text');
  // Its program, with a page, a key store and a ledger of its own.
- const start=async({keys,packages,answers=[201],record=true})=>{
+ const start=async({keys,packages,answers=[201],record=true,swapKey=false,force=false,edit=false})=>{
   const pair=await webcrypto.subtle.generateKey('Ed25519',true,['sign','verify']),rawKey=Buffer.from(await webcrypto.subtle.exportKey('raw',pair.publicKey)).toString('base64');
+  const other=swapKey?await webcrypto.subtle.generateKey('Ed25519',true,['sign','verify']):pair;
+  let signatures=0;
+  const subtle=new Proxy(webcrypto.subtle,{get(target,key){
+   return (...a)=>{if(key==='sign')signatures++;return target[key](...a)};
+  }});
   const t=realPage('name','tag',keys==='own'?[rawKey]:keys,'d'),program=t.slice(t.indexOf('<script>')+8,t.lastIndexOf('</script>')),nodes={},posts=[],listeners={},requests=[];
   const node=id=>nodes[id]??={id,disabled:id==='anchorBtn',addEventListener:(k,f)=>{listeners[id+' '+k]=f}};
   const later=(o,k)=>queueMicrotask(()=>o[k]?.());
-  const indexedDB={open:()=>{const r={result:{objectStoreNames:{contains:()=>true},transaction:()=>({objectStore:()=>({get:()=>{const g={result:record?{publicKeyRaw:rawKey,keyPair:pair}:undefined};later(g,'onsuccess');return g}})})}};later(r,'onsuccess');return r}};
+  const indexedDB={open:()=>{const r={result:{objectStoreNames:{contains:()=>true},transaction:()=>({objectStore:()=>({get:()=>{const g={result:record?{publicKeyRaw:rawKey,keyPair:other}:undefined};later(g,'onsuccess');return g}})})}};later(r,'onsuccess');return r}};
   const location={href:''};
-  vm.runInNewContext(program,{document:{getElementById:node},indexedDB,btoa,atob,crypto:webcrypto,TextEncoder,Uint8Array,location,setTimeout:f=>f(),fetch:async(u,o)=>{posts.push([u,JSON.parse(o.body)]);return new Response('no',{status:answers[posts.length-1]??201})}});
-  await new Promise(r=>setImmediate(r));listeners['pkgText input']({target:{value:typeof packages==='string'?packages:JSON.stringify(packages)}});
-  if(!nodes.anchorBtn.disabled)await listeners['anchorBtn click']();return {nodes,posts,pair,rawKey,location};
+  vm.runInNewContext(program,{document:{getElementById:node},indexedDB,btoa,atob,crypto:{subtle},TextEncoder,Uint8Array,location,setTimeout:f=>f(),fetch:async(u,o)=>{posts.push([u,JSON.parse(o.body)]);return new Response('no',{status:answers[posts.length-1]??201})}});
+  await new Promise(r=>setImmediate(r));
+  node('pkgText').value=typeof packages==='string'?packages:JSON.stringify(packages);
+  listeners['pkgText input']({target:node('pkgText')});
+  if(edit)node('pkgText').value+=' ';
+  if(force||!nodes.anchorBtn.disabled)await listeners['anchorBtn click']();
+  return {nodes,posts,pair,rawKey,location,signatures};
  };
  const pae=(type,payload)=>Buffer.concat([Buffer.from('DSSEv1 '+Buffer.byteLength(type)+' '+type+' '+payload.length+' '),payload]),type='application/vnd.in-toto+json';
  const statement=(body,signed=body)=>({payloadType:type,payloadBase64:Buffer.from(body).toString('base64'),paeBase64:pae(type,Buffer.from(signed)).toString('base64')});
@@ -414,12 +428,35 @@ if(on('--page')){
  for(const [packages,why] of [['{',/^Invalid JSON/],[{payloadType:type},/Missing payloadBase64/],[{...statement('a'),edgeKernelLedgerTag:'other'},/Ledger tag mismatch/]]){const r=await start({keys:'own',packages});assert.match(r.nodes.out.textContent,why);assert.equal(r.posts.length,0);saw('recovery refused')}
  {const r=await start({keys:'own',packages:statement('a'),record:false});assert.equal(r.nodes.anchorBtn.disabled,true);saw('recovery without a key');}
  {const r=await start({keys:'own',packages:{...statement('x'),kernelHeadStatement:statement('b'),chunkStatements:[statement('a')]},answers:[500]});assert.equal(r.posts.length,1);assert.match(r.nodes.out.textContent,/HTTP 500 on step 1/);saw('recovery stops at an error');}
- // Findings. These hold on this image and are not approved.
+ // Preserve the three observations on the original image as controls.
  const findings=[];
  {const r=await start({keys:['another'],packages:statement('a')});if(r.posts.length)findings.push('signs with a key that DNS does not list');}
  {const r=await start({keys:'own',packages:statement('shown','something else')});
   if(r.posts.length){const e=r.posts[0][1].spec.content.envelope;assert.ok(await webcrypto.subtle.verify('Ed25519',r.pair.publicKey,Buffer.from(atob(e.signatures[0].sig),'base64'),pae(type,Buffer.from('something else'))));findings.push('signs bytes that differ from the statement in the package')}}
  {const t=realPage('n','t',['</script><script>x()</script>'],'d');if(t.split('</script>').length>2)findings.push('puts a DNS key into the program without escaping </script>');}
+ if(recovery){
+  assert.deepEqual(findings,[]);
+  const valid=statement('valid'),wrong=statement('visible','different');
+  for(const options of [
+    {keys:[]},{keys:['unknown']},{swapKey:true},{edit:true},{packages:wrong},
+    {packages:{...valid,payloadType:'other'}},{packages:{...valid,paeBase64:'invalid'}},
+    {packages:{...valid,chunkStatements:[valid,wrong]}},
+    {packages:{...valid,chunkStatements:[valid],kernelBlobStatement:wrong,kernelHeadStatement:valid}},
+    {packages:{...valid,chunkStatements:[valid],kernelHeadStatement:wrong}},
+    {packages:{...valid,chunkStatements:[{...valid,edgeKernelLedgerTag:'stale'}]}}
+  ]){
+    const r=await start({keys:'own',packages:valid,force:true,...options});
+    assert.equal(r.signatures,0);assert.equal(r.posts.length,0);saw('refused before signing');
+  }
+  const tag='</script><i>',key='</ScRiPt>Δ';
+  const page=realPage('name',tag,[key],'d');
+  assert.equal(page.match(/<\/script>/gi).length,1);
+  const program=page.slice(page.indexOf('<script>')+8,page.lastIndexOf('</script>'));
+  assert.ok(!program.includes('<'+'/script>')&&!program.includes(key));
+  const unicode=await start({keys:'own',packages:statement('Δ ✔'),answers:[409]});
+  assert.equal(unicode.posts.length,1);assert.equal(unicode.location.href,'/');
+  saw('recovery Unicode and existing entry');
+ }else assert.equal(findings.length,3);
  console.log({findings});
 }
 console.log(seen);
