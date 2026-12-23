@@ -14,6 +14,27 @@ export const field={$json:{$get:[input('runtime'),'releaseSelection']}};
 export function opening(bundle,entry){
  return entry==='DELEGATION_LEDGER_SUFFIX'&&source(bundle).runtime.releaseSelection?'versionAllows':entry;
 }
+// An effect route can select only the protected host actions reviewed here.
+// Check both the projected policy and the guest guard before comparing the
+// rest of the combined release/clock/effect check to its earlier digest.
+export function checkedRoutes(policy){
+ if(!Object.hasOwn(policy,'routes'))return {};
+ const routes=[
+   {operations:['fetch_cid','fetch_ipns'],field:'path',match:'path',operand:['directory','path'],action:'directory'},
+   {operations:['ed25519_verify'],field:'text',match:'prefix',operand:['policy','delegatedPrefix'],action:'verifyGrant'}
+ ];
+ assert.deepEqual(policy.routes,routes,'Changed effect routes');
+ return {routes};
+}
+function releaseCheck(runtime,check){
+ if(!runtime.edgeEffectPolicy||!Object.hasOwn(runtime.edgeEffectPolicy,'routes'))return check;
+ const {routes}=checkedRoutes(runtime.edgeEffectPolicy);
+ const copy=structuredClone(check);
+ const expected=copy.unless.$all.at(-1).$all.at(-1).$equal[1].$canonical;
+ assert.deepEqual(expected.routes,routes,'Changed effect route guard');
+ delete expected.routes;
+ return copy;
+}
 export function releaseModelPart(runtime){
  const model=runtime.releaseSelection;
  if(!model)return '';
@@ -27,7 +48,7 @@ export function releaseModelPart(runtime){
  let extra='';
  if(Object.hasOwn(runtime,'edgeCalls')){
    const check=output.checks.find(c=>c.error==='INVALID_RELEASE_SELECTION');
-   const clock=sha(canonical(check));
+   const clock=sha(canonical(releaseCheck(runtime,check)));
    const effects=Object.hasOwn(runtime,'edgeEffectPolicy');
    if(effects){
      assert.equal(clock,revised?revised.check:'52caff1957b91d9491e81d0137fd6b86957579c418e455a2c27e286ea6aa9392','Changed combined release and effect check');
@@ -98,6 +119,13 @@ export function matchReleaseHelpers(rows,tree,runtime){
 // Verify the actual consumer as well as the declaration. A rebound library
 // must not substitute a literal export or timer. This grants no classification.
 export function verifyEdgeConsumer(runtime,rows){
+ const routed='548bcce6dc702fc880283fa93637d3f2302f0f236d19894f62ceb5cac865f3d3';
+ const effects=rows.filter(row=>row.entry==='execEffect').flatMap(row=>row.callbacks);
+ if(Object.hasOwn(runtime.edgeEffectPolicy??{},'routes')||effects.some(c=>c.sha256===routed)){
+   assert.ok(runtime.edgeEffectPolicy?.routes&&runtime.edgeCalls&&runtime.releaseSelection,'Missing effect route model');
+   releaseModelPart(runtime);
+   assert.deepEqual(effects.map(c=>[c.name,c.sha256]),[['execEffect',routed]],'Changed effect route consumer');
+ }
  if(!Object.hasOwn(runtime,'edgeCalls'))return;
  assert.ok(runtime.releaseSelection,'Missing edge call projection');
  const consumers=rows.filter(row=>row.entry==='runKernelRequest')

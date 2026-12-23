@@ -16,8 +16,10 @@ function read(stem,pin){
  assert.equal(sha(bytes),pin);
  return JSON.parse(bytes);
 }
-const parent=read('peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65');
-const child=read('json-headers','d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a');
+const combined=process.argv[2]==='--routed-headers';
+assert.ok(process.argv.length===2||process.argv.length===3&&combined);
+const parent=combined?read('effect-routes','34bf6d5663db1544fd6b5779ef0dc07166bf2b2baed0dae19b3800a8a034e31f'):read('peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65');
+const child=combined?read('routed-headers','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9'):read('json-headers','d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a');
 for(const name of [edge,'/manager-app.js'])assert.equal(sha(child.assets[name].bodyText),sha(parent.assets[name].bodyText));
 const host=await loadHost(child.assets[edge].bodyText);
 const digest=obj=>host.blake3Hex(Buffer.from(canonical(obj)));
