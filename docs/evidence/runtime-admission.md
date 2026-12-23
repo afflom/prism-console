@@ -724,3 +724,26 @@ The [new count](lexical-approved.json) is 655 application callbacks in 22
 groups and 182 generic callbacks. The original lexical-review.json records
 the pre-review count. The approval does not cover the private translator,
 a generated child or the remaining application callbacks.
+
+#### Exercising the combined review rules
+
+From the 4931d293 build with draft-signing.json present, run
+
+```sh
+node --max-old-space-size=2700 tests/handoff-review.mjs --studio --update
+node --max-old-space-size=2700 tests/handoff-review.mjs --studio --portable --update
+cmp build/lexical-{native,portable}.json
+node --expose-gc tests/stage.mjs --bundle build/lexical-native.json
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=2450 tests/studio-paths.mjs --review --browser
+```
+
+The [native run](lexical-native.json) compared 69,591 cases against the
+original controller. All decisions and outgoing requests agreed, including
+3,430 refusals. Some error text differs. The [portable run](lexical-portable.json)
+repeated 187 cases including the valid journeys and edited size limits.
+Both engines reproduced the installed image, refused 12 invalid edits and
+emitted the same 5b9729a2 child after setting the review part limit to
+30,000. The child accepted 30,000 bytes and refused 30,001, and passed
+86 staging checks on each engine. [Chromium](lexical-browser.json) previewed
+the field style, review part limit, account read count and signing limit
+through the graphical controls. These are local tests with fixture identities.
