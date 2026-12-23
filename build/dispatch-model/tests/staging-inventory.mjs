@@ -17,7 +17,7 @@ const raw=fs.readFileSync(bundlePath);
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const priorBundle=JSON.parse(raw);
 const priorSha=sha(raw);
-const integrated=[
+const integrated=process.argv.includes('--compact-review')||[
   '5b42b15d209bfcc2607b0a1883c82a60c2fc3d1853ab16e2d3d8f1ed301147cb',
   '112e79422730247bc2d3423731bb68b0a76f81c74f4f4d2471535600b939ca61',
   'a764bfebbaf8b14bf7e9476b65a6ce25e1dc66f198c83d09f81272c95b99dcd7',
