@@ -50,19 +50,38 @@ refused. The comparison counts them apart, as `earlier`.
   and two altered rule sets by the compiler on both engines.
 - 86 staging checks on each engine.
 - `tests/composed-review.mjs --journey-readback`: all other declarations and the
-  worker are those of the parent. 238 browser and 97 worker sites carry over and
+  worker are those of the parent. 238 browser and 108 worker sites carry over and
   no moved site passes. The digest helper in `checkPersonalStatement` loses its
   approval, because the function around it changed.
 - The queue, display and measurement reviews in Chromium run the same emitted
   code on this image.
 
-**The count of open callbacks goes up.** It is 491 here and 481 on the parent,
-because the readers of the rules are new and nobody else has reviewed them. This
-step moves decisions into the model. It removes none of the blockers of the
-hosted bootstrap test, and the assembly input stays `e78f20a3…`.
+## Independent review of the emitted helpers
 
-The group stays open for independent review. Not run: a live Testnet or a
-publisher.
+On 467eb63f the verifier at a790e87 found 480 open callbacks. The
+independent review below covers 13 of them. The resulting counts are
+467 open and 520 generic. The e78f20a3 assembly input remains at 470
+open and 508 generic. These images have different callback inventories.
+
+| Emitted functions | Reviewed behavior | Sites |
+|---|---|---:|
+| readbackRule, readbackRow, readbackStep | Interpret a named test, bind a row, propagate failure | 5 |
+| readbackPick, readbackText | Project specified paths and literals, delegate text formatting | 3 |
+| readbackSlot | Read and parse a caller-selected session value | 1 |
+| readbackAsk, readbackInit, readbackSend, readbackCall | Select a query field, copy request options, serialize POST and JSON-RPC inputs | 4 |
+
+The focused test runs the emitted functions with substituted storage,
+transport and policy calls. It checks both outcomes of comparisons,
+including inherited keys, exact multiplicity, missing fields, false and
+zero values, malformed stored data and changed request parameters.
+The composed review binds the functions and three inner callbacks to
+their exact owners on this digest only. It checks 251 browser sites and
+108 worker sites and refuses every relocation.
+
+Identity selection in readbackIs, plan validation and evidence in
+readbackReport, dispatch fallback, application readers and decisions
+inside the delegated policies remain outside this approval. There is no
+live Testnet or publisher result here.
 
 ## Reproduce from build/dispatch-model
 
@@ -72,6 +91,8 @@ for part in 0 1; do node tests/journey-readback.mjs 12000 $part/2 & done; wait
 for part in 0 1; do node tests/journey-readback.mjs --rules $part/2 & done; wait
 node tests/setup-refusals.mjs --journey-readback
 node tests/setup-refusals.mjs --journey-readback --compiler
+node tests/readback-primitives.mjs
+node tests/journey-routing.mjs
 node tests/composed-review.mjs --journey-readback
 node tests/browsing-views.mjs
 node tests/queue-controls-review.mjs

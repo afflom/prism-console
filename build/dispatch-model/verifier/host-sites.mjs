@@ -1,3 +1,4 @@
+import {helpers as readbackHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
@@ -176,6 +177,23 @@ const accountReaders=[
 ];
 // The journey readback rules on e78f20a3. The browser modules differ only there,
 // see composed-review. checkPersonalStatement is not the reviewed one.
+// Independently exercised in tests/readback-primitives.mjs. Bind even
+// anonymous closures to their enclosing owner and exact image.
+const readbackHashes=new Map(readbackHelpers);
+const readbackSites=[
+ ['readbackRule','generic-interpreter','09da69adee6c24f2c1f22775dd11f6181d21f991cbc4182ccfa7963fd6ceb1d4'],
+ ['readbackRow','generic-interpreter','ce33e8f47a79a903781a50de0febe136a28d563dd9a94b0658f1f3408a396990'],
+ ['readbackStep','generic-interpreter'],
+ ['readbackText','generic-display'],
+ ['readbackPick','generic-interpreter','65687ab00c517f3551e1197ec706975574641129939e3fe0a18ee0849b05864a'],
+ ['readbackSlot','generic-storage'],
+ ['readbackAsk','generic-transport'],
+ ['readbackInit','generic-transport'],
+ ['readbackSend','generic-transport'],
+ ['readbackCall','generic-transport']
+].flatMap(([owner,category,inner])=>[[owner,readbackHashes.get(owner)],...inner?[['(anonymous)',inner]]:[]]
+ .map(([name,hash])=>['recordAccountAction',name,hash,category,[owner]]));
+export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 const readbackImages=new Set(['467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']);
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
@@ -362,6 +380,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
+ if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,readbackSites);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
  const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){

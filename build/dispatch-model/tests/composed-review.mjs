@@ -91,6 +91,8 @@ if(views){
    }
  }
 }
+const readerReview={readbackRule:2,readbackRow:2,readbackText:1,readbackStep:1,readbackPick:2,
+ readbackSlot:1,readbackAsk:1,readbackInit:1,readbackSend:1,readbackCall:1};
 if(observed){
  // The readback step changes only its own declarations. Every approval stays
  // where it was, except that of the digest helper in checkPersonalStatement.
@@ -107,7 +109,7 @@ if(observed){
  assert.equal(declarations(parent).length-kept(parent).length,replaced.length);
  assert.equal(declarations(composed).length-kept(composed).length,readbackHelpers.length+1);
  for(const p of [path,worker]){
-   const approved=review=>moduleReview(review,p).rows.flatMap(row=>row.callbacks.flatMap(c=>c.reviewed&&c.reviewed.owner!=='checkPersonalStatement'?[[row.entry,c.name,c.sha256,c.reviewed]]:[]));
+   const approved=review=>moduleReview(review,p).rows.flatMap(row=>row.callbacks.flatMap(c=>c.reviewed&&!Object.hasOwn(readerReview,c.reviewed.owner)&&c.reviewed.owner!=='checkPersonalStatement'?[[row.entry,c.name,c.sha256,c.reviewed]]:[]));
    assert.deepEqual(approved(composed),approved(parent));
  }
 }
@@ -143,6 +145,21 @@ for(const path of ['/manager-app.js',edge]){
  const alternate=path===edge?null:moduleReview(editor,path);
  const expected=[],actual=[],bare=structuredClone(rows),sites=[];
  for(const row of bare){
+   if(observed&&path==='/manager-app.js'&&row.entry==='recordAccountAction'){
+     for(const [name,count] of Object.entries(readerReview)){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(createHash('sha256').update(owner(name)).digest('hex'),new Map(readbackHelpers).get(name));
+       const {start,end}=tree.body.find(n=>n.id?.name===name).loc;
+       const hits=row.callbacks.filter(c=>{
+         const offset=loc=>c.line-loc.line||c.column-loc.column;
+         return offset(start)>=0&&offset(end)<0;
+       });
+       assert.equal(hits.length,count,name);
+       const category=name==='readbackSlot'?'generic-storage':name==='readbackText'?'generic-display':
+         ['readbackAsk','readbackInit','readbackSend','readbackCall'].includes(name)?'generic-transport':'generic-interpreter';
+       for(const c of hits)expected.push(key({...c,reviewed:{owner:name,category}}));
+     }
+   }
    if(reordered&&path==='/manager-app.js'){
      for(const [name,count] of Object.entries(orderReview)){
        if(row.entry!==(name==='renderValNode'?'APP_STREAM_TYPES':'renderHome'))continue;
@@ -424,7 +441,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=observed?238:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
+ const browserSites=observed?251:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?108:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
@@ -436,7 +453,7 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
-   if(['browserSamples','renderHome','APP_STREAM_TYPES','renderBrowserSurface'].includes(entry)){
+   if((observed&&entry==='recordAccountAction')||['browserSamples','renderHome','APP_STREAM_TYPES','renderBrowserSurface'].includes(entry)){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));
