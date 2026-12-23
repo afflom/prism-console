@@ -7,9 +7,9 @@ matches callback coordinates, bytes, enclosing declarations and the served
 policy projection against the workspace source in both builds. It then
 changes each enclosing declaration in the first build in both the host and
 library, preserving the callback count and checking JavaScript syntax.
-A null inventoryError means the existing inventory still accepted that
-change. The separate owner byte check detected it. These checks do not
-authorize any inventory reduction.
+Each of the 24 substitutions must fail runtimeReview with the changed
+declaration named in inventoryError. The inventory pins the enclosing code
+on both profiles. All 71 callbacks remain under review.
 
 | Workspace source | Projected controls | Host decisions still under review |
 | --- | --- | --- |

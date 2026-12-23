@@ -1,3 +1,4 @@
+import {verifyAuthorityHosts} from './authority-hosts.mjs';
 import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening,matchReleaseHelpers} from './release-selection.mjs';
 import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
@@ -131,6 +132,7 @@ export function classifyCallbacks(bundle){
  for(const [path,markers] of Object.entries(groups)){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
+   if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);
    const overlapsModel=node=>ranges.some(([a,b])=>node.start<b&&node.end>a);
