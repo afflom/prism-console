@@ -625,3 +625,10 @@ entire parent source and library. The installer refused a changed entry
 in one or both tables. Exposing the existing function slot in memory on
 parent and child returned the right value for every byte from 0 through
 127 and INVALID_SPAN_BYTE for 11 invalid inputs on each engine.
+
+The [peer policy index](authority-runtime/d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb-index.json)
+has SHA-256 6875129eacfb3cd8b951677bd6b951934ec5c64cf1694800be96d761d74c8bce.
+Both engines reproduced 42 outputs and the same two isolated descendants
+(6db0a9a7 and 58fd9786). Chromium submitted all 158 forms and 40 fields.
+The inventory counted 701 application and 166 generic callbacks and
+strict admission refused 21 unresolved groups.
