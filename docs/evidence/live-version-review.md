@@ -99,3 +99,36 @@ parents. It refused four changes to the version or revision during
 preview, a stale preview response, a stale queue entry and two invalid
 histories. The signing adapter rejected 80 alterations and the dispatcher
 detected all 62 policy mutations. These controls do not activate a release.
+
+## Preview after a graph promotion
+
+On 130ee590 the browser selected the right proposal but the worker
+returned HTTP 404. The compiled release.preview rule compared its parent
+with the installed revision. The new worker requests the workspace and
+proposal queue in one GraphQL read. The rule checks the current revision
+and, for a different parent, requires exactly one promoted row matching
+both version and revision. A staged artifact cannot take that path.
+Array-only callers remain restricted to the installed revision.
+
+```sh
+node --max-old-space-size=2700 bootstrap/measured-operands.mjs --live-preview
+node tests/display-adapter-review.mjs build/live-approval.json
+node tests/display-adapter-review.mjs build/live-preview.json
+```
+
+The second image has 8,354,016 bytes and SHA-256
+`b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552`.
+Each engine checked four successful responses and 24 refusals including
+missing, stale and ambiguous history. The test substitutes only the
+worker's queue read. It checks response headers, escaping and projected
+content using the actual compiled rule. It also parses the running and
+offline publisher shells. The offline script still handles keys and
+ledger submissions. The preview handler still chooses a machine,
+invocation and response. These checks do not establish that either
+handler is generic or that the inline script is modeled.
+
+To integrate on combined-paths (352aa7f3), use
+`bootstrap/measured-operands.mjs --combined-live-preview`. Each controller
+edit now locates a unique operand by its original text. The four
+incremental library outputs on issuer-browser-checks remained identical
+when replayed through the new lookup.

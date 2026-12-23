@@ -1,18 +1,24 @@
 import assert from 'node:assert/strict';
 
+// A sibling compiler can split the controller into more operands. Require
+// the exact anchor in one string, regardless of its position.
+export function edit(parts,from,to,count=1){
+ const matches=parts.flatMap((part,i)=>typeof part==='string'&&part.includes(from)?[i]:[]);
+ assert.equal(matches.length,1,from);
+ const [index]=matches;
+ assert.equal(parts[index].split(from).length,count+1,from);
+ parts[index]=parts[index].replaceAll(from,()=>to.replaceAll('\n',''));
+}
+
 // The parent is the live workspace. The installed version remains the floor
 // and artifact reviews still require the exact installed base.
 export function installLiveVersion(source,lib){
  const {edgeHost,controller}=lib.drivers;
- function edit(parts,index,from,to,count=1){
-   assert.equal(parts[index].split(from).length,count+1,from);
-   parts[index]=parts[index].replaceAll(from,()=>to.replaceAll('\n',''));
- }
  // The post-promotion member read needs 35 effects plus its response.
  // Keep the independent preview loop at its original bound.
- edit(edgeHost,0,'const MAX_EFFECT_STEPS=32;','const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;');
- edit(edgeHost,3,'step<MAX_EFFECT_STEPS;step++){a.attach(e)','step<MAX_REQUEST_STEPS;step++){a.attach(e)');
- const review=(from,to)=>edit(controller,20,from,to);
+ edit(edgeHost,'const MAX_EFFECT_STEPS=32;','const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;');
+ edit(edgeHost,'step<MAX_EFFECT_STEPS;step++){a.attach(e)','step<MAX_REQUEST_STEPS;step++){a.attach(e)');
+ const review=(from,to)=>edit(controller,from,to);
  review('function checkOperations(vars,purpose,receipt){',`function graphTarget(version){
  const {baseVersion,defaultVersion}=candidate;
  if(version===baseVersion)return defaultVersion;
@@ -25,8 +31,8 @@ export function installLiveVersion(source,lib){
  review('vars.targetVersion??defaultVersion','vars.targetVersion??graphTarget(version)');
  review('return{compare,authorize,wire,countersign};','return{compare,authorize,wire,countersign,graphTarget};');
  // Capture the version before preparing approval and keep it through promotion.
- edit(controller,8,"f('loading',{proposal:a});","f('loading',{proposal:a});const parent=await proposalHead();");
- edit(controller,8,'await requireCurrentReview(i,e);','await requireCurrentReview(i,e,parent);',2);
+ edit(controller,"f('loading',{proposal:a});","f('loading',{proposal:a});const parent=await proposalHead();");
+ edit(controller,'await requireCurrentReview(i,e);','await requireCurrentReview(i,e,parent);',2);
  review('async function requireCurrentReview(a,d){const b=await proposalHead();requireMatch(b.revision===a.expectedRevision&&b.version===reviewProtocol.candidate.baseVersion&&',
  `async function requireCurrentReview(a,d,parent){const b=await proposalHead();
  requireMatch(b.revision===a.expectedRevision&&(a.stagedArtifacts?.length?
