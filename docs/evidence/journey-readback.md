@@ -78,3 +78,20 @@ node tests/queue-controls-review.mjs
 node tests/probe-sources-review.mjs --journey-readback
 node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/journey-readback.json
 ```
+
+## Independent journey routing check
+
+Run `node tests/journey-routing.mjs` after building the image above. The
+test compares the entire 37-entry inventory to the e78f20a3 parent, reads
+the model digest from the served HTML and invokes the emitted Testnet
+entry and router. Spies at the six reader boundaries recorded all ten
+execution routes in order, with the reviewed journey, revision, version
+and review argument. The test does not credit any reader result.
+
+Across those ten entries, removing or changing a postcondition, removing
+execution, using an inherited property name or another valid route,
+dropping a step and changing the ID each failed with both the original
+model digest and a recomputed one. All 140 failures preceded sampling.
+The integrity check belongs to the Testnet entry. The router alone
+defaults to continuity when it finds no named reader, so this test gives
+no independent approval to arbitrary direct calls or the flow policy.
