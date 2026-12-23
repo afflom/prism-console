@@ -15,6 +15,10 @@ export const protocolPins={
 };
 const hash=x=>'blake3:'+Buffer.from(blake3(Buffer.from(canonical(x)))).toString('hex');
 export function edgeProtocol(runtime){
+ const declarations=workspaceDeclarations(runtime);
+ return Object.hasOwn(runtime,'edgeDisplay')?declarations+releaseModelPart(runtime):declarations;
+}
+function workspaceDeclarations(runtime){
  const approved={endpoint:'/mcp',method:'POST',version:'2.0',call:'tools/call',draft:'prism_workspace_draft',
   defaults:['prism_reconcile_patch'],steps:6,channels:{
    replay:{effect:'compare'},machine:{effect:'execute',flow:false},flow:{effect:'execute',flow:true},
@@ -35,7 +39,7 @@ export function edgeProtocol(runtime){
    assert.equal(typeof page.title,'string');
    assert.ok(Buffer.byteLength(page.title)<=64&&page.title.length>0);
  }
- return declarations+';const edgeDisplay='+JSON.stringify(view)+releaseModelPart(runtime);
+ return declarations+';const edgeDisplay='+JSON.stringify(view);
 }
 const words=s=>s.split(' ');
 const identity=words('bundleBlake3 sourceBlake3 kernelSha256 reviewSubjectBlake3');
