@@ -1,4 +1,4 @@
-import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage} from './setup-flows.mjs';
+import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setupFlowPin} from './setup-flows.mjs';
 import {reviewedSigningSites,reviewedJointEditorSites} from './signing-sites.mjs';
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
@@ -321,6 +321,25 @@ export const reviewedReadbackFlows=[
    ['recordAccountAction',name,readbackFlowHashes.get(name),'generic-interpreter',[name]]),
  ['recordAccountAction','(anonymous)','7d25791db6d5040357d094d6f84078bdbb281bb84820091ee3baf4b9ee90c11f','generic-host',['readbackAct']]
 ];
+// Independently verified on setupFlowsImage (fe4c0693) and enrollmentImage
+// (3eb80adf) only; see docs/evidence/enrollment-composition.md. setupValue,
+// setupAct and setupAct's two gather callbacks remain open as policy choices.
+export const reviewedSetupFlows=[
+ ['rebuildWorkspace','deskRun','7fca2e17610966beb55507ef4cb0784c8417bcbe4e5afa30715ae3fe755dc96b','generic-interpreter',['deskRun']],
+ ...['runCrossOsUserInteropCheck','checkHandleLive','hydrateUserAccountFromRekor','enrollNewUserAccount',
+     'getOidcLinkNonce','commitAccountUpdate','linkOidcIdentity','toggleOnboardingSkip','accountProgressReceipt'].map(name=>
+   ['runCrossOsUserInteropCheck',name,setupFlowPin(name),'generic-interpreter',[name]]),
+ ['runCrossOsUserInteropCheck','renderAccountProgress',setupFlowPin('renderAccountProgress'),'generic-display',['renderAccountProgress']],
+ ...['b9d3e5667f42b41bfecf72bd6d7ed3f2998afc5a11bbe09b2937b404b46d8ae6',
+     'fe1644ea28490c70315d6c3c2dba2dda21081b69ca5f76f9e88d2c6eba7d9596',
+     '0c17c094655374dd8b445be63bff7c162ba2a175af68953b97588589a23cd482',
+     '04a3b3cfdd91fce607cf28ce1ea242dc3f5c5a1e7733677205a0a8837ad160b5'].map(hash=>
+   ['runCrossOsUserInteropCheck','(anonymous)',hash,'generic-display',['renderAccountProgress']]),
+ ...['cfc8c9df9f284077b052e40db307e8fa0c1e332f5561fe7026f6eabc79b4de5c',
+     '61a9e23247c138c376eae82214d296a7ca8d862004b091e9b43526cba68b7501'].map(hash=>
+   ['runCrossOsUserInteropCheck','(anonymous)',hash,'generic-interpreter',['setupValue']]),
+ ['runCrossOsUserInteropCheck','(anonymous)','3f71b65f2075763ef786319e63deae41cd845607fd312edc9a48be7171255900','generic-storage',['setupAct']]
+];
 export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
@@ -579,6 +598,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(digest!=='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec')matchSites(rows,tree,reviewedAccountTransport);
        matchSites(rows,tree,reviewedSigningHelpers,signingModel?signingAnew:[]);
        if(signingModel)reviewSigningSites(rows,tree,reviewedSigningSites,setupModel?['deskRun']:[]);
+       if(setupModel)matchSites(rows,tree,reviewedSetupFlows);
        if(cutover||setupModel||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,reviewedJointEditorSites);
        matchSites(rows,tree,reviewedInteractionHelpers);
        matchSites(rows,tree,reviewedProbeHelpers);

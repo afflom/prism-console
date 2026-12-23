@@ -71,3 +71,12 @@ eight fewer open callbacks than its parent: 195 against 203.
 
 Someone other than the author has to review these. I didn't run Chromium, a real
 enrolment, the independent assembly or a live client on this image.
+
+*Update:* An independent review bound 18 of the 22 open setup callbacks
+(`deskRun`, 8 one-line adapters, `accountProgressReceipt`, 5
+`renderAccountProgress` callbacks, 2 `setupValue` callbacks and `putMeta`) on
+both `fe4c0693` and `3eb80adf` via `tests/setup-adapters.mjs` (36 digest and
+location controls per image, 72 total). `setupValue`, `setupAct` and `gather`'s
+two callbacks remain open as policy choices, leaving 169 open on `fe4c0693`
+(after `1a676a4`'s stream-lineage review) and 127 open on `3eb80adf`. See
+[enrollment composition](enrollment-composition.md#independent-review-of-18-setup-callbacks).
