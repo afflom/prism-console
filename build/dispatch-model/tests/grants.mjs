@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 const raw=fs.readFileSync('build/bundle.json'),doc=JSON.parse(raw);
-const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {semverIsPatch};');
+const sharingOnly=process.argv.includes('--sharing-only');
+const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+(sharingOnly?'':'\nexport {semverIsPatch};'));
 const d=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const signer=subject=>{
  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
@@ -98,11 +99,11 @@ for(const [resource,grantee,source,access] of [[inbox,peer.subject,undefined,rea
 const wildcard=await grant(inbox,'*',stream);
 assert.equal(wildcard.error,true);
 assert.equal(wildcard.value.code,'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN');
-const versions=['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>host.semverIsPatch('1.51.0',v));
-assert.deepEqual(versions,[true,false,false,false,false]);
+const versions=sharingOnly?undefined:['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>host.semverIsPatch('1.51.0',v));
+if(!sharingOnly)assert.deepEqual(versions,[true,false,false,false,false]);
 const report={id:'J-27-capability-grant-and-stream-sharing',scope:'Isolated MCP requests with disposable keys and simulated ledger',
  bundleSha256:crypto.createHash('sha256').update(raw).digest('hex'),
- steps:['/mcp#prism_issue_capability_grant','/mcp#X-UOR-Capability','/artifacts/edge-translator-shim.js#semverIsPatch'],
+ steps:['/mcp#prism_issue_capability_grant','/mcp#X-UOR-Capability',...sharingOnly?[]:['/artifacts/edge-translator-shim.js#semverIsPatch']],
  cases:['owner','beforeGrant','reader','otherResource','secondReader','anonymous','expired'],proofs,boundaries,wildcard:wildcard.value.code,versions};
-fs.writeFileSync('build/grants-report.json',JSON.stringify(report,null,2)+'\n');
+fs.writeFileSync(sharingOnly?'build/sharing-only.json':'build/grants-report.json',JSON.stringify(report,null,2)+'\n');
 console.log('Named inbox and stream grants exercised, cross-resource and wildcard agent access refused.');
