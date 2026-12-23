@@ -1715,3 +1715,26 @@ receiver. It accepted 388 of 391 posts. Runtime capabilities, standards
 witness and capability transcript failed at 100, 174 and 175. Accepted
 rows hash to `49a100d4db5ae5a07ae638088674687a7cf6cb1b3e47e686cb98787f64e0bf47`.
 No inventory or submission resulted. J-29 remains open.
+
+### Combined worker assembly fixture
+
+For the independent assembler on #8 at f3b1f42, copy the freshly built
+build/combined-enrollment.json into this branch's build directory.
+
+```sh
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/combined-enrollment-review-bound.json
+b=3b9464d6f4c81d72907e69c1ee5697142f6522033c8adb3aaf3d8fe37ab831aa
+image=build/publisher-combined-enrollment-review.json
+node bootstrap/combined-origin.mjs --combined-enrollment --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node tests/combined-inventory.mjs --combined-enrollment
+```
+
+The 8,164,012-byte isolated installation hashes to
+`9f5fe4e917bc1ae7415590a79a3d4cae12d88faae2a6f208ed555ca0613c3c95`.
+Copy it alongside the original input on #8 to check signing assembly.
+Both inventories passed, including the review.test J-23 operand.
+Eight substitutions failed. The earlier installation results and
+conformance reports are specific to 3eb80adf.
