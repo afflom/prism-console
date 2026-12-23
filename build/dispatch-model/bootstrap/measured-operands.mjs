@@ -151,6 +151,7 @@ function installSharedEnrollment(source,lib,host){
  return ()=>{stream();for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--shared-forms',['shared-editor','shared-forms',installIssuerForms,'816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487','77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8']],
  ['--shared-editor',['proposal-editor','shared-editor',installSharedEditor,'307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73','816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487']],
  ['--readback-context',['proposal-decisions','readback-context',installReadbackContext,'1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73','c8535b01f2cd66a19d7ca8762219238758cde8f7c8f02d699fbe8bc0140bed35']],
  ['--stream-issuance',['shared-enrollment','stream-issuance',installStreamIssuance,

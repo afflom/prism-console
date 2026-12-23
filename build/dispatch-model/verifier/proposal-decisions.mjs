@@ -17,3 +17,5 @@ export const decisionSites=[
 ];
 export const sharedEditorConsumer='4ade89834e5ce9392f3d5a3c08de84380eb32093397ba5558783ab643ecf6120';
 export const sharedEditorImage='816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487';
+export const sharedFormsImage='77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8';
+export const sharedEditorImages=Object.freeze([sharedEditorImage,sharedFormsImage]);

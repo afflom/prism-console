@@ -26,3 +26,23 @@ orders. Chromium checked selection, refresh, compilation, proof ordering and ref
 The editor rejected 14 site substitutions. Readback checked 16 ports, 60 dispatches and
 four substitutions. On the separate readback-context parent both engines also rejected
 all four context compiler mutations.
+
+## Corrected issuer forms
+
+```sh
+node bootstrap/measured-operands.mjs --shared-forms
+node tests/stage.mjs --bundle build/shared-forms.json
+node tests/issuer-forms.mjs --shared-forms
+node tests/issuer-forms.mjs --shared-forms --compiler
+node tests/issuer-browser-review.mjs --shared-forms
+node tests/issuer-browser-review.mjs --shared-forms --renamed
+```
+
+Both engines emitted 77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8
+(8,201,744 bytes, 186,863 free). Both passed 86 staging checks. The controller is
+unchanged. The worker diff covers ISSUER and five UI functions. Nine reviewed
+callbacks replace one earlier approval, bringing the initial count to 760 reviewed
+and 38 open, including six issuer exchange callbacks. The verifier refused 18
+location and digest changes and five helper edits. Chromium exercised both
+pages with defaults and renamed fields, missing custody, duplicate keys,
+denial and verified signatures. The browser intercepted all requests.
