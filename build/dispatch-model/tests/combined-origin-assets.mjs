@@ -49,7 +49,8 @@ assert.throws(()=>reviewBridgeAdapters(expected,{...model,peerAudience:'https://
 assert.throws(()=>packageImage(Buffer.concat([seed,Buffer.from(' ')]),driver,wasm),/Wrong source/);
 assert.throws(()=>packageImage(seed,driver+' ',wasm),/Wrong ledger adapter/);
 assert.throws(()=>packageImage(seed,driver,wasm.subarray(1)),/Wrong installed kernel/);
-// No relaxation of the independent origin gate. Replace this negative
-// expectation with positive assembly once the new base has been reviewed.
-assert.throws(()=>verifyOriginDistribution(seed,modelBytes,pin,[],subject,changes),/The origin image has no reviewed base/);
-console.log('Projected kernel and 42 assets. Seven substitutions refused. Independent parent assembly still required.');
+// The gate assembles only the issuer transport parent. It still refuses this
+// installation, whose ledger adapter is reviewed apart. The other parent has
+// no reviewed base. tests/combined-assembly.mjs has the positive assembly.
+assert.throws(()=>verifyOriginDistribution(seed,modelBytes,pin,[],subject,changes),issuer?/Independent distribution differs/:/The origin image has no reviewed base/);
+console.log('Projected kernel and 42 assets. Seven substitutions refused.',issuer?'The parent assembles independently.':'Independent parent assembly still required.');

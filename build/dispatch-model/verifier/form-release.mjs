@@ -1,5 +1,5 @@
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
+import {combinedImage,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -41,7 +41,7 @@ import {compositionProfile} from './check.mjs';
 import {rebuild} from './kernel.mjs';
 import {transportFromModels} from './authoring.mjs';
 import {edgeProtocol} from './protocol.mjs';
-import {reviewAdapters} from './adapters.mjs';
+import {reviewAdapters,reviewBridgeAdapters} from './adapters.mjs';
 import {replayFormWorkspace} from './form-workspace.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const seedPin='da0c07eb8b8f3ef17dc887d5147981f5794e286b5d526eef891c1226763fc8c6';
@@ -70,8 +70,17 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
  const model=readOriginModel(modelBytes,modelSha256,changes);
  return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,{model,changes}),base:sha(baseBytes),origin:model.origin,modelSha256,...changes.length?{changes}:{}};
 }
-export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin){
- assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
+// Assemble only the kernel of a revision, from the reviewed base, the operator's
+// edits and origin model. No installed kernel is read and this is no verdict:
+// the caller still packages the bytes and compares the whole distribution.
+export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[]){
+ assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true);
+}
+export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false){
+ if(!kernelOnly)assert.match(subject.bundle,/^[0-9a-f]{64}$/);
+ assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
  const studio=studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
@@ -242,16 +251,24 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const reviewed=structuredClone(src);
  reviewed.graph.contextSchema.properties.edits.items.properties.service.enum=Object.keys(src.runtime.services);
  const kernel=structuredClone(lib.kernel);
- if(compact)restoreNames(reviewed,kernel,studio);
+ const combined=compact&&restoreNames(reviewed,kernel,studio,asset(seed,'prism-workspace-source'));
+ if(combined)profile.factor.combined=combined;
  let built;
  if(origin)checkOriginEdits(asset(seed,'prism-workspace-source'),src,operations,origin.model);
  const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
    src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{built=bytes},origin?{...profile,factor:{...profile.factor,origin}}:profile);
+ if(kernelOnly){assert.ok(report.byteIdentical);return Buffer.from(built)}
  let target=src;
  if(origin){
    target=originSource(src,origin,lib.kernel.functions);
    originAssets(base.assets,src,target);
+   if(studio===combinedImage){
+     // Here the console carries the identity policy too.
+     const [prior,next]=[src,target].map(source=>JSON.stringify(source.runtime.interop));
+     assert.equal(script.bodyText.split(prior).length,2,'Missing or repeated identity policy');
+     script.bodyText=script.bodyText.replace(prior,()=>next);
+   }
    if(origin.changes.includes('kept-audience')){
      const [prior,next]=keepAudience(lib.drivers);
      assert.equal(script.bodyText.split(prior).length,2);
@@ -266,7 +283,8 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
  assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
  if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
- assert.equal(reviewAdapters(expected).bundleSha256,subject.bundle);
+ const adapters=origin&&studio===combinedImage?reviewBridgeAdapters(expected,origin.model):reviewAdapters(expected);
+ assert.equal(adapters.bundleSha256,subject.bundle);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};

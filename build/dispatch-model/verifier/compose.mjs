@@ -111,7 +111,7 @@ export function installCompositions(source,library,edits,scoped=false){
 }
 export function installCompositionRules(source,library,program,namedRun=false,machineAuthoring=false,recordCount=0,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false,compact=false){
  const rules=source.runtime.services,rows=library.kernel.functions,empty=composeModel([]);
- assert.equal(rows.length,(compact?831:handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824)+recordCount);assert.deepEqual(rows[821],empty.root);assert.deepEqual(rules[catalog],empty.table);
+ assert.equal(rows.length,(compact?compact:handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824)+recordCount);assert.deepEqual(rows[821],empty.root);assert.deepEqual(rules[catalog],empty.table);
  for(const key of Object.keys(program.rules))assert.ok(!Object.hasOwn(rules,key));
  rules[catalog]=program.table;rows[821]=program.root;
  Object.assign(rules,program.rules);rows.push(...program.ports);

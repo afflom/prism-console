@@ -1,4 +1,4 @@
-import {compactLayouts,studioLayouts,compactPorts} from './compact-image.mjs';
+import {imageRules,compactPorts} from './compact-image.mjs';
 import {imageLayouts,imagePorts} from './testnet-image.mjs';
 import {fileLayouts,handoffFilePort} from './handoff-files.mjs';
 import {partIndexLayout} from './handoff-part-read.mjs';
@@ -34,7 +34,7 @@ import {replayPorts} from './replay.mjs';
 import {installerPin as decisionsPin,decisionPorts,priorInstaller} from './decisions.mjs';
 import {installerPin as measurePin,verifyMeasures} from './measure.mjs';
 import {installerPin as factorPin,verifyFactors,reviewRecordPorts} from './factor.mjs';
-import {isCore,catalogFor,corePins} from './core.mjs';
+import {isCore,catalogDigest,catalogFor,corePins} from './core.mjs';
 import {writerPin,componentPin} from './assembly-rules.mjs';
 import {linkedPins,verifyLinked,modelProviders} from './linked.mjs';
 import {pins,verifyAuxiliaries} from './plan.mjs';
@@ -68,7 +68,7 @@ const registryPorts={
  }
 };
 export function documentPorts(original,kernel,rules,runtime,profile,readEdits,plan=false,linked=false,diagnostic=false,values=false,writer=false,factor){
- const images=factor?.studioImage?studioLayouts:compactLayouts;
+ const images=imageRules(factor?.studioImage);
  if(factor?.recordChanges?.length){
    const {recordChanges,...parent}=factor;
    return reviewRecordPorts(kernel,rules,recordChanges,(prior,services)=>
@@ -135,7 +135,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    installer.layouts=[factor?.rebind?rebindPins.installProjection:factor?.decisions?decisionsPin:factor?.measures?measurePin:factor?factorPin:plan?pins.installer:readEdits?installerPin:audit?'8bba3cb7c65db447c777fb52441650054903d2ef876cafcd1c1ec5f1dd0c5791':workspace?'4b6edb5ce7456ed0b5325d5c90064d782b7c205c3cd81e8a88a44b73f48a092b':'04e9000e8e976f4f241541722df581bda919083cb4e408d06ad7964b36a5eb84'];
    assert.equal(digest(rules[installer.service]),installer.layouts[0]);
  }
- assert.equal(digest(rules[catalog.service]),catalog.layouts[0]);
+ assert.equal(catalogDigest(rules[catalog.service]),catalog.layouts[0]);
  const publish=declared['extension:compiler.publish'];
  publish.dependencies.unshift('compiler.assetDocuments');
  publish.layouts=['9114fef7eb3e3212e4a13996c917d2e09722a6ede2717867d67cea18d1a0e68a'];

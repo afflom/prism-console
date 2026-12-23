@@ -1,6 +1,6 @@
 // Only sealed action catalogs may replace the assembly helpers.
 // Reconstruct the binding table and render the subset independently of the VM.
-import {catalogFor,isCore,evaluatorCalls,calls,binaryLinks} from './core.mjs';
+import {catalogDigest,catalogFor,isCore,evaluatorCalls,calls,binaryLinks} from './core.mjs';
 import assert from 'node:assert/strict';
 import {digest} from './lowering.mjs';
 export const writerPin='d1ff4bb08c415abadadd4104974fc36b6cc3236cd4920c016a06115eb3e24ff3';
@@ -25,7 +25,7 @@ const entries=[
 export const assemblySlots=entries.map(([slot])=>slot);
 export function writerPorts(catalog,rules,profile){
  const withComponent=profile==='components-trial'||isCore(profile);
- assert.equal(digest(catalog),isCore(profile)?catalogFor(profile):withComponent?componentPin:writerPin);
+ assert.equal(catalogDigest(catalog),isCore(profile)?catalogFor(profile):withComponent?componentPin:writerPin);
  const ports=entries.filter(([slot])=>!withComponent||slot!==529).map(([slot,type,action,kinds,names])=>{
    const service='compiler.'+action;
    const plan=catalog.actions.actions[action];
@@ -60,10 +60,10 @@ export function renderWriter(spec,{temp,push,constant,emit,output,documentBuffer
    if(Number.isInteger(node))return push('i32.const',node);
    const [tag,x,y,z]=node;
    switch(tag){
-   case 'read':case 'bind':
+   case 'read':case 'bind':case 'capture':
      assert.ok(locals.has(x));
-     if(tag==='bind')walk(y);
-     return push(tag==='read'?'local.get':'local.set',locals.get(x));
+     if(tag!=='read')walk(y);
+     return push({read:'local.get',bind:'local.set',capture:'local.tee'}[tag],locals.get(x));
    case 'scratch':assert.ok([32000,32016,32040].includes(x));return push('i32.const',documentBuffer+x);
    case 'actionCall':
      if(spec.service==='compiler.expandPlan'){

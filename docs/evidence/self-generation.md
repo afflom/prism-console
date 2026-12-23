@@ -365,3 +365,5 @@ The packaging comparison uses the running compiler's Wasm for the two
 drafts and a separately pinned ledger adapter. It cannot authorize a
 signature. The independent source assembler must reproduce the kernels
 before the operator can approve the installation and its successors.
+[combined-assembly.md](combined-assembly.md) reproduces all three from
+source and packages the same bytes.
