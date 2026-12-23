@@ -14,6 +14,14 @@ export const rules='d4b7d3d0759b0af738d846c169cccd7c32a1d791957bb471dddbfdf24ec4
 // The same rules after bootstrap/media-labels.mjs. A digest that only came with
 // an item is not called verified.
 export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c39206f64a74be9d5e',compiled:'143aaff21a53131313bbd59002646b149df86757a8ae92272f0277852a079a83'};
+// The ordered browser with the drawer collection projection.
+export const collection={rules:'f2eb6886b072f04acc4b5328cc40ade7ec640935fb2aeb4d00722e23e55827f9',compiled:'33a3546848a62de554994649e1ce75e018c1deca9d2d9f7f1270f3c95e38506a'};
+export const collectionDigests={
+ savePersonalPins:'a58c2e6205ac3425b6b6663b30cb5f64eebf5d8ff5a54f95e94b580af2b4092e',
+ drawerRequest:'7203a3946a74a24b7d2f2983095a4a4e32fd0ad9b94b29536d30965b5747dbf6',
+ mergePersonalPrisms:'ca29cb377d11814411dfab12376cf21c930ba44959fc26bbfefe9d74d027fc7b',
+ syncPersonalPrismsIntoDrawer:'c9f54850162ad90ab09fc6dad18ce86132e5a428f979cbf4a41cf6a1a0e23866'
+};
 // The rules after bootstrap/browsing-order.mjs, and the functions it writes.
 export const ordered={rules:'10a2735ebd7a0579912f0403174cab13113e685219bd95c6ba6575153d4ed60e',compiled:'ae261ad2c4a6588605197638a4fc5dbb0b1090014952ce299178715d6a71dce9'};
 export const orderHelpers=['browseFlow','browseRecord','browseSource','browseMake','savePersonalPins','mergePersonalPrisms','syncPersonalPrismsIntoDrawer','normalizeTypedItem','extractStreamEntities','subscribeSource','renderValNode','renderBrowserSurface','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent'];
@@ -67,7 +75,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -113,7 +121,20 @@ export function matchBrowsingHelpers(tree,text,browsing){
  const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
-  const found=new Map(tree.body.filter(n=>n.type==='FunctionDeclaration'&&names.includes(n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]));
+  if(browsing.collection){
+   assert.equal(sha(canonical(browsing)),collection.rules,'Unreviewed drawer collection');
+   assert.equal(digest,guardedNavigation.get(ordered.rules),'Missing navigation guard');
+   known.set('openBrowserUri',digest);
+   names.push('drawerRequest');
+   for(const [name,hash] of Object.entries(collectionDigests))known.set(name,hash);
+  }
+  const found=new Map();
+  for(const n of tree.body){
+   const name=n.id?.name??n.declarations?.[0].id.name;
+   if(!names.includes(name))continue;
+   assert.ok(!found.has(name),'Duplicate browsing helper '+name);
+   found.set(name,sha(text.slice(n.start,n.end)));
+  }
   assert.equal(found.size,names.length);assert.deepEqual(Object.keys(orderDigests),orderHelpers);
   if(guarded)known.set('openBrowserUri',digest);
   for(const name of names)assert.equal(found.get(name),known.get(name),'Changed browsing helper '+name);

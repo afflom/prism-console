@@ -1,4 +1,5 @@
 import {installRecoveryPage} from './recovery-page.mjs';
+import {installDrawerCollection} from './drawer-collection.mjs';
 import {installAccountTransport} from './account-transport.mjs';
 import {installAccountViews} from './account-views.mjs';
 import {installEdgeResponse} from './edge-response.mjs';
@@ -73,6 +74,8 @@ const variants=new Map([
  // The steps for buttons, identity and account setup on the combined image.
  ['--recovery-page',['issuer-transport','recovery-page',installRecoveryPage,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e']],
+ ['--drawer-collection',['ordered-readback','drawer-collection',installDrawerCollection,
+   'd020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482']],
  ['--latest-navigation',['issuer-transport','latest-navigation',installLatestNavigation,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0']],
  ['--latest-order',['browsing-order','latest-order',installLatestNavigation,
@@ -193,7 +196,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -206,7 +209,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

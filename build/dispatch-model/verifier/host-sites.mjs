@@ -134,8 +134,9 @@ const browsingSites=[
 // callers, including launch, navigation, subscriptions and pins, stay open.
 // The combined browser retains the ordered helpers and the readback changes.
 // tests/composed-review.mjs --ordered-readback compares both boundaries.
+const drawerCollection='9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482';
 const orderedReadback='d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96';
-const orderedImages=new Set([orderedReadback,
+const orderedImages=new Set([drawerCollection,orderedReadback,
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
@@ -181,7 +182,7 @@ const accountReaders=[
 // The journey readback rules on e78f20a3. The browser modules differ only there,
 // see composed-review. checkPersonalStatement is not the reviewed one.
 const journeyReadback='467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a';
-const readbackImages=new Set([orderedReadback,journeyReadback]);
+const readbackImages=new Set([drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
 // anonymous closures to their enclosing owner and exact image.
 const readbackHashes=new Map(readbackHelpers);
