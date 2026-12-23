@@ -98,8 +98,8 @@ same function. Each new library matched its declared BLAKE3 digest.
 
 The verifier recognizes just the two additional pinned builds. The
 comparison checks owner, classification and function digest against each
-parent. It now covers 337 individually reviewed sites on the original
-reader and 348 on the ordered reader. Both have 98 worker sites. All callbacks inside the
+parent. It now covers 348 individually reviewed sites on the original
+reader and 359 on the ordered reader. Both have 109 worker sites. All callbacks inside the
 changed handler remain in the application inventory. The ordinary
 reader has two and the ordered reader has 14, including the new show
 callback. The release verdict and the common assembly input are unchanged.
@@ -118,9 +118,9 @@ use the emitted code and change only the in-memory inputs.
 | `browseSource` | 1 | The first matching row selects the path. Reversing the rows changes the result. The helper performs no fetch. |
 | `browseMake`, `renderValNode` | 4 | The renderer uses the supplied tag, class, scheme, separator, fields and limits to make display nodes. The test substitutes the node and link ports. |
 
-The seven interpreter and four display callbacks leave 520 open sites
-on `aed2bfaa` and 521 on `0f1db844`. The common `e78f20a3` image still
-has 481. A count across different images includes changes to the number
+With these seven interpreter and four display callbacks and the
+[worker review](worker-dispatch.md), 509 sites remain open on
+`aed2bfaa` and 510 on `0f1db844`. The common `e78f20a3` image has 470. A count across different images includes changes to the number
 of emitted functions. All three have 15 nonempty application groups.
 
 The remaining ten functions contain decisions for the application models.

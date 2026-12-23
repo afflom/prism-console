@@ -1,5 +1,6 @@
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
+import {reviewedDispatch} from './worker-dispatch.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -393,7 +394,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
        ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
-     if(reviewedIssuerImages.includes(digest))reviewIssuer(rows,tree);
+     if(reviewedIssuerImages.includes(digest)){
+       reviewIssuer(rows,tree);
+       matchSites(rows,tree,reviewedDispatch);
+     }
      reviewSelection(bundle,rows,tree);
    }
    return;
@@ -455,7 +459,8 @@ export function reviewHostSites(rows,tree,display,issuer){
 }
 function insideOwner(tree,owner,hits){
  let declarations;
- if(owner.startsWith('probeSources.')){
+ if(owner==='default')declarations=tree.body.filter(n=>n.type==='ExportDefaultDeclaration');
+ else if(owner.startsWith('probeSources.')){
    const groups=tree.body.filter(n=>n.type==='VariableDeclaration'&&n.declarations[0].id.name==='probeSources');
    assert.equal(groups.length,1,'Missing probe sources');
    declarations=groups[0].declarations[0].init.properties.filter(p=>
