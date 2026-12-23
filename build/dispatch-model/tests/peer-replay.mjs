@@ -30,9 +30,10 @@ export function peerReplay(bundleBytes,origin,ledgerSha256){
      const ids=['J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
        'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
        'J-09-pwa-offline-sovereignty','J-11-in-prism-compiler',spec.id,'J-15-profile-drawer-quick-controls','J-18-semantic-browser-rendering',
-       'J-19-no-redundant-launcher-chrome','MJ-38','J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
+       'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
+       'J-22-wasm-admission-planted-defect-rejection','MJ-38','J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
      assert.deepEqual(report.observed,ids);
-     assert.equal(report.incomplete.length,22);
+     assert.equal(report.incomplete.length,20);
      assert.equal(report.releaseReady,false);
      for(const row of [peer.row,...rows]){
        const changed=run(id=>id===row.receipt?Buffer.from('{}'):files.get(id));

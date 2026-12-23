@@ -1,3 +1,4 @@
+import {verifyAdmissionObservation} from './admission.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {checkedOrigin} from './browser-installation.mjs';
 // Replay independently reviewed redacted browser records. The receipt pin
@@ -78,6 +79,10 @@ function verifyOutcome(id,observed,bundle,bytes){
        ['1','2','accent','ok','warn'].map(fg=>[bg,fg])));
      for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
    }
+   break;
+ case 'J-20-admission-stub-and-component-intent':
+ case 'J-22-wasm-admission-planted-defect-rejection':
+   verifyAdmissionObservation(id.slice(0,4),observed,bundle);
    break;
  case 'J-09-pwa-offline-sovereignty':
    assert.deepEqual(observed.paths,['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico',

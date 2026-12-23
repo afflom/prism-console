@@ -76,7 +76,14 @@ const catalog=JSON.parse(bundle.assets['/catalog/uor-foundation.json'].bodyText)
 const embeds=catalog.items.find(i=>i.embeds?.some(e=>e['@type']==='PrismApp')).embeds;
 const media=embeds.find(e=>e['@type']==='AudioObject'),app=embeds.find(e=>e['@type']==='PrismApp');
 const uri='uor://uor/context/agent-operating-context';
+const uiModel=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText);
+const ruleTable=JSON.parse(bundle.assets['/artifacts/uorc-rule-table-v1.json'].bodyText);
+const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).parentRevision,
+ simdVerified:true,admissible:!codes.length,codes});
 const results={
+ 'J-20':{rules:ruleTable.kappa,ui:uiModel.modelKappa,ranks:ruleTable.ranks.filter(r=>r.rank>=13&&r.rank<=19).map(r=>[r.rank,r.violationId]),
+   intents:uiModel.builtInPrisms.map(b=>[b.prism,b.intentContract])},
+ 'J-22':{rules:ruleTable.kappa,decisions:[decision(),decision('CONTRIVED_DESIGN_OR_ARCHITECTURE_FORBIDDEN'),decision('IMPERATIVE_CODE_MUTATION_FORBIDDEN'),decision()]},
  'J-02':{uri,kappa:JSON.parse(bundle.assets['/artifacts/agent-operating-context.json'].bodyText).kappa},
  'J-04':{discovered:app.uri,via:catalog.title,subscriptions:1},
  'J-05':{app:app.uri,pinned:[true,false],url:media.contentUrl,contentDigest:media.contentDigest,title:media.name,duration:24,paused:true},
@@ -189,6 +196,11 @@ for(const [key,expected] of Object.entries(results)){
    const bad=typeof expected[field]==='boolean'?!expected[field]:field==='anonymousStatus'?200:'';
    incomplete(row(spec,{}, {},{[field]:bad}));
  }
+}
+for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:sha('other')},{simdVerified:false},{codes:[]}]){
+ const decisions=structuredClone(results['J-22'].decisions);
+ Object.assign(decisions[1],patch);
+ incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
 }
 for(const patch of [{controls:0},{status:404},{worker:false},{name:'home'}]){
  const views=structuredClone(results['J-09'].views);

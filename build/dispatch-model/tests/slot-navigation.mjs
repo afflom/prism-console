@@ -1,3 +1,4 @@
+import {verifyAdmissionObservation} from '../verifier/admission.mjs';
 import {offlineCase} from './offline-case.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import assert from 'node:assert/strict';
@@ -6,7 +7,8 @@ import {navigationCases} from './navigation-cases.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export const navigationIds=['J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
+export const navigationIds=['J-20-admission-stub-and-component-intent','J-22-wasm-admission-planted-defect-rejection',
+ 'J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
  'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
  'J-11-in-prism-compiler','J-18-semantic-browser-rendering',
  'J-15-profile-drawer-quick-controls','J-19-no-redundant-launcher-chrome'];
@@ -56,6 +58,14 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
            await route.fulfill({body:bytes,contentType:asset.contentType});
          });
          await rec.attachPage(page,site);
+         if(['J-20','J-22'].includes(prefix)){
+           await page.goto(origin+'/mcp-manifest.json');
+           const observed=await page.evaluate(observeAdmission,prefix);
+           await rec.flush();
+           assert.deepEqual(errors,[]);
+           verifyAdmissionObservation(prefix,observed,JSON.parse(bundleBytes));
+           return {rec,observed};
+         }
          if(offline){
            const {installed,views,after}=await offlineCase(page,context,site,()=>{disconnected=true});
            assert.equal(installed.worker,site+'/sw.js');
@@ -120,4 +130,33 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
    }
    return rows;
  }finally{await browser.close()}
+}
+
+async function observeAdmission(prefix){
+   const post=v=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(v)});
+   let n=0;
+   async function rpc(name,args){
+     const id=++n;
+     const response=await fetch('/mcp',post({jsonrpc:'2.0',id,method:'tools/call',params:{name,arguments:args}}));
+     const json=await response.json();
+     if(!response.ok||json.id!==id||json.result?.isError)throw Error('Failed '+name+' at '+response.status);
+     return json.result.structuredContent;
+   }
+
+   const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json()};
+   const rules=await get('/artifacts/uorc-rule-table-v1.json');
+   if(prefix==='J-20'){
+   const ui=await get('/artifacts/console-ui-model.json');
+   const ranks=rules.ranks.filter(r=>r.rank>=13&&r.rank<=19).map(r=>[r.rank,r.violationId]);
+   return {rules:rules.kappa,ui:ui.modelKappa,ranks,intents:ui.builtInPrisms.map(b=>[b.prism,b.intentContract])};
+   }
+   const evaluate=async fields=>{
+     const ops=[{op:'upsert_concern',prism:'otel',payload:{id:'graph-probe',pattern:'pat.independent-verifier-evidence-closure',summary:'Check changed data',...fields}}];
+     const {data}=await rpc('execute_graphql',{query:'query($ops:JSON!){evaluateGraphDelta(operations:$ops)}',variables:{ops}});
+     const {kernelSha256,simdVerified,headRevision,contradictions,admissible}=data.evaluateGraphDelta;
+     return {kernelSha256,simdVerified,headRevision,codes:[...new Set(contradictions.map(c=>c.code))],admissible};
+   };
+   const decisions=[];
+   for(const fields of [{},{summary:'This is placeholder-only nonsense.'},{hostSources:'function(){return 1;}'},{}])decisions.push(await evaluate(fields));
+   return {rules:rules.kappa,decisions};
 }
