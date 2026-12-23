@@ -189,15 +189,86 @@ node --expose-gc --max-old-space-size=2400 tests/reviewer-connection.mjs --revie
 
 The [test](../../build/dispatch-model/tests/reviewer-connection.mjs) uses a local HTTP server for the refusals. With `--review`, a complete reviewer process also recovered and rebuilt the first generation over the connection. It gave the expected `197b975a…` bundle, 184 checked responses and 60 writes, as in the lineage session above.
 
-The same connection also reached the packaged Testnet worker from #35, with package manifest `4f1e2280…`. Run this in a checkout that contains both #31 and #35, after [building the package](https://github.com/afflom/prism-console/blob/ab51200f/docs/evidence/publisher-bridge.md#build-and-test-without-credentials):
+### Review of the packaged Testnet image
+
+The reviewer can now review edits to #35's isolated Testnet image, `f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e`. **This was a local test. No hosted Testnet has been reviewed.** Any other installation is still refused, including the superseded `5195b768…`.
+
+The image was first rebuilt here from [the publisher branch at `cead5183`](https://github.com/afflom/prism-console/blob/cead5183/docs/evidence/publisher-bridge.md#build-and-test-without-credentials). The image, the installation request (`5ef3fdc3…`) and the package manifest (`6d4f63ef…`) all matched their published digests.
+
+The exact digest is the trusted input. The [image rules](../../build/dispatch-model/verifier/testnet-image.mjs) pin each function whose layout or kernel connections differ from `41a1919f…`. They do not review how the image was derived from its parent.
+
+One difference changes where refusals happen. The earlier builds refused an unknown or empty operation, or an incomplete artifact list, before the signature check. This image refuses them in `ledger.admit`, after the signature check and before anything is written. The [ledger checks](../../build/dispatch-model/verifier/ledger.mjs) require each refusal there.
+
+```sh
+node --max-old-space-size=2400 tests/testnet-image-review.mjs <publisher-testnet.json>
+```
+
+The [test](../../build/dispatch-model/tests/testnet-image-review.mjs) applies edits with the image's own compiler. The independent assembler must then produce the same bytes:
+
+| Edit | Bundle SHA-256 |
+| --- | --- |
+| None | `f200541f…` |
+| Publisher page title | `c158847b…` |
+| Remove an optional file | `2140d4c4…` |
+| Add a page | `7e85d53b…` |
+| Two lineage records | `f4978b9c…` |
+| Records, title and page together | `a4e43b19…` |
+
+It also refuses altered images, another title, an unsupported edit and invalid titles. Other kinds of edit have not been tested on this image.
+
+The reviewer process then did the same over the connection. Run this in a checkout that contains both #31 and #35, after building the package:
 
 ```sh
 node --expose-gc --max-old-space-size=2400 tests/reviewer-connection.mjs --testnet --slot build/slot
 ```
 
-A private revision was saved there and recovered by a new worker. All 248 responses named the package's ledger. A reviewer that expected another ledger sent no credentials.
+It recovered a private revision with three edits from the packaged worker and rebuilt it as `62ef31f0…`, with the component. All 124 responses named the package's ledger, and the reviewer wrote nothing. A reviewer that expected another ledger sent no credentials. Release admission still fails, as it does for both generations above.
 
-**The reviewer cannot approve that Testnet image yet.** The [distribution verifier](../../build/dispatch-model/verifier/form-release.mjs) lists the installations it can review, and `5195b768…` is not one of them. It recovers the revision and then refuses. The test expects this refusal, so it must change when the image is added.
+### Review with the operator's accounts
+
+The reviewer stages can take their accounts and private references from an operator file. **They have only run against a local stand-in with disposable accounts.**
+
+The [file](../../build/dispatch-model/tests/independent-review-operator.mjs) must be outside the checkout, in a directory that only the operator can read. All fields are required, and unknown ones are refused:
+
+| Field | Value |
+| --- | --- |
+| `type` | `prism.review.operator.v1` |
+| `origin`, `identity` | Reviewed HTTPS origin and authenticated installation identity |
+| `directory`, `subject` | Publisher directory and the certified reviewer's name in it |
+| `root`, `release` | SHA-256 of the trusted root and of the reviewed first generation |
+| `accounts.owner`, `accounts.reviewer` | `key` (Ed25519 JWK), `draftKey` and `account` (optional for the reviewer). With a `token` from a separate sign-in, `key` needs only its public `x` |
+| `references` | `first` and `second` revisions, and `assembler` |
+| `testnet` | `name`, reviewed `head` and `instance` of the running Testnet |
+
+The owner, the reader and the signer must use three separate keys. The file never holds the signing key. `evidence` stops after preparing the signing request, and `save` continues with the envelope that the reviewer signed elsewhere. Full references and results stay beside the operator file.
+
+With the root installed, and the reports for the release in `build/workspace-probes/<release>`:
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs lineage --operator <file>
+```
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs evidence --operator <file>
+```
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs save --operator <file> <envelope.json>
+```
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs reopen --operator <file>
+```
+
+Then, with the release installed on the same ledger:
+
+```sh
+node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs successor --operator <file>
+```
+
+The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 16 altered operator files, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
+
+The author and refusal stages never use the operator file. The refusal stage writes altered records and restarts the Testnet, so it stays on the fixture. The report driver also still collects fixture records only.
 
 ### Verify a publisher record
 
@@ -220,6 +291,6 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
 - a fresh standards run for the release installed there, made with the pinned tools
-- support for the installed Testnet image in the distribution verifier
 - an authenticated installation receipt in the agreed format
-- review stages that take the operator's accounts and private references instead of the fixture's
+- the operator's accounts and private references, supplied in [the operator file](#review-with-the-operators-accounts)
+- a report driver that collects the operator's records, and a decision on how the refusal cases apply to a hosted review

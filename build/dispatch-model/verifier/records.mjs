@@ -48,7 +48,7 @@ import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false){
+export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false){
  const outputs=Object.entries(slots).map(([name,index])=>'(export "inspect.'+name+'" (func '+index+'))');
  const bytes=parseWat(wat.slice(0,-1)+outputs.join('\n')+')');
  const table=[null],store=v=>v==null?0:table.push(v)-1,get=i=>table[i];
@@ -99,10 +99,10 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectDispatcher(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectExchange(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectResponses(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name]);
+ cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name],{deferred:testnetImage});
  cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectNamespace(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name]);
+ cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json']}:{});
  cases+=inspectGateway(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectArtifact(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectRestore(memory,store,get,name=>exports['inspect.'+name]);
@@ -1651,6 +1651,11 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
          policies.workspaceProtocol.channels.inbox.auth=false;
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
          policies.workspaceProtocol=source.runtime.workspaceProtocol;
+         if(source.runtime.edgeDisplay?.running){
+           policies.edgeDisplay={type:'unknown'};
+           check('edgeHost',[template,policies],'INVALID_PUBLISHER_VIEW');
+           policies.edgeDisplay=source.runtime.edgeDisplay;
+         }
        }
        check('edgeHost',[template,policies],['1',JSON.stringify(directory),'2',JSON.stringify(issuer),'3',JSON.stringify(interop),extra+'4']);
        for(const [field,patch,failure]of [['directory',{binding:'OTHER'},'INVALID_DIRECTORY_POLICY'],

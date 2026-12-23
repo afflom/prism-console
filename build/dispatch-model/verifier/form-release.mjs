@@ -1,3 +1,4 @@
+import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -36,6 +37,7 @@ import {fileURLToPath} from 'node:url';
 import {compositionProfile} from './check.mjs';
 import {rebuild} from './kernel.mjs';
 import {transportFromModels} from './authoring.mjs';
+import {edgeProtocol} from './protocol.mjs';
 import {reviewAdapters} from './adapters.mjs';
 import {replayFormWorkspace} from './form-workspace.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -62,7 +64,8 @@ const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyTe
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes){
  assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const handoffFiles=installation===handoffFilesInstallation;
+ const image=installation===testnetImage;
+ const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
  const onboarding=partRead||installation===onboardingInstallation;
  const witnessEditor=onboarding||installation===witnessEditorInstallation;
@@ -100,7 +103,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  const seed=JSON.parse(seedBytes),base=JSON.parse(predecessorBytes??seedBytes);
  const src=asset(seed,'prism-workspace-source'),lib=asset(seed,'prism-runtime-library');
- if(handoffFiles&&predecessorBytes)checkHandoffFilesInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
+ if(installation===handoffFilesInstallation&&predecessorBytes)checkHandoffFilesInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===partReadInstallation&&predecessorBytes)checkPartReadInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===onboardingInstallation&&predecessorBytes)checkOnboardingInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===witnessEditorInstallation&&predecessorBytes)checkWitnessEditor(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
@@ -125,6 +128,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const pageOps=new Set(['definePage','defineRoute','setRoute','setPageTitle','setPageText']);
  let exactSelection=inputRequirements;
  const {added,forms,definitions,recordChanges}=replayFormWorkspace(src,lib,operations,defaults,(edit,forms)=>{
+   if(image&&edit.op==='setPublisherTitle'){replayPublisherTitle(src,edit);return true;}
    if(handoffFiles&&edit.op==='setHandoffFile'){replayHandoffFile(src,edit);return true;}
    if(witnessEditor&&edit.op==='tightenWitnessPolicy'){
      tightenWitness(src.graph.authoring.verification.verification,src.models['/artifacts/standards-catalog.json'].standards,edit);return true;
@@ -162,7 +166,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles);
  const profile=compositionProfile(factorBytes?.toString(),definitions,'protocol');
  Object.assign(profile.factor,{recordChanges,namedRoutes:true,rebind:true,formContract:true,pages,instances,draftArgument,sharedRange,registry,
-   privateCommands,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
+   privateCommands,testnetImage:image,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
  const script=base.assets['/manager-app.js'];
  if(pages){
    assert.equal(script.bodyText.split(before).length,2);
@@ -193,6 +197,12 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    const prior=uploadProgram(asset(base,'prism-workspace-source'));
    assert.equal(script.bodyText.split(prior).length,2);
    script.bodyText=script.bodyText.replace(prior,()=>uploadProgram(src));
+ }
+ if(image){
+   const edge=base.assets['/artifacts/edge-translator-shim.js'];
+   const prior=edgeProtocol(asset(base,'prism-workspace-source').runtime);
+   assert.equal(edge.bodyText.split(prior).length,2);
+   edge.bodyText=edge.bodyText.replace(prior,()=>edgeProtocol(src.runtime));
  }
  if(receiptEditor&&!predecessorBytes){
    const guardsFrom=author=>browserGuardProgram(author,author.browserGuards.upload);

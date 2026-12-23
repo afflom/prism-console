@@ -26,12 +26,35 @@ const error=(code,message)=>(r,s)=>{assert.equal(r.status,code);assert.equal(JSO
 const handle=(op,next,extra=()=>{})=>(r,s)=>{assert.equal(r.op,op);assert.equal(s.continuation,next);extra(r,s)};
 const content=check=>(r,s)=>{assert.equal(r.status,200);check(JSON.parse(r.body).result.structuredContent,s)};
 const closed=error(400,'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE'),badSig=error(401,'Bad DSSE sig');
-export function examples(){
+// The Testnet image loads the rule table before any reader runs and judges a
+// submission here. These are the refusals admission.proof made in earlier images.
+const tableRequest=handle('fetch_cid',31,r=>assert.equal(r.path,'/artifacts/uorc-rule-table-v1.json'));
+function imageExamples(stage,ruleTable){
+ stage(5,{value:empty},(r,s)=>{tableRequest(r,s);assert.deepEqual(s.directory,empty)});
+ stage(6,batch(reply([])),(r,s)=>{tableRequest(r,s);assert.deepEqual(s.directory,empty)});
+ stage(8,{results:[]},tableRequest,{unverified:[]});
+ stage(31,reply(ruleTable),(r,s)=>{assert.equal(r.status,401);assert.deepEqual(s.ruleTable,ruleTable)});
+ stage(31,{},(r,s)=>{assert.equal(r.status,401);assert.ok(!s.ruleTable)});
+ const op={op:'upsert_concern',prism:'console-ui',payload:{id:'abc',summary:'example',implemented:true}};
+ const reader={uri:'uor://tester',role:'maintainer',isMaintainer:true};
+ for(const [fields,...codes] of [
+   [{operations:[]},'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'],
+   [{operations:[{}]},'UNKNOWN_OPERATION_FORBIDDEN'],
+   [{operations:[op],stagedArtifacts:[{}]},'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE','HOARE_TESTNET_WITNESS_REQUIRED'],
+   [{operations:[op],stagedArtifacts:[stagedBytes('/x','text/plain',Buffer.from('x'),5).chunks[0]]},'HOARE_TESTNET_WITNESS_REQUIRED']
+ ]){
+   const predicate={...fields,expectedRevision:'head'};
+   stage(12,ok,content(r=>{assert.equal(r.admitted,false);for(const code of codes)assert.ok(r.contradictions.some(x=>x.code===code),code)}),
+     call(10,'release-candidate',{...predicate,releaseKappa:digest(canonical(predicate))},{reader,ruleTable}));
+ }
+}
+export function examples(ruleTable){
  const rows=[];
  const add=(name,args,ctx,test)=>rows.push({name:'ledger.'+name,args,context:{...base,...ctx},test});
  const stage=(ledgerPhase,input,test,ctx={})=>add('resume',[input],{ledgerPhase,...ctx},test);
  const direct=(name,ledgerPhase,input,test,ctx={})=>add(name,[input],{ledgerPhase,...ctx},test);
- for(const x of [0,31,32,255])stage(x,{},error(500,'Bad stage'));
+ if(ruleTable)imageExamples(stage,ruleTable);
+ for(const x of ruleTable?[0,32,255]:[0,31,32,255])stage(x,{},error(500,'Bad stage'));
  for(const doc of [reply({x:1}),{bodyText:'{'}])stage(1,doc,r=>assert.deepEqual(JSON.parse(r.body),doc.bodyText==='{'?{fallback:true}:{x:1}),{fallbackDocument:{fallback:true}});
  const docs=batch(...[{title:'catalog'},{proposalIpns:'seed'},{pureKappaGenesis:{},uri},{machine:true},{artifacts:[{id:'a',path:'/a',tagSha256:'tag',blake3:'hash'}]}].map(reply));
  const boot=handle('sha256',4,(r,s)=>{
@@ -149,15 +172,16 @@ export function examples(){
 import {stagedBytes} from './uorc.mjs';
 export const services=[...new Set(examples().map(x=>x.name))];
 export const addresses={workspace:691336,snapshot:691340,query:691352,variables:691344,reader:691348,admissionState:691380,gatewayId:691360,manifest:691368,publication:691364,session:691304,artifactIndex:691292,directory:691356,httpRequest:691328,rpcRequest:691332,workspaceDigest:691284,unverified:691296,artifactReference:691300,chunkRequests:691308,delegationRequest:691316,fallbackDocument:691320,certificates:691372,releaseState:691376};
+const ruleTableSlot=1462440;
 export function observations(read,continuation){
- return {continuation,digest:read(691284),inventory:read(691292),unverified:read(691296),delegation:read(691316),reader:read(691348),directory:read(691356),pending:read(691376),snapshot:read(691340)};
+ return {continuation,digest:read(691284),inventory:read(691292),unverified:read(691296),delegation:read(691316),reader:read(691348),directory:read(691356),pending:read(691376),snapshot:read(691340),ruleTable:read(ruleTableSlot)};
 }
-export function inspectLedger(memory,store,get,lookup){
- const segment=new Uint8Array(memory.buffer,691268,124),prior=segment.slice(),d=new DataView(memory.buffer);
+export function inspectLedger(memory,store,get,lookup,{ruleTable}={}){
+ const segment=new Uint8Array(memory.buffer,691268,124),prior=segment.slice(),d=new DataView(memory.buffer),priorTable=d.getInt32(ruleTableSlot,true);
  let n=0;
  try{
-  for(const {context,args,name,test} of examples()){
-   segment.fill(0);
+  for(const {context,args,name,test} of examples(ruleTable)){
+   segment.fill(0);d.setInt32(ruleTableSlot,context.ruleTable?store(structuredClone(context.ruleTable)):0,true);
    for(const [k,addr]of Object.entries(addresses))d.setInt32(addr,store(structuredClone(context[k])),true);
    d.setUint8(691325,context.operationCode);
    d.setUint8(691324,context.ledgerPhase??0);
@@ -168,6 +192,6 @@ export function inspectLedger(memory,store,get,lookup){
    }catch(e){assert.fail(name+' observation '+n+' phase '+context.ledgerPhase+' '+e.message.slice(0,280))}
    n++;
   }
- }finally{segment.set(prior)}
+ }finally{segment.set(prior);d.setInt32(ruleTableSlot,priorTable,true)}
  return n;
 }

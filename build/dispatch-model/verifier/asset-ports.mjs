@@ -1,3 +1,4 @@
+import {imageLayouts,imagePorts} from './testnet-image.mjs';
 import {fileLayouts,handoffFilePort} from './handoff-files.mjs';
 import {partIndexLayout} from './handoff-part-read.mjs';
 import {witnessAssignmentPort,witnessEditLayout} from './witness-policy-editor.mjs';
@@ -162,7 +163,8 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    if(factor.interfaces)handoff.dependencies.push("compiler.receiptValues");
  }
  for(const [name,prior,dependencies,ports] of bindings){
-   const pin=factor?.recordingInput&&name==='assetDocuments'?recordingLayouts['compiler.assetDocuments']:
+   const pin=factor?.testnetImage&&name==='assetDocuments'?imageLayouts['compiler.assetDocuments']:
+     factor?.recordingInput&&name==='assetDocuments'?recordingLayouts['compiler.assetDocuments']:
      factor?.manifest&&name==='assetDocuments'?manifestPins.assetDocuments:
      name==='manifestDocuments'&&factor?.statementChecks==='protocol'?protocolPins.manifestDocuments:prior;
    const service='compiler.'+name,observers={};
@@ -198,8 +200,9 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
      assert.ok(factor.rangeRows);
      const name='compiler.edgeHost',port=declared['compiler:'+name];
      assert.deepEqual(port.layouts,['a0fd460b58b6f40b9e88246b8e51d411537a75f33a27c47260ae6a1ccdb09132']);
-     assert.equal(digest(rules[name]),manifestPins.edgeHost);
-     port.layouts=[manifestPins.edgeHost];
+     const layout=factor.testnetImage?imageLayouts[name]:manifestPins.edgeHost;
+     assert.equal(digest(rules[name]),layout);
+     port.layouts=[layout];
    }
    if(factor.rangeRows){
      assert.ok(factor.recovery);
@@ -297,11 +300,13 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    if(factor.handoffFiles)declared[572].dependencies.push(handoffFilePort.service);
    for(const name of ['editDecision','interactions','route']){
      const service='compiler.'+name;
-     assert.equal(digest(rules[service]),pagePins[name]);
-     declared['compiler:'+service].layouts=[pagePins[name]];
+     const layout=factor.testnetImage&&name==='editDecision'?imageLayouts[service]:pagePins[name];
+     assert.equal(digest(rules[service]),layout);
+     declared['compiler:'+service].layouts=[layout];
    }
    Object.assign(declared['compiler:compiler.route'],{kinds:'vv',dependencies:['compiler.member']});
  }
+ if(factor?.testnetImage)imagePorts(declared,rules);
  return declared;
 }
 export function documentObservation(service,key,signature,target){

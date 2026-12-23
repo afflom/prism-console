@@ -25,7 +25,8 @@ export const store=(stage,value)=>fs.writeFileSync('build/independent-review-'+s
 export const load=stage=>json('build/independent-review-'+stage+'.json');
 export const newKey=()=>generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});
 export const signWith=(jwk,bytes)=>sign(null,Buffer.from(bytes),createPrivateKey({key:jwk,format:'jwk'}));
-export function bearer({key,account}){
+export function bearer({key,account,token}){
+ if(token)return token;
  const claim='uor1.'+Buffer.from(JSON.stringify({...account?{sub:account}:{},publicKeyRaw:key.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return claim+'.'+signWith(key,claim).toString('base64url');
 }
@@ -67,6 +68,9 @@ export function remote(installed,send){
  return {url:connection.url,ledger:connection.identity,transport:connection.transport,
   session:(who,operation)=>withWorkspaceSession(connection.url,bearer(who),who.draftKey,connection.transport,operation)};
 }
+// Every stage reads its trusted inputs from here. This is the fixture's version.
+export const fixtureRun=session=>({...session,root,release:manager,subject:reviewerSubject,observations,store,load,replay,
+ testnet:{name,head:session.head,instance:session.running?.bundleBlake3},open:digest=>worker(installation(digest),session.directory)});
 export async function replay(posts){
  for(const body of posts){
    const response=await fetch('https://rekor.sigstore.dev/api/v1/log/entries',{method:'POST',body:JSON.stringify(body)});

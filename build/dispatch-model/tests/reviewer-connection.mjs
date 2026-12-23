@@ -1,12 +1,13 @@
 // Check the reviewer's connection to a separate installation. A local HTTP
 // server stands in for the publisher. --review also runs the reviewer process
-// over the connection. --testnet --slot PACKAGE connects it to the packaged
+// over the connection. --testnet --slot PACKAGE reviews an edit on the packaged
 // Testnet worker, in a checkout that also has #35.
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {test} from 'node:test';
 import {reviewerConnection} from '../verifier/reviewer-connection.mjs';
+import {testnetImage} from '../verifier/testnet-image.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const network=globalThis.fetch;
@@ -133,7 +134,7 @@ if(process.argv.includes('--review'))test('completes a review over the connectio
      console.log('Reviewed',result.review.bundleSha256,'over',result.session.responses,'checked responses with',result.ledgerWrites,'writes.');
    }});
 });
-if(slot)test('reaches the packaged Testnet worker',async()=>{
+if(slot)test('reviews an edit on the packaged Testnet worker',async()=>{
  const {mkdtempSync,readFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
  // Load the fixture network before the resolver replaces it.
  await import('./independent-review-session.mjs');
@@ -141,14 +142,16 @@ if(slot)test('reaches the packaged Testnet worker',async()=>{
  const raw=readFileSync(join(slot,'publisher-testnet.json')),tmp=mkdtempSync(join(tmpdir(),'prism-reviewer-'));
  try{
    const resolver=await publisherResolver(raw,()=>{throw Error('Workspace binding bypassed')}),probe=await slotProbe(slot,tmp,origin,raw);
-   await rehearse({raw,edits:[{op:'setTitle',value:'Independent review'}],origin,ledgerSha256:probe.ledgerSha256,writes:probe.writes,
+   await rehearse({raw,edits:[...JSON.parse(readFileSync('models/compiler-release-lineage.json')),{op:'setPublisherTitle',value:'Independent review'}],origin,ledgerSha256:probe.ledgerSha256,writes:probe.writes,
      open(directory){const worker=probe.connection();return {send:(url,init)=>worker.send(url.pathname,init,{PRISM_DIRECTORY:directory}),close:worker.close}},
-     async judge({review,reads}){
-       // The verifier lists the installations that it can review, and this image
-       // is not one of them yet. It must recover the revision, then refuse.
-       const before=probe.writes(),headers=probe.evidence.ledgerHeaders;
-       await assert.rejects(review(reads,{step:'reopen'}),/verifyFormDistribution/);
-       assert.ok(probe.evidence.ledgerHeaders>headers+3);assert.equal(probe.writes(),before);
+     async judge({saved,installed,review,reads}){
+       const before=probe.writes(),{result,requests}=await review(reads,{step:'reopen'});
+       assert.equal(installed,testnetImage);assert.equal(result.review.installation,testnetImage);
+       assert.equal(result.review.bundleSha256,saved.bundle);assert.notEqual(saved.bundle,testnetImage);
+       assert.equal(result.review.operations,3);assert.equal(result.review.releaseReady,false);
+       assert.deepEqual(result.session,{step:'reopen',installation:testnetImage,ledgerSha256:probe.ledgerSha256,responses:requests-1});
+       assert.equal(result.ledgerWrites,0);assert.equal(probe.writes(),before);
+       console.log('Reviewed',result.review.bundleSha256,'over',result.session.responses,'checked responses. Release admission passed:',result.review.admission.allPassed);
      }});
    assert.deepEqual(resolver.unknown,[]);
    console.log('Reached package',probe.evidence.manifestSha256,'with',probe.evidence.ledgerHeaders,'checked responses and',probe.writes(),'private entries.');

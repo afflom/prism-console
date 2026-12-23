@@ -1,13 +1,18 @@
 // Independent review of two compiler generations and one signed observation set.
 // Run setup, then lineage and evidence together, then successor and reopen.
 // The ledger, account and keys are disposable. No publisher is contacted.
+// With --operator FILE, the reviewer stages use the operator's installation,
+// accounts and references instead. The author stages stay on the fixture.
+import {network} from './network.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFile} from 'node:child_process';
 import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {storeWorkspaceAssembler} from '../verifier/install-assembler.mjs';
-import {bearer,directoryFor,installation,json,load,manager,name,newKey,observations,readerPackage,replay,reviewerSubject,reviewWith,root,sha,short,signWith,store,trustedReviewer,url,worker} from './independent-review-session.mjs';
+import {bearer,directoryFor,fixtureRun,installation,json,load,manager,name,newKey,readerPackage,reviewWith,root,sha,short,signWith,store,trustedReviewer,url,worker} from './independent-review-session.mjs';
+import {operatorRun} from './independent-review-operator.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
 const started=performance.now(),note=text=>console.log(Math.round((performance.now()-started)/1000)+'s',text);
@@ -81,59 +86,72 @@ const stages={
  },
  // First generation. The root is installed, and the reviewer archives descent.
  async lineage(session,reader){
-   const active=await worker(installation(root),session.directory);
+   const {root,release,store}=session,active=await session.open(root);
    const result=await generation(session,reader,active,'lineage',[root,session.first,'--assembler',session.assembler,'--component','--save-lineage'],['origin-','lineage-']);
-   assert.equal(result.record.bundleSha256,manager);
+   assert.deepEqual([result.record.installation,result.record.bundleSha256],[root,release]);
    store('lineage-session',{lineage:result.review.savedLineage.reference,sessions:[result.observed],posts:capturedPosts.slice(session.posts.length)});
    store('lineage',{...result.record,reference:short(session.first),savedLineage:{...result.review.savedLineage,
      reference:short(result.review.savedLineage.reference),rootReference:short(result.review.savedLineage.rootReference)}});
  },
  // Second generation. The manager is installed and descends from the same root.
  async successor(session,reader){
-   const {lineage,posts}=load('lineage-session');await replay(posts);
-   const active=await worker(installation(manager),session.directory);
-   const {record,observed,review:{testnet}}=await generation(session,reader,active,'successor',[root,session.second,'--lineage',lineage,'--testnet',name,session.head,'--assembler',session.assembler,'--component']);
-   assert.equal(testnet.instance,session.running.bundleBlake3);
+   const {root,release,store,testnet:selected}=session,{lineage,posts}=session.load('lineage-session');await session.replay(posts);
+   const active=await session.open(release);
+   const {record,observed,review:{testnet}}=await generation(session,reader,active,'successor',[root,session.second,'--lineage',lineage,'--testnet',selected.name,selected.head,'--assembler',session.assembler,'--component']);
+   assert.equal(record.installation,release);assert.equal(testnet.instance,selected.instance);
    // Read the registry once more after the reviewer has exited.
    const again=await active.session(session.reviewer,draft=>draft({action:'list',kind:'testnet-instances'}));
-   const row=again.instances.find(item=>item.name===name);
+   const row=again.instances.find(item=>item.name===selected.name);
    store('successor-session',{sessions:[observed]});
    store('successor',{...record,reference:short(session.second),lineageReference:short(lineage),
-     testnet:{name,head:sha(testnet.head).slice(0,16),reference:short(testnet.reference),instance:testnet.instance,compiler:testnet.compiler,successorEdits:testnet.successorEdits,
+     testnet:{name:selected.name,head:sha(testnet.head).slice(0,16),reference:short(testnet.reference),instance:testnet.instance,compiler:testnet.compiler,successorEdits:testnet.successorEdits,
        reconfirmed:{head:sha(row.head).slice(0,16),state:row.state,instance:row.selected.instance}}});
  },
  // Deposit, prepare and save in three processes. Only the first has files.
  async evidence(session,reader){
-   const active=await worker(installation(root),session.directory);
-   const base=[root,session.first,'--assembler',session.assembler],trusted='ed25519:'+trustedReviewer(session.directory,reviewerSubject),steps=[],sessions=[];
-   const run=async(step,who,args,options)=>{
-     const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,who,[...base,...args],{...options,step});
-     assert.equal(review.bundleSha256,manager);steps.push({step,trace,ledgerWrites});sessions.push(observed);note(step);return review.evidence;
-   };
-   const deposit=await run('deposit',session.owner,['--store-observations',resolve(observations)],{writes:['observations-']});
+   const active=await session.open(session.root),{run,...observed}=evidenceSteps(session,reader,active);
+   const deposit=await run('deposit',session.owner,['--store-observations',resolve(session.observations)],{writes:['observations-']});
    const prepared=await run('prepare',session.reviewer,['--prepare','--from',deposit.reference]);
    assert.deepEqual(prepared,deposit.prepared);
-   const {payloadType,payloadBase64,dssePaeBase64}=prepared.signingRequest;
-   const envelope={payloadType,payloadBase64,publicKeyRaw:session.signer.x,signatureBase64:signWith(session.signer,Buffer.from(dssePaeBase64,'base64')).toString('base64')};
-   const saved=await run('save',session.reviewer,['--save','--from',deposit.reference,'-',trusted],{writes:['review-'],input:JSON.stringify(envelope)});
-   store('evidence-session',{observations:deposit.reference,review:saved.reference,envelope,verified:saved.verified,steps,sessions,posts:capturedPosts.slice(session.posts.length)});
+   const request={observations:deposit.reference,signingRequest:prepared.signingRequest,...observed};
+   // A certified reviewer signs elsewhere. Only the fixture holds a signing key.
+   if(!session.signer){session.store('signing-request',request);note('Sign the request, then run save with the envelope');return}
+   const {payloadType,payloadBase64,dssePaeBase64}=request.signingRequest;
+   await saveReview(session,reader,active,request,{payloadType,payloadBase64,publicKeyRaw:session.signer.x,signatureBase64:signWith(session.signer,Buffer.from(dssePaeBase64,'base64')).toString('base64')});
+ },
+ // Continue with the envelope that the certified reviewer returned.
+ async save(session,reader,file){
+   assert.ok(!session.signer&&file,'Provide the operator file and the signed envelope');
+   await saveReview(session,reader,await session.open(session.root),session.load('signing-request'),json(file));
  },
  // A fourth process knows only references and the reviewer's public key.
  async reopen(session,reader){
-   const {observations:deposited,review:reference,verified,steps,posts}=load('evidence-session');await replay(posts);
-   const active=await worker(installation(root),session.directory),raw=trustedReviewer(session.directory,reviewerSubject);
+   const {root,release,store,subject}=session,{observations:deposited,review:reference,verified,steps,posts}=session.load('evidence-session');await session.replay(posts);
+   const active=await session.open(root),raw=trustedReviewer(session.directory,subject);
    const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,session.reviewer,[root,session.first,'--assembler',session.assembler,reference,'ed25519:'+raw],{step:'reopen'});
    store('reopen-session',{sessions:[observed]});
-   assert.equal(review.bundleSha256,manager);assert.deepEqual(review.evidence,verified);steps.push({step:'reopen',trace,ledgerWrites});
+   assert.equal(review.bundleSha256,release);assert.deepEqual(review.evidence,verified);steps.push({step:'reopen',trace,ledgerWrites});
    const {scope,bundleSha256,reviewSubjectBlake3,standards,capabilities,signatureVerified,reviewerSpkiSha256,releaseReady,reviewedAdmission}=review.evidence;
-   store('evidence',{origin:reportOrigin(),observations:short(deposited),review:short(reference),steps,
-     signer:{subject:reviewerSubject,key:'sha256:'+sha(raw),accessKey:'sha256:'+sha(session.reviewer.key.x),ownerKey:'sha256:'+sha(session.owner.key.x)},
+   store('evidence',{origin:reportOrigin(session.observations),observations:short(deposited),review:short(reference),steps,
+     signer:{subject,key:'sha256:'+sha(raw),accessKey:'sha256:'+sha(session.reviewer.key.x),ownerKey:'sha256:'+sha(session.owner.key.x)},
      reopened:{scope,bundleSha256,reviewSubjectBlake3,standards,capabilities,signatureVerified,reviewerSpkiSha256,admissionPassed:reviewedAdmission.allPassed,releaseReady}});
  }
 };
+// Run the reviewer once per step and keep what each run did.
+function evidenceSteps(session,reader,active,{steps=[],sessions=[]}={}){
+ return {steps,sessions,async run(step,who,args,options){
+   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,who,[session.root,session.first,'--assembler',session.assembler,...args],{...options,step});
+   assert.equal(review.bundleSha256,session.release);steps.push({step,trace,ledgerWrites});sessions.push(observed);note(step);return review.evidence;
+ }};
+}
+async function saveReview(session,reader,active,{observations,...before},envelope){
+ const {run,steps,sessions}=evidenceSteps(session,reader,active,before),trusted='ed25519:'+trustedReviewer(session.directory,session.subject);
+ const saved=await run('save',session.reviewer,['--save','--from',observations,'-',trusted],{writes:['review-'],input:JSON.stringify(envelope)});
+ session.store('evidence-session',{observations,review:saved.reference,envelope,verified:saved.verified,steps,sessions,posts:capturedPosts.slice(session.posts.length)});
+}
 // State where the reports came from. Only a run of the pinned observer leaves
 // its archive of inputs. Prepared reports carry a note that names their digests.
-function reportOrigin(){
+function reportOrigin(observations){
  const file=observations+'/origin.json';
  if(!fs.existsSync(file)){
    assert.ok(fs.existsSync(observations+'/verification-inputs.tar.gz'),'The origin of the reports is unknown');
@@ -159,16 +177,23 @@ async function generation(session,reader,active,step,args,writes=[]){
    assets.push([path,sha(expected)]);
  }
  const kernel=Buffer.from(returned.wasmBase64,'base64');assert.equal(sha(kernel),review.kernelSha256);
- const {trustedRoot=root,installation,baseSource,sourceBlake3,parentRevision,bundleBlake3,bundleBytes,functions,operations,ancestorOperations=0,component,independentAssembler}=review;
+ const {trustedRoot=session.root,installation,baseSource,sourceBlake3,parentRevision,bundleBlake3,bundleBytes,functions,operations,ancestorOperations=0,component,independentAssembler}=review;
  return {review,observed,record:{trustedRoot,installation,baseSource,sourceBlake3,parentRevision,bundleSha256:review.bundleSha256,returnedSha256:sha(text),bundleBlake3,bundleBytes,
    kernelSha256:review.kernelSha256,kernelBytes:kernel.length,component,functions,operations,ancestorOperations,assets,
    assembler:{sha256:independentAssembler.sha256,reference:short(independentAssembler.reference),packagedCopy:fs.existsSync(resolve(reader.pkg,'verifier/toolchain/wasm-tools.wasm.gz'))},
    workingDirectoryFiles:fs.readdirSync(reader.cwd).length,trace,ledgerWrites,admissionPassed:review.admission.allPassed,releaseReady:review.releaseReady}};
 }
-const stage=process.argv[2];assert.ok(Object.hasOwn(stages,stage),'Choose '+Object.keys(stages).join(', '));
-if(stage==='setup')await stages.setup();
-else{
- const session=load('session'),reader=readerPackage();
- try{await replay(session.posts);await stages[stage](session,reader)}finally{reader.close()}
+export const reviewerStages=['lineage','evidence','save','reopen','successor'];
+export async function runStage(stage,session,...args){
+ const reader=readerPackage();
+ try{await session.replay(session.posts);await stages[stage](session,reader,...args)}finally{reader.close()}
+ note('Finished '+stage);
 }
-note('Finished '+stage);
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [stage,...args]=process.argv.slice(2),operator=args[0]==='--operator'&&args.splice(0,2)[1];
+ assert.ok(Object.hasOwn(stages,stage),'Choose '+Object.keys(stages).join(', '));
+ assert.ok(args.length===(stage==='save'?1:0),'Usage: independent-review.mjs STAGE [--operator FILE] [ENVELOPE for save]');
+ if(operator!==false)assert.ok(operator&&reviewerStages.includes(stage),'The operator file serves '+reviewerStages.join(', '));
+ if(stage==='setup'){await stages.setup();note('Finished setup')}
+ else await runStage(stage,operator?operatorRun(operator,network):fixtureRun(load('session')),...args);
+}
