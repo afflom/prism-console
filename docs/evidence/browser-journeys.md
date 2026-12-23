@@ -1254,3 +1254,25 @@ untouched. Two SQLite ledgers, cold reopen and six refusals produced
 zero public workspace calls. The J-30 smoke test and first five J-32
 steps ran locally with 11 ledger responses. This grants no live link or
 publisher credit and does not transfer any result from b2414887.
+
+### J-29 on the combined installation
+
+Use #8 at 77d0daa as BRIDGE. From #27, restore the public fixture and
+copy both of its combined images to BRIDGE/build. Use a fresh profile
+and disposable ledger. No external publisher is needed.
+
+```sh
+node tests/shared-browser-fixture.mjs --combined-browser
+export PRISM_DISPOSABLE_IMAGE_SHA256=433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f
+node tests/agent-handoff-demand.mjs --combined-browser "$BRIDGE"
+```
+
+The independent kernel was
+`a3b44d5fe05c6786e39264c1f42dc4fd493db9555f81edabf30b41ce65287796`.
+The two lineage records and chunk-width changes produced 8,005,170 bytes
+with SHA-256 `df1b9a928986f343cba6f84d9603a4bdeb7a474c830158a5971143cd4a53b487`.
+The delegated SDK matched every byte. The test refused 14 substitutions
+and 12 altered plans. It saved 27 private records, checked 34 agent
+responses and received HTTP 401 for a revoked retry after restart.
+A new Chromium profile read five files in 26 parts over 38 ledger responses.
+The maintainer rechecked six responses. No publisher write occurred.

@@ -16,10 +16,10 @@ import {captureDraftReadback} from './handoff-demand.mjs';
 const args=process.argv.slice(2);
 const peer=args[0]==='--peer-freshness';
 const directory=args[0]==='--directory-controls';
-const operatorOrigin=['--issuer-transport','--shared-browser'].includes(args[0])?selectedOrigin([args[0]]):null;
+const operatorOrigin=['--issuer-transport','--shared-browser','--combined-browser'].includes(args[0])?selectedOrigin([args[0]]):null;
 if(peer||directory||operatorOrigin)args.shift();
 const replay=args.length===3;
-assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls|--issuer-transport|--shared-browser] BRIDGE [EVIDENCE STABLE]');
+assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls|--issuer-transport|--shared-browser|--combined-browser] BRIDGE [EVIDENCE STABLE]');
 const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
