@@ -192,3 +192,38 @@ The independent attachment comparison accepted two fixture bodies marked
 allPassed false and refused three byte changes. These are shape checks
 only. No positive reports were saved, no real machine run was inferred,
 and neither fixture qualifies for release.
+
+### Combined Studio and browser measurement image
+
+Copy build/measurement-combined.json from #8 (b0e2a65d), retaining the
+short-scopes, lexical, factor seed and original transcript fixtures.
+From build/dispatch-model run
+
+```sh
+node tests/replay-bindings.mjs
+node --max-old-space-size=2400 tests/capability-transcript-review.mjs measurement-combined
+node --max-old-space-size=2400 tests/release-image-review.mjs measurement-combined
+node tests/factor-probes.mjs --measurement issuer navigation onboarding transactions
+node tests/factor-probes.mjs --measurement factor-observe
+```
+
+[Combined local review](combined-release-review.json) measures 30,028
+escaped bytes for both bodies. The fresh 8,592-byte transcript leaves
+21,436 for the standards witness. Its runtime.accepted check failed.
+The two engines covered 11 checks, 35 capabilities and 21 mutations.
+Ranks 28, 30 and 32 still refused the pre-attachment subject.
+
+The transaction probe now signs the complete prepared statement shape,
+recomputing the candidate revision and release digest after changing an
+operation. This reaches the admission rule on the new release path.
+The old contributor and combined runs rejected all twelve altered
+telemetry submissions without writes and accepted a valid local submission.
+The combined staging run refused runtime-capabilities.json.
+
+Measurement mode pins a local cold rebuild separately from the independent
+workspace assembler. It creates no verification archive or publisher
+attestation. The final standards command requires the exact Node and
+wasm-tools binaries above. The available x86-64 Linux release of
+wasm-tools 1.258.0 hashes to 282e0014d38daf233cb10fb92815813b339e2b7f8b4734f6698f0176c7d99424.
+It cannot establish the reviewed validator identity. No fresh witness
+or final fit is claimed.

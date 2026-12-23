@@ -56,8 +56,6 @@ export async function observeStandardsRecords(profile='standards-records'){
  assert.ok(['standards-records','testnet-receipts','workspace'].includes(profile));
  const parent=profile==='testnet-receipts'?'range-operators':'testnet-console';
  const {verifyFormDistribution}=await import('./form-release.mjs');
- const {assembleComponent}=await import('./component.mjs');
- const {identify}=await import('./subject.mjs');
  const raw=file('build/bundle.json'),candidate=JSON.parse(raw);
  let assembly,reviewedSource;
  if(profile==='workspace'){
@@ -71,6 +69,34 @@ export async function observeStandardsRecords(profile='standards-records'){
    reviewedSource=pinned.reviewedSource;
    assembly=verifyFormDistribution(raw,file('build/factor-seed.json'),[],{bundle:pinned.reviewedChild,kernel:pinned.kernel},file('build/'+parent+'-seed.json'));
  }
+ return observeRecordPair(raw,candidate,assembly,reviewedSource);
+}
+
+// Capacity measurements for a fixed local build. Keep this separate from
+// installation verification and the independent workspace review.
+export async function observeMeasurement(){
+ const {reviewedChild,reviewedSource}=await import('../tests/measurement-inputs.mjs');
+ const raw=file('build/bundle.json');
+ assert.equal(sha(raw),reviewedChild);
+ const candidate=JSON.parse(raw);
+ const {boot,loadHost}=await import('../tests/runtime.mjs');
+ const host=await loadHost(candidate.assets['/artifacts/edge-translator-shim.js'].bodyText);
+ const kernel=candidate.manifest.sha256;
+ const decoded=await host.decodeKernelBundle(candidate,null,kernel,0,new Set(),'fixture');
+ assert.equal(sha(decoded.wasmBytes),kernel);
+ const send=await boot(host,decoded.wasmBytes,decoded.assets);
+ const reply=await send({action:'rebuild_workspace',context:{expectedSource:reviewedSource,view:'bundle'}});
+ assert.ok(!reply.isError);
+ assert.equal(reply.structuredContent.releaseReady,false);
+ assert.ok(raw.equals(Buffer.from(JSON.stringify(reply.structuredContent.bundle))));
+ const lib=JSON.parse(candidate.assets['/artifacts/prism-runtime-library.json'].bodyText);
+ return observeRecordPair(raw,candidate,{bundle:reviewedChild,kernel,assets:Object.keys(candidate.assets).length,
+   functions:lib.kernel.functions.length},reviewedSource);
+}
+
+async function observeRecordPair(raw,candidate,assembly,reviewedSource){
+ const {assembleComponent}=await import('./component.mjs');
+ const {identify}=await import('./subject.mjs');
  const asset=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
  const lib=asset('prism-runtime-library'),source=asset('prism-workspace-source'),caps=asset('runtime-capabilities');
  const component=assembleComponent(lib.kernel,source,Buffer.from(candidate.wasmBase64,'base64'));

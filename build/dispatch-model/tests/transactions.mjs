@@ -143,7 +143,7 @@ const snapDoc=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
 
   const newJs = jsBuf.toString();
   const startB3 = newJs.search(/const UOR_TE\s*=\s*new TextEncoder\(\);/);
-  const endDecode = newJs.indexOf("\nasync function uorSha256Hex(", startB3);
+  const endDecode = newJs.indexOf("async function uorSha256Hex(", startB3);
   assert.ok(startB3>=0&&endDecode>startB3);
   const { uorBlake3Hex, decodeUorcFrame } = new Function(`const b64e=(u)=>Buffer.from(u).toString("base64");const b64d=(s)=>new Uint8Array(Buffer.from(s,"base64"));${newJs.slice(startB3, endDecode)}\nreturn {uorBlake3Hex,decodeUorcFrame};`)();
   assert.strictEqual(uorBlake3Hex(Buffer.from("uor://1.52.0")), blake3Hex(Buffer.from("uor://1.52.0")));
@@ -152,21 +152,6 @@ const snapDoc=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
   const wsLive = await gqlCall("{ workspace { version revision } }");
   const wsRev = wsLive.sc.data.workspace.revision;
   const noCommit=capturedPosts.length;
-  const badDeltaStmt = Buffer.from(JSON.stringify({
-    _type: "https://in-toto.io/Statement/v1",
-    predicateType: "https://uor.foundation/predicates/graph-delta/v1",
-    predicate: { expectedRevision: wsRev, operations: [{ op: "upsert_concern", prism: "console-ui", payload: { id: "bad", summary:"Unsupported change", implemented: false } }] },
-  })).toString("base64");
-  const badDeltaPae = Buffer.from(`DSSEv1 28 application/vnd.in-toto+json ${Buffer.from(badDeltaStmt, "base64").length} `).toString("base64");
-  void badDeltaPae;
-  const sigBadSub = crypto.sign(null, Buffer.concat([Buffer.from(`DSSEv1 28 application/vnd.in-toto+json ${Buffer.from(badDeltaStmt, "base64").length} `), Buffer.from(badDeltaStmt, "base64")]), opPrivKey).toString("base64");
-  const resBadSub = await gqlCall("mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}", {
-    d: { payloadType: "application/vnd.in-toto+json", payloadBase64: badDeltaStmt, signatureBase64: sigBadSub, publicKeyRaw: opPubRaw },
-  }, { authorization: opBearer });
-  assert.strictEqual(resBadSub.result?.isError, true, "Expected submitGraphDelta to reject implemented=false");
-
-  assert.equal(capturedPosts.length,noCommit);
-  assert.match(resBadSub.text,/UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN/);
   // Positive signed Graph Delta using real prism_verify_testnet witness for ops
   const basePosOps = [{ op: "upsert_concern", prism: "otel", payload: { id: "v152-smoke", summary: "Audit remediation verified", pattern: "pat.independent-verifier-evidence-closure" } }];
   const tvPos = await mcpCall("prism_verify_testnet", { operations: basePosOps });
@@ -186,6 +171,31 @@ const snapDoc=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
   }, { authorization: opBearer });
   const ppg = posPrep.sc.data?.prepareGraphDeltaStatement;
   assert.ok(ppg?.paeBase64, "Positive prepareGraphDeltaStatement failed: " + JSON.stringify(posPrep.sc));
+  // As in admission-parity, rebind the release tag before signing.
+  // Otherwise these negatives stop at a mismatched tag before admission.
+  const template=JSON.parse(Buffer.from(ppg.payloadBase64,'base64'));
+  const statementFor=operations=>{
+    const predicate={...template.predicate,operations};
+    if(!Object.hasOwn(predicate,"releaseKappa"))return {...template,predicate};
+    delete predicate.releaseKappa;
+    predicate.candidateRevision=sha256Hex(canonical({baseRevision:predicate.expectedRevision,operations}));
+    const releaseKappa='blake3:'+blake3Hex(Buffer.from(canonical(predicate)));
+    const full={...predicate,releaseKappa};
+    return {...template,subject:[template.subject[0],{name:full.namespace+'/release/'+releaseKappa,
+      digest:{sha256:sha256Hex(canonical(full))}}],predicate:full};
+  };
+  assert.deepEqual(statementFor(posOps),template);
+  const badDeltaStmt=Buffer.from(JSON.stringify(statementFor([{op:'upsert_concern',prism:'console-ui',
+    payload:{id:'bad',summary:'Unsupported change',implemented:false}}]))).toString('base64');
+  const sigBadSub = crypto.sign(null, Buffer.concat([Buffer.from(`DSSEv1 28 application/vnd.in-toto+json ${Buffer.from(badDeltaStmt, "base64").length} `), Buffer.from(badDeltaStmt, "base64")]), opPrivKey).toString("base64");
+  const resBadSub = await gqlCall("mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}", {
+    d: { payloadType: "application/vnd.in-toto+json", payloadBase64: badDeltaStmt, signatureBase64: sigBadSub, publicKeyRaw: opPubRaw },
+  }, { authorization: opBearer });
+  if(resBadSub.sc.data?.submitGraphDelta)assert.equal(resBadSub.sc.data.submitGraphDelta.admitted,false);
+  else assert.strictEqual(resBadSub.result?.isError, true, "Expected submitGraphDelta to reject implemented=false");
+
+  assert.equal(capturedPosts.length,noCommit);
+  assert.match(resBadSub.text,/UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN/);
   // Exercise every admission surface, including a correctly signed but false claim.
   const attempts=[];
   const tampering=[
@@ -202,9 +212,7 @@ const snapDoc=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
     const rerun=(await mcpCall('prism_verify_testnet',{operations:forged})).sc;
     const prepared=await gqlCall('query($r:String,$s:String,$o:JSON!){prepareGraphDeltaStatement(expectedRevision:$r,summary:$s,operations:$o)}',
         {r:wsRev,s:'Altered telemetry',o:forged},{authorization:opBearer});
-    const statement=JSON.parse(Buffer.from(ppg.payloadBase64,'base64'));
-    assert.deepEqual(statement.predicate.operations,posOps);
-    statement.predicate.operations=forged;
+    const statement=statementFor(forged);
     const payload=Buffer.from(JSON.stringify(statement)),type=ppg.payloadType;
     const bytes=Buffer.concat([Buffer.from('DSSEv1 '+Buffer.byteLength(type)+' '+type+' '+payload.length+' '),payload]);
     const signature=crypto.sign(null,bytes,opPrivKey);
@@ -214,14 +222,17 @@ const snapDoc=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText);
     assert.equal(evaluation.admissible,false);
     assert.equal(rerun.userAdmissible,false);
     assert.equal(prepared.sc.admissible,false);
-    assert.equal(refused.result?.isError,true);
+    const rejectedDelta=refused.sc.data?.submitGraphDelta;
+    if(rejectedDelta)assert.equal(rejectedDelta.admitted,false);
+    else assert.equal(refused.result?.isError,true);
     assert.equal(capturedPosts.length,noCommit);
     const [first]=evaluation.contradictions;
-    assert.deepEqual(refused.sc,{errors:[{message:'ADMISSION_REJECTED ['+first.code+']: '+first.message}]});
+    if(rejectedDelta)assert.deepEqual(rejectedDelta.contradictions,evaluation.contradictions);
+    else assert.deepEqual(refused.sc,{errors:[{message:'ADMISSION_REJECTED ['+first.code+']: '+first.message}]});
     const verdicts=[evaluation.contradictions,rerun.userContradictions,prepared.sc.contradictions];
     for(const verdict of verdicts)assert.deepEqual(verdict,evaluation.contradictions,field+' '+refused.text.slice(0,245));
     assert.deepEqual(evaluation.contradictions.map(v=>v.code),['FABRICATED_VERIFIER_EVIDENCE_FORBIDDEN']);
-    attempts.push({field,altered,verdicts:[...verdicts.map(v=>v[0].code),refused.sc.errors[0].message.match(/\[([A-Z_]+)\]/)[1]],writes:capturedPosts.length-noCommit});
+    attempts.push({field,altered,verdicts:[...verdicts.map(v=>v[0].code),rejectedDelta?rejectedDelta.contradictions[0].code:refused.sc.errors[0].message.match(/\[([A-Z_]+)\]/)[1]],writes:capturedPosts.length-noCommit});
   }
   const submitted=await gqlCall('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:{payloadType:ppg.payloadType,payloadBase64:ppg.payloadBase64,signatureBase64:crypto.sign(null,Buffer.from(ppg.paeBase64,'base64'),opPrivKey).toString('base64'),publicKeyRaw:opPubRaw}},{authorization:opBearer});
   assert.ok(submitted.sc.data?.submitGraphDelta?.candidateUuid,submitted.text.slice(0,400));

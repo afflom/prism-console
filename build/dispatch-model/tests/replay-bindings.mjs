@@ -6,6 +6,7 @@ import {extractProtocolChecks,sha256} from '../verifier/capability-transcript.mj
 const file='/artifacts/prism-workspace-source.json';
 for(const [image,pin] of [
  ['short-scopes','317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584'],
+ ['measurement-combined','b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547'],
  ['lexical','4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc']
 ]){
  const bytes=readFileSync('build/'+image+'.json');
@@ -14,7 +15,7 @@ for(const [image,pin] of [
  const source=JSON.parse(bundle.assets[file].bodyText);
  const block=source.runtime.services['protocol.replay'].output.$let;
  const name=block.at(-1).checks.$input;
- assert.equal(name,image==='lexical'?'d':'checks');
+ assert.equal(name,image==='short-scopes'?'checks':'d');
  const expected=extractProtocolChecks(bundle);
  assert.equal(expected.ids.length,11);
  function inspect(change){

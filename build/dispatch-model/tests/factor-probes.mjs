@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {assembleComponent} from '../verifier/component.mjs';
 const args=process.argv.slice(2);
+const measurement=args[0]==='--measurement';
+if(measurement)args.shift();
 const workspace=args[0]==='--workspace';
 let baseBytes,workspaceReview,candidateBytes;
 if(workspace){
@@ -19,13 +21,13 @@ if(workspace){
  workspaceReview=reviewWorkspaceObservation(baseBytes,fs.readFileSync('build/factor-seed.json'),operations,candidateBytes);
 }
 const receipts=args.includes('--testnet-receipts');
-const records=workspace||receipts||args.includes('--standards-records');
+const records=measurement||workspace||receipts||args.includes('--standards-records');
 const parentSeed=receipts?'range-operators-seed':'testnet-console-seed';
-const trial=workspace?'workspace':receipts?'testnet-receipts':records?'standards-records':args.includes('--replay')?'replay':'factor';
+const trial=measurement?'measurement':workspace?'workspace':receipts?'testnet-receipts':records?'standards-records':args.includes('--replay')?'replay':'factor';
 const {reviewedChild,bootstrap}=workspaceReview??await import('./'+trial+'-inputs.mjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const root=process.cwd(),out=path.resolve('build/'+trial+'-probes',...(workspace?[reviewedChild]:[]));
-const distribution=trial+(records?'-seed':'-child');
+const distribution=measurement?'measurement-combined':trial+(records?'-seed':'-child');
 const raw=candidateBytes??fs.readFileSync('build/'+distribution+'.json');
 assert.equal(sha(raw),reviewedChild);
 if(!records)assert.equal(sha(fs.readFileSync('build/'+trial+'-seed.json')),bootstrap);
@@ -54,7 +56,7 @@ try{
  fs.cpSync('tests',path.join(dir,'tests'),{recursive:true});
  for(const name of ['verifier','bootstrap','package.json','package-lock.json'])fs.cpSync(path.join(root,name),path.join(dir,name),{recursive:true});
  fs.writeFileSync(path.join(local,'bundle.json'),raw);
- for(const name of ['factor-seed',...(records&&!workspace?[parentSeed]:[]),...(trial==='replay'?['replay-seed']:[])])
+ for(const name of ['factor-seed',...(records&&!measurement&&!workspace?[parentSeed]:[]),...(trial==='replay'?['replay-seed']:[])])
    fs.copyFileSync('build/'+name+'.json',path.join(local,name+'.json'));
  if(workspace){
    const basePath=path.join(local,'workspace-base.json');
@@ -82,7 +84,7 @@ try{
    const log=fs.openSync(path.join(out,name+'.log'),'w',0o600);
    try{
      const run=spawnSync(process.execPath,['--max-old-space-size=2500','--expose-gc','tests/'+(['account','onboarding-progress'].includes(name)?'onboarding':name)+'.mjs',...suites[name]],{cwd:dir,stdio:['ignore',log,log]});
-     if(records&&name==='factor-observe'&&run.status===0){
+     if(!measurement&&records&&name==='factor-observe'&&run.status===0){
        const archive=path.join(out,'verification-inputs.tar.gz');
        execFileSync('tar',['--sort=name','--mtime=@0','--owner=0','--group=0','--numeric-owner',
          '-czf',archive,'-C',dir,'verifier','bootstrap','tests','package.json','package-lock.json']);
