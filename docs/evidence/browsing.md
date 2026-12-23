@@ -125,3 +125,38 @@ The 964 callbacks now comprise 585 application and 379 generic callbacks.
 All 16 nonempty application groups remain open. In particular browseKey,
 browseSigner, the media label, navigation and app launch decisions receive
 no credit here. This review does not transfer to other images.
+
+## Independent display review on 6d0bb02f
+
+Run the following with [combined-live](compiler-parts.md) and the
+browsing-paths build present in build/dispatch-model.
+
+```sh
+node tests/browsing-display.mjs
+node tests/composed-review.mjs --combined-live
+node tests/composed-review.mjs --browsing-paths
+```
+
+Chromium executed the nine emitted functions in isolation over 64 sessions.
+The test replaces view construction with a recorder, varies the model's
+labels and selectors, and checks the resulting calls and DOM. No page
+request was made. Each enclosing function also matches its complete body
+on a31e6353. Only 6d0bb02f receives this additional review.
+
+| Display responsibility | Owners | Sites including nested functions |
+|---|---|---:|
+| Filter and group drawer entries, close the panel and restore focus | renderDrawer, closeDrawer | 6 |
+| Choose list, empty state and visible items from the supplied fields and categories | renderExplorer | 7 |
+| Pass media title to the browser and update the label with or without media support | syncMediaSession | 1 |
+| Extract links using the supplied scheme and separator, render links and cards, maintain history | extractUorUris, mkUorBtn, browseVisit, browseLinks, browseCards | 6 |
+
+The installation flag in the entry view is a display input. This test
+grants no authority to launch or install an item. The stream classification
+and fetch policy, personal app selection, signer and key choices, document
+rendering, launch order and receipt checks remain under application review.
+
+The combined review checks 180 browser and 72 worker sites and rejects
+relocation of every one. All 20 newly reviewed sites also reject altered
+bodies. The renderHome group has 23 application callbacks left and
+APP_STREAM_TYPES has 20. The image has 541 application callbacks in 15
+nonempty groups and 426 generic callbacks.
