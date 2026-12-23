@@ -1,4 +1,5 @@
-import {installLiveReadback,installLiveContinuity,installLiveSteps,installLiveApproval} from './live-readback.mjs';
+import {installLivePreview} from './live-preview.mjs';
+import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
 import {installPlatformView} from './platform-view.mjs';
 import {installIssuerProfile} from './issuer-profile.mjs';
@@ -38,15 +39,22 @@ import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
+function installCombinedPreview(source,lib){
+ for(const step of [installLiveVersion,installLiveReadback,installLiveContinuity,installLiveApproval,installLivePreview])
+   step(source,lib);
+}
 const variants=new Map([
+ ['--combined-live-preview',['combined-paths','combined-live-preview',installCombinedPreview,
+   '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8','6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce']],
  ['--platform-view',['issuer-browser-checks','platform-view',installPlatformView,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f']],
+ ['--live-preview',['live-approval','live-preview',installLivePreview,'130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a','b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552']],
  ['--live-approval',['live-continuity','live-approval',installLiveApproval,'f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6','130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a']],
  ['--live-continuity',['live-readback','live-continuity',installLiveContinuity,'4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c','f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6']],
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
- ['--combined-live',['media-labels','combined-live',installLiveSteps,
-   'b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366','a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb']],
+ ['--combined-live',['media-labels','combined-live',installCombinedPreview,
+   'b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']],
  ['--media-labels',['shared-plans','media-labels',installMediaLabels,
    '8c7abbdffd0fef0cfd49f37a7f9000f95d1e98ec7885947a65ed58a4769258e6','b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366']],
  ['--shared-plans',['platform-paths','shared-plans',installCompilerParts,
@@ -163,7 +171,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=[installLiveVersion,installLiveSteps].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=[installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

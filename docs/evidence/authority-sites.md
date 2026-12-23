@@ -1168,3 +1168,17 @@ Chromium submitted all 158 bindings and 40 direct controls. Native
 and portable both reproduced 3403b995 and 88a47686 in sequence and
 in separate processes. Integrated runtime checked 42 cases and nine
 refusals per engine. The runtime.accepted result remains false.
+
+### Live continuity
+
+The [six-report index](authority-runtime/f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6-index.json)
+has SHA-256 f2823cf42a20634b0b48dfdb66be2694750c89488ddb55a6f8bece091b0ad5a7.
+The [admission report](authority-runtime/live-continuity-admission.json)
+records 832 generated functions and zero inherited Wasm. Chromium
+submitted 158 bindings and 40 direct controls. Native and portable
+reproduced 7c79c5f2 and 80c28b55 in sequence and in separate processes.
+Integrated runtime checked 42 cases and nine refusals per engine.
+The complete-image approvals on 5f55d2ca do not carry over to the
+changed worker and controller. This run found 764 application callbacks
+and 148 generic callbacks. Strict admission refused 22 groups and
+runtime.accepted remained false.

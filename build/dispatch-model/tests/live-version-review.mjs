@@ -82,6 +82,10 @@ const expected=worker(parentImage)
  .replace('MAX_EFFECT_STEPS=32;','MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;')
  .replace('step<MAX_EFFECT_STEPS;step++){a.attach(e)','step<MAX_REQUEST_STEPS;step++){a.attach(e)');
 assert.notEqual(sha(expected),sha(worker(parentImage)));
-assert.equal(sha(worker(image)),sha(expected));
+// The preview step also reads the workspace with the queue. bootstrap/live-preview.mjs
+const preview=[["JSON.stringify({query:'{ releaseProposals }'})","JSON.stringify({query:'{ workspace { version revision } releaseProposals }'})"],
+ ['const rows=(await response.json()).data?.releaseProposals;if(!Array.isArray(rows))','const rows=(await response.json()).data;if(!rows?.workspace||!Array.isArray(rows.releaseProposals))']];
+const previewed=worker(image).includes(preview[0][1]);
+assert.equal(sha(worker(image)),sha(previewed?preview.reduce((text,[from,to])=>text.replace(from,()=>to),expected):expected));
 assert.equal(worker(image).split('step<MAX_EFFECT_STEPS;').length,2);
 assert.equal(worker(image).split('step<MAX_REQUEST_STEPS;').length,2);

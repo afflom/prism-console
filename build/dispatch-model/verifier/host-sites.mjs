@@ -113,7 +113,20 @@ const effectSites=[
 ];
 export const reviewedEffectOwners=effectSites.map(site=>site[4][0]);
 export const reviewedDirectoryOwners=directorySites.map(site=>site[4][0]);
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
+// Independent Chromium replay in tests/browsing-readers.mjs. Only the
+// readers themselves, including both callbacks inside browseView.
+const browsingSites=[
+ ['browseText','35204c480bd8631267a655e8daf1a294ecd2851711530466ebb57f9218e2a291','generic-display'],
+ ['browseIs','230029fb5fce7f34afeabbdcc683420b0363d5cc8098385def54d8bef84c4dfd','generic-interpreter'],
+ ['browseStep','84c8b7397ab5a322da5393b9d1170979c6d2678821aad714df4675dbc533ba4b','generic-interpreter'],
+ ['browseFirst','4a51b54f9abd8f784d0c8b68881388f55551bd84410dc9708141a8dcaf58bd1b','generic-interpreter'],
+ ['browseNode','a8e7b36a17e77f248cfa8ab1d788ad7f59e41684d7c7255ad828cfd87c9f8846','generic-display'],
+ ['browseView','9eff06e02d778c02e8bfa68671e41ff32f33e7953e040b9747ab0172debad494','generic-display'],
+ ['(anonymous)','fff6704c12a363c792fab841b528806064d1960b05a8b3e868c27ce6fd0bc323','generic-display','browseView'],
+ ['(anonymous)','909a4f2eec8929b456734271ad7a1b07f2067637bbf8d287b2c320e835229d25','generic-display','browseView'],
+ ['browseStore','1a28b400bc98f2a201944bd26313c394b2213fe9aa120046ee39193cacc7b969','generic-storage']
+].map(([name,hash,kind,owner=name])=>['renderHome',name,hash,kind,[owner]]);
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -140,14 +153,15 @@ export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495
 // and with the browsing rules. tests/composed-review.mjs --combined-paths and
 // --browsing-paths compare their unchanged owners, and
 // tests/effect-dispatch-review.mjs replays its dispatcher. Nothing else is approved.
+const reviewedBrowsingImage='a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7';
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
- 'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7',
- 'a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb'
+ reviewedBrowsingImage,
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'
 ]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
-const platformImages=new Set(['a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb']);
+const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -158,6 +172,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
+ if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(reviewedRuleImages.includes(digest))reviewIdentityReaders(path,rows,tree);
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(composed){

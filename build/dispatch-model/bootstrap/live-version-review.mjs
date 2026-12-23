@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
-import {findPart} from './live-readback.mjs';
+
+// A sibling compiler can split the controller into more operands. Require
+// the exact anchor in one string, regardless of its position.
+export function edit(parts,from,to,count=1){
+ const matches=parts.flatMap((part,i)=>typeof part==='string'&&part.includes(from)?[i]:[]);
+ assert.equal(matches.length,1,from);
+ const [index]=matches;
+ assert.equal(parts[index].split(from).length,count+1,from);
+ parts[index]=parts[index].replaceAll(from,()=>to.replaceAll('\n',''));
+}
 
 // The parent is the live workspace. The installed version remains the floor
 // and artifact reviews still require the exact installed base.
 export function installLiveVersion(source,lib){
  const {edgeHost,controller}=lib.drivers;
- function edit(parts,from,to,count=1){
-   const index=findPart(parts,from);
-   assert.equal(parts[index].split(from).length,count+1,from);
-   parts[index]=parts[index].replaceAll(from,()=>to.replaceAll('\n',''));
- }
  // The post-promotion member read needs 35 effects plus its response.
  // Keep the independent preview loop at its original bound.
  edit(edgeHost,'const MAX_EFFECT_STEPS=32;','const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;');

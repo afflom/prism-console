@@ -1,8 +1,8 @@
 # One combined image, and the compiler's repeated steps
 
-Four composable steps on `--browsing`. The result is one image with the
+Five composable steps on `--browsing`. The result is one image with the
 interaction, identity, account setup, browsing and platform rules and the live
-review steps, with 93,999 bytes left.
+review steps, with 91,926 bytes left.
 
 | Variant | SHA-256 | Bytes left |
 |---|---|---:|
@@ -10,7 +10,7 @@ review steps, with 93,999 bytes left.
 | `--platform-paths` | `7e0bf5e7…` | 27,519 |
 | `--shared-plans` | `8c7abbdf…` | 97,055 |
 | `--media-labels` | `b991ffdf…` | 97,061 |
-| `--combined-live` | `a3f0dfb1511d4b5b739430457876829425682faade6a87e269422c5dff608feb` | 93,999 |
+| `--combined-live` | `6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be` | 91,926 |
 
 Native and portable rebuild each of them byte for byte. The evidence documents
 need about 29,100 bytes.
@@ -52,24 +52,24 @@ same.
 
 ## Live review steps
 
-`--combined-live` applies the version, readback, continuity and approval steps
-in that order. Their installers now find the text they change instead of using
-a fixed position, because other steps add parts to the page. The four separate
-variants still have the digests in `measured-operands.mjs`. The four live tests
-pass on the combined image when given its name and digest.
+`--combined-live` applies the version, readback, continuity, approval and
+preview steps in that order, as `--combined-live-preview` does on `352aa7f3`.
+The live tests and the display adapter test pass on the combined image when
+given its name and digest.
 
-## Checks on `a3f0dfb1…`
+## Checks on `6d0bb02f…`
 
 - 86 staging checks on each engine, and the ownership review (37 cases, 26 that
   have to fail).
-- `tests/composed-review.mjs --combined-live`: 143 browser and 64 worker sites.
-  Each one is refused when it moves. `releaseReview` and `runKernelRequest` hold
-  reviewed helpers and are changed by the live steps. The helpers are the same,
-  and the two functions are those of `130ee590`.
+- `tests/composed-review.mjs --combined-live`: 152 browser and 64 worker sites,
+  with the nine of the browsing readers. Each one is refused when it moves.
+  `releaseReview`, `runKernelRequest` and `serveGraphPreview` hold reviewed
+  helpers and are changed by the live steps. The helpers are the same, and the
+  three functions are those of `b3b26e96`.
 - The dispatcher: 40,000 random effects as expected, and all 62 changes to its
   policy have an effect. Identity: 6,000 requests and 6,000 answers as expected.
 - Account setup: 6,000 random sessions equal to the parent of that step.
-- 15 nonempty groups, 586 application callbacks.
+- 15 nonempty groups, 577 application callbacks.
 - Not run: Chromium and a live Testnet.
 
 ## Reproduce from build/dispatch-model
@@ -87,4 +87,4 @@ node tests/identity-exchange-review.mjs 6000 build/combined-live.json
 node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/combined-live.json
 ```
 
-The composed review also reads `platform-view.json` and `live-approval.json`.
+The composed review also reads `platform-view.json` and `live-preview.json`.

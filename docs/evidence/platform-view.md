@@ -38,7 +38,7 @@ approval follows from the comparison.
 ## Independent review
 
 Kevin's side reviewed the three served functions on `3780ce3f`, and again on
-`a3f0dfb1`. `tests/platform-review.mjs` is written without the Chromium test.
+`6d0bb02f`. `tests/platform-review.mjs` is written without the Chromium test.
 It runs both versions on random queues, schemas and operation lists, and
 compares the page, requests, bindings, parsed values, state and errors.
 
@@ -48,7 +48,7 @@ compares the page, requests, bindings, parsed values, state and errors.
 - Three altered functions are refused, and so are four sets of rules that differ
   between the source, the published model and the page.
 
-The review accepts the 16 callbacks of the group on `a3f0dfb1` only. Code still
+The review accepts the 16 callbacks of the group on `6d0bb02f` only. Code still
 decides that a late reply is dropped, which facts of a proposal the card sees,
 that a ready proposal also has to be promotable, and that the first operation is
 selected when the model's choice isn't offered. The compiler itself doesn't
