@@ -38,7 +38,9 @@ try{
  const {slotFlow}=await import("./slot-flow.mjs");
  const flow=await slotFlow({bundleBytes,origin,installation,restart,files});
  assert.equal(flow.engine,result.engine);
- parentPort.postMessage({rows:[flow.row,...JSON.parse(indexBytes).rows,profile.row],engine:result.engine,files});
+ const {slotNavigation}=await import("./slot-navigation.mjs");
+ const navigation=await slotNavigation({bundleBytes,origin,installation,files,engine:result.engine});
+ parentPort.postMessage({rows:[...navigation,flow.row,...JSON.parse(indexBytes).rows,profile.row],engine:result.engine,files});
  console.log('J-30 enrollment and J-31 private profile on the peer slot passed');
 }finally{
  rmSync(memberDir,{recursive:true,force:true});

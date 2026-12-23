@@ -73,6 +73,10 @@ const facts={
 };
 const specs=browserSteps(bundle,graph);
 const results={
+ 'J-01':{focus:'main-content',visiblePanel:'prism-home-panel',notification:'closed',consoleErrors:0,developerClutter:0},
+ 'J-03':{before:5,filtered:1,contained:20,restored:true},
+ 'J-15':{theme:'dark',dnd:true,reloaded:true},
+ 'J-19':{routes:['profile','settings'],duplicateLaunchers:0},
  'MJ-38':{parity:true,workspace:sha('workspace'),checkpoint:sha('first'),resumed:sha('first'),
    elapsedMs:3100,tamper:'FLOW_CHECKPOINT_SEAL_MISMATCH',verified:true},
  'J-14':{verdict:'verified',samePrincipalInvariant:true,signedPeer:'uor://test-peer/prisms/user'},

@@ -25,6 +25,28 @@ function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
 function verifyOutcome(id,observed){
  switch(id){
+ case 'J-01-cold-home-boot':
+   assert.equal(observed.focus,'main-content');
+   assert.equal(observed.visiblePanel,'prism-home-panel');
+   assert.equal(observed.notification,'closed');
+   assert.equal(observed.consoleErrors,0);
+   assert.equal(observed.developerClutter,0);
+   break;
+ case 'J-03-hiding-app-drawer':
+   assert.ok(Number.isSafeInteger(observed.before)&&Number.isSafeInteger(observed.filtered));
+   assert.ok(observed.filtered>0&&observed.filtered<observed.before);
+   assert.equal(observed.contained,20);
+   assert.equal(observed.restored,true);
+   break;
+ case 'J-15-profile-drawer-quick-controls':
+   assert.equal(observed.theme,'dark');
+   assert.equal(observed.dnd,true);
+   assert.equal(observed.reloaded,true);
+   break;
+ case 'J-19-no-redundant-launcher-chrome':
+   assert.deepEqual(observed.routes,['profile','settings']);
+   assert.equal(observed.duplicateLaunchers,0);
+   break;
  case 'MJ-38':
    assert.equal(observed.parity,true);
    digest(observed.workspace);
