@@ -21,6 +21,7 @@ const b64=b=>Buffer.from(b).toString('base64');
 const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
+export const edgeCallsPin='281b14b7f36527ae53a9737c75474b9814e4ae62bd5d2b107a8ac44ee6fb2972';
 export const reviewPin='574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660';
 export const ownedPin='6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe';
 export const studioPin='433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706';
@@ -30,7 +31,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const origin=studio?.fixtureIssuer||studio==='alternate'?'https://review.test':'https://bridge.test';
  const domain=new URL(origin).hostname;
  const reference=parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage;
- const pins=new Map([['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
+ const pins=new Map([['edge-calls',edgeCallsPin],['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
  if(studio?.fixtureIssuer) pins.set(studio,studio.fixtureIssuer);
  assert.ok(pins.has(studio),'Unknown Studio build');
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pins.get(studio),
