@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {reviewedOwners} from '../verifier/reviewed-owners.mjs';
+import {helpers as readbackHelpers,replaced} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import {releaseModelPart} from '../verifier/release-selection.mjs';
@@ -39,7 +40,7 @@ const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
 // The issuer step on the account views, and on their query transport.
-const paged={'--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],reordered=process.argv[2]==='--browsing-order';
+const paged={'--issuer-pages':['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec','combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'],'--issuer-transport':['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d'],'--browsing-order':['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],'--journey-readback':['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a','issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']}[process.argv[2]],observed=process.argv[2]==='--journey-readback',reordered=process.argv[2]==='--browsing-order';
 const views=transport||process.argv[2]==='--combined-account-views';
 const probed=views||!!paged||process.argv[2]==='--browser-probes',answered=probed||process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
 const registration=ruled||checked||process.argv[2]==='--issuer-registration';
@@ -60,7 +61,7 @@ if(reordered){
  assert.deepEqual(approved(composed),approved(prior));
  for(const [,,,reviewed] of approved(composed))assert.ok(!orderHelpers.includes(reviewed.owner),reviewed.owner);
 }
-if(paged&&!reordered)assert.equal(composed.bundle.assets['/manager-app.js'].bodyText,issuerParent.bundle.assets['/manager-app.js'].bodyText,'Changed browser module');
+if(paged&&!reordered&&!observed)assert.equal(composed.bundle.assets['/manager-app.js'].bodyText,issuerParent.bundle.assets['/manager-app.js'].bodyText,'Changed browser module');
 if(views){
  const parent=transport?load('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'):
    load('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708');
@@ -88,11 +89,31 @@ if(views){
    }
  }
 }
+if(observed){
+ // The readback step changes only its own declarations. Every approval stays
+ // where it was, except that of the digest helper in checkPersonalStatement.
+ const parent=issuerParent;
+ const path='/manager-app.js',worker='/artifacts/edge-translator-shim.js';
+ assert.ok(composed.bundle.assets[worker].bodyText===parent.bundle.assets[worker].bodyText);
+ const declarations=review=>{
+   const text=review.bundle.assets[path].bodyText;
+   return moduleReview(review,path).tree.body.map(n=>[(n.declaration??n).id?.name??n.declarations?.[0].id.name,text.slice(n.start,n.end)]);
+ };
+ const own=new Set(['readback',...replaced,...readbackHelpers.map(([name])=>name)]);
+ const kept=review=>declarations(review).filter(([name])=>!own.has(name));
+ assert.deepEqual(kept(composed),kept(parent));
+ assert.equal(declarations(parent).length-kept(parent).length,replaced.length);
+ assert.equal(declarations(composed).length-kept(composed).length,readbackHelpers.length+1);
+ for(const p of [path,worker]){
+   const approved=review=>moduleReview(review,p).rows.flatMap(row=>row.callbacks.flatMap(c=>c.reviewed&&c.reviewed.owner!=='checkPersonalStatement'?[[row.entry,c.name,c.sha256,c.reviewed]]:[]));
+   assert.deepEqual(approved(composed),approved(parent));
+ }
+}
 if(probed){
  const before=load('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e');
  const path='/manager-app.js';
  const account=report=>report.boundary.modules.find(m=>m.path===path).rows.find(r=>r.entry==='recordAccountAction');
- assert.equal(account(composed).sha256,account(before).sha256,'Account boundary changed with the probes');
+ if(!observed)assert.equal(account(composed).sha256,account(before).sha256,'Account boundary changed with the probes');
  const sample=moduleReview(composed,path).rows.find(r=>r.entry==='browserSamples');
  assert.equal(sample.callbacks[0].name,'probePick');
  for(const name of ['probeGraph','probeFetch','probePort','browserSamples','probeProject','runInPrismTestnet'])
@@ -111,7 +132,7 @@ const edge='/artifacts/edge-translator-shim.js';
 // runs them, and verifier/served-successor.mjs pins their bodies.
 const renewed=['checkedGraphOperations','attachSuccessor','admittedReceipt'];
 // The response step changes the caller of esc on the offline page.
-const excluded=[...renewed,'runCrossOsUserInteropCheck',...answered?['renderBootstrapAnchorHtml']:[]];
+const excluded=[...renewed,'runCrossOsUserInteropCheck',...answered?['renderBootstrapAnchorHtml']:[],...observed?['checkPersonalStatement']:[]];
 let renewedSites=0;
 const key=({name,sha256,reviewed})=>[name,sha256,reviewed.owner,reviewed.category].join('/');
 for(const path of ['/manager-app.js',edge]){
@@ -288,7 +309,7 @@ for(const path of ['/manager-app.js',edge]){
    }
    if(paged&&row.entry==='ISSUER'){
      // tests/issuer-review.mjs reviews these. They are the same as before this step.
-     const source=moduleReview(reordered
+     const source=moduleReview(reordered||observed
        ?load('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d')
        :issuerParent,path);
      const group=source.rows.find(r=>r.entry===row.entry);
@@ -371,7 +392,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=probed?239:live?184:browsed?141:ruled?132:126;
+ const browserSites=observed?238:probed?239:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?97:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);

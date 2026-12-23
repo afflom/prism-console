@@ -22,6 +22,7 @@ const code=source('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695
 assert.ok(source('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8')===code);
 assert.ok(source('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d')===code);
 if(process.argv[2]==='--issuer-transport')assert.ok(source('issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536')===code);
+if(process.argv[2]==='--journey-readback')assert.ok(source('journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a')===code);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
@@ -73,5 +74,5 @@ try{
  ]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(requests,[]);
- console.log('Measured 15 sources on identical emitted code across',process.argv[2]==='--issuer-transport'?4:3,'images with no network requests');
+ console.log('Measured 15 sources on identical emitted code across',process.argv[2]?4:3,'images with no network requests');
 }finally{await browser.close()}

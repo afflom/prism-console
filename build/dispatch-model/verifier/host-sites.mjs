@@ -151,6 +151,9 @@ const accountReaders=[
  ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
+// The journey readback rules on e78f20a3. The browser modules differ only there,
+// see composed-review. checkPersonalStatement is not the reviewed one.
+const readbackImages=new Set(['467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']);
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
 const reviewedIssuerImages=[
@@ -161,7 +164,8 @@ const reviewedIssuerImages=[
  // tests/navigation-review.mjs compares each exact successor with its
  // own parent. The changed openBrowserUri remains application code.
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
+ '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90',
+ ...readbackImages
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -353,8 +357,9 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // functions also changed, even where a nested digest helper did not.
      const changed=new Set(['checkedGraphOperations','runCrossOsUserInteropCheck']);
      if(live)changed.add('releaseReview');
+     if(readbackImages.has(digest))changed.add('checkPersonalStatement');
      matchSites(rows,tree,[
-       ...browserSites.filter(([entry])=>entry!=='rebuildWorkspace'),
+       ...browserSites.filter(([entry,,,,[owner]])=>entry!=='rebuildWorkspace'&&!changed.has(owner)),
        ...guardedSites,...combinedSites.filter(site=>!inEdge(site)&&site[4].every(owner=>!changed.has(owner)))
      ]);
      // The 17 older owners have the new stageParts from authority-text.

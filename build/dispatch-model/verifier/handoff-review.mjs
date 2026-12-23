@@ -8,6 +8,7 @@ import {projection as accountProjection} from './account-control.mjs';
 import {projection as editorProjection} from './workspace-editor.mjs';
 import {projection as browsingProjection} from './browsing.mjs';
 import {projection as probesProjection} from './browser-probes.mjs';
+import {projection as readbackProjection} from './journey-readback.mjs';
 import {projection as setupProjection} from './account-setup.mjs';
 import {projection as interactionProjection} from './interaction-rules.mjs';
 import assert from 'node:assert/strict';
@@ -43,7 +44,7 @@ const projection={$get:[input('root'),'runtime','handoffReview']};
 export function pinnedAssets(source){
  const service=source.runtime.services['compiler.assetDocuments'];
  if(!source.runtime.handoffReview)return service;
- return JSON.parse(JSON.stringify(service).replace(',"handlePolicy":'+JSON.stringify(handleProjection),'').replace(',"identityPolicy":'+JSON.stringify(identityProjection),'').replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),'').replace(',"workspaceEditor":'+JSON.stringify(editorProjection),'').replace(',"interactionRules":'+JSON.stringify(interactionProjection),'').replace(',"accountSetup":'+JSON.stringify(setupProjection),'').replace(',"browsing":'+JSON.stringify(browsingProjection),'').replace(',"browserProbes":'+JSON.stringify(probesProjection),''));
+ return JSON.parse(JSON.stringify(service).replace(',"handlePolicy":'+JSON.stringify(handleProjection),'').replace(',"identityPolicy":'+JSON.stringify(identityProjection),'').replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),'').replace(',"workspaceEditor":'+JSON.stringify(editorProjection),'').replace(',"interactionRules":'+JSON.stringify(interactionProjection),'').replace(',"accountSetup":'+JSON.stringify(setupProjection),'').replace(',"browsing":'+JSON.stringify(browsingProjection),'').replace(',"browserProbes":'+JSON.stringify(probesProjection),'').replace(',"journeyReadback":'+JSON.stringify(readbackProjection),''));
 }
 export function handoffPart(source,drivers){
  const model=source.runtime.handoffReview,count=drivers.controller.filter(p=>p===marker).length;

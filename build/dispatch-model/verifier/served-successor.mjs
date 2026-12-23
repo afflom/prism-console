@@ -45,7 +45,10 @@ export function successorInventory(tree,text,projected=false,commit=false){
  const changed=commit&&tree.body.some(node=>Object.hasOwn(live,node.id?.name)&&live[node.id.name]===hash(node));
  const extended=tree.body.some(node=>node.id?.name==='checkedParent'||(Object.hasOwn(readback,node.id?.name)&&readback[node.id.name]===hash(node)));
  assert.ok(!extended||changed,'Missing live graph review');
+ const moved=tree.body.some(node=>node.id?.name==='readbackRule');
+ assert.ok(!moved||extended,'Missing live graph readback');
  const expected=changed?{...transaction,...live,...extended?readback:{}}:commit?transaction:projected?modeled:pins;
+ if(moved)for(const name of observed)delete expected[name];
  const seen=new Set();
  for(const node of tree.body){
    const key=node.id?.name??node.declarations?.[0]?.id?.name;
@@ -58,6 +61,9 @@ export function successorInventory(tree,text,projected=false,commit=false){
  assert.deepEqual(seen,new Set(Object.keys(expected)),'Incomplete successor controller');
  return {variant:extended?{...live,...readback}:changed?{...live}:null};
 }
+// bootstrap/journey-readback.mjs replaces these. Their successors are pinned in
+// journey-readback.mjs.
+const observed=['assemblyReadback','requireCurrentReview','recordPersonalCommit','observePersonal','checkedParent','observeHandoff'];
 const added=[
  ['admittedReceipt',pins.admittedReceipt],
  ['attachSuccessor',pins.attachSuccessor],

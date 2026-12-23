@@ -1,6 +1,7 @@
 import {installAccountTransport} from './account-transport.mjs';
 import {installAccountViews} from './account-views.mjs';
 import {installEdgeResponse} from './edge-response.mjs';
+import {installJourneyReadback} from './journey-readback.mjs';
 import {installLivePreview} from './live-preview.mjs';
 import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
@@ -52,6 +53,8 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--journey-readback',['issuer-transport','journey-readback',installJourneyReadback,
+   'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']],
  ['--account-transport',['combined-account-views','account-transport',installAccountTransport,'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d']],
  ['--combined-account-views',['browser-probes','combined-account-views',installAccountViews,'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8']],
  ['--account-views',['combined-live','account-views',installAccountViews,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f']],
