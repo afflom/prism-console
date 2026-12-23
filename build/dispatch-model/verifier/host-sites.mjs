@@ -2,6 +2,7 @@ import {helpers as readbackHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
+import {reviewedEdgeIdentity} from './edge-identity.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -441,6 +442,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        // The unmodified escape closure was independently rechecked on
        // the recovery image. The enclosing renderer is still open.
        matchSites(rows,tree,reviewedDispatch);
+       matchSites(rows,tree,reviewedEdgeIdentity);
      }
      reviewSelection(bundle,rows,tree);
    }

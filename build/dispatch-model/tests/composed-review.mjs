@@ -2,6 +2,7 @@
 import {orderDigests,orderHelpers} from '../verifier/browsing.mjs';
 import assert from 'node:assert/strict';
 import {reviewedDispatch} from '../verifier/worker-dispatch.mjs';
+import {reviewedEdgeIdentity} from '../verifier/edge-identity.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -40,7 +41,7 @@ const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
-const dispatched=(row,c)=>!!paged&&reviewedDispatch.some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
+const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
 const joinedReader=process.argv[2]==='--ordered-readback';
 const paged={
@@ -322,7 +323,7 @@ for(const path of ['/manager-app.js',edge]){
      // tests/worker-dispatch-review.mjs reviews these. Each one stands alone in
      // its function, and that function is the same on the image before this step.
      const source=moduleReview(issuerParent,path);
-     for(const [entry,name,sha256,category,[holder]] of reviewedDispatch.filter(r=>r[0]===row.entry)){
+     for(const [entry,name,sha256,category,[holder]] of [...reviewedDispatch,...reviewedEdgeIdentity].filter(r=>r[0]===row.entry)){
        const place=t=>holder==='default'?t.body.find(n=>n.type==='ExportDefaultDeclaration'):t.body.find(n=>n.id?.name===holder);
        const node=place(tree),before=place(source.tree);
        assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
