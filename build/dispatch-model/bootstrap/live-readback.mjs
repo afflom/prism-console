@@ -39,3 +39,22 @@ export function installLiveContinuity(source,lib){
  check(!direct.errors&&live&&
  (sameRecord(live,target)||(await checkedParent(live,target)&&sameRecord(live,await proposalHead()))),'Unexpected workspace');`.replaceAll('\n',''));
 }
+
+// A signed preview can refer to a proposal based on a promoted graph.
+// Keep anonymous previews on the installed baseline.
+export function installLiveApproval(source,lib){
+ const parts=lib.drivers.controller;
+ function change(from,to){
+   assert.equal(parts[20].split(from).length,2,from);
+   parts[20]=parts[20].replace(from,()=>to.replaceAll('\n',''));
+ }
+ change("const n=o.filter(g=>g&&f.states.includes(g.status)&&",
+ `if(c){
+ const currentHead=await proposalHead();
+ h(await checkedParent(currentHead,d),'Unconfirmed approval parent');
+ d=currentHead;
+ }
+ const n=o.filter(g=>g&&f.states.includes(g.status)&&`);
+ change('h(c.parent===d.revision&&c.target===m&&c.targetVersion===u&&',
+   'h(sameRecord(d,await proposalHead())&&c.parent===d.revision&&c.target===m&&c.targetVersion===u&&');
+}

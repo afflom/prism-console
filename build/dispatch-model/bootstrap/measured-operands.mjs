@@ -1,4 +1,4 @@
-import {installLiveReadback,installLiveContinuity} from './live-readback.mjs';
+import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
 import {installPlatformView} from './platform-view.mjs';
 import {installIssuerProfile} from './issuer-profile.mjs';
@@ -37,6 +37,7 @@ const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
  ['--platform-view',['issuer-browser-checks','platform-view',installPlatformView,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f']],
+ ['--live-approval',['live-continuity','live-approval',installLiveApproval,'f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6','130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a']],
  ['--live-continuity',['live-readback','live-continuity',installLiveContinuity,'4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c','f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6']],
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],

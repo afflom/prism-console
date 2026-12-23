@@ -75,3 +75,27 @@ Eight altered browser statements and two request budget changes
 failed the inventory checks. These declarations identify application
 code only. The inventory increased from 909 to 912 callbacks, with
 no additional generic review assignments.
+
+## J-24 approval on the live parent
+
+On f56572cc the combined approval driver observed no candidate preview
+after promotion. The queue filter still required the installed parent.
+When a session has a confirmed approval, the new reader checks the
+live version and revision against the promoted history before filtering
+the queue. It re-reads the head after the preview before reporting the
+approval. Anonymous previews retain the installed baseline.
+
+```sh
+node --max-old-space-size=2700 bootstrap/measured-operands.mjs --live-approval
+node tests/live-approval.mjs
+node tests/signing-adapter-review.mjs build/live-approval.json
+node tests/effect-dispatch-review.mjs 40000 build/live-approval.json
+```
+
+Both engines produced 8,351,943 bytes, SHA-256
+`130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a`.
+The emitted J-24 function accepted a confirmed preview on both
+parents. It refused four changes to the version or revision during
+preview, a stale preview response, a stale queue entry and two invalid
+histories. The signing adapter rejected 80 alterations and the dispatcher
+detected all 62 policy mutations. These controls do not activate a release.
