@@ -93,3 +93,35 @@ Keep the three groups open. This check confirms equivalent behavior.
 Application decisions remain in the functions identified above, and the
 media label still needs correction. The full inventory on this build
 counts 594 application callbacks in 16 nonempty groups.
+
+## Review of the seven shared readers on a31e6353
+
+The independent [Chromium test](../../build/dispatch-model/tests/browsing-readers.mjs)
+runs the emitted functions with a different layout, action vocabulary,
+rule table and preference keys. The only page request is intercepted.
+All 64 cases matched, including conditional elements and attributes,
+literal markup in text, button bindings, missing values and empty step
+rules. A denied preference write left the previous value intact.
+
+From `build/dispatch-model` with the two images above and the combined
+review inputs available, run
+
+```sh
+node tests/browsing-readers.mjs
+node tests/composed-review.mjs --browsing-paths
+```
+
+| Reviewed owners | Category | Callbacks |
+| --- | --- | ---: |
+| browseText, browseNode, browseView | Display | 5 |
+| browseIs, browseStep, browseFirst | Interpreter | 3 |
+| browseStore | Storage | 1 |
+
+The display count includes the two nested callbacks in browseView.
+The review binds the complete image, group, owner, function name and
+callback bytes. All nine digest changes and all nine relocations failed.
+Across the image 141 browser and 64 worker sites passed relocation tests.
+The 964 callbacks now comprise 585 application and 379 generic callbacks.
+All 16 nonempty application groups remain open. In particular browseKey,
+browseSigner, the media label, navigation and app launch decisions receive
+no credit here. This review does not transfer to other images.

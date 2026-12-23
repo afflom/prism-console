@@ -92,6 +92,27 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
+   if(browsed&&row.entry==='renderHome'){
+     const owners={
+       'generic-display':['browseText','browseNode','browseView'],
+       'generic-interpreter':['browseIs','browseStep','browseFirst'],
+       'generic-storage':['browseStore']
+     };
+     const kept=reviewedOwners(bundle);
+     const callbacks=row.callbacks.filter(c=>c.reviewed);
+     assert.equal(callbacks.length,9);
+     for(const [category,names] of Object.entries(owners))for(const name of names){
+       assert.ok(kept.includes(name));
+       const node=tree.body.find(n=>n.id?.name===name);
+       const first=row.callbacks.findIndex(c=>c.name===name);
+       assert.ok(first>=0);
+       const group=row.callbacks.slice(first,first+(name==='browseView'?3:1));
+       for(const c of group){
+         assert.ok(c.line<node.loc.end.line||c.line===node.loc.end.line&&c.column<node.loc.end.column);
+         expected.push(key({...c,reviewed:{owner:name,category}}));
+       }
+     }
+   }
    if(ruled&&row.entry===(path===edge?'INTEROP':'runCrossOsUserInteropCheck')){
      const initial=moduleReview(identity,path),group=initial.rows.find(r=>r.entry===row.entry);
      let total=0;
@@ -157,7 +178,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0));
+ assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0)+(browsed&&path!==edge?9:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -167,6 +188,11 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
+   if(entry==='renderHome'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper renderHome/);
+   }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
