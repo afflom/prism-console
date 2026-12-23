@@ -404,3 +404,28 @@ engine. The 8,347,463-byte combined build leaves 41,558 escaped bytes for
 both evidence bodies. The 12,023-byte planning margin still has to absorb
 the compact submission service and any changes to the evidence. These
 results do not establish hosted runtime acceptance or a stable release.
+
+### Evidence capacity with compact submission and queue readback
+
+Apply the one-letter local-name pass last. The [reverse audit](short-review.json)
+restores all 1,415 changed names in 292 services and compares the complete
+workspace and runtime library with their originals. The kernel bytes are
+identical. All 11 exclusions and 86 staging checks per engine passed.
+
+Set ADMISSION and COVERAGE to the absolute build/dispatch-model directories
+for this checkout and #48 at 4e84543 respectively. Start with compact-edge.json
+from above. Execute from ADMISSION.
+
+```sh
+(cd "$COVERAGE" && node --max-old-space-size=2400 bootstrap/head-coverage.mjs --bundle "$ADMISSION/build/compact-edge.json" --out build/edge-coverage.json)
+(cd "$COVERAGE" && node --max-old-space-size=2450 bootstrap/compact-inventory.mjs --bundle build/edge-coverage.json --out build/service-edge.json)
+cp "$COVERAGE/build/service-edge.json" build/
+node --max-old-space-size=2450 bootstrap/compact-scopes.mjs --short
+node tests/compact-scopes.mjs --short
+node --expose-gc tests/stage.mjs --bundle build/short-scopes.json
+```
+
+The pass saves 7,643 bytes. Image 317617da has 32,920 escaped bytes available
+for both replacement evidence bodies, or 3,385 above the historical estimate.
+The declaration and publisher checks remain open. Reports on other images
+cannot serve as evidence for these bytes.

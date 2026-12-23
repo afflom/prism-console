@@ -1,0 +1,25 @@
+{
+  "inputSha256": "b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569",
+  "outputSha256": "317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584",
+  "kernelSha256": "862d556bfb3ab7fab032b97af959eb959c7d9078f18f918663aa4167696993a5",
+  "names": 1415,
+  "services": 292,
+  "excludedCases": 11,
+  "bytes": 8356101,
+  "saved": 7643,
+  "remaining": 32507,
+  "changedAssets": [
+    "/artifacts/edge-kernel-manifest.json",
+    "/artifacts/prism-app-bundle-manifest.json",
+    "/artifacts/prism-runtime-library.json",
+    "/artifacts/prism-workspace-source.json",
+    "/artifacts/uor-kernel-bundle-manifest.json",
+    "/sw.js"
+  ],
+  "counts": {
+    "modelTargets": 22,
+    "generic": 22,
+    "modelTargetCallbacks": 663,
+    "genericCallbacks": 166
+  }
+}
