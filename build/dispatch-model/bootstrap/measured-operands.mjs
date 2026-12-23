@@ -1,3 +1,4 @@
+import {installLiveVersion} from './live-version-review.mjs';
 import {installPlatformView} from './platform-view.mjs';
 import {installIssuerProfile} from './issuer-profile.mjs';
 import {installIssuerRequests} from './issuer-requests.mjs';
@@ -33,6 +34,7 @@ const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
  ['--platform-view',['issuer-browser-checks','platform-view',installPlatformView,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f']],
+ ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  ['--issuer-browser-checks',['issuer-registration','issuer-browser-checks',installBrowserChecks,'d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757']],
  ['--issuer-registration',['issuer-profile','issuer-registration',installAssistantRegistration,'ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56']],
  ['--issuer-profile',['issuer-requests','issuer-profile',installIssuerProfile,'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e','ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224']],
@@ -124,7 +126,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // This pass changes how a rule is written, not what is compiled.
