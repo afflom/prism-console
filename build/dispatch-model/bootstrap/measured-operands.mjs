@@ -1,3 +1,4 @@
+import {installSessionPins} from './session-pins.mjs';
 import {installDisplaySession} from './display-session.mjs';
 import {installDrawerOrder} from './drawer-order.mjs';
 import {installStageCommit} from './stage-commit.mjs';
@@ -77,6 +78,8 @@ function installCombinedBrowser(source,lib,host){
  return installEditorFlows(source,lib,host);
 }
 const variants=new Map([
+ ['--session-pins',['combined-session','session-pins',installSessionPins,
+   'e0206a82b7f809977fc1f3cf8639db1452c6610932b61fb9f645386d618ab5ed','385361435b30b3d09daee9a49b2e72dd9997c4bc5cf26c33da9155746c5bbde1']],
  ['--combined-session',['combined-browser','combined-session',installDisplaySession,
    '72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','e0206a82b7f809977fc1f3cf8639db1452c6610932b61fb9f645386d618ab5ed']],
  ['--combined-browser',['browser-order','combined-browser',installCombinedBrowser,

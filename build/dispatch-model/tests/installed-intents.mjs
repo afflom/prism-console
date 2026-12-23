@@ -1,4 +1,4 @@
-import {combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +11,8 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- const images=process.argv.includes('--combined-session')?[['combined-session',combinedSessionImage]]
+ const images=process.argv.includes('--session-pins')?[['session-pins',sessionPinsImage]]
+  :process.argv.includes('--combined-session')?[['combined-session',combinedSessionImage]]
   :process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
   :process.argv.includes('--display-session')?[['display-session',displaySessionImage]]
   :process.argv.includes('--browser-order')?[['browser-order',browserOrderImage]]
@@ -42,7 +43,7 @@ async function exercise(name,pin){
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
  const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  (['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+  ((name==='session-pins'||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -132,6 +133,18 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
+ if(name==='session-pins'){
+  const modes=await page.evaluate(()=>globalThis.pinProbe());
+  assert.deepEqual(modes,['owner','lock','drawer','unlock','failed','other','return','unpin','reload','repin','lockAgain']);
+  console.log('Scoped pin checks passed',modes.join(' '));
+ }
+ if(name==='combined-session'){
+  // The pre-fix build writes the entire empty list after a system toggle.
+  // Use a fresh tab state before testing lock display independently.
+  assert.equal(await page.evaluate(()=>globalThis.pinProbe(true)),'lost');
+  await page.reload();
+  await page.waitForFunction(()=>globalThis.testTable);
+ }
  if(['combined-session','display-session'].includes(name)){
   const results=await page.evaluate(()=>globalThis.sessionProbe());
   for(const [mode,result] of Object.entries(results)){
@@ -190,4 +203,103 @@ async function sessionProbe(){
  el('pdrawer-lock-btn').click();await settle();
  sample('lockedAgain');
  return results;
+}
+
+// Exercise the actual row handlers. A locked drawer has no personal pin
+// buttons, so also drive the registered drawer handler with a system row.
+async function pinProbe(before=false){
+ const item={uri:'uor://example/owner-app',title:'OwnerApp',prism:'OwnerApp',visibility:'private',version:'1'};
+ const hidden='uor://example/hidden',store=browse.stores.pins,legacy=[item.uri,hidden,'uor://elsewhere/x'];
+ state.personalPins=[...legacy];
+ localStorage.setItem(store,JSON.stringify(legacy));
+ const account='uor://example/key',other='uor://example/second',modes=[];
+ function select(subject){
+  state.custody={publicKeyRaw:subject,keyPair:{privateKey:true}};
+  state.issuance={certificate:{subject}};
+  state.sessionLocked=false;
+  state.custodyUnissued=false;
+ }
+ select(account);
+ ensureLocalCustodyKey=async()=>state.custody;
+ deriveDraftKey=async()=>null;
+ let gate,fail=false;
+ const reply=async()=>{
+  if(gate)await gate.promise;
+  if(fail)throw Error('first read failed');
+  return {containers:[item]};
+ };
+ gql=async()=>({namespacePrisms:await reply()});
+ journeyAsk=reply;
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+ const saved=who=>JSON.parse(localStorage.getItem(store+':'+who)||'[]').sort();
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(ok,label)=>{if(!ok)throw Error(label)};
+ const personal=()=>state.installedPrisms.filter(a=>a.personal);
+ function sample(mode,visible,pinned,ownerPinned=true){
+  const want=ownerPinned?[item.uri,hidden].sort():[hidden];
+  check(equal(saved(account),want),mode+' owner storage');
+  check(equal(saved(other),[]),mode+' second storage');
+  check(equal(JSON.parse(localStorage.getItem(store)),legacy),mode+' legacy data');
+  check(equal([...state.personalPins].sort(),visible&&state.issuance.certificate.subject===account?want:[]),mode+' memory');
+  check(personal().length===Number(visible),mode+' personal count');
+  if(visible)check(personal()[0].pinned===pinned,mode+' pin');
+  for(const id of ['drawer-personal-grid',browse.home.dock,browse.home.apps,'scm-personal-prisms-list']){
+   if(!visible)check(!el(id).innerHTML.includes(item.title),mode+' stale '+id);
+  }
+  modes.push(mode);
+ }
+ function favorite(uri){
+  return [...el('set-favorites-list').querySelectorAll('button')].find(b=>b.dataset.uorPrism===uri);
+ }
+ async function toggleSystem(){
+  renderSettingsFavorites();
+  const app=state.installedPrisms.find(a=>!a.personal&&favorite(a.uri)),prior=!!app.pinned;
+  favorite(app.uri).click();await settle();
+  check(app.pinned!==prior,'settings did not toggle');
+  const button=document.createElement('button');
+  bindRow(button,'drawerPin',{app});
+  button.click();await settle();
+  check(app.pinned===prior,'drawer did not toggle');
+ }
+ renderCustodySummary();
+ await syncPersonalPrismsIntoDrawer();
+ await refreshPersonalNamespacePrisms();
+ if(before){
+  check(personal().length===1&&personal()[0].pinned,'initial personal pin');
+  el('acct-lock-btn').click();await settle();
+  await toggleSystem();
+  return localStorage.getItem(store)==='[]'?'lost':'preserved';
+ }
+ sample('owner',true,true);
+ gate=Promise.withResolvers();
+ const page=refreshPersonalNamespacePrisms(),drawer=syncPersonalPrismsIntoDrawer();
+ await settle();
+ el('acct-lock-btn').click();await settle();
+ await toggleSystem();sample('lock',false);
+ openDrawer();await settle();await toggleSystem();
+ gate.resolve();gate=null;
+ await Promise.all([page,drawer]);
+ sample('drawer',false);
+ el('acct-unlock-btn').click();await settle();await settle();
+ sample('unlock',true,true);
+ select(other);fail=true;
+ let failed=false;
+ try{await syncPersonalPrismsIntoDrawer()}catch(e){failed=e.message==='first read failed'}
+ check(failed,'expected failed read');
+ await toggleSystem();sample('failed',false);
+ fail=false;
+ await syncPersonalPrismsIntoDrawer();
+ sample('other',true,false);
+ select(account);await syncPersonalPrismsIntoDrawer();
+ sample('return',true,true);
+ el('drawer-personal-grid').querySelector('button.btn-primary').click();await settle();
+ sample('unpin',true,false,false);
+ select(other);await syncPersonalPrismsIntoDrawer();
+ select(account);await syncPersonalPrismsIntoDrawer();
+ sample('reload',true,false,false);
+ favorite(item.uri).click();await settle();
+ sample('repin',true,true);
+ el('pdrawer-lock-btn').click();await settle();
+ await toggleSystem();sample('lockAgain',false);
+ return modes;
 }

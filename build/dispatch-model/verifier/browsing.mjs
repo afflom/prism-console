@@ -29,6 +29,7 @@ export const streamDigests={
 };
 export const browserOrder={"rules":"f9cb80ffe001bfce79b2ec33ca739513b13fafcbc7d491f75175961f702f967e","compiled":"deb1b004f45e06e49ec1be33dacf14253ae3a4df09ec66a21a687e2ea44a52e1"};
 export const drawerOrder={"rules": "f66d8e0d1310a8b6a75f214a97eb02c56e81ceb9dc0a9102265e66f500472f52", "compiled": "611e61e2e72b88663ab0584bdf4c09117c9a5f7d75fe1c6a15fdbce518786ab3"};
+export const pinDigests={savePersonalPins:'c7515367611fde46eb019a5035f54f4fab03dfebe32134e9b1d5b1844f63eb26',drawerRequest:'625fe382b54dd257280585c87bef93adbbc533b0523d31615eee79091fae94d9'};
 export const drawerOrderDigests={
  "savePersonalPins": "a58c2e6205ac3425b6b6663b30cb5f64eebf5d8ff5a54f95e94b580af2b4092e",
  "drawerRequest": "8cf09f2323b2a312f2d0744c147a1491f58346b32b514b65ceb5fe6856b40a70",
@@ -165,6 +166,9 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
   }
   assert.equal(found.size,names.length);assert.deepEqual(Object.keys(orderDigests),orderHelpers);
   if(guarded)known.set('openBrowserUri',digest);
+  if(session&&found.get('drawerRequest')===pinDigests.drawerRequest){
+   for(const [name,hash] of Object.entries(pinDigests))known.set(name,hash);
+  }
   for(const name of names)assert.equal(found.get(name),known.get(name),'Changed browsing helper '+name);
   return;
  }

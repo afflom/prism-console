@@ -39,3 +39,37 @@ The 549 reviews on the combined browser carry over, with 338 open sites.
 These two lock measurements exercise display clearing only. Changing
 favorites while the personal list is hidden can overwrite the saved list
 on both images. See [the independent reproduction](https://github.com/afflom/prism-console/pull/8#issuecomment-8005727538).
+
+## Keeping pins across sessions
+
+The next child of combined-session has SHA-256
+`385361435b30b3d09daee9a49b2e72dd9997c4bc5cf26c33da9155746c5bbde1`,
+8,000,203 bytes. From build/dispatch-model run
+
+```sh
+node tests/installed-intents.mjs --combined-session
+node bootstrap/measured-operands.mjs --session-pins
+node --expose-gc tests/stage.mjs --bundle build/session-pins.json
+node tests/display-session.mjs --session-pins
+node tests/installed-intents.mjs --session-pins
+```
+
+The first test reproduces the empty write on the parent. In the child
+the active list is empty while locked. The drawer uses a key scoped by
+certificate subject and checks the signer and credential before saving.
+Only visible personal records can change their own pins. Missing apps
+stay saved until they can be unpinned, including apps no longer listed.
+A legacy list has no owner metadata. On first access only entries within
+the authenticated namespace are copied to that subject. A per-namespace
+marker prevents a second subject from inheriting the same entries.
+Unmatched legacy entries are left intact. This separates accounts in the
+application. Browser storage remains accessible to same-origin code.
+
+The isolated Chromium fixture returns the same URI for two subjects,
+including a failed first read on switch. It checks both lock buttons,
+opening the drawer while locked, late responses, two toggles while locked,
+switching back, explicit unpin, reload and repin. System apps have no
+visible drawer pin button on this image. The test uses the installed
+settings button and binds the actual drawer handler to a test system row.
+It clicks the actual drawer button for a visible personal app. The driver,
+worker and 549 prior reviews are unchanged. 339 callbacks remain open.
