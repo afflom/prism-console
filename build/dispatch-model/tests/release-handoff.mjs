@@ -27,10 +27,11 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 // The contributor build is the default installation. --release-models selects
 // the image from bootstrap/release-models.mjs, with the merged admission rules
 // and the signing review. --testnet selects the isolated image from #35. It runs
-// through its own entry point, with a private ledger binding. The network runner
+// through its own entry point, with a private ledger binding. --handoff-review
+// selects the image whose review rules come from the model. The network runner
 // imports this file and uses that image.
-const direct=process.argv[1]===fileURLToPath(import.meta.url),isolated=!direct||process.argv.includes('--testnet'),integrated=isolated||process.argv.includes('--release-models');
-const installation=isolated?'publisher-testnet':integrated?'release-models':'handoff-files-child';
+const direct=process.argv[1]===fileURLToPath(import.meta.url),isolated=!direct||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
+const installation=isolated?'publisher-testnet':other??'handoff-files-child';
 const directory='build/',endpoint=new URL(isolated?'https://handoff.test/mcp':'https://prism.uor.foundation/mcp');
 const installedRaw=fs.readFileSync(directory+installation+'.json'),installed=JSON.parse(installedRaw);
 assert.equal(sha(installedRaw),installations[installation]);
@@ -620,7 +621,7 @@ if(direct&&process.argv.includes('--engine')){
 }else if(direct){
  // Separate processes give each engine its own accounts and ledger.
  const run=name=>new Promise((resolve,reject)=>{
-   let result;const child=fork(process.argv[1],['--engine',name,...isolated?['--testnet']:integrated?['--release-models']:[]],{execArgv:['--max-old-space-size=2500']});
+   let result;const child=fork(process.argv[1],['--engine',name,...isolated?['--testnet']:other?['--'+other]:[]],{execArgv:['--max-old-space-size=2500']});
    child.on('message',m=>{result=m});child.on('exit',code=>code===0&&result?resolve(result):reject(Error(name+' journey exited with '+code)));
  });
  const [native,portable]=await Promise.all([run('native'),run('portable')]);
@@ -678,7 +679,7 @@ if(direct&&process.argv.includes('--engine')){
    assert.throws(()=>reviewReleaseHandoff(copy),undefined,name);caught.push(name);
  }
  const output={...report,review:{...review,mutationsCaught:caught}};
- fs.writeFileSync(directory+'release-handoff'+(isolated?'-testnet':integrated?'-integrated':'')+'.json',JSON.stringify(output,null,2)+'\n');
+ fs.writeFileSync(directory+'release-handoff'+(isolated?'-testnet':other==='release-models'?'-integrated':other?'-model':'')+'.json',JSON.stringify(output,null,2)+'\n');
  if(process.argv.includes('--print'))console.log(JSON.stringify(output,null,2));
  console.log('J-29 private handoff, rebuild and staging comparison passed on',report.results.map(r=>r.engine).join(' and '),'engines.',caught.length,'altered reports rejected. Release remains on hold.');
 }

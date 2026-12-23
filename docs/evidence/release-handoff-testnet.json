@@ -4,19 +4,19 @@
   "releaseReady": false,
   "installation": "publisher-testnet",
   "installed": {
-    "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+    "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
     "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822",
     "served": {
-      "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+      "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
       "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
     }
   },
   "candidate": {
-    "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
-    "bundleBytes": 8358122,
+    "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
+    "bundleBytes": 8360028,
     "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903",
     "assets": 42,
-    "assetBytes": 5454796
+    "assetBytes": 5456670
   },
   "edits": [
     {
@@ -56,8 +56,8 @@
     {
       "engine": "native",
       "upload": {
-        "draftId": "release-f855a0e70f44ef557b528f2cf6375da373d6b5e2197a21d4b722d10ef3fd26e2",
-        "manifestReceipt": "3f28651b144fe93c22a502e1921e76a6e582f8d9efd73823699963b8600f880d2ffd648e10458dd2",
+        "draftId": "release-0f35205d384ce2f07f599f03522caa96830e49fe4b6005231a07a8196d844c39",
+        "manifestReceipt": "3f28651b144fe93c821417832230514814d52a1e545b8acb1698ffb97985c4b747731788ff9a8448",
         "partBytes": 32000,
         "parts": 25,
         "bytes": 692700,
@@ -69,9 +69,9 @@
             "parts": 1,
             "largestPart": 591,
             "movedBoundaries": 0,
-            "blake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81",
+            "blake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a",
             "receipts": [
-              "3f28651b144fe93ce1f6487828eed15a182f9dc26582503a6ac03759c7d6ebc2877b5f59cf82665d"
+              "3f28651b144fe93ccd3adec4013d5a8ddeca9d356fdec78ed2901765e227fed603ce3e2f0154bf83"
             ]
           },
           {
@@ -82,17 +82,17 @@
             "movedBoundaries": 0,
             "blake3": "blake3:13fd47d0e3792584fd150bc94f8df2bebbd2c3f3d9598288905ac0a946cc0948",
             "receipts": [
-              "3f28651b144fe93cb36b545efbfe7015783dc38619a7837a75ef34c728eb2eda72ac4e6f3821fb2c",
-              "3f28651b144fe93c6fcf64a0e0aab1ee86ccf4fff2fc4369a0f9ccb95ad3b89496dbac2b5900bf27",
-              "3f28651b144fe93cd684a21be6b5875b0b134bacd9b994e9aa7e2af7bf1fe030d1aa9bb24cf67cd6",
-              "3f28651b144fe93c1591a8628d9965b6f57504901b41d69ee06955b9c25959e2ad73e3e51e46b294",
-              "3f28651b144fe93c548020c8ec8d315ffb963ead30801bde71b8bcbe01f32316c20af0293504a63b",
-              "3f28651b144fe93c95b6aacfe40a9b48a7d4093f9263b0237c98f91c11d5f163a34d968a622e0a2a",
-              "3f28651b144fe93c3f87b64c6fb0b9b00eb3ffceda75cf435d65852a84933db6883c83a5f26736df",
-              "3f28651b144fe93c070740b987d90beb5f80b9b1c16aa4231996043e6cca677b9d48b9bc1b1299be",
-              "3f28651b144fe93c42e78ff06d6ee8fd1a08322b94e719ffea91ecf8c93c940065e19357c40d755c",
-              "3f28651b144fe93cfcfb8258a9b8541cb88de49b0e0123adee5a7bf5cd10f4a2cf5cf2badf926115",
-              "3f28651b144fe93c3ac2bd6dac4d20a7469608763fcf36cd786a0045da81458780c117d9e760a449"
+              "3f28651b144fe93c80a24d2db24f0f79aa06525d141570b34e771e6eb2be096fea4190c3d9e27609",
+              "3f28651b144fe93cba22f25d34ecfcd2e95094adcf8e46aaa439cfe070947bbd25a28fc9355d9023",
+              "3f28651b144fe93c8dc2aaa73e1e0a585515c5e27de9525ce2c8b48691a804f23b0df953edaf0f70",
+              "3f28651b144fe93c4036c4d0a0046d59ccd6a3ea2aba5bdbbed64d026d65c387208c5339e1d81cb2",
+              "3f28651b144fe93c8b8778c81924a78c0693c8c8809fe0f2b58c0e265af11ba617640571958a1ab4",
+              "3f28651b144fe93cdd0c2655ff59ac4e552aef48f0d065ec446db0abb4a756cd70fe3d5013c5edd0",
+              "3f28651b144fe93c1ce0f56675025d62fea75c062d13c27ac93b2e73bc0bfd5dfd3699d9de9f8a08",
+              "3f28651b144fe93c059b97143efa0c89ff7ebc885d66eef32ccc107c20e3690dd157ecce70ae2246",
+              "3f28651b144fe93c8e3724872fbc3509adf944d6be6af8cc266560411bbfe02fe42dbbff6f47eb40",
+              "3f28651b144fe93cda79bbd3800414c6adcbf42c890cd3b4287b9f78431569b4386f064213d2954f",
+              "3f28651b144fe93c42cb1d27bb1a761466d889b491e9c52494016de95801a762e32368dd7b0d2ee8"
             ]
           },
           {
@@ -103,17 +103,17 @@
             "movedBoundaries": 0,
             "blake3": "blake3:67828f33223983a7ef43bd2b1f41bd7f542256a62525026e75927246fe8c4c95",
             "receipts": [
-              "3f28651b144fe93c740206b6a1867e363d163259e74258ffe966728fdf3a6667d406233fad0cd76f",
-              "3f28651b144fe93c400c935f4913738293932d7b549926f5fdb0ef57a509b7170e2266d1e99a88f0",
-              "3f28651b144fe93c8be08353972984345af4375ff5ed4db5c6d44d43d90691f435d09e0d47daa9cd",
-              "3f28651b144fe93cb565d2cd0a6e3ade150c215c02eb4935c0e57de8f8b0927df465357bd3757e7b",
-              "3f28651b144fe93c630636532e86e2bb4ad6ef358517c0cfd4fb2ef8683f065d67e22f77f5064ba8",
-              "3f28651b144fe93ccc82447e890fc7d86c34df24d8f691ea4207d7f8d1ce3d024f6f570de5b9f57c",
-              "3f28651b144fe93c89ffbb66fcc288a84ceddb1778c76dbbe988f44acbf0f84f68af8678214551c6",
-              "3f28651b144fe93c97b626baa59d6ee0aaf970b4c3b26df21608075b6976ddfe0510fb054160169e",
-              "3f28651b144fe93caa7f2b02ea1e23d08f8dc630e929676c940a6e097411de9ddaaa0688439d4acc",
-              "3f28651b144fe93c5d74e26b436b2d9bfb955a9110ba85c0306b84b2f842ceeb7f2022e248c515dc",
-              "3f28651b144fe93ce3c39110dd819f90ecad2677e34751ab7d6e8992e45aef5ee6bb0caaa0f6801c"
+              "3f28651b144fe93c2ef2dde6606cc379329f8a467b3d9ce23b41d23e9b6122b14609a211b46bd1fa",
+              "3f28651b144fe93c3a84e375aaa7c9cd2ea2b2fc8bdb11b242552b7b1e8ce20c83e5dfabf35a0331",
+              "3f28651b144fe93c159e4e3719a4efde4aedf9b791361e82418123e8a3904c3b4630256fe4e20c09",
+              "3f28651b144fe93c1f4c178a899182a070826095ebdf0c8dc652d41764b31e1ed43d5d2caaeb8fa1",
+              "3f28651b144fe93c8dc6480c9085541cb051955351b77e7389e95b008c087c8b085dcd86e8f0bd60",
+              "3f28651b144fe93c7ef2451daaed73eaf823a32c91fd80a6de150ac39c9ac35e81cfc4b9bb11a06c",
+              "3f28651b144fe93ca7e7bee23c42c8b15b567b09ffcf6acf341e0330ea2b5a997ea39305ce5370f7",
+              "3f28651b144fe93c19d0fc9dcec45fda2ca47d8ed8dc85f88d5e3dc4e9f66c9274490a0623bb16ac",
+              "3f28651b144fe93c7a409cb89a69fe0d025c4edb07dc237448a4d16766640c11dba25d25160e569c",
+              "3f28651b144fe93ccb0f040296b622d7c2b41e9e2970f8ca7a78eadcfa4eb8d75a97f1ccabd8fc67",
+              "3f28651b144fe93c6316c0abbc0a4eb625be3f1a1f84f5d529eeae51a0b5365a6b09018b892c26e9"
             ]
           },
           {
@@ -124,7 +124,7 @@
             "movedBoundaries": 0,
             "blake3": "blake3:95cf56e4f21afa371bb5255eb6832605e0b046e1faf04a122d72d63670dc601c",
             "receipts": [
-              "3f28651b144fe93c45b7a78f1ea5ce3f7a29fdd7bf37560c57182a44456d51207ec0e59e2c3aa816"
+              "3f28651b144fe93cb389e18f650faf8d0ae7e814d9f2181a2c2f40f6223747cedb911ec5eb0a3e15"
             ]
           },
           {
@@ -135,7 +135,7 @@
             "movedBoundaries": 0,
             "blake3": "blake3:31594cf1df2bb55acd7deb9a755b2c2314694b2b7bf0fdabeee47d72abd66c59",
             "receipts": [
-              "3f28651b144fe93c3ff9fee32b6502815429b25c95d1b398595b60df399d0a58974d2a8127a6e83d"
+              "3f28651b144fe93c8f29ffec98ed439e37ec48df8a97e900d5385e24da46a62c5396e8b5822e67e1"
             ]
           }
         ],
@@ -243,7 +243,7 @@
             "ledgerBytes": 604794,
             "recovered": 334525,
             "exact": true,
-            "receiptsSha256": "e3a8f5a08cd1da4f1c2316c9fc66e62289b9828e8602b174f195194b12e94d58"
+            "receiptsSha256": "3283f46a1b14c31a03bda30aa98486d0c0f26b894175e12149a9c59a8176ba64"
           },
           {
             "path": "/manager-app.js",
@@ -256,7 +256,7 @@
             "ledgerBytes": 601182,
             "recovered": 332519,
             "exact": true,
-            "receiptsSha256": "1ae60ac4fb373cfb792fb8ec272a9bccebb8dffd91338719e10fce259fec4fa4"
+            "receiptsSha256": "ca9ea1d8e7373dad4310f2a3193bb984b4aa0778dbfb582e923dbb3b7f26b000"
           },
           {
             "path": "/index.html",
@@ -269,7 +269,7 @@
             "ledgerBytes": 366162,
             "recovered": 201629,
             "exact": true,
-            "receiptsSha256": "d927be5660c98b886812f6066dcef54967bb4218f408ba79afaa9eaae92d26e4"
+            "receiptsSha256": "f86a8c79e8a4291665bb31eb9d80b6c2c86af054c5824efc8621141d086520a5"
           },
           {
             "path": "/artifacts/prism-workspace-source.json",
@@ -282,20 +282,20 @@
             "ledgerBytes": 5608203,
             "recovered": 3103076,
             "exact": true,
-            "receiptsSha256": "207a13546f6f140f6308f240e4106444115bffb007d7aa39f6de668a36ba6c64"
+            "receiptsSha256": "c31422b5cb54d5e6f70ddcad75df585102cca1dd410e6ff128372c1698b7d5cd"
           },
           {
             "path": "/kernel/uor-kernel-bundle.json",
-            "bytes": 8358122,
+            "bytes": 8360028,
             "parts": 218,
             "partBytes": 38500,
             "largestPart": 38500,
             "movedBoundaries": 0,
             "ledgerWrites": 218,
-            "ledgerBytes": 15103650,
-            "recovered": 8358122,
+            "ledgerBytes": 15107040,
+            "recovered": 8360028,
             "exact": true,
-            "receiptsSha256": "92a04cb0bed4275692be32d7f552324e304cf93a360201d6e4f9259933a9f633"
+            "receiptsSha256": "cd2f98796ba739954d4a572b3155a33fed208945435ca0ff1e2d22c6b4590166"
           }
         ]
       },
@@ -307,45 +307,45 @@
         "compileRequests": [
           {
             "view": "handoff",
-            "checkpointBlake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81"
+            "checkpointBlake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a"
           },
           {
             "view": "bundle",
-            "checkpointBlake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81"
+            "checkpointBlake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a"
           }
         ],
         "parts": 25,
         "receipts": [
-          "3f28651b144fe93ce1f6487828eed15a182f9dc26582503a6ac03759c7d6ebc2877b5f59cf82665d",
-          "3f28651b144fe93cb36b545efbfe7015783dc38619a7837a75ef34c728eb2eda72ac4e6f3821fb2c",
-          "3f28651b144fe93c6fcf64a0e0aab1ee86ccf4fff2fc4369a0f9ccb95ad3b89496dbac2b5900bf27",
-          "3f28651b144fe93cd684a21be6b5875b0b134bacd9b994e9aa7e2af7bf1fe030d1aa9bb24cf67cd6",
-          "3f28651b144fe93c1591a8628d9965b6f57504901b41d69ee06955b9c25959e2ad73e3e51e46b294",
-          "3f28651b144fe93c548020c8ec8d315ffb963ead30801bde71b8bcbe01f32316c20af0293504a63b",
-          "3f28651b144fe93c95b6aacfe40a9b48a7d4093f9263b0237c98f91c11d5f163a34d968a622e0a2a",
-          "3f28651b144fe93c3f87b64c6fb0b9b00eb3ffceda75cf435d65852a84933db6883c83a5f26736df",
-          "3f28651b144fe93c070740b987d90beb5f80b9b1c16aa4231996043e6cca677b9d48b9bc1b1299be",
-          "3f28651b144fe93c42e78ff06d6ee8fd1a08322b94e719ffea91ecf8c93c940065e19357c40d755c",
-          "3f28651b144fe93cfcfb8258a9b8541cb88de49b0e0123adee5a7bf5cd10f4a2cf5cf2badf926115",
-          "3f28651b144fe93c3ac2bd6dac4d20a7469608763fcf36cd786a0045da81458780c117d9e760a449",
-          "3f28651b144fe93c740206b6a1867e363d163259e74258ffe966728fdf3a6667d406233fad0cd76f",
-          "3f28651b144fe93c400c935f4913738293932d7b549926f5fdb0ef57a509b7170e2266d1e99a88f0",
-          "3f28651b144fe93c8be08353972984345af4375ff5ed4db5c6d44d43d90691f435d09e0d47daa9cd",
-          "3f28651b144fe93cb565d2cd0a6e3ade150c215c02eb4935c0e57de8f8b0927df465357bd3757e7b",
-          "3f28651b144fe93c630636532e86e2bb4ad6ef358517c0cfd4fb2ef8683f065d67e22f77f5064ba8",
-          "3f28651b144fe93ccc82447e890fc7d86c34df24d8f691ea4207d7f8d1ce3d024f6f570de5b9f57c",
-          "3f28651b144fe93c89ffbb66fcc288a84ceddb1778c76dbbe988f44acbf0f84f68af8678214551c6",
-          "3f28651b144fe93c97b626baa59d6ee0aaf970b4c3b26df21608075b6976ddfe0510fb054160169e",
-          "3f28651b144fe93caa7f2b02ea1e23d08f8dc630e929676c940a6e097411de9ddaaa0688439d4acc",
-          "3f28651b144fe93c5d74e26b436b2d9bfb955a9110ba85c0306b84b2f842ceeb7f2022e248c515dc",
-          "3f28651b144fe93ce3c39110dd819f90ecad2677e34751ab7d6e8992e45aef5ee6bb0caaa0f6801c",
-          "3f28651b144fe93c45b7a78f1ea5ce3f7a29fdd7bf37560c57182a44456d51207ec0e59e2c3aa816",
-          "3f28651b144fe93c3ff9fee32b6502815429b25c95d1b398595b60df399d0a58974d2a8127a6e83d"
+          "3f28651b144fe93ccd3adec4013d5a8ddeca9d356fdec78ed2901765e227fed603ce3e2f0154bf83",
+          "3f28651b144fe93c80a24d2db24f0f79aa06525d141570b34e771e6eb2be096fea4190c3d9e27609",
+          "3f28651b144fe93cba22f25d34ecfcd2e95094adcf8e46aaa439cfe070947bbd25a28fc9355d9023",
+          "3f28651b144fe93c8dc2aaa73e1e0a585515c5e27de9525ce2c8b48691a804f23b0df953edaf0f70",
+          "3f28651b144fe93c4036c4d0a0046d59ccd6a3ea2aba5bdbbed64d026d65c387208c5339e1d81cb2",
+          "3f28651b144fe93c8b8778c81924a78c0693c8c8809fe0f2b58c0e265af11ba617640571958a1ab4",
+          "3f28651b144fe93cdd0c2655ff59ac4e552aef48f0d065ec446db0abb4a756cd70fe3d5013c5edd0",
+          "3f28651b144fe93c1ce0f56675025d62fea75c062d13c27ac93b2e73bc0bfd5dfd3699d9de9f8a08",
+          "3f28651b144fe93c059b97143efa0c89ff7ebc885d66eef32ccc107c20e3690dd157ecce70ae2246",
+          "3f28651b144fe93c8e3724872fbc3509adf944d6be6af8cc266560411bbfe02fe42dbbff6f47eb40",
+          "3f28651b144fe93cda79bbd3800414c6adcbf42c890cd3b4287b9f78431569b4386f064213d2954f",
+          "3f28651b144fe93c42cb1d27bb1a761466d889b491e9c52494016de95801a762e32368dd7b0d2ee8",
+          "3f28651b144fe93c2ef2dde6606cc379329f8a467b3d9ce23b41d23e9b6122b14609a211b46bd1fa",
+          "3f28651b144fe93c3a84e375aaa7c9cd2ea2b2fc8bdb11b242552b7b1e8ce20c83e5dfabf35a0331",
+          "3f28651b144fe93c159e4e3719a4efde4aedf9b791361e82418123e8a3904c3b4630256fe4e20c09",
+          "3f28651b144fe93c1f4c178a899182a070826095ebdf0c8dc652d41764b31e1ed43d5d2caaeb8fa1",
+          "3f28651b144fe93c8dc6480c9085541cb051955351b77e7389e95b008c087c8b085dcd86e8f0bd60",
+          "3f28651b144fe93c7ef2451daaed73eaf823a32c91fd80a6de150ac39c9ac35e81cfc4b9bb11a06c",
+          "3f28651b144fe93ca7e7bee23c42c8b15b567b09ffcf6acf341e0330ea2b5a997ea39305ce5370f7",
+          "3f28651b144fe93c19d0fc9dcec45fda2ca47d8ed8dc85f88d5e3dc4e9f66c9274490a0623bb16ac",
+          "3f28651b144fe93c7a409cb89a69fe0d025c4edb07dc237448a4d16766640c11dba25d25160e569c",
+          "3f28651b144fe93ccb0f040296b622d7c2b41e9e2970f8ca7a78eadcfa4eb8d75a97f1ccabd8fc67",
+          "3f28651b144fe93c6316c0abbc0a4eb625be3f1a1f84f5d529eeae51a0b5365a6b09018b892c26e9",
+          "3f28651b144fe93cb389e18f650faf8d0ae7e814d9f2181a2c2f40f6223747cedb911ec5eb0a3e15",
+          "3f28651b144fe93c8f29ffec98ed439e37ec48df8a97e900d5385e24da46a62c5396e8b5822e67e1"
         ],
-        "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
-        "bundleBytes": 8358122,
+        "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
+        "bundleBytes": 8360028,
         "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903",
-        "reviewSubjectBlake3": "blake3:60c7ce08ec3c816e705af4abe752ef95210471461d37fd072cebc168820ae96a",
+        "reviewSubjectBlake3": "blake3:b00e21467d09e155b8fd1e229b8fb8f94a76d1092db7eeb6017be4af7b8a03f2",
         "independentBuild": null,
         "hold": "Independent verification pending. No assets were staged.",
         "ledgerWrites": 0,
@@ -408,14 +408,14 @@
       },
       "staging": {
         "partBytes": 38000,
-        "ledgerWrites": 393,
-        "ledgerBytes": 18984633,
+        "ledgerWrites": 394,
+        "ledgerBytes": 18991224,
         "comparison": {
           "files": 40,
-          "parts": 392,
-          "bytes": 13808327,
+          "parts": 393,
+          "bytes": 13812107,
           "heads": 1,
-          "receipts": 393,
+          "receipts": 394,
           "absent": [
             "/artifacts/runtime-capabilities.json",
             "/artifacts/standards-conformance-witness.json",
@@ -453,7 +453,7 @@
             "parts": 82,
             "bytes": 3103076,
             "firstReceipt": "3f28651b144fe93cbf33a25447e8fbf42caa6339df023c26ebe8ad7c52c5df143efd74666bae98ff",
-            "receiptsSha256": "981ab7f69a416066f82a1cb65e5af73a9ac4eae10d0dab8e70a9022e0efb4bd2"
+            "receiptsSha256": "b430a9016e56c8ea95de3b30f8b2433651e60b4d26485ffc283fa49b323d9020"
           },
           {
             "path": "/media/layers.mp3",
@@ -543,8 +543,8 @@
             "path": "/artifacts/edge-kernel-manifest.json",
             "parts": 1,
             "bytes": 1679,
-            "firstReceipt": "3f28651b144fe93c5971dd9f34189b1c9992431e58dd7d60b17119f95a568c1a438cba3aa53b264e",
-            "receiptsSha256": "e85dbd6771b94fc2a1618c300cea759ab9b362b387acca12c656351a60451a7b"
+            "firstReceipt": "3f28651b144fe93ca89f3fd1d6e8fe063dee221f2ae1cc7b43e950b41736de6a08ad1edfb49df188",
+            "receiptsSha256": "dd8faac94edf93dc32e4c57f1cea2e39e7c9e546341817804866ed4e9907d1af"
           },
           {
             "path": "/catalog/uor-foundation.json",
@@ -592,8 +592,8 @@
             "path": "/artifacts/uor-kernel-bundle-manifest.json",
             "parts": 1,
             "bytes": 968,
-            "firstReceipt": "3f28651b144fe93ca1969115d87b5c99643698aa40c1240667826cc52dc5a2a055181476e1f554b4",
-            "receiptsSha256": "056b6b5f717ba5517c67e7542ea192315899975c316522c771b32cbf306029b9"
+            "firstReceipt": "3f28651b144fe93cd3df0bca49afe1acf661f7fe7c2538205375f833a917ad68c88d6306b819af1d",
+            "receiptsSha256": "1b4e41b08195f22e9cc7ca5de7e2537ff9e958d6e2469ecbab823208ca6bb798"
           },
           {
             "path": "/artifacts/dns-uor-records.json",
@@ -647,9 +647,9 @@
           {
             "path": "/artifacts/prism-runtime-library.json",
             "parts": 21,
-            "bytes": 791375,
+            "bytes": 792320,
             "firstReceipt": "3f28651b144fe93cb3f5a46bce5b482ee8acbcbeb84504593ebc80cf9b01d0ab7b8ac78b3c061de0",
-            "receiptsSha256": "6bfda518f3aada9bc5d4330f4017d242420946bd3110eadbabbb809ebe385f9a"
+            "receiptsSha256": "d16bfd69cb59e6992c92f03efbc10f99f01b506139afc79836b0d3ce16183e17"
           },
           {
             "path": "/index.html",
@@ -669,8 +669,8 @@
             "path": "/sw.js",
             "parts": 1,
             "bytes": 3026,
-            "firstReceipt": "3f28651b144fe93c6c0c860403e02995dfe88820c667d25918f0ef7890aa4e4f1573e09b0bc5114a",
-            "receiptsSha256": "e0afbaf40fd00eb8b8ff769a81a4691607932ac4b06f72464df73084e8bb4560"
+            "firstReceipt": "3f28651b144fe93ce85fe213071e760d29cdbf384bd6b8a19534414a351b8729674f670678499f5b",
+            "receiptsSha256": "1f48f131d2e5c1d8f61fcf16c7e0012e41510aa90c16d35f88f87881aeb02f9f"
           },
           {
             "path": "/manager-app.js",
@@ -703,9 +703,9 @@
           {
             "path": "/artifacts/edge-translator-shim.js",
             "parts": 4,
-            "bytes": 120249,
+            "bytes": 121178,
             "firstReceipt": "3f28651b144fe93c30c8800befd508e2b352c03c5b9d5e585dff007264828dfc859b0abcc551a8fc",
-            "receiptsSha256": "b35ab54142d47c2e1dae0fc881fd5f997ce93ff13afe632d1c9a3c9c4f98c48a"
+            "receiptsSha256": "04e273fba551d76c46886e85602814ac3f5b39fc24be4bf0eab08e4852f2ec13"
           },
           {
             "path": "/artifacts/uor_host_abi.rs",
@@ -718,26 +718,26 @@
             "path": "/artifacts/prism-app-bundle-manifest.json",
             "parts": 1,
             "bytes": 1849,
-            "firstReceipt": "3f28651b144fe93cc38ac35ed307e5a606ca4ee68cd17c145c3babe6940831af279237cae22222ab",
-            "receiptsSha256": "c87c8997dce06aef205d33852c504c1375ed09c37faaa2c1164eead57cfccd1e"
+            "firstReceipt": "3f28651b144fe93c5dfa936062fabae32995432ea2900e09ab15ca0740324c026820e98d51d4f205",
+            "receiptsSha256": "09564a6a115c0f736e9d89aa66bab97ecf83cd1652e26ceb63cf691a6e4518b9"
           },
           {
             "path": "/kernel/uor-kernel-bundle.json",
-            "parts": 220,
-            "bytes": 8358122,
-            "firstReceipt": "3f28651b144fe93c733856adfd2e6b9e02a2f347d19ea2e1a0ad6e01f478552852556e2a5bb8897d",
-            "receiptsSha256": "4e77bb3b16722769055951a077579d8840a78d5b637f5dfc670bf505bdf3a968"
+            "parts": 221,
+            "bytes": 8360028,
+            "firstReceipt": "3f28651b144fe93c6902810c6fd4f3c60f1df4eddbf2df932cf19b644a1abbbf963b4020bf17da52",
+            "receiptsSha256": "0f441dcdbed8eb7282c233a87b7ec2ae13e75a8bb7e317a4e6bb7696a2a3f8f2"
           }
         ],
         "kernelHead": {
-          "receipt": "3f28651b144fe93c7a6a219a48fe31d7ddcbc03e88979db7d37d160ce7724a613afc049f9a9a95ac",
+          "receipt": "3f28651b144fe93c884d973af14e1388e2f179d22b82e61e49f78e1cbc28d7c0960e5f1b25cff884",
           "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903",
-          "bundleBlake3": "blake3:5983b88f827a5363add34a336ec63fa02e6a57a14ee35338bfd9c49f2f6ccb23",
-          "parts": 220
+          "bundleBlake3": "blake3:3a09ba3dc5c845a7a184db8cf76756beee00faaeb60b6d516c3e8b98c9faf897",
+          "parts": 221
         },
         "coldReadback": {
-          "records": 393,
-          "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd"
+          "records": 394,
+          "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15"
         },
         "comparisonRefusals": [
           {
@@ -806,7 +806,7 @@
           }
         ],
         "proposalRows": {
-          "rows": 393,
+          "rows": 394,
           "refusals": [
             {
               "case": "changed predicate digest",
@@ -984,19 +984,19 @@
         },
         "edge": {
           "before": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "afterStaging": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "afterGraphPromotion": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "control": {
-            "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
+            "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
             "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903"
           }
         }
@@ -1008,18 +1008,18 @@
           "compiled": 22,
           "interpreted": 0
         },
-        "probes": 1619,
-        "reads": 3233,
-        "writes": 769,
-        "responses": 1613,
+        "probes": 1621,
+        "reads": 3236,
+        "writes": 770,
+        "responses": 1615,
         "publicWorkspaceCalls": 0
       }
     },
     {
       "engine": "portable",
       "upload": {
-        "draftId": "release-f855a0e70f44ef557b528f2cf6375da373d6b5e2197a21d4b722d10ef3fd26e2",
-        "manifestReceipt": "3f28651b144fe93cb1249264d346c1f999a6fe8877237517f72f78c24bf211fc506db27e769d6b27",
+        "draftId": "release-0f35205d384ce2f07f599f03522caa96830e49fe4b6005231a07a8196d844c39",
+        "manifestReceipt": "3f28651b144fe93c1c0b9c63f7ad329f995714ad7c8d2d4ae139f160e169e2397bba44bd253a14ce",
         "partBytes": 32000,
         "parts": 25,
         "bytes": 692700,
@@ -1031,9 +1031,9 @@
             "parts": 1,
             "largestPart": 591,
             "movedBoundaries": 0,
-            "blake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81",
+            "blake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a",
             "receipts": [
-              "3f28651b144fe93ce1f0082738f14e7781f7a1fcbd38e38864577ddaaa9ba1d7c34dcc124ff319d2"
+              "3f28651b144fe93cc7c4e38e16c405102ea5a5440ba52cb5fb4a7713ea6bc4ee216c0ea600462875"
             ]
           },
           {
@@ -1044,17 +1044,17 @@
             "movedBoundaries": 0,
             "blake3": "blake3:13fd47d0e3792584fd150bc94f8df2bebbd2c3f3d9598288905ac0a946cc0948",
             "receipts": [
-              "3f28651b144fe93c9b4c6918e4f4e99f2c6c61101743f231f48019c52e673b28953ecd025ccbe7e3",
-              "3f28651b144fe93c7bcdc5a0767d2dfe7522b7a867d9f53601d1f640a42b66139a4d9a729a94ccfc",
-              "3f28651b144fe93cb60a7ed0f4181bd5aaca0deff597e36b2f32f70372b0b53d7f175c9664c34179",
-              "3f28651b144fe93c3f730b008ce65eeeceb7c9e65f36db560bea6649eaf3ccde70187915100b660d",
-              "3f28651b144fe93c714c3dd6a9b27f28f71f8aea76aa23e32756859d2ca642da671705ff0809bebc",
-              "3f28651b144fe93cbd0a2bccf58f7272fb05efd61368388b9c85e5a1a2158ec5b78c861079c1744f",
-              "3f28651b144fe93cc82d368723f54714eb2caa57d4e37021feca81e44e874436733f04e3ba1fe71b",
-              "3f28651b144fe93c956e6d89a44128d5274f66d7856ffc69647aea309090c88108fecf13c7bfaeec",
-              "3f28651b144fe93cff81edd1c98e2834e66e2893f53d1ad001df1a8f1d262a838f15107943ae1642",
-              "3f28651b144fe93c975dd3ceae7b2623fa56b4e3cedaf19e7e9ecfeef4e381cbe62cf79dd4900d79",
-              "3f28651b144fe93ca62813ab4682f5435f054f31d5cdfc333910d30fc8fe82d1bbbe10276dd0a6c7"
+              "3f28651b144fe93c7bd7ed324b0e40a471c2191cb6fafa0a5a94cc762699c40d8c52ce370f1ce827",
+              "3f28651b144fe93c52680d17520125971ca5ee8719ba4bbbc03f656a3e04da2f1a7fc1bdb4dd8ef8",
+              "3f28651b144fe93c803e9ab475756d01e8286097f43cce1b32a526b94e02399bbd2483cdef645a6c",
+              "3f28651b144fe93ccff9c5ed6a970bd7de333337470468d26421f7407304057171b160077dbf0b56",
+              "3f28651b144fe93c7a108a9c4250674bd5c9711ebfac54446b1126ac31cdfd4872de2866641ce9fb",
+              "3f28651b144fe93c7a47683fb2075405424775cb08a579dd9bd5974e128ebb458c57fcc7f060aff6",
+              "3f28651b144fe93c034bc28ee803f10e820d789b7ecb8475f851cd4b18f7b998e793490ba5e13178",
+              "3f28651b144fe93cdcaa51e5589933244115f3d8207a9cbc514128c3dadc41daba42bbb202896962",
+              "3f28651b144fe93c98ed50c4695b1e8fe4661cc9fca917c5de9e985879a68fd71845677d045eba81",
+              "3f28651b144fe93c4338dc33aa2d66d1c23dcab9711e21a47f5bd8e931ac85b56177fa28f2f7606f",
+              "3f28651b144fe93c943e52cc81300e553e4527015146d744df00a1d2f1bb7784d6b9d250738cfe88"
             ]
           },
           {
@@ -1065,17 +1065,17 @@
             "movedBoundaries": 0,
             "blake3": "blake3:67828f33223983a7ef43bd2b1f41bd7f542256a62525026e75927246fe8c4c95",
             "receipts": [
-              "3f28651b144fe93c4103f45b8b0f0ef3a366c225b70824d05c4536c2b7041b8d92110bcd0c1e079f",
-              "3f28651b144fe93c61d9cd964e2a48fef5fae8dda3a3e3b47d48fb0df934e47adf7f52cb08ac155a",
-              "3f28651b144fe93c4303cbaef42ad7823b659f5ac0d6e7100c5552c8674edecacfa95281b1ef84d3",
-              "3f28651b144fe93c16ec38eda98cc7d33b7e8c58e78da9abc87ee9e76ed01f68d43196a486592792",
-              "3f28651b144fe93c837dd38dc9fff3c166dfbda84a15bebf55810f3975a75cdfa3427e6bc3c4de5e",
-              "3f28651b144fe93cb638b04a3f95bc6d73eff3957542608978405d2d91fbab4fc42512efd50435a3",
-              "3f28651b144fe93ce96d933493da14a7783d5bebfd2694f1c5a720dcaebfd8fcc99105a583756b14",
-              "3f28651b144fe93c378ebf6988a11f29264805c37138f9009c874677100f62f595a198011eb9838f",
-              "3f28651b144fe93c730327a400b4fdaca648d94877da25df67aa61da25344d2cfa4db6be8837cd06",
-              "3f28651b144fe93ccd12b9e1b687c3b5edf32b1a40391cc7529a8db517515188100f5adb15f7f2b6",
-              "3f28651b144fe93cad2dfc424028d444eb6a33a6289fff2a1bb2994d505de0aca35d73d51640f918"
+              "3f28651b144fe93ce09ea72dbd7cdfac0c82d9f2441c1cde2b3d7faadb6d565668612d1c26b16415",
+              "3f28651b144fe93ca3d83da87f8d45dfce83cd219f0971642412e76702e8ba5011a42004f604a16b",
+              "3f28651b144fe93c4ba76a23b6dbf1dc9f1777a2508eb69459adc0ed1e11756571d8056766c65a3a",
+              "3f28651b144fe93cf53418e527ac67b021f00243a7f591314543b379ae4ccd2bf6c62e86ddeeded1",
+              "3f28651b144fe93ccf7ee53bdde778656829fa7b641dc5c006e0f1313e82f34c044cf7d641de9673",
+              "3f28651b144fe93c4228895fdace875cfd0f7fbd89a55b29228c33e08e54e523dd3931b9b80ceca8",
+              "3f28651b144fe93ca15e77acb873df15ddc644811640b1548ecdd6868358a0615f2688093b8e66c0",
+              "3f28651b144fe93ccbab345f8ba54086883cd86046e3d0f1aad193e201921c2486493d5c2e5896bd",
+              "3f28651b144fe93c3d1a8f12fff06e592117fbe604057682e6032d0688b96206e8cb5f3f17d18a42",
+              "3f28651b144fe93c8cd3e029d822fb535c9144c68466da2adec9fdbc02ee7ae075ec63fe81eb1113",
+              "3f28651b144fe93cb6b1129bb1970e05b2532a75aa59c8b081e8183a87df46bb52faef22b789546d"
             ]
           },
           {
@@ -1086,7 +1086,7 @@
             "movedBoundaries": 0,
             "blake3": "blake3:95cf56e4f21afa371bb5255eb6832605e0b046e1faf04a122d72d63670dc601c",
             "receipts": [
-              "3f28651b144fe93ccae271b6b4bc3181a9c9908437198c8f2717a6243834303210b9d989da2cc78d"
+              "3f28651b144fe93cb2af31ed9de92bed08d2864ec9a5fdefd31bb016bc22accb943b4514c3459c8b"
             ]
           },
           {
@@ -1097,7 +1097,7 @@
             "movedBoundaries": 0,
             "blake3": "blake3:31594cf1df2bb55acd7deb9a755b2c2314694b2b7bf0fdabeee47d72abd66c59",
             "receipts": [
-              "3f28651b144fe93c970116a0d1ea5e0347246011c59ef86680f10a381ce6415c673da84a758296c3"
+              "3f28651b144fe93cb578628c2a69e2d9330d503ba08f2d93ceff5b1e527ea9b644ecd1c4cd079ae8"
             ]
           }
         ],
@@ -1205,7 +1205,7 @@
             "ledgerBytes": 604794,
             "recovered": 334525,
             "exact": true,
-            "receiptsSha256": "487dc9f9b9760c8db867ce5d3612f6ef1eab6232aea55831e3fe18ec92c737ff"
+            "receiptsSha256": "c7cccc19489a8c04283db17873b33e95079941483a538a95e880948bdcca53cc"
           },
           {
             "path": "/manager-app.js",
@@ -1218,7 +1218,7 @@
             "ledgerBytes": 601182,
             "recovered": 332519,
             "exact": true,
-            "receiptsSha256": "01dc8aba3fe964e7c148b0410a0700730844de3741af119701107915653b2221"
+            "receiptsSha256": "df7d984f6c1d8c9905553a6a3abd91bc624ab736eef09d541e2abede4e2df1b1"
           },
           {
             "path": "/index.html",
@@ -1231,7 +1231,7 @@
             "ledgerBytes": 366162,
             "recovered": 201629,
             "exact": true,
-            "receiptsSha256": "ffdc91e1626af4123bfcc7bcbc4b2a4f6c7f75a34ffbce2a4ec82ea9458fdc7c"
+            "receiptsSha256": "744ac1fa03f3a56d8cbb8585dfba701f31a1f2d99760cb8bdb4efb20e42a5954"
           },
           {
             "path": "/artifacts/prism-workspace-source.json",
@@ -1244,20 +1244,20 @@
             "ledgerBytes": 5608203,
             "recovered": 3103076,
             "exact": true,
-            "receiptsSha256": "af0d24519dff74986b4557b0f135f9e6d169b294df26c5af172ec7d20f1a809c"
+            "receiptsSha256": "208b6df14847f92679b7b6be3aef36e19ab4de41bfd14e42502ac9bd0e7986b9"
           },
           {
             "path": "/kernel/uor-kernel-bundle.json",
-            "bytes": 8358122,
+            "bytes": 8360028,
             "parts": 218,
             "partBytes": 38500,
             "largestPart": 38500,
             "movedBoundaries": 0,
             "ledgerWrites": 218,
-            "ledgerBytes": 15103650,
-            "recovered": 8358122,
+            "ledgerBytes": 15107040,
+            "recovered": 8360028,
             "exact": true,
-            "receiptsSha256": "28aad15dddb2d6d197aa1f78d5d8cc21b1f3f362e2deaf5ec931f90a699b5ce5"
+            "receiptsSha256": "d0869ee283dda700e4cbf437a374adc88aefe04290d9ccf3bc09d7cf3027ad27"
           }
         ]
       },
@@ -1269,45 +1269,45 @@
         "compileRequests": [
           {
             "view": "handoff",
-            "checkpointBlake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81"
+            "checkpointBlake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a"
           },
           {
             "view": "bundle",
-            "checkpointBlake3": "blake3:a298840caea5eca668e9153e32ec23c8a048322f839df505f855fb9001671d81"
+            "checkpointBlake3": "blake3:3d19290f8c23ee379651e5d9f01018f5e6b293b338393f93154d8324216b392a"
           }
         ],
         "parts": 25,
         "receipts": [
-          "3f28651b144fe93ce1f0082738f14e7781f7a1fcbd38e38864577ddaaa9ba1d7c34dcc124ff319d2",
-          "3f28651b144fe93c9b4c6918e4f4e99f2c6c61101743f231f48019c52e673b28953ecd025ccbe7e3",
-          "3f28651b144fe93c7bcdc5a0767d2dfe7522b7a867d9f53601d1f640a42b66139a4d9a729a94ccfc",
-          "3f28651b144fe93cb60a7ed0f4181bd5aaca0deff597e36b2f32f70372b0b53d7f175c9664c34179",
-          "3f28651b144fe93c3f730b008ce65eeeceb7c9e65f36db560bea6649eaf3ccde70187915100b660d",
-          "3f28651b144fe93c714c3dd6a9b27f28f71f8aea76aa23e32756859d2ca642da671705ff0809bebc",
-          "3f28651b144fe93cbd0a2bccf58f7272fb05efd61368388b9c85e5a1a2158ec5b78c861079c1744f",
-          "3f28651b144fe93cc82d368723f54714eb2caa57d4e37021feca81e44e874436733f04e3ba1fe71b",
-          "3f28651b144fe93c956e6d89a44128d5274f66d7856ffc69647aea309090c88108fecf13c7bfaeec",
-          "3f28651b144fe93cff81edd1c98e2834e66e2893f53d1ad001df1a8f1d262a838f15107943ae1642",
-          "3f28651b144fe93c975dd3ceae7b2623fa56b4e3cedaf19e7e9ecfeef4e381cbe62cf79dd4900d79",
-          "3f28651b144fe93ca62813ab4682f5435f054f31d5cdfc333910d30fc8fe82d1bbbe10276dd0a6c7",
-          "3f28651b144fe93c4103f45b8b0f0ef3a366c225b70824d05c4536c2b7041b8d92110bcd0c1e079f",
-          "3f28651b144fe93c61d9cd964e2a48fef5fae8dda3a3e3b47d48fb0df934e47adf7f52cb08ac155a",
-          "3f28651b144fe93c4303cbaef42ad7823b659f5ac0d6e7100c5552c8674edecacfa95281b1ef84d3",
-          "3f28651b144fe93c16ec38eda98cc7d33b7e8c58e78da9abc87ee9e76ed01f68d43196a486592792",
-          "3f28651b144fe93c837dd38dc9fff3c166dfbda84a15bebf55810f3975a75cdfa3427e6bc3c4de5e",
-          "3f28651b144fe93cb638b04a3f95bc6d73eff3957542608978405d2d91fbab4fc42512efd50435a3",
-          "3f28651b144fe93ce96d933493da14a7783d5bebfd2694f1c5a720dcaebfd8fcc99105a583756b14",
-          "3f28651b144fe93c378ebf6988a11f29264805c37138f9009c874677100f62f595a198011eb9838f",
-          "3f28651b144fe93c730327a400b4fdaca648d94877da25df67aa61da25344d2cfa4db6be8837cd06",
-          "3f28651b144fe93ccd12b9e1b687c3b5edf32b1a40391cc7529a8db517515188100f5adb15f7f2b6",
-          "3f28651b144fe93cad2dfc424028d444eb6a33a6289fff2a1bb2994d505de0aca35d73d51640f918",
-          "3f28651b144fe93ccae271b6b4bc3181a9c9908437198c8f2717a6243834303210b9d989da2cc78d",
-          "3f28651b144fe93c970116a0d1ea5e0347246011c59ef86680f10a381ce6415c673da84a758296c3"
+          "3f28651b144fe93cc7c4e38e16c405102ea5a5440ba52cb5fb4a7713ea6bc4ee216c0ea600462875",
+          "3f28651b144fe93c7bd7ed324b0e40a471c2191cb6fafa0a5a94cc762699c40d8c52ce370f1ce827",
+          "3f28651b144fe93c52680d17520125971ca5ee8719ba4bbbc03f656a3e04da2f1a7fc1bdb4dd8ef8",
+          "3f28651b144fe93c803e9ab475756d01e8286097f43cce1b32a526b94e02399bbd2483cdef645a6c",
+          "3f28651b144fe93ccff9c5ed6a970bd7de333337470468d26421f7407304057171b160077dbf0b56",
+          "3f28651b144fe93c7a108a9c4250674bd5c9711ebfac54446b1126ac31cdfd4872de2866641ce9fb",
+          "3f28651b144fe93c7a47683fb2075405424775cb08a579dd9bd5974e128ebb458c57fcc7f060aff6",
+          "3f28651b144fe93c034bc28ee803f10e820d789b7ecb8475f851cd4b18f7b998e793490ba5e13178",
+          "3f28651b144fe93cdcaa51e5589933244115f3d8207a9cbc514128c3dadc41daba42bbb202896962",
+          "3f28651b144fe93c98ed50c4695b1e8fe4661cc9fca917c5de9e985879a68fd71845677d045eba81",
+          "3f28651b144fe93c4338dc33aa2d66d1c23dcab9711e21a47f5bd8e931ac85b56177fa28f2f7606f",
+          "3f28651b144fe93c943e52cc81300e553e4527015146d744df00a1d2f1bb7784d6b9d250738cfe88",
+          "3f28651b144fe93ce09ea72dbd7cdfac0c82d9f2441c1cde2b3d7faadb6d565668612d1c26b16415",
+          "3f28651b144fe93ca3d83da87f8d45dfce83cd219f0971642412e76702e8ba5011a42004f604a16b",
+          "3f28651b144fe93c4ba76a23b6dbf1dc9f1777a2508eb69459adc0ed1e11756571d8056766c65a3a",
+          "3f28651b144fe93cf53418e527ac67b021f00243a7f591314543b379ae4ccd2bf6c62e86ddeeded1",
+          "3f28651b144fe93ccf7ee53bdde778656829fa7b641dc5c006e0f1313e82f34c044cf7d641de9673",
+          "3f28651b144fe93c4228895fdace875cfd0f7fbd89a55b29228c33e08e54e523dd3931b9b80ceca8",
+          "3f28651b144fe93ca15e77acb873df15ddc644811640b1548ecdd6868358a0615f2688093b8e66c0",
+          "3f28651b144fe93ccbab345f8ba54086883cd86046e3d0f1aad193e201921c2486493d5c2e5896bd",
+          "3f28651b144fe93c3d1a8f12fff06e592117fbe604057682e6032d0688b96206e8cb5f3f17d18a42",
+          "3f28651b144fe93c8cd3e029d822fb535c9144c68466da2adec9fdbc02ee7ae075ec63fe81eb1113",
+          "3f28651b144fe93cb6b1129bb1970e05b2532a75aa59c8b081e8183a87df46bb52faef22b789546d",
+          "3f28651b144fe93cb2af31ed9de92bed08d2864ec9a5fdefd31bb016bc22accb943b4514c3459c8b",
+          "3f28651b144fe93cb578628c2a69e2d9330d503ba08f2d93ceff5b1e527ea9b644ecd1c4cd079ae8"
         ],
-        "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
-        "bundleBytes": 8358122,
+        "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
+        "bundleBytes": 8360028,
         "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903",
-        "reviewSubjectBlake3": "blake3:60c7ce08ec3c816e705af4abe752ef95210471461d37fd072cebc168820ae96a",
+        "reviewSubjectBlake3": "blake3:b00e21467d09e155b8fd1e229b8fb8f94a76d1092db7eeb6017be4af7b8a03f2",
         "independentBuild": null,
         "hold": "Independent verification pending. No assets were staged.",
         "ledgerWrites": 0,
@@ -1370,14 +1370,14 @@
       },
       "staging": {
         "partBytes": 38000,
-        "ledgerWrites": 393,
-        "ledgerBytes": 18984633,
+        "ledgerWrites": 394,
+        "ledgerBytes": 18991224,
         "comparison": {
           "files": 40,
-          "parts": 392,
-          "bytes": 13808327,
+          "parts": 393,
+          "bytes": 13812107,
           "heads": 1,
-          "receipts": 393,
+          "receipts": 394,
           "absent": [
             "/artifacts/runtime-capabilities.json",
             "/artifacts/standards-conformance-witness.json",
@@ -1415,7 +1415,7 @@
             "parts": 82,
             "bytes": 3103076,
             "firstReceipt": "3f28651b144fe93cbf33a25447e8fbf42caa6339df023c26ebe8ad7c52c5df143efd74666bae98ff",
-            "receiptsSha256": "981ab7f69a416066f82a1cb65e5af73a9ac4eae10d0dab8e70a9022e0efb4bd2"
+            "receiptsSha256": "b430a9016e56c8ea95de3b30f8b2433651e60b4d26485ffc283fa49b323d9020"
           },
           {
             "path": "/media/layers.mp3",
@@ -1505,8 +1505,8 @@
             "path": "/artifacts/edge-kernel-manifest.json",
             "parts": 1,
             "bytes": 1679,
-            "firstReceipt": "3f28651b144fe93c5971dd9f34189b1c9992431e58dd7d60b17119f95a568c1a438cba3aa53b264e",
-            "receiptsSha256": "e85dbd6771b94fc2a1618c300cea759ab9b362b387acca12c656351a60451a7b"
+            "firstReceipt": "3f28651b144fe93ca89f3fd1d6e8fe063dee221f2ae1cc7b43e950b41736de6a08ad1edfb49df188",
+            "receiptsSha256": "dd8faac94edf93dc32e4c57f1cea2e39e7c9e546341817804866ed4e9907d1af"
           },
           {
             "path": "/catalog/uor-foundation.json",
@@ -1554,8 +1554,8 @@
             "path": "/artifacts/uor-kernel-bundle-manifest.json",
             "parts": 1,
             "bytes": 968,
-            "firstReceipt": "3f28651b144fe93ca1969115d87b5c99643698aa40c1240667826cc52dc5a2a055181476e1f554b4",
-            "receiptsSha256": "056b6b5f717ba5517c67e7542ea192315899975c316522c771b32cbf306029b9"
+            "firstReceipt": "3f28651b144fe93cd3df0bca49afe1acf661f7fe7c2538205375f833a917ad68c88d6306b819af1d",
+            "receiptsSha256": "1b4e41b08195f22e9cc7ca5de7e2537ff9e958d6e2469ecbab823208ca6bb798"
           },
           {
             "path": "/artifacts/dns-uor-records.json",
@@ -1609,9 +1609,9 @@
           {
             "path": "/artifacts/prism-runtime-library.json",
             "parts": 21,
-            "bytes": 791375,
+            "bytes": 792320,
             "firstReceipt": "3f28651b144fe93cb3f5a46bce5b482ee8acbcbeb84504593ebc80cf9b01d0ab7b8ac78b3c061de0",
-            "receiptsSha256": "6bfda518f3aada9bc5d4330f4017d242420946bd3110eadbabbb809ebe385f9a"
+            "receiptsSha256": "d16bfd69cb59e6992c92f03efbc10f99f01b506139afc79836b0d3ce16183e17"
           },
           {
             "path": "/index.html",
@@ -1631,8 +1631,8 @@
             "path": "/sw.js",
             "parts": 1,
             "bytes": 3026,
-            "firstReceipt": "3f28651b144fe93c6c0c860403e02995dfe88820c667d25918f0ef7890aa4e4f1573e09b0bc5114a",
-            "receiptsSha256": "e0afbaf40fd00eb8b8ff769a81a4691607932ac4b06f72464df73084e8bb4560"
+            "firstReceipt": "3f28651b144fe93ce85fe213071e760d29cdbf384bd6b8a19534414a351b8729674f670678499f5b",
+            "receiptsSha256": "1f48f131d2e5c1d8f61fcf16c7e0012e41510aa90c16d35f88f87881aeb02f9f"
           },
           {
             "path": "/manager-app.js",
@@ -1665,9 +1665,9 @@
           {
             "path": "/artifacts/edge-translator-shim.js",
             "parts": 4,
-            "bytes": 120249,
+            "bytes": 121178,
             "firstReceipt": "3f28651b144fe93c30c8800befd508e2b352c03c5b9d5e585dff007264828dfc859b0abcc551a8fc",
-            "receiptsSha256": "b35ab54142d47c2e1dae0fc881fd5f997ce93ff13afe632d1c9a3c9c4f98c48a"
+            "receiptsSha256": "04e273fba551d76c46886e85602814ac3f5b39fc24be4bf0eab08e4852f2ec13"
           },
           {
             "path": "/artifacts/uor_host_abi.rs",
@@ -1680,26 +1680,26 @@
             "path": "/artifacts/prism-app-bundle-manifest.json",
             "parts": 1,
             "bytes": 1849,
-            "firstReceipt": "3f28651b144fe93cc38ac35ed307e5a606ca4ee68cd17c145c3babe6940831af279237cae22222ab",
-            "receiptsSha256": "c87c8997dce06aef205d33852c504c1375ed09c37faaa2c1164eead57cfccd1e"
+            "firstReceipt": "3f28651b144fe93c5dfa936062fabae32995432ea2900e09ab15ca0740324c026820e98d51d4f205",
+            "receiptsSha256": "09564a6a115c0f736e9d89aa66bab97ecf83cd1652e26ceb63cf691a6e4518b9"
           },
           {
             "path": "/kernel/uor-kernel-bundle.json",
-            "parts": 220,
-            "bytes": 8358122,
-            "firstReceipt": "3f28651b144fe93c733856adfd2e6b9e02a2f347d19ea2e1a0ad6e01f478552852556e2a5bb8897d",
-            "receiptsSha256": "4e77bb3b16722769055951a077579d8840a78d5b637f5dfc670bf505bdf3a968"
+            "parts": 221,
+            "bytes": 8360028,
+            "firstReceipt": "3f28651b144fe93c6902810c6fd4f3c60f1df4eddbf2df932cf19b644a1abbbf963b4020bf17da52",
+            "receiptsSha256": "0f441dcdbed8eb7282c233a87b7ec2ae13e75a8bb7e317a4e6bb7696a2a3f8f2"
           }
         ],
         "kernelHead": {
-          "receipt": "3f28651b144fe93c7a6a219a48fe31d7ddcbc03e88979db7d37d160ce7724a613afc049f9a9a95ac",
+          "receipt": "3f28651b144fe93c884d973af14e1388e2f179d22b82e61e49f78e1cbc28d7c0960e5f1b25cff884",
           "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903",
-          "bundleBlake3": "blake3:5983b88f827a5363add34a336ec63fa02e6a57a14ee35338bfd9c49f2f6ccb23",
-          "parts": 220
+          "bundleBlake3": "blake3:3a09ba3dc5c845a7a184db8cf76756beee00faaeb60b6d516c3e8b98c9faf897",
+          "parts": 221
         },
         "coldReadback": {
-          "records": 393,
-          "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd"
+          "records": 394,
+          "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15"
         },
         "comparisonRefusals": [
           {
@@ -1768,7 +1768,7 @@
           }
         ],
         "proposalRows": {
-          "rows": 393,
+          "rows": 394,
           "refusals": [
             {
               "case": "changed predicate digest",
@@ -1946,19 +1946,19 @@
         },
         "edge": {
           "before": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "afterStaging": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "afterGraphPromotion": {
-            "bundleSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+            "bundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
             "kernelSha256": "da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822"
           },
           "control": {
-            "bundleSha256": "f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd",
+            "bundleSha256": "3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15",
             "kernelSha256": "d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903"
           }
         }
@@ -1970,10 +1970,10 @@
           "compiled": 0,
           "interpreted": 23
         },
-        "probes": 1619,
-        "reads": 3233,
-        "writes": 769,
-        "responses": 1613,
+        "probes": 1621,
+        "reads": 3236,
+        "writes": 770,
+        "responses": 1615,
         "publicWorkspaceCalls": 0
       }
     }

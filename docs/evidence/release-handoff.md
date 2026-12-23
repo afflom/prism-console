@@ -164,18 +164,18 @@ bytes. Three things differ:
 
 ## The Testnet image
 
-The two-engine results below describe the previous image `5195b768` at
-[f36bd9c1](https://github.com/afflom/prism-console/tree/f36bd9c1). Use that revision to reproduce this historical fixture. The current network rehearsal uses `f200541f` as described below. Requests enter through the generated
+`--testnet` repeats every step on `f200541f`, the image planned for the hosted
+Testnet. **This is still a fixture run.** Requests enter through the generated
 translator, as in the #35 tests. It resolves its kernel from signed fixture
 records and reaches the workspace ledger only through a private service binding
 on a SQLite file. Each cold worker opens the file again. The results are in
 [release-handoff-testnet.json](release-handoff-testnet.json).
 
 The rebuilt candidate is
-`f36c20bb88338dbefc46e3904a55134dd3121b8a3ea30c19637604033e65ccfd`, 8,358,122
+`3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15`, 8,360,028
 bytes, kernel `d740b3acff781ac25fb4659631868920ad186b127ce1f3cb066d213d25bab903`.
-Both engines stored 25 private parts, staged 392 parts and one kernel head, and
-read all 393 records back. All refusal cases ran, and all 1,613 `/mcp` responses
+Both engines stored 25 private parts, staged 393 parts and one kernel head, and
+read all 394 records back. All refusal cases ran, and all 1,615 `/mcp` responses
 on each engine carried the ledger digest. No workspace request reached the public
 ledger.
 
@@ -195,14 +195,20 @@ image:
 - The translator answers `/media/layers.mp3` with 404 because the kernel handles
   every `/media/` path. The image from #4 does the same. The other 41 files were
   served as installed.
-- **A staged release cannot be countersigned on this image.** For a staged part
-  that the ledger holds, `prepareArtifactCountersignStatement` answers `Artifact
-  not found`. The kernel reads that record with `GET /api/v1/log/entries/{uuid}`,
-  and the private transport from #35 allows only its three POST paths. In a
-  separate native probe, serving that read through the existing
-  `/api/v1/log/entries/retrieve` path returned the statement, with no change to the
-  ledger service. The closure check for a staged kernel head uses the same read.
-  This probe is not part of the check.
+- The first image, `5195b768`, could not countersign a staged part, because its
+  private transport had no single-record read. This check found that. #35 fixed it
+  in `f200541f` and tests it in
+  [`slot-countersign.mjs`](https://github.com/afflom/prism-console/blob/739c1ef/build/dispatch-model/tests/slot-countersign.mjs),
+  which passed here on the package with manifest `6d4f63ef…`. Closure of a head
+  with more than 64 tags needs the change in #48, which this image does not have.
+
+## The image with modeled review rules
+
+`--handoff-review` repeats every step on `8b7d41de`, the [#8 image](https://github.com/afflom/prism-console/blob/migration/handoff-model/docs/evidence/handoff-review.md)
+whose review rules come from the source model. The native and portable runs each
+passed on their own with `--engine`. Both stored 25 private parts, refused all 9
+altered private reviews and all 7 submissions, and compared 394 staged records. The
+run needs `build/handoff-review.json` from that branch. It is not part of a release.
 
 ## Runner for the hosted run
 
@@ -216,7 +222,8 @@ from the recovered draft, compared it byte for byte and staged it on SQLite.
 The candidate was 8,360,028 bytes with SHA-256
 `3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15`.
 The three missing evidence files still prevent submission. This run covers
-the network path only. The earlier two-engine report remains separate.
+the network path only. The [Testnet report](release-handoff-testnet.json) covers
+every step on both engines for the same image.
 
 [`tests/release-handoff-network.mjs`](../../build/dispatch-model/tests/release-handoff-network.mjs)
 runs the upload, readback, rebuild, staging and comparison over HTTP. **It has not

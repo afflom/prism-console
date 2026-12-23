@@ -14,6 +14,7 @@ export const bundlePath='/kernel/uor-kernel-bundle.json',headPath='kernel-head.j
 // isolated Testnet image from #35.
 export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c',
+ 'handoff-review':'8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b',
  'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e'};
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
