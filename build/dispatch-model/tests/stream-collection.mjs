@@ -8,6 +8,7 @@ import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart,matchBrowsingHelpers,streamDigests,stageDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {reviewedStreamCollection} from '../verifier/stream-collection-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js';
 const parent=load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb');
@@ -131,6 +132,9 @@ if(!process.argv.includes('--compiler')){
   return {approvals,open:decisions.counts.modelTargetCallbacks};
  }
  const before=inspect(parent),after=inspect(child);
- assert.deepEqual(after.approvals,before.approvals);
- console.log(after.approvals.length,'unchanged approvals,',before.open,'open before,',after.open,'open after');
+ const isStreamSite=([p,entry,name,sha256,r])=>p==='/manager-app.js'&&reviewedStreamCollection.some(([re,rn,rs,rc,[ro]])=>entry===re&&name===rn&&sha256===rs&&r.category===rc&&r.owner===ro);
+ assert.equal(before.approvals.filter(isStreamSite).length,0);
+ assert.equal(after.approvals.filter(isStreamSite).length,reviewedStreamCollection.length);
+ assert.deepEqual(after.approvals.filter(a=>!isStreamSite(a)),before.approvals);
+ console.log(after.approvals.length,'approvals (',reviewedStreamCollection.length,'stream-collection reviewed),',before.open,'open before,',after.open,'open after');
 }

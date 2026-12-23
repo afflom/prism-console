@@ -1,4 +1,4 @@
-import {browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+import {stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
+import {portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -22,13 +22,20 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=process.argv.includes('--browser-order');
-const child=joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const ports=process.argv.includes('--stage-ports');
+const reader=ports||process.argv.includes('--reader-flow');
+const child=ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
+const controls=ports?[
+ m=>m.records.renderArgs.prismUri.value='meta',m=>m.stage.ports.receiptQuery='resolve',
+ m=>m.records.activeStage.checkedMedia.value='body',m=>m.stage.commit.advance.args='resetArgs',
+ m=>m.rules.sameDocument=['present doc']
+]:changes;
 if(process.argv.includes('--compiler')){
  const host=await loadHost(bundle.assets[edge].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
- for(const change of changes){
+ for(const change of controls){
   const different=structuredClone(source);
   change(different.runtime.browsing);
   const inputs=new Map(assets);
@@ -40,33 +47,37 @@ if(process.argv.includes('--compiler')){
    assert.equal(result.structuredContent.code,'BAD_CONTROLLER_PROJECTION');
   }
  }
- console.log('Both engines refused',changes.length,'changed stage models');
+ console.log('Both engines refused',controls.length,'changed stage models');
  process.exit(0);
 }
 function open({tree,text,pick,config,model:browse}){
- const names=['openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
+ const names=['browseRecord','browseFirst','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
   'browseStep','browseIs','journeyIs','handoffRule','graphValue','sameRecord','canonJsonStr'];
  const code=names.map(name=>{
   const found=tree.body.filter(n=>pick(n)===name);
   assert.equal(found.length,1,name);
   return text.slice(found[0].start,found[0].end);
  }).join('\n');
- const receipts=[],events=[],reads=[],effects=[],page={};
+ const receipts=[],events=[],reads=[],effects=[],page={},calls=[];
  function hold(queue){const p=Promise.withResolvers();queue.push(p);return p.promise}
  const env={config,browse,state:{browser:page},location:{},browseKey:async()=>({key:'key'}),
   requireMatch:(ok,why)=>{if(!ok)throw Error(why)},journeyText:x=>x,
   el:()=>({replaceChildren:x=>effects.push(x)}),txt:(id,s)=>effects.push(s),
-  browseMake:(_,s)=>s,browseText:key=>key,browseVisit:uri=>effects.push(uri),browseRecord:()=>({}),
+  browseMake:(_,s)=>s,browseText:key=>key,browseVisit:uri=>effects.push(uri),
   renderBrowserSurface:()=>effects.push('render'),stageAction:()=>effects.push('observe'),
   releaseDigest:()=>'digest',UOR_TE:new TextEncoder(),stageResult:()=>true,verifyEmissionBeforeRender:()=>{},
-  mcpCall:async(_,{name,arguments:args})=>{
+  mcpCall:async(method,{name,arguments:args})=>{
+   calls.push([method,name,args]);
    if(name===browse.stage.render)return {bodyText:args.prismUri,emissionReceipt:{target:args.prismUri,sourceModelKappa:'k',outputBlake3:'digest'}};
    if('state' in args)return hold(events);
    return {modelKappa:'k'};
   },
-  gql:async(_,args)=>'r' in args?hold(receipts):args.u==='uor://read'?hold(reads):{resolveResource:{uri:args.u}}};
+  gql:async(query,args)=>{
+   calls.push([query,args]);
+   return 'r' in args?hold(receipts):args.u==='uor://read'?hold(reads):{resolveResource:{uri:args.u}};
+  }};
  const api=Function(...Object.keys(env),code+'\nreturn {read:openBrowserUri,launch:openPersonalAppStage,step:stepPersonalAppEvent}')(...Object.values(env));
- return {...api,receipts,events,reads,effects,page};
+ return {...api,calls,receipts,events,reads,effects,page};
 }
 const tick=()=>new Promise(done=>setImmediate(done));
 const receipt=verified=>({verifyEmissionReceipt:{verified,sourceModelKappa:'k',computedContentBlake3:'digest'}});
@@ -162,32 +173,65 @@ for(const [index,change] of changes.entries()){
   assert.equal(t.page.appStage.currentState,8);
  }
 }
+if(ports){
+ const uri='uor://new',t=open(child);
+ await launch(t,uri);
+ assert.deepEqual(t.calls,[
+  ['tools/call',model.stage.render,{prismUri:uri,accept:'text/html'}],
+  ['tools/call',model.stage.run,{uri}],
+  [model.queries.resolve,{u:uri}],
+  [model.queries.receipt,{r:{target:uri,sourceModelKappa:'k',outputBlake3:'digest'},c:uri,t:uri}]
+ ]);
+ assert.equal(t.page.appStage.checkedMedia,true);
+ const advance=t.step('next');await tick();
+ assert.deepEqual(t.calls.at(-1)[2],{uri,state:0,event:'next'});
+ t.events[0].resolve({executionResult:{nextState:3}});await advance;
+ const reset=t.step('unused',0);await tick();
+ assert.deepEqual(t.calls.at(-1)[2],{uri,state:0});
+ t.events[1].resolve({executionResult:{nextState:9}});await reset;
+ assert.equal(t.page.appStage.currentState,0);
+ t.calls.length=0;
+ await launch(t,uri);
+ assert.equal(t.calls.length,3,'Current document should skip the lookup');
+ const alt=structuredClone(model);
+ alt.stage.ports.method='other';
+ alt.records.renderArgs.accept={other:'other/media'};
+ alt.records.activeStage.checkedMedia={other:false};
+ alt.stage.commit.advance.args='resetArgs';
+ const other=open({...child,model:alt});
+ await launch(other,uri);
+ assert.deepEqual(other.calls[0],['other',model.stage.render,{prismUri:uri,accept:'other/media'}]);
+ assert.equal(other.page.appStage.checkedMedia,false);
+ const p=other.step('different');await tick();
+ assert.deepEqual(other.calls.at(-1)[2],{uri,state:null});
+ other.events[0].resolve({});await p;
+}
 console.log('Stale receipts, errors, navigation, overlapping events and resets checked');
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
 browsingPart(source,drivers);
-for(const change of changes){
+for(const change of controls){
  const different=structuredClone(source);
  change(different.runtime.browsing);
  assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
 }
 if(!process.argv.includes('--compiler')){
- const fixed=joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ const fixed=ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
  const refresh=({tree,text,pick})=>{
   const [n]=tree.body.filter(n=>pick(n)==='refreshPersonalNamespacePrisms');
   return sha(text.slice(n.start,n.end));
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
+ const names=ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
- assert.deepEqual(retained(child),retained(joined?fixed:parent));
- assert.equal(sha(bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
+ assert.deepEqual(retained(child),retained(joined||reader?fixed:parent));
+ assert.equal(sha(bundle.assets[edge].bodyText),sha((reader?fixed:parent).bundle.assets[edge].bodyText));
  for(const name of names){
   const n=child.tree.body.find(n=>child.pick(n)===name);
   const changed=child.text.slice(0,n.end-1)+' '+child.text.slice(n.end-1);
   const tree=parse(changed,{ecmaVersion:'latest',sourceType:'module'});
-  assert.throws(()=>matchBrowsingHelpers(tree,changed,model),/Changed browsing helper/);
+  assert.throws(()=>matchBrowsingHelpers(tree,changed,model,source.runtime.services['compiler.driverModule']),name==='openBrowserUri'?/Missing navigation guard/:/Changed browsing helper/);
  }
  function inspect({bundle}){
   const {callbacks,decisions}=runtimeReview(bundle);
@@ -196,7 +240,7 @@ if(!process.argv.includes('--compiler')){
    if(c.reviewed)approvals.push([module.path,row.entry,c.name,c.sha256,c.reviewed]);
   return {approvals,open:decisions.counts.modelTargetCallbacks};
  }
- const before=inspect(parent),after=inspect(child);
+ const before=inspect(reader?fixed:parent),after=inspect(child);
  assert.deepEqual(after.approvals,before.approvals);
  console.log(after.approvals.length,'unchanged approvals,',before.open,'open before,',after.open,'open after');
 }

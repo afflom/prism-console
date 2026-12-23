@@ -1,0 +1,380 @@
+{
+  "baseline": "72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800",
+  "image": "0efd278a219739c627e9e4095631d499219d7fbd642db495c652868cea64e11d",
+  "path": "/manager-app.js",
+  "entry": "renderBrowserSurface",
+  "sites": [
+    {
+      "owner": "renderBrowserSurface",
+      "name": "renderBrowserSurface",
+      "sha256": "6700c9aebe95be20fc433f0d9d59a40f0e743da2923fbb3bee03d4e11bfa09a9",
+      "reviewed": null
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "f85ee14d9e498d22b94adbcea04384f22f8ae64d84bbdd071cdde70ba3a9218b",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "2e26bc54bc071010739259f0b7f0cc688a05ebe9b196edfb1caf0d7a68f9cade",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "6268968e3a706d114d8cfe8256acce8ab4b45bdc893d1bd91150548d6f0a480a",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "hero",
+      "sha256": "eca1e1750780935c79b8fea3dbb461f3bd5172610556b65513a9baffd088854c",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "b3980d940806075d08ad836e05891c57765a532cbaa48853a68296c0a4de638d",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "entries",
+      "sha256": "d2918bb60ff6f51c77a6e3954af33ac86a2c50f6eb1dd4210c537c93cbe34f6d",
+      "reviewed": null
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "2f57476bfea0d0c4ecabf2bc7d1d63239fff80d3f2f099c65f49c3f50a244f70",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "fields",
+      "sha256": "7152f834460fb24d15bcf2ef5bc4d2b5fe290a676c86756e7afe45be1361d677",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "8c1a902230122178bb03d37f4b1c8d791507bab1ddd92dff71fc52b576c8dd62",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "related",
+      "sha256": "185c9da838884aa07caf19f324db7a09c3b99f8618f82a5d5107ed6bd7a21549",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "renderBrowserSurface",
+      "name": "(anonymous)",
+      "sha256": "bb2b162659d606bdbd683135fba18d97a1e5d5d647731baab40820383970d197",
+      "reviewed": {
+        "owner": "renderBrowserSurface",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "openBrowserUri",
+      "sha256": "306c1b232cfad50bf2c57d79ab3b04ec5c5473b74e680727b5c4d581efa90fd9",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "route",
+      "sha256": "f858b5de9c4be71eb500e312583f6f14122db32d3f45249e57615b76177d9c64",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "select",
+      "sha256": "8295ca90c9ec6746f6d70360abd0987e2b8364c2addc29884729ed7169d8b744",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "address",
+      "sha256": "fff3855fb9093c03ae5992b9413dd043558ff291e445976cb742f175c90e0242",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "wait",
+      "sha256": "128ea740a64875b8579552ca3c846ff85e78c2d64b7cc8fd6b40372385e39383",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "current",
+      "sha256": "53d0490e2e5aaba71117e63e17bf539dccc9da1bec9915bdb98029634037cac9",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "resolve",
+      "sha256": "5aebb3ee01d715bd5f4c010d623987c3d9aede877d59279a3dd0803d88fb7b39",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "(anonymous)",
+      "sha256": "57f249d4957e1a650d3019c0cad0b872b666974a5fac1d449e879b26bff879d7",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "local",
+      "sha256": "059aa546af166201b78a8c73b3aaba2125e4ca4eeed857467a2b80cb8c69133a",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "(anonymous)",
+      "sha256": "efff043c15060f3db244c87b41271003a3be15a7e63abd8c86028e478b5eb4f7",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "(anonymous)",
+      "sha256": "bf12c627aedabf005e25bb199de08b0e4aa7045d811d6337d037a32213406b98",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "keep",
+      "sha256": "f6ebe6bce99cfadab4ea26d7f6d616d4368af7fbba70f78c6f2acf385e44d32e",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "visit",
+      "sha256": "f81131e5cbf8eee65bdb739c1e1baa60b3206e2b1e06c73e305681e2372f1e40",
+      "reviewed": null
+    },
+    {
+      "owner": "openBrowserUri",
+      "name": "describe",
+      "sha256": "62d7d952ab532b46fd147ba701b2687baee78e1fe97cfc5aeac8f6e6b61e289f",
+      "reviewed": null
+    },
+    {
+      "owner": "resolveOmniboxUri",
+      "name": "resolveOmniboxUri",
+      "sha256": "51990d5c62bebd9d2763de1bc67f62b1f8874ab8e9a4b474d59f798acfbd154d",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "openPersonalAppStage",
+      "sha256": "bd8bc68281d8de91f4c5553bd385b38b963c9b23aa1b167e176efc7a1fe1ee50",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "current",
+      "sha256": "846f77ab61c400394213f8170528b61a868c413f446570ed1038a18f46de0969",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "select",
+      "sha256": "d048e556cd405ba4404caea63a32342a6fe4914c6094d00c047900a6a54d5ca7",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "route",
+      "sha256": "cdc15cf83ed56427b0d947cea206b0330136ea887524d49802f036b25cb09b31",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "address",
+      "sha256": "74d7754bca85854a46fa141ed78876fa21cf501ee3162c312b539d3e70c08297",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "wait",
+      "sha256": "87028de01e452da944e35fefd67b77d15a4688c8f5eab2a11d8877707d1fc0d4",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "key",
+      "sha256": "8dfd571a33221e7a9d7e1bbfc958f5ff82c5417ff49243b6b50295e1569a36e6",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "run",
+      "sha256": "7612c5710273aceccdb83167178e5e9eae40b4508b262f7c7329051f02557219",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "call",
+      "sha256": "054f16f298bcb0db04c36f6b9fc8f2df63b6bdc4f5f4bcd1434ffac2cb11509e",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "(anonymous)",
+      "sha256": "9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "emission",
+      "sha256": "a030be4457b6d4fbb05fabbc11e80988b587e2c9ed7bd3a617e6a79da264361a",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "body",
+      "sha256": "fdd9663e97fc2adb8ff54bd507745e55f0578a7faf1374f9e60d04683b2618f8",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "model",
+      "sha256": "c02553eb226dec7030cbbdbe47e41859a18d6184a1c2e9b2ee96eda959bc299d",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "confirm",
+      "sha256": "f483a4cdbd05de9b7f5761f260fe510561772ae6aa083c90bd2e581d64d05319",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "receipt",
+      "sha256": "927716677849ae4300e21f03927949eaf42ee884deed7907aaeaee49cf4f16f6",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "resolve",
+      "sha256": "6ca542c611c3f0f1d1a0919bbcdef902d9c37414864b7dc3cdf51c2e808daa52",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "stage",
+      "sha256": "2e822176b994286b6bc8668b9fa238ab9ac7dde8ed283afa8f1b6c0f4fba0316",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "visit",
+      "sha256": "76f9ec1ba5c505fbe750803f0e0f70b8ffa1d19f354435ed7bc64c83a08d54f2",
+      "reviewed": null
+    },
+    {
+      "owner": "openPersonalAppStage",
+      "name": "describe",
+      "sha256": "db251b9439ca7d757dbb868c3c45b1b00a9aa3018be92eb135f85413a2b9e842",
+      "reviewed": null
+    },
+    {
+      "owner": "browseState",
+      "name": "browseState",
+      "sha256": "03cf188d530b027a3bbe656bc1c943ed105d81ae6d91113a67c2abdf69b7ff17",
+      "reviewed": {
+        "owner": "browseState",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "browseState",
+      "name": "(anonymous)",
+      "sha256": "6779fdbfc01beb739d692ba7e651538ab375ac26c61c0fa21af2cb6ba589326d",
+      "reviewed": {
+        "owner": "browseState",
+        "category": "generic-display"
+      }
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "stepPersonalAppEvent",
+      "sha256": "ddaf29fb37801e522866db7a32814377b96c17f6379b4f6efde62b541762e33a",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "current",
+      "sha256": "cbb247cf1bc159dfc238dd2b5077237f6c408a26f6034e88e0fbed3772916db2",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "current",
+      "sha256": "3f79990b5d685a89eb539786df7dc0056d388692c124495f33c5297caff859e1",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "key",
+      "sha256": "8dfd571a33221e7a9d7e1bbfc958f5ff82c5417ff49243b6b50295e1569a36e6",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "run",
+      "sha256": "2053fdb33dc0f2aa0df6b61fd315724027c2d7f156cf9f5a5ddbfcdc5f733ecc",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "apply",
+      "sha256": "58746e0819a02e695c67c964a5e4a663548d2b8b4e208b4a1d6a6288bba4e857",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "log",
+      "sha256": "e5474b9ee7f7af747cde43437f1b8e664d4764b708400dbe30d9b67501a55976",
+      "reviewed": null
+    },
+    {
+      "owner": "stepPersonalAppEvent",
+      "name": "observe",
+      "sha256": "a9a7e269bf5b33bb01e3f455c654517f1843c243c500c5caab55dcef031d6154",
+      "reviewed": null
+    }
+  ]
+}

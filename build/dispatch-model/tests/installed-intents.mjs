@@ -1,4 +1,4 @@
-import {sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +11,10 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- const images=process.argv.includes('--session-pins')?[['session-pins',sessionPinsImage]]
+ const images=process.argv.includes('--combined-flows')?[['combined-flows',combinedFlowsImage]]
+  :process.argv.includes('--stage-ports')?[['stage-ports',stagePortsImage]]
+  :process.argv.includes('--reader-flow')?[['reader-flow',readerFlowImage]]
+  :process.argv.includes('--session-pins')?[['session-pins',sessionPinsImage]]
   :process.argv.includes('--combined-session')?[['combined-session',combinedSessionImage]]
   :process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
   :process.argv.includes('--display-session')?[['display-session',displaySessionImage]]
@@ -42,8 +45,8 @@ async function exercise(name,pin){
  const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
- const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  ((name==='session-pins'||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+ const module=asset('/manager-app.js')+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
+  ((['combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -79,6 +82,34 @@ async function exercise(name,pin){
   }
  }
  assert.deepEqual([actions.size,rows.size,declarations],[58,24,95]);
+ // Operations can share a flow. Alter just one registration, including
+ // later entries that are not the first binding for their operation.
+ const checked=await page.evaluate(model=>{
+  const {installedInteractions:table,evaluateDiagnostic}=globalThis.testTable;
+  const journey=model.userJourneys.find(j=>j.diagnostic?.checks.includes('registeredInteractions'));
+  const prior=journey.diagnostic.requires.map(id=>({id,pass:true}));
+  function check(expected){
+   const result=evaluateDiagnostic(model,journey,prior);
+   const rejected=JSON.parse(result.detail).rejected.includes('registeredInteractions');
+   if(rejected!==!!expected||JSON.stringify(result.evidence.drift)!==JSON.stringify(expected?[expected]:[]))
+    throw Error('Wrong registration drift for '+expected);
+  }
+  check(null);
+  let count=0;
+  for(const [key,entry] of table){
+   try{
+    for(const change of [{flow:{steps:[]}},{receiver:null}]){
+     table.set(key,{...entry,...change});
+     check(key);
+     count++;
+    }
+   }finally{table.set(key,entry)}
+  }
+  check(null);
+  return count;
+ },ui);
+ assert.equal(checked,326);
+ console.log(checked,'single listener changes identified by J-13');
  const cases=await page.evaluate(({model,actions,rows})=>{
   const {installedInteractions:table,rowControls,applyIntentFaults,intentFaults}=globalThis.testTable;
   const original=[...table],out=[];
@@ -133,8 +164,8 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
- if(name==='session-pins'){
-  const modes=await page.evaluate(()=>globalThis.pinProbe());
+ if(['combined-flows','stage-ports','reader-flow','session-pins'].includes(name)){
+  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['combined-flows','stage-ports','reader-flow'].includes(name));
   assert.deepEqual(modes,['owner','lock','drawer','unlock','failed','other','return','unpin','reload','repin','lockAgain']);
   console.log('Scoped pin checks passed',modes.join(' '));
  }
@@ -207,12 +238,12 @@ async function sessionProbe(){
 
 // Exercise the actual row handlers. A locked drawer has no personal pin
 // buttons, so also drive the registered drawer handler with a system row.
-async function pinProbe(before=false){
+async function pinProbe(before=false,ownerOnly=false){
  const item={uri:'uor://example/owner-app',title:'OwnerApp',prism:'OwnerApp',visibility:'private',version:'1'};
  const hidden='uor://example/hidden',store=browse.stores.pins,legacy=[item.uri,hidden,'uor://elsewhere/x'];
  state.personalPins=[...legacy];
  localStorage.setItem(store,JSON.stringify(legacy));
- const account='uor://example/key',other='uor://example/second',modes=[];
+ const account=ownerOnly?'uor://example':'uor://example/key',other='uor://example/agents/second',modes=[];
  function select(subject){
   state.custody={publicKeyRaw:subject,keyPair:{privateKey:true}};
   state.issuance={certificate:{subject}};
@@ -261,6 +292,13 @@ async function pinProbe(before=false){
   button.click();await settle();
   check(app.pinned===prior,'drawer did not toggle');
  }
+ if(ownerOnly){
+  select(other);
+  await syncPersonalPrismsIntoDrawer();
+  check(!personal()[0].pinned&&!state.personalPins.length,'agent inherited owner pins');
+  check(equal(saved(other),[]),'agent copied legacy pins');
+  select(account);
+ }
  renderCustodySummary();
  await syncPersonalPrismsIntoDrawer();
  await refreshPersonalNamespacePrisms();
@@ -301,5 +339,22 @@ async function pinProbe(before=false){
  sample('repin',true,true);
  el('pdrawer-lock-btn').click();await settle();
  await toggleSystem();sample('lockAgain',false);
+ if(ownerOnly){
+  for(const [index,damaged] of ['{oops','{"a":1}','null'].entries()){
+   for(const scoped of [false,true]){
+    const name='uor://repair'+index+(scoped?'scoped':'legacy');
+    const key=store+':'+name;
+    localStorage.setItem(scoped?key:store,damaged);
+    select(name);
+    await syncPersonalPrismsIntoDrawer();
+    check(!personal()[0].pinned,'damaged list must start empty');
+    favorite(item.uri).click();await settle();
+    check(equal(saved(name),[item.uri]),'cannot replace '+damaged);
+    el('acct-lock-btn').click();await settle();
+    el('acct-unlock-btn').click();await settle();await settle();
+    check(personal()[0]?.pinned,'lost recovered pin');
+   }
+  }
+ }
  return modes;
 }

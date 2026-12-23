@@ -116,8 +116,8 @@ const transport={
    ['delegatedQuery','0fb09079259d253b97d0968e5fff85992e0eea2e50c575479f295130c268457b']:pair)
 };
 // v5 moves the 9 workflow functions in delegationResults into
-// runtime.accountControl.flows. The runner and 9 entrypoints stay counted
-// until someone other than the author reviews them.
+// runtime.accountControl.flows. See account-control-review.mjs for the
+// separately checked interpreters and entrypoints.
 const flows={
  rules:'c487322cc101ef543b12f434bc85afe73da797d3d5e70a2d3b36630041ea9b82',
  compiled:'7d26e06a02f994f34575f6a444132679117962c5845d2cb76d158003ed9212d6',

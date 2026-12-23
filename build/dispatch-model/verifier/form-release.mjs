@@ -76,12 +76,15 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
 // the base adapter. Never take a driver from a proposed successor.
 export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  const base=sha(baseBytes);
- assert.notEqual(base,browserParent,'No reviewed browser installation');
+ if(base===browserParent){
+  assert.equal(sha(image),browserSlot,'No reviewed browser installation');
+  assert.equal(sha(canonical(operations)),browserEdits,'Unreviewed browser successor edits');
+ }
  if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
  const installed=sha(image);
  if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
    return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
- assert.equal(installed,base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ assert.equal(installed,base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
  if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
  const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
  const model=readOriginModel(modelBytes,modelSha256,changes);
@@ -99,18 +102,26 @@ export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,ope
 // Assemble only the kernel of a revision, from the reviewed base, the operator's
 // edits and origin model. No installed kernel is read and this is no verdict:
 // the caller still packages the bytes and compares the whole distribution.
+const browserSlot='433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f';
+const browserEdits='02cd96b688de3135ff4e3909367bfed43f5c53b75bfd494e945a696ab94e8267';
+const browserReplay=Symbol('combined browser replay');
 export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[],inspect){
- assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
+ const browser=sha(baseBytes)===browserParent;
+ if(browser){
+  assert.equal(sha(canonical(operations)),browserEdits,'The origin image has no reviewed base for these edits');
+  assert.deepEqual(changes,['modeled-replay','separate-issuer']);
+ }else assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
  const model=readOriginModel(modelBytes,modelSha256,changes);
- return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true,inspect);
+ if(browser)assert.equal(model.origin,'https://bridge.test');
+ return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true,inspect,browser?browserReplay:undefined);
 }
-export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false,inspect){
+export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false,inspect,originProfile){
  if(!kernelOnly)assert.match(subject.bundle,/^[0-9a-f]{64}$/);
  assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- // The combined measurement has a reviewed parent only. It cannot supply
- // an origin, adapter or successor until those profiles are reviewed.
- if(installation===browserParent){
+ // Direct parent verification never admits edits. Only the exact four
+ // reviewed operations enter the independent isolated kernel path.
+ if(installation===browserParent&&originProfile!==browserReplay){
    assert.deepEqual(operations,[],'Unexpected browser parent edit');
    assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
  }

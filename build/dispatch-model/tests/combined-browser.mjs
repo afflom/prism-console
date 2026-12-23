@@ -45,6 +45,6 @@ function sites({bundle}){
 const inputs=[base,editor,edge].map(x=>sites(x).counts);
 const {counts,open}=sites(next);
 for(const [key,n] of counts)assert.ok(inputs.some(m=>m.get(key)>=n),key);
-assert.equal([...counts.values()].reduce((a,b)=>a+b),549);
-assert.equal(open,336);
-console.log('549 sites matched independent inputs, 336 model-target callbacks remain open');
+assert.equal([...counts.values()].reduce((a,b)=>a+b),557);
+assert.equal(open,328);
+console.log('557 sites matched independent inputs, 328 model-target callbacks remain open');

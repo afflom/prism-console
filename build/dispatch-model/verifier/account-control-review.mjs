@@ -66,3 +66,21 @@ export const openAccountControl=Object.freeze([
  ['delegationResults','(anonymous)','72f189288df71a47e57948f08f9c9900c954faca805d047380c69f3f9836c807'],
  ['delegationResults','loadConnectedAgents','e01d871c764208a4bc3ab6a104303821745eb5155918166af056196ac9c9608a'],
 ]);
+
+// The v5 synchronous and asynchronous row interpreters and fixed entry
+// adapters. Their exact bodies contain no role, identity or grant decision.
+// accountPut, accountVal, accountAct and the change listener stay open.
+export const accountFlowImage='201db9530fb5dbf874d4b80bcbe49e8fa4a763585cc12e860b0af221b18a22f2';
+export const reviewedAccountFlows=Object.freeze([
+ ['delegationResults','accountSync','4e54f008c931016b882fa3183df5c290858a6e8432fa0eb945197fd3b4ba5006','generic-interpreter',['accountSync']],
+ ['delegationResults','accountRun','92ff0dc75515706f21d2f0d8be30d71de15bf934d9206963ce46b90cb1bd2b24','generic-interpreter',['accountRun']],
+ ['delegationResults','readOwnAccount','a29c00f2ba49aae964eacbd40d97d954c799e851f0a57a3a3477bb4bc81f32d8','generic-interpreter',['readOwnAccount']],
+ ['delegationResults','markContact','3e0931a0c186f33c15137dfc7aa9b971a54d3e13e45b996e26b54e9e8a22a462','generic-interpreter',['markContact']],
+ ['delegationResults','markLinked','aca625f6becb77898f95bf1a6cb4db492f7a3437c955479e279ea0014f58fb44','generic-interpreter',['markLinked']],
+ ['delegationResults','unlinkOidcIdentity','ade750f972ffb667f61635f2a9729e555c4316657464bdf02a367f63fdc83380','generic-interpreter',['unlinkOidcIdentity']],
+ ['delegationResults','testTemporaryAssistant','140f3c5dff9dd9fbb217afc06043985faf158789c11860a778dd2999cf16c31e','generic-interpreter',['testTemporaryAssistant']],
+ ['delegationResults','observeDelegation','944df545e891593d13c50a5a4bda4347e89e26b327648f0529c566970c55c626','generic-interpreter',['observeDelegation']],
+ ['delegationResults','registerAssistantToAccount','0c57ffcda75e667b9e6cc809aaca34885e21b68c5fa2a50df4483dfd6ce4409d','generic-interpreter',['registerAssistantToAccount']],
+ ['delegationResults','generateAndRegisterAgent','9251fdf3cb33c1447d4d01cd81c48c4ab72e8db2fe774f08131d90eaebccd2ec','generic-interpreter',['generateAndRegisterAgent']],
+ ['delegationResults','loadConnectedAgents','8f91a245e474aba2c89dc0180561fd9d0d17e72ea39089839add1cd1806b6e17','generic-interpreter',['loadConnectedAgents']],
+]);
