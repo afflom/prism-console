@@ -1,6 +1,9 @@
 // Both sessions start empty and enroll separate disposable owners. Keep the
 // draft key, identity, bearer and decrypted model out of persisted receipts.
 import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
@@ -16,16 +19,19 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
    const bytes=Buffer.from(canonical(value)),hash=sha(bytes);
    files.set(hash,bytes);return {hash,bytes};
  }};
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const root=mkdtempSync(join(tmpdir(),'private-journey-'));
  try{
-   assert.equal(engine,'Chromium '+browser.version());
+
    const inspect=async()=>{
      const handle='prism-'+randomUUID().slice(0,8),owner='uor://'+handle,model=personalFixture(owner);
-     // Playwright's blocking script accesses navigator.serviceWorker inside the sandbox.
-     const ctx=await browser.newContext();
-     const rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
-     try{
-       const page=await ctx.newPage(),by=id=>page.locator('#'+id),errors=[],blocked=[];
+     const dir=join(root,randomUUID());
+     let ctx,page,rec;
+     const by=id=>page.locator('#'+id),errors=[],blocked=[];
+     const open=async()=>{
+       ctx=await chromium.launchPersistentContext(dir,{executablePath:process.env.CHROMIUM});
+       assert.equal(engine,'Chromium '+ctx.browser().version());
+       rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
+       page=ctx.pages()[0];
        page.on('pageerror',e=>errors.push(e.message));
        await rec.attachPage(page,origin);
        await page.route('**/*',route=>{
@@ -36,6 +42,9 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
          }
          return route.continue();
        });
+     };
+     try{
+       await open();
        const workspace=async()=>{
          const r=await page.request.post(origin+'/mcp',{data:{jsonrpc:'2.0',id:33,method:'tools/call',
            params:{name:'execute_graphql',arguments:{query:'{ workspace { version revision } }'}}}});
@@ -80,7 +89,13 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        assert.equal(published.sealed,true);
        assert.equal(published.visibility,'private');
        await draft.waitFor({state:'detached'});
-       await page.reload();
+       await rec.flush();
+       const publishing=rec;
+       await ctx.close();
+       // Launch from durable owner custody in a separate browser process.
+       await open();
+       await page.goto(origin+'/#scm');
+       await page.waitForFunction(h=>document.querySelector('#noti-custody-text').textContent.includes(h),handle);
        await by('scm-scope-personal-btn').click();
        await by('scm-personal-refresh-btn').click();
        await by('scm-personal-prisms-list').locator('article').first().waitFor();
@@ -111,16 +126,16 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        assert.deepEqual(await workspace(),before);
        assert.deepEqual(errors,[]);
        assert.deepEqual(blocked,[]);
-       return {rec,publish:{visibility:published.visibility,sealed:published.sealed,published:published.published,
+       return {recorders:{publish:publishing,launch:rec},publish:{visibility:published.visibility,sealed:published.sealed,published:published.published,
          ownerMatches:true,workspace:before.revision,systemWrites:blocked.length},
          launch:{pinned:true,verified:true,sandbox:'',nextState:'Bound',matches:true}};
-     }finally{await ctx.close()}
+     }finally{await ctx?.close()}
    };
    const first=await inspect(),second=await inspect();
    return [['publish','J-27-namespace-sovereign-personal-scm'],['launch','J-28-personal-prism-app-launch']].map(([key,id])=>{
      assert.deepEqual(first[key],second[key]);
      const spec=journeySpec(bundleBytes,id);
-     return sealJourneyObservation({store,subject,spec,sessionRec:first.rec,readbackRec:second.rec,observed:first[key]}).row;
+     return sealJourneyObservation({store,subject,spec,sessionRec:first.recorders[key],readbackRec:second.recorders[key],observed:first[key]}).row;
    });
- }finally{await browser.close()}
+ }finally{rmSync(root,{recursive:true,force:true})}
 }
