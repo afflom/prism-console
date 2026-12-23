@@ -30,3 +30,9 @@ export const sharedWorkerSites=[
 export const readbackPortSites=[
  ['recordAccountAction','readbackAct','16aecb41867d886eb8c00972d19abe4721cc737b1855b4d22fac6cb3de4bf8fa','generic-interpreter',['readbackAct']]
 ];
+// Reviewed separately from the original shared image. Both require
+// the issuance model and the actual subscribeSource declaration.
+export const issuanceSites=[
+ ['APP_STREAM_TYPES','subscribeSource','967f94847ae7f5aaf242e128ada654fff50c98c352d5a86a0c480d83fc331e02','generic-interpreter',['subscribeSource']],
+ ['APP_STREAM_TYPES','checkStream','c778815fb2b48526b86e37148028aac731ae6e15bade6bfbfbf854bf3bfe7ee5','generic-interpreter',['subscribeSource']]
+];

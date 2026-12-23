@@ -76,3 +76,28 @@ here, but they must be replayed before they carry forward.
 
 The installation, receiver and enrollment flow have not been run on
 this image. It is for review only.
+
+## Independent dispatch and retry review
+
+With both pinned images restored, also run
+
+```sh
+node tests/stream-triples.mjs
+node tests/stream-issuance.mjs
+CHROMIUM=/usr/bin/chromium node tests/installed-intents.mjs --stream-issuance
+```
+
+The builds reproduced b3ab72e8 on both engines. Three concurrent
+requests reproduced the loss in every one of six parent refusal
+orders. The corrected image retained the exact URI and title for every
+reply in all 36 refusal and retry orders. Twelve more orders checked
+first issuance and lock. Each refused request used its own unsigned
+retry. The test checked events and pending state after completion.
+
+The 28 existing cases, 1,536 schedules, drawer checks, 8,000 browsing
+comparisons, intercepted browser intents and both staging runs passed.
+Independent review covers checkStream and subscribeSource under the
+exact identity policy. The remaining 33 reviews from the shared image
+also retained their digests and owners. All 70 digest and placement
+substitutions failed. At this revision 737 callbacks are reviewed and
+78 remain open. The server responses were controlled locally.

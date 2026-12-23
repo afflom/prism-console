@@ -1,3 +1,7 @@
+import {parse} from 'acorn';
+import {privateRowSites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {sharedBrowserSites,sharedWorkerSites,readbackPortSites,issuanceSites} from '../verifier/shared-sites.mjs';
+import {reviewedRefreshSites,reviewedEntrySites} from '../verifier/entry-refresh-sites.mjs';
 // Several requests can be pending when a key becomes unissued, or when its
 // certificate arrives. Run the installed gql, gqlFull, mcpCall, stream and
 // drawer functions together. Only bearer construction and I/O are stubs.
@@ -177,24 +181,45 @@ assert.deepEqual(changed.sort(),['browse','subscribeSource']);
 function inventory({bundle}){
  const {callbacks,decisions}=runtimeReview(bundle);
  const sites=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {sites,open:decisions.counts.modelTargetCallbacks};
+ return {sites,modules:callbacks.modules,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inventory(parent),after=inventory(child);
-// checkStream and its enclosing function are new code, so they stay open.
+// The independent review covers exactly the two changed callbacks.
 assert.equal(before.sites.length,after.sites.length);
 const moved=after.sites.filter((site,i)=>site[3]!==before.sites[i][3]);
 assert.deepEqual([...new Set(moved.map(site=>site[2]))].sort(),['checkStream','subscribeSource']);
-assert.ok(moved.every(site=>!site[4]));
+for(const [,name,digest,category,[owner]] of issuanceSites){
+ const matches=moved.filter(c=>c[2]===name&&c[3]===digest);
+ assert.equal(matches.length,1);
+ assert.deepEqual(matches[0][4],{owner,category});
+}
 const reviewed=x=>x.sites.filter(site=>site[4]);
-// Reviews bound to the shared image must be replayed before they carry
-// forward. This image adds no review and changes none.
-const carried=new Set(reviewed(after).map(site=>JSON.stringify(site)));
-const waiting=reviewed(before).filter(site=>!carried.has(JSON.stringify(site)));
-assert.equal(carried.size,new Set(reviewed(before).map(site=>JSON.stringify(site))).size-new Set(waiting.map(site=>JSON.stringify(site))).size);
-assert.equal(reviewed(after).length,reviewed(before).length-waiting.length);
-assert.equal(after.open,before.open+waiting.length);
-console.log(checked,'cases on both pages. Concurrent refusals and startup issuance keep their replies; stale private replies, locks and other signers do not.');
-console.log(reviewed(after).length,'unchanged reviews,',waiting.length,'to replay,',after.open,'open');
+assert.deepEqual(reviewed(after).filter(site=>!moved.includes(site)),reviewed(before));
+assert.equal(after.open,before.open-2);
+const bind=primitiveReviewSnapshot(child.bundle);
+let refusals=0;
+for(const [path,sites] of [
+ ['/manager-app.js',[...sharedBrowserSites,...reviewedRefreshSites,...readbackPortSites,...privateRowSites,...issuanceSites]],
+ [worker,[...sharedWorkerSites,...reviewedEntrySites]]
+]){
+ const tree=parse(child.bundle.assets[path].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+ const rows=structuredClone(after.modules.find(m=>m.path===path).rows);
+ for(const r of rows)for(const c of r.callbacks)delete c.reviewed;
+ bind(path,structuredClone(rows),tree);
+ for(const [entry,name,hash] of sites){
+  for(const mutation of [{line:0},{sha256:'0'.repeat(64)}]){
+   const copy=structuredClone(rows);
+   const hit=copy.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+   assert.equal(hit.name,name);
+   Object.assign(hit,mutation);
+   assert.throws(()=>bind(path,copy,tree),/Unreviewed host helper|Moved host helper/);
+   refusals++;
+  }
+ }
+}
+assert.equal(refusals,70);
+console.log(checked,'cases on both pages,',refusals,'site changes refused');
+console.log(reviewed(after).length,'reviewed,',after.open,'open');
 if(compiler){
  const {assets:files}=child.bundle,host=await loadHost(files[worker].bodyText);
  const {drivers}=JSON.parse(files['/artifacts/prism-runtime-library.json'].bodyText);

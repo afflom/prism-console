@@ -3,7 +3,7 @@ import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choi
 import {decisionImage} from './proposal-decisions.mjs';
 import {grantSites} from './grant-policy.mjs';
 import {operationImage,grantUiImage,operationSites} from './operation-review.mjs';
-import {sharedBrowserSites,sharedWorkerSites,readbackPortSites} from './shared-sites.mjs';
+import {sharedBrowserSites,sharedWorkerSites,readbackPortSites,issuanceSites} from './shared-sites.mjs';
 import {reviewedRefreshSites,reviewedEntrySites} from './entry-refresh-sites.mjs';
 import {graphVersionImage,grantVersionImage,versionSites} from './graph-version.mjs';
 import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setupFlowPin} from './setup-flows.mjs';
@@ -614,9 +614,10 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const mediaReader=cutover||digest===readerMediaImage||correctedStage||digest===stagePlanImage||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||digest===namespacePageImage||setupModel;
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(digest===graphVersionImage||digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage))matchSites(rows,tree,versionSites);
+ if(path==='/manager-app.js'&&digest===streamIssuanceImage)matchSites(rows,tree,issuanceSites);
  if(path==='/manager-app.js'&&[operationImage,grantUiImage,decisionImage,readbackContextImage,proposalEditorImage].includes(digest))matchSites(rows,tree,operationSites);
  if(path==='/artifacts/edge-translator-shim.js'&&[grantPolicyImage,grantVersionImage,operationImage,decisionImage,readbackContextImage,proposalEditorImage,grantUiImage].includes(digest))matchSites(rows,tree,grantSites);
- if(digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===issuerUiImage){
+ if(digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage){
    if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,reviewedRefreshSites);matchSites(rows,tree,readbackPortSites);}
    if(path==='/artifacts/edge-translator-shim.js'){matchSites(rows,tree,sharedWorkerSites);matchSites(rows,tree,reviewedEntrySites);}
  }
@@ -677,7 +678,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(setupModel)matchSites(rows,tree,reviewedSetupFlows);
        if(cutover||setupModel||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,chosen?reviewedJointEditorSites.filter(([,owner])=>!choiceGone.includes(owner)):reviewedJointEditorSites,chosen?choiceAnew:[]);
        matchSites(rows,tree,joined?combinedInteractions:reviewedInteractionHelpers);
-       if(digest===privateRowsImage||digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===issuerUiImage)matchSites(rows,tree,privateRowSites);
+       if(digest===privateRowsImage||digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage)matchSites(rows,tree,privateRowSites);
        matchSites(rows,tree,reviewedProbeHelpers);
      }
      if(viewed)reviewPlatformView(rows,tree);
