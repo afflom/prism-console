@@ -29,8 +29,11 @@ export function inspectStaging(bundle,stage,witness){
    const asset=bundle.assets[path];
    const raw=typeof asset.bodyText==='string'?Buffer.from(asset.bodyText):Buffer.from(asset.bodyBase64,'base64');
    let offset=0;
-   if(bundleSha256===cutSeed)assert.deepEqual(parts.map(p=>p.length),partitionLengths(path,raw,38000,typeof asset.bodyText!=='string'));
    assert.ok(parts.length&&parts.length<=Math.max(1,raw.length));
+   // The signed count is part of every chunk. A truncated file would
+   // otherwise misreport a valid first signature as the failure.
+   assert.equal(parts.reduce((total,p)=>total+p.length,0),raw.length,'Incomplete asset '+path);
+   if(bundleSha256===cutSeed)assert.deepEqual(parts.map(p=>p.length),partitionLengths(path,raw,38000,typeof asset.bodyText!=='string'));
    for(const [i,part] of parts.entries()){
      const {length,signature,posted,refusal}=part;
      assert.ok(Number.isInteger(length)&&length>=0&&length<=38000);

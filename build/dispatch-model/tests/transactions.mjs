@@ -304,7 +304,11 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
       assert.equal(capturedPosts.length,previous+Number(refusal===null));
       const posted=refusal===null?sha256Hex(canonical(capturedPosts[previous].spec.content.envelope)):null;
       file.parts.push({length:sl.length,signature:sig,posted,refusal});
-      if(refusal!==null){failures.push([ap,ci,refusal]);break}
+      if(refusal!==null){
+        failures.push([ap,ci,refusal]);
+        assert.equal(ci+1,tot,'Staging stopped at '+ap+' #'+ci+' of '+tot+' chunks: '+refusal);
+        break;
+      }
     }
   }
   const staged={scope:'isolated fixture, signed non-evidence assets',bundleSha256:sha256Hex(fs.readFileSync('build/bundle.json')),

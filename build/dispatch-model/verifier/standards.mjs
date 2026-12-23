@@ -71,7 +71,7 @@ export async function observeStandardsRecords(profile='standards-records'){
    reviewedSource=pinned.reviewedSource;
    assembly=verifyFormDistribution(raw,file('build/factor-seed.json'),[],{bundle:pinned.reviewedChild,kernel:pinned.kernel},file('build/'+parent+'-seed.json'));
  }
- return observeRecordPair(raw,candidate,assembly,reviewedSource);
+ return observeRecordPair(raw,candidate,assembly,reviewedSource,installation);
 }
 
 // Capacity measurements for a fixed local build. Keep this separate from
@@ -96,7 +96,7 @@ export async function observeMeasurement(){
    functions:lib.kernel.functions.length},reviewedSource);
 }
 
-async function observeRecordPair(raw,candidate,assembly,reviewedSource){
+async function observeRecordPair(raw,candidate,assembly,reviewedSource,installation){
  const {assembleComponent}=await import('./component.mjs');
  const {identify}=await import('./subject.mjs');
  const asset=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);

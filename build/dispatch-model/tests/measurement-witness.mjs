@@ -1,31 +1,31 @@
 // Local measurement only, without authorizing or attaching either document.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {assembleComponent} from '../verifier/component.mjs';
 import {identify} from '../verifier/subject.mjs';
 import {projectWitness} from '../verifier/release-evidence.mjs';
-import {ownerFixed,reviewedChild} from './measurement-inputs.mjs';
-const raw=readFileSync(ownerFixed?'build/owner-fixed.json':'build/measurement-combined.json');
+import {scoped,image,reviewedChild} from './measurement-inputs.mjs';
+const raw=read(image);
 assert.equal(createHash('sha256').update(raw).digest('hex'),reviewedChild);
 const candidate=JSON.parse(raw),asset=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
 const component=assembleComponent(asset('prism-runtime-library').kernel,asset('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
 const identified=identify(raw.toString(),component);
 const context={candidate,identified,assembly:{reviewedChild},catalog:asset('standards-catalog')};
-const review=JSON.parse(readFileSync(ownerFixed?'build/owner-fixed-review.json':'../../docs/evidence/combined-release-review.json'));
+const review=JSON.parse(readFileSync(scoped?'build/'+image+'-review.json':'../../docs/evidence/combined-release-review.json'));
 assert.equal(review.sha256,reviewedChild);
 assert.deepEqual(review.identified,identified);
 const stale=JSON.parse(readFileSync('../../docs/evidence/standards-report.json'));
 assert.throws(()=>projectWitness(context,stale),/another review subject/);
-const report=JSON.parse(readFileSync(ownerFixed?'build/owner-fixed-probes/standards-report.json':'build/measurement-probes/standards-report.json'));
+const report=JSON.parse(readFileSync(scoped?'build/'+image+'-probes/standards-report.json':'build/measurement-probes/standards-report.json'));
 const {body,measurement}=projectWitness(context,report);
 const remaining=measurement.availableForTranscript-review.capability.escaped;
 console.log({scope:'Local measurement only',reviewedChild,measurement,transcript:review.capability,remaining});
 assert.ok(remaining>=0,'Insufficient space for both documents');
-if(ownerFixed){
- const transcript=read('owner-fixed-capability-conformance-transcript').toString();
+if(scoped){
+ const transcript=read(image+'-capability-conformance-transcript').toString();
  const {checkTranscript}=await import('../verifier/release-evidence.mjs');
- const fresh=checkTranscript(context,raw,JSON.parse(read('owner-fixed-capability-transcript-report')).report,transcript);
+ const fresh=checkTranscript(context,raw,JSON.parse(read(image+'-capability-transcript-report')).report,transcript);
  assert.deepEqual(fresh,review.capability);
  const copy=structuredClone(candidate);
  const [w,t]=identified.reviewSubject.evidence;
@@ -34,5 +34,27 @@ if(ownerFixed){
  const bytes=Buffer.byteLength(JSON.stringify(copy));
  assert.equal(bytes+remaining,8388607);
  console.log({candidate:raw.length,withBothBodies:bytes,remaining,releaseReady:false});
+ if(image==='peer-address'){
+   // Negative rehearsal only. Prove that no other bytes changed before
+   // evaluating the exact two-body copy in the disconnected worker.
+   const {compareAttachment}=await import('../verifier/evidence-binding.mjs');
+   const {runAdmission}=await import('../verifier/evidence-review.mjs');
+   const text=JSON.stringify(copy);
+   const documents={[w]:measurement.projectedSha256,[t]:fresh.sha256};
+   const anchor={reviewSubjectBlake3:identified.reviewSubjectBlake3,documents};
+   const {materialized}=compareAttachment(raw.toString(),text,component,anchor);
+   const admission=await runAdmission(copy,materialized.reviewSubject);
+   const refused=admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank);
+   console.log({refused,verifiedCount:admission.verifiedCount,allPassed:admission.allPassed});
+   assert.deepEqual(fresh.failed,['runtime.accepted']);
+   assert.deepEqual(refused,[30,32]);
+   assert.equal(admission.allPassed,false);
+   assert.deepEqual(admission.contradictions.map(c=>c.code),['HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);
+   const summary={scope:'Local measurement of a refused candidate. No signing or release approval.',
+     reviewedChild,anchor,measurement,capability:fresh,engines:report.engines,withBothBodies:bytes,
+     remaining,subjectAfter:materialized.reviewSubjectBlake3,admission,releaseReady:false};
+   writeFileSync('build/'+image+'-measurement.json',JSON.stringify(summary,null,2)+'\n');
+ }
+
 }
 function read(name){return readFileSync('build/'+name+'.json')}

@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {inspectStaging} from '../verifier/staging.mjs';
-const read=path=>JSON.parse(fs.readFileSync('build/'+path+'.json'));
+const measurement=process.argv.includes('--measurement');
+const scope=measurement?await import('./measurement-inputs.mjs'):null;
+function read(path){
+ const name=measurement?(path==='bundle'?scope.image:(scope.scoped?scope.image:'measurement')+'-probes/'+path):path;
+ return JSON.parse(fs.readFileSync('build/'+name+'.json'));
+}
 export function challengeStaging(){
  const bundle=read('bundle'),record=read('stage-report'),witness=read('stage-envelope');
+ if(measurement)assert.equal(record.bundleSha256,scope.reviewedChild);
  const result=inspectStaging(bundle,record,witness);
  assert.equal(result.assets,40);
  assert.equal(result.refused,1);
@@ -13,6 +19,9 @@ export function challengeStaging(){
  const corrupt=s=>(s[0]==='0'?'1':'0')+s.slice(1);
  const alternate=record.files.findIndex((f,i)=>i>0&&f.parts.length>1);
  assert.ok(alternate>0);
+ const truncated=structuredClone(record);
+ truncated.files[alternate].parts.pop();
+ assert.throws(()=>inspectStaging(bundle,truncated,witness),/Incomplete asset/);
  const tests={
    'other bundle':s=>s.bundleSha256=corrupt(s.bundleSha256),
    'other kernel':s=>s.kernel=corrupt(s.kernel),

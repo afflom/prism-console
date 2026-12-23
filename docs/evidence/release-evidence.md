@@ -648,3 +648,57 @@ signer, refused six receipt substitutions and rejected 21 of 23 attachment
 requests. Both checked the 398 signed records and synthetic queue and
 rejected a changed pending digest and a missing queue head. These results
 cover the common 821b46ac fixture only. Runtime admission remains open.
+
+### Staging and capacity on the corrected peer consumer
+
+Use [the #8 build at bb6d58b](https://github.com/afflom/prism-console/blob/bb6d58b/docs/evidence/authority-sites.md#peer-address-admission-correction).
+Copy build/peer-address.json into this branch's build/dispatch-model/build.
+Use the [catalog-pinned binaries](independent-review.md#build-the-pinned-tools)
+on PATH. The upstream prebuilt wasm-tools 1.258.0 binary has a different
+digest from the one in this catalog. Run in build/dispatch-model with
+Playwright Chromium installed and the contributor transcript available.
+
+```sh
+export PRISM_MEASURE_IMAGE=peer-address
+node tests/capability-transcript-review.mjs peer-address
+node tests/release-image-review.mjs peer-address
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The earlier 79e31cf6 controller failed JS admission at part index 4 of
+nine. A partial replay then reconstructed the wrong signed part count.
+The probe now reports the original refusal immediately if it would stop
+before the end of an asset. Independent staging review rejects incomplete
+assets before checking the signatures against the recorded part count.
+
+The [corrected image](peer-address-review.json) produced 173 signed
+chunks over 40 non-evidence assets in the disposable transaction fixture.
+The ledger recorded 172 writes. Rank 30 refused only runtime-capabilities.json.
+The independent verifier rejected a truncated asset and 16 other mutations.
+The 11 capability checks ran on both engines and rejected 21 mutations.
+Only runtime.accepted failed. With pending evidence, ranks 28, 30 and 32
+refused the image. No publisher attestation or approval was issued.
+
+For the separate served-successor rehearsal, pass build/peer-address.json
+as the controller and append `--peer-address` after the stable directory.
+Using the 821b46ac child, the browser reached one disposable signer and
+refused six receipt substitutions and 21 of 23 attachment requests. The
+rehearsal verified 398 signed records and the synthetic queue.
+
+The [two-document measurement](peer-address-measurement.json) binds
+the two body digests to the original subject and records the new subject.
+The native and portable observations agreed on 36 passing profiles and
+79 negative cases each. The unprojected witness took 27,819 escaped bytes.
+The verified projection used 20,943 and the capability transcript used
+8,592. Replacing 414 bytes of pending content in 8,358,531 bytes produced
+8,387,652 bytes in memory, with 955 left under the limit.
+
+The verifier checked that only the two document bodies changed before
+replaying both engines. Both rank 25 findings cleared and ranks 27 and
+28 passed. Rank 30 still refused a host toolchain dependency and rank 32
+still refused non-graphical authoring. Consequently prism_verify_standards
+returned allPassed false and verifiedCount zero out of 36, despite the
+independent profile results. The measurement does not issue a reviewer
+request, save a distribution or change the release gate.
