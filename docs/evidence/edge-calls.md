@@ -67,4 +67,42 @@ invalid values of four controls. The independent reader checked nine
 pairs of clock and refresh values, rejected 13 substitutions and matched
 the entire release model across the edit. Both stage runs passed 86 checks.
 The [35 callback comparisons](clock-sites.json) are for independent review.
-Only the fixed build has the 35 decisions.
+[Independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7978344881) approved the same 35 sites on this exact default image. The two browser digests are paired with their respective whole images and the same edge digest. Neither approval covers edited children.
+
+## Full authoring and isolated generation checks
+
+Start with both images from above. Use the pinned independent generation
+reader from the selection integration run. Set CHROMIUM to the browser path.
+
+```sh
+git show 8784ea801e94bf84149095b3eafada35af5f5181:build/dispatch-model/tests/self-generation-engines.mjs > build/generation-check.mjs
+for mode in clock call
+do
+  flag="--$mode-scopes"
+  prefix=clock
+  image=stream-clock
+  if [ "$mode" = call ]; then prefix=calls; image=edge-calls; fi
+  node tests/compiler-service-browser.mjs "$flag" --direct
+  node tests/compiler-service-browser.mjs "$flag" --bindings
+  node tests/integrated-runtime.mjs "$flag"
+  node tests/runtime-isolation.mjs "$flag"
+  node tests/runtime-lineage.mjs build/generation-check.mjs "$flag"
+  node tests/isolated-generations.mjs "$flag"
+  for name in fields bindings generation isolation lineage isolated-generations
+  do
+    cmp "build/$prefix-$name.json" "../../docs/evidence/$prefix-$name.json"
+  done
+  node tests/runtime-admission.mjs "build/$image.json" "$flag"
+  cmp build/runtime-admission.json "../../docs/evidence/$prefix-admission.json"
+done
+```
+
+The editable image submitted 30 direct edits and all 158 forms. The fixed
+clock image has 29 direct edits. Both engines regenerated 42 outputs and
+nine guest targets for each image. The editable image produced successors
+a28ed849 and 4509452b on both engines. The strict admission command with
+`--require-acceptance` still refuses the 22 unresolved runtime groups.
+The fixed clock produced 3f5a3e80 and 140ba88b on both engines. Both
+default images have 638 application and 201 generic callbacks after
+independent review. See [fixed](calls-admission.json) and
+[editable](clock-admission.json) reports for the outstanding inventory.

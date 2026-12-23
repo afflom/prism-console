@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {buildEdgeEffectPolicyBundle,defaultPolicy} from '../bootstrap/edge-effect-policy.mjs';
+import {buildEdgeEffectPolicyBundle,defaultPolicy,installEdgeEffectPolicyRule} from '../bootstrap/edge-effect-policy.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
+import {edgeProtocol} from '../verifier/protocol.mjs';
+import {canonical} from '../verifier/canonical.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 
 const pack=x=>Buffer.from(JSON.stringify(x));
@@ -160,18 +162,73 @@ async function rebuildWithPolicy(baseBundle,policy,portable){
  return run({action:'rebuild_workspace',context:{view:'bundle'}});
 }
 
-const seedBytes=readFileSync('build/handoff-files-seed.json');
+const index=process.argv.indexOf('--journeys');
+const installProfile=index<0?undefined:(await import(process.argv[index+1]+'/bootstrap/profile-visibility.mjs')).installVisibility;
+if(index>=0)assert.equal(typeof installProfile,'function');
+const seedBytes=readFileSync(installProfile?'build/stream-clock.json':'build/handoff-files-seed.json');
 const seedBundle=JSON.parse(seedBytes);
+// Verify composition constraints matching combined 378ec355 (8 bindings, 8 checks,
+// and emission order: edgeEffectPolicy before releaseModel and edgeCalls).
+if(!installProfile){
+ const s=JSON.parse(seedBundle.assets[sourcePath].bodyText);
+ const lib=JSON.parse(seedBundle.assets[libraryPath].bodyText);
+ const host=await loadHost(seedBundle.assets[edgePath].bodyText);
+ const rule=s.runtime.services['compiler.edgeHost'];
+ const fn=lib.kernel.functions.find(f=>f.service==='compiler.edgeHost');
+ while(rule.output.bindings.length<8)rule.output.bindings.push(['pad'+rule.output.bindings.length,{$data:null}]);
+ while(rule.output.checks.length<8)rule.output.checks.push({unless:{$data:true},error:'INVALID_RELEASE_SELECTION'});
+ const relModel={type:'prism.release.selection.v1',refreshSeconds:300};
+ const callsModel={type:'prism.edge.calls.v1',exports:{claims:'identity_claims',session:'oauth_session',permits:'oauth_permits',finalize:'draft_entry'},streamKeepaliveMs:15000};
+ s.runtime.releaseSelection=relModel;
+ s.runtime.edgeCalls=callsModel;
+ const tail=rule.output.value.at(-1).$join;
+ tail.splice(-1,0,
+   ';const releaseModel=',{$json:{$get:[{$input:'runtime'},'releaseSelection']}},
+   ';const edgeCalls=',{$json:{$get:[{$input:'runtime'},'edgeCalls']}}
+ );
+ fn.layouts=[host.blake3Hex(Buffer.from(canonical(rule)))];
+ installEdgeEffectPolicyRule(s,lib,host,defaultPolicy);
+ assert.equal(rule.output.bindings.length,8,'Must not exceed 8 bindings on combined compiler.edgeHost');
+ assert.equal(rule.output.checks.length,8,'Must not exceed 8 checks on combined compiler.edgeHost');
+ const effIdx=tail.indexOf(';const edgeEffectPolicy=');
+ const relIdx=tail.indexOf(';const releaseModel=');
+ const callIdx=tail.indexOf(';const edgeCalls=');
+ assert.ok(effIdx>0&&effIdx<relIdx&&relIdx<callIdx,'edgeEffectPolicy must precede releaseModel and edgeCalls');
+ // Confirm releaseModel's tail slice check still matches verbatim.
+ assert.deepEqual(tail.slice(-5),[
+   ';const releaseModel=',{$json:{$get:[{$input:'runtime'},'releaseSelection']}},
+   ';const edgeCalls=',{$json:{$get:[{$input:'runtime'},'edgeCalls']}},
+   {$at:[{$input:'pieces'},3]}
+ ]);
+ assert.equal(rule.output.checks.at(-1).error,'INVALID_RELEASE_SELECTION');
+ assert.ok(Array.isArray(rule.output.checks.at(-1).unless.$all),'Expected folded $all check on 8-check rule');
+ // edgeProtocol ordering check on synthetic runtime (with edgeDisplay absent).
+ const protoOut=edgeProtocol({
+   workspaceProtocol:s.runtime.workspaceProtocol,
+   edgeEffectPolicy:defaultPolicy
+ });
+ assert.ok(protoOut.includes(';const edgeEffectPolicy='));
+ if(process.argv.includes('--compose-check')){
+   console.log(JSON.stringify({composeCheck:'ok',bindings:rule.output.bindings.length,checks:rule.output.checks.length,effIdx,relIdx,callIdx}));
+   process.exit(0);
+ }
+}
+
 const seedCallbacksBefore=countExecEffectCallbacks(seedBundle.assets[edgePath].bodyText);
 const seedInvBefore=edgeCallbackInventory(seedBundle).rows.find(r=>r.entry==='execEffect').library;
 assert.equal(seedCallbacksBefore,4);
 assert.equal(seedInvBefore,4);
 
-const native=await buildEdgeEffectPolicyBundle(seedBytes,{portable:false});
-const portable=await buildEdgeEffectPolicyBundle(seedBytes,{portable:true});
+const native=await buildEdgeEffectPolicyBundle(seedBytes,{installProfile,portable:false});
+const portable=await buildEdgeEffectPolicyBundle(seedBytes,{installProfile,portable:true});
 assert.equal(native.sha256,portable.sha256,'Native and portable child bundles differ');
 assert.ok(native.bytes.equals(portable.bytes),'Native and portable child bytes differ');
 
+if(installProfile){
+ assert.notEqual(native.bundle.manifest.sha256,seedBundle.manifest.sha256);
+ assert.equal(sha(Buffer.from(native.bundle.wasmBase64,'base64')),native.bundle.manifest.sha256);
+ writeFileSync('build/clock-effects.json',native.bytes);
+}
 const afterCallbacks=countExecEffectCallbacks(native.bundle.assets[edgePath].bodyText);
 const afterInv=edgeCallbackInventory(native.bundle).rows.find(r=>r.entry==='execEffect').library;
 assert.equal(afterCallbacks,1,'Expected execEffect AST callback count to drop to 1');
@@ -193,7 +250,7 @@ const editedPortableBytes=pack(editedPortable.structuredContent.bundle);
 assert.ok(editedNativeBytes.equals(editedPortableBytes),'Edited native and portable bundles differ');
 const editedExecution=await exerciseExecEffect(editedNative.structuredContent.bundle.assets[edgePath].bodyText,editedPolicy);
 
-// Negative controls: every invalid policy must fail closed with INVALID_EDGE_EFFECT_POLICY on both engines.
+// Negative controls: the combined compiler shares the release error for both predicates.
 const badPolicies={
  'http scheme':p=>{p.requiredScheme='http://';},
  'timeout below min':p=>{p.fetch.timeoutMs=999;},
@@ -210,21 +267,22 @@ const badPolicies={
  'delegated prefix altered':p=>{p.delegatedPrefix='bad.';},
  'unexpected top-level key':p=>{p.extra=true;}
 };
+const portableNegatives=!process.argv.includes('--native-negatives');
 const refused=[];
 for(const [name,mutate] of Object.entries(badPolicies)){
  const candidate=structuredClone(defaultPolicy);
  mutate(candidate);
- for(const enginePortable of [false,true]){
+ for(const enginePortable of (portableNegatives?[false,true]:[false])){
    const res=await rebuildWithPolicy(native.bundle,candidate,enginePortable);
    assert.equal(res.isError,true,'Expected refusal for '+name+' ('+(enginePortable?'portable':'native')+')');
-   assert.equal(res.structuredContent?.code,'INVALID_EDGE_EFFECT_POLICY','Unexpected error code for '+name);
+   assert.equal(res.structuredContent?.code,installProfile?'INVALID_RELEASE_SELECTION':'INVALID_EDGE_EFFECT_POLICY','Unexpected error code for '+name);
  }
  refused.push(name);
 }
 
 const report={
  type:'prism.edge-effect-policy.review.v1',
- scope:'Standalone slice on handoff-files-seed.json; no host-site classifications or pins changed',
+ scope:installProfile?'Editable stream clock with profile visibility and inline effect policy on a disposable image':'Standalone slice on handoff-files-seed.json; no host-site classifications or pins changed',
  seedBundleSha256:sha(seedBytes),
  childBundleSha256:native.sha256,
  childBundleBytes:native.bytes.length,

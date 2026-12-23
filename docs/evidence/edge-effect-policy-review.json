@@ -2,10 +2,10 @@
   "type": "prism.edge-effect-policy.review.v1",
   "scope": "Standalone slice on handoff-files-seed.json; no host-site classifications or pins changed",
   "seedBundleSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
-  "childBundleSha256": "b2e7b7484277137aacc98489331ed4e15169e77c972a7123b3ddc549a9bdabbf",
-  "childBundleBytes": 8366020,
-  "childKernelSha256": "c5f4ab7f73b85b556ed04b9f32a13b7219e68a9a16f53d2108d7ee49abf725b1",
-  "sizeDeltaBytes": 7410,
+  "childBundleSha256": "65c690711d23e0cfe46c44a3305802158f597233b8c95e496aa07cb7c46f6000",
+  "childBundleBytes": 8367673,
+  "childKernelSha256": "4cbcfd856cd54a2f29537c87a781200fb87a5939aa41adcfc88440abbfdef238",
+  "sizeDeltaBytes": 9063,
   "enginesAgree": true,
   "execEffectCallbacks": {
     "before": 4,
@@ -21,8 +21,8 @@
     "defaultCacheTtlMs": 3000
   },
   "editedPolicy": {
-    "childBundleSha256": "5959c04162abb857517fa45cf359e1d355f30bc13b5b88aa64c4860e9d3a4ca3",
-    "childBundleBytes": 8366020,
+    "childBundleSha256": "3a81d09e0cce480f64d8835752f763b4d11593bc06491ff60f2ccaccad3b3c65",
+    "childBundleBytes": 8367673,
     "enginesAgree": true,
     "timeoutMs": 25000,
     "retryAttempts": 3,

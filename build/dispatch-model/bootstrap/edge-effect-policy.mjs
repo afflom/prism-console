@@ -192,39 +192,47 @@ export function installEdgeEffectPolicyRule(source,lib,host,policy=defaultPolicy
  const input=$input=>({$input});
  source.runtime.edgeEffectPolicy=structuredClone(policy);
  const output=rule.output;
- output.bindings.push(
-   ['effectPolicy',{$get:[input('runtime'),'edgeEffectPolicy']}],
-   ['effectTimeout',{$get:[input('effectPolicy'),'fetch','timeoutMs']}],
-   ['effectRetries',{$get:[input('effectPolicy'),'fetch','retryAttempts']}],
-   ['effectTtl',{$get:[input('effectPolicy'),'cache','defaultTtlSec']}]
- );
+ // Inline all policy field reads so compiler.edgeHost stays within its 8-binding limit
+ // when composed onto images like 378ec355 that already declare 8 bindings.
+ const effectField={$get:[input('runtime'),'edgeEffectPolicy']};
+ const timeoutExpr={$get:[effectField,'fetch','timeoutMs']};
+ const retriesExpr={$get:[effectField,'fetch','retryAttempts']};
+ const ttlExpr={$get:[effectField,'cache','defaultTtlSec']};
  const exact={
    ...structuredClone(policy),
    fetch:{
      ...structuredClone(policy.fetch),
-     timeoutMs:input('effectTimeout'),
-     retryAttempts:input('effectRetries')
+     timeoutMs:timeoutExpr,
+     retryAttempts:retriesExpr
    },
    cache:{
      ...structuredClone(policy.cache),
-     defaultTtlSec:input('effectTtl')
+     defaultTtlSec:ttlExpr
    }
  };
- output.checks.push({
-   unless:{
-     $all:[
-       intRange(input('effectTimeout'),1000,60000),
-       intRange(input('effectRetries'),1,3),
-       intRange(input('effectTtl'),1,3600),
-       {$equal:[{$canonical:input('effectPolicy')},{$canonical:exact}]}
-     ]
-   },
-   error:'INVALID_EDGE_EFFECT_POLICY'
- });
+ const policyCheck={
+   $all:[
+     intRange(timeoutExpr,1000,60000),
+     intRange(retriesExpr,1,3),
+     intRange(ttlExpr,1,3600),
+     {$equal:[{$canonical:effectField},{$canonical:exact}]}
+   ]
+ };
+ // Stay within compiler.edgeHost's 8-check limit when composing on combined builds.
+ if(output.checks.length<8){
+   output.checks.push({unless:policyCheck,error:'INVALID_EDGE_EFFECT_POLICY'});
+ }else{
+   const last=output.checks.at(-1);
+   last.unless={$all:[last.unless,policyCheck]};
+ }
  const tail=output.value.at(-1);
  assert.ok(tail&&Array.isArray(tail.$join),'Expected trailing $join in compiler.edgeHost output');
  assert.deepEqual(tail.$join.at(-1),{$at:[input('pieces'),3]},'Expected trailing pieces[3] in compiler.edgeHost');
- tail.$join.splice(-1,0,';const edgeEffectPolicy=',{$json:input('effectPolicy')});
+ // Insert before releaseModel / edgeCalls so edgeProtocol ordering matches verifier/protocol.mjs.
+ const releaseIdx=tail.$join.indexOf(';const releaseModel=');
+ const callsIdx=tail.$join.indexOf(';const edgeCalls=');
+ const insertAt=releaseIdx>=0?releaseIdx:callsIdx>=0?callsIdx:tail.$join.length-1;
+ tail.$join.splice(insertAt,0,';const edgeEffectPolicy=',{$json:effectField});
  fn.layouts=[layout()];
 }
 
@@ -240,7 +248,7 @@ export function installEdgeEffectPolicy(source,lib,host,policy=defaultPolicy){
  installEdgeEffectPolicyDriver(lib);
 }
 
-export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolicy,portable=false}={}){
+export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolicy,portable=false,installProfile}={}){
  const base=JSON.parse(baseBytes);
  const host=await loadHost(base.assets[edgePath].bodyText);
  const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
@@ -267,6 +275,7 @@ export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolic
  const nextHost=await loadHost(intermediate.assets[edgePath].bodyText);
  const [midSource,midLib]=[sourcePath,libraryPath].map(p=>JSON.parse(intermediate.assets[p].bodyText));
  installEdgeEffectPolicyDriver(midLib);
+ if(installProfile)installProfile(midLib);
  const child=await rebuild(intermediate,midSource,midLib);
  const childBytes=pack(child);
  assert.ok(childBytes.length<8388608,'Child bundle exceeds release size limit');

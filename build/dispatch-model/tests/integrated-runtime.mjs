@@ -1,4 +1,4 @@
-import {selectionScopes,shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
+import {callScopes,selectionScopes,shortScopes,edgeScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -22,6 +22,19 @@ if(edgeScopes){
  const {assets}=JSON.parse(parent);
  const parts=JSON.parse(assets['/artifacts/prism-runtime-library.json'].bodyText).drivers.edgeHost;
  assert.ok(compactEdgeScopes(assets[edge].bodyText,parts).compact===program);
+}else if(callScopes){
+ const before=readFileSync('build/selection-measurement-combined-short.json');
+ assert.equal(sha(before),'fe8d04ec7eafbc39189e390a46f4011831a6631c3149b2797d229544a2a55600');
+ const review=JSON.parse(readFileSync('../../docs/evidence/edge-calls.json'));
+ const prior=JSON.parse(readFileSync('../../docs/evidence/combined-primitives.json'));
+ let restored=program;
+ const strip=(a,b)=>{
+   assert.equal(restored.split(a).length,2);
+   restored=restored.replace(a,()=>b);
+ };
+ for(const site of review.sites)strip(site.source,prior.sites.find(s=>s.name===site.name).source);
+ strip(';const edgeCalls='+JSON.stringify(review.model),'');
+ assert.ok(restored===JSON.parse(before).assets[edge].bodyText);
 }else if(selectionScopes){
  const {installNestedLocals}=await import('../bootstrap/nested-locals.mjs');
  const prior=readFileSync('build/selection-measurement-combined.json');
