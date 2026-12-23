@@ -1,5 +1,6 @@
 // Run #17's complete graphical and MCP sequence through #35's generated
 // translator, using only the disposable resolver and private SQLite binding.
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,23 +12,26 @@ import {slotProbe} from './slot-probe.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
 import {publisherResolver,origin,reviewPin} from './publisher-resolver.mjs';
 import {imageFile,images,pinnedImage} from '../verifier/publisher-images.mjs';
+const bound=process.argv[2]==='--bound-issuer';
+if(bound)assert.equal(process.argv.length,6);
+const built=bound?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[5],process.argv[4],true,false,true):null;
 const review=process.argv[2]==='--studio-review';
-if(!review)assert.equal(pinnedImage,images.testnet[1]);
+if(!review&&!bound)assert.equal(pinnedImage,images.testnet[1]);
 const tests=resolve(process.argv[3],'tests');
 const {exerciseLifecycle}=await import(join(tests,'named-lifecycle.mjs'));
 const {checkNamedSession}=await import(join(tests,'named-session.mjs'));
-const raw=readFileSync(review?'build/publisher-studio-review.json':imageFile);
+const raw=readFileSync(bound?join(built.root,'publisher-testnet.json'):review?'build/publisher-studio-review.json':imageFile);
 const {sourceBlake3:expectedSource}=JSON.parse(raw).manifest;
 let escaped=0;
-const resolver=await publisherResolver(raw,async()=>{escaped++;throw Error('Binding bypassed')},false,undefined,false,undefined,review?'review':false);
-assert.equal(resolver.summary.bundleSha256,review?reviewPin:pinnedImage);
+const resolver=await publisherResolver(raw,async()=>{escaped++;throw Error('Binding bypassed')},false,undefined,false,undefined,bound?'issuer-bound':review?'review':false);
+assert.equal(resolver.summary.bundleSha256,bound?built.imageSha256:review?reviewPin:pinnedImage);
 const dir=mkdtempSync(join(tmpdir(),'publisher-lifecycle-'));
 const counts={reads:0,writes:0,probes:0};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 let binding,send,credentials;
 const sessions=[],errors=[];
 const directory={publisherDirectory:fixtureDirectory()};
-const probe=process.argv.includes('--slot')?await slotProbe(
+const probe=bound?await slotProbe(built.root,dir,origin,raw,{...built,issuer:true}):process.argv.includes('--slot')?await slotProbe(
   process.argv[process.argv.indexOf('--slot')+1],dir,origin,raw,review):null;
 async function restart(){
   await binding?.close();
@@ -88,7 +92,30 @@ try{
   assert.deepEqual(errors,[]);
   assert.equal(escaped,0);
   assert.deepEqual(resolver.unknown,[]);
-  writeFileSync(review?(probe?'build/studio-slot-lifecycle.json':'build/studio-review-lifecycle.json'):probe?'build/slot-lifecycle.json':'build/publisher-testnet-lifecycle.json',JSON.stringify({
+  if(bound){
+    // Only exercise the hosted verifier in memory. The saved report remains
+    // explicitly scoped to a disposable fixture and excludes the mock receipt.
+    const {redactLifecycleReport,checkHostedLifecycleReport}=await import(resolve(process.argv[3],'verifier/named-hosted.mjs'));
+    const hash=b=>createHash('sha256').update(b).digest('hex');
+    const receiptSha256=hash('disposable lifecycle receipt');
+    const verified={origin,imageSha256:built.imageSha256,receiptSha256,slotSha256:hash('disposable slot'),
+      requestSha256:hash(readFileSync(join(built.root,'publisher-installation-request.json'))),
+      packageManifestSha256:built.manifest,ledger:{kind:'publisher-testnet',publisher:'uor://uor.foundation',
+        installationSha256:receiptSha256,ledgerSha256:probe.ledgerSha256}};
+    const redacted=redactLifecycleReport({verified,expectedSource,prefix:'trial',owner:'uor://afflom',sessions,
+      result:report,responsesChecked:probe.evidence.ledgerHeaders,responsesOffLedger:0});
+    checkHostedLifecycleReport(redacted,verified,expectedSource);
+    for(const key of ['slotSha256','requestSha256','packageManifestSha256']){
+      const changed=structuredClone(redacted);
+      changed.environment[key]=hash('another');
+      assert.throws(()=>checkHostedLifecycleReport(changed,verified,expectedSource));
+      delete changed.environment[key];
+      assert.throws(()=>checkHostedLifecycleReport(changed,verified,expectedSource));
+    }
+    assert.equal(probe.writes(),14);
+    assert.equal(probe.evidence.slotOpens,3);
+  }
+  writeFileSync(bound?join(process.argv[5],'lifecycle.json'):review?(probe?'build/studio-slot-lifecycle.json':'build/studio-review-lifecycle.json'):probe?'build/slot-lifecycle.json':'build/publisher-testnet-lifecycle.json',JSON.stringify({
     scope:'Local generated translator with disposable resolver and SQLite ledger',publisherVerified:false,
     ...resolver.summary,...(probe?{package:probe.evidence,ledgerWrites:probe.writes()}:{counts}),sessions,...report
   },null,2)+'\n');

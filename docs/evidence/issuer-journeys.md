@@ -104,3 +104,26 @@ journey. Both consent algorithms passed after reopening the database.
 The six missing journeys cover preview after promotion, multi-account
 provider access, durable draft handoff, web-agent release handoff, live
 Google and a live assistant. This isolated run grants no hosted credit.
+
+## Named Testnets on the bound issuer package
+
+The [local lifecycle run](issuer-lifecycle.json) used 2b032237 and an
+independent disposable issuer package. From build/dispatch-model, set
+LIFECYCLE and JOURNEYS to the absolute paths of the corresponding
+directories on #17 at 3790798e and #27 at cb6a679. Set CHROMIUM to the
+browser executable and choose a fresh output path.
+
+```sh
+CHROMIUM="$CHROMIUM" node tests/publisher-lifecycle.mjs --bound-issuer "$LIFECYCLE" "$JOURNEYS" build/lifecycle-bound
+```
+
+The browser and MCP agreed on seven startup observations across three
+distinct bundles. One instance was upgraded, rolled back and retired.
+Its attempted restart failed. Its replacement started while the other
+instance retained its head. Two authenticated sessions shared a checkpoint
+and each refused nine invalid requests. Three slot opens produced 202
+checked MCP ledger headers and 14 writes. The in-memory verifier also
+rejected removal or substitution of each of the slot, request and package
+manifest hashes. The test does not persist the simulated installation
+receipt or claim publisher verification. The named instances and ledger
+were local fixtures.
