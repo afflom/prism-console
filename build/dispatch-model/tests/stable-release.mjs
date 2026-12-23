@@ -16,9 +16,11 @@ const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982c
 // model-driven browsing images. These pins apply to this offline test only.
 const installedChild='821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9';
 const combinedLive='6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be';
+const issuerTransport='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536';
 const measured=new Map([
  [installedChild,[9,176,221]],
  [combinedLive,[10,176,219]],
+ [issuerTransport,[10,176,219]],
  ['b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552',[9,176,220]],
  ['a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7',[10,177,220]]
 ]);
@@ -38,10 +40,18 @@ function signed(data,i=0){
    signatureBase64:sign(null,pae,keys[i].privateKey).toString('base64')};
 }
 const receipts=[],kc=[],paths=['kernel-head.json'];
+// Compare the ordered, unsigned statement payloads across the standalone
+// receiver and the combined runtime. Fixture signatures vary on each run.
+const stagingDigest=createHash('sha256');
 for(const part of stageInputs(raw)){
+ stagingDigest.update(part.path+'\0'+part.payloadBase64+'\n');
  paths.push(part.path);
  receipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
  if(part.path==='/kernel/uor-kernel-bundle.json')kc.push({blake3:part.blake3,tagSha256:part.tagSha256});
+}
+if(sha(raw)===issuerTransport){
+ assert.equal(receipts.length,395);
+ assert.equal(stagingDigest.digest('hex'),'7d3a1f9c8448a61639cdca7bb8db3806ac06245c2fdaf3b3220f140a3eab348f');
 }
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(bundle,null,sha(wasm),0,new Set(),'fixture');
@@ -346,7 +356,7 @@ const parentCompact=compactRows(raw,parentStagedArtifacts,directory,parentTransp
 assert.equal(parentCompact.length,12);
 // #34's first rejected asset on a disposable installation. Synthetic
 // signatures here test transport requirements only. No publisher receipts.
-if([installedChild,combinedLive].includes(sha(raw))){
+if([installedChild,combinedLive,issuerTransport].includes(sha(raw))){
  const path='/artifacts/runtime-capabilities.json';
  const position=sha(raw)===installedChild?98:97;
  const row=parentStagedArtifacts[position];

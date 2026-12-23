@@ -627,3 +627,31 @@ installed `7.8.0` receiver size, closure, and rank-30 findings above):
   `1.51.0 -> 1.52.0` transition with `readParentCalls === 0`,
   `transport: 'compact'`, `receiver: '1.51.0'`, `promotionVerified: true`,
   and all `42` assets matched.
+
+## Issuer transport receiver comparison
+
+From build/dispatch-model, with the original handoff-files-child.json
+and the [combined issuer build](https://github.com/afflom/prism-console/blob/5a9de49/docs/evidence/issuer-pages.md)
+available under build, run the existing offline test.
+
+```sh
+node tests/stable-release.mjs build/issuer-transport.json
+```
+
+For e78f20a3 the standalone receiver at 2f79947 and its integration
+with 5a9de49, cc45597 and e17a307 produced identical staging inputs.
+The test pins the SHA-256 of the ordered path, NUL, base64 payload
+and newline for each of 395 parts. Those include 176 asset parts
+(10 controller parts) and 219 distribution parts. The head brings
+the full count to 396. The compact form carries 12 inline records.
+Both require the runtime declaration at full index 97 and compact
+index 4. Removing the corresponding receipt failed both checks.
+
+The integrated run compared all 42 assets, rejected mixed receiver
+receipts and restored the archived 1.51.0 distribution. The activation
+and serving checks used a separate copy with two fixture evidence
+documents, temporary signatures and a simulated promotion. Seven
+serving and two activation counterexamples failed as expected.
+The [installed worker](https://github.com/afflom/prism-console/blob/18f0af4/docs/evidence/installed-successor-check.md#issuer-transport-staging)
+refused the actual runtime declaration after 96 writes. No proposal,
+approval or change to stable resulted from this rehearsal.
