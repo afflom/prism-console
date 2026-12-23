@@ -94,12 +94,15 @@ async function session(work){
    assert.ok(reply.isError,'Expected a refusal');return reply.value.code;
  };
  try{
-   const {uri,owner,role,isDelegatedAgent}=await call('who_am_i',{});
+   const {uri,owner,role,isDelegatedAgent,publicKeyRaw}=await call('who_am_i',{});
+   const verifiedKey=publicKeyRaw??jwk?.x;
+   assert.match(String(verifiedKey),/^[A-Za-z0-9_-]{43}$/,'Agent who_am_i did not provide a verified Ed25519 publicKeyRaw');
+   if(publicKeyRaw&&jwk?.x)assert.equal(publicKeyRaw,jwk.x,'Agent who_am_i key differs from keyFile');
    const rebuild=context=>({action:'rebuild_workspace',context});
    const result=await work({call,refusal,rebuild,
      compile:context=>call('prism_compile',rebuild(context)),draft:args=>call('prism_workspace_draft',args)});
    if(ledgerRefusal)throw ledgerRefusal;
-   return {identity:{uri,owner,role,isDelegatedAgent},...result,
+   return {identity:{uri,owner,role,isDelegatedAgent},publicKeyRaw:verifiedKey,...result,
      ...(expectedLedger!==undefined?{session:{ledgerSha256:expectedLedger,responses:ledgerResponses}}:{})};
  }finally{await client.close()}
 }

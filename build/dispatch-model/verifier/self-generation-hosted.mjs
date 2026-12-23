@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fixtureScope,hostedSessions} from './self-generation.mjs';
+import {installationReceipt,reviewerCertificate} from './publisher-review.mjs';
 import {
  assertNoPrivateLeaks,
  checkPrivateHandoffPath,
@@ -128,20 +129,25 @@ function checkOutsideRegularFile(filePath,repoRoot,label){
  return fs.realpathSync(target);
 }
 
-export function loadHostedOperatorConfig(filePath,repoRoot){
+export function loadHostedOperatorConfig(filePath,repoRoot,{requireReviewerCheckout=true}={}){
  const raw=readPrivateHandoff(filePath,repoRoot);
  assertExactKeys(
    raw,
-   ['type','installation','trustedRoot','expectedSource','testnetName','lineageReference','assemblerReference','browserProfile','draftKey','agent','reviewer','privateHandoff'],
-   ['expectedOwner'],
+   ['type','installation','trustedRoot','expectedSource','testnetName','assemblerReference','browserProfile','draftKey','agent','reviewer','privateHandoff'],
+   ['lineageReference','expectedOwner'],
    'operator config'
  );
  assert.equal(raw.type,'prism.self-generation.operator.v1','Unexpected operator config type');
  const installation=verifiedHostedInstallation(raw.installation);
+ assert.ok(installation.entryPointSha256,'installation.entryPointSha256 is required before starting a hosted run');
  assert.match(String(raw.trustedRoot),hex64,'trustedRoot must be 64 lowercase hex characters');
  assert.match(String(raw.expectedSource),blake3Pattern,'expectedSource must be blake3:<64-hex>');
  assert.match(String(raw.testnetName),testnetNamePattern,'Invalid testnetName');
- assert.match(String(raw.lineageReference),lineageRefPattern,'Invalid lineageReference');
+ if(raw.lineageReference!==undefined){
+   assert.match(String(raw.lineageReference),lineageRefPattern,'Invalid lineageReference');
+ }else{
+   assert.equal(raw.trustedRoot,installation.imageSha256,'lineageReference is required when trustedRoot differs from installation.imageSha256');
+ }
  assert.match(String(raw.assemblerReference),assemblerRefPattern,'Invalid assemblerReference');
  const browserProfile=checkExistingProfilePath(raw.browserProfile,repoRoot);
  assert.ok(typeof raw.draftKey==='string'&&raw.draftKey.length>0,'draftKey must be a non-empty string');
@@ -163,7 +169,7 @@ export function loadHostedOperatorConfig(filePath,repoRoot){
    assert.ok(typeof raw.agent.token==='string'&&raw.agent.token.length>0,'operator.agent.token must be non-empty');
  }
 
- // Reviewer credentials and trusted publisher artifacts.
+ // Reviewer credentials and trusted publisher artifacts — validated BEFORE any write.
  assertExactKeys(
    raw.reviewer,
    ['subject','directoryFile','receiptFile'],
@@ -175,12 +181,26 @@ export function loadHostedOperatorConfig(filePath,repoRoot){
  const revHasKey=Object.hasOwn(raw.reviewer,'keyFile');
  const revHasToken=Object.hasOwn(raw.reviewer,'token');
  assert.ok(revHasKey!==revHasToken,'operator.reviewer requires exactly one of keyFile or token');
+ const directoryFile=checkOutsideRegularFile(raw.reviewer.directoryFile,repoRoot,'reviewer.directoryFile');
+ const receiptFile=checkOutsideRegularFile(raw.reviewer.receiptFile,repoRoot,'reviewer.receiptFile');
+ const directory=JSON.parse(fs.readFileSync(directoryFile,'utf8'));
+ const receipt=fs.readFileSync(receiptFile);
+ const installed=installationReceipt(installation.ledger,receipt);
+ assert.equal(installed.bundleSha256,installation.imageSha256,'Receipt names another manager bundle');
+ assert.equal(installed.entryPointSha256,installation.entryPointSha256,'Receipt names another entry point');
+ const cert=reviewerCertificate(directory,raw.reviewer.subject);
+ const reviewerCheckout=raw.reviewer.reviewerCheckout!==undefined?path.resolve(raw.reviewer.reviewerCheckout):undefined;
+ if(requireReviewerCheckout){
+   assert.ok(reviewerCheckout,'operator.reviewer.reviewerCheckout is required before starting a hosted run');
+   assert.ok(fs.existsSync(path.join(reviewerCheckout,'tests','independent-review-session.mjs')),
+     'PR #31 independent-review-session.mjs not found in reviewerCheckout');
+ }
  const reviewer={
    subject:raw.reviewer.subject,
-   directoryFile:checkOutsideRegularFile(raw.reviewer.directoryFile,repoRoot,'reviewer.directoryFile'),
-   receiptFile:checkOutsideRegularFile(raw.reviewer.receiptFile,repoRoot,'reviewer.receiptFile'),
+   directoryFile,
+   receiptFile,
    ...(revHasKey?{keyFile:checkPrivateKeyFile(raw.reviewer.keyFile,repoRoot)}:{token:raw.reviewer.token}),
-   ...(raw.reviewer.reviewerCheckout!==undefined?{reviewerCheckout:path.resolve(raw.reviewer.reviewerCheckout)}:{})
+   ...(reviewerCheckout!==undefined?{reviewerCheckout}:{})
  };
  if(revHasToken){
    assert.ok(typeof raw.reviewer.token==='string'&&raw.reviewer.token.length>0,'operator.reviewer.token must be non-empty');
@@ -195,13 +215,21 @@ export function loadHostedOperatorConfig(filePath,repoRoot){
    trustedRoot:raw.trustedRoot,
    expectedSource:raw.expectedSource,
    testnetName:raw.testnetName,
-   lineageReference:raw.lineageReference,
+   ...(raw.lineageReference!==undefined?{lineageReference:raw.lineageReference}:{}),
    assemblerReference:raw.assemblerReference,
    browserProfile,
    draftKey:raw.draftKey,
    agent,
    reviewer,
    privateHandoff,
+   trusted:{
+     installation:installation.ledger,
+     receipt,
+     entryPointSha256:installation.entryPointSha256,
+     directory,
+     reviewer:raw.reviewer.subject
+   },
+   reviewerKeySha256:'sha256:'+cert.keySha256,
    ...(raw.expectedOwner!==undefined?{expectedOwner:raw.expectedOwner}:{})
  };
 }
@@ -278,6 +306,9 @@ export function buildHostedSelfGenerationRecord({
  const ownerHash=browserStart.ownerKeySha256;
  const agentHash=agentAuthor.agentKeySha256;
  const reviewerHash=independentReview.reviewerKey??independentReview.reviews[0].reviewerKey;
+ for(const [label,value] of [['owner',ownerHash],['agent',agentHash],['reviewer',reviewerHash]]){
+   assert.match(String(value),/^sha256:[0-9a-f]{64}$/,'Expected verified '+label+' key fingerprint');
+ }
  assert.equal(new Set([ownerHash,agentHash,reviewerHash]).size,3,'Owner, agent, and reviewer must use distinct keys');
 
  const redactHead=row=>row?.head?{...row,head:sha(row.head).slice(0,16)}:row;

@@ -4,7 +4,8 @@
 //   node tests/self-generation-hosted.mjs                  (default read-only tools/list preflight)
 //   node tests/self-generation-hosted.mjs --preflight      (same read-only preflight)
 //   node tests/self-generation-hosted.mjs --self-test      (local loopback + Chromium rehearsal)
-//   node tests/self-generation-hosted.mjs --operator <file> [--out <report.json>] [--envelope <signed.json>]
+//   node tests/self-generation-hosted.mjs --operator <file> [--out <report.json>] [--loopback <url>]
+//   node tests/self-generation-hosted.mjs --verify --operator <file> --record <saved.json> --envelope <signed.json>
 //
 // Default preflight changes nothing and sends no credentials. The --operator
 // mode requires a mode-0600 config strictly outside the repository checkout,
@@ -19,7 +20,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
+// Capture real fetch before any optional dynamic import touches globalThis.fetch.
+const realFetch=globalThis.fetch;
 import {canonical} from '../verifier/canonical.mjs';
 import {
  prepareHostedSelfGeneration,
@@ -178,6 +182,14 @@ async function runBrowserPhase({
  const errors=[];
  let browserResponses=0;
  let browserRefusal=null;
+ let capturedAuthorization=null;
+ page.on('request',req=>{
+   try{
+     if(new URL(req.url()).origin===origin){
+       capturedAuthorization=req.headers().authorization??capturedAuthorization;
+     }
+   }catch{}
+ });
  page.on('pageerror',err=>errors.push(err.message));
  try{
    await page.route('**/*',async route=>{
@@ -190,7 +202,7 @@ async function runBrowserPhase({
          response=await routeHandler(req,url);
        }else{
          const target=loopback?loopback+url.pathname+url.search:url.href;
-         response=await fetch(target,{
+         response=await realFetch(target,{
            method:req.method(),
            headers:req.headers(),
            ...(req.postData()?{body:req.postData()}:{}),
@@ -201,13 +213,16 @@ async function runBrowserPhase({
          response.type!=='opaqueredirect'&&!response.redirected&&(response.status<300||response.status>=400),
          'Browser endpoint redirected'
        );
-       assert.equal(response.headers.get('x-prism-ledger'),ledgerSha256,'Browser observed wrong ledger header');
-       browserResponses++;
+       const isApi=req.method()==='POST'||url.pathname==='/mcp'||url.pathname==='/graphql'||response.headers.has('x-prism-ledger');
+       if(isApi){
+         assert.equal(response.headers.get('x-prism-ledger'),ledgerSha256,'Browser observed wrong ledger header');
+         browserResponses++;
+       }
        const body=Buffer.from(await response.arrayBuffer());
        return route.fulfill({
          status:response.status,
          contentType:response.headers.get('content-type')??'application/json',
-         headers:{'x-prism-ledger':ledgerSha256},
+         ...(isApi?{headers:{'x-prism-ledger':ledgerSha256}}:{}),
          body
        });
      }catch(error){
@@ -216,7 +231,12 @@ async function runBrowserPhase({
      }
    });
 
-   await loadHostedDocument(page,origin,false);
+   try{
+     await loadHostedDocument(page,origin,false);
+   }catch(error){
+     if(browserRefusal)throw browserRefusal;
+     throw error;
+   }
    await waitForRestoredCustody(page,expectedOwner);
    const custodyText=(await page.locator('#noti-custody-text').textContent())?.trim()??'';
    const ownerMatch=/^Signed in as (uor:\/\/\S+)/.exec(custodyText);
@@ -244,8 +264,62 @@ async function runBrowserPhase({
    assert.ok(started,'Started Testnet row missing');
    if(browserRefusal)throw browserRefusal;
 
+   // Verify the owner's actual Ed25519 key fingerprint via read-only who_am_i
+   // (never hashing URI text and never returning the bearer token).
+   assert.ok(capturedAuthorization,'Browser made no authenticated request to read owner key');
+   const whoUrl=loopback?loopback+'/mcp':origin+'/mcp';
+   const response=await realFetch(whoUrl,{
+     method:'POST',
+     redirect:'manual',
+     headers:{
+       'content-type':'application/json',
+       accept:'application/json, text/event-stream',
+       authorization:capturedAuthorization
+     },
+     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'who_am_i',arguments:{}}})
+   });
+   assert.ok(
+     response.type!=='opaqueredirect'&&!response.redirected&&(response.status<300||response.status>=400),
+     'Browser who_am_i redirected'
+   );
+   assert.equal(response.headers.get('x-prism-ledger'),ledgerSha256,'Browser who_am_i observed wrong ledger');
+   browserResponses++;
+   const whoText=await response.text();
+   const whoParsed=JSON.parse(whoText.trim().startsWith('{')?whoText:whoText.split('\n').find(l=>l.startsWith('data:')).slice(5));
+   const who=whoParsed?.result?.structuredContent;
+   assert.equal(who?.authenticated,true,'Browser owner session is not authenticated');
+   assert.equal(who?.uri,ownerMatch[1],'Browser who_am_i subject differs from custody text');
+   let ownerPublicKeyRaw=who?.publicKeyRaw;
+   if(!/^[A-Za-z0-9_-]{43}$/.test(String(ownerPublicKeyRaw??''))){
+     // Older images like f200541f expose the enrolled key on GraphQL userAccount.
+     const acctRes=await realFetch(whoUrl,{
+       method:'POST',
+       redirect:'manual',
+       headers:{
+         'content-type':'application/json',
+         accept:'application/json, text/event-stream',
+         authorization:capturedAuthorization
+       },
+       body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ userAccount }',variables:{}}}})
+     });
+     assert.ok(
+       acctRes.type!=='opaqueredirect'&&!acctRes.redirected&&(acctRes.status<300||acctRes.status>=400),
+       'Browser userAccount redirected'
+     );
+     assert.equal(acctRes.headers.get('x-prism-ledger'),ledgerSha256,'Browser userAccount observed wrong ledger');
+     browserResponses++;
+     const acctText=await acctRes.text();
+     const acctParsed=JSON.parse(acctText.trim().startsWith('{')?acctText:acctText.split('\n').find(l=>l.startsWith('data:')).slice(5));
+     const row=acctParsed?.result?.structuredContent?.data?.userAccount;
+     assert.equal(row?.handle,ownerMatch[1].slice(6),'Browser userAccount handle differs from custody text');
+     ownerPublicKeyRaw=row?.account?.publicKeyRaw??row?.publicKeyRaw;
+   }
+   assert.match(String(ownerPublicKeyRaw),/^[A-Za-z0-9_-]{43}$/,'Browser missing verified owner publicKeyRaw');
+   const ownerKeySha256='sha256:'+sha(ownerPublicKeyRaw);
+
    return {
      owner:ownerMatch[1],
+     ownerKeySha256,
      reopened,
      started,
      chromiumVersion:context.browser()?.version()??'unknown',
@@ -272,13 +346,86 @@ async function runBrowserPhase({
  }
 }
 
+// Open PR #31's real independent reviewer (readerPackage + remote + reviewWith)
+// BEFORE any authoring write occurs.
+export async function openIndependentReviewer({operator,verified,loopback,send=realFetch}){
+ assert.ok(operator.reviewer.reviewerCheckout,'operator.reviewer.reviewerCheckout is required');
+ const modUrl=pathToFileURL(path.join(operator.reviewer.reviewerCheckout,'tests','independent-review-session.mjs')).href;
+ const {remote,readerPackage,reviewWith}=await import(modUrl);
+ const priorCwd=process.cwd();
+ let reader;
+ try{
+   process.chdir(operator.reviewer.reviewerCheckout);
+   reader=readerPackage();
+ }finally{
+   process.chdir(priorCwd);
+ }
+ const mappedSend=(target,init)=>{
+   const url=new URL(target);
+   const dest=loopback?loopback+url.pathname+url.search:url.href;
+   return send(dest,init);
+ };
+ const reviewer=operator.reviewer.keyFile
+   ?{key:JSON.parse(fs.readFileSync(operator.reviewer.keyFile,'utf8')),draftKey:operator.draftKey}
+   :{token:operator.reviewer.token,draftKey:operator.draftKey};
+ return {
+   reader,
+   close:()=>reader.close(),
+   prepareReviewInput:({firstReference,secondReference,testnet})=>({
+     reviewWith,
+     reader,
+     openActive:async()=>remote({origin:verified.origin,identity:verified.ledger},mappedSend),
+     reviewer,
+     reviewerKey:operator.reviewerKeySha256,
+     trustedRoot:operator.trustedRoot,
+     firstReference,
+     secondReference,
+     lineageReference:operator.lineageReference,
+     assemblerReference:operator.assemblerReference,
+     testnet
+   })
+ };
+}
+
+async function fetchInstalledBundle({probeConn,verified,operator}){
+ const auth=operator.agent.keyFile
+   ?(()=>{
+     const jwk=JSON.parse(fs.readFileSync(operator.agent.keyFile,'utf8'));
+     const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+     return 'Bearer '+claim+'.'+sign(null,Buffer.from(claim),createPrivateKey({key:jwk,format:'jwk'})).toString('base64url');
+   })()
+   :'Bearer '+operator.agent.token;
+ const response=await probeConn.transport(probeConn.url,{
+   method:'POST',
+   headers:{
+     'content-type':'application/json',
+     accept:'application/json, text/event-stream',
+     authorization:auth,
+     'x-uor-draft-key':operator.draftKey
+   },
+   body:JSON.stringify({
+     jsonrpc:'2.0',id:2,method:'tools/call',
+     params:{name:'prism_compile',arguments:{action:'rebuild_workspace',context:{view:'bundle'}}}
+   })
+ });
+ assert.equal(response.status,200,'Failed to fetch installed manager bundle for engine comparison');
+ const text=await response.text();
+ const parsed=JSON.parse(text.trim().startsWith('{')?text:text.split('\n').find(l=>l.startsWith('data:')).slice(5));
+ assert.ok(!parsed.error&&!parsed.result?.isError,'Installed manager bundle rebuild failed');
+ const bundle=parsed.result.structuredContent.bundle;
+ const bytes=Buffer.from(JSON.stringify(bundle));
+ assert.equal(sha(bytes),verified.imageSha256,'Installed manager bundle digest mismatch');
+ assert.equal(bundle.manifest.sourceBlake3,operator.expectedSource,'Installed manager sourceBlake3 mismatch');
+ return bytes;
+}
+
 export async function runHostedTwoGeneration({
  operator,
  loopback,
  chromiumPath,
  reviewerDriver,
  routeHandler,
- send=globalThis.fetch,
+ send=realFetch,
  engines,
  ownerKeySha256,
  agentKeySha256,
@@ -296,6 +443,17 @@ export async function runHostedTwoGeneration({
    return send(mapped,init);
  });
  await probeConn.probe();
+
+ // When engines are not supplied (normal --operator run), fetch the installed
+ // manager bundle read-only and run both actual native and portable engines.
+ const resolvedEngines=engines??await (async()=>{
+   const bundleBytes=await fetchInstalledBundle({probeConn,verified,operator});
+   const {runEngineComparison}=await import('./self-generation-engines.mjs');
+   return [
+     await runEngineComparison(bundleBytes,'native'),
+     await runEngineComparison(bundleBytes,'portable')
+   ];
+ })();
 
  const tempAgent=fs.mkdtempSync(path.join(tmpdir(),'prism-hosted-agent-'));
  const cleanup=()=>fs.rmSync(tempAgent,{recursive:true,force:true});
@@ -317,6 +475,7 @@ export async function runHostedTwoGeneration({
    });
    assert.equal(author.identity.isDelegatedAgent,true,'Author agent must be delegated');
    assert.equal(author.identity.role,'contributor','Author agent must have contributor role');
+   assert.match(String(author.publicKeyRaw),/^[A-Za-z0-9_-]{43}$/,'Author agent missing verified publicKeyRaw');
 
    // 3) Reopen revision 1 in existing browser profile and start named Testnet.
    browserSession=await runBrowserPhase({
@@ -348,9 +507,10 @@ export async function runHostedTwoGeneration({
        record:{source:'compiler.record.CompilerIdentity',name:'KernelIdentity',columns:['kernelSha256']}
      }
    });
+   assert.equal(extend.publicKeyRaw,author.publicKeyRaw,'Extend agent key differs from author agent key');
 
    // 5) Reconnect browser (page.reload()), verify readback and run recovered child.
-   const browserOwner=browserSession.owner;
+   const browserOwnerKeySha256=browserSession.ownerKeySha256;
    const browserReopened=browserSession.reopened;
    const browserChromium=browserSession.chromiumVersion;
    const reconnect=await browserSession.reconnectAndRun();
@@ -368,7 +528,7 @@ export async function runHostedTwoGeneration({
        head:extend.recovered.head,
        firstBundleBlake3:extend.builtOn.instance
      },
-     reviewerKeySha256
+     reviewerKeySha256:reviewerKeySha256??operator.reviewerKeySha256
    });
    const independentReview=await runIndependentReviews(reviewInput);
 
@@ -379,10 +539,10 @@ export async function runHostedTwoGeneration({
      ...independentReview.sessions
    ];
 
-   const derivedAgentKey=agentKeySha256??(operator.agent.keyFile
-     ?'sha256:'+sha(JSON.parse(fs.readFileSync(operator.agent.keyFile,'utf8')).x)
-     :'sha256:'+sha(author.identity.uri));
-   const derivedOwnerKey=ownerKeySha256??'sha256:'+sha(browserOwner??operator.expectedOwner??author.identity.owner);
+   const derivedAgentKey=agentKeySha256??'sha256:'+sha(author.publicKeyRaw);
+   const derivedOwnerKey=ownerKeySha256??browserOwnerKeySha256;
+   assert.match(String(derivedOwnerKey),/^sha256:[0-9a-f]{64}$/,'Missing verified owner key fingerprint');
+   assert.match(String(derivedAgentKey),/^sha256:[0-9a-f]{64}$/,'Missing verified agent key fingerprint');
 
    const record=buildHostedSelfGenerationRecord({
      operator,
@@ -394,7 +554,7 @@ export async function runHostedTwoGeneration({
      },
      browserStart:{
        ownerKeySha256:derivedOwnerKey,
-       reopened:browserReopened,
+       reopened:{bundle:browserReopened.bundle,kernel:browserReopened.kernel},
        started:{
          head:extend.builtOn.head,
          instance:extend.builtOn.instance,
@@ -411,23 +571,21 @@ export async function runHostedTwoGeneration({
        graphicalRun:{
          head:reconnect.graphicalRun.head,
          instance:reconnect.graphicalRun.instance,
-         kernelSha256:reconnect.graphicalRun.kernelSha256
+         kernelSha256:reconnect.graphicalRun.subject?.kernelSha256??reconnect.graphicalRun.kernelSha256
        }
      },
      independentReview,
-     engines,
+     engines:resolvedEngines,
      sessions,
      chromiumVersion:browserChromium??'unknown',
      nodeVersion:process.version
    });
 
-   const directory=JSON.parse(fs.readFileSync(operator.reviewer.directoryFile,'utf8'));
-   const receipt=fs.readFileSync(operator.reviewer.receiptFile);
-   const trusted={
+   const trusted=operator.trusted??{
      installation:verified.ledger,
-     receipt,
+     receipt:fs.readFileSync(operator.reviewer.receiptFile),
      entryPointSha256:verified.entryPointSha256,
-     directory,
+     directory:JSON.parse(fs.readFileSync(operator.reviewer.directoryFile,'utf8')),
      reviewer:operator.reviewer.subject
    };
    const signingRequest=prepareHostedSelfGeneration(record,trusted);
@@ -559,22 +717,23 @@ async function runSelfTest(){
      expectedOwner:'uor://sg-owner'
    };
    const validConfigFile=write600('operator.json',baseConfig);
-   const loaded=loadHostedOperatorConfig(validConfigFile,repoRoot);
+   const loaded=loadHostedOperatorConfig(validConfigFile,repoRoot,{requireReviewerCheckout:false});
    assert.equal(loaded.installation.origin,origin);
    assert.equal(loaded.installation.packageManifestSha256,manifestSha);
+   assert.equal(loaded.reviewerKeySha256,reviewerKey.keySha);
 
-   // Config / custody / origin refusal cases.
+   // Config / custody / origin / pre-write refusal cases.
    let configRefusals=0;
    const expectRefuse=fn=>{assert.throws(fn);configRefusals++;};
-   expectRefuse(()=>loadHostedOperatorConfig(path.join(repoRoot,'package.json'),repoRoot));
-   expectRefuse(()=>loadHostedOperatorConfig(path.join(repoRoot,'..','..','nonexistent.json'),repoRoot));
+   expectRefuse(()=>loadHostedOperatorConfig(path.join(repoRoot,'package.json'),repoRoot,{requireReviewerCheckout:false}));
+   expectRefuse(()=>loadHostedOperatorConfig(path.join(repoRoot,'..','..','nonexistent.json'),repoRoot,{requireReviewerCheckout:false}));
    const symConfig=path.join(temp,'sym-to-repo.json');
    fs.symlinkSync(path.join(repoRoot,'package.json'),symConfig);
-   expectRefuse(()=>loadHostedOperatorConfig(symConfig,repoRoot));
+   expectRefuse(()=>loadHostedOperatorConfig(symConfig,repoRoot,{requireReviewerCheckout:false}));
    const openModeFile=path.join(temp,'open-mode.json');
    fs.writeFileSync(openModeFile,JSON.stringify(baseConfig),{mode:0o644});
    fs.chmodSync(openModeFile,0o644);
-   expectRefuse(()=>loadHostedOperatorConfig(openModeFile,repoRoot));
+   expectRefuse(()=>loadHostedOperatorConfig(openModeFile,repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>verifiedHostedInstallation({...baseConfig.installation,origin:'https://prism.uor.foundation'}));
    expectRefuse(()=>verifiedHostedInstallation({...baseConfig.installation,origin:'https://slot.workers.dev'}));
    expectRefuse(()=>verifiedHostedInstallation({...baseConfig.installation,receiptSha256:sha('other')}));
@@ -582,8 +741,14 @@ async function runSelfTest(){
    expectRefuse(()=>verifiedHostedInstallation({...baseConfig.installation,slotSha256:'0'.repeat(64)}));
    expectRefuse(()=>checkExistingProfilePath(emptyProfile,repoRoot));
    expectRefuse(()=>checkExistingProfilePath(repoRoot,repoRoot));
-   expectRefuse(()=>loadHostedOperatorConfig(write600('same-key.json',{...baseConfig,reviewer:{...baseConfig.reviewer,keyFile:agentKeyFile}}),repoRoot));
-   expectRefuse(()=>loadHostedOperatorConfig(write600('bad-name.json',{...baseConfig,testnetName:'Bad_Name'}),repoRoot));
+   expectRefuse(()=>loadHostedOperatorConfig(write600('same-key.json',{...baseConfig,reviewer:{...baseConfig.reviewer,keyFile:agentKeyFile}}),repoRoot,{requireReviewerCheckout:false}));
+   expectRefuse(()=>loadHostedOperatorConfig(write600('bad-name.json',{...baseConfig,testnetName:'Bad_Name'}),repoRoot,{requireReviewerCheckout:false}));
+   expectRefuse(()=>loadHostedOperatorConfig(validConfigFile,repoRoot,{requireReviewerCheckout:true}));
+   expectRefuse(()=>loadHostedOperatorConfig(write600('no-entry.json',{...baseConfig,installation:{...baseConfig.installation,entryPointSha256:undefined}}),repoRoot,{requireReviewerCheckout:false}));
+   const contribDir=write600('contrib-dir.json',{...directory,issuedCertificates:[{certificate:{...directory.issuedCertificates[0].certificate,role:'contributor'}}]});
+   expectRefuse(()=>loadHostedOperatorConfig(write600('contrib-op.json',{...baseConfig,reviewer:{...baseConfig.reviewer,directoryFile:contribDir}}),repoRoot,{requireReviewerCheckout:false}));
+   const revokedDir=write600('revoked-dir.json',{...directory,issuedCertificates:[{certificate:{...directory.issuedCertificates[0].certificate,revoked:true}}]});
+   expectRefuse(()=>loadHostedOperatorConfig(write600('revoked-op.json',{...baseConfig,reviewer:{...baseConfig.reviewer,directoryFile:revokedDir}}),repoRoot,{requireReviewerCheckout:false}));
    expectRefuse(()=>assertHostedNoLeaks(JSON.stringify({draftKey}),[draftKey]));
    expectRefuse(()=>assertHostedNoLeaks('edit-'+sha('x')+'@'+sha('y'),[]));
    expectRefuse(()=>assertHostedNoLeaks('Bearer secret',[]));
@@ -627,7 +792,7 @@ async function runSelfTest(){
        const out=document.getElementById('comp-output'),st=document.getElementById('workspace-status');
        const setOut=v=>{out.textContent=JSON.stringify(v)};
        const mcp=async(name,args)=>{
-         const r=await fetch('/mcp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})});
+         const r=await fetch('/mcp',{method:'POST',headers:{'content-type':'application/json','authorization':${JSON.stringify('Bearer mock-owner-token')}},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})});
          return (await r.json()).result.structuredContent;
        };
        document.getElementById('workspace-restore').onclick=async()=>{
@@ -656,13 +821,18 @@ async function runSelfTest(){
        };
      </script></body></html>`;
 
-   const handleRpc=body=>{
+   const handleRpc=(body,reqHeaders)=>{
      if(body.method==='initialize')return {protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'mock-sg',version:'1.0.0'}};
      if(body.method==='tools/list')return {tools:[{name:'prism_compile'},{name:'prism_workspace_draft'},{name:'who_am_i'}]};
      if(body.method==='notifications/initialized')return {};
      if(body.method==='tools/call'){
        const {name,arguments:args}=body.params;
-       if(name==='who_am_i')return {content:[],structuredContent:{uri:'uor://sg-agent',owner:'uor://sg-owner',role:'contributor',isDelegatedAgent:true}};
+       if(name==='who_am_i'){
+         if(reqHeaders?.authorization==='Bearer mock-owner-token'){
+           return {content:[],structuredContent:{authenticated:true,uri:'uor://sg-owner',owner:'uor://sg-owner',publicKeyRaw:owner.jwk.x,role:'member',isMaintainer:false,isDelegatedAgent:false}};
+         }
+         return {content:[],structuredContent:{authenticated:true,uri:'uor://sg-agent',owner:'uor://sg-owner',publicKeyRaw:agentKey.jwk.x,role:'contributor',isDelegatedAgent:true}};
+       }
        if(name==='prism_compile'){
          const ctx=args.context??{};
          if(ctx.view==='model')return {content:[],structuredContent:{runtime:{services:{'compiler.chunks':{inputs:['args','action'],output:{$branch:[true,{$let:[['n',0],['width',{$branch:[false,0,46000]}]]},null]}}}}}};
@@ -725,7 +895,7 @@ async function runSelfTest(){
      }
      if(req.url==='/mcp'){
        const body=raw?JSON.parse(raw):{};
-       const out=handleRpc(body);
+       const out=handleRpc(body,req.headers);
        res.writeHead(200,{'content-type':'application/json','x-prism-ledger':ledgerSha});
        if(out?.isError){
          return res.end(JSON.stringify({jsonrpc:'2.0',id:body.id??1,result:{isError:true,content:out.content,structuredContent:out.structuredContent}}));
@@ -810,18 +980,30 @@ async function runSelfTest(){
    });
    fs.mkdirSync(path.join(temp,'reviewer-cwd'),{recursive:true});
 
+   // Verify real publicKeyRaw key fingerprints for owner, keyFile agent, and OAuth agent.
    const runResult=await runHostedTwoGeneration({
      operator:loaded,
      loopback,
      chromiumPath,
      reviewerDriver,
-     engines,
-     ownerKeySha256:owner.keySha,
-     agentKeySha256:agentKey.keySha,
-     reviewerKeySha256:reviewerKey.keySha
+     engines
    });
+   assert.equal(runResult.record.journey.identities.account,owner.keySha);
+   assert.equal(runResult.record.journey.identities.agent,agentKey.keySha);
+   assert.equal(runResult.record.journey.identities.reviewer,reviewerKey.keySha);
 
-   // Maintainer signs the prepared statement separately; verify with reviewHostedSelfGeneration.
+   // Delegated OAuth bearerToken mode also binds verified publicKeyRaw (not URI).
+   const oauthDir=path.join(temp,'oauth-agent');
+   fs.mkdirSync(oauthDir,{recursive:true});
+   const oauthAuthor=await runSandboxedAgent({
+     endpoint:origin+'/mcp',loopback,agent:{token:'mock-oauth-delegated-token'},draftKey,expectedLedger:ledgerSha,
+     workDir:oauthDir,phase:'author',
+     intent:{expectedSource,record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}}
+   });
+   assert.equal(oauthAuthor.publicKeyRaw,agentKey.jwk.x);
+   assert.equal('sha256:'+sha(oauthAuthor.publicKeyRaw),agentKey.keySha);
+
+   // Maintainer signs the prepared statement separately; verify via detached --verify.
    const req=runResult.signingRequest;
    const envelope={
      payloadType:req.payloadType,
@@ -829,22 +1011,26 @@ async function runSelfTest(){
      publicKeyRaw:reviewerKey.jwk.x,
      signatureBase64:sign(null,Buffer.from(req.dssePaeBase64,'base64'),reviewerKey.privateKey).toString('base64')
    };
-   const verifiedVerdict=reviewHostedSelfGeneration(
-     {...runResult.record,publisher:{...runResult.record.publisher,envelope}},
-     {
-       installation:baseConfig.installation.ledger,
-       receipt:receiptBytes,
-       entryPointSha256:entrySha,
-       directory,
-       reviewer:'uor://sg-reviewer'
-     }
+   const savedRecordPath=write600('record.json',runResult.record);
+   const savedEnvelopePath=write600('envelope.json',envelope);
+   const {stdout:verifyOut}=await promisify(execFile)(
+     process.execPath,
+     [fileURLToPath(import.meta.url),'--verify','--operator',validConfigFile,'--record',savedRecordPath,'--envelope',savedEnvelopePath]
    );
+   const verifiedVerdict=JSON.parse(verifyOut);
    assert.equal(verifiedVerdict.signatureVerified,true);
    assert.equal(verifiedVerdict.releaseReady,false);
    assert.equal(verifiedVerdict.generations,2);
    assert.equal(verifiedVerdict.engines,2);
    assert.ok(fs.existsSync(privateHandoff));
    assert.equal(fs.statSync(privateHandoff).mode&0o077,0);
+
+   // Tampered record fails detached --verify.
+   const badRecordPath=write600('bad-record.json',{...runResult.record,journey:{...runResult.record.journey,node:'v0.0.0'}});
+   await assert.rejects(()=>promisify(execFile)(
+     process.execPath,
+     [fileURLToPath(import.meta.url),'--verify','--operator',validConfigFile,'--record',badRecordPath,'--envelope',savedEnvelopePath]
+   ));
 
    server.close();
    console.log(JSON.stringify({
@@ -866,23 +1052,47 @@ async function runSelfTest(){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.includes('--self-test')){
    await runSelfTest();
+ }else if(process.argv.includes('--verify')){
+   const operatorFile=option('operator');
+   const recordFile=option('record');
+   const envelopeFile=option('envelope');
+   assert.ok(operatorFile&&recordFile&&envelopeFile,'Usage: --verify --operator <file> --record <saved.json> --envelope <signed.json>');
+   const operator=loadHostedOperatorConfig(operatorFile,repoRoot,{requireReviewerCheckout:false});
+   const saved=JSON.parse(fs.readFileSync(recordFile,'utf8'));
+   const record=saved.record??saved;
+   const envelope=JSON.parse(fs.readFileSync(envelopeFile,'utf8'));
+   const verdict=reviewHostedSelfGeneration(
+     {...record,publisher:{...record.publisher,envelope}},
+     operator.trusted
+   );
+   const text=JSON.stringify(verdict,null,2)+'\n';
+   assertHostedNoLeaks(text,[operator.draftKey,operator.agent.token,operator.reviewer.token].filter(Boolean));
+   console.log(text);
  }else if(process.argv.includes('--operator')){
    const operatorFile=option('operator');
    const outFile=option('out');
-   const envelopeFile=option('envelope');
-   const operator=loadHostedOperatorConfig(operatorFile,repoRoot);
+   const loopback=option('loopback');
+   // Validate installation, entryPoint, receipt, directory cert AND reviewerCheckout
+   // BEFORE any network call or write occurs.
+   const operator=loadHostedOperatorConfig(operatorFile,repoRoot,{requireReviewerCheckout:true});
    const chromiumPath=findChromium();
    assert.ok(chromiumPath,'Chromium executable not found (set CHROMIUM)');
-   const envelope=envelopeFile?JSON.parse(fs.readFileSync(envelopeFile,'utf8')):undefined;
-   const reviewerDriver=async()=>{
-     assert.ok(operator.reviewer.reviewerCheckout,'Set operator.reviewer.reviewerCheckout to PR #31 build/dispatch-model');
-     throw Error('Provide live #31 readerPackage/reviewWith adapter for '+operator.reviewer.reviewerCheckout);
-   };
-   const result=await runHostedTwoGeneration({operator,chromiumPath,reviewerDriver,engines:[],envelope});
-   const publicOutput=JSON.stringify(result,null,2)+'\n';
-   assertHostedNoLeaks(publicOutput,[operator.draftKey,operator.agent.token,operator.reviewer.token].filter(Boolean));
-   if(outFile)fs.writeFileSync(outFile,publicOutput);
-   console.log(publicOutput);
+   const verified=verifiedHostedInstallation(operator.installation);
+   const reviewerHandle=await openIndependentReviewer({operator,verified,loopback});
+   try{
+     const result=await runHostedTwoGeneration({
+       operator,
+       loopback,
+       chromiumPath,
+       reviewerDriver:input=>reviewerHandle.prepareReviewInput(input)
+     });
+     const publicOutput=JSON.stringify(result,null,2)+'\n';
+     assertHostedNoLeaks(publicOutput,[operator.draftKey,operator.agent.token,operator.reviewer.token].filter(Boolean));
+     if(outFile)fs.writeFileSync(outFile,publicOutput);
+     console.log(publicOutput);
+   }finally{
+     reviewerHandle.close();
+   }
  }else{
    await runPreflight();
  }
