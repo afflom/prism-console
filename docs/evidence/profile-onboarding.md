@@ -3,7 +3,7 @@
 Run from build/dispatch-model with JOURNEYS pointing to the corresponding directory of #27 at 8e282ba. Use the peer-v2 package documented for peer onboarding as input. Set BRIDGE to this checkout's build/dispatch-model.
 
 ```sh
-(cd "$JOURNEYS" && CHROMIUM=/usr/bin/chromium node tests/visibility-race.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json" && node bootstrap/profile-visibility.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json")
+(cd "$JOURNEYS" && node bootstrap/profile-visibility.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json" && CHROMIUM=/usr/bin/chromium node tests/visibility-race.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json")
 node bootstrap/package-slot.mjs build/peer-profile --model tests/peer-origin.json ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8 "$JOURNEYS/build/profile-visibility.json" c20e5ee75a3d5b0e4c9d822d28be4d544ca39c08006cb75b3850fffb2af9745e c8f6ec0e899e4ca1c87d7e86b87e54603d0280c9fd9bcbb68d30fea17d4b8658
 CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-profile --browser --capture "$JOURNEYS" --onboarding --profile-fix
 ```
