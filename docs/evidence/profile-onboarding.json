@@ -9,12 +9,12 @@
         "kind": "publisher-testnet",
         "publisher": "uor://uor.foundation",
         "installationSha256": "4d8a4ae13b11a123e80a83725a985a5dcbd04b0ae083905048fbdb2ff272bc7d",
-        "ledgerSha256": "1f18935b998ca9b8938ebc212dd05920a852a4614117a06f3ac9f18c14953119"
+        "ledgerSha256": "8b13132fc5af932a098a9590ac8768c1fd389548ed14375e2aa5411faeeae4f6"
       },
       "slotSha256": "c8a4ffb0f5e864c8a33fd63111c1c98b41ea3390a2e062d863ff46c569235879",
       "origin": "https://bridge.test"
     },
-    "reviewSha256": "8696049648bf6e803edebd2e0a2ab488a5df64baee789de9d6c2d60f7ac8b28e",
+    "reviewSha256": "2cef67da58a4c7e402cba8df3289168a266186d489b4bcde5ae456be9513bbf3",
     "expected": [
       "J-01-cold-home-boot",
       "J-02-address-bar-resolve",
@@ -96,15 +96,17 @@
       "J-33-onboarding-assistant-connect"
     ],
     "observed": [
+      "J-01-cold-home-boot",
+      "J-03-hiding-app-drawer",
       "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-19-no-redundant-launcher-chrome",
       "MJ-38",
       "J-30-guided-onboarding-account-creation",
       "J-31-onboarding-profile-publish"
     ],
     "incomplete": [
-      "J-01-cold-home-boot",
       "J-02-address-bar-resolve",
-      "J-03-hiding-app-drawer",
       "J-04-explorer-zero-default-discovery",
       "J-05-install-and-pin-favorites",
       "J-06-media-playback-light-dark-a11y",
@@ -115,11 +117,9 @@
       "J-11-in-prism-compiler",
       "J-12-schema-generated-forms",
       "J-13-in-prism-testnet-j01-j14",
-      "J-15-profile-drawer-quick-controls",
       "J-16-account-custody-and-assistants",
       "J-17-profile-photo-and-humane-ux",
       "J-18-semantic-browser-rendering",
-      "J-19-no-redundant-launcher-chrome",
       "J-20-admission-stub-and-component-intent",
       "J-21-hoare-triple-persistence-and-protocol-closure",
       "J-22-wasm-admission-planted-defect-rejection",
@@ -137,7 +137,11 @@
       "J-33-onboarding-assistant-connect"
     ],
     "sessionPassed": [
+      "J-01-cold-home-boot",
+      "J-03-hiding-app-drawer",
       "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-19-no-redundant-launcher-chrome",
       "MJ-38",
       "J-30-guided-onboarding-account-creation",
       "J-31-onboarding-profile-publish"
@@ -149,24 +153,24 @@
         "steps": [
           {
             "control": "skip-to-main",
-            "observed": false
+            "observed": true
           },
           {
             "control": "nav-home",
-            "observed": false
+            "observed": true
           },
           {
             "control": "noti-toggle-btn",
-            "observed": false
+            "observed": true
           },
           {
             "control": "noti-dismiss-btn",
-            "observed": false
+            "observed": true
           }
         ],
-        "status": "incomplete",
-        "sessionPassed": false,
-        "reason": "Missing independent review"
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "b787bee2fe9a3c4841ee71b76acd468f2fc59bcbdf1734062cb3e747bec0fce8"
       },
       {
         "id": "J-02-address-bar-resolve",
@@ -199,28 +203,28 @@
         "steps": [
           {
             "control": "dock-drawer-toggle",
-            "observed": false
+            "observed": true
           },
           {
             "control": "drawer-search-input",
-            "observed": false
+            "observed": true
           },
           {
             "control": "drawer-close-btn",
-            "observed": false
+            "observed": true
           },
           {
             "control": "fav-btn-browser",
-            "observed": false
+            "observed": true
           },
           {
             "control": "fav-btn-explorer",
-            "observed": false
+            "observed": true
           }
         ],
-        "status": "incomplete",
-        "sessionPassed": false,
-        "reason": "Missing independent review"
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "554eabff17641c3fae315200a9e72103c27d98fa8370e00b8c82ab5a8b28aea1"
       },
       {
         "id": "J-04-explorer-zero-default-discovery",
@@ -503,7 +507,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "599eb77ffb38beeeae85c99ec46060935dae5ec172e88c24d9bc0945cdaeb9b1"
+        "receipt": "7f3ccc61d0b5cba562915f5cee8ffd28aaded9507f2a01aafabf9c1db093e42b"
       },
       {
         "id": "J-15-profile-drawer-quick-controls",
@@ -511,24 +515,24 @@
         "steps": [
           {
             "control": "noti-profile-btn",
-            "observed": false
+            "observed": true
           },
           {
             "control": "pdrawer-dnd-toggle",
-            "observed": false
+            "observed": true
           },
           {
             "control": "pdrawer-theme-dark",
-            "observed": false
+            "observed": true
           },
           {
             "control": "pdrawer-nav-settings",
-            "observed": false
+            "observed": true
           }
         ],
-        "status": "incomplete",
-        "sessionPassed": false,
-        "reason": "Missing independent review"
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "14c74f7cd1e98624f6050d6e338d4fae509a048e64ed01076579a1e364610dfd"
       },
       {
         "id": "J-16-account-custody-and-assistants",
@@ -611,24 +615,24 @@
         "steps": [
           {
             "control": "prism-favorites-dock",
-            "observed": false
+            "observed": true
           },
           {
             "control": "noti-profile-btn",
-            "observed": false
+            "observed": true
           },
           {
             "control": "prism-profile-drawer",
-            "observed": false
+            "observed": true
           },
           {
             "control": "personal-subnav",
-            "observed": false
+            "observed": true
           }
         ],
-        "status": "incomplete",
-        "sessionPassed": false,
-        "reason": "Missing independent review"
+        "status": "observed",
+        "sessionPassed": true,
+        "receipt": "a8d5f13c25e51a7837e7abddb143fe9398c9a55eb904671e91868623fd3b980f"
       },
       {
         "id": "J-20-admission-stub-and-component-intent",
@@ -862,7 +866,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "9659b8803f35142530ffd665731faa08f4ac5f0282ed35d30fa573f9a5ce5d95"
+        "receipt": "a31dd67ca76984e1d3714211499a96a43ed8d0da82ec6dfdd2c52ce2ed5ba9a0"
       },
       {
         "id": "J-26-durable-rekor-draft-scm-handoff",
@@ -1007,7 +1011,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "64a583496afa88982a9cb1d63b85b04b384ceb1b382b0b8996130117e0308669"
+        "receipt": "ac6f54bbcff6c30457ffc500ba3575a38e23733c9f4385a0bfd92ccb411b4547"
       },
       {
         "id": "J-31-onboarding-profile-publish",
@@ -1040,7 +1044,7 @@
         ],
         "status": "observed",
         "sessionPassed": true,
-        "receipt": "2abd8154c26f77621b23fe886721f0fbdfbf0128940c2177e3bb857f5d216c0e"
+        "receipt": "4ce5cdcd3391306cd4759c92bf7011f3ffa0ffa68ba4f151c5c62efb2515217a"
       },
       {
         "id": "J-32-onboarding-oidc-link-and-verify",

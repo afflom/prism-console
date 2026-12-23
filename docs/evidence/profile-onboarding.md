@@ -1,6 +1,6 @@
 # Private profile and recovery
 
-Run from build/dispatch-model with JOURNEYS pointing to the corresponding directory of #27 at 8e282ba. Use the peer-v2 package documented for peer onboarding as input. Set BRIDGE to this checkout's build/dispatch-model.
+Run from build/dispatch-model with JOURNEYS pointing to the corresponding directory of #27 at 44a1678. Use the peer-v2 package documented for peer onboarding as input. Set BRIDGE to this checkout's build/dispatch-model.
 
 ```sh
 (cd "$JOURNEYS" && node bootstrap/profile-visibility.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json" && CHROMIUM=/usr/bin/chromium node tests/visibility-race.mjs "$BRIDGE/build/peer-v2/publisher-testnet.json")
@@ -8,4 +8,4 @@ node bootstrap/package-slot.mjs build/peer-profile --model tests/peer-origin.jso
 CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-profile --browser --capture "$JOURNEYS" --onboarding --profile-fix
 ```
 
-The manifest starts with f6774b79. Three runs passed on Chromium 156. The attached profile-onboarding.json records one run. Ledger identities are disposable. Each run uses synthetic authorities and a local checkpoint witness. No publisher installation was verified. The older peer-onboarding.json predates the privacy race regression test and cannot establish reliable persistence. This fixed image covers four journeys and leaves 33 incomplete.
+The manifest starts with f6774b79. The first four journeys passed three times on Chromium 156. The expanded run adds independent action and readback contexts for J-01, J-03, J-15 and J-19. Each context also reads the same workspace through GraphQL so static navigation alone cannot satisfy ledger checks. The attached profile-onboarding.json records one run. Ledger identities are disposable. Each run uses synthetic authorities and a local checkpoint witness. No publisher installation was verified. The older peer-onboarding.json predates the privacy race regression test and cannot establish reliable persistence. This fixed image covers eight journeys and leaves 29 incomplete.
