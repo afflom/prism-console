@@ -103,3 +103,33 @@ lock and credential changes. There were no stale writes in 15 navigation
 overlaps. Both engines passed 16 chunks and 86 admission cases each.
 The initial comparison preserved all 557 approvals and 315 open callbacks.
 All 8,000 paired sessions agreed. Both compiler engines also rejected all five altered stage models on the 7204f2e7 parent.
+
+## Clear the reader and check before sending
+
+Build `--reader-reset` from 1638ad93. SHA-256
+`ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241`
+covers 8,032,509 bytes. A change of signer observed by the drawer now
+removes the document, app stage, address, proof, pill and navigation
+history. The reader shows the start links. A key lookup finishing after
+a navigation or identity change can no longer send the old request.
+The local fallback checks HTTP success before parsing JSON.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-reset
+node --expose-gc tests/stage.mjs --bundle build/reader-reset.json
+node tests/installed-intents.mjs --reader-session
+node tests/installed-intents.mjs --reader-reset
+node tests/stage-commit.mjs --reader-reset
+node tests/reader-flow.mjs --reader-reset
+node tests/browsing-overlap.mjs --reader-reset
+node tests/reader-display.mjs --reader-reset
+node tests/browsing.mjs 8000 build/reader-session.json build/reader-reset.json
+```
+
+The 1638ad93 control still sends after lock, subject change and newer
+navigation. The new child stops all three and keeps the same-key case.
+The reader test accepts a successful local copy and rejects a 404 without
+parsing its body. Both engines passed 16 chunks and 86 admission cases.
+All 8,000 paired sessions with successful HTTP fixtures agreed. The
+18 delayed handlers and 15 navigation overlaps passed. The callback
+comparison retained 557 approvals with 315 open.
