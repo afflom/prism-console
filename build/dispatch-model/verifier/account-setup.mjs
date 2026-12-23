@@ -48,7 +48,7 @@ export function accountSetupPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The setup rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-4),fixed(compiled),'The compiler does not check the setup rules');
+ assert.deepEqual(checks.at(source.runtime.browsing?-5:-4),fixed(compiled),'The compiler does not check the setup rules');
  assert.ok(drivers.controller[at-1].endsWith('const setup=')&&drivers.controller[at+1].startsWith(';function setupIs('));
  return [JSON.stringify(accountSetup)];
 }
