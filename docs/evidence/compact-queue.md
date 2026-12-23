@@ -58,3 +58,30 @@ Both independent inventory digests were
 `db090e47bd3af75ad13c666da0f3f6ffcdbc19aa7196b0998dac633066629e78`.
 The installed image passed 86 staging checks on each engine. Approval and
 production release are outside this fixture.
+
+## Signed refusal controls
+
+Repeat the service test with the fault cases enabled at d6f35b7.
+
+```sh
+node --max-old-space-size=2950 tests/staging-inventory.mjs --bundle build/compact-hardened.json --queue-faults --compact-review "$REVIEW" --evidence build/compact-faults.json
+```
+
+The first four requests use independently rebuilt documents with a missing
+last record, repeated record, exchanged final pair or a valid UI receipt
+from an older distribution. Each document commits to its own altered list.
+The fifth keeps the correct list but changes the inventory digest. All
+five use fresh signed index receipts. The sixth keeps the correct signed
+document but changes an inline predicate hash.
+
+The test snapshots the staged ledger entries, active state and write count
+after staging each input and before submitting it. It compares them again
+after each rejection, then submits the valid control to the same receiver.
+
+The [signed refusal report](compact-faults.json) records 19 cases and
+resumption per engine. Both engines refused all six mutations with
+`INCOMPLETE_RELEASE_ARTIFACT_CLOSURE`, zero additional writes and unchanged
+staged entries and active revision. The valid proposal then reached
+`ready_to_sign` on each. The only changes in the original 13 results
+are the oversize case name and its explicit PAYLOAD_EXCEEDS_85KB_CAP
+classification. The same 85 KB refusal appeared in both runs.
