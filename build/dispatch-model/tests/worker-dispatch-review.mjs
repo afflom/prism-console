@@ -1,4 +1,4 @@
-import {projectionReviewImage,workerReviewImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
+import {requestReviewImage,projectionReviewImage,workerReviewImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 // Independent review of the three worker groups serveGraphPreview,
 // runKernelRequest and renderBootstrapAnchorHtml. This branch wrote none of
 // them. Every answer is worked out again here from the models and compared.
@@ -15,11 +15,11 @@ const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!/^--(
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js';
 // The common input, the build with the corrected recovery page, and on top of
 // it the build with the worker's decisions in the model.
-const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',reviewedWorker=name==='projection-review'||name==='worker-review'||name==='combined-enrollment',modeled=name==='edge-dispatch'||reviewedWorker;
+const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',reviewedWorker=name==='request-review'||name==='projection-review'||name==='worker-review'||name==='combined-enrollment',modeled=name==='edge-dispatch'||reviewedWorker;
 const raw=readFileSync('build/'+name+'.json');
 assert.equal(sha(raw),{'issuer-transport':'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','recovery-page':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e',
  'shared-browser':'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb',
- 'projection-review':projectionReviewImage,'worker-review':workerReviewImage,'combined-enrollment':combinedEnrollmentImage,'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
+ 'request-review':requestReviewImage,'projection-review':projectionReviewImage,'worker-review':workerReviewImage,'combined-enrollment':combinedEnrollmentImage,'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
 const image=JSON.parse(raw),original=image.assets[edge].bodyText;
 const source=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText),{runtime}=source;
 // Changes that the comparisons below must notice, each in a reviewed adapter
@@ -62,6 +62,12 @@ const modelChanges=[
  ['--page',"(!e.query||f.searchParams.has(e.query))","true"],
  ['--page',"y!=='gateway'&&m===\"HEAD\"?null:",""]
 ];
+if(name==='request-review')modelChanges.push(
+ ['--loop','b.status===policy.grant.status','true'],
+ ['--loop','b.ops?.[0]?.op===effects.anchor','false'],
+ ['--loop','i.headers[policy.authorization]=d[policy.grant.header]','void 0'],
+ ['--loop','w<MAX_REQUEST_STEPS','w<1']
+);
 if(modeled)changes.splice(0,Infinity,...modelChanges);
 const change=args.find(a=>a.startsWith('--change='))?.slice(9),text=change===undefined?original:original.replace(changes[change][1],()=>changes[change][2]);
 for(const [i,[,from]] of changes.entries())assert.equal(original.split(from).length,2,'Change '+i);
@@ -518,6 +524,35 @@ if(modeled&&(on('--rows'))){
   assert.deepEqual(await go([{op:'cache_del'},{op:'fetch',method:'POST',url:ledger.origin+ledger.index}]),{c:{reference:{a:1},candidate:{a:1}}});assert.deepEqual(back[0],{ok:7});assert.equal(asked[0].origin,'https://o.test');
   assert.equal(await go([{op:'fetch',method:'POST',url:ledger.origin+ledger.entries}]),'Effect not permitted in replay');
   await go([],true);assert.equal(JSON.parse(asked[0].bodyText).params.name,'first');saw('rows replay');}
+}
+if(name==='request-review'&&on('--rows')){
+ const {request,review}=rowsOf(),policy=review.request;
+ Object.assign(policy,{scheme:'custom://',authorization:'test-auth',
+  grant:{header:'token',complete:'commit',status:201},
+  exports:{begin:'start',advance:'resume'},
+  effects:{anchor:'seal',batch:'many',consent:'approve',answer:'done'}});
+ const host=await withRows({review,request:[request[1],request[4],request[5]]});
+ const url=new URL('https://a.test/'),run=()=>host.runKernelRequest({},'cid',new Request(url),url);
+ let steps,seen;
+ host.swap.createHostEnv(plain);
+ host.swap.openGrant(async()=>({token:'test',commit:true}));
+ host.swap.instantiateKernel(async()=>({exports:{
+  start:x=>{assert.equal(x.h.origin,'custom://a.test');assert.equal(x.h.headers['test-auth'],'test');return {h:steps.shift()}},
+  resume:()=>({h:steps.shift()})
+ }}));
+ host.swap.finishGrant(async()=> 'commit');
+ host.swap.renderConsent(()=> 'consent');
+ host.swap.signDraftContent(async row=>({...row,signed:true}));
+ host.swap.execEffect(async row=>{seen=row;return {}});
+ steps=[{op:'many',ops:[{op:'seal'},{op:'seal'}]},{op:'done',status:201}];
+ assert.equal(await run(),'commit');
+ assert.deepEqual(seen,{op:'many',ops:[{op:'seal',signed:true},{op:'seal'}]});
+ steps=[{op:'seal'},{op:'done',status:200,body:'reply'}];
+ assert.equal(await (await run()).text(),'reply');
+ assert.deepEqual(seen,{op:'seal',signed:true});
+ steps=[{op:'approve'}];
+ assert.equal(await run(),'consent');
+ saw('rows kernel request');
 }
 if(reviewedWorker&&on('--rows')){
  const {review,preview}=rowsOf();

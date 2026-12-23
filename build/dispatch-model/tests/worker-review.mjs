@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {projectionReviewImage,workerReviewImage,readerSigningImage} from '../verifier/signing-journey.mjs';
-import {projectionReview,workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
+import {requestReviewImage,projectionReviewImage,workerReviewImage,readerSigningImage} from '../verifier/signing-journey.mjs';
+import {requestReview,projectionReview,workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
 const edge='/artifacts/edge-translator-shim.js',sha=x=>createHash('sha256').update(x).digest('hex');
 const read=(name,pin)=>{
  const raw=readFileSync('build/'+name+'.json');
@@ -14,10 +14,17 @@ const read=(name,pin)=>{
  return JSON.parse(raw);
 };
 const projection=process.argv.includes('--projection-review');
-const selected=projection?projectionReview:workerReview;
-const parent=read('reader-signing',readerSigningImage),child=projection?read('projection-review',projectionReviewImage):read('worker-review',workerReviewImage);
+const request=process.argv.includes('--request-review');
+assert.ok(!(request&&projection));
+const selected=request?requestReview:projection?projectionReview:workerReview;
+const parent=read('reader-signing',readerSigningImage),child=request?read('request-review',requestReviewImage):projection?read('projection-review',projectionReviewImage):read('worker-review',workerReviewImage);
 const source=JSON.parse(child.assets[sourcePath].bodyText),{runtime}=source,text=child.assets[edge].bodyText;
-const controls=projection?[
+const controls=request?[
+ p=>p.request.grant.status=403,
+ p=>p.request.effects.anchor='read',
+ p=>p.request.exports.begin='other',
+ p=>p.request.authorization='other'
+]:projection?[
  p=>p.projection.actor[1].active=true,
  p=>p.projection.steps.splice(4,1),
  p=>p.projection.lookahead=0,
@@ -30,7 +37,7 @@ const controls=projection?[
  p=>p.flow.key.length=42
 ];
 const compiler=process.argv.includes('--compiler');
-assert.equal(process.argv.length,2+Number(projection)+Number(compiler));
+assert.equal(process.argv.length,2+Number(request)+Number(projection)+Number(compiler));
 if(compiler){
  const host=await loadHost(text);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');

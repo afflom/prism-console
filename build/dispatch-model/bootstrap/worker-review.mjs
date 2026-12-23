@@ -3,18 +3,22 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parseExpressionAt} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
-import {rules,helpers,guard,compiled,workerReview,projectionReview} from '../verifier/edge-dispatch.mjs';
+import {rules,helpers,guard,compiled,workerReview,projectionReview,requestReview} from '../verifier/edge-dispatch.mjs';
 import {changer} from './handoff-review.mjs';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
 export function installProjectionReview(source,lib,host){
  return installWorkerReview(source,lib,host,true);
 }
-export function installWorkerReview(source,lib,host,projection=false){
+export function installRequestReview(source,lib,host){
+ return installWorkerReview(source,lib,host,true,true);
+}
+export function installWorkerReview(source,lib,host,projection=false,request=false){
  const next=structuredClone(source.runtime.edgeDispatch),parts=lib.drivers.edgeHost;
  assert.equal(sha(canonical(next)),rules);
  next.review=JSON.parse(readFileSync(new URL('../models/worker-review.json',import.meta.url)));
  if(projection)next.review.projection=JSON.parse(readFileSync(new URL('../models/projection-review.json',import.meta.url)));
+ if(request)next.review.request=JSON.parse(readFileSync(new URL('../models/request-review.json',import.meta.url)));
  const pins={rules:sha(canonical(next)),compiled:host.blake3Hex(Buffer.from(canonical(next))),helpers:{}};
  function change(name,edits){
   const text=parts[3],prefix='async function '+name+'(',start=text.indexOf(prefix);
@@ -112,7 +116,26 @@ export function installWorkerReview(source,lib,host,projection=false){
    ['verifiedAt:H});}catch','[R.time]:H});}default:throw Error();}}throw Error();}catch']
   ]);
  }
- assert.deepEqual(pins,projection?projectionReview:workerReview);
+ if(request){
+  // The model names the request protocol. Preserve the bounded loop,
+  // existing signer, first batch item only and external call restrictions.
+  change('runKernelRequest',[
+   ['const r=String(g.method||"GET")','const policy=edgeDispatch.review.request,effects=policy.effects,r=String(g.method||policy.method)'],
+   ['origin:"https://"+publicHost','origin:policy.scheme+publicHost'],
+   ["Error('Unknown request step')",'Error(policy.errors.step)'],
+   ['if(d?.header)i.headers.authorization=d.header','if(d?.[policy.grant.header])i.headers[policy.authorization]=d[policy.grant.header]'],
+   ['f.edge_init(','f[policy.exports.begin]('],['f.edge_step(','f[policy.exports.advance]('],
+   ["b?.op==='draft_anchor'",'b?.op===effects.anchor'],
+   ["b?.op==='batch'&&b.ops?.[0]?.op==='draft_anchor'",'b?.op===effects.batch&&b.ops?.[0]?.op===effects.anchor'],
+   ['Error("Null effect from edge kernel")','Error(policy.errors.empty)'],
+   ['b.op==="consent"','b.op===effects.consent'],
+   ['d?.use&&b.op==="respond"&&b.status===200','d?.[policy.grant.complete]&&b.op===effects.answer&&b.status===policy.grant.status'],
+   ['if(b.op==="respond")','if(b.op===effects.answer)'],
+   ['e||null,j.authorization','e||null,j[policy.authorization]'],
+   ['Error("Effect step limit exceeded")','Error(policy.errors.budget)']
+  ]);
+ }
+ assert.deepEqual(pins,request?requestReview:projection?projectionReview:workerReview);
  changer(source,lib,host)('compiler.edgeHost',output=>{
   const check=output.checks.at(-1);
   assert.equal(check.error,'INVALID_RELEASE_SELECTION');

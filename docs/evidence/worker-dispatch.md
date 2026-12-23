@@ -334,3 +334,30 @@ identity policy, only the external binding name was invisible to
 both consumers in this harness. The separate 4,000-case dispatch
 comparison reported no differences. Changed helper bodies, rule
 documents and a stale compiler guard all failed verification.
+
+## Kernel request policy
+
+The request variant includes the corrected projection and the worker
+review on the same signing reader. The checked model supplies the
+origin scheme, authorization field, grant completion condition, effect
+and export names, and failure messages. The request loop still has its
+independently checked 48-step bound. The draft signer continues to
+handle a direct anchor or the first item of a batch.
+
+```sh
+node bootstrap/measured-operands.mjs --request-review
+node tests/worker-review.mjs --request-review
+node tests/worker-dispatch-review.mjs 4000 --image=request-review
+node tests/worker-dispatch-review.mjs --refusals --image=request-review
+node --expose-gc tests/stage.mjs --bundle build/request-review.json
+node tests/worker-review.mjs --request-review --compiler
+```
+
+Both engines emitted 8,073,637 bytes with SHA-256
+`28cbccd01713e03d0d40f3faa9c7dfd4da6c4802beffba21ecaeca9f7e61dfc5`.
+All 16 script chunks and 86 staging checks passed on each engine.
+The verifier refused six altered helpers, four model changes and an
+old guard. The dispatch comparison found no differences, including
+a separate test varying only the model to route grant completion,
+consent, direct and batch signing and an ordinary response. All 15
+introduced faults were detected. No callback approval is added here.
