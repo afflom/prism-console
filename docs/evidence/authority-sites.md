@@ -396,3 +396,11 @@ matched the selected session value. Userinfo accepted the access token
 one second before expiry and refused it at expiry. The code tests use
 fresh browser approvals at ages 39, 40, 59 and 60. Both configurations
 also rejected 25 invalid requests each.
+
+The issuer image has 40 direct fields. After building it, run
+`node tests/issuer-form-replay.mjs ../../docs/evidence/authority-runtime`.
+This supplies the two captured Chromium submitForm operations individually
+to rebuild_workspace on both engines, preserving text values and selection
+arrays. The checkpoint operations and all bundle bytes match the direct
+integer edits. Combining both forms into a single preview is refused
+with INVALID_FORM, as required by compiler.replay.
