@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
-import {sharedBrowser} from '../verifier/combined-origin.mjs';
+import {combinedBrowser,sharedBrowser} from '../verifier/combined-origin.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function restore(parent,parentPin,patch,patchPin,path,pin){
  assert.equal(digest(readFileSync(parent)),parentPin,parent);
@@ -16,9 +16,19 @@ function restore(parent,parentPin,patch,patchPin,path,pin){
  else writeFileSync(path,data,{flag:'wx',mode:0o600});
  console.log(path,pin);
 }
+const combined=process.argv.length===3&&process.argv[2]==='--combined-browser';
+assert.ok(process.argv.length===2||combined,'Expected no arguments or --combined-browser');
 restore('build/handoff-files-seed.json','41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d',
  'shared-browser','6cd046fe335d97b71b2973f0764e2d29706d2748e969cc0b4dac6fee23ffb28f',
  sharedBrowser.seedPath,sharedBrowser.candidate);
 restore(sharedBrowser.seedPath,sharedBrowser.candidate,
  'shared-browser-installation','cca53c4751c9bf64a9f7d9dcb5c7d7bfa323b96b183420cd56e7a17e55a60994',
  sharedBrowser.projectionPath,sharedBrowser.projected);
+if(combined){
+ restore(sharedBrowser.seedPath,sharedBrowser.candidate,
+  'combined-browser','01492afe5e4d68c6ef45c0939e3398fb893f1b3c35b06c03c12bac0e07b9fa83',
+  combinedBrowser.seedPath,combinedBrowser.candidate);
+ restore(combinedBrowser.seedPath,combinedBrowser.candidate,
+  'combined-browser-installation','f48c84bfa71b8567de76851e02e7fc749197a4c9a095d88d645d4e63cdf8b186',
+  combinedBrowser.projectionPath,combinedBrowser.projected);
+}

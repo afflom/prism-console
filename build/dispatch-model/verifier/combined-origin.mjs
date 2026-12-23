@@ -22,11 +22,21 @@ export const sharedBrowser={
  boundPath:'build/shared-browser-bound.json',
  projectionPath:'build/publisher-shared-browser-bound.json'
 };
+export const combinedBrowser={
+ candidate:'72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800',
+ originOnly:'41abd4e953115325a93d27ca639b6ca50a6e72ca057a30a586824eff1763b88a',
+ projected:'433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f',
+ requestSha256:'4f3aa68606ad597df2decb931c044baf8c3e5642cdd84754e80ac210572f4c9a',
+ seedPath:'build/combined-browser.json',
+ boundPath:'build/combined-browser-bound.json',
+ projectionPath:'build/publisher-combined-browser-bound.json'
+};
 export function selectedOrigin(args){
+ if(args.length===1&&args[0]==='--combined-browser')return combinedBrowser;
  if(args.length===1&&args[0]==='--shared-browser')return sharedBrowser;
  if(args.length===0)return {candidate,originOnly,projected,projectionPath,
    requestSha256:'59282fac085e04c250426fa37b2b41f48879551cc74d9bba805a331395649935',
    seedPath:'build/combined-live.json',boundPath:'build/combined-bound.json'};
  if(args.length===1&&args[0]==='--issuer-transport')return issuerTransport;
- throw Error('Expected no arguments, --issuer-transport or --shared-browser');
+ throw Error('Expected no arguments, --issuer-transport, --shared-browser or --combined-browser');
 }

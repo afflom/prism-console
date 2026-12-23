@@ -1214,3 +1214,43 @@ b2414887 fixture. Serve was retired without signing in. Smoke proves no
 live provider result. To combine steps from one installation, capture J-32
 while that same serve process is running and keep both review pins. A
 separate smoke run has its own installation and cannot contribute coverage.
+
+## Combined browser installation on 72effce9
+
+From build/dispatch-model in a fresh checkout use
+`node tests/shared-browser-fixture.mjs --combined-browser` to reconstruct
+the two public inputs. The fixture checks all parent, patch and output
+digests and refuses an existing file with different bytes. It contains
+no member profile, keys, service database or provider observations.
+
+For a full rebuild, start with the #8 combined-browser.json and empty
+output paths. The fixture and rebuild gave identical bytes in separate
+directories. The origin review requires the intermediate file as well.
+
+```sh
+node bootstrap/combined-origin.mjs --combined-browser
+node bootstrap/testnet-ledger.mjs --combined-browser-bound build/combined-browser-bound.json
+node tests/combined-origin-review.mjs --combined-browser
+node tests/combined-inventory.mjs --combined-browser
+node tests/combined-browser-ledger.mjs
+node tests/testnet-ledger.mjs --combined-browser-bound
+node tests/provider-demand.mjs --combined-browser --smoke
+```
+
+| Input | SHA-256 |
+|---|---|
+| Candidate | `72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800` |
+| Origin only | `41abd4e953115325a93d27ca639b6ca50a6e72ca057a30a586824eff1763b88a` |
+| Isolated installation | `433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f` |
+| Isolated kernel | `967ae43374ed5c0d68cd98c9d16d651f8855925eb4a49883d1e43458f66ac39d` |
+| Fixture request | `4f3aa68606ad597df2decb931c044baf8c3e5642cdd84754e80ac210572f4c9a` |
+
+The installation is 8,002,598 bytes. The worker passes the kernel separately
+from the request to kernelAnswer and carries the installation through
+the replay context. Both engines reproduced the complete installation.
+The eight inventory alterations failed. Cold GET and POST requests returned
+503. Single, multiple and complete invalidations left the second ledger
+untouched. Two SQLite ledgers, cold reopen and six refusals produced
+zero public workspace calls. The J-30 smoke test and first five J-32
+steps ran locally with 11 ledger responses. This grants no live link or
+publisher credit and does not transfer any result from b2414887.

@@ -1,3 +1,4 @@
+import {combinedBrowser} from '../verifier/combined-origin.mjs';
 import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -8,7 +9,7 @@ import {fixtureDirectory} from './runtime.mjs';
 import {publisherResolver,studioPin,ownedPin,reviewPin,edgeCallsPin} from './publisher-resolver.mjs';
 import {imageFile,pinnedImage,images} from '../verifier/publisher-images.mjs';
 import {fixtureBinding} from './rehearsal-ledger.mjs';
-const variants=effectLedgers.filter(([flag])=>process.argv.includes(flag));
+const variants=[...effectLedgers,['--combined-browser-bound','combined-browser-bound',combinedBrowser.originOnly,combinedBrowser.projected]].filter(([flag])=>process.argv.includes(flag));
 const [variant]=variants;
 const calls=process.argv.includes('--edge-calls');
 const review=process.argv.includes('--studio-review');

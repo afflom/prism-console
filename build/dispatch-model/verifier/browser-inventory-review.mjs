@@ -6,7 +6,7 @@ const sha=data=>createHash('sha256').update(data).digest('hex');
 const graphPin='1e4381aeec587bf38a5e178e46071bab59d45a29c2740e9452961136491bf311';
 
 const installations=new Set([selectedOrigin([]).projected,selectedOrigin(['--issuer-transport']).projected,
- selectedOrigin(['--shared-browser']).projected]);
+ selectedOrigin(['--shared-browser']).projected,selectedOrigin(['--combined-browser']).projected]);
 export function checkInventory(graph,expected,bytes){
   if(bytes&&installations.has(sha(bytes))){
     // Only these exact isolated installations have the reviewed J-23 operand.
