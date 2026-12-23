@@ -209,3 +209,23 @@ custody test now loads the emitted account setup rules. Both builds
 refused eight modified controllers and six mixed controllers. Eight
 write failures and two failed reads stopped safely. Four disposable
 keys signed after reload. Neither review establishes release acceptance.
+
+### Catalogue locals on the prior interpreter
+
+An optional size pass changes local names in the sealed compiler
+plans on 51b916f5. This variant is independent of the named instruction
+parts and does not install a new rule in compiler.expandPlan.
+
+```sh
+node --max-old-space-size=2750 bootstrap/measured-operands.mjs --catalog-locals
+node tests/catalog-locals.mjs
+```
+
+Native and portable produced the same 8,349,283 bytes with SHA-256
+`6f2683025ca6b823d6dea19ac5f009157bef5bf7d99f5da6b8961e2023389eb4`.
+The comparison resolves every bind and read by ordinal in 11 changed
+local tables. Restoring those names and the catalogue layout recovers
+the parent source and library. The Wasm, browser controller, worker and
+HTML remain identical. This saves 6,574 bytes and leaves 39,324 before
+evidence. The changed source and library still require independent
+review. No evidence is transferred from the parent.
