@@ -271,6 +271,10 @@ const displayReaders=[
 // Measurement readers only. Source implementations and test sequencing stay open.
 // Exact member locations, excluding the application operations in this object.
 const sourceReaders=[
+ ['browserSamples','written','44a4e6bcade9614d7bbdc193014af8ba6d41a7f531c82608f18ed9beac8d98e4','generic-host',['probeSources.written']],
+ ['browserSamples','(anonymous)','a6d17915dec171486054ad6354e9f4a4d8a81fb2bf9535657bd78f1201315436','generic-host',['probeSources.written']],
+ ['browserSamples','(anonymous)','52f4c1231656c0dc7cade9188d04377b7be53ae883eeb3e72dc6ca2103186cac','generic-host',['probeSources.written']],
+ ['browserSamples','stored','bbb8edb35e1a7483acc8662f3ddb9b439b9da785a4eeb0688868975a66a932c5','generic-storage',['probeSources.stored']],
  ['browserSamples','graph','be68c3c5edf4886d005a417350b4708c0db2f16ef954605c145183c08ad5f017','generic-transport',['probeSources.graph']],
  ['browserSamples','read','84a6bce6a0e7827e04c5c4128ce40d5467db8222f4355687adfde67d00532dc7','generic-transport',['probeSources.read']],
  ['browserSamples','status','b70edf13735b8ea0c3b9570079027fb1c4db50eb9e0418888fa6193021b02a46','generic-transport',['probeSources.status']],

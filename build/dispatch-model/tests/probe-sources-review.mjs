@@ -1,5 +1,5 @@
-// Exercise the emitted measurement adapters with a real DOM. Stub only
-// transport and data. Do not invoke trial, compile, storage or navigation.
+// Exercise the emitted measurement adapters with a real DOM. Stub
+// transport, temporary storage and data. No trial, compile or navigation.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -21,8 +21,23 @@ function source(name,pin){
 const code=source('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708');
 assert.ok(source('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8')===code);
 assert.ok(source('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d')===code);
-if(process.argv[2]==='--issuer-transport')assert.ok(source('issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536')===code);
-if(process.argv[2]==='--journey-readback')assert.ok(source('journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a')===code);
+const variants=[
+ ['issuer-pages','61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec'],
+ ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],
+ ['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4'],
+ ['latest-navigation','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0'],
+ ['latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
+ ['journey-readback','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a'],
+ ['ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96'],
+ ['drawer-collection','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482'],
+ ['recovery-page','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e'],
+];
+const extra=process.argv.slice(2);
+for(const flag of extra){
+ const row=variants.find(([name])=>flag==='--'+name);
+ assert.ok(row,'Unknown image '+flag);
+ assert.ok(source(...row)===code,'Changed measurement sources on '+flag);
+}
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
@@ -40,7 +55,22 @@ try{
      if(url==='/denied')return new Response('private',{status:403});
      return Response.json(data,{status:201});
    };
-   const env={fetch,el:id=>document.getElementById(id),config:{field:0},state:{field:false},
+   const operations=[],storage=new Map([['unrelated','keep']]);
+   let next=0,mode;
+   const localStorage={
+     setItem(key,value){
+       operations.push(['write',key,value]);
+       if(mode==='quota')throw Error(mode);
+       storage.set(key,value);
+     },
+     getItem(key){
+       operations.push(['read',key]);
+       if(mode==='denied')throw Error(mode);
+       return mode==='different'?'other':storage.get(key);
+     },
+     removeItem(key){operations.push(['remove',key]);storage.delete(key)}
+   };
+   const env={localStorage,crypto:{randomUUID:()=>String(++next)},fetch,el:id=>document.getElementById(id),config:{field:0},state:{field:false},
      probes:{requests:{read:{method:'GET'},post:{method:'POST'}}},
      gql:async(q,v)=>{calls.push([q,v]);return data}};
    const sources=Function(...Object.keys(env),code+';return probeSources;')(...Object.values(env));
@@ -60,7 +90,14 @@ try{
      run('count','items','i'),run('count','absent','i')===undefined,
      run('each','i',{label:'title'})
    ];
-   return {calls,failures,measured};
+   document.body.innerHTML='<p>firstAlpha secondBeta first alpha</p>';
+   const written=run('written',['first','second'],['Alpha','Beta','alpha','Gamma','Alpha']);
+   const saved=[];
+   for(mode of ['ok','different','quota','denied']){
+     try{saved.push(run('stored','sample.',{label:'Δ',value:false}))}
+     catch(error){saved.push(error.message)}
+   }
+   return {calls,failures,measured,written,saved,operations,remaining:[...storage]};
  },code);
  assert.deepEqual(result.failures,['Error','SyntaxError']);
  assert.deepEqual(result.calls,[
@@ -72,7 +109,14 @@ try{
    {ok:false,body:'private',result:undefined},false,0,'measured',{color:'green',unset:''},
    true,false,true,'one',true,false,2,true,[{label:'A'},{label:'B'},{label:null}]
  ]);
+ assert.deepEqual(result.written,[true,true,false,false,true].map(found=>({found})));
+ assert.deepEqual(result.saved,[true,false,'quota','denied']);
+ assert.deepEqual(result.remaining,[['unrelated','keep']]);
+ assert.deepEqual(result.operations,[1,2,3,4].flatMap(i=>{
+   const key='sample.'+i;
+   return [['write',key,'{"label":"Δ","value":false}'],...i===3?[]:[['read',key]],['remove',key]];
+ }));
  assert.deepEqual(errors,[]);
  assert.deepEqual(requests,[]);
- console.log('Measured 15 sources on identical emitted code across',process.argv[2]?4:3,'images with no network requests');
+ console.log('Measured 17 sources on identical emitted code across',3+extra.length,'images with no network requests');
 }finally{await browser.close()}
