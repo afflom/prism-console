@@ -24,6 +24,8 @@ import {
 const subjects={
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'owner-fixed':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
+ 'authority-trust':'a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1',
+ 'authority-trust-edited':'42b75873b792c08750132b6bf424d5aa6d3808e81e62055de86d236d61a5ed41',
  'publisher-studio-ownership':'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d',
  'compact-browser':'5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d',
  'short-scopes':'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584',

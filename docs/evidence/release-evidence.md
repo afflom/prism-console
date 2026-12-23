@@ -511,3 +511,22 @@ reference in the final independent review of 821b46ac from dd10b701.
 It also verifies 397 signed rehearsal records with a worker-produced
 kernel head on both J-29 paths and rejects changed bytes. These disposable
 inputs establish neither operator approval nor release readiness.
+
+## Release trust and authority settings
+
+Rebuild the [two combined images at 943fab5](https://github.com/afflom/prism-console/blob/943fab5/docs/evidence/authority-sites.md#composition-with-the-release-trust-rules)
+and put them in build/dispatch-model/build. Repeat the capability replay
+above with `authority-trust` and `authority-trust-edited` as the two image
+names. Both checks require the contributor transcript as a negative control.
+
+| Image | Available for both bodies | Transcript | Left for standards |
+| --- | ---: | ---: | ---: |
+| [Authority controls](authority-trust-review.json) | 33,548 | 8,592 | 24,956 |
+| [Four edits](authority-trust-edited-review.json) | 33,544 | 8,592 | 24,952 |
+
+All sizes are escaped bytes after replacing 414 bytes of pending documents.
+Each replay checked 11 capabilities on both engines, refused 21 mutations
+and rejected the earlier standards and capability reports. Both local
+images failed runtime.accepted. Ranks 28, 30 and 32 still refused them.
+These figures measure capacity only. No attached witness, signed
+submission or stable deployment was produced by this check.
