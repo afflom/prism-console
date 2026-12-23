@@ -35,6 +35,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const pins=new Map([['profile-fix','c20e5ee75a3d5b0e4c9d822d28be4d544ca39c08006cb75b3850fffb2af9745e'],['edge-calls',edgeCallsPin],['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
  for(const [,label,,output] of effectLedgers)pins.set(label,output);
  pins.set('issuer-bound','2b0322378581f74030ed89302dee1c676ede0bb971afc9bac57ddbb3ab59c211');
+ pins.set('issuer-reviewed','dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6');
  pins.set('issuer-signing','3ebc4732dfd080c195132f09b1a5a8394e5e05e408f8d49721c895b996b1e0aa');
  pins.set('issuer-peer','9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6');
  if(studio?.fixtureIssuer) pins.set(studio,studio.fixtureIssuer);

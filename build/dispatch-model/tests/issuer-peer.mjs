@@ -7,11 +7,12 @@ import assert from 'node:assert/strict';
 import {exerciseConsent} from './issuer-slot-browser.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {modeledRequest} from '../verifier/publisher-installation.mjs';
-import {boot,loadHost,sourcePath} from './runtime.mjs';
+import {projectVisibility} from '../bootstrap/project-visibility.mjs';
+import {sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const pack=x=>Buffer.from(JSON.stringify(x));
 
-export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false){
+export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false){
+ assert.ok(!reviewed||bound);
  assert.ok(!(signing&&bound));
  mkdirSync(dir,{mode:0o700});
  const model=JSON.parse(readFileSync('tests/peer-origin.json'));
@@ -28,28 +29,8 @@ export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bo
  const modelBytes=Buffer.from(canonical(model)),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
  const run=(cmd,...args)=>execFileSync(process.execPath,[cmd,...args],{encoding:'utf8'});
- run('bootstrap/isolated-oauth.mjs',bound?'--bound-issuer':signing?'--model-signing':'--model-ownership',path,modelSha256,image);
- const {installVisibility}=await import(resolve(journeys,'bootstrap/profile-visibility.mjs'));
- const doc=JSON.parse(readFileSync(image));
- const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
- const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
- const library='/artifacts/prism-runtime-library.json';
- const [source,lib]=[sourcePath,library].map(p=>JSON.parse(doc.assets[p].bodyText));
- if(signing)assert.ok(lib.drivers.controller.some(part=>typeof part==='string'&&part.includes('const pendingAudience=new WeakMap()')));
- else installVisibility(lib);
- source.library='blake3:'+host.blake3Hex(pack(lib));
- assets.set(sourcePath,{body:pack(source)});
- assets.set(library,{body:pack(lib)});
- const r=await (await boot(host,wasmBytes,assets))({action:'rebuild_workspace',context:{view:'bundle'}});
- assert.ok(!r.isError,r.structuredContent.code);
- const child=r.structuredContent.bundle;
- assert.ok(child.wasmBase64===doc.wasmBase64);
- const bytes=pack(child),imageSha256=sha(bytes);
- assert.ok(bytes.length<8388608);
- const fixed=join(dir,'visible.json');
- writeFileSync(fixed,bytes);
- const spec=modeledRequest(bytes,modelBytes,{modelSha256,imageSha256});
- const requestSha256=sha(canonical(spec));
+ run('bootstrap/isolated-oauth.mjs',reviewed?'--reviewed-origin':bound?'--bound-issuer':signing?'--model-signing':'--model-ownership',path,modelSha256,image);
+ const {fixed,bytes,imageSha256,requestSha256}=await projectVisibility(dir,journeys,modelBytes,modelSha256,signing);
  // The origin model must reject alternate endpoints even under a matching fixture hash.
  for(const jwksPath of ['/.well-known/jwks.json','https://other.test/keys','/oauth/identity/jwks.json?x']){
    const invalid=Buffer.from(canonical({...model,openid:{...model.openid,jwksPath}}));

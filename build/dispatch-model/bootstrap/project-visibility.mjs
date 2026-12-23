@@ -1,0 +1,34 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {canonical} from '../verifier/canonical.mjs';
+import {modeledRequest} from '../verifier/publisher-installation.mjs';
+import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const pack=x=>Buffer.from(JSON.stringify(x));
+export async function projectVisibility(dir,journeys,modelBytes,modelSha256,signing=false){
+ const image=join(dir,'bundle.json');
+ const {installVisibility}=await import(resolve(journeys,'bootstrap/profile-visibility.mjs'));
+ const doc=JSON.parse(readFileSync(image));
+ const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
+ const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
+ const library='/artifacts/prism-runtime-library.json';
+ const [source,lib]=[sourcePath,library].map(p=>JSON.parse(doc.assets[p].bodyText));
+ if(signing)assert.ok(lib.drivers.controller.some(part=>typeof part==='string'&&part.includes('const pendingAudience=new WeakMap()')));
+ else installVisibility(lib);
+ source.library='blake3:'+host.blake3Hex(pack(lib));
+ assets.set(sourcePath,{body:pack(source)});
+ assets.set(library,{body:pack(lib)});
+ const r=await (await boot(host,wasmBytes,assets))({action:'rebuild_workspace',context:{view:'bundle'}});
+ assert.ok(!r.isError,r.structuredContent.code);
+ const child=r.structuredContent.bundle;
+ assert.ok(child.wasmBase64===doc.wasmBase64);
+ const bytes=pack(child),imageSha256=sha(bytes);
+ assert.ok(bytes.length<8388608);
+ const fixed=join(dir,'visible.json');
+ writeFileSync(fixed,bytes);
+ const spec=modeledRequest(bytes,modelBytes,{modelSha256,imageSha256});
+ const requestSha256=sha(canonical(spec));
+ return {fixed,bytes,imageSha256,spec,requestSha256};
+}
