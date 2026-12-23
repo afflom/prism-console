@@ -1,0 +1,20 @@
+{
+ "stream": {
+  "record":"stream",
+  "missing":"unresolvedStream",
+  "field":"resolveResource",
+  "query":"resolve",
+  "check":"stream",
+  "items":"subscriptions",
+  "key":"sourceUri",
+  "position":"first",
+  "storage":"streams",
+  "event":"stream",
+  "message":"subscribed",
+  "latest":true
+ },
+ "records": {
+  "stream":{"streamTitle":{"value":"title"},"sourceUri":{"value":"uri"},"entries":{"value":"entries"}},
+  "unresolvedStream":{"title":{"value":"uri"},"items":{"other":[]}}
+ }
+}

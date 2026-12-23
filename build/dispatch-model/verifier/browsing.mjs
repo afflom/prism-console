@@ -16,6 +16,14 @@ export const rules='d4b7d3d0759b0af738d846c169cccd7c32a1d791957bb471dddbfdf24ec4
 export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c39206f64a74be9d5e',compiled:'143aaff21a53131313bbd59002646b149df86757a8ae92272f0277852a079a83'};
 // The ordered browser with the drawer collection projection.
 export const collection={rules:'f2eb6886b072f04acc4b5328cc40ade7ec640935fb2aeb4d00722e23e55827f9',compiled:'33a3546848a62de554994649e1ce75e018c1deca9d2d9f7f1270f3c95e38506a'};
+export const streamCollection={
+ "rules": "ca708aeb84ddb3ffbbdbdf327ae3e995709816095026a3aedee9c0164aa25024",
+ "compiled": "269be6090a7fdbd40b4b3cbb78d911e86b40f4b5c1e0e6877f0ba7cc7c0727c6"
+};
+export const streamDigests={
+ "extractStreamEntities": "8b08e8253c7a08ced8cb53c1ea2fb76d63fd01d82e91f0c173016cc229f68f7f",
+ "subscribeSource": "33ea660480eec5c5448cf9b9f6cf47a2485a1b75b1e27696e96eab607f49cab1"
+};
 export const collectionDigests={
  savePersonalPins:'a58c2e6205ac3425b6b6663b30cb5f64eebf5d8ff5a54f95e94b580af2b4092e',
  drawerRequest:'7203a3946a74a24b7d2f2983095a4a4e32fd0ad9b94b29536d30965b5747dbf6',
@@ -75,7 +83,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered,collection].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -122,7 +130,9 @@ export function matchBrowsingHelpers(tree,text,browsing){
  if(browsing?.flows){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
   if(browsing.collection){
-   assert.equal(sha(canonical(browsing)),collection.rules,'Unreviewed drawer collection');
+   const streams=Object.hasOwn(browsing.stream,'groups');
+   assert.equal(sha(canonical(browsing)),streams?streamCollection.rules:collection.rules,'Unreviewed drawer collection');
+   if(streams)for(const [name,hash] of Object.entries(streamDigests))known.set(name,hash);
    assert.equal(digest,guardedNavigation.get(ordered.rules),'Missing navigation guard');
    known.set('openBrowserUri',digest);
    names.push('drawerRequest');
