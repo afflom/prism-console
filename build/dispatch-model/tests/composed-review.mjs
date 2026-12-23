@@ -38,10 +38,9 @@ const checked=process.argv[2]==='--issuer-browser-checks';
 const browsed=process.argv[2]==='--browsing-paths',ruled=browsed||process.argv[2]==='--combined-paths';
 const registration=ruled||checked||process.argv[2]==='--issuer-registration';
 assert.equal(process.argv.length,registration?3:2);
-// The dispatcher was replayed on these two images.
-const dispatched=ruled||!registration;
 const composed=browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
+const identity=ruled?load('combined-identity','dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c'):null;
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
 // These owners changed on the combined image. tests/graph-operations-review.mjs
@@ -93,7 +92,50 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
-   if(dispatched&&row.entry==='execEffect'){
+   if(ruled&&row.entry===(path===edge?'INTEROP':'runCrossOsUserInteropCheck')){
+     const initial=moduleReview(identity,path),group=initial.rows.find(r=>r.entry===row.entry);
+     let total=0;
+     for(const name of [path===edge?'exchangeFacts':'identityFacts','peerAddress','elsewhere','spelled']){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),initial.owner(name),name);
+       const node=initial.tree.body.find(n=>n.id?.name===name);
+       const index=group.callbacks.findIndex(c=>c.name===name);
+       assert.ok(index>=0);
+       for(const c of group.callbacks.slice(index)){
+         if(c.line>node.loc.end.line||c.line===node.loc.end.line&&c.column>=node.loc.end.column)break;
+         assert.ok(!c.reviewed);
+         expected.push(key({...c,reviewed:{owner:name,category:'generic-interpreter'}}));
+         total++;
+       }
+     }
+     assert.equal(total,6);
+   }
+   if(row.entry==='ensureLocalCustodyKey'){
+     // Independent of the inventory pin, match each emitted function in
+     // the earlier image, including all of its nested function sites.
+     const categories={
+       'generic-interpreter':['journeyIs','journeyStep'],
+       'generic-display':['journeyText','journeyView','journeyStatus'],
+       'generic-transport':['journeyAsk','journeyWrite','draftOptions','waitForCausalWrite'],
+       'generic-crypto':['signedEnvelope']
+     };
+     let count=0;
+     for(const [category,names] of Object.entries(categories))for(const name of names){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),prior.owner(name),name);
+       const index=old.callbacks.findIndex(c=>c.name===name);
+       assert.ok(index>=0);
+       const node=prior.tree.body.find(n=>n.id?.name===name);
+       for(const c of old.callbacks.slice(index)){
+         if(c.line>node.loc.end.line||c.line===node.loc.end.line&&c.column>=node.loc.end.column)break;
+         assert.ok(!c.reviewed);
+         expected.push(key({...c,reviewed:{owner:name,category}}));
+         count++;
+       }
+     }
+     assert.equal(count,20);
+   }
+   if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
      assert.ok(reviewedOwners(bundle).includes('execEffect'));
@@ -115,7 +157,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?(dispatched?58:57):106);
+ assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -125,6 +167,11 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
+   if(entry==='ensureLocalCustodyKey'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Changed signing adapter inventory/);
+   }
    const moved=structuredClone(bare);
    moved.find(row=>row.entry===entry).callbacks[index].line=0;
    assert.throws(()=>reviewPrimitiveSites(bundle,path,moved,tree),assert.AssertionError,entry);
@@ -160,8 +207,9 @@ assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callba
 assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
 const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library;
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
-assert.equal(outstanding('execEffect'),dispatched?0:1);
+assert.equal(outstanding('execEffect'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
+assert.equal(outstanding('ensureLocalCustodyKey'),70);
 assert.equal(outstanding('requireMatch'),0);
 console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);
 assert.equal(outstanding('rekorPostJson'),0);

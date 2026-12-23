@@ -1,16 +1,23 @@
 // Altered functions and altered rules must be refused, on the image itself and
-// by the compiler. node tests/setup-refusals.mjs [--browsing] [--compiler] [part/of]
+// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing] [--compiler] [part/of]
 // The compiler takes about 35 seconds for each altered rule set on one engine.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {helpers as setupHelpers} from '../verifier/account-setup.mjs';
 import {helpers as browsingHelpers} from '../verifier/browsing.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-const browsing=process.argv.includes('--browsing'),helpers=browsing?browsingHelpers:setupHelpers,clone=structuredClone;
-const image=JSON.parse(readFileSync(browsing?'build/browsing.json':'build/account-setup.json'));
-const [part,of]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number);
+const browsing=process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
+const helpers=browsing?browsingHelpers:setupHelpers,clone=structuredClone;
+const raw=readFileSync(browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
+if(combined)assert.equal(createHash('sha256').update(raw).digest('hex'),'352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8');
+const image=JSON.parse(raw);
+const shard=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));
+assert.ok(shard.length<=1);
+const [part,of]=(shard[0]??'0/1').split('/').map(Number);
+assert.ok(Number.isSafeInteger(part)&&Number.isSafeInteger(of)&&part>=0&&part<of&&of<=5);
 if(!process.argv.includes('--compiler')){
  runtimeReview(image);
  const own=browsing?{'/manager-app.js':helpers.map(([name])=>name)}:{'/manager-app.js':[...helpers.map(([name])=>name),'runCrossOsUserInteropCheck','identityReceipt','identityFacts','spelled','elsewhere','peerAddress'],

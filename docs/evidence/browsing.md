@@ -36,7 +36,7 @@ The compiler refuses any other rule set.
 - **Refused:** each of the 37 functions and 2 rules, changed in the library and the served file together, and a
   changed rule by the compiler on both engines.
 - **Release:** both engines reproduce the images. `a31e6353` passes 86 staging checks per engine and the ownership
-  review. The 164 approved sites are unchanged.
+  review. The 196 approved sites are unchanged.
 - **Not run:** Chromium and a live Testnet.
 
 One order changed: the digest of an app's page is computed before the other checks and not after them. The result is the same.

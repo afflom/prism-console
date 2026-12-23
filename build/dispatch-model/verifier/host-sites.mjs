@@ -144,6 +144,8 @@ export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
  'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'
 ]);
+// tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
+const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
@@ -152,6 +154,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
+ if(reviewedRuleImages.includes(digest))reviewIdentityReaders(path,rows,tree);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -164,9 +167,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      ]);
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
+     reviewSigningAdapters(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...([reviewedEditorTransaction,...reviewedRuleImages].includes(digest)?effectSites:[])]);
+     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
      reviewSelection(bundle,rows,tree);
    }
    return;
@@ -285,6 +289,50 @@ function reviewSelection(bundle,rows,tree){
      return hits;
    });
    assert.deepEqual(located,row.callbacks,'Moved release helper in '+entry);
+ }
+}
+// The rule, alphabet and address readers are shared on the measured
+// image. No account lifecycle, request order or signature decision here.
+function reviewIdentityReaders(path,rows,tree){
+ const edge=path==='/artifacts/edge-translator-shim.js';
+ if(!edge&&path!=='/manager-app.js')return;
+ const group=rows.find(r=>r.entry===(edge?'INTEROP':'runCrossOsUserInteropCheck'));
+ assert.equal(group.classification.category,'model-target');
+ const names=[edge?'exchangeFacts':'identityFacts','spelled','peerAddress','elsewhere'];
+ const sites=names.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   edge?'d032db1ca772a1658797aee0b0de74bb8a7d6ef8106339998a33503bf5a1cfc9':
+   '2215913238d17370037a6ddaec034e70883e956b1fa08fccc34f7827e268a7b9','Changed identity reader inventory');
+ for(const [owner,hits] of sites){
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category:'generic-interpreter'};
+   }
+ }
+}
+// Review in tests/signing-adapter-review.mjs. Only the shared rule,
+// display and transport adapters. Custody, selection, workflow order
+// and the choice of which action to sign remain application decisions.
+function reviewSigningAdapters(rows,tree){
+ const group=rows.find(r=>r.entry==='ensureLocalCustodyKey');
+ assert.equal(group.classification.category,'model-target');
+ const sites=[
+   ['journeyIs','generic-interpreter'],['journeyStep','generic-interpreter'],
+   ['journeyText','generic-display'],['journeyView','generic-display'],['journeyStatus','generic-display'],
+   ['journeyAsk','generic-transport'],['journeyWrite','generic-transport'],['signedEnvelope','generic-crypto'],
+   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport']
+ ].map(([owner,category])=>[owner,insideOwner(tree,owner,group.callbacks),category]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   '85ff550d84d0e299f3f33894a1234a3a94cf6ca94bca161afeebfd549d3e69e9','Changed signing adapter inventory');
+ for(const [owner,hits,category] of sites){
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category};
+   }
  }
 }
 function reviewEditor(rows,tree){

@@ -50,14 +50,13 @@ order in which saved and typed profile values are used, stored names, providers 
 - The compiler refuses 5 altered rule sets on both engines.
 - `9346d9ba`, `7bf1ae95` and `352aa7f3` pass 86 staging checks per engine. `7bf1ae95` and `352aa7f3` pass #31's
   ownership checks (37 and 26).
-- On `352aa7f3`, [composed-review.mjs](../../build/dispatch-model/tests/composed-review.mjs) finds the 164 approved sites unchanged and
-  refuses each when moved. 16 groups with 601 callbacks remain. The count rose because small functions replaced
-  large ones.
-- **Not run:** Chromium and a live Testnet. The enrolled browser run of #27 fits `352aa7f3`.
+- On `352aa7f3`, [composed-review.mjs](../../build/dispatch-model/tests/composed-review.mjs) checks 132 browser and 64 worker sites and refuses each when moved. 16 groups with 569 callbacks remain
+  after the signing and shared identity reviews. The count rose because small functions replaced large ones.
+- Chromium was exercised with a disposable ledger and no live provider. See the independent replay below.
 
 ## For the reviewer
 
-Someone other than the author has to review both groups, so they stay open. Still in code:
+The shared interpreters have an independent review. Both groups still have application code to review.
 
 - `projectionActor`, `projectionRequest`: the order of the steps, and the facts given to each rule.
 - `enrollNewUserAccount`, `hydrateUserAccountFromRekor`, `commitAccountUpdate`, `linkOidcIdentity`: the order of the
@@ -73,6 +72,59 @@ node bootstrap/measured-operands.mjs --combined-setup
 node bootstrap/measured-operands.mjs --combined-paths
 node tests/identity-exchange-review.mjs build/combined-paths.json
 node tests/account-setup.mjs build/combined-identity.json build/combined-setup.json
-node tests/setup-refusals.mjs
+node tests/setup-refusals.mjs --combined-paths
 node tests/composed-review.mjs --combined-paths
 ```
+
+## Independent replay on the combined image
+
+The native and portable rebuilds reproduced the four combined images through
+`352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8`.
+The final image has 8,347,556 bytes and kernel SHA-256
+`9b4e137a0535fc9f5536e9c9cedc92826ec109cde2ee9fe40cb1da5d7df09d09`.
+
+The [separate reader test](../../build/dispatch-model/tests/shared-identity-review.mjs)
+uses the emitted rule readers on the same inputs, including rules that only
+one side normally consumes. Both readers agreed on 191 checks across 18
+groups and 69 clauses, 60 peer addresses and seven revision values. The
+comparison with `dd5a7da1` checks the full functions and their nested calls.
+This credits six interpreter callbacks on each side for reading rules,
+alphabet and peer addresses. The protocol order, actor selection and
+receipt handling remain in the application inventory.
+
+The random replay gave the expected outcomes for 6,000 requests and
+6,000 page reports. Of 155 policy changes, only the deployment binding
+had no effect on either reader. The 12,000 account sessions had zero
+differences. All 62 effect edits were observed over 40,000 calls.
+
+```sh
+node tests/shared-identity-review.mjs
+node tests/account-setup.mjs 12000 build/combined-identity.json build/combined-setup.json
+node tests/signing-adapter-review.mjs build/combined-paths.json
+node tests/effect-dispatch-review.mjs 40000 build/combined-paths.json
+node tests/setup-refusals.mjs --combined-paths
+node --expose-gc tests/stage.mjs --bundle build/combined-paths.json
+```
+
+Using the #27 runner at `b20972f`, Chromium 151.0.7922.34 and Node
+22.23.2 passed the 12 identity scenarios on the browser and both engines.
+The enrolled session passed 33 of 37 journeys, including private publish
+and launch. Revocation withdrew J-13 and J-14. Each run caught eight
+altered readings. J-24 failed and J-26, J-29 and J-32 were missing.
+These disposable accounts and authorities give no live release approval.
+
+From the #27 checkout with the same image in its build directory, the
+following reproduces the public comparison. It excludes host versions
+and subject digests from the comparison between images.
+
+```sh
+node --max-old-space-size=2560 tests/cross-os-identity.mjs --measurements --personal \
+  --bundle build/combined-paths.json --evidence build/combined-peer.json
+for file in build/combined-peer.json ../../docs/evidence/peer-personal.json
+do
+  jq -S '{probes,review,scope}' "$file" | sha256sum
+done
+```
+
+Both projections yielded
+`04192d34275b080170a37e66ccd036427588ad4c38a723acb31b5fdcb0f7a907`.

@@ -1,3 +1,4 @@
+import {verifyPlatformView} from './platform-view.mjs';
 import {verifyBrowserChecks} from './browser-checks.mjs';
 import {verifyProgressBrowser} from './progress-browser.mjs';
 import {handlePart,verifyHandleBrowser} from './handle-browser.mjs';
@@ -150,6 +151,7 @@ export function classifyCallbacks(bundle){
      custodyCommit=verifyHandleBrowser(tree,text);
      verifyProgressBrowser(source,tree,text);
      verifyBrowserChecks(bundle,source,tree,text);
+     verifyPlatformView(bundle,source,tree,text);
    }
    const handoff=path==='/manager-app.js'?readDoc(bundle,'prism-workspace-source').runtime.handoffReview:null;
    const projected=Boolean(handoff?.successor);

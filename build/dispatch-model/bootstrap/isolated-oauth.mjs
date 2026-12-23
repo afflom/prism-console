@@ -7,8 +7,13 @@ import {canonical} from '../verifier/canonical.mjs';
 import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 const args=process.argv.slice(2);
+const bindClientCheck=args.at(-1)==='--bind-client-check';
+if(bindClientCheck){
+ args.pop();
+ assert.ok(['--issuer-browser-checks','--live-version'].includes(args[0]));
+}
 const signing=args[0]==='--model-signing';
-const identity=['--identity-browser','--handle-browser','--peer-address','--custody-commit','--handoff-transaction','--transaction-editor','--issuer-requests','--issuer-registration','--issuer-browser-checks'].includes(args[0]);
+const identity=['--live-version','--identity-browser','--handle-browser','--peer-address','--custody-commit','--handoff-transaction','--transaction-editor','--issuer-requests','--issuer-registration','--issuer-browser-checks'].includes(args[0]);
 const reviewed=identity||args[0]==='--reviewed-origin';
 const ownership=reviewed||['--model-ownership','--bound-issuer'].includes(args[0]);
 const variant=identity||signing?effectLedgers.find(([flag])=>flag===(identity?args[0]:'--signing-machine')):null;
@@ -37,6 +42,16 @@ const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha
 const [source,lib]=[sourcePath,library].map(p=>JSON.parse(doc.assets[p].bodyText));
 source.models[oauth]=local(source.models[oauth]);
 source.models[oauth].selfClientMetadata=client;
+// Bind only the origin-dependent CIMD equality to the reviewed model.
+// Never infer the expected value from a runtime response.
+const clientCheck=model=>model.userJourneys.find(j=>j.id==='J-23-mcp-oauth-cimd-compliance').probe.checks;
+const ui='/artifacts/console-ui-model.json';
+if(bindClientCheck){
+ const checks=clientCheck(source.models[ui]);
+ assert.deepEqual(checks[0],['clientId','equals',current+'/oauth/client-metadata.json']);
+ assert.equal(client.client_id,origin+'/oauth/client-metadata.json');
+ checks[0][2]=client.client_id;
+}
 for(const key of ['oauth.resourceIndicator','oauth.authorize','oauth.exchange','ingress.client','ingress.authorize',
                   'rpc.authenticationRequired','edge.response',...(reviewed?['protocol.replay']:[])]){
  const old=source.runtime.services[key];
@@ -104,5 +119,12 @@ assert.ok(pack(child).length<8388608);
 console.log(sha(pack(child)),pack(child).length);
 assert.ok(pack(await build(Buffer.from(child.wasmBase64,'base64'))).equals(pack(child)));
 assert.deepEqual(JSON.parse(child.assets['/oauth/client-metadata.json'].bodyText),client);
+if(bindClientCheck){
+ const expected=JSON.parse(doc.assets[ui].bodyText);
+ clientCheck(expected)[0][2]=client.client_id;
+ delete expected.modelKappa;
+ expected.modelKappa='blake3:'+host.blake3Hex(Buffer.from(canonical(expected)));
+ assert.deepEqual(JSON.parse(child.assets[ui].bodyText),expected);
+}
 if(custom)writeFileSync(args[3],pack(child),{flag:'wx',mode:0o600});
 else writeFileSync(peer?'build/isolated-peer.json':'build/isolated-oauth.json',pack(child));

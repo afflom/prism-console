@@ -317,3 +317,34 @@ Both engines passed 86 staging checks each and the ledger made no public
 calls. The isolated browser made 1,456 reads and one write, suppressed
 12 local changes, refused 21 receipt changes and recovered. This
 signed-in check does not change the anonymous J-14 result.
+
+### Matching the client ID at an isolated origin
+
+The production workspace correctly requires the production OAuth client.
+On isolated image 63210fd1, J-23 still expected that client even though
+the metadata named https://bridge.test/oauth/client-metadata.json.
+The other values matched (410 registration, 400 private redirect,
+dynamic registration disabled, 42 ranks and registration rejection).
+
+Use the optional final flag to bind the single clientId equality to the
+reviewed origin model. The builder compares the full emitted UI with
+the parent, changing only the clientId equality and the independently
+recomputed model digest. It checks the emitted metadata separately.
+No expected value comes from the response under test.
+
+```sh
+pin=4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90
+node bootstrap/isolated-oauth.mjs --issuer-browser-checks tests/replay-bound-origin.json "$pin" build/isolated-cimd.json --bind-client-check
+node tests/identity-browser.mjs --isolated build/isolated-cimd.json
+node bootstrap/testnet-ledger.mjs --live-version build/live-version.json
+node tests/testnet-ledger.mjs --live-version
+node bootstrap/isolated-oauth.mjs --live-version tests/replay-bound-origin.json "$pin" build/isolated-live-version.json --bind-client-check
+node tests/identity-browser.mjs --isolated build/isolated-live-version.json
+```
+
+The first output is f1095ed2. The [live graph variant](live-version-review.md)
+produced ledger d0126b73 and image a90056ef. The ledger test reported zero
+public calls on both engines. Each isolated Chromium identity run made
+1,456 reads and one write. It suppressed requests for 12 local changes,
+refused 21 receipt substitutions and recovered from revocation and
+unavailability. The isolated pins do not authorize production use.

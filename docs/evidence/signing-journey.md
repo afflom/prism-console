@@ -120,3 +120,40 @@ node --max-old-space-size=2600 bootstrap/signing-journey.mjs --bundle build/cloc
 node --max-old-space-size=2300 tests/signing-journey.mjs --combined
 node --max-old-space-size=2300 tests/signing-journey.mjs --combined --portable
 ```
+
+## Independent review of shared signing adapters
+
+This review covers ten shared functions and their ten nested callbacks on
+`263051a0`, `d119b883` and `5f55d2ca`. On all three, the source model
+matches the emitted declaration and the same 20 function bodies occupy
+the same enclosing functions. The inventory now counts 70 remaining
+callbacks in the signing and custody group out of 90.
+
+| Adapter | Evidence per image |
+|---|---|
+| `journeyIs`, `journeyStep` | 38 valid inputs, then 80 individual condition failures with the declared error |
+| `journeyText`, `journeyView`, `journeyStatus` | All seven control bindings, row references, nested elements, conditional text, JSON, fallback and status output |
+| `journeyAsk`, `journeyWrite`, `draftOptions` | 20 requests parsed with GraphQL, argument types and authenticated transport options, confirmation retries vs. one-shot requests |
+| `signedEnvelope` | The supplied frame goes to the signer once and the returned envelope contains only the four intended fields |
+| `waitForCausalWrite` | 96 schedules across six attempt limits, the five-failure stop, server delay cap, credit recovery and permanent refusal |
+
+The review runs the emitted functions with recorded calls, a simulated
+clock, DOM and signer, and structural equality for the record comparison.
+It does not exercise live signing. The composed review rejects relocating
+any of the 20 sites or changing any of their digests. Changing the parent
+HTML withdraws the review on the combined editor. No workflow, choice of
+signer, custody operation, quorum decision or publication is approved here.
+
+Run these commands from `build/dispatch-model` with the three images and
+the comparison parents from [browser checks](browser-checks.md).
+
+```sh
+for file in transaction-editor issuer-registration issuer-browser-checks
+do
+  node tests/signing-adapter-review.mjs "build/$file.json"
+done
+node tests/editor-review.mjs --transaction-editor
+node tests/composed-review.mjs
+node tests/composed-review.mjs --issuer-registration
+node tests/composed-review.mjs --issuer-browser-checks
+```

@@ -1,3 +1,5 @@
+import {installLiveVersion} from './live-version-review.mjs';
+import {installPlatformView} from './platform-view.mjs';
 import {installIssuerProfile} from './issuer-profile.mjs';
 import {installIssuerRequests} from './issuer-requests.mjs';
 import {installBrowserChecks} from './browser-checks.mjs';
@@ -34,6 +36,8 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--platform-view',['issuer-browser-checks','platform-view',installPlatformView,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f']],
+ ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
  ['--browsing-paths',['browsing','browsing-paths',installFlatPaths,
    'f94525acd581958deb4854d5f88c4fb0d3c200e821568ed94a3d88f024ac735f','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7']],
@@ -142,7 +146,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // This pass changes how a rule is written, not what is compiled.
