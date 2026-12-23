@@ -2,6 +2,7 @@ import {parse} from 'acorn';
 import {candidatePath} from './candidate-path.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {scriptStatements,checkScriptStatements} from './script-staging.mjs';
 import {inspectStage} from '../verifier/stage.mjs';
 import {loadHost} from './runtime.mjs';
 import fs from 'node:fs';
@@ -29,6 +30,7 @@ const exports=['codec.unpack','stage.head','stage.document','admission.stage'].m
  assert.ok(slot>=0);return '(export "'+name+'" (func '+(kernel.imports.length+slot)+'))';
 });
 const inspect=parseWat(wat.slice(0,wat.lastIndexOf(')'))+exports.join('\n')+')');
+const scripts=scriptStatements(bundle),checks=[];
 for(const portable of [false,true]){
  const env=host.createHostEnv();
  const compiled=portable?{parsed:host.parseWasmPortable(inspect)}:await host.compileKernel(inspect);
@@ -36,6 +38,13 @@ for(const portable of [false,true]){
  env.attach(instance);
  const result=inspectStage(instance.exports.memory,x=>env.alloc(x),x=>env.get(x),name=>instance.exports[name]);
  assert.equal(result,86);
+ assert.deepEqual(checkScriptStatements({table:scripts.table,rows:[scripts.control]},env,instance.exports),
+   [{path:'/manager-app.js',index:1,total:3,code:'BRITTLE_ADMISSION_PATTERN_FORBIDDEN'}]);
+ const rejected=checkScriptStatements(scripts,env,instance.exports);
+ checks.push(rejected);
+ console.log(portable?'Portable':'Native',scripts.rows.length,'script chunks, refusals',rejected);
  console.log(portable?'Portable':'Native',result,'independent frame, statement and model admission checks');
 }
+assert.deepEqual(checks[1],checks[0],'Native and portable script admission differ');
+assert.deepEqual(checks[0],[],'Script staging refused');
 console.log('Bundle SHA-256',createHash('sha256').update(bytes).digest('hex'));

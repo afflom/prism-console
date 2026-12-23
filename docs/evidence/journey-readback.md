@@ -48,7 +48,7 @@ refused. The comparison counts them apart, as `earlier`.
   condition refuses the same replies. Any other silent change fails the test.
 - 29 altered functions and two altered rules are refused by the release review,
   and two altered rule sets by the compiler on both engines.
-- 86 staging checks on each engine.
+- 86 fixture staging checks on each engine. See the [script staging correction](#staging-correction-for-the-readback-model).
 - `tests/composed-review.mjs --journey-readback`: all other declarations and the
   worker are those of the parent. 238 browser and 108 worker sites carry over and
   no moved site passes. The digest helper in `checkPersonalStatement` loses its
@@ -116,6 +116,38 @@ model digest and a recomputed one. All 140 failures preceded sampling.
 The integrity check belongs to the Testnet entry. The router alone
 defaults to continuity when it finds no named reader, so this test gives
 no independent approval to arbitrary direct calls or the flow policy.
+
+## Staging correction for the readback model
+
+Do not stage `d020162a`. The signed transaction fixture stopped on the
+seventh part of `/manager-app.js` (index 6 of 10). Its JS diagnostic was
+`BRITTLE_ADMISSION_PATTERN_FORBIDDEN`. The emitted `readbackRule` calls
+the dynamic regular expression constructor on the six model patterns.
+The controller parsed successfully and all 86 fixture checks had passed
+on each engine. Those checks covered sample statements.
+
+`tests/stage.mjs` now checks the actual script parts as well. It reconstructs
+the frames and statements from the served bytes using the independent
+release partitioner and invokes `admission.stage` with the image's rule
+table on both engines. The check also requires rejection of a synthetic
+interior JS part containing a dynamic expression. It uses no keys,
+signatures or network. The signed transaction rehearsal remains separate.
+
+| Distribution | Script parts per engine | Result on both engines |
+|---|---:|---|
+| Contributor build `197b975a` | 14 | Passed |
+| Issuer transport `e78f20a3` | 15 | Passed |
+| Guarded ordered browser `0f1db844` | 15 | Passed |
+| Ordered readbacks `d020162a` | 15 | Refused only the controller part at index 6 |
+
+From `build/dispatch-model`, the first command passes. The second must
+exit unsuccessfully on this historical input. Retain the failed build
+as a comparison when replacing the pattern rules.
+
+```sh
+node --expose-gc tests/stage.mjs --bundle build/latest-order.json
+node --expose-gc tests/stage.mjs --bundle build/ordered-readback.json
+```
 
 ## Readbacks on the ordered browser with guarded navigation
 
