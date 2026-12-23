@@ -4,19 +4,29 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
+import {issuerUiImage} from '../verifier/signing-journey.mjs';
 import {loadHost,sourcePath} from './runtime.mjs';
 
-const bytes=readFileSync('build/issuer-transport.json');
+const ui=process.argv[2]==='--issuer-ui';
+assert.equal(process.argv.length,ui?3:2);
 const edge='/artifacts/edge-translator-shim.js';
-const sibling=readFileSync('build/issuer-pages.json');
-assert.equal(createHash('sha256').update(sibling).digest('hex'),'61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec');
-assert.equal(createHash('sha256').update(bytes).digest('hex'),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+const bytes=readFileSync(ui?'build/issuer-ui.json':'build/issuer-transport.json');
+const sha=data=>createHash('sha256').update(data).digest('hex');
+assert.equal(sha(bytes),ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {assets}=JSON.parse(bytes);
 const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
-assert.ok(assets[edge].bodyText===JSON.parse(sibling).assets[edge].bodyText,'Different issuer worker');
+if(!ui){
+ const sibling=readFileSync('build/issuer-pages.json');
+ assert.equal(sha(sibling),'61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec');
+ assert.ok(assets[edge].bodyText===JSON.parse(sibling).assets[edge].bodyText,'Different issuer worker');
+}
 const host=await loadHost(assets[edge].bodyText+
  '\nexport {ISSUER,consentDocument,renderConsent,issuerText,issuerKeys};');
 assert.deepEqual(host.ISSUER.pages,issuer.pages);
+if(ui){
+ assert.deepEqual(host.ISSUER.ui,issuer.ui);
+ assert.deepEqual(issuer.ui,JSON.parse(readFileSync('models/issuer-ui.json')));
+}
 // Inspect the actual emitted helpers with an independent text and key oracle.
 const sample=String.fromCharCode(...Array.from({length:95},(_,i)=>i+32))+'π🌐';
 const escapes={'&':'&#38;','<':'&#60;','>':'&#62;','"':'&#34;',"'":'&#39;'};
@@ -73,7 +83,13 @@ try{
        const response=pages[key]();
        assert.equal(response.status,200);
        const headers=Object.fromEntries(response.headers);
-       policies.add(headers['content-security-policy']);
+       const policy=headers['content-security-policy'];
+       assert.equal(headers['x-frame-options'],'DENY');
+       assert.equal(headers['content-type'],'text/html;charset=utf-8');
+       const script=policy.match(/script-src 'nonce-([a-zA-Z0-9_-]{32})'/);
+       assert.ok(script);
+       assert.ok(policy.includes("style-src 'nonce-"+script[1]+"'"));
+       policies.add(policy);
        return route.fulfill({headers,body:await response.text()});
      }
    }
@@ -106,6 +122,15 @@ try{
  for(const key of Object.keys(pages))for(const deny of [true,false]){
    await open(key);
    await page.waitForFunction(()=>!document.querySelector('#allow').disabled);
+   if(ui){
+     const spec=issuer.ui[key];
+     const form=page.locator(spec.formSelector);
+     assert.equal(await form.locator('select').getAttribute('name'),spec.keyField);
+     if(key==='signIn'){
+       assert.equal(await page.locator('#'+spec.allowId).getAttribute('value'),spec.approveValue);
+       assert.equal(await form.locator('button:enabled').first().getAttribute('value'),spec.denyValue);
+     }
+   }
    assert.equal(await page.locator('select option').count(),1);
    assert.equal(await page.locator('h1').textContent(),key==='signIn'?signIn.heading:'Authorize <sample>');
    if(key==='consent')assert.deepEqual(await page.locator('dd').allTextContents(),[client_id,redirect_uri,'mcp:read']);

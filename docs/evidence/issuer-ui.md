@@ -49,3 +49,30 @@ rejection) and all three prior reviewed anonymous callbacks inside
   with `INVALID_ISSUER_POLICY`.
 - `tests/stage.mjs --bundle build/issuer-ui.json`: native & portable both
   passed 17 chunks and 86 checks.
+
+## Independent Chromium check on 14b40ff4
+
+From build/dispatch-model with build/issuer-ui.json present, run
+
+```sh
+node tests/issuer-browser-review.mjs --issuer-ui
+```
+
+The emitted responses passed missing custody, duplicate key, denial and
+approval with a disposable browser key. Chromium used the returned headers
+and scripts. All network requests were intercepted. Six responses had
+distinct script policies, four redirects reached the test client and two
+identity requests matched the expected operation. Both approval signatures
+verified. This checks local browser behavior only.
+
+The installed model and forms agree at their pinned values. A separate
+in-memory substitution exposed a gap in the two markup producers. Change
+`signIn.keyField` to `signKey`, `consent.keyField` to `consentKey`,
+`signIn.allowId` to `grant`, and the approve and deny values to
+`yes` and `no` in the worker's ISSUER.ui object before rendering.
+The emitted page data used those key-field settings, but the actual
+select names were both `key`. The sign-in buttons still used `allow`,
+`approve` and `deny`. A test DOM constructed directly from the new
+settings misses this mismatch. Keep consentDocument and renderConsent
+under review until their rendered controls follow the same contract as
+the handlers. The pinned defaults remain functional.
