@@ -44,8 +44,9 @@ const decoded=await host.decodeKernelBundle(bundle,null,sha(wasm),0,new Set(),'f
 const run=await boot(host,decoded.wasmBytes,decoded.assets,false,directory);
 const claim='uor1.'+Buffer.from(JSON.stringify({sub:certs[0].subject,publicKeyRaw:certs[0].publicKey.raw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
 const authorization='Bearer '+claim+'.'+sign(null,Buffer.from(claim),keys[0].privateKey).toString('base64url');
-const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt)}';
-const variables={ks:sha(wasm),kb:b3(wasm),kbb:b3(raw),b:wasm.length,kc,rt:kc.map(x=>x.tagSha256),
+const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!,$model:String!,$compression:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt,modelKappa:$model,compressionModelKappa:$compression)}';
+const headModels=({manifest})=>({model:manifest.modelKappa,compression:manifest.compressionModelKappa});
+const variables={...headModels(bundle),ks:sha(wasm),kb:b3(wasm),kbb:b3(raw),b:wasm.length,kc,rt:kc.map(x=>x.tagSha256),
  bt:sha('bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#uor-edge-kernel-blob-v1:'+sha(wasm))};
 const result=await run({query,variables},'execute_graphql','tools/call',{authorization});
 assert.ok(!result.isError,JSON.stringify(result.structuredContent).slice(0,140));
@@ -384,8 +385,8 @@ for(const part of stageInputs(successorRaw)){
  succReceipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
  if(part.path==='/kernel/uor-kernel-bundle.json')succKc.push({blake3:part.blake3,tagSha256:part.tagSha256});
 }
-const nextWasm=Buffer.from(JSON.parse(successorRaw).wasmBase64,'base64');
-const succHeadResult=await run({query,variables:{ks:sha(nextWasm),kb:b3(nextWasm),b:nextWasm.length,
+const nextBundle=JSON.parse(successorRaw),nextWasm=Buffer.from(nextBundle.wasmBase64,'base64');
+const succHeadResult=await run({query,variables:{...headModels(nextBundle),ks:sha(nextWasm),kb:b3(nextWasm),b:nextWasm.length,
   bt:sha('bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#uor-edge-kernel-blob-v1:'+sha(nextWasm)),
   kbb:b3(successorRaw),kc:succKc,rt:succKc.map(x=>x.tagSha256)}},
   'execute_graphql','tools/call',{authorization});
