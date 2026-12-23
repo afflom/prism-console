@@ -4,30 +4,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createPublicKey} from 'node:crypto';
 import {gunzipSync,gzipSync} from 'node:zlib';
-import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join,resolve} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import {assemblerSha256} from '../verifier/portable-assembler.mjs';
 import {putPrivatePart} from '../verifier/workspace-parts.mjs';
 import {installation,load,manager,name,newKey,readerPackage,replay,reviewerSubject,root,signWith,store,trustedReviewer,worker} from './independent-review-session.mjs';
 import {capturedPosts} from './fixtures.mjs';
 
-const group=process.argv[2];assert.ok(['build','distribution','assembler','evidence'].includes(group),'Choose build, distribution, assembler or evidence');
+export async function exerciseRefusals(group,{session,root,manager,reviewerSubject,name,seed,active,openChild,
+ evidence,lineage,writes,originArgs}){
+ assert.ok(['build','distribution','assembler','evidence'].includes(group));
 // Load the functions from the same package that the reviewer process runs.
 const reader=readerPackage(),packaged=file=>import(pathToFileURL(join(reader.pkg,'verifier',file+'.mjs')));
 const {selectedRevision}=await packaged('testnet-review'),{assemblerArchive,openWorkspaceAssembler}=await packaged('workspace-assembler');
 const {openWorkspaceEvidence,readWorkspaceObservations,saveReferencedReview}=await packaged('workspace-evidence');
 const {openCompilerLineage}=await packaged('workspace-lineage'),{withPrivateAssembler}=await packaged('wat');
 const {reviewDeliveredComponent,reviewWorkspaceRevision}=await packaged('workspace-revision');
-const session=load('session'),evidence=load('evidence-session'),{lineage,posts}=load('lineage-session');
-for(const list of [session.posts,evidence.posts,posts])await replay(list);
-const {owner,other,reviewer,signer,directory}=session,seed=installation(root),cases=[];
-const active=await worker(seed,directory),key=raw=>createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:raw}});
+const {owner,other,reviewer,directory}=session,cases=[];
+const key=raw=>createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:raw}});
+if(originArgs){
+ const origin=await packaged('origin-installation');
+ origin.trustOriginInstallation(...origin.readOriginArguments(originArgs));
+}
 const expectedSource=seed.manifest.sourceBlake3;
 async function refuse(kind,label,work,expected){
- const before=capturedPosts.length;let message;
+ const before=writes();let message;
  await assert.rejects(async()=>work(),error=>{message=String(error.message||error.code||error.cause?.code||error.name).split('\n')[0];return true},label);
  assert.match(message,expected,label+': '+message);
- cases.push({kind,case:label,reason:message,ledgerWrites:capturedPosts.length-before});
+ cases.push({kind,case:label,reason:message,ledgerWrites:writes()-before});
 }
 // Change one reply on its way to the reviewer.
 const altered=(call,match,change)=>async args=>{const value=await call(args);return match(args)?change(structuredClone(value)):value};
@@ -61,7 +65,7 @@ const groups={
    await as(reviewer,(draft,call)=>withPrivateAssembler(draft,session.assembler,async()=>{
      const compile=remembered(call);
      await refuse('changed input','another trusted root',()=>reviewWorkspaceRevision(draft,compile,manager,session.first),/differs from reviewer pin/);
-     await refuse('changed input','altered checkpoint operation',()=>reviewWorkspaceRevision(altered(draft,a=>a.action==='open_revision',v=>{v.checkpoint.operations[1].value=1;return v}),compile,root,session.first),/Checkpoint bytes differ/);
+     await refuse('changed input','altered checkpoint operation',()=>reviewWorkspaceRevision(altered(draft,a=>a.action==='open_revision',v=>{v.checkpoint.operations[Math.min(1,v.checkpoint.operations.length-1)].value=1;return v}),compile,root,session.first),/Checkpoint bytes differ/);
      await refuse('changed input','altered served asset',()=>reviewWorkspaceRevision(draft,altered(compile,a=>a.context.checkpoint,v=>{v.bundle.assets['/brand-theme.css'].bodyText+=' ';return v}),root,session.first),/Independent distribution differs/);
    }));
  },
@@ -86,7 +90,7 @@ const groups={
      await refuse('substituted assembler','archive that declares another digest',()=>openWorkspaceAssembler(draft,archive.declared),/Invalid frozen assembler index/);
    });
    // The owner restarts the Testnet after the reviewer recorded its head.
-   const child=await worker(installation(manager),directory),list=draft=>draft({action:'list',kind:'testnet-instances'});
+   const child=await openChild(),list=draft=>draft({action:'list',kind:'testnet-instances'});
    await child.session(reviewer,async draft=>selectedRevision(await list(draft),name,session.head,'Running'));
    await child.session(owner,async draft=>{let head=session.head;
      for(const event of ['stop','start'])head=(await draft({action:'put',visibility:'private',kind:'testnet-instance-event.v1',draftId:name,expectedRevision:head,operations:[{event}]})).rekorUuid});
@@ -124,5 +128,17 @@ const groups={
  }
 };
 try{await groups[group]()}finally{reader.close()}
-store('refusals-'+group,cases);
+assert.ok(cases.every(c=>c.ledgerWrites===0),'A refused action wrote to the ledger');
+return cases;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const group=process.argv[2];
+ const session=load('session'),evidence=load('evidence-session'),{lineage,posts}=load('lineage-session');
+ for(const list of [session.posts,evidence.posts,posts])await replay(list);
+ const seed=installation(root);
+ const cases=await exerciseRefusals(group,{session,root,manager,reviewerSubject,name,seed,evidence,lineage,
+  active:await worker(seed,session.directory),openChild:()=>worker(installation(manager),session.directory),
+  writes:()=>capturedPosts.length});
+ store('refusals-'+group,cases);
 for(const row of cases)console.log(row.kind+' | '+row.case+' | '+row.reason+' | '+row.ledgerWrites);
+}

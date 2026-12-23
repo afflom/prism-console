@@ -553,3 +553,25 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 - an authenticated installation receipt in the agreed format
 - the operator's accounts and private references, supplied in [the operator file](#review-with-the-operators-accounts)
 - a report driver that collects the operator's records, and a decision on how the refusal cases apply to a hosted review
+
+### Rechecking the installation across a transition
+
+Run `node tests/review-transition.mjs STAGE CONFIG [FILES...]` from
+build/dispatch-model. Use the private operator configuration described above.
+Keep the original installation identity in CONFIG throughout. Run lineage,
+evidence, save (with the returned reviewer envelope), then reopen at the
+original installation. For successor, supply the verified child identity
+JSON and its receipt bytes as the first two files. Use a fresh operator
+configuration with the same root, accounts and stage directory when the
+second revision and named Testnet become available.
+
+The child must serve the translator identified in the first review, retain
+the ledger and identify the expected installation on every response.
+Check the installation receipt independently before supplying it.
+Use exerciseRefusals from tests/independent-review-refusals.mjs for the
+four groups with the isolated ledger's entry count as the writes callback.
+Keep the results in a private JSON array in build, distribution, assembler
+and evidence order. Collect with the same two child files followed by the
+independently reopened review JSON and refusal array. Verify takes those
+four files plus the detached envelope for the publisher request. Keep
+the entire stage directory private, including both signing requests.
