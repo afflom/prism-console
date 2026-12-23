@@ -1010,3 +1010,23 @@ receipt substitutions, then verified the holder after recovery. Signed
 staging in the #34 fixture checked 174 signatures on 40 assets. Only
 the runtime declaration failed, leaving 173 writes. The separate
 browser rehearsal used a disposable signer and a synthetic queue.
+
+The compiler refused adding a private output field, dropping a resource
+restriction and removing the active condition on each engine. Disabling
+both wildcard streams and legacy claims produced the same child
+dc341bc71b1f15f3af02fa7bb72bcaf7d9bc910a6b431556540eef4616f0c1be.
+It rejected the wildcard grant and returned no legacy claims.
+
+### Identity observations inventory
+
+The [99642ea5 index](authority-runtime/99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354-index.json)
+has SHA-256 ce6318f11493fa3ca446a1fd49e2b06304f88ea7fed95aadad8ed100b2636a53.
+Use the peer-address runtime-admission command with the image and edge
+pins in this index and `build/identity-observations.json`. The inventory
+checks the original admission.inventory slot, followed by the exact
+text.present projection only when the source contains that service.
+All 832 Wasm functions were generated. The two engines reproduced 42
+outputs and isolated descendants 0c179600 and 4b6761ae. Chromium submitted
+all 158 forms and 40 fields, with 1,009 options. Earlier host reviews do
+not carry over to these bytes. Strict admission failed on 22 nonempty
+groups. Both ranks still match the recorded publisher refusal.
