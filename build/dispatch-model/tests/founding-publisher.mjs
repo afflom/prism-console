@@ -29,9 +29,14 @@ Object.assign(report, {bundleSha256, kernelSha256, scope:'isolated-publisher-tes
 const {subjectDigest, keyFingerprint:fp} = report.freshAccount;
 const {directoryApproval:approval, governedRights:{r1}} = report;
 r1.approvedBy.via = r1.console.engine = 'Chromium publisher Testnet';
-const read = role => ({...header, role, subjectDigest, keyFingerprint:fp, sessionSha256:sha(role)});
-approval.before = read('member');
-approval.after = read('maintainer');
+const read = (role, slotOpened, includeDelegated) => ({
+  ...header, sessionSha256: sha(role), slotOpened,
+  accountRead: {source: 'graphql.userAccount', found: true, role: 'member', subjectDigest, keyFingerprint: fp},
+  effectiveRoleRead: {source: 'mcp.who_am_i', authenticated: true, role, isMaintainer: role === 'maintainer',
+    ...(includeDelegated ? {isDelegatedAgent: false} : {})},
+});
+approval.before = read('member', 'initial', true);
+approval.after = read('maintainer', 'reopened', false);
 const {digest, signatureVerified, ...prior} = approval.receipt;
 const receipt = {...prior, installationSha256, bundleSha256, scope:report.scope, approverKeyFingerprint:keyFingerprint(stewardKey)};
 const payload = pack(receipt);
@@ -82,8 +87,21 @@ for (const mutate of [
   r=>r.installation.hostedInstallation=false,
   r=>r.directoryApproval.before.slotSha256=sha('wrong'),
   r=>r.directoryApproval.after.ledgerSha256=sha('wrong'),
-  r=>r.directoryApproval.after.keyFingerprint='sha256:'+sha('wrong'),
   r=>r.directoryApproval.after.sessionSha256=r.directoryApproval.before.sessionSha256,
+  r=>r.directoryApproval.before.slotOpened='reopened',
+  r=>r.directoryApproval.after.slotOpened='initial',
+  r=>r.directoryApproval.after.accountRead.subjectDigest=sha('wrong'),
+  r=>r.directoryApproval.after.accountRead.keyFingerprint='sha256:'+sha('wrong'),
+  r=>r.directoryApproval.after.accountRead.role='maintainer',
+  r=>r.directoryApproval.after.accountRead.source='mcp.who_am_i',
+  r=>r.directoryApproval.after.accountRead.found=false,
+  r=>r.directoryApproval.before.effectiveRoleRead.role='maintainer',
+  r=>r.directoryApproval.after.effectiveRoleRead.role='member',
+  r=>r.directoryApproval.after.effectiveRoleRead.isMaintainer=false,
+  r=>r.directoryApproval.after.effectiveRoleRead.source='graphql.userAccount',
+  r=>r.directoryApproval.after.effectiveRoleRead.authenticated=false,
+  r=>r.directoryApproval.after.effectiveRoleRead.isDelegatedAgent=true,
+  r=>r.directoryApproval.before.effectiveRoleRead.isDelegatedAgent=true,
   r=>r.directoryApproval.receipt.digest.sha256=sha('wrong'),
   r=>r.directoryApproval.coldReadback.native.role='member',
   r=>r.freshAccount.initialPermissions.isMaintainer=true,

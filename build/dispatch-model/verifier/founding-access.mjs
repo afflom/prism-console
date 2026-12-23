@@ -487,9 +487,32 @@ export function reviewPublisherAccess({installationBytes, reportBytes, signature
     reportSha256, before.sessionSha256, after.sessionSha256];
   for (const id of ids) assert.ok(isSha256(id) && typeof id === 'string' && !/^0+$/.test(id));
   assert.equal(new Set(ids).size, ids.length, 'Reused installation or session ID');
-  for (const [session, role] of [[before, 'member'], [after, 'maintainer']]) {
-    assert.deepEqual(session, {...header, sessionSha256: session.sessionSha256, role,
-      subjectDigest: report.freshAccount.subjectDigest, keyFingerprint: report.freshAccount.keyFingerprint});
+  for (const [session, role, slotOpened] of [[before, 'member', 'initial'], [after, 'maintainer', 'reopened']]) {
+    assert.ok(session && typeof session === 'object' && !Array.isArray(session),
+      'Missing before/after steward handoff observation');
+    assert.equal(session.slotOpened, slotOpened,
+      slotOpened === 'reopened' ? 'After approval must reopen the slot with the updated directory' : 'Before approval must be the initial slot open');
+    const accountRead = session.accountRead;
+    assert.ok(accountRead && typeof accountRead === 'object' && !Array.isArray(accountRead),
+      'Missing separate account read');
+    assert.deepEqual(accountRead, {
+      source: 'graphql.userAccount', found: true, role: 'member',
+      subjectDigest: report.freshAccount.subjectDigest,
+      keyFingerprint: report.freshAccount.keyFingerprint,
+    }, 'Account read does not match the verified enrollment');
+    const effectiveRoleRead = session.effectiveRoleRead;
+    assert.ok(effectiveRoleRead && typeof effectiveRoleRead === 'object' && !Array.isArray(effectiveRoleRead),
+      'Missing separate effective-role read');
+    const {isDelegatedAgent, ...effectiveRole} = effectiveRoleRead;
+    assert.ok(isDelegatedAgent === undefined || isDelegatedAgent === false,
+      'Delegated agent cannot hold the member handoff role');
+    assert.deepEqual(effectiveRole, {
+      source: 'mcp.who_am_i', authenticated: true, role,
+      isMaintainer: role === 'maintainer',
+    }, 'Effective role read does not match the steward handoff stage');
+    assert.deepEqual(session, {
+      ...header, sessionSha256: session.sessionSha256, slotOpened, accountRead, effectiveRoleRead,
+    }, 'Before/after observations must read account and effective authority separately');
   }
   const {digest, signatureVerified, ...approval} = report.directoryApproval.receipt;
   assert.equal(signatureVerified, true);
