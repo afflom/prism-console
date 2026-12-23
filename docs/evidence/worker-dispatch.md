@@ -127,8 +127,10 @@ changed displayed text and a missing authorization. Chromium used a fresh
 nonextractable Ed25519 private key in a disposable IndexedDB profile, an
 intercepted ledger and a Unicode statement. Independent verification of the
 captured envelope, public key and both hashes passed. No live ledger or
-publisher key was used. The renderer and its nested escape helper remain
-open for independent review.
+publisher key was used. The [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-8002374560)
+confirmed the unchanged HTML text escape helper cc293fa9. Only this
+helper regained its generic encoding classification. Package selection,
+key authorization and posting decisions in the renderer stay open.
 
 Run from build/dispatch-model after producing build/issuer-transport.json.
 Set CHROMIUM to the local Chromium executable.

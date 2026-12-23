@@ -438,9 +438,9 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
      if(reviewedIssuerImages.includes(digest)){
        reviewIssuer(rows,tree);
-       // Keep even the unchanged escape closure open in a changed renderer.
-       matchSites(rows,tree,digest===recoveryImage
-         ?reviewedDispatch.filter(site=>!site[4].includes('renderBootstrapAnchorHtml')):reviewedDispatch);
+       // The unmodified escape closure was independently rechecked on
+       // the recovery image. The enclosing renderer is still open.
+       matchSites(rows,tree,reviewedDispatch);
      }
      reviewSelection(bundle,rows,tree);
    }
