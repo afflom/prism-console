@@ -83,3 +83,24 @@ These are isolated controls. No publisher keys or hosted release were used.
 The separate --signing-machine experiment uses the 5fc40cc7 ledger and
 its existing visibility code. It retains the historical discovery layout
 for comparison and cannot be combined with --bound-issuer.
+
+## Combined browser run on 2b032237
+
+Using #27 at 930a026 with the ownership ledger and the corrected discovery
+path, run from the #35 model directory. Keep the generated directory
+private and use a new directory for each attempt.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/bound-journeys --browser --capture "$JOURNEYS" --onboarding --profile-fix --media --shell --assistants --issuer --studio --queue --personal --grants --diagnostics --persistence --bound-issuer
+```
+
+The [review](issuer-bound.json) and [projection record](issuer-bound-projections.json)
+agree on the manifest. One package recorded 31 of 37 journeys with
+25 ledger writes and 19 worker opens. Both holder sessions passed 14
+baseline diagnostics and 40 contrast checks. The incomplete suite refused
+reconciliation. Removing each observed receipt dropped the corresponding
+journey. Both consent algorithms passed after reopening the database.
+
+The six missing journeys cover preview after promotion, multi-account
+provider access, durable draft handoff, web-agent release handoff, live
+Google and a live assistant. This isolated run grants no hosted credit.
