@@ -9,6 +9,10 @@ import {slotProbe} from './slot-probe.mjs';
 import {origin,publisherResolver} from './publisher-resolver.mjs';
 const at=process.argv.indexOf('--capture');
 const combined=process.argv.includes('--issuer');
+const bound=process.argv.includes('--bound-issuer');
+if(bound)assert.ok(combined);
+const signing=process.argv.includes('--signing-machine');
+if(signing)assert.ok(combined);
 const persistence=process.argv.includes('--persistence');
 if(persistence)assert.ok(combined&&process.argv.includes('--onboarding'));
 const grants=process.argv.includes('--grants');
@@ -19,7 +23,7 @@ const queue=process.argv.includes('--queue');
 if(queue)assert.ok(process.argv.includes('--studio'));
 if(process.argv.includes('--studio'))assert.ok(combined&&process.argv.includes('--onboarding'));
 if(combined)assert.ok(at>0&&process.argv.includes('--shell')&&process.argv.includes('--profile-fix'));
-const built=combined?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[2],process.argv[at+1],grants):null;
+const built=combined?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[2],process.argv[at+1],grants,signing,bound):null;
 const root=built?.root??process.argv[2],read=name=>readFileSync(join(root,name));
 const raw=read('publisher-testnet.json'),model=JSON.parse(read('publisher-installation-request.json'));
 const pair=generateKeyPairSync('ed25519'),subject='uor://fixture-holder',key=pair.publicKey.export({format:'jwk'}).x;
@@ -27,7 +31,7 @@ const env={PRISM_DIRECTORY:fixtureDirectory({subject,publicKey:{raw:key},role:'c
 const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture'}};
 const dir=mkdtempSync(join(tmpdir(),'peer-'));
 const variant=process.argv.includes('--profile-fix')?'profile-fix':'peer';
-const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,built?'issuer-peer':variant);
+const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,bound?'issuer-bound':signing?'issuer-signing':built?'issuer-peer':variant);
 const probe=await slotProbe(root,dir,origin,raw,built?{issuer:true,...built}:process.argv.includes('--shell')?'shell':process.argv.includes('--media')?'media':variant);
 const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
 const start=role=>new Promise((resolve,reject)=>{
@@ -47,6 +51,7 @@ const packaging=process.argv.includes('--shell')?{
 }:{};
 const replay=at<0?null:(await import(resolve(process.argv[at+1],'tests/peer-replay.mjs'))).peerReplay(raw,origin,probe.ledgerSha256,packaging);
 const results=[];
+ if(bound)await (await import('./issuer-discovery.mjs')).checkFallback(raw,dir,origin);
  for(const [role,end] of Object.entries(ends)){
    peer[role]={uri:end.uri,key:end.key,port:end.port};
    await end.tell({grant:{subject,key}});
@@ -88,6 +93,7 @@ const results=[];
          return r.json();
        };
        const discovery=await get('/.well-known/openid-configuration');
+       assert.deepEqual(discovery,JSON.parse(JSON.parse(raw).assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.issuer.discovery);
        assert.equal(discovery.jwks_uri,origin+'/oauth/identity/jwks.json');
        assert.deepEqual(await get(model.openid.jwksPath),{keys:model.openid.keys});
        assert.deepEqual(await get('/.well-known/jwks.json'),JSON.parse(JSON.parse(raw).assets['/.well-known/jwks.json'].bodyText));

@@ -109,7 +109,23 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
    const {issuer}=read('/artifacts/prism-workspace-source.json').runtime;
    assert.equal(issuer.binding,'PRISM_OPENID');
    assert.equal(issuer.publisher,request.publisher);
-   assert.deepEqual(issuer.discovery,oauth.openidConfiguration);
+   // A bound PRISM_OPENID provider serves its own discovery. Without the
+   // binding the edge falls back to the ordinary MCP authorization server.
+   const fallback=oauth.openidConfiguration;
+   if(openid.jwksPath&&fallback.token_endpoint===origin+'/oauth/token'){
+     assert.equal(fallback.issuer,origin);
+     assert.equal(fallback.authorization_endpoint,origin+'/oauth/authorize');
+     assert.equal(fallback.jwks_uri,origin+'/.well-known/jwks.json');
+     for(const server of [fallback,oauth.authorizationServerMetadata]){
+       assert.deepEqual(server.grant_types_supported,['authorization_code','refresh_token']);
+       assert.deepEqual(server.scopes_supported,['uor:read','uor:mutate','uor:publish','uor:admin']);
+       assert.deepEqual(server.token_endpoint_auth_methods_supported,['none']);
+     }
+     assert.deepEqual(issuer.discovery.grant_types_supported,['authorization_code']);
+     assert.deepEqual(issuer.discovery.scopes_supported,['openid']);
+     assert.deepEqual(issuer.discovery.token_endpoint_auth_methods_supported,['none']);
+     assert.deepEqual(issuer.discovery.id_token_signing_alg_values_supported,['RS256','EdDSA']);
+   }else assert.deepEqual(issuer.discovery,fallback);
    if(openid.jwksPath){
      // Preserve the four namespace keys from the reviewed image.
      assert.equal(sha(assets['/.well-known/jwks.json'].bodyText),'90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f');

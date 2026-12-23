@@ -49,3 +49,37 @@ translator in the public proof responses. Personal publication and app
 launch use independent sessions. The queue inspects the two proposals
 without approving either. Both issuer consent checks passed again after
 reopening. Eight journeys remain unverified by this run.
+
+## Separate discovery with the issuer binding
+
+For the corrected image use the ownership ledger above, #27 at e257ef6
+and a new directory. The earlier issuer images fail rank 27 because they
+also advertise OpenID in the fallback OAuth document.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/issuer-bound --browser --capture "$JOURNEYS" --profile-fix --media --shell --issuer --bound-issuer
+```
+
+Without PRISM_OPENID the installed worker served both fallback documents
+exactly as admitted, with the four MCP scopes. Identity authorization
+returned 503. With the binding, the worker serves the runtime issuer
+discovery instead. Only authorization_code and openid are offered there.
+RS256 and EdDSA consent and readback passed on the visible package. Both
+clients received invalid_scope for openid email, profile and uor:admin,
+and unsupported_grant_type for refresh_token and client_credentials.
+Neither invalid exchange consumed the valid code.
+
+Run #30 e3400600 tests/release-handoff-receipt.mjs with --bundle pointing
+to each generated file. Both engines reached the staging receipt check
+and rejected the three wrong receipts without writing. Missing head
+failed during preparation. Each complete disposable control wrote once.
+
+| File | Image prefix | Native and portable evidence |
+| --- | --- | --- |
+| bundle.json | 11ae0eef | [before visibility](issuer-fallback-receipts.json) |
+| visible.json | 2b032237 | [after visibility](issuer-visible-receipts.json) |
+
+These are isolated controls. No publisher keys or hosted release were used.
+The separate --signing-machine experiment uses the 5fc40cc7 ledger and
+its existing visibility code. It retains the historical discovery layout
+for comparison and cannot be combined with --bound-issuer.

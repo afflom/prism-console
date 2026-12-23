@@ -11,7 +11,8 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 
-export async function buildIssuerPeer(dir,journeys,grants=false){
+export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false){
+ assert.ok(!(signing&&bound));
  mkdirSync(dir,{mode:0o700});
  const model=JSON.parse(readFileSync('tests/peer-origin.json'));
  const keys={
@@ -27,14 +28,15 @@ export async function buildIssuerPeer(dir,journeys,grants=false){
  const modelBytes=Buffer.from(canonical(model)),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
  const run=(cmd,...args)=>execFileSync(process.execPath,[cmd,...args],{encoding:'utf8'});
- run('bootstrap/isolated-oauth.mjs','--model-ownership',path,modelSha256,image);
+ run('bootstrap/isolated-oauth.mjs',bound?'--bound-issuer':signing?'--model-signing':'--model-ownership',path,modelSha256,image);
  const {installVisibility}=await import(resolve(journeys,'bootstrap/profile-visibility.mjs'));
  const doc=JSON.parse(readFileSync(image));
  const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
  const library='/artifacts/prism-runtime-library.json';
  const [source,lib]=[sourcePath,library].map(p=>JSON.parse(doc.assets[p].bodyText));
- installVisibility(lib);
+ if(signing)assert.ok(lib.drivers.controller.some(part=>typeof part==='string'&&part.includes('const pendingAudience=new WeakMap()')));
+ else installVisibility(lib);
  source.library='blake3:'+host.blake3Hex(pack(lib));
  assets.set(sourcePath,{body:pack(source)});
  assets.set(library,{body:pack(lib)});
@@ -73,9 +75,9 @@ export async function consentAfterReplay(built,probe,raw){
    assert.equal(sha(readFileSync(join(built.root,name))),pin);
  }
  const {openSlot}=await import(resolve(built.root,'slot.mjs'));
- const oauth=JSON.parse(JSON.parse(raw).assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ const {issuer}=JSON.parse(JSON.parse(raw).assets[sourcePath].bodyText).runtime;
  const {openid:{clients}}=JSON.parse(readFileSync(join(built.root,'publisher-installation-request.json')));
  const options={origin:'https://bridge.test',database:probe.database,ledgerSha256:probe.ledgerSha256,openid:{keys:built.keys}};
  await assert.rejects(openSlot({...options,openid:null}),/Invalid isolated/);
- await exerciseConsent(openSlot,options,clients,oauth.openidConfiguration);
+ await exerciseConsent(openSlot,options,clients,issuer.discovery);
 }

@@ -47,6 +47,11 @@ export async function exerciseConsent(openSlot,options,clients,d){
    const query={client_id,redirect_uri,response_type:'code',scope:'openid',nonce,state,code_challenge_method:'S256',
      code_challenge:createHash('sha256').update(code_verifier).digest('base64url')};
    const auth=changes=>d.authorization_endpoint+'?'+new URLSearchParams({...query,...changes});
+   for(const scope of ['openid email','profile','uor:admin']){
+     const rejected=await call(auth({scope}));
+     assert.equal(rejected.status,400);
+     assert.equal((await rejected.json()).error,'invalid_scope');
+   }
    await page.goto(auth());await page.getByText('Cancel').click();await page.waitForURL(redirect_uri+'?**');
      assert.equal(new URL(page.url()).searchParams.get('error'),'access_denied');
    await page.goto(auth());
@@ -57,6 +62,11 @@ export async function exerciseConsent(openSlot,options,clients,d){
    const code=callback.get('code');assert.ok(code);
    const exchange=(changes={})=>call(d.token_endpoint,{method:'POST',
      body:new URLSearchParams({client_id,redirect_uri,code,code_verifier,grant_type:'authorization_code',...changes})});
+   for(const grant_type of ['refresh_token','client_credentials']){
+     const rejected=await exchange({grant_type});
+     assert.equal(rejected.status,400);
+     assert.equal((await rejected.json()).error,'unsupported_grant_type');
+   }
    assert.equal((await exchange({code_verifier:'x'.repeat(43)})).status,400);
    const response=await exchange();
    assert.equal(response.status,200);

@@ -4,19 +4,23 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-const args=process.argv.slice(2);
-const ownership=args[0]==='--model-ownership';
-const raw=readFileSync(ownership?'build/publisher-studio-ownership.json':'build/publisher-studio-review.json');
-const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),ownership?'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
-const pack=x=>Buffer.from(JSON.stringify(x));
+import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
+const args=process.argv.slice(2);
+const signing=args[0]==='--model-signing';
+const ownership=['--model-ownership','--bound-issuer'].includes(args[0]);
+const raw=readFileSync(signing?'build/publisher-signing-machine.json':ownership?'build/publisher-studio-ownership.json':'build/publisher-studio-review.json');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+assert.equal(sha(raw),signing?effectLedgers.find(([flag])=>flag==='--signing-machine')[3]:ownership?'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
+const pack=x=>Buffer.from(JSON.stringify(x));
 const current='https://prism.uor.foundation';
-const custom=ownership||args[0]==='--model';
+const bound=args[0]==='--bound-issuer';
+const custom=signing||ownership||args[0]==='--model';
 assert.ok(custom?args.length===4:args.length===0||(args.length===1&&args[0]==='--peer'));
 const model=readTestnetOrigin(readFileSync(custom?args[1]:'tests/bridge-origin.json'),
  custom?args[2]:'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
 const {origin,peerAudience,client}=model;
+if(bound)assert.equal(model.openid?.jwksPath,'/oauth/identity/jwks.json');
 const local=x=>JSON.parse(JSON.stringify(x).replaceAll(current,origin));
 const discovery=value=>{
  const result=local(value);
@@ -74,7 +78,7 @@ if(peer){
  source.runtime.interop.audience=peerAudience;
  if(model.openid){
    source.runtime.issuer.discovery=discovery(source.runtime.issuer.discovery);
-   source.models[oauth].openidConfiguration=structuredClone(source.runtime.issuer.discovery);
+   if(!bound)source.models[oauth].openidConfiguration=structuredClone(source.runtime.issuer.discovery);
    if(!model.openid.jwksPath)source.models[oauth].jwks={keys:model.openid.keys};
  }
  assets.set(sourcePath,{body:pack(source)});
