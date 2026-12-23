@@ -7,7 +7,7 @@ import {navigationCases} from './navigation-cases.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export const navigationIds=['J-20-admission-stub-and-component-intent','J-22-wasm-admission-planted-defect-rejection',
+export const navigationIds=['J-23-mcp-oauth-cimd-compliance','J-20-admission-stub-and-component-intent','J-22-wasm-admission-planted-defect-rejection',
  'J-09-pwa-offline-sovereignty','J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
  'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
  'J-11-in-prism-compiler','J-18-semantic-browser-rendering',
@@ -58,11 +58,14 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
            await route.fulfill({body:bytes,contentType:asset.contentType});
          });
          await rec.attachPage(page,site);
-         if(['J-20','J-22'].includes(prefix)){
+         if(['J-20','J-22','J-23'].includes(prefix)){
            await page.goto(origin+'/mcp-manifest.json');
            const observed=await page.evaluate(observeAdmission,prefix);
            await rec.flush();
-           assert.deepEqual(errors,[]);
+           if(prefix==='J-23'){
+             const status=code=>'Failed to load resource: the server responded with a status of '+code;
+             assert.deepEqual(errors.sort(),[status('410 (Gone)'),...Array(4).fill(status('400 (Bad Request)'))].sort());
+           }else assert.deepEqual(errors,[]);
            verifyAdmissionObservation(prefix,observed,JSON.parse(bundleBytes));
            return {rec,observed};
          }
@@ -156,6 +159,21 @@ async function observeAdmission(prefix){
      const {kernelSha256,simdVerified,headRevision,contradictions,admissible}=data.evaluateGraphDelta;
      return {kernelSha256,simdVerified,headRevision,codes:[...new Set(contradictions.map(c=>c.code))],admissible};
    };
+   if(prefix==='J-23'){
+   const auth=await get('/.well-known/oauth-authorization-server');
+   const client=await get('/oauth/client-metadata.json');
+   const registration=await fetch('/oauth/register',post({}));
+   const authorize=await fetch('/oauth/authorize?response_type=code&client_id=https://127.0.0.1/c.json&redirect_uri=https://127.0.0.1/cb&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256');
+   const token=await fetch('/oauth/token',post({}));
+   await Promise.all([registration.arrayBuffer(),authorize.arrayBuffer()]);
+   const grants=[];
+   for(const data of [{},{grant_type:'not_supported',client_id:client.client_id}]){
+     const res=await fetch('/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
+     grants.push([res.status,(await res.json()).error]);
+   }
+   return {auth,client,grants,registration:registration.status,authorization:authorize.status,token:token.status,error:(await token.json()).error,
+     rejected:await evaluate({registration_endpoint:'https://prism.uor.foundation/legacy'})};
+   }
    const decisions=[];
    for(const fields of [{},{summary:'This is placeholder-only nonsense.'},{hostSources:'function(){return 1;}'},{}])decisions.push(await evaluate(fields));
    return {rules:rules.kappa,decisions};

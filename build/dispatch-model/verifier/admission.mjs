@@ -10,16 +10,9 @@ export function admission(report,candidate,inspected,ui){
  const ranks=JSON.parse(asset('/artifacts/uorc-rule-table-v1.json')).ranks;
  checkIntent(intent,inspected,ui,ranks);
  checkGraph(graph,inspected);
- const decision=(...codes)=>({kernelSha256:inspected.kernelSha256,headRevision:inspected.parent,simdVerified:true,admissible:!codes.length,codes});
  assert.equal(JSON.stringify(oauth.auth),asset('/oauth-authorization-server.json'));
  assert.equal(JSON.stringify(oauth.client),asset('/oauth/client-metadata.json'));
- assert.equal(oauth.client.client_id,'https://prism.uor.foundation/oauth/client-metadata.json');
- assert.ok(!Object.hasOwn(oauth.auth,'registration_endpoint'));
- assert.equal(oauth.auth.client_id_metadata_document_supported,true);
- assert.equal(oauth.registration,410);assert.equal(oauth.authorization,400);assert.equal(oauth.token,400);
- assert.equal(oauth.error,'invalid_request');
- assert.deepEqual(oauth.grants,[[400,'invalid_request'],[400,'unsupported_grant_type']]);
- assert.deepEqual(oauth.rejected,decision('DEPRECATED_OAUTH_DCR_FORBIDDEN'));
+ checkOAuth(oauth,inspected,candidate,'https://prism.uor.foundation');
  const jwks=asset('/.well-known/jwks.json');
  assert.equal(JSON.stringify(machine.jwks),jwks);
  assert.equal(machine.etag,'"blake3:'+Buffer.from(blake3(Buffer.from(jwks))).toString('hex')+'"');
@@ -43,6 +36,7 @@ export function verifyAdmissionObservation(prefix,observed,bundle){
  const inspected={ruleTable:bundle.manifest.ruleTableKappa,ui:ui.modelKappa,
    kernelSha256:bundle.manifest.sha256,parent:model('prism-workspace-source').parentRevision};
  if(prefix==='J-20')return checkIntent(observed,inspected,ui,model('uorc-rule-table-v1').ranks);
+ if(prefix==='J-23')return checkOAuth(observed,inspected,bundle,modelOAuthOrigin(bundle));
  assert.equal(prefix,'J-22');
  checkGraph(observed,inspected);
 }
@@ -59,4 +53,24 @@ function checkGraph(graph,inspected){
  const decision=(...codes)=>({kernelSha256:inspected.kernelSha256,headRevision:inspected.parent,simdVerified:true,admissible:!codes.length,codes});
  assert.equal(graph.rules,inspected.ruleTable);
  assert.deepEqual(graph.decisions,[decision(),decision('CONTRIVED_DESIGN_OR_ARCHITECTURE_FORBIDDEN'),decision('IMPERATIVE_CODE_MUTATION_FORBIDDEN'),decision()]);
+}
+
+function modelOAuthOrigin(bundle){
+ const {issuer}=JSON.parse(bundle.assets['/oauth-authorization-server.json'].bodyText);
+ assert.equal(new URL(issuer).protocol,'https:');
+ assert.equal(new URL(issuer).origin,issuer);
+ return issuer;
+}
+function checkOAuth(oauth,inspected,candidate,origin){
+ const asset=p=>candidate.assets[p].bodyText;
+ const decision=(...codes)=>({kernelSha256:inspected.kernelSha256,headRevision:inspected.parent,simdVerified:true,admissible:!codes.length,codes});
+ assert.deepEqual(oauth.auth,JSON.parse(asset('/oauth-authorization-server.json')));
+ assert.deepEqual(oauth.client,JSON.parse(asset('/oauth/client-metadata.json')));
+ assert.equal(oauth.client.client_id,origin+'/oauth/client-metadata.json');
+ assert.ok(!Object.hasOwn(oauth.auth,'registration_endpoint'));
+ assert.equal(oauth.auth.client_id_metadata_document_supported,true);
+ assert.equal(oauth.registration,410);assert.equal(oauth.authorization,400);assert.equal(oauth.token,400);
+ assert.equal(oauth.error,'invalid_request');
+ assert.deepEqual(oauth.grants,[[400,'invalid_request'],[400,'unsupported_grant_type']]);
+ assert.deepEqual(oauth.rejected,decision('DEPRECATED_OAUTH_DCR_FORBIDDEN'));
 }

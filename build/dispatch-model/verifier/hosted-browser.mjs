@@ -80,6 +80,7 @@ function verifyOutcome(id,observed,bundle,bytes){
      for(const {ratio} of pairs)assert.ok(Number.isFinite(ratio)&&ratio>=4.5&&ratio<=21);
    }
    break;
+ case 'J-23-mcp-oauth-cimd-compliance':
  case 'J-20-admission-stub-and-component-intent':
  case 'J-22-wasm-admission-planted-defect-rejection':
    verifyAdmissionObservation(id.slice(0,4),observed,bundle);
@@ -169,6 +170,15 @@ function checkStep(e,id,session,control,ledger,spec){
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
+   // These two requests deliberately use invalid inputs. A success is a failure.
+   if(id==='J-23-mcp-oauth-cimd-compliance'&&['/oauth/authorize','/oauth/token'].includes(control)){
+     assert.equal(e.kind,'request');
+     assert.equal(e.path,control);
+     assert.equal(e.method,control==='/oauth/token'?'POST':'GET');
+     assert.equal(e.ok,false);
+     assert.equal(e.httpStatus,400);
+     return;
+   }
    assert.equal(e.ok,true);
    if(e.kind==='request'){
      assert.equal(e.path,spec.path);

@@ -81,6 +81,10 @@ const ruleTable=JSON.parse(bundle.assets['/artifacts/uorc-rule-table-v1.json'].b
 const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).parentRevision,
  simdVerified:true,admissible:!codes.length,codes});
 const results={
+ 'J-23':{auth:JSON.parse(bundle.assets['/oauth-authorization-server.json'].bodyText),
+   client:JSON.parse(bundle.assets['/oauth/client-metadata.json'].bodyText),
+   registration:410,authorization:400,token:400,error:'invalid_request',
+   grants:[[400,'invalid_request'],[400,'unsupported_grant_type']],rejected:decision('DEPRECATED_OAUTH_DCR_FORBIDDEN')},
  'J-20':{rules:ruleTable.kappa,ui:uiModel.modelKappa,ranks:ruleTable.ranks.filter(r=>r.rank>=13&&r.rank<=19).map(r=>[r.rank,r.violationId]),
    intents:uiModel.builtInPrisms.map(b=>[b.prism,b.intentContract])},
  'J-22':{rules:ruleTable.kappa,decisions:[decision(),decision('CONTRIVED_DESIGN_OR_ARCHITECTURE_FORBIDDEN'),decision('IMPERATIVE_CODE_MUTATION_FORBIDDEN'),decision()]},
@@ -107,6 +111,9 @@ function stepProof(id,session,control){
  const common={type:'prism.browser.step-evidence.v1',id,session,control};
  const spec=specs.get(control);
  const base={...common,...spec};
+ if(id.startsWith('J-23-')&&['/oauth/authorize','/oauth/token'].includes(control))
+   return {...base,operation:control,ledgerSha256,httpStatus:400,ok:false,method:control==='/oauth/token'?'POST':'GET',
+     requestDigest:sha(control),responseDigest:sha(id+control)};
  switch(spec.kind){
  case 'control':return {...base,event:'click',nonEmpty:false};
  case 'render':return {...base,visible:true};
@@ -217,6 +224,8 @@ for(const [control,patches] of [
  ['acct-vault-list',[{kind:'control',tag:'button',event:'click',nonEmpty:false},{visible:false}]],
  ['uorc-rule-table-v1',[{responseDigest:sha('stale')},{path:'/index.html'}]],
  ['#scm',[{fragment:'#account'}]],
+ ['/oauth/authorize',[{httpStatus:200,ok:true},{httpStatus:403},{ok:true},{method:'POST'}]],
+ ['/oauth/token',[{httpStatus:200,ok:true},{httpStatus:500},{ok:true},{method:'GET'}]],
  ['/.well-known/oauth-authorization-server',[{kind:'control',event:'click',tag:'button',nonEmpty:false},{path:'/oauth/token'}]],
  ['onb-create-account-btn',[{event:'unknown'},{tag:'unknown'},{kind:'operation'}]],
  ['whoAmI',[{operation:'other'},{ledgerSha256:sha('other')},{ok:false},{httpStatus:403},{responseDigest:''}]]
