@@ -32,7 +32,15 @@ for(const path of [browser,edge]){
  const structural=n=>sha(JSON.stringify(n,(key,value)=>['start','end','loc'].includes(key)?undefined:value));
  for(const rows of inventories){
    const initial=structuredClone(rows);
-   const recorded=read(combined?'combined-site-comparison':'studio-site-comparison').modules.find(m=>m.path===path).sites;
+   const recorded=read(combined?'combined-site-comparison':'studio-site-comparison').modules.find(m=>m.path===path).sites.slice();
+   if(combined)for(const [i,s] of read("combined-primitives").sites.entries()){
+     if(s.path!==path)continue;
+     const hit=initial.find(row=>row.entry===s.entry).callbacks.find(c=>c.sha256===s.sha256);
+     if(i<10||[14,16,17,18].includes(i)){
+       assert.deepEqual(hit.reviewed,{owner:s.owner,category:s.proposed});
+       recorded.push({...s,location:s});
+     }else assert.equal(hit.reviewed,undefined);
+   }
    const locate=(items,site)=>items.find(r=>r.entry===site.entry).callbacks.find(c=>
      c.sha256===site.sha256&&c.line===site.location.line&&c.column===site.location.column);
    for(const site of recorded){
