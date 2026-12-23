@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {parse} from 'acorn';
+import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -19,10 +20,38 @@ const bundle=JSON.parse(raw),review=runtimeReview(bundle);
 const report={image:sha(raw),scope:'Exact source matches for independent review only',modules:[]};
 for(const path of [browser,edge]){
  const text=bundle.assets[path].bodyText;
- const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
+ const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
  const inventories=[review.callbacks.modules.find(m=>m.path===path).rows];
  if(path===edge)inventories.push(edgeCallbackInventory(bundle).rows);
  const results=[];
+ for(const rows of inventories){
+   const initial=structuredClone(rows);
+   const recorded=read('studio-site-comparison').modules.find(m=>m.path===path).sites;
+   const locate=(items,site)=>items.find(r=>r.entry===site.entry).callbacks.find(c=>
+     c.sha256===site.sha256&&c.line===site.location.line&&c.column===site.location.column);
+   for(const site of recorded){
+     const hit=locate(initial,site);
+     assert.equal(hit.reviewed.owner,site.owner);
+     delete hit.reviewed;
+   }
+   const again=structuredClone(initial);
+   reviewPrimitiveSites(bundle,path,again,tree);
+   assert.deepEqual(again,rows);
+   for(const changed of [browser,edge,'/index.html']){
+     const other=structuredClone(bundle);
+     other.assets[changed].bodyText+=' ';
+     const unapproved=structuredClone(initial);
+     reviewPrimitiveSites(other,path,unapproved,tree);
+     assert.deepEqual(unapproved,initial);
+   }
+   for(const site of recorded){
+     for(const change of [{line:1,column:0},{sha256:sha('changed')},{name:'renamed'}]){
+       const altered=structuredClone(initial);
+       Object.assign(locate(altered,site),change);
+       assert.throws(()=>reviewPrimitiveSites(bundle,path,altered,tree),assert.AssertionError);
+     }
+   }
+ }
  for(const {entry,owner,name,source,sha256} of sites.filter(s=>s.path===path)){
    assert.equal(sha(source),sha256);
    const declarations=tree.body.filter(s=>s.id?.name===owner);

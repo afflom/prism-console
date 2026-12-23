@@ -708,3 +708,19 @@ reproduced the duplicate binding. Both engines on 574b3a3e refused the
 conflict without writing and preserved the owner's login. Each engine also
 passed the multi-identity and explicit-unlink controls. Hosted enrollment
 and authentication remain outside this test.
+
+#### Independent review of the 16 occurrences
+
+[The coordinator approved these sites](https://github.com/afflom/prism-console/pull/8#issuecomment-7974936873)
+only on 4931d293. The verifier requires that complete image hash and the
+12e5e857 and c59ad503 module hashes. The owner, group, name, kind and exact
+body digest checks remain in place. Rerun tests/studio-site-comparison.mjs
+and tests/compact-scopes.mjs --lexical. A change to either module or to a
+third asset removed all 16 classifications. Changes to coordinates, names
+and body digests failed on each inventory. Removing those exact annotations
+restores the original callback inventories without any other difference.
+
+The [new count](lexical-approved.json) is 655 application callbacks in 22
+groups and 182 generic callbacks. The original lexical-review.json records
+the pre-review count. The approval does not cover the private translator,
+a generated child or the remaining application callbacks.

@@ -82,7 +82,29 @@ const differences=Object.keys(base.assets).filter(k=>JSON.stringify(base.assets[
 assert.deepEqual(differences.sort(),[sourcePath,library,'/sw.js','/artifacts/edge-kernel-manifest.json',
  '/artifacts/uor-kernel-bundle-manifest.json','/artifacts/prism-app-bundle-manifest.json'].sort());
 const review=runtimeReview(child);
-assert.deepEqual(review.decisions,runtimeReview(base).decisions);
+const prior=runtimeReview(base);
+if(lexical){
+ // Compare the raw inventories before accounting for the separate
+ // image-specific review. Only the 16 approved annotations may differ.
+ const modules=structuredClone(review.callbacks.modules);
+ const approved=JSON.parse(readFileSync('../../docs/evidence/studio-site-comparison.json'));
+ assert.equal(approved.image,scopePin);
+ let annotations=0;
+ for(const {path,sites} of approved.modules){
+   const rows=modules.find(m=>m.path===path).rows;
+   for(const site of sites){
+     const hit=rows.find(r=>r.entry===site.entry).callbacks.find(c=>
+       c.line===site.location.line&&c.column===site.location.column&&c.sha256===site.sha256);
+     assert.equal(hit.reviewed.owner,site.owner);
+     delete hit.reviewed;
+     annotations++;
+   }
+ }
+ assert.equal(annotations,16);
+ assert.deepEqual(modules,prior.callbacks.modules);
+ assert.equal(review.decisions.counts.modelTargetCallbacks,655);
+ assert.equal(review.decisions.counts.genericCallbacks,182);
+}else assert.deepEqual(review.decisions,prior.decisions);
 const report={inputSha256:sha(raw),outputSha256:sha(output),kernelSha256:child.manifest.sha256,
  names:count,services:Object.keys(reverse).length,excludedCases:excluded.length,bytes:output.length,
  saved:raw.length-output.length,remaining:8388608-output.length,changedAssets:differences,counts:review.decisions.counts};
