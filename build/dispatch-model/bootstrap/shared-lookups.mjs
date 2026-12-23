@@ -13,6 +13,9 @@ const base=name=>String(name).split('.')[0];
 // These read nothing but their arguments, and always all of them.
 const plain=new Set(['$get','$item','$type','$length']);
 const whole=new Set([...plain,'$equal','$not','$present','$atLeast','$greater','$contains']);
+// The first images only used branches. The wide pass also takes a list of
+// tests and a comparison, which evaluate their parts in order too.
+export const narrow=['$branch'],wide=['$branch','$all','$any','$equal'];
 const letters='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // The names that a lookup reads, or null when it is anything else.
@@ -63,7 +66,7 @@ function places(node,text,free){
  return out;
 }
 const cost=x=>JSON.stringify(JSON.stringify(x)).length-2;
-export function shareLookups(service,least=60){
+export function shareLookups(service,chains=narrow,least=60){
  const used=new Set();
  (function all(x){if(typeof x==='string')for(const part of x.split('.'))used.add(part);else if(x&&typeof x==='object')for(const [k,v] of Object.entries(x)){used.add(k);all(v)}})(service);
  const shared=[];
@@ -71,7 +74,7 @@ export function shareLookups(service,least=60){
   const node=holder[key];
   if(!node||typeof node!=='object')return;
   if(!Array.isArray(node)&&only(node)==='$data')return;
-  if(!Array.isArray(node)&&only(node)==='$branch'&&Array.isArray(node.$branch)){
+  if(!Array.isArray(node)&&chains.includes(only(node))&&Array.isArray(node[only(node)])){
    let best=null;
    for(const lookup of first(node)){
     const text=JSON.stringify(lookup),spots=places(node,text,new Set(names(lookup)));
@@ -107,20 +110,20 @@ export function restoreLookups(service,shared){
 }
 // A rebuild does not read every lookup of these, so it cannot prove them.
 const unread=['compiler.handoff','compiler.spanLimits','compiler.part','compiler.configure','compiler.inspect','compiler.installProjection',
- 'compiler.describeControl','compiler.composeReceipt','compiler.history','compiler.replay','compiler.scalarTarget'];
+ 'compiler.describeControl','compiler.composeReceipt','compiler.handoffPolicy','compiler.history','compiler.replay','compiler.scalarTarget'];
 // These are compared as a whole by a review or a test.
 const compared=['admission.stage','compiler.intrinsicBindings','compiler.commandModule','compiler.componentInterfaces',
  'compiler.interactions','agent.workspace','agent.permit','standards.report','standards.audit','stage.document',
  'compiler.planGate','compiler.planDocument','agent.testRevision','agent.testPermit','agent.namedRunPermit',
  'compiler.editDecision','compiler.edgeHost','compiler.controller','compiler.driverModule','compiler.assetDocuments','compiler.editOne','compiler.witnessAssignment'];
-export function installSharedLookups(source,lib,host,skip=[...compared,...unread]){
+export function installSharedLookups(source,lib,host,chains=narrow,skip=[...compared,...unread]){
  const changed={};
  for(const fn of lib.kernel.functions){
   if(fn.derive!=='projection'||!fn.service.startsWith('compiler.')||fn.layouts?.length!==1||skip.includes(fn.service))continue;
   const service=source.runtime.services[fn.service];if(!service)continue;
   const layout=()=>host.blake3Hex(Buffer.from(canonical(service)));
   if(fn.layouts[0]!==layout())continue;
-  const before=structuredClone(service),shared=shareLookups(service);
+  const before=structuredClone(service),shared=shareLookups(service,chains);
   if(!shared.length)continue;
   assert.deepEqual(restoreLookups(service,shared),before,fn.service);
   changed[fn.service]=shared;fn.layouts=[layout()];
@@ -133,7 +136,7 @@ if(import.meta.main){
  const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
  const [source,lib]=[sourcePath,library].map(p=>JSON.parse(base.assets[p].bodyText));
- const changed=installSharedLookups(source,lib,host);
+ const changed=installSharedLookups(source,lib,host,process.argv.includes('--wide')?wide:narrow);
  source.library='blake3:'+host.blake3Hex(pack(lib));
  assets.set(sourcePath,{body:pack(source)});assets.set(library,{body:pack(lib)});
  const build=async kernel=>{

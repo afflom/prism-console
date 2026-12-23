@@ -24,6 +24,9 @@ and portable engines. Both passed 86 staging checks each.
 | 1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef | 8,359,171 | 29,436 |
 | 9aa52b4b15a1875f57430cd1eb7def39bf0a67becd327f20a115283a303d530b | 8,357,659 | 30,948 |
 
+A roomier build of the same source, `--ownership-wide`, gives 823780b8 with 8,341,887 bytes.
+It leaves 46,720 bytes and is described in [shared-lookups](shared-lookups.md#the-wide-pass).
+
 This is the measurement before evidence attachment. It has no new adapter
 approval, transcript, standards witness or publisher ledger conversion.
 

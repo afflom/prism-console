@@ -5,14 +5,15 @@
 //   --cases 60                                   how many damaged workspaces
 //   --portable                                   rebuild with the portable engine
 //   --coverage                                   break each shared lookup in turn
-//   --update                                     write docs/evidence/shared-lookups.json
+//   --only compiler.x:a,compiler.y:b             in coverage, only these
+//   --update                                     write the report under docs/evidence
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {shareLookups,restoreLookups} from '../bootstrap/shared-lookups.mjs';
+import {shareLookups,restoreLookups,narrow,wide} from '../bootstrap/shared-lookups.mjs';
 const option=(name,other)=>{const at=process.argv.indexOf(name);return at<0?other:process.argv[at+1]};
 const hash=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x)),clone=structuredClone;
 const libraryPath='/artifacts/prism-runtime-library.json',[part,parts]=option('--part','0/4').split('/').map(Number);
@@ -25,11 +26,13 @@ if(part===0){
  // 1. What the pass may and may not move.
  const at=(...keys)=>({$get:[{$data:{one:1,two:2,three:'a long value that is worth reading only once'}},...keys]}),x={$input:'x'},eq=(a,b)=>({$equal:[a,b]});
  const chain=(...rows)=>rows.reduceRight((rest,row)=>({$branch:[row,'yes',rest]}),'no');
- const small=(output,count)=>{const service={inputs:['x','y'],output},copy=clone(service),shared=shareLookups(service);assert.equal(shared.length,count,JSON.stringify(output).slice(0,200));assert.deepEqual(restoreLookups(service,shared),copy);return service};
+ const small=(output,count,chains=narrow)=>{const service={inputs:['x','y'],output},copy=clone(service),shared=shareLookups(service,chains);assert.equal(shared.length,count,JSON.stringify(output).slice(0,200));assert.deepEqual(restoreLookups(service,shared),copy);return service};
  small(chain(eq(at(x),1),eq(at(x),2),eq(at(x),3)),1);
  // The first read may depend on another answer, so moving it could read more.
  small(chain({$all:[eq(x,1),eq(at(x),1)]},{$all:[eq(x,2),eq(at(x),2)]}),0);
  small({$branch:[eq(x,1),at(x),at(x)]},0);
+ // Only the wide pass takes a list of tests, by the same two rules.
+ const list=[eq(at(x),1),eq(at(x),2),eq(at(x),3)];small({$all:list},0);small({$all:list},1,wide);small({$any:[eq(x,1),...list]},0,wide);
  // The same words under a new local mean another value.
  const inner=small({$branch:[eq(at(x),1),{$let:[['x','other'],[at(x),at(x)]]},[at(x),at(x)]]},1);
  assert.deepEqual(inner.output.$let[1].$branch[1],{$let:[['x','other'],[at(x),at(x)]]});
@@ -67,11 +70,16 @@ if(process.argv.includes('--portable')){
 }
 const ask=async(kernel,assets,args)=>{try{return (await (await boot(host,kernel,assets))(args)).structuredContent}catch(e){return {thrown:String(e.message)}}};
 const same=async(assets,args)=>{const [x,y]=[await ask(old.wasmBytes,assets,args),await ask(fresh.wasmBytes,assets,args)];assert.ok(JSON.stringify(x)===JSON.stringify(y),JSON.stringify([x,y].map(z=>JSON.stringify(z).slice(0,300))));return x};
+// Rules that a valid workspace never breaks: each identity rule and equal domains.
+const identities=Object.keys(read(before,sourcePath).graph.identityKeys),rules=change=>source=>change(source.graph.identityKeys);
+const named=[...identities.flatMap(key=>[g=>{delete g[key]},g=>{g[key].domain=''},g=>{g[key].input='other'},g=>{g[key].digest='md5'},g=>{g[key].extra=1}].map(rules)),
+ ...identities.flatMap((a,i)=>identities.slice(i+1).map(b=>rules(g=>{g[b].domain=g[a].domain})))];
+const damaged=change=>{const source=JSON.parse(Buffer.from(old.assets.get(sourcePath).body));change(source);return new Map(old.assets).set(sourcePath,{...old.assets.get(sourcePath),body:pack(source)})};
 if(process.argv.includes('--coverage')){
  // Break one shared lookup at a time. The comparison has to notice.
  const wanted=JSON.stringify(await ask(old.wasmBytes,old.assets,rebuild)),models=read(before,'/artifacts/console-ui-model.json').builtInPrisms;
  const guests=[];for(const prismModel of models)guests.push(JSON.stringify(await ask(old.wasmBytes,old.assets,{action:'compile_wasm',prismModel})));
- const rows=Object.entries(JSON.parse(fs.readFileSync(files[1].replace(/\.json$/,'-map.json')))).flatMap(([service,shared])=>shared.map(([name])=>[service,name]));
+ const rows=Object.entries(JSON.parse(fs.readFileSync(files[1].replace(/\.json$/,'-map.json')))).flatMap(([service,shared])=>shared.map(([name])=>[service,name])).filter(([service,name])=>!option('--only')||option('--only').split(',').includes(service+':'+name));
  const seen=[];
  for(const [i,[service,name]] of rows.entries())if(i%parts===part){
   const [source,lib]=[sourcePath,libraryPath].map(p=>JSON.parse(Buffer.from(fresh.assets.get(p).body))),target=source.runtime.services[service];
@@ -85,6 +93,8 @@ if(process.argv.includes('--coverage')){
    const bad=Buffer.from(made.bundle.wasmBase64,'base64');
    if(JSON.stringify(await ask(bad,old.assets,rebuild))!==wanted)how='rebuild';
    else for(const [j,prismModel] of models.entries())if(JSON.stringify(await ask(bad,old.assets,{action:'compile_wasm',prismModel}))!==guests[j]){how='guest';break}
+   // A check that is never broken by a valid workspace shows up in a broken one.
+   if(how==='not noticed')for(const change of named.toReversed()){const assets=damaged(change);if(JSON.stringify(await ask(bad,assets,rebuild))!==JSON.stringify(await ask(old.wasmBytes,assets,rebuild))){how='broken rule';break}}
   }
   seen.push([service,name,how]);
  }
@@ -98,8 +108,13 @@ if(part===0){
 // Damage one value at a time in what the compiler reads, not its services.
 let seed=20261223;const random=n=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)%n};
 const roots=[s=>s.runtime.projectionContracts,s=>s.runtime.lexicon,s=>s.runtime.spans,s=>s.runtime.diagnostics,s=>s.graph,s=>s.projections,(s,l)=>l.kernel.functions.filter(f=>f.derive&&f.derive!=='projection'),(s,l)=>l.kernel.functions.filter(f=>!f.derive),(s,l)=>l.kernel.exports,(s,l)=>l.kernel.contextCells,s=>s.models['/artifacts/catalog.json'],s=>s.models['/artifacts/console-ui-model.json']];
-const outcomes={};let agreed=0;
+const outcomes={},rulesSeen={};let agreed=0;
 const others=part||option('--part')?[]:Promise.all(Array.from({length:parts-1},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],...process.argv.slice(2).filter(a=>a!=='--update'),'--part',(i+1)+'/'+parts],{maxBuffer:1e8})));
+// First every identity rule that the workspace check reads, then random places.
+for(const [i,damage] of named.entries())if(i%parts===part){
+ const r=await same(damaged(damage),rebuild),name=r.code??'built';
+ rulesSeen[name]=(rulesSeen[name]??0)+1;agreed++;console.error('rule',i,name);
+}
 const cases=Number(option('--cases','60'));
 for(let i=0;i<cases;i++){
  const picks=Array.from({length:16},()=>random(1e6));if(i%parts!==part)continue;
@@ -116,10 +131,11 @@ for(let i=0;i<cases;i++){
  const r=await same(assets,rebuild),name=r.bundle?'built':r.thrown?'thrown: '+r.thrown.slice(0,60):r.code??'no code';
  outcomes[name]=(outcomes[name]??0)+1;agreed++;console.error(part,i,name);
 }
-if(part)console.log(JSON.stringify(outcomes));
+if(part)console.log(JSON.stringify([outcomes,rulesSeen]));
 else{
- for(const {stdout} of await others)for(const [k,v] of Object.entries(JSON.parse(stdout.trim().split('\n').at(-1)))){outcomes[k]=(outcomes[k]??0)+v;agreed+=v}
- report.damaged={same:agreed,outcomes:Object.fromEntries(Object.entries(outcomes).sort((a,b)=>b[1]-a[1]))};
- if(process.argv.includes('--update'))fs.writeFileSync('../../docs/evidence/shared-lookups.json',JSON.stringify(report,null,2)+'\n');
+ for(const {stdout} of await others)JSON.parse(stdout.trim().split('\n').at(-1)).forEach((seen,i)=>{for(const [k,v] of Object.entries(seen)){const all=[outcomes,rulesSeen][i];all[k]=(all[k]??0)+v;agreed+=v}});
+ const sorted=x=>Object.fromEntries(Object.entries(x).sort((a,b)=>b[1]-a[1]));
+ report.damaged={same:agreed,outcomes:sorted(outcomes),identityRules:sorted(rulesSeen)};
+ if(process.argv.includes('--update'))fs.writeFileSync('../../docs/evidence/'+files[1].split('/').at(-1),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,1));
 }

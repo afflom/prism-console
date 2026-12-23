@@ -31,7 +31,8 @@ services with a lookup that a rebuild does not use, because this test could not 
 ## Same compiler as before
 
 The [test](../../build/dispatch-model/tests/shared-lookups.mjs) wrote this
-[report](shared-lookups.json).
+[report](shared-lookups.json). It now also changes the identity rules, which this pass
+does not touch.
 
 - Undoing the pass gives back every service exactly. Only their layout digests and the
   library digest differ otherwise.
@@ -48,6 +49,33 @@ The [test](../../build/dispatch-model/tests/shared-lookups.mjs) wrote this
 
 No review approval carries over to this image.
 
+## The wide pass
+
+`--wide` also moves a lookup in front of a list of tests (`$all`, `$any`) or a comparison.
+The rules are the same: the list always makes that lookup first, and undoing the pass
+gives back every service. The plain pass is unchanged, so `1b420669` still reproduces.
+
+| Input | Output | Bytes | Left for both documents |
+|---|---|---|---|
+| Plain, [measured image](measured-profile.md) | `1b420669…` | 8,359,171 | 29,850 |
+| Wide, same input (`--ownership-wide`) | `823780b8…` | 8,341,887 | 47,134 |
+| Wide, `d6930412…` | `bda3ff1c…` | 8,317,771 | |
+
+It changes 82 lookups in 34 `compiler.*` services. The same tests ran on it
+([report](shared-lookups-wide.json)):
+
+- The compilers before and after gave the same replies for 100 damaged workspaces. 56 of
+  them change one identity rule or give two identities the same domain, because the wide
+  pass changes the service that checks those rules. 49 of these were refused. The other
+  seven add an unknown field to a rule, which the compiler accepts before and after.
+- Blanking a shared value changes the rebuilt image or the answer to a broken rule for 81
+  of the 82. The last one, `p` in `compiler.rangePlan`, belongs to a check that an earlier
+  check always answers first, so no input can show it. Only the undo proof covers that one.
+- On `823780b8`, both engines reproduce the image and pass 86 staging checks each, #31's
+  ownership review passes 37 baseline and 26 fail-closed cases, and #30's journey passes
+  on both engines on a private copy (`31f41014…`).
+- Open groups stay at 22, with the same callbacks as `1b420669`.
+
 ## Reproduce
 
 Run it last, after [signing-journey](signing-journey.md), from `build/dispatch-model`:
@@ -58,4 +86,7 @@ node --max-old-space-size=2300 tests/shared-lookups.mjs --cases 48
 node --max-old-space-size=2600 tests/shared-lookups.mjs --portable
 node --max-old-space-size=2300 tests/shared-lookups.mjs --coverage --part 0/1
 node --expose-gc tests/stage.mjs --bundle build/shared-lookups.json
+node --max-old-space-size=2600 bootstrap/shared-lookups.mjs --wide --bundle build/signing-journey-combined.json --out build/shared-lookups-wide.json
+node --max-old-space-size=2300 tests/shared-lookups.mjs --cases 48 --child build/shared-lookups-wide.json
+node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-machine.json build/measured-wide.json --ownership-wide
 ```
