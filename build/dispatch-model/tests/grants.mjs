@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 const raw=fs.readFileSync('build/bundle.json'),doc=JSON.parse(raw);
-const sharingOnly=process.argv.includes('--sharing-only');
+const disabled=process.argv.includes('--without-wildcard');
+const sharingOnly=disabled||process.argv.includes('--sharing-only');
+if(disabled)assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.directory.grants.wildcard,'disabled');
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+(sharingOnly?'':'\nexport {semverIsPatch};'));
 const d=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const signer=subject=>{
@@ -42,7 +44,7 @@ assert.equal(receipt?.data?.publishNamespaceCommit?.published,true);
 const run=(actor,token)=>rpc('tools/call',{name:'prism_run_app',arguments:{uri,state:0,event:'publish'}},actor,token);
 const read=(actor,token)=>rpc('resources/read',{uri:inbox},actor,token);
 const proofs=[],boundaries=[];
-for(const [resource,grantee,source,access] of [[inbox,peer.subject,undefined,read],[uri,'*',stream,run]]){
+for(const [resource,grantee,source,access] of [[inbox,peer.subject,undefined,read],[uri,'*',stream,run],...(sharingOnly?[[uri,peer.subject,stream,run]]:[])]){
  const {value,error}=await grant(resource,grantee,source);
  assert.equal(error,false);
  const {signingInput,claims}=value;
@@ -62,7 +64,12 @@ for(const [resource,grantee,source,access] of [[inbox,peer.subject,undefined,rea
  const changed=owner.sign('uor_cap1.'+Buffer.from(JSON.stringify({...claims,exp:claims.iat-1})).toString('base64url'));
  const expired=await access(peer,changed);
  const statuses=[own.status,before.status,after.status,other.status,alternate.status,anonymous.status,expired.status];
- assert.deepEqual(statuses,access===read?[200,403,200,403,403,403,403]:[200,403,200,403,200,200,403]);
+ if(disabled&&grantee==='*'){
+   assert.deepEqual(statuses,[200,403,403,403,403,403,403]);
+   proofs.push({resource,grantee,stream:source,statuses,result:'Wildcard refused'});
+   continue;
+ }
+ assert.deepEqual(statuses,grantee!=='*'?[200,403,200,403,403,403,403]:[200,403,200,403,200,200,403]);
  const trial=async(diff,expected)=>{
    const signed=owner.sign('uor_cap1.'+Buffer.from(JSON.stringify({...claims,...diff})).toString('base64url'));
    const outcome=await access(peer,signed);
@@ -103,7 +110,7 @@ const versions=sharingOnly?undefined:['1.51.1','1.52.0','2.0.0','1.51.0','invali
 if(!sharingOnly)assert.deepEqual(versions,[true,false,false,false,false]);
 const report={id:'J-27-capability-grant-and-stream-sharing',scope:'Isolated MCP requests with disposable keys and simulated ledger',
  bundleSha256:crypto.createHash('sha256').update(raw).digest('hex'),
- steps:['/mcp#prism_issue_capability_grant','/mcp#X-UOR-Capability',...sharingOnly?[]:['/artifacts/edge-translator-shim.js#semverIsPatch']],
+ steps:['/mcp#prism_issue_capability_grant','/mcp#X-UOR-Capability',...(sharingOnly?[]:['/artifacts/edge-translator-shim.js#semverIsPatch'])],
  cases:['owner','beforeGrant','reader','otherResource','secondReader','anonymous','expired'],proofs,boundaries,wildcard:wildcard.value.code,versions};
 fs.writeFileSync(sharingOnly?'build/sharing-only.json':'build/grants-report.json',JSON.stringify(report,null,2)+'\n');
 console.log('Named inbox and stream grants exercised, cross-resource and wildcard agent access refused.');
