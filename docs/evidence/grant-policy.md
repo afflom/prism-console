@@ -64,3 +64,18 @@ unchanged. Both engines passed 17 chunks and 86 checks. All 12,013
 version comparisons matched. Kernel targets stayed explicit on SCM and
 MCP. Six digest and owner substitutions failed on each variant. Here
 729 callbacks are reviewed and 86 remain open.
+
+## Independent grant review
+
+[Review 8012555957](https://github.com/afflom/prism-console/pull/8#issuecomment-8012555957)
+interrupted four creation and four rotation operations separately.
+Committed state survived each interruption. One of twelve serialized
+rotation attempts succeeded. Presentation remained read-only. The
+review also exercised wrong publisher, missing storage, inactive grant,
+wrong target and denied permission.
+
+The four callback digests above now require their exact owners.
+Eight wrong digest or owner substitutions failed on 05dc6390. Its
+inventory moved to 730 reviewed and 85 open. On 7514e4cb the same
+bindings leave 733 reviewed and 82 open. The client-secret predicate
+keeps its earlier review.

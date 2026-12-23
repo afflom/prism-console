@@ -1,3 +1,6 @@
+import {parse} from 'acorn';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {grantSites} from '../verifier/grant-policy.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -94,8 +97,23 @@ console.log('Matching create, read, refusal, rollback, rotation, replay and 32-r
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {reviewed,open:decisions.counts.modelTargetCallbacks};
+ return {reviewed,rows:callbacks.modules.find(m=>m.path===edge).rows,open:decisions.counts.modelTargetCallbacks};
 }
-const current=inventory(child);
-assert.deepEqual(current,inventory(parent));
-console.log(current.reviewed.length,'reviews retained,',current.open,'open');
+const after=inventory(child),before=inventory(parent);
+assert.deepEqual(after.reviewed.filter(r=>!grantSites.some(site=>site[2]===r[3])),before.reviewed);
+assert.equal(after.reviewed.length,before.reviewed.length+4);
+assert.equal(after.open,before.open-4);
+const page=edge,tree=parse(child.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(child),bare=structuredClone(after.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+check(page,structuredClone(bare),tree);
+for(const [entry,name,hash] of grantSites){
+ for(const edit of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const rows=structuredClone(bare);
+  const hit=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+  assert.equal(hit.name,name);
+  edit(hit);
+  assert.throws(()=>check(page,rows,tree),/Unreviewed host helper|Moved host helper/);
+ }
+}
+console.log('Eight owner and digest mutations refused.',after.reviewed.length,'reviewed',after.open,'open');

@@ -1,3 +1,4 @@
+import {operationReview,operationGuard} from './operation-review.mjs';
 import {graphPolicy,graphGuard} from './graph-version.mjs';
 import {pinnedAssets} from './handoff-review.mjs';
 import {digest} from './lowering.mjs';
@@ -47,9 +48,10 @@ export function reviewConfig(source){
  }
  if(digest(pinnedAssets(source))===releaseAssetLayout){
    if(Object.hasOwn(source.graph.authoring.releasePolicy,'version')){
-    assert.equal(digest(source.graph.authoring.releasePolicy),graphPolicy,'Unreviewed version policy');
+    const operations=Object.hasOwn(source.graph.authoring.releasePolicy,'review');
+    assert.equal(digest(source.graph.authoring.releasePolicy),operations?operationReview.policy:graphPolicy,'Unreviewed version policy');
     const checks=source.runtime.services['compiler.controller'].output.checks;
-    assert.deepEqual(checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all[4],graphGuard,'Changed version guard');
+    assert.deepEqual(checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all[4],operations?operationGuard:graphGuard,'Changed version guard');
    }else assert.equal(digest(source.graph.authoring.releasePolicy),'fea78d0247dab994881bdf5b6ce293662aa09fb8727ba3a3a44980fd906ac170');
    protocol.policy=source.graph.authoring.releasePolicy;
  }
