@@ -1,0 +1,77 @@
+{
+  "document": {
+    "nonceBytes": 24,
+    "contentType": "text/html;charset=utf-8",
+    "frameOptions": "DENY",
+    "dataAttr": "type=\"application/json\"",
+    "scriptDirective": "script-src",
+    "styleDirective": "style-src"
+  },
+  "redirect": {
+    "stateParam": "state",
+    "issuerParam": "iss",
+    "errorParam": "error",
+    "codeParam": "code",
+    "deniedError": "access_denied",
+    "loginRequiredError": "login_required",
+    "silentStatus": 303
+  },
+  "errors": {
+    "invalidRequest": "invalid_request",
+    "invalidScope": "invalid_scope",
+    "invalidRedirect": "invalid_redirect_uri"
+  },
+  "signIn": {
+    "dataId": "policy",
+    "formSelector": "form",
+    "keyField": "key",
+    "outputSelector": "output",
+    "clientSelector": "strong",
+    "redirectSelector": "code",
+    "allowId": "allow",
+    "denyValue": "deny",
+    "approveValue": "approve",
+    "scope": "openid",
+    "algorithm": "Ed25519",
+    "jtiBytes": 32,
+    "tokenPrefix": "prism_oidc1.",
+    "challenge": {
+      "length": 43,
+      "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+    },
+    "silentPrompt": "none",
+    "storeMode": "readonly"
+  },
+  "consent": {
+    "dataId": "model",
+    "formSelector": "form",
+    "keyField": "key",
+    "outputSelector": "output",
+    "listSelector": "dl",
+    "titleSelector": "h1",
+    "termTag": "dt",
+    "detailTag": "dd",
+    "buttonTag": "button",
+    "buttonType": "button",
+    "denyDecision": "deny",
+    "approveDecision": "approve",
+    "algorithm": "Ed25519",
+    "jtiBytes": 24,
+    "tokenPrefix": "uor1.",
+    "codePrefix": "uor_code1.",
+    "authScheme": "Bearer ",
+    "method": "POST",
+    "credentials": "omit",
+    "redirectMode": "error",
+    "contentType": "application/json",
+    "replyData": "data",
+    "replyField": "whoAmI",
+    "replyOk": "authenticated",
+    "replyUri": "uri",
+    "storeMode": "readonly",
+    "schemes": {
+      "tls": "https:",
+      "loopback": "http:"
+    }
+  }
+}
