@@ -1,0 +1,44 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
+import assert from 'node:assert/strict';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const read=name=>JSON.parse(readFileSync('build/'+name+'.json'));
+const before=read('measurement-parent'),after=read('measurement-child');
+assert.equal(before.image,'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
+const raw=readFileSync('build/measurements.json');
+assert.equal(after.image,hash(raw));
+assert.equal(after.browser,before.browser);
+assert.deepEqual(after.results,before.results);
+const doc=JSON.parse(raw);
+const model=JSON.parse(doc.assets['/artifacts/console-ui-model.json'].bodyText);
+const journeys=model.userJourneys.filter(j=>j.probe);
+assert.equal(journeys.length,26);
+assert.deepEqual(after.results.map(r=>r.id),journeys.map(j=>j.id));
+assert.ok(after.results.every(r=>r.evidence?.values));
+const names=new Set(journeys.flatMap(j=>j.probe.sample));
+assert.equal(names.size,21);
+assert.deepEqual(new Set(Object.keys(model.browserMeasurements)),names);
+assert.deepEqual(model.browserMeasurements,JSON.parse(readFileSync('models/browser-measurements.json')));
+const code=readFileSync('src/browser-probes.js','utf8');
+const sample=code.slice(code.indexOf('function browserSamples'),code.indexOf('async function runInPrismTestnet'));
+const {browserSamples,evaluateBrowserProbe}=runInNewContext(sample+';({browserSamples,evaluateBrowserProbe})',
+ {state:{installedPrisms:Array(8)}});
+const drawer=journeys.find(j=>j.probe.sample.includes('drawer'));
+const observe=async projection=>browserSamples({browserMeasurements:{drawer:projection}},{}).drawer();
+const chosen=model.browserMeasurements.drawer;
+const values=await observe(chosen);
+const evaluate=j=>evaluateBrowserProbe(j,values,()=>true);
+assert.equal(evaluate(drawer).pass,true);
+const stricter=structuredClone(drawer);
+stricter.probe.checks.find(c=>c[0]==='installed')[2]=9;
+assert.equal(evaluate(stricter).pass,false);
+assert.equal(evaluate(stricter).evidence.values.installed,8);
+for(const missing of ['missing','constructor','__proto__'])await assert.rejects(observe([missing,chosen[1]]),/Unknown measurement source/);
+await assert.rejects(observe(['installed',{installed:['execute','length']}]),/Unknown projection/);
+assert.throws(()=>evaluateBrowserProbe(drawer,{},()=>true),/Missing measurement/);
+const result={browser:after.browser,parent:before.image,child:after.image,bytes:raw.length,
+ sources:names.size,matching:journeys.length,evidenceSha256:hash(JSON.stringify(after.results)),
+ failures:after.results.filter(r=>!r.pass).map(r=>r.id),negativeChecks:6};
+console.log(result);
+writeFileSync('build/measurement-comparison.json',JSON.stringify(result,null,2)+'\n');

@@ -8,6 +8,7 @@ const graph=json('src/graph.json');
 const kernel=json('build/module.json');
 const ui=json('work/new_console-ui-model.json');
 delete ui.modelKappa;
+ui.browserMeasurements=json('models/browser-measurements.json');
 ui.elementBindings['comp-run-btn'].mcp='prism_compile';
 // The enrollment fallback was the account handle. Keep a missing display name empty.
 // This symbolic edit only applies to the pinned 7.9.0 seed and is checked before import.

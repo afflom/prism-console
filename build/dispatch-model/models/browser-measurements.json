@@ -1,0 +1,23 @@
+{
+ "context":["resolve",{"resolved":["text","specVersion"],"specVersion":"specVersion"}],
+ "drawer":["installed",{"installed":"length"}],
+ "catalog":["entries",{"consoleVersion":"version","entries":"items.length","scm":["some","items",["eq","route","#scm"]],"fieldNotes":["some","items",["and",["eq","category","Apps"],["eq","name","Prism Field Notes"]]]}],
+ "theme":["tokens",{"canvas":["bool","background"],"touchSize":"touch"}],
+ "storage":["features",{"indexedDatabase":"database"}],
+ "discovery":["oauth",{"resource":["bool","api.resource"],"metadata":"auth.client_id_metadata_document_supported","registration":["bool","auth.registration_endpoint"]}],
+ "manifest":["app",{"display":"mode","serviceWorker":"worker"}],
+ "compile":["build",{"kernel":"kernel","application":"app","transitions":"test.transitionsPassed","failed":"test.failed","cases":"test.cases.length","casesMatch":["same","test.cases.length","test.total"],"verified":["every","test.cases",["and",["eq","pass",true],["same","expected","observed"]]]}],
+ "schema":["markup",{"hardcoded":["count","names",["bool","found"]],"admissible":"decision.admissible"}],
+ "identity":["interop",{"samePrincipal":["eq","samePrincipalInvariant",true],"subject":["string","subject"]}],
+ "profile":["controls",{"controls":"target","duplicateLauncher":"duplicate"}],
+ "reader":["article",{"hero":"hero","pre":"pre","links":"links","orphans":["count","controls",["not","operation"]]}],
+ "admission":["rules",{"ranks":"ranks.length","rejectsStubs":["some","ranks",["eq","violationId","ENGINEERING_STUB_SURFACE_FORBIDDEN"]],"requiresWitness":["some","ranks",["eq","violationId","HOARE_TESTNET_WITNESS_REQUIRED"]],"rejectsRegistration":["some","ranks",["eq","violationId","DEPRECATED_OAUTH_DCR_FORBIDDEN"]],"intents":"apps.length","purposes":["count","apps",["bool","intentContract.purpose"]],"allIntents":["every","apps",["and","intentContract.purpose","intentContract.nonStubGuarantee"]]}],
+ "studio":["catalog",{"studioFields":"fields","persistent":"stored","realKappas":["and","items.length",["every","items",["and",["digest","kappa"],["excludes","kappa","a1b2c3d4"]]]]}],
+ "defect":["invalid",{"defectAdmitted":"admissible","caught":"contradictions.length"}],
+ "client":["registration",{"clientId":"self.client_id","register":"register","privateRedirect":"redirect","dcrAdmitted":"decision.admissible"}],
+ "keys":["jwks",{"ed25519":["some","keys",["eq","crv","Ed25519"]],"opaque":["every","keys",["excludes","kid","antigravity"]],"keyCount":"keys.length"}],
+ "battery":["suite",{"allPassed":"allPassed","rankCount":"ruleTableRankCount"}],
+ "isolation":["access",{"agents":"agents","pod":"pod"}],
+ "capability":["grant",{"blocked":["eq","isError",true],"grantRefused":["includes","content.0.text","UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN"]}],
+ "versions":["summaries",{"clean":["and","ok",["bool","result"],["excludes","body","1.34.0"]]}]
+}
