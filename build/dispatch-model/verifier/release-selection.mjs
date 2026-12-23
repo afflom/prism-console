@@ -28,36 +28,36 @@ export function releaseModelPart(runtime){
 // as application code until someone other than the author reviews them.
 export const helpers={
  rekorPostJson:[
-  ['rekorPostJson','bbec4be19850b7e45d860e2553677ef599d701df37803e894553787fcc3b1489'],
-  ['rekorFetchSortedEntries','38d882e742441f2da30b0b9f18cef6bf11d4508df11187fdde3d6230200babd4'],
-  ['(anonymous)','02e1c14ec608067fc8129e5d1ef87f230389b45ec019eafd4f0e6747c8f7e228'],
+  ['rekorPostJson','855994d66ddcff9b227a736d6c6c03fe9ed6624510f83e17e6f19bb8a0f03335'],
+  ['rekorFetchSortedEntries','eb734721f1913fe521374782449d8240531378b4d026e3fd6aa3ae7d2711d094'],
+  ['(anonymous)','bc04c01ce3b0e332eab4fbdc5403a3478da79364859687ad19782555b8b2357e'],
   ['(anonymous)','1d15a0d9ab115febe6f870b59312bf742011dbfd8d54bc12b065dbfae4e1600e'],
-  ['verifyRekorEnvelope','73e240a8295b327edaf94ae89b3f623cbc3367de22b9f7f706d0bffb6122b372'],
-  ['decodeKernelBundle','a668176c37df0215e0bb1ee2e5f335d322273d19f8588223e9c5e3c75fbfc861'],
-  ['verifyAndDecodeKernelEntry','80e54501d0f4968dd24890ab3077afa9280487ce720af8bcfb6e331fbd2c2a48']
+  ['verifyRekorEnvelope','c427e69897a5238503e2a93f47c4789d669ec7e6b1791b4ef798e30b46166e07'],
+  ['decodeKernelBundle','939f347a35d27168216b343a11a31c990a94319ad32132d1bf358f4bb53c4874'],
+  ['verifyAndDecodeKernelEntry','2b53b5f390e4ebe38e23a960e176ec0f07b7a81bd2536bd966a04c76a89d0d79']
  ],
  DELEGATION_LEDGER_SUFFIX:[
-  ['versionAllows','48a6dd3597075312bae255e7ee1a715f18e419fdc87de2d670b34c585d19bacf'],
-  ['(anonymous)','17d29d6b18f43f0670a65ee4255f9e7dc808e1e3811d67e89617bc17068d7486'],
+  ['versionAllows','c557113afe7ddbf48e59711ce9e3448201af50b68009effcb332d32092d5cb96'],
+  ['(anonymous)','86cd7aa079b4b2a9752d371c6d79fc5aed9bd36fa875be3e06e8c0225bdcabf1'],
   ['(anonymous)','71812f9cb092dc928dc7d3d8c9bcecdf82d70a46a8925333853627390931cc4f'],
-  ['(anonymous)','ba3f406babafc56f217431ee09c0ed1f15a47b2626d2671957a49a9609a6ea05'],
-  ['firstVerified','84e67ed641ba27f6731cc5f19ab6238bb4b36ff2c1410864e1a82795db015ce7'],
-  ['resolveDelegatedOperatorKeys','d23bc6e9fc16b3b95b6e0fd39277da56c72c6b6bd338a276507f980fc4bb442f'],
-  ['(anonymous)','9ec642392ba8eb2535a72cbbc3586009ba092b47d5c3ef9aeb7890c581594296'],
-  ['resolveEdgeKernel','296cafd5fcf5bd136b514129f84f34a51845c57e92c4ad4080e274211d1f28d6'],
-  ['readCertificates','1f6d2c1bf85a089afb33a26c32e714899f86f4f6935c5ea0eb8a1ff34891ed77'],
+  ['(anonymous)','80915be982ca7bef990f05fdd75f5b604d860f0cbad8d2760baa8886f1ea5463'],
+  ['firstVerified','ff0533753c3e9513a7bf96d21c4ea36c599aab8c4ee9396da77bb6b61e0303f3'],
+  ['resolveDelegatedOperatorKeys','7bd909022410b8749a12d24cd21c1eb68590cdecf3c30e4df652cf0029424b35'],
+  ['(anonymous)','a2fc0a9eacd6d064b87d035033ea7e3eb11526e4097af5ddc0d68cfbf18b1454'],
+  ['resolveEdgeKernel','70ddaddcb6b6640349805348d74794ee959375d403d5541032a018423a41e285'],
+  ['v','c26d4ccfa5aae0a56b81bf3cb3c12c2c81dc7e79a93b4825aba1db162a347a9e'],
   ['(anonymous)','4a8e359a7b42ae577cb4d535bd0d29b773dfc622ec883ad6a2038a6961648b7c'],
-  ['(anonymous)','4b1f4bfc5bcfb04db319f685c43e648bfd41fe5a4d2e80638d9d6509ea232b29'],
-  ['tagged','070e826ca718c80690595834f2eaf3cf4cc58f8308e8f80d7e3a975155d31a8e'],
-  ['release','2f39fe4c1572cd671b21f1e32e95113f939b138e3f28a673ff278ab0cff9792f'],
-  ['(anonymous)','bf4b96bc99f51178fbc06ec3c2161e48e15d241ae4185d6a6d39013a3e4cdde9'],
-  ['head','51cff3736825d02f7e823af80ee03148f58e81dfaf1f892f12aa3cf2a530d29a'],
-  ['(anonymous)','0f312784c2adf3d8e915f212aaf75da471866f24a759ad8ac28a321076a68905'],
-  ['(anonymous)','b776d03301f4a302fe2e44c1300a0854d07b1a66833b53dd4a70648ffc224848'],
-  ['release','73d30472b7dded9e86bd1f9a7d5c411564afb92ab4d060313dc565173be32564'],
-  ['site','360b0194e2265a4ff2f7e3255af64525086517d2083d834ec692db90c168fbcf'],
-  ['resolveChunkedAsset','37c3ff7e43395929e9b15ddd7ec0ebaa77a31a1891b7b24933c34ea43e00573e'],
-  ['(anonymous)','f46b10ca697b55db7b250d9b9d946f44c80577562b9d126d07791f45f0bf9848']
+  ['(anonymous)','fbf965692b0cc29d8f47e4a3c75ec0e20842f88bb83513ee84a7e8878bbf1061'],
+  ['o','4cf345e76f05cb1ac439b96f142d96b862b015a8e11df5a3e169f988f4deeffd'],
+  ['K','1e1b159427604dc992da3db1f31fe7da046625c81b73ec4a3f38bd8bc7902623'],
+  ['(anonymous)','9a8add6894434858979a914e2e9b2901367cface5cbfaa8a11eb1b0dfdfbc719'],
+  ['head','3df98f13727d7c13745c684cede4460425e0af9ca42badbb3a23c75832449197'],
+  ['(anonymous)','bf814461577380d099708193265579c1cc7edeaf94ffbcfbb9227ef7b672a742'],
+  ['(anonymous)','ea4caac823a683dda00294a535a972f697b1edf318aff6c9e08d7bbce9c88d5d'],
+  ['release','fe1a8886501541703370f7d1206fe77f0b4b82188401bf03f0b2aa46b174b385'],
+  ['site','81d75f0ad48e2a0c225fe6c743920a172e886c2b1065d55567664bfd5f5e42fa'],
+  ['resolveChunkedAsset','3eaf83bb75c18064ee5a9d935a353221e8baa12be753e1b29e22517485206bd4'],
+  ['(anonymous)','cc0de2bc330b4b8110900419f01163ed297bd4ca3731d119443615ea24cf6877']
  ]
 };
 export function matchReleaseHelpers(rows,tree){

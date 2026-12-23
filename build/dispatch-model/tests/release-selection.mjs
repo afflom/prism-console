@@ -9,7 +9,8 @@ const portable=process.argv.includes('--portable'),engine=portable?'portable':'n
 const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).toString('base64');
 const edge='/artifacts/edge-translator-shim.js',read=name=>fs.readFileSync('build/'+name+'.json');
 // --combined compares the integrated #8 build with and without this change.
-const combined=process.argv.includes('--combined'),[from,to,pin]=combined?['lexical','release-selection-combined','4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc']:
+// --short uses the build from nested-locals.mjs.
+const combined=process.argv.includes('--combined'),[from,to,pin]=combined?['lexical','release-selection-combined'+(process.argv.includes('--short')?'-short':''),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc']:
  ['handoff-review','release-selection','8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b'];
 const priorRaw=read(from),imageRaw=read(to),prior=JSON.parse(priorRaw),image=JSON.parse(imageRaw);
 assert.equal(sha(priorRaw),pin);

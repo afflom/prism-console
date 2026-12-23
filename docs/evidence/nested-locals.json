@@ -1,0 +1,56 @@
+{
+  "type": "prism.nested-locals.v1",
+  "programs": 12,
+  "images": [
+    {
+      "before": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+      "after": "a2abaccb3d18e16bdfa7b2230815efe9e77e33560dbb06b111b9f0c2297a0868",
+      "saved": 39484,
+      "modules": {
+        "/manager-app.js": {
+          "uses": 25068,
+          "functions": 201,
+          "reviewedUnchanged": 26,
+          "shorter": 13329
+        },
+        "/artifacts/edge-translator-shim.js": {
+          "uses": 10352,
+          "functions": 76,
+          "reviewedUnchanged": 8,
+          "shorter": 6413
+        }
+      },
+      "otherChanges": [
+        "/artifacts/edge-kernel-manifest.json",
+        "/artifacts/uor-kernel-bundle-manifest.json",
+        "/sw.js",
+        "/artifacts/prism-app-bundle-manifest.json"
+      ]
+    },
+    {
+      "before": "9add5e8940a8463c91dd6fd465334704e680c8f8bdd50fd68bf19d959c2819cf",
+      "after": "53dfb4d446a2afc9c8aaf451e7014ae7061e56008165c12882bbe5a907b8425f",
+      "saved": 36790,
+      "modules": {
+        "/manager-app.js": {
+          "uses": 25068,
+          "functions": 201,
+          "reviewedUnchanged": 26,
+          "shorter": 13329
+        },
+        "/artifacts/edge-translator-shim.js": {
+          "uses": 10399,
+          "functions": 76,
+          "reviewedUnchanged": 18,
+          "shorter": 5066
+        }
+      },
+      "otherChanges": [
+        "/artifacts/edge-kernel-manifest.json",
+        "/artifacts/uor-kernel-bundle-manifest.json",
+        "/sw.js",
+        "/artifacts/prism-app-bundle-manifest.json"
+      ]
+    }
+  ]
+}

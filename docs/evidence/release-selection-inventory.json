@@ -17,50 +17,50 @@
     }
   },
   "after": {
-    "sha256": "1e957fa77b1eca903dfa34a8d3f783f35127a305454560a2540b16389c8a840b",
-    "bytes": 8350765,
+    "sha256": "63d0e43f2fce3c48a431e393a7bfe8b09a521b1c754b864f4909a9553acb377b",
+    "bytes": 8348415,
     "openGroups": 22,
     "openCallbacks": 694,
     "groups": {
       "rekorPostJson": {
         "callbacks": 7,
-        "bytes": 3308
+        "bytes": 3074
       },
       "DELEGATION_LEDGER_SUFFIX": {
         "callbacks": 21,
-        "bytes": 11151
+        "bytes": 9050
       }
     }
   },
   "edited": {
-    "sha256": "56c7dd0c219f6d78471d2ca5bc5ad017c20f1d6e1ede4e5cfcd681424dcd2600",
-    "bytes": 8350765,
+    "sha256": "df1e4da1527918b41167b0df5cb1331bf74ba6b77027fd4e2ffade92afa7c8e6",
+    "bytes": 8348415,
     "openGroups": 22,
     "openCallbacks": 694,
     "groups": {
       "rekorPostJson": {
         "callbacks": 7,
-        "bytes": 3308
+        "bytes": 3074
       },
       "DELEGATION_LEDGER_SUFFIX": {
         "callbacks": 21,
-        "bytes": 11151
+        "bytes": 9050
       }
     }
   },
   "combined": {
-    "sha256": "f6c6acbff3188ef1454b3cd891ffc4a3006aae5c423fbc6ca5db33992c667051",
-    "bytes": 8355879,
+    "sha256": "9add5e8940a8463c91dd6fd465334704e680c8f8bdd50fd68bf19d959c2819cf",
+    "bytes": 8353529,
     "openGroups": 22,
     "openCallbacks": 694,
     "groups": {
       "rekorPostJson": {
         "callbacks": 7,
-        "bytes": 3308
+        "bytes": 3074
       },
       "DELEGATION_LEDGER_SUFFIX": {
         "callbacks": 21,
-        "bytes": 11151
+        "bytes": 9050
       }
     }
   },
@@ -74,8 +74,8 @@
     "a removed version rule": "Unreviewed release rules",
     "an added certificate issuer": "Unreviewed release rules",
     "a refresh above the bound": "Release refresh out of range",
-    "served rules that differ from the model": "Mismatch in policy at 74784",
-    "code without a model": "Mismatch in library at 76329",
+    "served rules that differ from the model": "Mismatch in policy at 73609",
+    "code without a model": "Mismatch in library at 75154",
     "rules projected from somewhere else": "The rules do not come from the source model",
     "a compiler that does not check the rules": "Expected values to be strictly equal:"
   }

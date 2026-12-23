@@ -14,8 +14,6 @@ const count=({sha256,bytes,bundle})=>{
  return {sha256,bytes,openGroups:rows.length,openCallbacks:rows.reduce((n,r)=>n+r.callbacks.length,0),
   groups:Object.fromEntries(entries.map(entry=>{const row=rows.find(r=>r.entry===entry);return [entry,{callbacks:row.callbacks.length,bytes:row.callbacks.reduce((n,c)=>n+c.bytes,0)}]}))};
 };
-// The integrated #8 build compresses these files' names, so its helpers are
-// checked here too.
 const image=read('release-selection'),before=count(read('handoff-review')),after=count(image);
 assert.equal(after.openGroups,before.openGroups);
 const source='/artifacts/prism-workspace-source.json',library='/artifacts/prism-runtime-library.json',edge='/artifacts/edge-translator-shim.js';
@@ -27,11 +25,11 @@ const model=JSON.parse(image.bundle.assets[source].bodyText).runtime.releaseSele
 const rules=change=>{const other=structuredClone(model);change(other);return both(edit(source,s=>{s.runtime.releaseSelection=other}),text(inline,JSON.stringify(other)))};
 const service=change=>edit(source,s=>change(s.runtime.services['compiler.edgeHost'].output));
 const cases={
- 'a changed adapter':code('if(version&&!(latest&&keys[group].size))continue;',''),
- 'a changed adapter in the served file only':text('if(version&&!(latest&&keys[group].size))continue;',''),
- 'a signer named in code':code('const maintainer=new Set(',"const maintainer=new Set(ipnsName==='x'?['key']:"),
- 'a changed signature check':code('if(!c.has(b))return null;',''),
- 'a changed digest check':code('if(c&&man.sha256!==c)return null;',''),
+ 'a changed adapter':code('if(i&&!(G&&m[F].size))continue;',''),
+ 'a changed adapter in the served file only':text('if(i&&!(G&&m[F].size))continue;',''),
+ 'a signer named in code':code('const d=new Set(Array.isArray(',"const d=new Set(C?.key?[C.key]:Array.isArray("),
+ 'a changed signature check':code('if(!g.has(b))return null;',''),
+ 'a changed digest check':code('if(j&&c.sha256!==j)return null;',''),
  'a second set of rules in code':code('function versionAllows(','const otherRules={};function versionAllows('),
  'a removed version rule':rules(m=>{delete m.signers[1].version}),
  'an added certificate issuer':rules(m=>{m.certificates.issuers.push('https://issuer.example')}),

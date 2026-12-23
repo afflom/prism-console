@@ -51,6 +51,7 @@ const studioSites=[
 // its four companion sites, independent of the earlier pair approvals.
 const guardedSites=studioSites.map(([entry,name,digest,category,owners])=>
  [entry,name,name==='parseTypedValue'?'9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641':digest,category,owners]);
+export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSites,...studioSites].flatMap(row=>row[4]))];
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');

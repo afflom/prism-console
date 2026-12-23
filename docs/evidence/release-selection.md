@@ -10,7 +10,7 @@ Both stay counted until someone else reviews the remaining functions.
 | Image | SHA-256 | Bytes |
 |---|---|---|
 | Before, from [handoff-review](handoff-review.md) | `8b7d41de…` | 8,350,711 |
-| After | `1e957fa7…` | 8,350,765 |
+| After | `63d0e43f…` | 8,348,415 |
 
 ## What the model holds
 
@@ -28,6 +28,10 @@ Both stay counted until someone else reviews the remaining functions.
 The [remaining functions](../../build/dispatch-model/src/release-selection.js) fetch,
 verify signatures and digests, decode, and apply these fields. The three functions that
 verify and decode a record change only in the names of their locals.
+
+[`shortLocals`](../../build/dispatch-model/bootstrap/local-names.mjs) shortens the local
+names of these functions when the transform installs them. It parses the result and
+compares it with the input.
 
 ## Same choices as before
 
@@ -85,26 +89,26 @@ installReleaseSelection(source,lib,host);
 
 | Build | Before | After |
 |---|---|---|
-| `studio-checked.json` | `f123d41c…`, 8,367,055 bytes | `63080f27…`, 8,368,979 bytes |
-| `lexical.json` | `4931d293…`, 8,353,955 bytes | `f6c6acbf…`, 8,355,879 bytes |
-| Left for both evidence documents | 35,066 bytes | 33,142 bytes |
+| `lexical.json` | `4931d293…`, 8,353,955 bytes | `9add5e89…`, 8,353,529 bytes |
+| Left for both evidence documents | 35,066 bytes | 35,492 bytes |
 
 - The [same comparison](release-selection-combined-native.json) against `4931d293`
-  passed on 1,500 ledgers and all 37 rules.
+  passed on 600 ledgers and all 37 rules.
 - The final passes leave these functions unchanged, so the pinned digests hold.
 - `tests/stage.mjs` passed 86 native and 86 portable checks on each image and on its
   edited child.
-- #35's `testnet-ledger.mjs` applied without a change and gave `e6cb5288…`. Its
+- #35's `testnet-ledger.mjs` applied without a change and gave `21d7a13a…`. Its
   `tests/testnet-ledger.mjs` passed on both engines with no request outside the private
   ledger. That run resolves the image itself from a signed head.
-- #30's private journey ran on `e6cb5288` on both engines: 26 private writes, 395
-  staged records compared, 9 altered private reviews refused, no request outside the
-  private ledger. That image also refuses submissions earlier than #30's report check
+- #30's private journey ran on both engines on `e6cb5288`, the same change before its
+  local names were shortened: 26 private writes, 395 staged records compared,
+  9 altered private reviews refused, no request outside the private ledger. That image also refuses submissions earlier than #30's report check
   expects, because of the head coverage from #48. #30 updates its check separately.
 
-`f6c6acbf` and `e6cb5288` are experiments. They approve no image and replace no
-operator pin. The sixteen approvals on `4931d293` name that exact image, so they have
-to be applied again.
+[A further size pass](nested-locals.md) leaves 72,282 bytes on the same build.
+
+These images are experiments. They approve nothing and replace no operator pin. The
+sixteen approvals on `4931d293` name that exact image, so they have to be applied again.
 
 ## Run it
 

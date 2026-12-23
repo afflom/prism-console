@@ -54,6 +54,7 @@ const reviewed=[
  ['checkGraphValue','fbc1b61819c4692c764fcf480c4b24d5208dadf81853cb31c2d2f8fe1401ad2a'],
  ['invokeGraphPlan','fcd79d273cfe326f00f3f17655b239594d1301b04fca1dad5e92454582dc32f3']
 ];
+export const surfaceHelpers=reviewed.map(([name])=>name);
 export function reviewSurfaceHelpers(row,text,tree){
  assert.equal(row.model,5);
  assert.equal(row.mixed,0);

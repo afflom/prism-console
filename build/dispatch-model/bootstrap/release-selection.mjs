@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {field} from '../verifier/release-selection.mjs';
-import {compactBrowser} from './compact-browser.mjs';
+import {shortLocals} from './local-names.mjs';
 import {addLimit,changer} from './handoff-review.mjs';
 const local=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const pack=x=>Buffer.from(JSON.stringify(x)),hash=x=>createHash('sha256').update(x).digest('hex');
@@ -41,11 +41,10 @@ export function installReleaseSelection(source,lib,host){
  };
  section('async function rekorPostJson(','function parseSemver(','src/release-ledger.js');
  section('function parseSemver(','function createHostEnv(','src/release-selection.js');
- // Give these functions their short local names now. The final pass then has
- // nothing left to rename in them, and their reviewed digests hold. The
- // shared pass restores the text it started from and compares it.
+ // Give these functions their short local names now. The final passes then
+ // have nothing left to rename in them, and their reviewed digests hold.
  const start=head.indexOf('async function rekorPostJson('),end=head.indexOf('function createHostEnv('),group=head.slice(start,end);
- parts[0]=head.slice(0,start)+compactBrowser(group,{0:group},[],[0]).compact+head.slice(end);
+ parts[0]=head.slice(0,start)+shortLocals(group).text+head.slice(end);
  for(const [name,text,count] of [['KERNEL_LEDGER_SUFFIX','releaseModel.tags.release',3],['JSON.stringify(REKOR)','JSON.stringify(releaseModel.ledger.origin)',1]]){
    assert.equal(parts[3].split(name).length-1,count,name);parts[3]=parts[3].replaceAll(name,text);
  }
