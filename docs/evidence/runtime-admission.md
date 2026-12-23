@@ -689,6 +689,37 @@ There are 671 application callbacks across 22 groups and 166 generic
 callbacks on these module hashes. Past approvals for different modules
 have not been carried forward. This remains an isolated development image.
 
+#### Reproducible fail-closed ownership path (`b4a459dd → ec60d712 → 341c2a63`)
+
+After the fail-closed `provider-ownership` fix, `response.account`'s first `$let`
+binding is compacted (e.g. `z0` instead of `items`) inside the expanded Studio
+service. `bootstrap/provider-ownership.mjs` resolves that binding name dynamically
+from `rule.output.$transition[1].$let[0][0]`, keeping the standalone image
+unchanged at `4fd27901…18df` (`8,370,093` bytes) while allowing `studio-review.mjs`
+and `compact-scopes.mjs --lexical --ownership` to run cleanly from `b4a459dd`
+alongside the existing `f123d41c → 4931d293` baseline.
+
+```sh
+export ADMISSION="$PWD"
+(cd "$JOURNEYS" && node --max-old-space-size=2400 bootstrap/account-observation.mjs "$ADMISSION/build/draft-signing.json")
+node --max-old-space-size=3100 bootstrap/studio-review.mjs "$JOURNEYS/build/account-observation.json"
+node --max-old-space-size=2500 bootstrap/compact-scopes.mjs --lexical --ownership
+node tests/compact-scopes.mjs --lexical --ownership
+node --expose-gc tests/stage.mjs --bundle build/lexical-ownership.json
+node --max-old-space-size=1900 tests/provider-ownership-failclosed.mjs --base build/handoff-files-child.json --fixed build/lexical-ownership.json
+```
+
+Verified bit-for-bit from `handoff-files-seed.json` (`41a1919f`) through
+`runtime-expanded.json` (`89efdfd3`), `combined-handoff.json` (`1497af91`),
+`publisher-combined-view.json` (`dc37ea01`), `draft-signing.json` (`66341217`),
+and `account-observation.json` (`b4a459dd`):
+
+- `studio-review.mjs` emitted `ec60d712515a39fc4c72f5b2eacc25b69cb4eee8ba3f66b352a691ef2f3c158c` (`8,368,571` bytes), identical on its rebuild.
+- `compact-scopes.mjs --lexical --ownership` emitted `341c2a63c7ca847c9bff7b45439cd1f22f5fa7d89586e8397c0f2fd85dfc01c7` (`8,355,471` bytes, `saved: 13,100`, `remaining: 33,137`, kernel `8c8a932fd4187a059574e7773d55145b7e2e8daa2976370caed2ab3b61c472be`).
+- `tests/compact-scopes.mjs --lexical --ownership` reversed all **161** services / **433** names (`11` excluded cases) with identical callback decisions (**671** model-target, **166** generic; no site approvals carried over).
+- `tests/stage.mjs --bundle build/lexical-ownership.json` passed **86/86** native + **86/86** portable.
+- `tests/provider-ownership-failclosed.mjs --fixed build/lexical-ownership.json` passed the compacted `z0` binding unit check and refused **20** second-read + **8** index faults per engine with `IDENTITY_PROOF_REQUIRED` and **0** publish calls while preserving empty-index links, owner renewal, and conflict refusal.
+
 #### Comparing earlier site reviews on 4931d293
 
 Run `node tests/studio-site-comparison.mjs`. The [16 occurrences](studio-site-comparison.json)

@@ -183,25 +183,30 @@ export function installProviderOwnership(source,lib,host){
   // response.account fetches the latest account from the index. For action 6
   // (both identity lookup proof 8 and account lookup proof 9), refuse any
   // unavailable, malformed, empty, or incomplete second read instead of
-  // treating it as "no account".
+  // treating it as "no account". Resolve the items binding name dynamically so
+  // compacted Studio services (e.g. z0 instead of items) stay valid.
   {
     const rule=services['response.account'];
-    const body=rule.output.$transition[1].$let.at(-1);
+    const bindings=rule.output.$transition[1].$let;
+    const itemsName=bindings[0]?.[0];
+    assert.ok(typeof itemsName==='string'&&itemsName.length>0,'Missing response.account items binding');
+    const itemsRef=input(itemsName);
+    const body=bindings.at(-1);
     const existing=structuredClone(body);
     const firstResult=at(get(input('reply'),'results'),0);
     const accountSubject=get(account,'subject');
     const accountValid=all(
       equal({$integer:get(firstResult,'ok')},1),
       equal({$integer:get(firstResult,'status')},200),
-      equal(type(input('items')),'array'),
-      atLeast(length(input('items')),1),
+      equal(type(itemsRef),'array'),
+      atLeast(length(itemsRef),1),
       equal(type(account),'object'),
       equal(type(handle),'text'),
       atLeast(length(handle),1),
       equal(type(accountSubject),'text'),
       atLeast(length(accountSubject),1)
     );
-    rule.output.$transition[1].$let[rule.output.$transition[1].$let.length-1]=branch(
+    bindings[bindings.length-1]=branch(
       equal(context('edge.accountAction'),ACTION),
       branch(
         accountValid,

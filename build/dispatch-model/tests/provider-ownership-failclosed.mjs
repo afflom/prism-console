@@ -16,7 +16,7 @@ import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts,mockTokeninfo} from './fixtures.mjs';
-import {buildProviderOwnership} from '../bootstrap/provider-ownership.mjs';
+import {buildProviderOwnership,installProviderOwnership} from '../bootstrap/provider-ownership.mjs';
 import {googleIssuer,sha256Hex} from '../verifier/provider-link.mjs';
 
 const option=name=>{
@@ -201,6 +201,22 @@ const report={
   ...(control?{controlRegressions:[]}:{}),
   redaction:'No tokens, bearers, raw handles, raw subjects, or email addresses are recorded.'
 };
+
+// Verify installProviderOwnership binds to compacted response.account $let names (e.g. z0).
+{
+  const sourceCopy=JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText);
+  const libCopy=JSON.parse(base.assets['/artifacts/prism-runtime-library.json'].bodyText);
+  const bindings=sourceCopy.runtime.services['response.account'].output.$transition[1].$let;
+  const oldName=bindings[0][0];
+  assert.equal(oldName,'items');
+  const renamed=JSON.parse(JSON.stringify(sourceCopy.runtime.services['response.account']).replaceAll('"$input":"items"','"$input":"z0"'));
+  renamed.output.$transition[1].$let[0][0]='z0';
+  sourceCopy.runtime.services['response.account']=renamed;
+  installProviderOwnership(sourceCopy,libCopy,host);
+  const addedCheck=JSON.stringify(sourceCopy.runtime.services['response.account'].output.$transition[1].$let.at(-1));
+  assert.ok(addedCheck.includes('"$input":"z0"'),'Expected compacted z0 binding in response.account guard');
+  assert.ok(!addedCheck.includes('"$input":"items"'),'Unexpected literal items reference in compacted response.account guard');
+}
 
 try{
   // 1. Fixed image: full failure matrix + legitimate empty-index and owner flows on both engines.
