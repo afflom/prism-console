@@ -145,7 +145,7 @@ async function runPreflight(){
 }
 
 export async function runSandboxedAgent({endpoint,loopback,agent,draftKey,expectedLedger,workDir,phase,intent}){
- const relativeFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs','package.json'];
+ const relativeFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs','package.json'];
  const readPaths=agentAllowPaths(dispatchDir,relativeFiles,workDir);
  if(agent.keyFile){
    readPaths.push(agent.keyFile);

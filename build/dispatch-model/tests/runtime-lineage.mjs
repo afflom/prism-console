@@ -17,7 +17,7 @@ assert.ok(runners.includes(sha(source)),'Unexpected generation test');
 const dir=mkdtempSync('build/.lineage-');
 try{
  for(const sub of ['build','tests','models'])mkdirSync(join(dir,sub));
- for(const path of ['tests/runtime.mjs','tests/chunk-policy-inputs.mjs','models/compiler-release-lineage.json'])
+ for(const path of ['tests/runtime.mjs','tests/chunk-policy-inputs.mjs','tests/chunk-policy-authoring.mjs','models/compiler-release-lineage.json'])
    copyFileSync(path,join(dir,path));
  writeFileSync(join(dir,'tests/self-generation-engines.mjs'),source);
  const image=scoped?scopePath:expanded?'build/runtime-expanded.json':'build/runtime-integration.json';

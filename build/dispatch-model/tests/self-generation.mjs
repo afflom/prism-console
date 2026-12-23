@@ -70,7 +70,7 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
 // The permission model limits the agent to its own code, packages and key.
-const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs','node_modules','package.json'];
+const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs','node_modules','package.json'];
 async function agent(phase,intent){
  const config={endpoint,loopback:'http://127.0.0.1:'+server.address().port,keyFile,draftKey};
  const {stdout}=await agentProcess(['--permission',...[...agentFiles.map(f=>resolve(f)),join(temp,'agent')].map(f=>'--allow-fs-read='+f),

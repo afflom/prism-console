@@ -7,7 +7,7 @@ import {createPrivateKey,generateKeyPairSync,sign} from 'node:crypto';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import {policyPath,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
+import {checkpointWidth,replaceWidth} from './chunk-policy-authoring.mjs';
 
 const input=[];
 for await(const bytes of process.stdin)input.push(bytes);
@@ -130,9 +130,7 @@ const phases={
  extend:intent=>session(async({call,refusal,rebuild,draft})=>{
    const {name,reference,expectedSource}=intent;
    const {checkpoint}=await draft({action:'open_revision',expectedSource,reference});
-   const planner=checkpoint.operations.find(edit=>edit.service==='compiler.chunks');
-   assert.equal(typeof policyPath.reduce((node,key)=>node[key],planner.value),'number');
-   const edits=[record(intent.record),reviseWidth];
+   const edits=[record(intent.record),checkpointWidth(checkpoint.operations)];
    // The installed manager is the parent. It lacks both definitions.
    const parentRefusals=[];
    for(const attempt of [[edits[0]],[edits[1]],edits])

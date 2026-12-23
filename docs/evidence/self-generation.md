@@ -238,3 +238,33 @@ in a container without external networking. It conferred no public authority.
 
 Starting with #31 at 9c2e05b, the pins file for dd10b701 must also carry
 `"changes":["kept-audience","modeled-replay","separate-issuer"]`.
+
+### Discovery from the compiler and private checkpoint
+
+The [read-only preflight](combined-hosted-preflight.json) used initialize
+and tools/list at the hosted endpoint. Version 1.51.0 advertised 29 tools.
+The action lists omitted prism_compile.rebuild_workspace and the draft
+actions save_revision, open_revision and run_testnet. No credential or
+write was needed. To repeat the check from build/dispatch-model run
+`node tests/self-generation-hosted.mjs --preflight`. Set NODE_USE_ENV_PROXY=1
+when the host requires the environment proxy.
+
+The agent now reads the named width binding in the returned chunk planner.
+The second process looks up the policy binding in the privately reopened
+operation. Its edit path is relative to the returned service expression.
+The historical path is available only to comparison fixtures. The agent
+read permissions exclude those fixtures, build outputs and model files.
+
+```sh
+node tests/chunk-policy-discovery.mjs
+node --test tests/self-generation-session.mjs
+CHROMIUM=/usr/bin/chromium node tests/self-generation-hosted.mjs --self-test
+```
+
+The first check uses build/combined-account-views.json. It moves the
+planner and policy bindings, verifies the intended width in both layouts
+and refuses nine malformed, missing or ambiguous inputs. Eleven session
+tests passed. The local self-test exercised two generations and rejected
+24 invalid configurations, redirects and the wrong owner. It sent zero
+credentials to the wrong ledger. Its test signature does not constitute
+a hosted generation or release receipt.

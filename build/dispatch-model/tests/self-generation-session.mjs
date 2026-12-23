@@ -372,7 +372,7 @@ async function runSlotRehearsal(){
  const agentDir=path.join(tmpRoot,'agent');
  fs.mkdirSync(agentDir,{mode:0o700});
  const keyFile=path.join(agentDir,'identity.json');
- const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'];
+ const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs'];
  const seenTraffic=[];
  let slotOpens=0;
  let activeSlot=null;
@@ -1051,7 +1051,7 @@ if(process.argv.includes('--slot')){
        draftKey:'test-draft-key',
        expectedLedger:'a'.repeat(64)
      };
-     const readAllows=agentAllowPaths(dispatchDir,['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'],temp)
+     const readAllows=agentAllowPaths(dispatchDir,['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs'],temp)
        .map(f=>'--allow-fs-read='+f);
      await assert.rejects(()=>agentProcess(['--permission',...readAllows,'--allow-fs-write='+temp,agentScript], temp, base, 'author', {expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}}));
      assert.ok(seenAuth.length>=2,'Expected anonymous probe request');
@@ -1132,7 +1132,7 @@ if(process.argv.includes('--slot')){
    fs.mkdirSync(agentDir,{recursive:true});
    const realModules=fs.realpathSync(path.resolve(dispatchDir,'node_modules'));
    fs.symlinkSync(realModules,path.join(fakeDispatch,'node_modules'));
-   for(const name of ['self-generation-agent.mjs','chunk-policy-inputs.mjs']){
+   for(const name of ['self-generation-agent.mjs','chunk-policy-authoring.mjs']){
      fs.copyFileSync(path.resolve(dispatchDir,'tests',name),path.join(fakeDispatch,'tests',name));
    }
    const seenAuth=[];
@@ -1143,7 +1143,7 @@ if(process.argv.includes('--slot')){
    });
    await new Promise(done=>server.listen(0,'127.0.0.1',done));
    try{
-     const allows=agentAllowPaths(fakeDispatch,['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'],agentDir);
+     const allows=agentAllowPaths(fakeDispatch,['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs'],agentDir);
      assert.ok(allows.includes(realModules),'Expected realpath of symlinked node_modules in allow list');
      const cfg={
        endpoint:'https://slot.invalid/mcp',
