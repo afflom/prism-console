@@ -213,7 +213,7 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browserProbes)matchProbeHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.journeyReadback)matchReadbackHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.interactionRules)matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'),readDoc(bundle,'prism-workspace-source').runtime.interactionRules);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant);
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant,sha(JSON.stringify(bundle)));
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,readDoc(bundle,'prism-workspace-source').runtime.edgeDisplay,readDoc(bundle,'prism-workspace-source').runtime.issuer);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree,readDoc(bundle,'prism-workspace-source').runtime);
    if(path==='/artifacts/edge-translator-shim.js')verifyEdgeConsumer(readDoc(bundle,'prism-workspace-source').runtime,rows,tree,text);

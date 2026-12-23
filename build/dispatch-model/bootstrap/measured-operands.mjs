@@ -1,3 +1,4 @@
+import {installNamespaceRefresh} from './namespace-refresh.mjs';
 import {installStreamCollection} from './stream-collection.mjs';
 import {installRecoveryPage} from './recovery-page.mjs';
 import {installDrawerCollection} from './drawer-collection.mjs';
@@ -91,6 +92,7 @@ const variants=new Map([
  // The steps for buttons, identity and account setup on the combined image.
  ['--recovery-page',['issuer-transport','recovery-page',installRecoveryPage,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e']],
+ ['--namespace-refresh',['shared-browser','namespace-refresh',installNamespaceRefresh,'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb']],
  ['--stream-collection',['shared-browser','stream-collection',installStreamCollection,
    '51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903']],
  ['--shared-browser',['ordered-readback','shared-browser',installSharedBrowser,
