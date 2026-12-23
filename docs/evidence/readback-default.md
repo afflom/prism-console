@@ -95,7 +95,20 @@ checks. There were 1,251 comparisons over 92 rules with three identities
 and all short-circuit positions. All three field remappings affected the
 evaluator. The 16 ports and 60 dispatch cases passed again.
 
-The changed readbackIs helper
+### Independent identity check
+
+Both engines reproduced the image and passed staging. Run
+`node tests/readback-identity.mjs` on these bytes. The emitted
+`privateIdentity`, `accountMarker`, `readbackIs` and `readbackRule`
+use a local test state and a deterministic digest. With the previous
+identity supplied by the caller, the signed predicate refused a locked
+session, a different subject or key, and a missing subject or key.
+Restoring the account restored the match. Two inherited port names
+and a prototype destination failed.
+
+The review binds only the exact context consumer
 `ec690a3a4634e92495ea3ad5e29e7b2fa110eafb25b87c4369c7a70c9067e210`
-is open for independent review. The nested evaluator has its original
-digest and owner. No new approval was applied here.
+on this image. The context run of `tests/readback-ports.mjs` refused
+both digest and location changes for the action and the predicate.
+The shared enrollment and proposal decision images retain their prior
+classifications. These tests do not exercise a live provider.

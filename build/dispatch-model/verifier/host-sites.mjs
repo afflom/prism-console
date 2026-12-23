@@ -1,4 +1,4 @@
-import {readbackContextImage} from './journey-readback.mjs';
+import {readbackContextImage,readbackContext} from './journey-readback.mjs';
 import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choiceEditor,removed as choiceGone,rewritten as choiceAnew} from './editor-choices.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
 import {grantSites} from './grant-policy.mjs';
@@ -619,6 +619,9 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  if(path==='/artifacts/edge-translator-shim.js'&&[grantPolicyImage,grantVersionImage,operationImage,decisionImage,readbackContextImage,proposalEditorImage,grantUiImage].includes(digest))matchSites(rows,tree,grantSites);
  if(digest===grantUiImage||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage){
    if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,reviewedRefreshSites);matchSites(rows,tree,readbackPortSites);}
+   if(path==='/manager-app.js'&&digest===readbackContextImage){
+    matchSites(rows,tree,[['recordAccountAction','readbackIs',readbackContext.consumer,'generic-interpreter',['readbackIs']]]);
+   }
    if(path==='/artifacts/edge-translator-shim.js'){matchSites(rows,tree,sharedWorkerSites);matchSites(rows,tree,reviewedEntrySites);}
  }
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){

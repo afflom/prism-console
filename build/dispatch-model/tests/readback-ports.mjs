@@ -95,14 +95,17 @@ for(const [name,pin] of context?[['readback-context',readbackContextImage]]:proc
  const {callbacks,decisions}=runtimeReview(bundle);
  const rows=callbacks.modules.find(m=>m.path===page).rows;
  const group=rows.find(r=>r.entry==='recordAccountAction');
- assert.equal(group.callbacks.find(c=>c.name==='readbackIs').reviewed,undefined);
+ const predicate=group.callbacks.find(c=>c.name==='readbackIs');
+ assert.deepEqual(predicate.reviewed,context?{owner:'readbackIs',category:'generic-interpreter'}:undefined);
+ if(context)assert.equal(predicate.sha256,readbackContext.consumer);
  const check=primitiveReviewSnapshot(bundle);
  for(const r of rows)for(const c of r.callbacks)delete c.reviewed;
  check(page,structuredClone(rows),tree);
- for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+ const sites=context?['readbackAct','readbackIs']:['readbackAct'];
+ for(const site of sites)for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
   const copy=structuredClone(rows);
-  change(copy.find(r=>r.entry==='recordAccountAction').callbacks.find(c=>c.name==='readbackAct'));
+  change(copy.find(r=>r.entry==='recordAccountAction').callbacks.find(c=>c.name===site));
   assert.throws(()=>check(page,copy,tree),/Unreviewed host helper|Moved host helper/);
  }
- console.log(name,'16 ports, 60 dispatches, identity and two substitutions checked, open',decisions.counts.modelTargetCallbacks);
+ console.log(name,'16 ports, 60 dispatches, identity and',sites.length*2,'substitutions checked, open',decisions.counts.modelTargetCallbacks);
 }
