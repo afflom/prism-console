@@ -459,8 +459,27 @@ export function reviewPublisherAccess({installationBytes, reportBytes, signature
   const accounts = [enrollment.api, ...enrollment.browser];
   const matches = accounts.filter(row => row.keyFingerprint === report.freshAccount.keyFingerprint);
   assert.equal(matches.length, 1, 'No unique enrolled key');
-  assert.ok(typeof matches[0].handle === 'string' && matches[0].handle);
-  assert.equal(subjectDigest('uor://' + matches[0].handle), report.freshAccount.subjectDigest);
+  const member = matches[0];
+  assert.ok(Array.isArray(enrollment.browser) && enrollment.browser.includes(member),
+    'Enrolled member did not come from a retained member browser profile');
+  assert.ok(typeof member.handle === 'string' && member.handle);
+  const handoff = member.memberProfile;
+  assert.ok(handoff && typeof handoff === 'object' && !Array.isArray(handoff),
+    'Enrolled member browser profile was not retained');
+  assert.deepEqual(Object.keys(handoff).sort(), ['persisted', 'readback', 'reopenedInNewProcess']);
+  assert.equal(handoff.persisted, true, 'Enrolled member browser profile was not retained');
+  assert.equal(handoff.reopenedInNewProcess, true, 'Member profile was not reopened in a second process');
+  const readback = handoff.readback;
+  assert.ok(readback && typeof readback === 'object' && !Array.isArray(readback), 'Member profile readback missing');
+  assert.deepEqual(Object.keys(readback).sort(),
+    ['handle', 'keyFingerprint', 'ledgerSha256', 'responsesChecked', 'responsesOffLedger']);
+  assert.equal(readback.handle, member.handle, 'Member profile readback names another account');
+  assert.equal(readback.keyFingerprint, report.freshAccount.keyFingerprint, 'Member profile readback names another key');
+  assert.equal(readback.ledgerSha256, ledgerSha256, 'Member profile readback names another ledger');
+  assert.ok(Number.isSafeInteger(readback.responsesChecked) && readback.responsesChecked > 0,
+    'Member profile readback has no ledger responses');
+  assert.equal(readback.responsesOffLedger, 0, 'Member profile readback read off the ledger');
+  assert.equal(subjectDigest('uor://' + member.handle), report.freshAccount.subjectDigest);
   const header = {installationSha256, slotSha256, ledgerSha256, bundleSha256, kernelSha256};
   assert.deepEqual(report.installation, {...header, hostedInstallation: true});
   const {before, after} = report.directoryApproval;

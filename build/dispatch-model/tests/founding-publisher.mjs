@@ -41,7 +41,9 @@ approval.receipt = {...receipt, signatureVerified, digest:{sha256:sha(payload),b
 const enrollment = {type:'prism.enrollment.hosted.v1', scope:'publisher-testnet',
   environment:{candidateSha256:bundleSha256, responsesChecked:5, responsesOffLedger:0,
     ledger:{kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256,ledgerSha256}},
-  api:{handle,keyFingerprint:fp},browser:[]};
+  api:{handle:'synthetic-api-user',keyFingerprint:'sha256:'+sha('synthetic api key')},
+  browser:[{finish:'click',handle,keyFingerprint:fp,memberProfile:{persisted:true,reopenedInNewProcess:true,
+    readback:{handle,keyFingerprint:fp,ledgerSha256,responsesChecked:2,responsesOffLedger:0}}}]};
 function verify(value, input={}, pins={}) {
   const reportBytes = pack(value);
   return reviewPublisherAccess({installationBytes, reportBytes, signature, ...input},
@@ -56,9 +58,19 @@ assert.throws(()=>verify(report, {}, {reportSha256:sha('wrong')}));
 assert.throws(()=>verify(report, {}, {sequence:2}));
 assert.throws(()=>verify(report, {}, {stewardKey:generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}).x}));
 for (const mutate of [
-  r=>r.api.handle='different',
-  r=>r.api.keyFingerprint='sha256:'+sha('other'),
-  r=>r.browser.push(r.api),
+  r=>r.browser[0].handle='different',
+  r=>r.browser[0].keyFingerprint='sha256:'+sha('other'),
+  r=>r.browser.push(structuredClone(r.browser[0])),
+  r=>{r.api.keyFingerprint=r.browser[0].keyFingerprint;r.api.handle=r.browser[0].handle;r.browser=[]},
+  r=>delete r.browser[0].memberProfile,
+  r=>r.browser[0].memberProfile.persisted=false,
+  r=>r.browser[0].memberProfile.reopenedInNewProcess=false,
+  r=>r.browser[0].memberProfile.path='/private/profile',
+  r=>r.browser[0].memberProfile.readback.handle='different',
+  r=>r.browser[0].memberProfile.readback.keyFingerprint='sha256:'+sha('other'),
+  r=>r.browser[0].memberProfile.readback.ledgerSha256=sha('unrelated'),
+  r=>r.browser[0].memberProfile.readback.responsesChecked=0,
+  r=>r.browser[0].memberProfile.readback.responsesOffLedger=1,
   r=>r.environment.ledger.ledgerSha256=sha('unrelated'),
   r=>r.environment.responsesOffLedger=1,
 ]) {
