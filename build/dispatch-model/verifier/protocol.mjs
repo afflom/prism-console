@@ -50,6 +50,19 @@ function workspaceDeclarations(runtime){
  if(!Object.hasOwn(runtime,'edgeDisplay'))return declarations;
  const view=runtime.edgeDisplay;
  for(const field of ['title','notice','load','paste'])assert.equal(typeof view[field],'string');
+ if(view.preview||view.offline){
+   assert.deepEqual(view.preview,{
+     headers:{'cache-control':'private, no-store','content-type':'text/html; charset=utf-8',
+       'referrer-policy':'no-referrer','x-content-type-options':'nosniff'},
+     status:{method:405,candidate:400,unavailable:503,absent:404},
+     parameter:'candidate',shell:'/index.html',revision:'x-uor-candidate-revision',uuid:'x-uor-candidate-uuid'
+   });
+   for(const key of ['name','tag','keys','empty','diagnostic','key','pending','anchor']){
+     const label=view.offline?.[key];
+     assert.ok(typeof label==='string'&&label.length&&Buffer.byteLength(label)<=128);
+   }
+   assert.ok(view.title.length&&Buffer.byteLength(view.title)<=64&&!/[\x00-\x1f\x7f<]/.test(view.title));
+ }
  if(view.running||view.type){
    assert.equal(view.type,'prism.publisher.view.v1');
    assert.equal(view.publisher,'uor://uor.foundation');

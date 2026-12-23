@@ -36,16 +36,16 @@ function moduleReview(review,path){
 const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548');
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
-const live=process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
+const answered=process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
 const registration=ruled||checked||process.argv[2]==='--issuer-registration';
 assert.equal(process.argv.length,registration?3:2);
-const composed=live?load('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'):browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const composed=answered?load('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'):live?load('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'):browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
 const platform=live?load('platform-view','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f'):null;
 // The live steps change these holders of small byte helpers. The helpers are the
 // same, and the holders are those of the separate live image.
-const parentImage=live?load('live-preview','b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552'):null;
-const rebased=live?['releaseReview','runKernelRequest','serveGraphPreview']:[];
+const parentImage=answered?load('edge-response','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'):live?load('live-preview','b3b26e96cd3c2b9e2891da4d0884badab4801b357f88341d7a477e2915be7552'):null;
+const rebased=live?['releaseReview','runKernelRequest','serveGraphPreview',...answered?['renderBootstrapAnchorHtml']:[]]:[];
 const identity=ruled?load('combined-identity','dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c'):null;
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
@@ -179,6 +179,17 @@ for(const path of ['/manager-app.js',edge]){
      }
      for(const c of old.callbacks)delete c.reviewed;
    }
+   if(ruled&&path===edge&&row.entry==='serveGraphPreview'){
+     // The reviewed subset is unchanged across the two rule images.
+     const initial=moduleReview(identity,path);
+     const group=initial.rows.find(g=>g.entry===row.entry);
+     for(const [i,name,kind] of [...live?[]:[[1,'serveGraphPreview','transport'],[3,'serveGraphPreview','display']],
+       [5,'executeMachine','host'],[6,'executeMachine','host'],[9,'runSavedMachine','encoding'],
+       [10,'runSavedMachine','host'],[17,'runWorkspaceFlow','transport'],[18,'runWorkspaceFlow','transport']]){
+       assert.equal(owner(name),initial.owner(name));
+       expected.push(key({...group.callbacks[i],reviewed:{owner:name,category:'generic-'+kind}}));
+     }
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -202,7 +213,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?11:0));
+ assert.equal(sites.length,(path===edge?(live?64:ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?11:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -216,6 +227,11 @@ for(const path of ['/manager-app.js',edge]){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper renderHome/);
+   }
+   if(ruled&&entry==='serveGraphPreview'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
    }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);

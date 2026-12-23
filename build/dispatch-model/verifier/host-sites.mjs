@@ -126,7 +126,19 @@ const browsingSites=[
  ['(anonymous)','909a4f2eec8929b456734271ad7a1b07f2067637bbf8d287b2c320e835229d25','generic-display','browseView'],
  ['browseStore','1a28b400bc98f2a201944bd26313c394b2213fe9aa120046ee39193cacc7b969','generic-storage']
 ].map(([name,hash,kind,owner=name])=>['renderHome',name,hash,kind,[owner]]);
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites].flatMap(row=>row[4]))];
+// tests/worker-helpers.mjs exercises only these closures on the original
+// worker. The surrounding selection, flows and execution remain unresolved.
+const workerHelpers=[
+ ['serveGraphPreview','reject','02c3b9300c3a884a4a0229c456b0ae52f448d031f607af8692662299a7974136','generic-transport',['serveGraphPreview']],
+ ['serveGraphPreview','(anonymous)','48aa1d41c36e1e795facb52c916995c9abc5c7f75e2dd05b89f257d93c30259d','generic-display',['serveGraphPreview']],
+ ['serveGraphPreview','deny','2637181f501a45e973b59dc8e2856cede93898f51b96c8a3d14939a99f60e009','generic-host',['executeMachine']],
+ ['serveGraphPreview','get','839555c58a02d9bead7f69bd8750ffdba1c6a5c31fd1b4c0efb881c20560de6c','generic-host',['executeMachine']],
+ ['serveGraphPreview','doc','92bb148077078f46df7a25199e67094a00c19586c6d91cc469d48f16495e9e88','generic-encoding',['runSavedMachine']],
+ ['serveGraphPreview','(anonymous)','f547454eb5051006ac3fcecef93030e9045ee44e66f1843eba579728051fd553','generic-host',['runSavedMachine']],
+ ['serveGraphPreview','answer','2061493503f4e38d96b89213ec94e46015c68a5105551a848b58f8be47eeeff2','generic-transport',['runWorkspaceFlow']],
+ ['serveGraphPreview','fail','b0911dd1012a334fc7d8a0c22eba01ff56461d68921faa143978f9e83625d754','generic-transport',['runWorkspaceFlow']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -157,11 +169,12 @@ const reviewedBrowsingImage='a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd3
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
  reviewedBrowsingImage,
- '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+ '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'
 ]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
-const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']);
+const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e']);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -173,7 +186,11 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
- if(reviewedRuleImages.includes(digest))reviewIdentityReaders(path,rows,tree);
+ if(reviewedRuleImages.includes(digest)){
+   reviewIdentityReaders(path,rows,tree);
+   // The live and response steps change serveGraphPreview itself.
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,platformImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
+ }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);

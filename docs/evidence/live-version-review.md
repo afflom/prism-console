@@ -132,3 +132,35 @@ To integrate on combined-paths (352aa7f3), use
 edit now locates a unique operand by its original text. The four
 incremental library outputs on issuer-browser-checks remained identical
 when replayed through the new lookup.
+
+### Combined and editable offline view
+
+The combined build produced
+`6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce`
+(8,352,695 bytes). The #27 public projection after promotion, rebase
+and approval matched b3b26e96 except for the image and kernel digests.
+It passed 35 of 37 active and 33 revoked, including both J-24 previews.
+J-29 and J-32 remain missing.
+
+```sh
+node --max-old-space-size=2750 bootstrap/measured-operands.mjs --edge-response
+node tests/display-adapter-review.mjs build/edge-response.json
+node --expose-gc tests/edge-response.mjs
+node --expose-gc tests/edge-response.mjs --portable
+```
+
+The child is 8,355,857 bytes with SHA-256
+`51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e`.
+The worker reads preview headers, denial codes, parameter, shell and
+response header names from the source. The verifier checks their exact
+values independently. The eight offline labels use the existing escaping
+function. With both empty and populated key lists the default offline
+HTML matched the parent byte for byte.
+
+The graphical editor and MCP expose setBootstrapTitle. Both engines
+rebuilt a child with a changed offline title and identical running page,
+library and Wasm. Both rejected five invalid titles. Every omitted
+preview field failed verification. The original 158 forms and all 41
+direct controls submitted in Chromium. The preview handler passed four
+responses and 24 refusals on each engine. The active recovery script
+and outer handlers remain in scope for runtime admission.

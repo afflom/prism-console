@@ -12,6 +12,7 @@ const image=JSON.parse(raw),worker=image.assets['/artifacts/edge-translator-shim
 const live=worker.includes('{ workspace { version revision } releaseProposals }');
 const {edgeDisplay}=JSON.parse(image.assets[sourcePath].bodyText).runtime;
 const expected={...JSON.parse(readFileSync('models/edge-display.json')),...JSON.parse(readFileSync('models/publisher-view.json'))};
+if(edgeDisplay.preview)Object.assign(expected,JSON.parse(readFileSync('models/edge-response.json')));
 assert.deepEqual(edgeDisplay,expected);
 const call='const response=await runKernelRequest(a,c,new Request(query,';
 assert.equal(worker.split(call).length,2);

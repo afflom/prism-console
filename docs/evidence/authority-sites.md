@@ -1182,3 +1182,35 @@ The complete-image approvals on 5f55d2ca do not carry over to the
 changed worker and controller. This run found 764 application callbacks
 and 148 generic callbacks. Strict admission refused 22 groups and
 runtime.accepted remained false.
+
+### Worker helpers on combined-paths and browsing-paths
+
+Run the following on 352aa7f3 and a31e6353.
+
+```sh
+for name in combined-paths browsing-paths
+do
+  node tests/worker-helpers.mjs "$name"
+  node tests/composed-review.mjs "--$name"
+done
+```
+
+Of the 20 callbacks grouped under serveGraphPreview, three already
+had reviews. Eight additional nested functions are identical on these
+two images. The review checks the complete image, owner, digest and
+position. The response constructor preserves arbitrary rejection codes
+and headers. The replacement callback inserts supplied details literally,
+including dollar sequences. Two Proxy callbacks always refuse host calls.
+The asset reader verifies exact UTF-8 bytes before JSON parsing. The
+instantiation closure forwards the supplied imports. The response and
+error adapters preserve JSON-RPC IDs and return private, uncached MCP
+results.
+
+The comparison refused substitutions and relocation of the eight
+helpers. It checked 72 worker sites on each image, 132 or 141 browser
+sites respectively and 38 fixed release substitutions. The remaining
+nine callbacks in the group include all five enclosing decisions,
+comparison operations, path selection and draft key policy. The
+renderBootstrapAnchorHtml group retains four application callbacks.
+Strict inventory still has 16 open groups on both images. These reviews
+do not apply to the modified live-preview worker.
