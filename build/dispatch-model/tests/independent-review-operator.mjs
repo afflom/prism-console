@@ -9,17 +9,17 @@ import {publisherLedger} from '../verifier/publisher-ledger.mjs';
 import {readOriginModel} from '../verifier/modeled-origin.mjs';
 import {checkOriginReceipt,readOriginArguments} from '../verifier/origin-installation.mjs';
 import {reviewerCertificate} from '../verifier/publisher-review.mjs';
-import {remote,trustedReviewer} from './independent-review-session.mjs';
+import {remote,trustedReviewer} from './reader-session.mjs';
 
 const checkout=fs.realpathSync(fileURLToPath(new URL('../../../',import.meta.url)));
 const hex=/^[0-9a-f]{64}$/,receipt=/^[0-9a-f]{64,128}$/,raw=/^[A-Za-z0-9_-]{43}$/;
-const reference=(value,prefix)=>assert.match(String(value),new RegExp('^'+prefix+'-[0-9a-f]{64}@[0-9a-f]{64,128}$'),'Provide a full '+prefix+' reference');
-const only=(value,keys,optional=[])=>{
+export const reference=(value,prefix)=>assert.match(String(value),new RegExp('^'+prefix+'-[0-9a-f]{64}@[0-9a-f]{64,128}$'),'Provide a full '+prefix+' reference');
+export const only=(value,keys,optional=[])=>{
  assert.ok(value&&typeof value==='object'&&!Array.isArray(value),'Provide '+keys.join(', '));
  for(const key of keys)assert.ok(Object.hasOwn(value,key),'Missing operator input '+key);
  for(const key of Object.keys(value))assert.ok(keys.includes(key)||optional.includes(key),'Unknown operator input '+key);
 };
-function account(value,named){
+export function account(value,named){
  only(value,['key','draftKey',...named?['account']:[]],['account','token']);
  if(value.account!==undefined)assert.match(String(value.account),/^uor:\/\/\S+$/);
  assert.match(String(value.draftKey),raw,'Provide the private draft key');
@@ -30,12 +30,12 @@ function account(value,named){
 }
 // An installation at a modeled origin also names the files that identify it.
 // They must belong to the same root, address, receipt and ledger as the rest.
-function originFiles(value,{origin,identity,root}){
+export function originFiles(value,{origin,identity,root}){
  const names=['base','model','request','receipt','pins'];only(value,names);
  for(const name of names)assert.ok(isAbsolute(String(value[name])),'Provide the full path of the '+name);
  const paths=names.map(name=>value[name]),[files,pins]=readOriginArguments(paths);
  assert.equal(pins.imageSha256,root,'The origin files are for another root');
- assert.equal(readOriginModel(files.model,pins.modelSha256).origin,origin,'The model names another address');
+ assert.equal(readOriginModel(files.model,pins.modelSha256,pins.changes).origin,origin,'The model names another address');
  const ledger=checkOriginReceipt(JSON.parse(files.request),pins.requestSha256,files.receipt,pins.receiptSha256);
  assert.deepEqual(ledger,identity,'The receipt names another ledger');
  return ['--origin',...paths];

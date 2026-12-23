@@ -11,6 +11,7 @@ import {cursorInstallation,checkCursorInstallation} from './testnet-cursors.mjs'
 import {caseInstallation,checkCaseInstallation,replayEditorCase} from './editor-cases.mjs';
 import {editorInstallation,checkEditorInstallation,replayReceiptComparison} from './testnet-receipt-editor.mjs';
 import {readOriginModel,originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
+import {keepAudience} from './kept-audience.mjs';
 import {browserGuardProgram} from './interfaces.mjs';
 import {resultInstallation,checkResultInstallation} from './testnet-result-model.mjs';
 import {guardInstallation,checkGuardInstallation} from './testnet-browser-guards.mjs';
@@ -64,10 +65,10 @@ const predecessorPin='b128e16591ba5828421c0ae6bde20f109745647d06c100e6ad6156ec78
 const factorPin='bc2f28619e68a5ad4014500b51c0b098eb3b3840be5b21f79d46b37992c9ca61';
 const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyText);
 // A release at another origin, from its reviewed Studio build and origin model.
-export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject){
+export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
  assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
- const origin=readOriginModel(modelBytes,modelSha256);
- return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,origin),base:sha(baseBytes),origin:origin.origin,modelSha256};
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,{model,changes}),base:sha(baseBytes),origin:model.origin,modelSha256,...changes.length?{changes}:{}};
 }
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin){
  assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
@@ -243,7 +244,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const kernel=structuredClone(lib.kernel);
  if(compact)restoreNames(reviewed,kernel,studio);
  let built;
- if(origin)checkOriginEdits(asset(seed,'prism-workspace-source'),src,operations,origin);
+ if(origin)checkOriginEdits(asset(seed,'prism-workspace-source'),src,operations,origin.model);
  const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
    src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{built=bytes},origin?{...profile,factor:{...profile.factor,origin}}:profile);
@@ -251,6 +252,11 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  if(origin){
    target=originSource(src,origin,lib.kernel.functions);
    originAssets(base.assets,src,target);
+   if(origin.changes.includes('kept-audience')){
+     const [prior,next]=keepAudience(lib.drivers);
+     assert.equal(script.bodyText.split(prior).length,2);
+     script.bodyText=script.bodyText.replace(prior,()=>next);
+   }
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);

@@ -2,7 +2,8 @@
 // BASE is a reviewed Studio image, MODEL the reviewed origin model and IMAGE
 // what bootstrap/isolated-oauth.mjs --model builds from both on the publisher
 // branch. The receipt is made up here, so nothing establishes a publisher.
-// node --max-old-space-size=2600 tests/modeled-origin-review.mjs BASE MODEL IMAGE [CASE...]
+// --changes names what a later build adds, in order and separated by commas.
+// node --max-old-space-size=2600 tests/modeled-origin-review.mjs BASE MODEL IMAGE [--changes LIST] [CASE...]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
@@ -14,12 +15,13 @@ import {boot,loadHost} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {ownedImage,studioImage} from '../verifier/compact-image.mjs';
-import {readOriginModel,originSource,originAssets,checkOriginEdits,originRules,stable} from '../verifier/modeled-origin.mjs';
+import {readOriginModel,originSource,originAssets,originChanges,checkOriginEdits,originRules,stable} from '../verifier/modeled-origin.mjs';
+import {keepAudience} from '../verifier/kept-audience.mjs';
 import {originRequest,checkOriginFiles,verifyOriginInstallation} from '../verifier/origin-installation.mjs';
 import {edits as pages} from './page-authoring-inputs.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(canonical(x));
-const [baseFile,modelFile,imageFile,...chosen]=process.argv.slice(2);
+const [baseFile,modelFile,imageFile,...chosen]=process.argv.slice(2),changes=chosen[0]==='--changes'?chosen.splice(0,2)[1].split(','):[];
 assert.ok(imageFile,'Pass the base, the origin model and the image');
 const [base,model,image]=[baseFile,modelFile,imageFile].map(file=>readFileSync(file)),installed=JSON.parse(image);
 const run=name=>!chosen.length||chosen.includes(name),read=name=>JSON.parse(readFileSync(new URL('../models/'+name+'.json',import.meta.url)));
@@ -41,14 +43,16 @@ const recovery={admissionKernelVersion:'7.8.0',
  workspace:'uor://uor/containers'};
 // Two published examples. They check the review and are not an input to it.
 const published={'6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998':[studioImage,'4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672'],
- '31f2e08775bd2c5b9ecf1fe37d7bee8404cdf4e71ed51e9e095979d781000744':[ownedImage,'1b4000fb2b6f1662949dab8685e6653132c798b36ba0c4e3fc788ab4b89a08e3']};
+ '31f2e08775bd2c5b9ecf1fe37d7bee8404cdf4e71ed51e9e095979d781000744':[ownedImage,'1b4000fb2b6f1662949dab8685e6653132c798b36ba0c4e3fc788ab4b89a08e3'],
+ 'a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385':[ownedImage,'0b713bcc661d7599b03fd53a74af99daf556eba4725e86ed3ae95754cf88640c'],
+ 'dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6':[ownedImage,'48ee867439671cf8e9c1b7864eb270ac1eeee95c4fa0a2c97799fb82dc05226c']};
 const request=pack(originRequest(image,readOriginModel(model,sha(model)),sha(model),recovery));
 if(published[sha(image)])assert.deepEqual([sha(base),sha(request)],published[sha(image)]);
 const receiptFor=(r,change={})=>pack({type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',scope:'isolated-testnet',status:'installed',
  requestSha256:sha(r),bundleSha256:JSON.parse(r).imageSha256,entryPointSha256:JSON.parse(r).entryPointSha256,ledgerSha256:sha('ledger'),slotSha256:sha('slot'),
  recoveryReportSha256:sha('recovery'),...change});
 const receipt=receiptFor(request),files={base,model,image,request,receipt};
-const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt)};
+const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt),...changes.length?{changes}:{}};
 const report={image:pins.imageSha256,base:sha(base),origin,requestSha256:pins.requestSha256};
 const kernelSha256=installed.manifest.sha256;
 
@@ -81,7 +85,7 @@ if(run('refusals')){
  // One changed file at a time, then files that agree with each other only.
  for(const name of ['model','image','request'])refuse(f=>{f[name]=Buffer.concat([f[name],Buffer.from(' ')])},/Unreviewed/);
  refuse(f=>{f.receipt=Buffer.concat([receipt,Buffer.from(' ')])},/not the one that the operator trusts/);
- for(const name of Object.keys(pins)){
+ for(const name of ['modelSha256','imageSha256','requestSha256','receiptSha256']){
    refuse((f,p)=>{p[name]=sha('stale')},/Unreviewed|operator trusts/);refuse((f,p)=>{delete p[name]},/exactly the four/);
    refuse((f,p)=>{p[name]='0'.repeat(64)},/trusted/);
  }
@@ -111,6 +115,10 @@ if(run('refusals')){
    changed(m=>change(m.openid),/other fields/);
  if(JSON.parse(model).openid){changed(m=>{m.openid.clients.push(m.openid.clients[0])},/repeated/);changed(m=>{m.openid.clients[0].redirect_uri='http://relying.example/'},assert.AssertionError);changed(m=>{m.openid.clients=[]},/two keys and a client/);}
  for(const value of [undefined,'',7])assert.throws(()=>readOriginModel(model,value),/No reviewed origin model/);
+ for(const value of ['kept-audience',null,{},[7],['other'],['modeled-replay','kept-audience'],['modeled-replay','modeled-replay']])refuse((f,p)=>{p.changes=value},/Unknown origin change|once, in order/);
+ if(!JSON.parse(model).openid?.jwksPath)refuse((f,p)=>{p.changes=['separate-issuer']},/own key path/);
+ {const {drivers}=JSON.parse(JSON.parse(base).assets['/artifacts/prism-runtime-library.json'].bodyText);keepAudience(drivers);
+  assert.throws(()=>keepAudience(drivers),/already present/);refused++;}
 
  // The model decides these places, so an edit may not. Each is checked before
  // anything is built.
@@ -122,13 +130,20 @@ if(run('refusals')){
  for(const text of [stable,origin]){assert.throws(()=>verifyOriginDistribution(base,model,pins.modelSha256,[{...title,value:text}],{bundle:sha('x'),kernel:kernelSha256}),assert.AssertionError);refused++}
  // Every place is counted, so a missing or an added address is refused.
  for(const change of [s=>{s.runtime.services['oauth.authorize'].note=stable},s=>{s.runtime.services['ingress.client'].output={}},s=>{s.runtime.interop.audience=origin},
-   s=>{s.models['/artifacts/oauth-protocol-model.json'].protectedResourceMetadata.resource=origin}]){assert.throws(()=>originSource(edited(change),at),/Unexpected address|strictly equal/);refused++}
- {const after=originSource(before,at),{assets}=JSON.parse(base);assets['/artifacts/edge-translator-shim.js'].bodyText+=JSON.stringify(before.runtime.interop);
+   s=>{s.models['/artifacts/oauth-protocol-model.json'].protectedResourceMetadata.resource=origin}]){assert.throws(()=>originSource(edited(change),{model:at,changes}),/Unexpected address|strictly equal/);refused++}
+ {const after=originSource(before,{model:at,changes}),{assets}=JSON.parse(base);assets['/artifacts/edge-translator-shim.js'].bodyText+=JSON.stringify(before.runtime.interop);
   assert.throws(()=>originAssets(assets,before,after),/policy in the translator/);refused++;}
  // The origin image itself is not a base, and neither is another image.
  for(const bytes of [image,Buffer.from('{}')]){assert.throws(()=>verifyOriginDistribution(bytes,model,pins.modelSha256,[],{bundle:pins.imageSha256,kernel:kernelSha256}),/no reviewed base/);refused++}
  report.refused=refused;
 }
+// The operator states the changes. Any other statement gives other bytes.
+for(const name of originChanges)if(run('toggle-'+name)){
+ const other=changes.includes(name)?changes.filter(x=>x!==name):[...changes,name].sort(),p={...pins,changes:other};
+ const reason=/Independent distribution differs|Edited kernel hash mismatch|A separate issuer needs its own key path/;
+ assert.throws(()=>verifyOriginInstallation(files,p),reason,name);report.layouts=(report.layouts??0)+1;
+}
+if(run('audience')&&changes.includes('kept-audience'))report.audience=await checkAudience();
 if(run('altered')){
  // A changed image fails even when the operator pins it by mistake.
  const altered=structuredClone(installed);altered.assets['/oauth/client-metadata.json'].bodyText=altered.assets['/oauth/client-metadata.json'].bodyText.replace('uor:read ','');
@@ -152,3 +167,31 @@ if(run('command')){
  }finally{rmSync(dir,{recursive:true,force:true})}
 }
 console.log(JSON.stringify(report,null,1));
+// Run the served program's own functions with stand-in controls. An account
+// reply that arrives late must keep an unsaved choice, for the same key only.
+async function checkAudience(){
+ const {default:vm}=await import('node:vm'),code=installed.assets['/manager-app.js'].bodyText;
+ const cut=(from,to)=>{const i=code.indexOf(from),j=code.indexOf(to,i);assert.ok(i>=0&&j>i&&code.indexOf(from,i+1)<0,'Unexpected program near '+from);return code.slice(i,j)};
+ const controls={'onb-visibility-select':{id:'onb-visibility-select',value:'everyone'},'prof-visibility-select':{id:'prof-visibility-select',value:'everyone'},other:{id:'other',value:''}};
+ let key='first',listen,recorded=0;
+ const state={profile:{visibility:'everyone',orgs:[],contacts:[]}},context=vm.createContext({WeakMap,state,privateIdentity:()=>key,el:id=>controls[id],document:{addEventListener:(name,run)=>{assert.equal(name,'change');listen=run}},recordAccountAction:()=>{recorded++}});
+ vm.runInContext(cut('const pendingAudience=new WeakMap();','function renderOnboardingWizard(){')+
+   'function onboarding(){'+cut("if(el('onb-visibility-select'))restoreAudience",'for(const[bid,iss]of')+'}'+
+   'function profile(){'+cut("for(const[id,k,fb]of[['prof-name-input'",'for(const[cid,arr]of')+'}'+
+   'function saved(b,upd){'+cut('if(b.profile){state.profile.visibility=','accountProgressReceipt(c,upd);')+'}',context);
+ let cases=0;
+ for(const [id,render] of [['onb-visibility-select','onboarding'],['prof-visibility-select','profile']]){
+   const control=controls[id],show=()=>vm.runInContext(render+'()',context),choose=value=>{control.value=value;listen({target:control})};
+   const expect=(value,why)=>{show();assert.equal(control.value,value,id+' '+why);cases++};
+   key='first';state.profile.visibility='everyone';expect('everyone','starts from the account');
+   state.profile.visibility='members';expect('members','follows the account without a choice');
+   choose('private');expect('private','keeps an unsaved choice');state.profile.visibility='everyone';expect('private','keeps it after a late reply');
+   vm.runInContext('saved({},{})',context);expect('private','keeps it after another update');
+   vm.runInContext("saved({profile:{}},{account:{profile:{visibility:'private'}}})",context);assert.equal(state.profile.visibility,'private');expect('private','shows the saved value');
+   state.profile.visibility='members';expect('members','follows the account after saving');
+   choose('private');key='second';expect('members','drops the choice of another key');
+   choose('private');key=undefined;expect('members','drops the choice after sign-out');
+   listen({target:controls.other});
+ }
+ assert.equal(recorded,2);return cases;
+}

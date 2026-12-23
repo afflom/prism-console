@@ -363,12 +363,13 @@ An isolated installation serves its own address, so its bytes differ from every 
 
 1. checks the model, which may name only the address, the peer audience, the console's OAuth client and an optional sign-in issuer. Stable, `workers.dev`, plain HTTP, ports and unknown fields are refused.
 2. checks every rule of the base against its existing pin, then applies the model to eight rules, the OAuth documents and two translator policies. Each place is counted, so a missing or additional address is refused.
-3. assembles the kernel and distribution, which must equal the installed bytes.
-4. runs the behavior checks at the new address. A request or token for the stable address must be refused there.
+3. applies the later changes that the operator names in the pins file, described below.
+4. assembles the kernel and distribution, which must equal the installed bytes.
+5. runs the behavior checks at the new address. A request or token for the stable address must be refused there.
 
 Release edits are replayed on the same base. An edit may not touch the eight rules, the issuer or peer policy, the OAuth documents, or name either address.
 
-[The installation check](../../build/dispatch-model/verifier/origin-installation.mjs) takes the image, request and receipt together, with four trusted digests: model, image, request and receipt. It recomputes the whole request and expects canonical bytes for both documents. A file that agrees only with the installation is not enough.
+[The installation check](../../build/dispatch-model/verifier/origin-installation.mjs) takes the image, request and receipt together, with four trusted digests: model, image, request and receipt. The pins file holds `modelSha256`, `imageSha256`, `requestSha256` and `receiptSha256`, and `changes` for the later builds. It recomputes the whole request and expects canonical bytes for both documents. A file that agrees only with the installation is not enough.
 
 ```sh
 node --max-old-space-size=2600 verifier/origin-installation.mjs <image> <base> <model> <request> <receipt> <pins.json>
@@ -397,10 +398,87 @@ The reviewer process also ran against #35's local package of `6dec2709…`, with
 node --expose-gc --max-old-space-size=2600 tests/reviewer-connection.mjs --testnet --slot <package> --origin <base> <model>
 ```
 
-**Known limits of these images:**
+#### Later builds
 
-- The capability replay (`protocol.replay`) still compares the resource and issuer with the stable address. At another origin, its `resource.origin` and `issuer.binding` checks fail for a correct installation. The verifier expects exactly this result, so it stays visible.
+[#35](https://github.com/afflom/prism-console/pull/35) then corrected two problems and offered a second layout for the sign-in documents. The operator states which of these to expect in `changes`, sorted by name. The verifier never works them out from the image.
+
+| Change | What must differ |
+| --- | --- |
+| `kept-audience` | The controller keeps an unsaved profile visibility choice when a late account reply arrives. Four exact replacements in one part |
+| `modeled-replay` | `protocol.replay` compares with the modeled address, in exactly two places |
+| `separate-issuer` | The general OAuth document keeps the base's token endpoint, and only the installation's own issuer document names the modeled one. The model needs its own key path |
+
+| Base | Origin | Image | `changes` | Request |
+| --- | --- | --- | --- | --- |
+| `0305ecf7…` | `https://bridge.test` | `a33a0f8c…` | `kept-audience`, `modeled-replay` | `0b713bcc…` |
+| `0305ecf7…` | `https://bridge.test` | `dd10b701…` | All three | `48ee8674…` |
+
+Both were rebuilt byte for byte, with 831 functions. Leaving out or adding any one change is refused, so an image with the other layout does not pass. The visibility check runs the served controller code with stand-in controls: a choice survives a late reply and another update, but not a save, a sign-out or another key.
+
+```sh
+node --max-old-space-size=2600 tests/modeled-origin-review.mjs <base> <model> <image> --changes kept-audience,modeled-replay
+```
+
+**Known limits:**
+
+- In the four older images, the capability replay (`protocol.replay`) compares the resource and issuer with the stable address. Its `resource.origin` and `issuer.binding` checks fail there for a correct installation. The verifier expects exactly this result, so it stays visible. `modeled-replay` corrects it.
 - Other texts still name the stable address, such as the MCP instructions and the browser's endpoint. The base has them, the model does not change them, and byte equality confirms that.
+
+### Read an installation for another driver
+
+[#36](https://github.com/afflom/prism-console/pull/36) authors two generations on an installation and then needs an independent reader. [`tests/installed-reader.mjs`](../../build/dispatch-model/tests/installed-reader.mjs) is that reader. **It has only run against local stand-ins, with disposable accounts and made-up receipts.**
+
+```js
+const reader=installedReader(inputs);        // Refuses missing or mismatched inputs. Sends nothing.
+const {reviewerKey}=await reader.check();    // Before the first write
+// The driver authors both generations, then:
+const {reviews,sessions}=await runIndependentReviews({...reader.driver(),firstReference,secondReference,testnet});
+const engines=await reader.engines();
+reader.close();
+```
+
+| Input | Value |
+| --- | --- |
+| `type` | `prism.installed-reader.v1` |
+| `origin`, `identity` | Reviewed HTTPS origin and authenticated installation identity |
+| `root` | SHA-256 of the trusted root |
+| `directory`, `subject` | Publisher directory and the certified reviewer's name in it |
+| `reviewer` | `key` (Ed25519 JWK), `draftKey` and optional `account`. With a `token` from a separate sign-in, `key` needs only its public `x` |
+| `assembler` | Reference of the saved assembler |
+| `image`, `lineage` | Only when the installed image descends from another root |
+| `installation` | Only for [another origin](#review-at-another-origin): full paths of `base`, `model`, `request`, `receipt` and `pins`. The image is then its own trusted root and needs no lineage |
+
+- `check()` asks for the installation's ledger without credentials, signs in, and opens the assembler. `reviewerKey` is the digest of the key that the installation reports for that session. It must equal the certified key, also when a token is used.
+- `driver()` returns the reader, connection and references under the names that #36 uses. Each review is a new process and connection, and any write is refused.
+- `engines()` repeats both generations on the native and the portable engine, in processes without a network. The first generation must build the second, and both must equal the reviewed bytes. The rows have #36's shape: parent refusals, digests and the eight chunk widths of each generation.
+
+The file does not replace the global `fetch` and does not depend on the working directory. `tests/independent-review-session.mjs` does replace it, because it loads the fixtures, so a live driver must not import that file.
+
+The test serves an installation over HTTPS on the loopback interface. A separate process reads it with the real network function:
+
+```sh
+node tests/installed-reader-review.mjs
+```
+
+In a trial merge with #35 and #36, `--slot` and `--issuer` ran the same test on #35's packaged worker, with #36's own `runIndependentReviews`:
+
+| Installation | First generation | Second generation | Requests |
+| --- | --- | --- | --- |
+| Local parent, `41a1919f…` | `0988752e…` | `5b9ad538…` | 390 |
+| #35 package of `a33a0f8c…` | `9a69cfb8…` | `2b0abd64…` | 394 |
+| #35 package of `dd10b701…`, with new issuer keys | `dd434c8e…` | `396051f7…` | 394 |
+
+The reader wrote nothing. Both engines gave the same rows, with default widths 46000, 32768 and 24576. Before any review, 20 wrong inputs were refused, or 21 for a package. A reviewer who signs in with a token, and an installation that needs a lineage, were not tested here. At `e73a6855`, #36's operator command opens this reviewer without the origin files, so it cannot review one of #35's images until it uses this reader.
+
+### Check a saved signature
+
+A signed review can be checked later without running it again. A new run would be another record, which the signature does not cover.
+
+```sh
+node verifier/saved-review.mjs <record.json> <envelope.json> <directory.json> <reviewer> <identity.json> <receipt.json>
+```
+
+It accepts this review and #36's hosted record. The certified key must have signed the exact record, the generation digests and the installation. The directory, reviewer, identity and receipt come from the operator. It proves who signed which bytes. The checks of the record's findings stay in the reviewer of each record type.
 
 ### Review with the operator's accounts
 

@@ -14,14 +14,37 @@ const sha=x=>createHash('sha256').update(x).digest('hex'),hex=/^[0-9a-f]{64}$/;
 // Every place where a rule names the origin it serves, by count.
 const places={'oauth.resourceIndicator':2,'oauth.authorize':3,'oauth.exchange':2,'ingress.client':1,'ingress.authorize':2,
  'rpc.authenticationRequired':2,'edge.response':1};
-export const originRules=[...Object.keys(places),'compiler.edgeHost'];
+export const originRules=[...Object.keys(places),'compiler.edgeHost','protocol.replay'];
+// Later builds differ from the first ones in these named ways. The operator
+// states which apply. The image never decides that, and any other combination
+// than the one it was built with gives other bytes.
+//  modeled-replay   the capability replay compares the modeled address
+//  separate-issuer  the sign-in issuer keeps its own discovery document
+//  kept-audience    see kept-audience.mjs
+export const originChanges=['kept-audience','modeled-replay','separate-issuer'];
+export function readOriginChanges(changes=[]){
+ assert.ok(Array.isArray(changes)&&changes.every(name=>originChanges.includes(name)),'Unknown origin change');
+ assert.deepEqual(changes,[...new Set(changes)].sort(),'Name each origin change once, in order');
+ return changes;
+}
 const issuerPaths={issuer:'',authorization_endpoint:'/oauth/identity/authorize',token_endpoint:'/oauth/identity/token',
  userinfo_endpoint:'/oauth/identity/userinfo',jwks_uri:'/.well-known/jwks.json'};
 
 // The address that a build serves. Only a reviewed origin model changes it.
 export const servedOrigin=source=>new URL(source.models[oauthPath].protectedResourceMetadata.resource).origin;
+// The address that the capability replay compares with. It may differ.
+export function replayOrigin(source){
+ const found=[];
+ JSON.stringify(source.runtime.services['protocol.replay'],(key,value)=>{
+   if(value?.$project?.[0]==='oauth.resourceIndicator'&&value.$project[1].endsWith('/mcp/'))found.push(value.$project[1]);
+   return value;
+ });
+ assert.equal(found.length,1,'Unexpected resource in the capability replay');
+ return new URL(found[0]).origin;
+}
 // The digest comes from the operator, never from the package under review.
-export function readOriginModel(bytes,expected){
+export function readOriginModel(bytes,expected,changes){
+ readOriginChanges(changes);
  assert.match(String(expected),hex,'No reviewed origin model');
  assert.equal(sha(bytes),expected,'The origin model was not reviewed');
  const model=JSON.parse(bytes),{origin,client,openid}=model;
@@ -54,6 +77,7 @@ export function readOriginModel(bytes,expected){
    expectedModel.openid={keys:publicKeys,clients:reviewedClients,...(Object.hasOwn(openid,'jwksPath')?{jwksPath:'/oauth/identity/jwks.json'}:{})};
  }
  assert.deepEqual(model,expectedModel,'The origin model has other fields');
+ if(changes?.includes('separate-issuer'))assert.ok(openid?.jwksPath,'A separate issuer needs its own key path');
  return model;
 }
 const local=(value,origin)=>{
@@ -68,7 +92,12 @@ const issuerDiscovery=({origin,openid},prior)=>{
  return {...next.value,jwks_uri:origin+(openid.jwksPath??issuerPaths.jwks_uri)};
 };
 // One rule at the new origin. Its local names do not matter here.
-function originRule(service,rule,model){
+function originRule(service,rule,model,changes){
+ if(service==='protocol.replay'){
+   const next=local(rule,model.origin);
+   assert.equal(next.count,2,'Unexpected address in '+service);
+   return changes.includes('modeled-replay')?next.value:rule;
+ }
  if(service!=='compiler.edgeHost'){
    const next=local(rule,model.origin);
    assert.equal(next.count,places[service],'Unexpected address in '+service);
@@ -86,10 +115,10 @@ function originRule(service,rule,model){
 }
 // The source at the new origin. Rows and ports hold a digest for some rules,
 // and each must match the reviewed rule before it is replaced.
-export function originSource(source,model,...tables){
+export function originSource(source,{model,changes=[]},...tables){
  const next=structuredClone(source),{runtime}=next,oauth=next.models[oauthPath];
  for(const service of originRules){
-   const prior=runtime.services[service],rule=originRule(service,prior,model);
+   const prior=runtime.services[service],rule=originRule(service,prior,model,changes);
    for(const table of tables){
      const rows=table.filter(row=>row.service===service);
      assert.equal(rows.length,1);
@@ -108,7 +137,7 @@ export function originSource(source,model,...tables){
  if(model.openid){
    assert.equal(runtime.issuer.publisher,publisher);assert.equal(runtime.issuer.binding,'PRISM_OPENID');
    runtime.issuer.discovery=issuerDiscovery(model,runtime.issuer.discovery);
-   oauth.openidConfiguration=structuredClone(runtime.issuer.discovery);
+   if(!changes.includes('separate-issuer'))oauth.openidConfiguration=structuredClone(runtime.issuer.discovery);
    if(!model.openid.jwksPath)oauth.jwks={keys:model.openid.keys};
  }
  return next;

@@ -2,7 +2,7 @@
 // reply contract. No table of the candidate's compiled routing decisions is read.
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {servedOrigin,stable} from './modeled-origin.mjs';
+import {replayOrigin,servedOrigin,stable} from './modeled-origin.mjs';
 export function protocolCases(source){
  const rows=[];
  const add=(method,args,expected,mode,readback={})=>rows.push({name:({request:'flow.request',inspect:'flow.inspect',prepare:'capability.prepare',artifact:'draft.artifact',document:'draft.document'})[method]||'mcp.'+method,args,expected,mode,readback});
@@ -190,12 +190,13 @@ export function protocolCases(source){
   rows.push({name:'standards.report',args:[{results},contradictions],expected,mode:63,readback:{}});
  }
  const replayNames=['client.document','client.loopback','client.secret','resource.origin','issuer.binding','runtime.accepted','runtime.externalRejected','media.accepted','media.noRefusalRejected','manifest.coverage','observer.coverage'];
- // The replay still names the stable resource and issuer in every known image,
- // so an installation at another origin does not pass those two of its checks.
- const moved=servedOrigin(source)!==stable,passing=moved?[1,2]:[1,2,3];
+ // The replay names one address. An installation that serves another one does
+ // not pass the resource and issuer checks. kernel.mjs says which it must be.
+ const served=servedOrigin(source),named=replayOrigin(source),passing=named===served?[1,2,3]:[1,2];
  for(const [index,document,accept]of [
    [0,{},-1],
-   [0,{authorizationServerMetadata:{issuer:stable}},4],...(moved?[[0,{authorizationServerMetadata:{issuer:servedOrigin(source)}},-1]]:[]),
+   [0,{authorizationServerMetadata:{issuer:named}},4],[0,{authorizationServerMetadata:{issuer:'https://other.example'}},-1],
+   ...[stable,served].filter(site=>site!==named).map(issuer=>[0,{authorizationServerMetadata:{issuer}},-1]),
    [1,{prisms:Array(12).fill({})},10],
    [3,{tools:Array(28).fill({}),machineJourneys:Array(33).fill({})},9]
  ]){

@@ -59,18 +59,20 @@ export function checkOriginReceipt(request,requestSha256,receiptBytes,receiptSha
 }
 // The files that identify one installation. This is quick and builds nothing.
 export function checkOriginFiles({image,model,request,receipt},pins){
- assert.deepEqual(Object.keys(pins).sort(),[...pinNames].sort(),'Provide exactly the four trusted digests');
+ // The operator also names the changes that the build includes, if any.
+ const {changes,...digests}=pins;
+ assert.deepEqual(Object.keys(digests).sort(),[...pinNames].sort(),'Provide exactly the four trusted digests');
  for(const name of pinNames)assert.match(String(pins[name]),pin,'Provide a trusted '+name);
- assert.equal(new Set(Object.values(pins)).size,pinNames.length,'The trusted digests must differ');
+ assert.equal(new Set(Object.values(digests)).size,pinNames.length,'The trusted digests must differ');
  for(const [name,bytes] of Object.entries({model,image,request}))assert.equal(sha(bytes),pins[name+'Sha256'],'Unreviewed '+name);
- const expected=originRequest(image,readOriginModel(model,pins.modelSha256),pins.modelSha256,JSON.parse(request).recovery);
+ const expected=originRequest(image,readOriginModel(model,pins.modelSha256,changes),pins.modelSha256,JSON.parse(request).recovery);
  assert.ok(Buffer.from(canonical(expected)).equals(request),'The request is for another installation');
  return {request:expected,ledger:checkOriginReceipt(expected,pins.requestSha256,receipt,pins.receiptSha256)};
 }
 export function verifyOriginInstallation(files,pins,operations=[],candidate=files.image){
  const {request,ledger}=checkOriginFiles(files,pins);
  // The installed image is rebuilt first, then the release on top of it.
- const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256});
+ const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},pins.changes);
  let assembly=rebuilt([],files.image);
  assert.equal(assembly.bundle,request.imageSha256);
  if(operations.length||candidate!==files.image)assembly=rebuilt(operations,candidate);
@@ -88,7 +90,7 @@ export function originAssembly(image,operations,subject){
  if(!entry)return;
  const {files:{base,model},pins}=entry;
  if(!entry.proved){verifyOriginInstallation({...entry.files,image},pins);entry.proved=true;}
- return verifyOriginDistribution(base,model,pins.modelSha256,operations,subject);
+ return verifyOriginDistribution(base,model,pins.modelSha256,operations,subject,pins.changes);
 }
 const usage='BASE MODEL REQUEST RECEIPT PINS';
 export function readOriginArguments(paths){
