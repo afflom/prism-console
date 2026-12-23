@@ -13,6 +13,7 @@ assert.equal(report.scope,'fixture-self-test');
 assert.equal(report.type,'prism.enrollment.hosted.v1');
 const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
 const verified={
+  origin:'https://review.test',
   imageSha256:report.environment.bundleSha256,
   receiptSha256:sha('enrollment-report-review receipt'),
   ledger:{
@@ -25,6 +26,8 @@ const hosted=structuredClone(report);
 hosted.scope='publisher-testnet';
 hosted.environment={
   ...hosted.environment,
+  origin:verified.origin,
+  receiptSha256:verified.receiptSha256,
   ledger:verified.ledger,
   candidateSha256:verified.imageSha256,
   responsesChecked:report.environment.responsesChecked,
@@ -32,6 +35,8 @@ hosted.environment={
 };
 assert.equal(checkHostedReport(hosted,verified),true);
 const faults={
+  differentOrigin:r=>{r.environment.origin='https://bridge.test'},
+  differentReceipt:r=>{r.environment.receiptSha256=sha('other receipt')},
   missingKeyFingerprint:r=>{delete r.api.keyFingerprint},
   duplicateKeyFingerprintReused:r=>{r.api.duplicateKeyFingerprint=r.api.keyFingerprint},
   initialVerifiedStepsChanged:r=>{r.api.enrollment.verifiedSteps=2},

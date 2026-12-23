@@ -6,7 +6,7 @@
 //     --installation <verified.json> --candidate <sha256> [--write <report.json>] \
 //     [--member-profile <empty directory outside the checkout>]
 //
-// <verified.json> is the result of verifyInstallation in #35's
+// <verified.json> is the result of verifyModeledInstallation in #35's
 // verifier/publisher-installation.mjs for the operator's authenticated receipt.
 // --candidate is the image the run intends to observe; the run starts only if it
 // is the verified installed image.
@@ -310,7 +310,7 @@ if(memberReopen){
   const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
   const worker=async()=>({publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes),chunkManifest:new Map(),trustedKeys:new Set()});
   const identity={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:sha('self-test receipt'),ledgerSha256:sha('self-test ledger')};
-  const verified={imageSha256:sha(raw),receiptSha256:identity.installationSha256,slotSha256:sha('self-test slot'),recoveryReportSha256:sha('self-test recovery'),ledger:identity};
+  const verified={origin:'https://review.test',imageSha256:sha(raw),receiptSha256:identity.installationSha256,slotSha256:sha('self-test slot'),recoveryReportSha256:sha('self-test recovery'),ledger:identity};
   let kernel=await worker(),served=identity.ledgerSha256,restarts=0;
   const server=http.createServer(async(request,response)=>{
     const url=new URL(request.url,'https://prism.uor.foundation');
@@ -337,11 +337,16 @@ if(memberReopen){
       api:run.api,browser:run.browser};
     // The self-test report is refused as hosted evidence, and so is a hosted report with a gap.
     assert.throws(()=>checkHostedReport(report,verified),/Not a publisher Testnet observation/);
-    const hosted={...report,scope:'publisher-testnet',environment:{ledger:identity,candidateSha256:verified.imageSha256,responsesChecked:run.responsesChecked,responsesOffLedger:0}};
+    const hosted={...report,scope:'publisher-testnet',environment:{origin:verified.origin,receiptSha256:verified.receiptSha256,ledger:identity,candidateSha256:verified.imageSha256,responsesChecked:run.responsesChecked,responsesOffLedger:0}};
     assert.equal(checkHostedReport(hosted,verified),true);
     // The runner's own checks refuse altered saved reports, including missing or
     // reused keys, miscounted verified/skipped steps and reused browser sessions.
     const reportFaults={
+      anotherOrigin:r=>{r.environment.origin='https://bridge.test'},
+      stableOrigin:r=>{r.environment.origin='https://prism.uor.foundation'},
+      missingOrigin:r=>{delete r.environment.origin},
+      anotherReceipt:r=>{r.environment.receiptSha256=sha('other receipt')},
+      missingReceipt:r=>{delete r.environment.receiptSha256},
       missingKeyFingerprint:r=>{delete r.api.keyFingerprint},
       duplicateKeyFingerprintReused:r=>{r.api.duplicateKeyFingerprint=r.api.keyFingerprint},
       initialVerifiedStepsChanged:r=>{r.api.enrollment.verifiedSteps=2},
@@ -358,7 +363,11 @@ if(memberReopen){
     const other=sha('an unrelated image');
     // Changing only the candidate digest, in the report or in the request, is refused.
     assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,candidateSha256:other}},verified),/Report names another candidate/);
-    assert.throws(()=>checkCandidate(verified,other),/Candidate differs from the verified installed image/);
+    checkCandidate(verified,verified.imageSha256,verified.origin);
+    assert.throws(()=>checkCandidate(verified,verified.imageSha256,'https://bridge.test'),/Requested origin/);
+    assert.throws(()=>verifiedInstallation({...verified,origin:undefined}),/Missing verified Testnet origin/);
+    assert.throws(()=>verifiedInstallation({...verified,origin:'https://prism.uor.foundation'}),/Expected isolated HTTPS origin/);
+    assert.throws(()=>checkCandidate(verified,other,verified.origin),/Candidate differs from the verified installed image/);
     assert.throws(()=>checkHostedReport(hosted,{...verified,imageSha256:other}),/Report names another candidate/);
     assert.throws(()=>checkHostedReport({...hosted,environment:{...hosted.environment,ledger:{...identity,ledgerSha256:other}}},verified),/Report names another ledger/);
     assert.throws(()=>checkHostedReport(hosted,{...verified,receiptSha256:other}),/Ledger identity names another receipt/);
@@ -392,7 +401,7 @@ if(memberReopen){
     assert.equal(memberHandoff.readback.responsesOffLedger,0);
     assert.ok(!JSON.stringify(memberReport).includes(memberProfile),'Member profile path leaked into the report');
     const memberHosted={...memberReport,scope:'publisher-testnet',
-      environment:{ledger:identity,candidateSha256:verified.imageSha256,
+      environment:{origin:verified.origin,receiptSha256:verified.receiptSha256,ledger:identity,candidateSha256:verified.imageSha256,
         responsesChecked:memberRun.responsesChecked,responsesOffLedger:0}};
     assert.equal(checkHostedReport(memberHosted,verified),true);
     const memberFaults={
@@ -436,7 +445,7 @@ if(memberReopen){
       profileInsideCheckoutRefused:true,nonEmptyProfileRefused:true,
       dotDotMemberPathsRefused:true,alteredHandoffsRefused:Object.keys(memberFaults).length,
       responsesChecked:memberHandoff.readback.responsesChecked};
-    report.refusals={hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,memberProfileWrongAccount:true,memberProfileWrongLedger:true,memberProfileInsideCheckout:true,memberProfileNotEmpty:true,memberProfileDotDotMember:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true])),...Object.fromEntries(Object.keys(memberFaults).map(name=>['memberProfile/'+name,true]))};
+    report.refusals={otherOriginRequested:true,missingVerifiedOrigin:true,stableVerifiedOrigin:true,hostedClaimOnSelfTest:true,otherCandidateInReport:true,otherCandidateRequested:true,otherVerifiedImage:true,otherLedgerInReport:true,otherReceipt:true,missingVerifiedInstallation:true,fixtureIdentity:true,missingIdentity:true,otherLedgerHeader:true,responseOffLedger:true,credentialInReport:true,singleDuplicateOutcome:true,keyboardFinishMissing:true,memberProfileWrongAccount:true,memberProfileWrongLedger:true,memberProfileInsideCheckout:true,memberProfileNotEmpty:true,memberProfileDotDotMember:true,...Object.fromEntries(Object.keys(reportFaults).map(name=>[name,true])),...Object.fromEntries(Object.keys(memberFaults).map(name=>['memberProfile/'+name,true]))};
     const text=JSON.stringify(report,null,2)+'\n';
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');
@@ -444,15 +453,14 @@ if(memberReopen){
 }else{
   const origin=option('origin'),installation=option('installation'),candidate=option('candidate');
   assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256> [--member-profile <empty dir>], or --self-test');
-  assert.equal(new URL(origin).protocol,'https:','The installation is reached over https');
   assert.match(candidate,/^[0-9a-f]{64}$/);
   const memberOption=process.argv.includes('--member-profile');
   const memberProfile=memberOption?checkMemberProfilePath(option('member-profile')):null;
   const verified=verifiedInstallation(JSON.parse(fs.readFileSync(installation)));
-  checkCandidate(verified,candidate); // before any account is created
-  const run=await enrollmentJourney({origin:new URL(origin).origin,identity:verified.ledger,memberProfile});
+  checkCandidate(verified,candidate,origin); // before any account is created
+  const run=await enrollmentJourney({origin:verified.origin,identity:verified.ledger,memberProfile});
   const report={type:'prism.enrollment.hosted.v1',scope:'publisher-testnet',
-    environment:{origin:new URL(origin).origin,ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
+    environment:{origin:verified.origin,ledger:run.ledger,candidateSha256:verified.imageSha256,receiptSha256:verified.receiptSha256,
       responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
     api:run.api,browser:run.browser};
   checkHostedReport(report,verified);

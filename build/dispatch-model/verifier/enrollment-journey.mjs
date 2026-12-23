@@ -51,20 +51,27 @@ export function publisherInstallation(identity){
 export function checkLedgerHeader(identity,headers){
   assert.equal(headers.get('x-prism-ledger'),identity.ledgerSha256,'Worker ledger differs from installation');
 }
-// The verified installation is the result of #35's verifyInstallation on the
+// The verified installation is the result of #35's verifyModeledInstallation on the
 // operator's authenticated receipt: the installed image, the receipt digest and
 // the ledger identity. The ledger's installationSha256 names that receipt.
 export function verifiedInstallation(verified){
-  const {imageSha256,receiptSha256,ledger}=verified??{};
+  const {origin,imageSha256,receiptSha256,ledger}=verified??{};
   for(const id of [imageSha256,receiptSha256])assert.match(String(id),/^[0-9a-f]{64}$/,'Missing verified installation');
   const identity=publisherInstallation(ledger);
   assert.equal(identity.installationSha256,receiptSha256,'Ledger identity names another receipt');
   assert.notEqual(imageSha256,identity.ledgerSha256);
-  return {imageSha256,receiptSha256,ledger:identity};
+  // Match the isolated origin constraints in #35's readTestnetOrigin.
+  assert.equal(typeof origin,'string','Missing verified Testnet origin');
+  const site=new URL(origin);
+  assert.ok(site.protocol==='https:'&&site.origin===origin&&!site.port&&
+    !site.hostname.endsWith('.')&&site.hostname!=='prism.uor.foundation','Expected isolated HTTPS origin');
+  return {origin,imageSha256,receiptSha256,ledger:identity};
 }
 // The image the run intends to observe must be the one the installation verified.
-export function checkCandidate(verified,candidateSha256){
-  assert.equal(candidateSha256,verifiedInstallation(verified).imageSha256,'Candidate differs from the verified installed image');
+export function checkCandidate(verified,candidateSha256,origin){
+  const expected=verifiedInstallation(verified);
+  assert.equal(candidateSha256,expected.imageSha256,'Candidate differs from the verified installed image');
+  assert.equal(origin,expected.origin,'Requested origin differs from verified Testnet');
 }
 // A hosted report is refused unless it matches the independently verified
 // installation in image and ledger, read every response from that ledger, covers
@@ -75,6 +82,8 @@ export function checkHostedReport(report,verified){
   assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');
   const expected=verifiedInstallation(verified);
   assert.deepEqual(report.environment?.ledger,expected.ledger,'Report names another ledger');
+  assert.equal(report.environment.origin,expected.origin,'Report names another origin');
+  assert.equal(report.environment.receiptSha256,expected.receiptSha256,'Report names another receipt');
   assert.equal(report.environment.candidateSha256,expected.imageSha256,'Report names another candidate');
   assert.ok(report.environment.responsesChecked>0&&report.environment.responsesOffLedger===0,'A response was read off the ledger');
   assert.ok(!/Bearer |privateKey|"d":|signatureBase64|payloadBase64/.test(JSON.stringify(report)),'Report holds a credential');
