@@ -12,7 +12,8 @@ import {buildProviderOwnership} from '../bootstrap/provider-ownership.mjs';
 import {googleIssuer,sha256Hex,subjectDigest,emailDigest} from '../verifier/provider-link.mjs';
 
 // Optional #35 checkout supplies both the Studio image and private storage.
-const index=process.argv.indexOf('--studio-private');
+const review=process.argv.includes('--studio-review');
+const index=process.argv.indexOf(review?'--studio-review':'--studio-private');
 const bridge=index>0?resolve(process.argv[index+1]):null;
 const baseRaw=fs.readFileSync(bridge?resolve(bridge,'build/publisher-studio.json'):new URL('../build/handoff-files-child.json',import.meta.url));
 if(bridge)assert.equal(sha256Hex(baseRaw),'433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706');
@@ -27,8 +28,11 @@ if(store)globalThis.fetch=(url,init)=>{
 try{
 const base=JSON.parse(baseRaw);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
-const fixedRaw=await buildProviderOwnership(base,host);
+const fixedRaw=review?fs.readFileSync(resolve(bridge,'build/publisher-studio-review.json')):await buildProviderOwnership(base,host);
+if(review)assert.equal(sha256Hex(fixedRaw),'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660');
 const fixed=JSON.parse(fixedRaw);
+const edge='/artifacts/edge-translator-shim.js';
+assert.ok(fixed.assets[edge].bodyText===base.assets[edge].bodyText);
 const makeKernel=async (bundle,portable)=>{
   const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
   const compiled=portable?{parsed:host.parseWasmPortable(decoded.wasmBytes)}:await host.compileKernel(decoded.wasmBytes);
@@ -236,9 +240,9 @@ for(const portable of [false,true]){
 if(store){
   assert.equal(capturedPosts.length,0);
   assert.ok(report.engines.every(e=>e.ledgerWrites>0));
-  assert.equal(report.fixedBundleSha256,'6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe');
+  if(!review)assert.equal(report.fixedBundleSha256,'6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe');
 }
-const output=bridge?'studio-private-ownership':'provider-link-ownership';
+const output=review?'studio-review-ownership':bridge?'studio-private-ownership':'provider-link-ownership';
 fs.writeFileSync(new URL('../build/'+output+'.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,2));
 }finally{globalThis.fetch=mockFetch;await store?.close()}

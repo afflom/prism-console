@@ -688,3 +688,23 @@ above the historical estimate. Actual evidence still needs measurement.
 There are 671 application callbacks across 22 groups and 166 generic
 callbacks on these module hashes. Past approvals for different modules
 have not been carried forward. This remains an isolated development image.
+
+#### Comparing earlier site reviews on 4931d293
+
+Run `node tests/studio-site-comparison.mjs`. The [16 occurrences](studio-site-comparison.json)
+match the exact source texts in [primitive review](primitive-review.json) and the
+guarded studio-paths entry in [Studio primitives](studio-primitives.json).
+The comparison requires one owner, a single matching callback in the right
+group, the expected bytes at the inventory location and a matching digest.
+It rejects a moved coordinate or altered digest. Both inventories independently
+locate all three edge sites. This comparison does not classify them.
+
+Use BRIDGE at [0c72a14](https://github.com/afflom/prism-console/blob/0c72a14/docs/evidence/publisher-bridge.md#handoff-model-integration).
+Build both publisher-studio.json and publisher-studio-review.json there. Run
+`node --max-old-space-size=2300 tests/provider-link-ownership.mjs --studio-review "$BRIDGE"`.
+The [private ownership replay](studio-review-ownership.json) checks that
+the two translators are identical. With synthetic provider proofs, 433e8309
+reproduced the duplicate binding. Both engines on 574b3a3e refused the
+conflict without writing and preserved the owner's login. Each engine also
+passed the multi-identity and explicit-unlink controls. Hosted enrollment
+and authentication remain outside this test.
