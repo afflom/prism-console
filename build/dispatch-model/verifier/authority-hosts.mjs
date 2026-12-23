@@ -1,3 +1,4 @@
+import {grantPolicy} from './grant-policy.mjs';
 import {projectionReview} from './edge-dispatch.mjs';
 // Exact application code on the measured profiles. An identity match
 // preserves the inventory only. These are still model targets.
@@ -45,9 +46,10 @@ export function verifyAuthorityHosts(bundle,tree,text){
    const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_ISSUER_POLICY');
    // The pages and grant rules, see issuer-pages.md. All three or none.
    const paged=sections.filter(name=>Object.hasOwn(issuer,name)).length;
+   const session=Object.hasOwn(issuer.grants??{},'session');
    assert.ok([0,sections.length].includes(paged),'Incomplete issuer pages');
-   if(paged)assert.equal(pin(Object.fromEntries(sections.map(name=>[name,issuer[name]]))),pageRules,'Unreviewed issuer pages');
-   assert.equal(pin(checks),paged?pageGuard:'f0aeb5a1fa69ecd8dd5aede15d5afe3e8bcdd5fea93c909ad4b247fa7bad9f2c','Changed issuer compiler guard');
+   if(paged)assert.equal(pin(Object.fromEntries(sections.map(name=>[name,issuer[name]]))),session?grantPolicy.rules:pageRules,'Unreviewed issuer pages');
+   assert.equal(pin(checks),session?grantPolicy.guard:paged?pageGuard:'f0aeb5a1fa69ecd8dd5aede15d5afe3e8bcdd5fea93c909ad4b247fa7bad9f2c','Changed issuer compiler guard');
    const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='ISSUER');
    assert.equal(declarations.length,1);
    const [node]=declarations;
@@ -64,6 +66,7 @@ export function verifyAuthorityHosts(bundle,tree,text){
      pending.set('consentDocument','18452a1291b9ce40955a46de8d777ba74f29e8745877e8e85e7777a7b8ef4aec');
    }
    if(paged)for(const [name,digest] of pageHelpers)pending.set(name,digest);
+   if(session)for(const [name,digest] of Object.entries(grantPolicy.helpers))pending.set(name,digest);
  }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');
