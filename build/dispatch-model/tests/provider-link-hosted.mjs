@@ -270,8 +270,20 @@ try{
       scope='isolated-live-provider';
     }
   }
+  let transport;
+  if(flag('loopback-port')||flag('loopback-cert')){
+    assert.ok(capture&&!local,'Temporary HTTPS requires a verified installation and browser capture');
+    const {loopback}=await import('./provider-loopback.mjs');
+    transport=loopback(origin,Number(option('loopback-port')),option('loopback-cert'));
+    const probe=await transport.post(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})});
+    assert.equal(probe.status,200);
+    assert.equal(probe.headers.get('x-prism-ledger'),expectedLedger);
+    assert.equal(probe.headers.get('x-prism-installation'),candidateSha256);
+    assert.ok((await probe.json()).result.tools.length);
+  }
   const api=async (name,args,headers={})=>{
-    const response=await network(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
+    const response=await (transport?.post??network)(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
       headers:{'content-type':'application/json',accept:'application/json, text/event-stream',...headers},
       body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name,arguments:args}})});
     observeHeaders(response.headers);
@@ -308,7 +320,7 @@ try{
   const openBrowser=async (seed,id)=>{
     const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j32-profile-'));
     const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,
-      args:['--no-sandbox'],serviceWorkers:'block'});
+      args:['--no-sandbox',...transport?.args??[]],serviceWorkers:'block'});
     const page=context.pages()[0]??await context.newPage();
     page.setDefaultTimeout(60000);
     const errors=[];

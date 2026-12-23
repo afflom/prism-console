@@ -813,3 +813,40 @@ J-14's four authority reads and J-23's metadata check. The earlier
 The disposable driver checks the bound origin and verifies the remainder
 against the production inventory digest. It does not seal these results
 as production observations or count them as all 37 journeys.
+
+## J-32 on a temporary HTTPS installation
+
+From `build/dispatch-model`, use Node 24, OpenSSL, Playwright and Chromium.
+Use [the bound replay build](reviewed-origin.md) as
+`build/replay-bound/visible.json` (dd10b701). Set `CHROMIUM` to the local
+browser if necessary. The Google client must already be registered in
+that image. The client ID below is public. Keep secrets and proofs private.
+
+```sh
+node tests/provider-demand.mjs --smoke
+node tests/provider-demand.mjs --serve "$GOOGLE_CLIENT_ID"
+```
+
+The first command needs no Google account and cleans up automatically.
+The second starts a new installation, requires the specified client, and
+prints five arguments only after the smoke check. Leave it running.
+In a second terminal on the same machine follow the [provider
+instructions](provider-link.md#live-j-32-run-and-hosted-runner) using
+`IMAGE=build/replay-bound/visible.json`. For the two-proof run use the
+printed arguments in place of `--origin`, `--installation` and `--image`
+in the browser evidence command above. Keep the state, proofs and
+review outside the checkout. Press Enter in the first terminal to close
+the listener, retire the ledger and erase temporary files. A fresh run
+needs a new state and matching proofs.
+
+The listener binds only to 127.0.0.1. Chromium maps bridge.test to that
+port and pins the temporary certificate key. The Node MCP client uses
+the same host and trusts that certificate for this connection only.
+No hosts file, system trust, public service or Google redirect changes
+are needed. Google verification still needs the worker's normal outbound
+network. Both processes check the installation and ledger headers before
+enrollment. The smoke run reopened an enrolled member after a restart,
+observed 11 ledger responses with none off ledger and passed the first
+five J-32 steps. The contact remained unverified. A different Google
+client was refused before launching the browser. Neither check supplies
+live Google proof or a completed J-32 observation.

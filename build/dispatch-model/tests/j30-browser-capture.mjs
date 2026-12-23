@@ -114,7 +114,7 @@ async function waitForCondition(fn,{timeout=20000,interval=100,message='Timed ou
   throw Error(message);
 }
 
-async function mcpGql(origin,recorder,query,variables={},headers={}){
+async function mcpGql(network,origin,recorder,query,variables={},headers={}){
   const response=await network(origin+'/mcp',{
     method:'POST',
     redirect:'error',
@@ -136,10 +136,12 @@ export async function captureJ30({
   outDir,
   checkoutRoot:root=checkoutRoot,
   allowHttp=false,
+  loopbackTls=null,
   memberProfile=null,
   onBeforeReadback=async()=>{},
 }){
   const parsed=new URL(origin);
+  const transport=loopbackTls?(await import("./provider-loopback.mjs")).loopback(origin,loopbackTls.port,loopbackTls.cert):null;
   if(!allowHttp){
     assert.equal(checkedOrigin(origin),installation.origin,'Hosted origin differs from verified installation');
   }else{
@@ -167,7 +169,7 @@ export async function captureJ30({
     const context=await chromium.launchPersistentContext(actionProfile,{
       headless:true,
       executablePath:browserPath,
-      args:['--no-sandbox'],
+      args:['--no-sandbox',...transport?.args??[]],
       serviceWorkers:'block',
     });
     try{
@@ -236,7 +238,7 @@ export async function captureJ30({
     const context=await chromium.launchPersistentContext(readbackProfile,{
       headless:true,
       executablePath:browserPath,
-      args:['--no-sandbox'],
+      args:['--no-sandbox',...transport?.args??[]],
       serviceWorkers:'block',
     });
     try{
@@ -272,7 +274,7 @@ export async function captureJ30({
   const dupKey=crypto.generateKeyPairSync('ed25519');
   const dupPubRaw=dupKey.publicKey.export({format:'jwk'}).x;
   store.addForbidden(dupPubRaw);
-  const prep=await mcpGql(baseOrigin,readbackRec,
+  const prep=await mcpGql(transport?.post??network,baseOrigin,readbackRec,
     'query($h:String!,$p:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$p)}',
     {h:handle,p:dupPubRaw});
   const stmt=prep.sc?.data?.prepareAccountEnrollmentStatement;
@@ -283,10 +285,10 @@ export async function captureJ30({
     signatureBase64:crypto.sign(null,Buffer.from(stmt.paeBase64,'base64'),dupKey.privateKey).toString('base64'),
     publicKeyRaw:dupPubRaw,
   };
-  const dupReg=await mcpGql(baseOrigin,readbackRec,'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:dupEnv});
+  const dupReg=await mcpGql(transport?.post??network,baseOrigin,readbackRec,'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:dupEnv});
   assert.equal(dupReg.sc?.data,undefined,'Duplicate handle registration succeeded');
   assert.equal(dupReg.sc?.errors?.[0]?.extensions?.code,'HANDLE_ALREADY_CLAIMED','Unexpected duplicate error code');
-  const intruder=await mcpGql(baseOrigin,readbackRec,'{ whoAmI }',{},{
+  const intruder=await mcpGql(transport?.post??network,baseOrigin,readbackRec,'{ whoAmI }',{},{
     authorization:bearerFor(canonicalUri,dupPubRaw,dupKey.privateKey),
   });
   assert.ok(intruder.status===401||intruder.sc?.data?.whoAmI?.authenticated===false,
