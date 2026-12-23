@@ -647,3 +647,44 @@ These isolated runs do not authorize real account use or replace operator pins.
 editor 784e60c9. The full-path child 3418f76c uses 8,367,292 bytes.
 Both images passed all 86 staging checks per engine. Evidence space and
 independent runtime admission remain open.
+
+### Handoff review with the compact queue, ownership and Studio
+
+Use the original draft-signing.json (66341217) and JOURNEYS at 8f641c0
+as above. The release review transform comes from 3549b38b. The local
+account observation transform runs before the review marker moves the
+controller entries. The review and Studio models share a compiler budget.
+Two sets of literal operation comparisons become membership lookups,
+retaining the existing reader and label checks. No expression limits change.
+
+```sh
+export ADMISSION="$PWD"
+(cd "$JOURNEYS" && node --max-old-space-size=2400 bootstrap/account-observation.mjs "$ADMISSION/build/draft-signing.json")
+node --max-old-space-size=3100 bootstrap/studio-review.mjs "$JOURNEYS/build/account-observation.json"
+node --max-old-space-size=2500 bootstrap/compact-scopes.mjs --lexical
+node tests/compact-scopes.mjs --lexical
+node --expose-gc tests/stage.mjs --bundle build/lexical.json
+```
+
+The installed compiler regenerates each new kernel before use. The final
+projection and its rebuild both gave f123d41c, 8,367,055 bytes. Ordinary
+browser name compaction would change the 53 helper digests. The build
+keeps those helpers unchanged and checks them against the existing pins.
+The compiler.handoff finish binding is also kept for independent review.
+
+The last pass allows a single local binding to share its spelling with
+literal fields. It counts every $input separately and requires every
+reference to resolve within the scope of that declaration. It excludes
+ambiguous reads, input names, dotted references and shadowing. Newly
+assigned names must be absent even from keys and literal data. The
+[reversal test](lexical-review.json) restored the entire source and
+library from 433 replacements in 161 services. The Wasm, other executable
+assets and callback decisions stayed identical. The older 317617da audit
+still passed. Both engines passed 86 staging checks each on 4931d293.
+
+The 8,353,955-byte image saves 13,100 bytes. Including the 414 replaceable
+bytes, this leaves 35,066 escaped bytes for both evidence documents, 5,531
+above the historical estimate. Actual evidence still needs measurement.
+There are 671 application callbacks across 22 groups and 166 generic
+callbacks on these module hashes. Past approvals for different modules
+have not been carried forward. This remains an isolated development image.

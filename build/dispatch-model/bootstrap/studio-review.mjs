@@ -1,0 +1,63 @@
+// Compose the modeled review controller with the integrated Studio editor.
+// Compiler changes are projected again by their own emitted Wasm before use.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
+import {installHandoffReview} from './handoff-review.mjs';
+import {installStagingInventory} from './staging-inventory.mjs';
+import {installHeadCoverage} from './head-coverage.mjs';
+import {installCompactInventory} from './compact-inventory.mjs';
+import {installProviderOwnership} from './provider-ownership.mjs';
+import {installPathModel,installPathController} from './studio-paths.mjs';
+import {compactScopes} from './compact-scopes.mjs';
+import {compactBrowser} from './compact-browser.mjs';
+import {compactEdgeScopes} from './compact-edge-scopes.mjs';
+import {helpers} from '../verifier/handoff-review.mjs';
+import {measureEvidenceCapacity} from '../verifier/evidence-capacity.mjs';
+const pack=x=>Buffer.from(JSON.stringify(x));
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const edge='/artifacts/edge-translator-shim.js',app='/manager-app.js',library='/artifacts/prism-runtime-library.json';
+const raw=readFileSync(process.argv[2]);
+assert.equal(hash(raw),'b4a459ddcae8bc2b27c1d3d235fb68301329153107494a58e601de8421ba9b6b');
+const base=JSON.parse(raw),host=await loadHost(base.assets[edge].bodyText);
+const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
+const [source,lib]=[sourcePath,library].map(p=>JSON.parse(base.assets[p].bodyText));
+async function build(kernel){
+ source.library='blake3:'+host.blake3Hex(pack(lib));
+ assets.set(sourcePath,{body:pack(source)});
+ assets.set(library,{body:pack(lib)});
+ const run=await boot(host,kernel,assets);
+ const r=await run({action:'rebuild_workspace',context:{view:'bundle'}});
+ assert.ok(!r.isError,JSON.stringify(r.structuredContent).slice(0,350));
+ assert.equal(r.structuredContent.releaseReady,false);
+ const child=r.structuredContent.bundle;
+ console.log(hash(pack(child)),pack(child).length);
+ return child;
+}
+installHandoffReview(source,lib,host);
+installPathModel(source,lib,host);
+installStagingInventory(source,lib,host,Object.keys(base.assets));
+compactScopes(source,lib,host);
+const first=await build(wasmBytes);
+const kernel=Buffer.from(first.wasmBase64,'base64');
+const editor=await build(kernel);
+assert.ok(first.wasmBase64===editor.wasmBase64);
+writeFileSync('build/studio-review-expanded.json',pack(editor));
+// Preserve the 53 original helper bodies for independent digest checks.
+const keep=helpers.map(([name])=>name);
+const browser=compactBrowser(editor.assets[app].bodyText,lib.drivers.controller,keep,[2,4,6,8]);
+const translator=compactEdgeScopes(editor.assets[edge].bodyText,lib.drivers.edgeHost);
+installHeadCoverage(source,lib,host);
+installCompactInventory(source,lib,host);
+installProviderOwnership(source,lib,host);
+compactScopes(source,lib,host,true);
+installPathController(lib);
+const projected=await build(kernel);
+const final=await build(Buffer.from(projected.wasmBase64,'base64'));
+assert.ok(pack(projected).equals(pack(final)));
+assert.ok(final.assets[edge].bodyText===translator.compact);
+assert.ok(pack(final).length<8388608);
+writeFileSync('build/studio-checked.json',pack(final));
+writeFileSync('build/studio-checked-map.json',pack({controller:browser.reverse,edge:translator.reverse}));
+console.log(measureEvidenceCapacity(final));

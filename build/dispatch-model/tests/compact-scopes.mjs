@@ -7,9 +7,10 @@ import {compactScope} from '../bootstrap/compact-scopes.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {sourcePath,loadHost} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-const short=process.argv.includes('--short');
-const basename=short?'build/short-scopes':'build/compact-scopes';
-const scopePath=basename+'.json',scopePin=short?'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584':'c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc';
+const lexical=process.argv.includes('--lexical');
+const short=lexical||process.argv.includes('--short');
+const basename=lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
+const scopePath=basename+'.json',scopePin=lexical?'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc':short?'317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584':'c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc';
 const ref=$input=>({$input}),key='readerName';
 const loop=(as,select,from=[])=>({$map:{from,as,where:true,select}});
 const plan=(bindings,value)=>({bindings,checks:[],value});
@@ -27,12 +28,24 @@ for(const output of excluded){
  assert.deepEqual(compactScope({output},short),{});
  assert.equal(JSON.stringify(output),before);
 }
+if(lexical){
+ for(const [i,output] of excluded.entries()){
+   if(i===0||i===8)continue; // Literal value or field name only.
+   const original=structuredClone(output);
+   assert.deepEqual(compactScope({output},true,true),{});
+   assert.deepEqual(output,original);
+ }
+ const collision=plan([[key,1]],{[key]:[ref(key),key,{$data:{[key]:key}}]});
+ assert.deepEqual(compactScope({output:collision},true,true),{a:key});
+ assert.deepEqual(collision,plan([['a',1]],{[key]:[ref('a'),key,{$data:{[key]:key}}]}));
+ assert.deepEqual(compactScope({inputs:[key],output:local(ref(key))},true,true),{});
+}
 const example={inputs:['q0','q1.current'],output:plan([[key,1]],loop('sampleItem',[ref(key),ref('sampleItem')]))};
 assert.deepEqual(compactScope(example),{q2:key,q3:'sampleItem'});
 assert.deepEqual(example.output,plan([['q2',1]],loop('q3',[ref('q2'),ref('q3')])));
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const raw=readFileSync(short?'build/service-edge.json':'build/account-inventory.json'),output=readFileSync(scopePath);
-assert.equal(sha(raw),short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+const raw=readFileSync(lexical?'build/studio-checked.json':short?'build/service-edge.json':'build/account-inventory.json'),output=readFileSync(scopePath);
+assert.equal(sha(raw),lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
 assert.equal(sha(output),scopePin);
 const base=JSON.parse(raw),child=JSON.parse(output);
 const reverse=JSON.parse(readFileSync(basename+'-map.json'));
@@ -73,5 +86,5 @@ assert.deepEqual(review.decisions,runtimeReview(base).decisions);
 const report={inputSha256:sha(raw),outputSha256:sha(output),kernelSha256:child.manifest.sha256,
  names:count,services:Object.keys(reverse).length,excludedCases:excluded.length,bytes:output.length,
  saved:raw.length-output.length,remaining:8388608-output.length,changedAssets:differences,counts:review.decisions.counts};
-writeFileSync(short?'build/short-review.json':'build/scopes-review.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(lexical?'build/lexical-review.json':short?'build/short-review.json':'build/scopes-review.json',JSON.stringify(report,null,2)+'\n');
 console.log(report);

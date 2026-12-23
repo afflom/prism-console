@@ -8,6 +8,10 @@ const pack=x=>Buffer.from(JSON.stringify(x));
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const library='/artifacts/prism-runtime-library.json';
 export function installStudioPaths(source,lib,host){
+ installPathModel(source,lib,host);
+ installPathController(lib);
+}
+export function installPathModel(source,lib,host){
  const ui=source.models['/artifacts/console-ui-model.json'];
  const policy=ui.configuration.studio.fields;
  const op='setStudioPaths',fields=source.graph.authoring.fields;
@@ -42,6 +46,16 @@ export function installStudioPaths(source,lib,host){
  choices[0].$any.push(selected);
  choices[1]={$branch:[selected,{target:{$get:[{$input:'ui'},'configuration','studio','fields']},key:'style',value},choices[1]]};
  // Share repeated operation tests within the existing expression budget.
+ if(source.runtime.handoffReview){
+   // Collapse disjoint equality alternatives into a literal membership map.
+   // Keep non-equality branches (reader and label predicates) intact.
+   for(const list of [bindings.find(([key])=>key==='nonTextEdit')[1].$any,choices[0].$any]){
+     const operations=list.filter(t=>t.$equal?.[0]?.$input==='input.op'&&typeof t.$equal[1]==='string');
+     assert.ok(operations.length>=5);
+     const members=Object.fromEntries(operations.map(t=>[t.$equal[1],true]));
+     list.splice(0,list.length,...list.filter(t=>!operations.includes(t)),{$present:{$get:[{$data:members},{$input:'input.op'}]}});
+   }
+ }
  for(const [name,operation] of [['isLabel','setControlLabel'],['isTransition','setTransition']]){
    assert.ok(!bindings.some(([key])=>key===name));
    const expr={$equal:[{$input:'input.op'},operation]};
@@ -59,6 +73,8 @@ export function installStudioPaths(source,lib,host){
    bindings.splice(1,0,[name,expr]);
  }
  slot.layouts=[layout()];
+}
+export function installPathController(lib){
  const parts=lib.drivers.controller;
  const old='(path[0]===d.payload&&path.length>1?path.slice(1):path).join(d.separator)';
  const matches=parts.filter(p=>typeof p==='string'&&p.includes(old));

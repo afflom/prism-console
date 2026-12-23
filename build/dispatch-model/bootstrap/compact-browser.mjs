@@ -1,4 +1,4 @@
-// Rename simple function-local bindings only in the three installed controller
+// Rename simple function-local bindings only in the installed controller
 // literals. Neither object field names nor identifiers outside a body change.
 import {parse} from 'acorn';
 import assert from 'node:assert/strict';
@@ -63,9 +63,9 @@ function substitute(text,entries){
  }
  return out+text.slice(at);
 }
-export function compactBrowser(text,controller,keep=[]){
+export function compactBrowser(text,controller,keep=[],slots=[2,4,6]){
  const tree=parseModule(text),reverse=Object.create(null),edits=[];
- for(const i of [2,4,6]){
+ for(const i of slots){
    const block=controller[i],offset=text.indexOf(block);
    assert.ok(offset>=0&&text.lastIndexOf(block)===offset);
    const changes=[];

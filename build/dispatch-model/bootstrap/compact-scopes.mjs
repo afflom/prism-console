@@ -8,13 +8,15 @@ import {canonical} from '../verifier/canonical.mjs';
 const loops=new Set(['$map','$flatMap','$every','$some','$count','$find','$filter','$indexBy','$maximum','$total']);
 const pack=x=>Buffer.from(JSON.stringify(x));
 const sha=x=>createHash('sha256').update(x).digest('hex');
-export function compactScope(service,shortest=false){
+export function compactScope(service,shortest=false,lexical=false){
  const before=JSON.stringify(service);
- const strings=new Map(),bindings=new Map();
+ const reads=new Map(),reserved=new Set(service.inputs??[]),strings=new Map(),bindings=new Map();
  function count(x){
    if(typeof x==='string')strings.set(x,(strings.get(x)??0)+1);
    if(!x||typeof x!=='object')return;
    for(const [k,v] of Object.entries(x)){
+     if(k==='$input')reads.set(v,(reads.get(v)??0)+1);
+     if(k==='$reduce'&&v?.as)reserved.add(v.as);
      if(!Array.isArray(x))count(k);
      count(v);
    }
@@ -64,15 +66,18 @@ export function compactScope(service,shortest=false){
    walk(output.checks,scope);
    walk(output.value,scope);
  }else walk(output,scope);
- // All occurrences must be explained by the declaration and scoped reads.
- // Counts include public names, object keys, literal data and unrelated uses.
+ // In lexical mode allow literal spellings to coincide with a local.
+ // Count every $input independently (even in data or unknown operators).
+ // A single unexplained read, shadow or dotted use disqualifies the name.
+ // New names still have to be absent from all keys and values.
  const dotted=new Set();
  for(const key of strings.keys())if(key.includes('.'))dotted.add(key.split('.')[0]);
  const reverse={};
  let next=0;
  for(const [name,refs] of bindings){
    if(!refs||refs.length<2||name.length<(shortest?2:4)||!/^\w+$/.test(name)||
-     strings.get(name)!==refs.length||dotted.has(name))continue;
+     dotted.has(name)||(lexical&&reserved.has(name))||
+     (lexical?reads.get(name)!==refs.length-1:strings.get(name)!==refs.length))continue;
    let short;
    do{
      short=shortest?'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'[next]:'q'+next.toString(36);
@@ -87,9 +92,11 @@ export function compactScope(service,shortest=false){
  assert.ok(JSON.stringify(service,(_,v)=>typeof v==='string'&&Object.hasOwn(reverse,v)?reverse[v]:v)===before);
  return reverse;
 }
-export function compactScopes(source,lib,host,shortest=false){
+export function compactScopes(source,lib,host,shortest=false,lexical=false){
  const changes={};
  for(const fn of lib.kernel.functions){
+   // The handoff verifier reads the finish binding by name.
+   if(lexical&&fn.service==='compiler.handoff')continue;
    if(fn.derive!=='projection'||fn.layouts?.length!==1)continue;
    // Existing witnesses and verification routes compare full service layouts.
    if(['admission.stage','compiler.intrinsicBindings','compiler.commandModule','compiler.componentInterfaces',
@@ -100,7 +107,7 @@ export function compactScopes(source,lib,host,shortest=false){
    if(!service)continue;
    const layout=()=>host.blake3Hex(Buffer.from(canonical(service)));
    if(fn.layouts[0]!==layout())continue;
-   const names=compactScope(service,shortest);
+   const names=compactScope(service,shortest,lexical);
    if(Object.keys(names).length){
      changes[fn.service]=names;
      fn.layouts=[layout()];
@@ -109,15 +116,16 @@ export function compactScopes(source,lib,host,shortest=false){
  return changes;
 }
 if(import.meta.main){
- const short=process.argv.includes('--short');
- const output=short?'build/short-scopes':'build/compact-scopes';
- const raw=readFileSync(short?'build/service-edge.json':'build/account-inventory.json');
- assert.equal(sha(raw),short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
+ const lexical=process.argv.includes('--lexical');
+ const short=lexical||process.argv.includes('--short');
+ const output=lexical?'build/lexical':short?'build/short-scopes':'build/compact-scopes';
+ const raw=readFileSync(lexical?'build/studio-checked.json':short?'build/service-edge.json':'build/account-inventory.json');
+ assert.equal(sha(raw),lexical?'f123d41cfcb92f73d07baef3119b73fbd9e24014952a64f0f9bd11f3a2f92d02':short?'b932883647126da9719db4bb51fdf5b83e877b3dbd0143ecc4b2cae3fb1d6569':'d30317a85d948d66c4236cf7ac18d7185bdfbc77a42a2ec21de60bf19084c245');
  const base=JSON.parse(raw),library='/artifacts/prism-runtime-library.json';
  const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
  const [source,lib]=[sourcePath,library].map(p=>JSON.parse(base.assets[p].bodyText));
- const changes=compactScopes(source,lib,host,short);
+ const changes=compactScopes(source,lib,host,short,lexical);
  console.log(Object.keys(changes).length,Object.values(changes).reduce((n,x)=>n+Object.keys(x).length,0));
  source.library='blake3:'+host.blake3Hex(pack(lib));
  assets.set(sourcePath,{body:pack(source)});
