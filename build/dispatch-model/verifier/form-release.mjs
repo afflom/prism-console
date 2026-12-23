@@ -1,3 +1,4 @@
+import {combinedOriginModels} from './combined-origin-models.mjs';
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
 import {combinedImage,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
@@ -70,15 +71,39 @@ export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operat
  const model=readOriginModel(modelBytes,modelSha256,changes);
  return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,{model,changes}),base:sha(baseBytes),origin:model.origin,modelSha256,...changes.length?{changes}:{}};
 }
+// Only the pinned disposable installation can supply this adapter.
+// Keep the ordinary origin verifier strict for installations that use
+// the base adapter. Never take a driver from a proposed successor.
+export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
+ const base=sha(baseBytes);
+ if(base!==combinedImage)return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
+ const installed=sha(image);
+ if(installed==='c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485')
+   return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
+ assert.equal(installed,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
+ const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ const replay=combinedOriginModels(baseBytes,adapter,model,changes,operations);
+ let details;
+ const core=assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,subject.kernel,changes,result=>{details=result});
+ assert.deepEqual(details.added,replay.added);
+ assert.deepEqual(details.bindings,replay.recordBindings);
+ const expected=replay.pack(core);
+ checkDistribution(expected,subject,replay.lib,model);
+ return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:details.functions,transitions:details.transitions,
+   assets:Object.keys(expected.assets).length,base,origin:model.origin,modelSha256,changes,
+   ...(details.bindings.length?{recordBindings:details.bindings}:{})};
+}
 // Assemble only the kernel of a revision, from the reviewed base, the operator's
 // edits and origin model. No installed kernel is read and this is no verdict:
 // the caller still packages the bytes and compares the whole distribution.
-export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[]){
+export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[],inspect){
  assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
  const model=readOriginModel(modelBytes,modelSha256,changes);
- return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true);
+ return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true,inspect);
 }
-export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false){
+export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false,inspect){
  if(!kernelOnly)assert.match(subject.bundle,/^[0-9a-f]{64}$/);
  assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
@@ -258,7 +283,11 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
    src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{built=bytes},origin?{...profile,factor:{...profile.factor,origin}}:profile);
- if(kernelOnly){assert.ok(report.byteIdentical);return Buffer.from(built)}
+ if(kernelOnly){
+   assert.ok(report.byteIdentical);
+   inspect?.({functions:report.functions,transitions:report.transitionCases,added,bindings:recordChanges.map(recordBindingReview)});
+   return Buffer.from(built);
+ }
  let target=src;
  if(origin){
    target=originSource(src,origin,lib.kernel.functions);
@@ -277,17 +306,20 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);
+ checkDistribution(expected,subject,lib,studio===combinedImage?origin?.model:undefined);
+ return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
+   transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
+   ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
+}
+function checkDistribution(expected,subject,lib,bridge){
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
  // Compare the served UI independently of the adapter's source projection.
  const servedUi=asset(expected,'console-ui-model');
  const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
  assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
  if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
- const adapters=origin&&studio===combinedImage?reviewBridgeAdapters(expected,origin.model):reviewAdapters(expected);
+ const adapters=bridge?reviewBridgeAdapters(expected,bridge):reviewAdapters(expected);
  assert.equal(adapters.bundleSha256,subject.bundle);
- return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
-   transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
-   ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [seed,factor,edits,candidate]=process.argv.slice(2);

@@ -10,8 +10,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import records from '../models/compiler-release-lineage.json' with {type:'json'};
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
-import {assembleOriginKernel,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
-import {combinedOriginModels} from '../verifier/combined-origin-models.mjs';
+import {verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {readOriginModel} from '../verifier/modeled-origin.mjs';
 import {restoreNames,combinedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
 import {baseRules,changedRules,restoreCombined} from '../verifier/combined-image.mjs';
@@ -38,18 +37,20 @@ if(on('--parent')){
  console.log('parent',report.bundle,report.kernel,report.assets);
 }
 // The bound installation has its own SQLite adapter, which is reviewed apart.
-const adapter=()=>{
- const bytes=readFileSync('build/publisher-issuer-transport-bound.json');
- assert.equal(sha(bytes),'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde');
- return asset(JSON.parse(bytes),'runtime-library').drivers.edgeHost[3];
-};
-const installed=(operations,kernelSha256,bundle)=>{
- const core=assembleOriginKernel(seed,modelBytes,pin,operations,kernelSha256,changes);
- assert.equal(sha(core),kernelSha256);
- const packed=combinedOriginModels(seed,adapter(),model,changes,operations).pack(core);
- assert.equal(Object.keys(packed.assets).length,42);
- assert.equal(sha(JSON.stringify(packed)),bundle,'Installed image differs');
- return bundle;
+const installed=(operations,kernel,bundle)=>{
+ const image=readFileSync('build/publisher-issuer-transport-bound.json');
+ const review=(input,subject)=>verifyInstalledOrigin(input,seed,modelBytes,pin,operations,subject,changes);
+ const subject={kernel,bundle};
+ assert.throws(()=>review(Buffer.concat([image,Buffer.from(' ')]),subject),/Unknown isolated installation/);
+ if(!operations.length)assert.throws(()=>review(image,{kernel,bundle:combinedImage}),/Installation subject differs/);
+ const result=review(image,subject);
+ assert.equal(result.functions,832+operations.length/2);
+ assert.equal(result.assets,42);
+ assert.equal(result.bundle,bundle);
+ assert.equal(result.kernel,kernel);
+ assert.equal(result.recordBindings?.length??0,operations.length/2);
+ assert.ok(Number.isSafeInteger(result.transitions));
+ return result.bundle;
 };
 const originKernel='e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d';
 if(on('--origin')){
