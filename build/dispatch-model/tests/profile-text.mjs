@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {validateAccountProfile} from '../verifier/account-profile.mjs';
 const bytes=readFileSync('build/measured-owner.json');
-assert.equal(createHash('sha256').update(bytes).digest('hex'),'851727026f01ce4a4e0d2d55790ea32d7f2d2cc4bbd978e5387ab144db2e17d8');
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef');
 const bundle=JSON.parse(bytes),ui='/artifacts/console-ui-model.json';
 const profile=JSON.parse(bundle.assets[sourcePath].bodyText).models[ui].configuration.accountProfile;
 assert.deepEqual(profile,JSON.parse(bundle.assets[ui].bodyText).configuration.accountProfile);

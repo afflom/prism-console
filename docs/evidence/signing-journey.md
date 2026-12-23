@@ -71,7 +71,7 @@ The [inventory test](../../build/dispatch-model/tests/signing-journey-inventory.
 rules that do not come from the model. The verifier refused [all 14](signing-journey-inventory.json).
 
 Open groups stay at 22. This group goes from 70 to 90 callbacks, while its code goes from
-50,969 to 24,298 bytes. Each remaining function is pinned in the
+50,969 to 24,390 bytes. Each remaining function is pinned in the
 [verifier](../../build/dispatch-model/verifier/signing-journey.mjs), but none has an
 independent review yet.
 

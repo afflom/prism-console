@@ -65,7 +65,7 @@ misdirections per profile-enabled image were rejected. The four
 images above rejected 27, 27, 12 and 14 mutations respectively in
 `node tests/measured-profile.mjs` order.
 
-Run `node tests/profile-text.mjs` on 85172702. Native and portable MCP
+Run `node tests/profile-text.mjs` on 1b420669. Native and portable MCP
 each tested nine values across all five display labels. The reviewer and
 compiler accept 96-byte accented and supplementary-character strings
 and a standalone greater-than sign. They reject 97 and 100 UTF-8 bytes,
