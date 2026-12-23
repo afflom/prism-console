@@ -69,7 +69,14 @@ function installSharedBrowser(source,lib,host){
  installRecoveryPage(source,lib);
  return finish;
 }
+function installCombinedBrowser(source,lib,host){
+ installEdgeDispatch(source,lib,host);
+ installUnusedData(source,lib);
+ return installEditorFlows(source,lib,host);
+}
 const variants=new Map([
+ ['--combined-browser',['browser-order','combined-browser',installCombinedBrowser,
+   '8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc','72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800']],
  ['--edge-dispatch',['recovery-page','edge-dispatch',installEdgeDispatch,
    'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e','0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']],
  ['--editor-flows',['issuer-transport','editor-flows',installEditorFlows,
@@ -230,7 +237,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
