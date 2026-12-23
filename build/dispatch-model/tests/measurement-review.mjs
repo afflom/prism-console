@@ -4,9 +4,9 @@ import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const read=name=>JSON.parse(readFileSync('build/'+name+'.json'));
-const before=read('measurement-parent'),after=read('measurement-child');
+const before=read('measurement-parent'),after=read(process.argv[3]??'measurement-child');
 assert.equal(before.image,'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
-const raw=readFileSync('build/measurements.json');
+const raw=readFileSync(process.argv[2]??'build/measurements.json');
 assert.equal(after.image,hash(raw));
 assert.equal(after.browser,before.browser);
 assert.deepEqual(after.results,before.results);
@@ -41,4 +41,4 @@ const result={browser:after.browser,parent:before.image,child:after.image,bytes:
  sources:names.size,matching:journeys.length,evidenceSha256:hash(JSON.stringify(after.results)),
  failures:after.results.filter(r=>!r.pass).map(r=>r.id),negativeChecks:6};
 console.log(result);
-writeFileSync('build/measurement-comparison.json',JSON.stringify(result,null,2)+'\n');
+writeFileSync(process.argv[4]??'build/measurement-comparison.json',JSON.stringify(result,null,2)+'\n');
