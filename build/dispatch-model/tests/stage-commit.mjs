@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--stage-plan','--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
-import {stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+const {image:selection,compiler}=readerOptions(['--stage-transition','--stage-plan','--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
+import {stageTransitionImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -25,7 +25,8 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=selection==='--browser-order';
-const plan=selection==='--stage-plan';
+const transition=selection==='--stage-transition';
+const plan=transition||selection==='--stage-plan';
 const media=selection==='--reader-media';
 const owner=plan||media||selection==='--reader-owner';
 const actions=owner||selection==='--reader-actions';
@@ -34,10 +35,14 @@ const scoped=resetImage||selection==='--reader-session';
 const integrated=scoped||selection==='--combined-ports';
 const ports=integrated||selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
-const child=plan?load('stage-plan',stagePlanImage):media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const child=transition?load('stage-transition',stageTransitionImage):plan?load('stage-plan',stagePlanImage):media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
-const controls=plan?[
+const controls=transition?[
+ m=>delete m.stage.commit.advance.transition,
+ m=>m.stage.commit.advance.transition.minimum=-1,
+ m=>m.stage.commit.advance.transition.message=''
+]:plan?[
  m=>m.stage.plan.start='check',m=>m.stage.plan.verify='launch',m=>m.stage.plan.failure=null,
  m=>m.stage.plan.parallel.reverse(),m=>delete m.stage.plan.parallel[2].onError,m=>m.stage.plan.event.then='advance',
  m=>m.stage.plan.launchChecks.shift(),m=>m.stage.plan.eventChecks.pop()
@@ -257,7 +262,7 @@ if(ports){
  assert.equal(other.page.appStage.checkedMedia,false);
  const p=other.step('different');await tick();
  assert.deepEqual(other.calls.at(-1)[2],{uri,state:null});
- other.events[0].resolve({});await p;
+ other.events[0].resolve({executionResult:{nextState:0}});await p;
 }
 console.log('Stale receipts, errors, navigation, overlapping events and resets checked');
 const drivers=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText).drivers;
@@ -265,16 +270,19 @@ browsingPart(source,drivers);
 for(const change of controls){
  const different=structuredClone(source);
  change(different.runtime.browsing);
- assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
+ // Removing the guard recovers the earlier reviewed plan, with a different compiler pin.
+ const refusal=transition&&change===controls[0]?/The compiler does not check the browsing rules/:/Unreviewed browsing rules/;
+ assert.throws(()=>browsingPart(different,drivers),refusal);
 }
 if(!compiler){
  const fixed=plan?load('reader-signing',readerSigningImage):media?load('reader-owner',readerOwnerImage):owner?load('reader-actions',readerActionsImage):actions?load('reader-reset',readerResetImage):resetImage?load('reader-session',readerSessionImage):scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
  if(plan){
   const expected=structuredClone(fixed.source.runtime);
   expected.browsing.stage.plan=model.stage.plan;
-  const {stagePlan}=await import('../verifier/browsing.mjs');
+  if(transition)expected.browsing.stage.commit.advance.transition=model.stage.commit.advance.transition;
+  const {stagePlan,stageTransition}=await import('../verifier/browsing.mjs');
   const guards=expected.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
-  guards.find(g=>g.$equal?.[1]===readerActions.compiled).$equal[1]=stagePlan.compiled;
+  guards.find(g=>g.$equal?.[1]===readerActions.compiled).$equal[1]=(transition?stageTransition:stagePlan).compiled;
   assert.deepEqual(source.runtime,expected);
  }else if(owner)assert.deepEqual(source.runtime,fixed.source.runtime);
  else if(actions){

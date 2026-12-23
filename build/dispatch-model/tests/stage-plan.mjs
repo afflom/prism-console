@@ -87,6 +87,29 @@ export async function reviewPlan(child,open){
  assert.deepEqual(reversed.calls,base.calls.slice(0,3).toReversed());
  await complete(reversed);
  assert.deepEqual(reversed.app.page,base.app.page);
+ if(child.model.stage.commit.advance.transition){
+  const original=base.app.page.appStage.exec;
+  async function step(executionResult,reset=null){
+   const task=base.app.step('next',reset);
+   await tick();
+   base.pending.get('exec').resolve({...executed,executionResult});
+   await task;
+  }
+  for(const target of [-1,-2,null,undefined,NaN,0.5,'0',2**53]){
+   await assert.rejects(step({nextState:target}),/next is unavailable/);
+   assert.deepEqual([base.app.page,base.app.effects],before);
+   assert.equal(base.app.page.appStage.exec,original);
+  }
+  await assert.rejects(step(undefined),/next is unavailable/);
+  assert.deepEqual([base.app.page,base.app.effects],before);
+  await step({nextState:1,nextStateName:'one'});
+  assert.equal(base.app.page.appStage.currentState,1);
+  await step({nextState:0,nextStateName:'zero'});
+  assert.equal(base.app.page.appStage.currentState,0);
+  await step({nextState:-1},0);
+  assert.equal(base.app.page.appStage.currentState,0);
+  console.log('Nine unavailable or invalid advances preserved execution and history, followed by valid one, zero and reset');
+ }
  const strict=await start(plan=>delete plan.parallel[2].onError);
  await complete(strict);
  assert.ok(!strict.app.page.appStage);

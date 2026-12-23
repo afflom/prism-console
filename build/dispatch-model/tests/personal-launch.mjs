@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {loadHost,fixtureDirectory} from './runtime.mjs';
 import './fixtures.mjs';
-import {cutoverImage,stagePlanImage} from '../verifier/signing-journey.mjs';
+import {cutoverImage,stageTransitionImage,stagePlanImage} from '../verifier/signing-journey.mjs';
 const cutover=process.argv[2]==='--cutover';
-const plan=cutover||process.argv[2]==='--stage-plan';
+const transition=process.argv[2]==='--stage-transition';
+const plan=cutover||transition||process.argv[2]==='--stage-plan';
 assert.equal(process.argv.length,plan?3:2);
-const raw=fs.readFileSync(cutover?'build/cutover.json':plan?'build/stage-plan.json':'build/personal-launch.json'),doc=JSON.parse(raw);
-if(plan)assert.equal(createHash('sha256').update(raw).digest('hex'),cutover?cutoverImage:stagePlanImage);
+const raw=fs.readFileSync(cutover?'build/cutover.json':transition?'build/stage-transition.json':plan?'build/stage-plan.json':'build/personal-launch.json'),doc=JSON.parse(raw);
+if(plan)assert.equal(createHash('sha256').update(raw).digest('hex'),cutover?cutoverImage:transition?stageTransitionImage:stagePlanImage);
 const origin='https://prism.uor.foundation';
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const parsed=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
@@ -91,7 +92,7 @@ const hdModel = {
     concerns: [{ id: "hdc-fidelity", title: "Maintain superposition fidelity" }],
     threats: [{ id: "cross-ns", control: "Private E2EE namespace isolation" }],
     opl: { objects: ["Vector"], processes: ["Bind"], links: [{ from: "Bind", to: "Vector", label: "produces" }] },
-    uml: { initialState: "Unbound", states: ["Unbound", "Bound"], transitions: [{ from: "Unbound", to: "Bound", event: "bind" }] },
+    uml: { initialState: "Unbound", states: ["Unbound", "Bound"], transitions: [...(transition?[{ from: "Bound", to: "Unbound", event: "release" }]:[]),{ from: "Unbound", to: "Bound", event: "bind" }] },
     authorization: { policy: "Private owner custody + E2EE draft key" },
     aesthetics: { tokenSet: "w3c.dtcg-1.0", lightCanvas: "oklch(0.972 0.007 84)", darkCanvas: "oklch(0.135 0.010 258)" },
     desiredState: { version: "0.2.0", inSpec: true },
@@ -250,6 +251,21 @@ try{
        }
        console.log('Refused event and reset preserved stage and notified the owner');
      }
+     if(transition){
+       const prior=await stage.innerText(),previous=executed;
+       const notices=await by('noti-feed').textContent();
+       await stage.getByRole('button',{name:'release',exact:true}).click();
+       await page.waitForFunction(text=>{
+         const feed=document.querySelector('#noti-feed').textContent;
+         return feed!==text&&feed.includes('release is unavailable in Unbound.');
+       },notices,{timeout:5000});
+       assert.notEqual(executed,previous);
+       assert.equal(executed.status,'executed');
+       assert.equal(executed.executionResult.nextState,-1);
+       assert.equal(executed.executionResult.nextStateName,undefined);
+       assert.equal(await stage.innerText(),prior);
+       assert.equal(await frame.getAttribute('srcdoc'),rendered.bodyText);
+     }
      await stage.getByRole('button',{name:'bind',exact:true}).click();
      await stage.getByText('State: Bound',{exact:true}).waitFor();
      assert.equal(executed.wasmSha256,initial.wasmSha256);
@@ -259,11 +275,15 @@ try{
        await stage.getByText('State: Unbound',{exact:true}).waitFor();
        assert.equal(executed.wasmSha256,initial.wasmSha256);
      }
-     results.push({path,test,...(plan?{reset:true}:{}),frames:1,executionBytes:wasm.length,transition:'Unbound → Bound',
+     if(transition){
+       assert.equal(executed.executionResult.nextState,-1);
+       console.log('Unavailable release preserved stage, bind succeeded and reset returned to zero');
+     }
+     results.push({path,test,...(transition?{unavailablePreserved:true}:{}),...(plan?{reset:true}:{}),frames:1,executionBytes:wasm.length,transition:'Unbound → Bound',
        receiptMatched:true,modelMatched:true,sandboxed:true});
    }
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(cutover?'build/cutover-launch-report.json':plan?'build/stage-launch-report.json':'build/personal-launch-report.json',JSON.stringify({journey:'J-28',
+ fs.writeFileSync(cutover?'build/cutover-launch-report.json':transition?'build/stage-transition-launch-report.json':plan?'build/stage-launch-report.json':'build/personal-launch-report.json',JSON.stringify({journey:'J-28',
    bundle:createHash('sha256').update(raw).digest('hex'),chromium:browser.version(),results},null,2)+'\n');
 }finally{await browser.close()}
