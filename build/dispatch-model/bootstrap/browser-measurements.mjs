@@ -20,7 +20,8 @@ export function installMeasurements(source,lib){
 }
 if(import.meta.main){
  const raw=readFileSync(process.argv[2]);
- assert.equal(hash(raw),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
+ const selection=process.argv.includes('--selection');
+ assert.equal(hash(raw),selection?'9add5e8940a8463c91dd6fd465334704e680c8f8bdd50fd68bf19d959c2819cf':'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
  const base=JSON.parse(raw),host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
  const [source,lib]=[sourcePath,library].map(p=>JSON.parse(base.assets[p].bodyText));
@@ -33,6 +34,6 @@ if(import.meta.main){
  assert.ok(!r.isError,JSON.stringify(r.structuredContent).slice(0,250));
  const child=pack(r.structuredContent.bundle);
  assert.ok(child.length<8388608);
- writeFileSync('build/measurements.json',child);
+ writeFileSync(selection?'build/selection-measurements.json':'build/measurements.json',child);
  console.log(hash(child),child.length);
 }

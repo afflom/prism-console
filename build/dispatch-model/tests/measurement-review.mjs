@@ -25,6 +25,7 @@ assert.deepEqual(model.browserMeasurements,JSON.parse(readFileSync('models/brows
 assert.ok([
  '9be5f4e2f9d6a18726a7908887a902a3e613a2209e8e32c57a38011675f5e5ec',
  'bc88f9d9a9864acb38b17f4965fa78efde705745b2beae1f5234c16c4a93ad18',
+ 'fe8d04ec7eafbc39189e390a46f4011831a6631c3149b2797d229544a2a55600',
  'abd7828671df63815f47d2475cbca22732cd81716b5d6edccec6667a3d60e956',
  'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547'
 ].includes(after.image),'Unknown emitted reader');
