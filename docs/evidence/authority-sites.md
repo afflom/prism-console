@@ -1245,3 +1245,16 @@ The remaining 51 callbacks in this group include the account decisions,
 credential operations and failure handling. Across the image 561
 application callbacks remain in 15 groups, with 406 generic callbacks.
 These independent reviews apply only to the pinned combined image.
+
+### Combined generation and admission
+
+Use the six-report procedure above on build/combined-live.json with
+[index](authority-runtime/6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be-index.json)
+SHA-256 `f7be552bb5e7c33d29f43000260c412959e89f683e89d347a27a83e2439225ad`.
+The [admission record](authority-runtime/combined-live-admission.json)
+includes both engines and the rank 30 and 32 counterexamples.
+Chromium submitted 158 forms and 40 direct controls. Each engine
+reproduced 42 targets, checked nine refusals and generated dec708f7
+then 21da50cd, including in isolated processes. The independent
+inventory found 15 unresolved groups. Strict admission refused the
+image and runtime.accepted remained false.
