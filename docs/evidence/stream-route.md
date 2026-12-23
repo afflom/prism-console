@@ -24,3 +24,18 @@ matches the parent. The tests substitute the previous consumer, change a
 function byte, change route precedence and exercise an alternate prefix,
 variable name and missing-record policy in isolation. The tests compare
 the existing reviews and grant no new approvals.
+
+## Compare routed captures after the stream collection review
+
+The independent collection review applies to the combined-browser parent.
+Run `node tests/stream-route.mjs` to compare the eight sites separately
+from the other 549 unchanged approvals. Five extraction helpers and
+`store` match byte for byte. The filter changes from f89679c9 to
+0b3081a0 and `tell` from e179881a to 4e2fd3b8. Both now capture the
+extracted stream as `e`. The raw document is in `c`.
+
+The test gives the raw document another subscription's address and
+a conflicting title. Both images replace the original subscription,
+preserve the unrelated one, store the extracted record and announce
+the extracted title. The routed image retains 336 open callbacks.
+Its 1,536 schedule and retry cases pass and detect eight alterations.

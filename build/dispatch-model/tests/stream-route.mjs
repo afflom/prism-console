@@ -6,6 +6,7 @@ import {load} from './stream-fixture.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {combinedBrowserImage,streamRouteImage} from '../verifier/signing-journey.mjs';
 import {browsingPart,matchBrowsingHelpers} from '../verifier/browsing.mjs';
+import {reviewedStreamCollection} from '../verifier/stream-collection-review.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const parent=load('combined-browser',combinedBrowserImage),child=load('stream-route',streamRouteImage);
 const {model,bundle,source,tree,text}=child;
@@ -68,8 +69,47 @@ assert.equal((await custom).streamTitle,'ok');
 function review({bundle}){
  const {callbacks,decisions}=runtimeReview(bundle);
  const approvals=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {approvals,open:decisions.counts.modelTargetCallbacks};
+ const stream=callbacks.modules.find(m=>m.path==='/manager-app.js').rows.find(r=>r.entry==='APP_STREAM_TYPES').callbacks;
+ return {approvals,stream,open:decisions.counts.modelTargetCallbacks};
 }
 const before=review(parent),after=review(child);
-assert.deepEqual(after,before);
-console.log(after.approvals.length,'reviews preserved,',after.open,'open');
+// The parent received eight independent reviews after this route was
+// built. Pin their exact delta separately from unchanged approvals.
+const isStream=([file,entry,,hash])=>file==='/manager-app.js'&&entry==='APP_STREAM_TYPES'&&
+ reviewedStreamCollection.some(site=>site[2]===hash);
+const prior=reviewedStreamCollection.map(([entry,name,hash,category,[owner]])=>
+ ['/manager-app.js',entry,name,hash,{category,owner}]);
+assert.deepEqual(before.approvals.filter(isStream),prior);
+assert.deepEqual(after.approvals,before.approvals.filter(a=>!isStream(a)));
+assert.equal(after.open,before.open+prior.length);
+const substitutions=new Map([
+ ['k=>k[a.key]!==c[a.key]','m=>m[a.key]!==e[a.key]'],
+ ['(){pushNotification(a.event,browseText(a.message,{stream:c}))}',
+  '(){pushNotification(a.event,browseText(a.message,{stream:e}))}']
+].map(([a,b])=>[sha(a),sha(b)]));
+for(const [,name,hash] of reviewedStreamCollection){
+ const hits=after.stream.filter(c=>c.sha256===(substitutions.get(hash)??hash));
+ assert.equal(hits.length,1,name+' '+hash);
+ assert.equal(hits[0].name,name);
+ assert.equal(hits[0].reviewed,undefined);
+}
+assert.equal(reviewedStreamCollection.filter(s=>substitutions.has(s[2])).length,2);
+
+// Raw input deliberately disagrees with the extracted record on both
+// fields. The filter and message must use the extracted stream.
+async function captured(image){
+ const t=image.open(),uri='uor://example/trial',other='uor://example/other';
+ const keep={sourceUri:other,streamTitle:'keep'};
+ t.state.subscriptions=[{sourceUri:uri,streamTitle:'old'},keep];
+ const work=t.run(uri);
+ t.pending[0].resolve({resolveResource:{name:'fresh',sourceUri:other,streamTitle:'raw'}});
+ const stream=await work;
+ assert.equal(stream.sourceUri,uri);
+ assert.equal(stream.streamTitle,'fresh');
+ assert.deepEqual(t.state.subscriptions,[stream,keep]);
+ assert.deepEqual(t.events,[['store',image.model.stores[image.model.stream.storage],[stream,keep]],
+  ['notify','stream','Subscribed to fresh (0 items)'],['render']]);
+ return t.events;
+}
+assert.deepEqual(await captured(child),await captured(parent));
+console.log(after.approvals.length,'unchanged reviews,',after.open,'open, six identical stream sites and two renamed captures');
