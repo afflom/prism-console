@@ -32,7 +32,8 @@ const host=await loadHost(shimText);
 const decoded=await host.decodeKernelBundle(blob,null,sha(wasm),0,new Set(),'archive-780');
 const compiled=await host.compileKernel(decoded.wasmBytes);
 
-function makeLedgerHarness(){
+function makeLedgerHarness(target=archive){
+  const targetWasm=Buffer.from(JSON.parse(target).wasmBase64,"base64");
   const rekorDb=new Map();
   const rekorIndex=new Map();
   const posts=[];
@@ -187,11 +188,15 @@ function makeLedgerHarness(){
       assert.equal(row.tagSha256,ref.tagSha256);
       assetRows.push(row);
     }
-    const kernelCount=Math.ceil(archive.length/width);
-    assert.equal(kernelCount,20);
+    return stageKernel(assetRows);
+  }
+
+  async function stageKernel(assetRows){
+    const kernelCount=Math.ceil(target.length/width);
+    if(target===archive)assert.equal(kernelCount,20);
     const kernelRows=[];
     for(let i=0;i<kernelCount;i++){
-      const slice=archive.subarray(i*width,(i+1)*width);
+      const slice=target.subarray(i*width,(i+1)*width);
       kernelRows.push(await stageChunk({
         path:kernelPath,
         contentType:'application/json',
@@ -202,10 +207,10 @@ function makeLedgerHarness(){
     }
     const kc=kernelRows.map(r=>({blake3:r.blake3,tagSha256:r.tagSha256}));
     const rt=kc.map(x=>x.tagSha256);
-    const bt=sha(scope+'uor-edge-kernel-blob-v1:'+sha(wasm));
+    const bt=sha(scope+'uor-edge-kernel-blob-v1:'+sha(targetWasm));
     const headPrep=await gql(
       'mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt)}',
-      {ks:sha(wasm),kb:b3(wasm),kbb:b3(archive),b:wasm.length,kc,rt,bt},
+      {ks:sha(targetWasm),kb:b3(targetWasm),kbb:b3(target),b:targetWasm.length,kc,rt,bt},
     );
     assert.ok(headPrep.data?.prepareKernelHead,'prepareKernelHead failed: '+JSON.stringify(headPrep).slice(0,220));
     const hp=headPrep.data.prepareKernelHead;
@@ -217,14 +222,14 @@ function makeLedgerHarness(){
       artifactUuid:headUuid,
       label:'kernel-head.json',
       path:'kernel-head.json',
-      sha256:sha(wasm),
-      blake3:b3(wasm),
-      kernelBundleBlake3:b3(archive),
+      sha256:sha(targetWasm),
+      blake3:b3(targetWasm),
+      kernelBundleBlake3:b3(target),
       tagSha256:hp.tagSha256??sha(scope+'uor-edge-kernel-head-v1'),
       emissionReceipt:hp.emissionReceipt,
       admissionSealSha256:hp.admissionSealSha256,
     };
-    assert.equal(posts.length,53);
+    assert.equal(posts.length,assetRows.length+kernelCount+1);
     const before=await queue();
     assert.deepEqual(before.releaseProposals,[]);
     return {assetRows,kernelRows,headRow,before};
@@ -243,8 +248,8 @@ function makeLedgerHarness(){
         prism:'testnet',
         severity:'INFO',
         ...Object.fromEntries(fields.map(k=>[k,witness[k]])),
-        kernelSha256:sha(wasm),
-        kernelBundleBlake3:b3(archive),
+        kernelSha256:sha(targetWasm),
+        kernelBundleBlake3:b3(target),
         // Synthetic standards/capability values (matching tests/parent-proposal.mjs)
         // so those gates do not mask artifact-closure receiver behavior.
         standardsVerified:true,
@@ -333,7 +338,23 @@ function makeLedgerHarness(){
   }
 
   return {
-    stageArchiveSubject,
+    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,
+    // Resolver positive control only. A staged head is intentionally invisible.
+    fixtureActiveRecord(row){
+      const entry=rekorDb.get(row.artifactUuid);
+      const stmt=JSON.parse(decode(entry.attestation.data));
+      const kind=row.kind==='kernel-head'?'edge-kernel-head':'uorc-chunk';
+      assert.equal(stmt.predicateType,'https://uor.foundation/predicates/staged-'+kind+'/v1');
+      stmt.predicateType='https://uor.foundation/predicates/'+kind+'/v1';
+      const payload=JSON.stringify(stmt);
+      const id='3f28651b144fe93c'+sha(payload);
+      const body=JSON.parse(decode(entry.body));
+      const envelope=body.spec.content.envelope;
+      envelope.payload=b64(b64(payload));
+      envelope.signatures[0].sig=b64(signed(b64(payload)).signatureBase64);
+      rekorDb.set(id,{...entry,body:b64(JSON.stringify(body)),attestation:{data:b64(payload)},logIndex:++logSeq});
+      rekorIndex.get('sha256:'+row.tagSha256).push(id);
+    },
     buildOperations,
     submitPermutation,
     stageCompactIndex:async(rows)=>{
@@ -345,6 +366,10 @@ function makeLedgerHarness(){
   };
 }
 
+if(process.argv.includes('--detached')){
+  const {compareDetached}=await import('./detached-control.mjs');
+  await compareDetached(makeLedgerHarness,await loadHost(shimText+'\nexport {resolveChunkedAsset,uorcEdgeDecode,resolveEdgeKernel,verifyRekorEnvelope};'));
+}else{
 // Run Permutation 1 FIRST (historical order: head LAST) on a fresh disposable ledger.
 const permutations=[];
 let witnessSummary=null;
@@ -488,4 +513,5 @@ if(process.argv.includes('--isolate')){
  const text=JSON.stringify(control,null,2)+'\n';
  assert.ok(!/Bearer |privateKey|"d":|signatureBase64|payloadBase64/.test(text));
  if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/parent-inline-controls.json',text);
+}
 }

@@ -188,3 +188,42 @@ independent completeness. The release verifier must still match every
 expected part in order. These observations apply only to the archived
 7.8.0 receiver and synthetic witness control. No active revision changed,
 and the checks do not establish a supported production submission.
+
+#### Detached inventory on the archived receiver
+
+From build/dispatch-model, with LEXICAL pointing at #8's 4931d293 image, run
+
+```sh
+node tests/parent-receiver-control.mjs "$LEXICAL" --detached --write
+```
+
+[The disposable test](parent-detached.json) first tries the actual runtime
+declaration, standards witness and capability transcript individually.
+All three fail admission with zero writes. To measure transport separately,
+the test uses historical copies of just those three files, a synthetic
+witness and disposable keys. The resulting 8dd11c33 fixture is ineligible
+for release. The head emitted by 7.8.0 says 1.51.0, even though the
+proposal targets 1.52.0.
+
+The fixture has 175 asset parts, 61 parts of a 2,282,441-byte detached
+archive and one head. A separate signed 19,866-byte index holds all 237
+ordered IDs and SHA-256 digests of the image and canonical receipt list.
+The inline list includes the head, every kernel part, all parts of the
+nine required models and the index. The 79,042-byte signed payload leaves
+7,998 bytes under the 87,040-byte payload limit. The encoded envelope is
+105,627 bytes. The receiver queued one candidate with no revision change.
+Explicit closure counts only the 72 inline records. ID-only closure counts
+zero. Neither proves availability of the remaining 166 records.
+
+Independent review uses the full receipt list as well as the index. It
+checks each signed statement, ID, admission seal, part and head, reassembles
+the archive and all 42 assets, and requires exact fixture bytes. A missing
+off-list entry and a pair of exchanged off-list entries both fail review.
+
+The archived resolver ignores staged predicates. Even a synthetic active
+head alone leaves the kernel unavailable. A separate in-memory control
+adds disposable signed active predicates for all referenced chunks, after
+which the unmodified archived resolver loads the kernel and all 42 assets
+without IPFS. The index itself cannot activate chunks. Whether a governed
+promotion can supply active records for every off-list entry remains open.
+No votes, live writes or publisher changes were made.

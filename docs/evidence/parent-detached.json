@@ -1,0 +1,101 @@
+{
+  "stagedOnlyResolved": false,
+  "activeHeadOnlyResolved": false,
+  "syntheticActiveRecords": 237,
+  "scope": "Disposable archived receiver only. Historical evidence substitutions and synthetic witness.",
+  "original": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "refusals": {
+    "runtime-capabilities": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+    "standards-conformance-witness": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+    "capability-conformance-transcript": "UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN"
+  },
+  "fixture": "8dd11c33f64b59cb80914642d6e90fd42f0a70be2651fddeed1bd1cb65aee0d2",
+  "archiveBytes": 2282441,
+  "headVersion": "1.51.0",
+  "indexBytes": 19866,
+  "indexed": 237,
+  "assets": 175,
+  "kernel": 61,
+  "required": 9,
+  "resolved": 42,
+  "rejected": [
+    "missing",
+    "exchanged"
+  ],
+  "outcome": {
+    "label": "detached",
+    "rows": 72,
+    "headPosition": 0,
+    "payloadBytes": 79042,
+    "envelopeBytes": 105627,
+    "httpStatus": 200,
+    "accepted": true,
+    "admittedStatus": "ready_to_sign",
+    "hasCandidateUuid": true,
+    "errorCode": null,
+    "errorMessage": null,
+    "postsDelta": 1,
+    "workspaceRevisionUnchanged": true,
+    "releaseProposalsCount": 1,
+    "releaseProposalStatuses": [
+      "ready_to_sign"
+    ],
+    "readSummary": {
+      "totalCalls": 86,
+      "postRetrieveBatches": 22,
+      "postRetrieveIds": 133,
+      "getEntryCalls": 1,
+      "indexRetrieveCalls": 62,
+      "phases": [
+        {
+          "op": "POST /api/v1/log/entries/retrieve",
+          "calls": 15,
+          "ids": 72,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/index/retrieve",
+          "calls": 1,
+          "ids": 1,
+          "status": 200
+        },
+        {
+          "op": "GET /api/v1/log/entries/<uuid>",
+          "calls": 1,
+          "ids": 1,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/index/retrieve",
+          "calls": 61,
+          "ids": 61,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/log/entries/retrieve",
+          "calls": 7,
+          "ids": 61,
+          "status": 200
+        },
+        {
+          "op": "POST /api/v1/log/entries",
+          "calls": 1,
+          "ids": 1,
+          "status": 201
+        }
+      ]
+    },
+    "closure": {
+      "idOnly": {
+        "verified": true,
+        "totalArtifacts": 0,
+        "allClosed": false
+      },
+      "explicit": {
+        "verified": true,
+        "totalArtifacts": 72,
+        "allClosed": true
+      }
+    }
+  }
+}
