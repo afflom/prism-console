@@ -174,6 +174,33 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+// Stage adapters on the media reader and its pinned descendants.
+// Leave launch ordering, parallel lookup, error recovery and reset selection open.
+// The same key adapter must occur exactly once under each of its two owners.
+export const reviewedStageAdapters=[
+ ['current','eb3e9bf15a03bdd73a4e4b30879a8a0b87121143ebe219661f94ce2366811adf','generic-host',['openPersonalAppStage']],
+ ['route','cdc15cf83ed56427b0d947cea206b0330136ea887524d49802f036b25cb09b31','generic-host',['openPersonalAppStage']],
+ ['key','8dfd571a33221e7a9d7e1bbfc958f5ff82c5417ff49243b6b50295e1569a36e6','generic-host',['openPersonalAppStage','stepPersonalAppEvent']],
+ ['emission','a030be4457b6d4fbb05fabbc11e80988b587e2c9ed7bd3a617e6a79da264361a','generic-host',['openPersonalAppStage']],
+ ['visit','76f9ec1ba5c505fbe750803f0e0f70b8ffa1d19f354435ed7bc64c83a08d54f2','generic-host',['openPersonalAppStage']],
+ ['current','3e1f1ea65556c0bfecbdbce9e86932fed5a02610f5b5a20de6a9550f5146b803','generic-host',['stepPersonalAppEvent']],
+ ['current','3f79990b5d685a89eb539786df7dc0056d388692c124495f33c5297caff859e1','generic-host',['stepPersonalAppEvent']],
+ ['observe','a9a7e269bf5b33bb01e3f455c654517f1843c243c500c5caab55dcef031d6154','generic-host',['stepPersonalAppEvent']],
+ ['select','17b3ce8b85c3ef35ee73417cce690d6cec0568462c16f94a5d00b0b11efcad25','generic-display',['openPersonalAppStage']],
+ ['address','74d7754bca85854a46fa141ed78876fa21cf501ee3162c312b539d3e70c08297','generic-display',['openPersonalAppStage']],
+ ['wait','becb473787b08fea4d249ae7e248c0156d449de2562fad305106fd085f88a5f3','generic-display',['openPersonalAppStage']],
+ ['describe','40b12329a85ff21944d9ae7c2b68e80030f0145815be56edafead7eaefec2b8f','generic-display',['openPersonalAppStage']],
+ ['log','e5474b9ee7f7af747cde43437f1b8e664d4764b708400dbe30d9b67501a55976','generic-display',['stepPersonalAppEvent']],
+ ['call','9e6e27d5a34423a8bfc756bdc5528eb4c3a377ea9ccf1a596a54f609d59ca5d9','generic-transport',['openPersonalAppStage']],
+ ['confirm','d909eb94f8cf034d88d4ae57b999d274af72eb6494f0755eac9ca442190e2a50','generic-transport',['openPersonalAppStage']],
+ ['run','2076002fc1117462cb538c1ac66d79c2b393ab6cea5f316eaf713b77a8358a55','generic-transport',['stepPersonalAppEvent']],
+ ['body','161aeb1bbda6bc21dd68caedf53746fc04af7124d5758faf8d58d73ed1b2b3cc','generic-interpreter',['openPersonalAppStage']],
+ ['model','96f8081246525c08bd71316d6f9f1f3e27eadc49030f31b1c97c21f48aca8c3d','generic-interpreter',['openPersonalAppStage']],
+ ['receipt','24984e83d7135ca6753e39e249057c186c8724587b6b647fd2da141c39373b09','generic-interpreter',['openPersonalAppStage']],
+ ['resolve','29bf3730f60b8bc546bb7efe03e564f1093f67cc34ce577d2999ae83e288f005','generic-interpreter',['openPersonalAppStage']],
+ ['stage','f263bc8abbc2ea768cc0ef9c3801fe682a3491aa8104a7b2ae52c7ad08904cde','generic-interpreter',['openPersonalAppStage']],
+ ['apply','482867b2bd549e95c6041071501d7545206be7248409eba1c35ec3dc4c5f7653','generic-interpreter',['stepPersonalAppEvent']]
+].map(site=>['renderBrowserSurface',...site]);
 // Final independent review on b689766b (#8, issuecomment-8008497935).
 export const readerOwnershipSites=[
  ['renderHome','reader','f255756e40617c4f6af96662422d1ab39987d36adf3ea3cfac8494d34c79608b','generic-host',['drawerRequest']],
@@ -474,7 +501,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
- if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites]);
+ if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites,...reviewedStageAdapters]);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];

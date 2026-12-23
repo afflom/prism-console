@@ -268,3 +268,70 @@ supplies the fields and values for both paths. The adapter also checks
 current navigation and credential ownership before applying a result.
 These responsibilities remain visible for independent review. No local
 classifications change from this replay.
+
+### Independent review of launch and event adapters
+
+On the media reader b689766b, 23 of the 27 stage sites have a specific
+host or model operation. Navigation and signer guards discard stale
+work. The key lookup must occur once in each of the two enclosing
+functions. The display operations clear stale page state, set the
+modeled tab, address and wait text, and update the pill and bounded
+log. The transport operations forward modeled arguments. The checks,
+receipt cleanup, fallback document, stage record and event projection
+use the existing stage rules. This review binds the callback bodies
+and owners on the three pinned images. It changes no served bytes.
+
+Four sites stay open. The launch function sequences launch and check
+and handles their failures differently. Its run function selects which
+calls start together, and the lookup handler turns a failure into a
+missing document. The outer event function decides whether to advance
+or reset. Approval of an inner operation does not approve those choices.
+
+With the pinned build files in build/dispatch-model/build, run from
+build/dispatch-model
+
+```sh
+node tests/reader-inventory.mjs --reader-media
+node tests/stage-commit.mjs --reader-media
+node tests/signing-flows.mjs --reader-signing
+node tests/namespace-page.mjs
+```
+
+The media reader replay checked 29 stage ports and suppressed 18 late
+responses. The inventory retained three open launch sites and one open
+event site. The combined reader and signing build d8319ec2 rejected
+all 46 stage substitutions (body hash and position for each site),
+72 signing substitutions and 16 changed functions. The local verifier
+now reports 235 open callbacks on this build, down from 258. The
+separate namespace-page build d2edc577 retained the same approvals.
+These results do not change the runtime declaration or authorize release.
+
+For integration, the same d8319ec2 review has 15 groups with remaining
+sites. Five contain 167 of the 235. Check the existing workflow variants
+before writing new handlers. Counts measure sites still to classify,
+including generic helpers, and do not measure features needed for cutover.
+
+| Controller entry | Sites |
+| --- | ---: |
+| recordAccountAction | 59 |
+| rebuildWorkspace | 44 |
+| runCrossOsUserInteropCheck | 30 |
+| roleLabel | 20 |
+| renderHome and APP_STREAM_TYPES | 14 each |
+| ISSUER | 18 |
+| browserSamples | 9 |
+| renderBootstrapAnchorHtml | 6 |
+| renderBrowserSurface, ensureLocalCustodyKey, delegationResults, INTEROP and serveGraphPreview | 4 each |
+| runKernelRequest | 1 |
+
+To recompute for the exact parent, run from build/dispatch-model
+
+```sh
+node --input-type=module <<'NODE'
+import {readFileSync} from 'node:fs';
+import {runtimeReview} from './verifier/runtime-interface.mjs';
+const {bundleSha256,decisions}=runtimeReview(JSON.parse(readFileSync('build/reader-signing.json')));
+console.log(bundleSha256,decisions.counts);
+for(const {entry,library,mixed} of decisions.modelTargets)if(library+mixed)console.log(entry,library+mixed);
+NODE
+```

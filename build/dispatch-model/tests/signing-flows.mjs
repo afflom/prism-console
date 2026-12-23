@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {reviewedSigningSites} from '../verifier/signing-sites.mjs';
-import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {primitiveReviewSnapshot,reviewedStageAdapters} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {removed,signingFunctions} from '../bootstrap/signing-flows.mjs';
 import {compiled as priorGuard,readerSigningImage,readerMediaImage} from '../verifier/signing-journey.mjs';
@@ -88,18 +88,28 @@ for(const r of base)for(const c of r.callbacks)delete c.reviewed;
 const check=primitiveReviewSnapshot(image),pristine=structuredClone(base);
 check(page,pristine,tree);
 assert.deepEqual(pristine,rows);
-let siteRefusals=0;
-for(const [entry,owner,name,h,,count] of reviewedSigningSites){
+let siteRefusals=0,stageRefusals=0;
+const stageSites=joint?reviewedStageAdapters.flatMap(([entry,name,h,category,owners])=>
+ owners.map(owner=>[entry,owner,name,h,category,1])):[];
+assert.equal(stageSites.length,joint?23:0);
+for(const [entry,owner,name,h,category,count] of [...reviewedSigningSites,...stageSites]){
  const i=rows.findIndex(r=>r.entry===entry);
  const indices=rows[i].callbacks.flatMap((c,j)=>c.reviewed?.owner===owner&&c.name===name&&c.sha256===h?[j]:[]);
  assert.equal(indices.length,count);
  for(const j of indices)for(const change of [{line:0},{sha256:'0'.repeat(64)}]){
    const altered=structuredClone(base);
    Object.assign(altered[i].callbacks[j],change);
-   assert.throws(()=>check(page,altered,tree),/Changed or moved signing site/);
-   siteRefusals++;
+   if(entry==='renderBrowserSurface'){
+    assert.equal(rows[i].callbacks[j].reviewed.category,category);
+    assert.throws(()=>check(page,altered,tree),change.sha256?/Unreviewed host helper/:/Moved host helper/);
+    stageRefusals++;
+   }else{
+    assert.throws(()=>check(page,altered,tree),/Changed or moved signing site/);
+    siteRefusals++;
+   }
  }
 }
+assert.equal(stageRefusals,stageSites.length*2);
 for(const name of ['deskValue','deskAct','refreshPersonalNamespacePrisms']){
  const c=rows.flatMap(r=>r.callbacks).find(c=>c.name===name);
  assert.ok(c&&!c.reviewed,name);
@@ -111,4 +121,4 @@ for(const name of made.keys()){
  assert.ok(i>=0,name);lib.drivers.controller[i]=lib.drivers.controller[i].replace(head,()=>head+'void 7;');
  assert.throws(()=>runtimeReview({...image,assets:{...image.assets,[page]:{...image.assets[page],bodyText:text.replace(head,()=>head+'void 7;')},[library]:{...image.assets[library],bodyText:JSON.stringify(lib)}}}),undefined,name);refused++;
 }
-console.log(JSON.stringify({gone:removed.length,changed:made.size,flows:Object.keys(rules.flows).length,acts:acts.size,operators:operators.size,reviewsKept:retained.length,added:added.length,siteRefusals,reviewsBefore:old.length,alteredFunctionsRefused:refused,openBefore:prior.decisions.counts.modelTargetCallbacks,openNow:review.decisions.counts.modelTargetCallbacks}));
+console.log(JSON.stringify({gone:removed.length,changed:made.size,flows:Object.keys(rules.flows).length,acts:acts.size,operators:operators.size,reviewsKept:retained.length,added:added.length,siteRefusals,stageRefusals,reviewsBefore:old.length,alteredFunctionsRefused:refused,openBefore:prior.decisions.counts.modelTargetCallbacks,openNow:review.decisions.counts.modelTargetCallbacks}));

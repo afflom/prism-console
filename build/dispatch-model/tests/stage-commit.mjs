@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {ownerDigests,readerActions,sessionDigests,stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
-import {readerNavigationSites,readerOwnershipSites} from '../verifier/host-sites.mjs';
+import {readerNavigationSites,readerOwnershipSites,reviewedStageAdapters} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -306,13 +306,15 @@ if(!compiler){
  if(media){
   const retained=before.approvals.filter(a=>a[2]!=='renderMediaStage');
   assert.equal(retained.length,before.approvals.length-1);
-  const additions=[...readerNavigationSites,...readerOwnershipSites].map(([entry,name,hash,category,[owner]])=>
-   ['/manager-app.js',entry,name,hash,{owner,category}]);
-  assert.equal(additions.length,19);
-  assert.deepEqual(after.approvals.filter(a=>!additions.some(b=>a[3]===b[3])),retained);
-  const byHash=(a,b)=>a[3].localeCompare(b[3]);
-  assert.deepEqual(after.approvals.filter(a=>additions.some(b=>a[3]===b[3])).sort(byHash),additions.sort(byHash));
-  assert.equal(after.open,before.open-18);
+  const additions=[...readerNavigationSites,...readerOwnershipSites,...reviewedStageAdapters].flatMap(([entry,name,hash,category,owners])=>
+   owners.map(owner=>['/manager-app.js',entry,name,hash,{owner,category}]));
+  assert.equal(additions.length,42);
+  const key=([path,entry,name,hash,{owner,category}])=>JSON.stringify([path,entry,name,hash,owner,category]);
+  const added=new Set(additions.map(key));
+  assert.equal(added.size,additions.length);
+  assert.deepEqual(after.approvals.filter(a=>!added.has(key(a))),retained);
+  assert.deepEqual(after.approvals.map(key).filter(k=>added.has(k)).sort(),additions.map(key).sort());
+  assert.equal(after.open,before.open-41);
  }else assert.deepEqual(after.approvals,before.approvals);
  console.log(after.approvals.length,'approvals,',before.open,'open before,',after.open,'open after');
 }
