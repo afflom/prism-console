@@ -156,6 +156,17 @@ for(const path of ['/manager-app.js',edge]){
      }
      assert.equal(count,20);
    }
+   if(ruled&&path===edge&&row.entry==='serveGraphPreview'){
+     // The reviewed subset is unchanged across the two rule images.
+     const initial=moduleReview(identity,path);
+     const group=initial.rows.find(g=>g.entry===row.entry);
+     for(const [i,name,kind] of [[1,'serveGraphPreview','transport'],[3,'serveGraphPreview','display'],
+       [5,'executeMachine','host'],[6,'executeMachine','host'],[9,'runSavedMachine','encoding'],
+       [10,'runSavedMachine','host'],[17,'runWorkspaceFlow','transport'],[18,'runWorkspaceFlow','transport']]){
+       assert.equal(owner(name),initial.owner(name));
+       expected.push(key({...group.callbacks[i],reviewed:{owner:name,category:'generic-'+kind}}));
+     }
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -178,7 +189,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?58:126)+(ruled?6:0)+(browsed&&path!==edge?9:0));
+ assert.equal(sites.length,(path===edge?(ruled?66:58):126)+(ruled?6:0)+(browsed&&path!==edge?9:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -192,6 +203,11 @@ for(const path of ['/manager-app.js',edge]){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper renderHome/);
+   }
+   if(ruled&&entry==='serveGraphPreview'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Unreviewed host helper serveGraphPreview/);
    }
    if(entry==='ensureLocalCustodyKey'){
      const changed=structuredClone(bare);
