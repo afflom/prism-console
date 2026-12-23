@@ -452,3 +452,24 @@ Verified over real TLS HTTPS against `#35` `origin/main` (`c6179d3`) and
 - Explicit wrong/incomplete `changes` lists (`[]`, `["kept-audience","modeled-replay"]`) refused.
 - Untrusted CA (`NODE_EXTRA_CA_CERTS=other.pem`) refused before any staging write (`rows: []`).
 - Full multipart flow over trusted disposable CA (`operator.pem`): `uploadParts: 25`, `responses: 950`, `stagedReceipts: 395` (`394` parts + `1` head), `proposalRows: 395`, `outcome: "incomplete-evidence"`, `complete: false`, `closure: "Incomplete evidence: /artifacts/runtime-capabilities.json, /artifacts/standards-conformance-witness.json, /artifacts/capability-conformance-transcript.json"`, `compareRefusals: 5`, `releaseReady: false`, zero credentials leaked.
+
+### Canonical `--inventory-out` export
+
+`encodeInventoryReceipts(ordered)` in `verifier/release-handoff.mjs` computes
+`canonical(ordered)` once and returns both the exact bytes and their SHA-256
+digest (`inventoryOrder.digestSha256`). In `tests/release-handoff-network.mjs`,
+`--compare` refuses `--inventory-out` on incomplete stagings before creating
+any file, and writes the exact canonical bytes to a fresh private file
+(`{ mode: 0o600, flag: "wx" }`) only after `reviewNetworkHandoff(...)` passes.
+
+Verified:
+- `tests/complete-inventory-handoff.mjs "$STABLE"` (397-record signed control,
+  `197b975a`): on-disk bytes `25,471,336` match `inventoryOrder.digestSha256`
+  (`cf67b3c2…f477`), canonical round-trip, mode `0600`, `EEXIST` refusal, and
+  `#38` `inventory()` (`35990560`) pass on parsed on-disk bytes.
+- Real CLI `tests/release-handoff-network.mjs --modeled --compare --records --complete --inventory-out`
+  on synthetic 398-record signed export of `fd443ed6` (using `#35` `origin/main`
+  `41722bc`, `#31` `9c2e05b3`, `#38` `35990560`): on-disk bytes `25,436,015`
+  (vs pretty JSON `25,457,907`), mode `0600`, `#27@af441fc2` `open(bytes, pin)`
+  check pass, `#38` `inventory()` pass, `EEXIST` refusal, and incomplete
+  exports refused without creating any file.

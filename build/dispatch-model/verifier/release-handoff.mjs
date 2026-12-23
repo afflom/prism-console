@@ -348,6 +348,13 @@ export function inventoryReceipts(plan,records,publicKeyRaw,installed){
  assert.equal(ordered.length,records.length);
  return ordered;
 }
+// Encode the ordered receipt array once as exact canonical bytes so the
+// inventory digest and any --inventory-out file always describe the same bytes.
+export function encodeInventoryReceipts(ordered){
+ assert.ok(Array.isArray(ordered)&&ordered.length>0,'Empty inventory');
+ const bytes=Buffer.from(canonical(ordered)),digestSha256=sha(bytes);
+ return {bytes,digestSha256,order:{headFirst:true,count:ordered.length,matchesStageInputs:true,digestSha256}};
+}
 export function reviewNetworkHandoff(report,installation,{expectComplete=false}={}){
  assert.equal(report.type,'prism.release-handoff.network.v1');
  assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');

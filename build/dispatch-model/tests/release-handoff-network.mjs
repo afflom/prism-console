@@ -19,7 +19,7 @@ const {blake3}=await import('@noble/hashes/blake3');
 const {modeled,installation:image,activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
 const {canonical}=await import('../verifier/canonical.mjs');
 const {readPrivatePart}=await import('../verifier/private-part-read.mjs');
-const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,inventoryReceipts,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
+const {bundlePath,compareRows,compareStaging,encodeInventoryReceipts,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,inventoryReceipts,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
  reviewNetworkHandoff,stagePlan}=await import('../verifier/release-handoff.mjs');
 const sha=v=>createHash('sha256').update(v).digest('hex'),digest=v=>'blake3:'+Buffer.from(blake3(v)).toString('hex');
 const replacement=image!=='publisher-testnet',packageRequests=[installationRequest,replacementRequest];if(replacement)packageRequests.reverse();
@@ -125,7 +125,8 @@ async function stageTo(path,ready,scope,restart,transportOrigin,{expectComplete=
  const state=await stageHandoff(ready,scope,restart,written,transportOrigin,{expectComplete}).catch(error=>{save(written);throw error});
  save(state);return state;
 }
-function compareHandoff({installation,author,expected,candidate},state,exported,{expectComplete=false,inventoryOut=null}={}){
+function compareHandoff({installation,author,expected,candidate},state,exported,{expectComplete=false,inventoryOut=null,capture=null}={}){
+ assert.ok(!inventoryOut||expectComplete,'Cannot write submission inventory for an incomplete staging');
  assert.equal(state.type,'prism.release-handoff.staged.v1');
  assert.deepEqual([state.installation,state.candidate,state.author.publicKeyRaw],[installation,candidate,author.raw],'Staged for another installation, release or account');
  const {listed,listedHead,refusedEvidence,rows,type,...observed}=state,records=exportedRecords(state,exported);
@@ -134,11 +135,9 @@ function compareHandoff({installation,author,expected,candidate},state,exported,
  try{requireClosure(comparison)}catch(error){closure=error.message}
  if(expectComplete){
    requireClosure(comparison);
-   const ordered=inventoryReceipts(expected,records,author.raw,stagePlan(installedRaw));
-   inventoryOrder={headFirst:true,count:ordered.length,matchesStageInputs:true,digestSha256:sha(canonical(ordered))};
-   if(inventoryOut)fs.writeFileSync(inventoryOut,JSON.stringify(ordered,null,2)+'\n',{mode:0o600});
- }else{
-   assert.ok(!inventoryOut,'Cannot write submission inventory for an incomplete staging');
+   const encoded=encodeInventoryReceipts(inventoryReceipts(expected,records,author.raw,stagePlan(installedRaw)));
+   inventoryOrder=encoded.order;
+   if(capture)capture.inventoryBytes=encoded.bytes;
  }
  const outcome=comparison.complete?'complete':'incomplete-evidence';
  return {...observed,outcome,type:'prism.release-handoff.network.v1',
@@ -255,8 +254,9 @@ else{
    console.log('Staged',state.rows.length,'records. Not compared yet. The operator now exports them by receipt.');
  }else{
    assert.ok(option('compare')&&option('records'),'Choose --dry-run, --stage, or --compare with --records');
-   const state=readJson(option('compare'));
-   const report=compareHandoff(ready,state,readJson(option('records')),{expectComplete,inventoryOut});
+   assert.ok(!inventoryOut||expectComplete,'Cannot write submission inventory for an incomplete staging');
+   const state=readJson(option('compare')),capture={};
+   const report=compareHandoff(ready,state,readJson(option('records')),{expectComplete,inventoryOut,capture});
    if(loopback){
      assert.equal(state.scope,'local-rehearsal','Expected local-rehearsal scope');
      assert.equal(report.scope,'local-rehearsal','Expected local-rehearsal scope');
@@ -265,6 +265,7 @@ else{
    }else{
      reviewNetworkHandoff(report,ready.installation,{expectComplete});
    }
+   if(inventoryOut)fs.writeFileSync(inventoryOut,capture.inventoryBytes,{mode:0o600,flag:'wx'});
    console.log(JSON.stringify(report,null,2));
  }
 }

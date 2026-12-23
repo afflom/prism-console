@@ -13,11 +13,13 @@
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import fs from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
 import {
  compareRows,
  compareStaging,
+ encodeInventoryReceipts,
  evidenceRefused,
  exportedRecords,
  headPath,
@@ -85,6 +87,7 @@ assert.equal(completeCmp.heads,1);
 assert.deepEqual(completeCmp.absent,[]);
 const {rows:completeProposalRows}=compareRows(plan,listedHead,listed,completeRecords);
 const ordered=inventoryReceipts(plan,completeRecords,pubRaw);
+const encoded=encodeInventoryReceipts(ordered);
 assert.equal(ordered.length,397);
 assert.equal(ordered[0].artifactUuid,headUuid,'Ordered inventory must place kernel head first');
 assert.notEqual(completeRecords[0].artifactUuid,headUuid,'Raw stage log keeps kernel head last');
@@ -93,41 +96,57 @@ const completeReport={
  installation,candidate:{bundleSha256:sha(raw),bundleBytes:raw.length,kernelSha256:plan.head.predicate.kernelSha256},
  responses:397,recovery:{bundleSha256:sha(raw),hold:'Independent verification pending. No assets were staged.'},
  staging:{comparison:completeCmp,proposalRows:completeProposalRows,
-   inventoryOrder:{headFirst:true,count:ordered.length,matchesStageInputs:true,digestSha256:sha(canonical(ordered))},
+   inventoryOrder:encoded.order,
    refusedEvidence:[]}
 };
 reviewNetworkHandoff(completeReport,installation,{expectComplete:true});
 assert.throws(()=>reviewNetworkHandoff(completeReport,installation),'Incomplete reviewer must reject complete report');
 
-// Optional live cross-check against #38's real inventory().
-let stableChecked=false;
-if(process.argv[2]){
- const stableDir=resolve(process.argv[2]);
- const {inventory,stageInputs}=await import(join(stableDir,'verifier/stable-release.mjs'));
- const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',
-   issuedCertificates:[{certificate:{issuer:'uor://uor.foundation',role:'maintainer',revoked:false,subject:'uor://control-author',publicKey:{raw:pubRaw}}}]};
- const expectedPaths=[...stageInputs(raw)].map(p=>p.path);
- assert.equal(expectedPaths.length,396);
- const inv=inventory(raw,ordered,directory);
- assert.equal(inv.length,397);
- assert.equal(inv[0].kind,'kernel-head');
- assert.deepEqual(inv.slice(1).map(r=>r.path),expectedPaths);
- // Raw head-last order must be rejected by #38 inventory().
- const headLast=[...ordered.slice(1),ordered[0]];
- assert.throws(()=>inventory(raw,headLast,directory));
- // Valid-signer missing/changed modelKappa, compressionModelKappa, and abi must fail #38 inventory().
- for(const [field,bad] of [['modelKappa','blake3:'+'0'.repeat(64)],['compressionModelKappa','blake3:'+'0'.repeat(64)],['abi','uor.wasm-host.abi.other']]){
-   for(const mode of ['missing','changed']){
-     const mutated=structuredClone(plan.head);
-     if(mode==='missing')delete mutated.predicate[field];
-     else mutated.predicate[field]=bad;
-     const mBytes=Buffer.from(JSON.stringify(mutated));
-     const pae=Buffer.concat([Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+mBytes.length+' '),mBytes]);
-     const env={payloadType:'application/vnd.in-toto+json',payloadBase64:mBytes.toString('base64'),publicKeyRaw:pubRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
-     assert.throws(()=>inventory(raw,[{artifactUuid:sha(mBytes)+sha('m').slice(0,16),envelope:env},...ordered.slice(1)],directory),new RegExp(field));
+const invDir=fs.mkdtempSync(join(tmpdir(),'complete-inv-'));
+let stableChecked=false,onDiskBytes=0,onDiskDigest='';
+try{
+ const invFile=join(invDir,'inventory.json');
+ fs.writeFileSync(invFile,encoded.bytes,{mode:0o600,flag:'wx'});
+ const onDisk=fs.readFileSync(invFile);
+ onDiskBytes=onDisk.length;
+ onDiskDigest=sha(onDisk);
+ assert.equal(onDiskDigest,completeReport.staging.inventoryOrder.digestSha256,'On-disk digest must match inventoryOrder.digestSha256');
+ const parsedOnDisk=JSON.parse(onDisk);
+ assert.ok(Buffer.from(canonical(parsedOnDisk)).equals(onDisk),'On-disk inventory must be exact canonical JSON');
+ assert.equal(fs.statSync(invFile).mode&0o777,0o600,'Inventory file must have mode 0600');
+ assert.throws(()=>fs.writeFileSync(invFile,encoded.bytes,{mode:0o600,flag:'wx'}),{code:'EEXIST'},'Existing inventory file must be refused');
+
+ // Optional live cross-check against #38's real inventory().
+ if(process.argv[2]){
+   const stableDir=resolve(process.argv[2]);
+   const {inventory,stageInputs}=await import(join(stableDir,'verifier/stable-release.mjs'));
+   const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',
+     issuedCertificates:[{certificate:{issuer:'uor://uor.foundation',role:'maintainer',revoked:false,subject:'uor://control-author',publicKey:{raw:pubRaw}}}]};
+   const expectedPaths=[...stageInputs(raw)].map(p=>p.path);
+   assert.equal(expectedPaths.length,396);
+   const inv=inventory(raw,parsedOnDisk,directory);
+   assert.equal(inv.length,397);
+   assert.equal(inv[0].kind,'kernel-head');
+   assert.deepEqual(inv.slice(1).map(r=>r.path),expectedPaths);
+   // Raw head-last order must be rejected by #38 inventory().
+   const headLast=[...parsedOnDisk.slice(1),parsedOnDisk[0]];
+   assert.throws(()=>inventory(raw,headLast,directory));
+   // Valid-signer missing/changed modelKappa, compressionModelKappa, and abi must fail #38 inventory().
+   for(const [field,bad] of [['modelKappa','blake3:'+'0'.repeat(64)],['compressionModelKappa','blake3:'+'0'.repeat(64)],['abi','uor.wasm-host.abi.other']]){
+     for(const mode of ['missing','changed']){
+       const mutated=structuredClone(plan.head);
+       if(mode==='missing')delete mutated.predicate[field];
+       else mutated.predicate[field]=bad;
+       const mBytes=Buffer.from(JSON.stringify(mutated));
+       const pae=Buffer.concat([Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+mBytes.length+' '),mBytes]);
+       const env={payloadType:'application/vnd.in-toto+json',payloadBase64:mBytes.toString('base64'),publicKeyRaw:pubRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
+       assert.throws(()=>inventory(raw,[{artifactUuid:sha(mBytes)+sha('m').slice(0,16),envelope:env},...parsedOnDisk.slice(1)],directory),new RegExp(field));
+     }
    }
+   stableChecked=true;
  }
- stableChecked=true;
+}finally{
+ fs.rmSync(invDir,{recursive:true,force:true});
 }
 
 // Valid-signer missing/changed modelKappa, compressionModelKappa, and abi must also fail compareStaging().
@@ -166,6 +185,8 @@ assert.throws(()=>reviewNetworkHandoff(incReport,installation,{expectComplete:tr
 
 console.log(JSON.stringify({
  completeReceipts:ordered.length,
+ onDiskBytes,
+ onDiskDigest,
  headFirst:ordered[0].artifactUuid===headUuid,
  stageLogHeadLast:completeRecords[0].artifactUuid!==headUuid,
  stableInventoryChecked:stableChecked,
