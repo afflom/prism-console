@@ -38,7 +38,7 @@ if(Array.isArray(request)){
 const [query,field]=request,data=await gql(query,values,options);
 return field?data?.[field]:data;
 }
-const [kind,field,...parts]=request.split(' '),inputs=[],used=[];
+const [kind,field,...parts]=request.replace('causalConfirm ','').split(' '),inputs=[],used=[];
 for(const part of parts){
 const [,name,value,type,needed]=part.match(/^(\w+):(\w+)([*#]?)(!?)$/);
 inputs.push('$'+value+':'+({'*':'JSON','#':'Int'}[type]??'String')+needed);
@@ -47,7 +47,8 @@ used.push(name+':$'+value);
 return (await gql(kind+'('+inputs+'){'+field+'('+used+')}',values,options))?.[field];
 }
 async function journeyWrite(name,values,onRetry){
-return waitForCausalWrite(()=>journeyAsk(name,values),{onRetry});
+const ask=()=>journeyAsk(name,values);
+return signing.requests[name].startsWith('causalConfirm ')?waitForCausalWrite(ask,{onRetry}):ask();
 }
 async function signedEnvelope({payloadType,payloadBase64},pae,publicKeyRaw){
 return {payloadType,payloadBase64,signatureBase64:await signPaeB64(pae),publicKeyRaw};

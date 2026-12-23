@@ -14,21 +14,23 @@ node --max-old-space-size=2400 bootstrap/measured-profile.mjs build/signing-mach
 node --expose-gc tests/stage.mjs --bundle build/measured-profile.json
 ```
 
-The first two steps produce 59bc5508 and 38e45931. The composition applies
+The first two steps produce d6930412 and eafca4c1. The composition applies
 the profile model and then shares lookups in 25 compiler services before
 emitting a new kernel. The new kernel reproduces the same image on native
 and portable engines. Both passed 86 staging checks each.
 
 | Image | Bytes | Bytes available below 8 MiB |
 | --- | ---: | ---: |
-| 851727026f01ce4a4e0d2d55790ea32d7f2d2cc4bbd978e5387ab144db2e17d8 | 8,358,847 | 29,760 |
-| 38ac09531fc27473580d7e29480aae1e1e5f589f8b22358f5bc518fc1be5a927 | 8,357,335 | 31,272 |
+| 1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef | 8,359,171 | 29,436 |
+| 9aa52b4b15a1875f57430cd1eb7def39bf0a67becd327f20a115283a303d530b | 8,357,659 | 30,948 |
 
 This is the measurement before evidence attachment. It has no new adapter
 approval, transcript, standards witness or publisher ledger conversion.
 
-Use 85172702 for subsequent measurements. The older 38ac0953 is an
-explicit negative control. It fails all 26 malformed or unavailable
+Use 1b420669 for subsequent measurements. It replaces 85172702, whose
+console could be refused when staged. See the fault described in
+[signing-journey](signing-journey.md). The gap control 9aa52b4b replaces
+38ac0953 and is an explicit negative control. It fails all 26 malformed or unavailable
 ownership reads. The corrected build preserves the existing lookup
 continuations and validates the index and account arrays using their
 actual binding names before compiling. It passed all 37 baseline and

@@ -2,13 +2,13 @@
   "type": "prism.signing-journey.comparison.v1",
   "engine": "native",
   "before": "dd2c1fdb424e97594e5771c82070aea42a550437d7f20876c0ac47225c9ee9a0",
-  "after": "59bc5508d9fc5edf3b17b8e115550ff01492472f8f3a74e33c97f070751ea026",
-  "bytes": 8350507,
-  "change": 8863,
+  "after": "d6930412ff4eafa97498e5543e05b14d2fdf9c21b219eef5c5e7be27db834e50",
+  "bytes": 8350831,
+  "change": 9187,
   "edit": {
     "op": "setWriteAttempts",
     "value": 3,
-    "child": "b7c7b1e2d9a260f6b8749c1f90bec8035c34068fe9085a3236f25718740d7ebf",
+    "child": "9860ffd84ddf01cada4a6aac8c122712fd4a799fcaacad0f51f8a54de2e803b1",
     "refused": [
       "UNSUPPORTED_EDIT",
       "UNSUPPORTED_EDIT",

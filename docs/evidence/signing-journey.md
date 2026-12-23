@@ -12,13 +12,13 @@ that work is in and someone else reviews the remaining functions.
 | Image | SHA-256 | Bytes |
 |---|---|---|
 | Before, from [release-selection](release-selection.md) | `63d0e43f…` | 8,348,415 |
-| After | `0ed6f8ed…` | 8,350,769 |
+| After | `61575674…` | 8,351,093 |
 | Before, from [clock-effects](clock-effects.md) | `dd2c1fdb…` | 8,341,644 |
-| After, on that image | `59bc5508…` | 8,350,507 |
+| After, on that image | `d6930412…` | 8,350,831 |
 
-On the second pair this step costs 8,863 bytes and leaves 38,100 below the limit. The
+On the second pair this step costs 9,187 bytes and leaves 37,776 below the limit. The
 [callback step](runtime-admission.md) for `executeMachine` also applies on top. That
-gives `38e45931…`, 8,351,794 bytes, with 81 linked transitions on both engines.
+gives `eafca4c1…`, 8,352,118 bytes, with 81 linked transitions on both engines.
 
 ## What the model holds
 
@@ -77,16 +77,28 @@ independent review yet.
 
 ## Staging and the release journey
 
-- Both engines passed all 86 staging checks on `0ed6f8ed` and on `59bc5508`.
-- #30's journey passed with the native engine on a private copy of `59bc5508`
-  (`c611de81…`). It signs, stages, compares and promotes a full release with these
-  functions, on a local ledger, and it refused the 7 submissions it must refuse.
+- Both engines passed all 86 staging checks on the complete [measured image](measured-profile.md)
+  `1b420669`, which adds the `executeMachine`, profile and ownership steps.
+- #30's journey passed with both engines on a private copy of `1b420669` (`a0098e93…`).
+  It signs, stages, compares and promotes a full release with these functions, on a local
+  ledger, and it refused the 7 submissions it must refuse.
 - Not run: Chromium.
 
-The private copy comes from #35's `bootstrap/testnet-ledger.mjs`. On images with the
-effect policy that script stops, because it looks for the fixed 15,000 millisecond
-timeout in `execEffect`. The copy used here looked for `edgeEffectPolicy.fetch.timeoutMs`
-instead. #35 needs the same change before it can use such an image.
+## A fault in the first version
+
+The first version of this step, in `59bc5508` and every image built from it up to
+`85172702`, could be refused when the console is staged. Admission reads the console in
+parts of about 38,000 characters. A part that names `submitReleaseSignature` and
+`preparePromotionStatement` must also name the confirmation between them. The request
+table named both, with `waitForCausalWrite` about 16,000 characters later. When the profile
+step moved a part boundary between them, #30's journey stopped with
+`UNCONFIRMED_WRITE_RACE_FORBIDDEN` on both engines. The 86 staging checks do not stage a
+rebuilt console, so they passed.
+
+Each request that waits for confirmation now says so in the model, as `causalConfirm`, and
+the code waits only where the model says it. The word stands between the two requests, so
+no cut can separate them. The test checks that for every pair, and it fails without the
+word. The admission rule is unchanged.
 
 ## Reproduce
 

@@ -28,6 +28,17 @@ if(early){
  texts[1]=texts[0].slice(0,start)+fs.readFileSync('src/signing-journey.js','utf8').replace(/@(\w+)@/g,(_,n)=>kept[n]).replace(marker,()=>inline)+texts[0].slice(end);
 }else texts[1]=app(JSON.parse(imageRaw));
 
+// Admission reads the console in staged parts of about 38,000 characters. A part
+// that names both requests must also name the confirmation between them, wherever
+// the parts are cut. The replaced code left one gap of 400 characters.
+const between=(text,[first,next]=['submitReleaseSignature','preparePromotionStatement'])=>{
+ const at=word=>[...text.matchAll(new RegExp(word,'g'))].map(m=>m.index),marks=['waitForCausalWrite','waitForRekor','causalConfirm'].flatMap(at);let pairs=0;
+ for(const x of at(first))for(const y of at(next)){const [low,high]=[Math.min(x,y),Math.max(x,y)];pairs++;if(!marks.some(m=>m>low&&m<high))return false}
+ return pairs>0;
+};
+assert.ok(!between(texts[0]));assert.ok(between(texts[1]),'A cut could separate the requests from their confirmation');
+assert.ok(!between(texts[1].replaceAll('causalConfirm ','')));
+
 // 1. The compiler reproduces its image, and Prism edits the one open number.
 let run,edited=null,refusedEdits=[],child,compile;const refusedModels={};
 // Only the first of the four processes repeats this part.

@@ -8,12 +8,10 @@ evidence documents.
 
 | Image | SHA-256 | Bytes | Left |
 |---|---|---|---|
-| Before, from [signing-journey](signing-journey.md) | `59bc5508…` | 8,350,507 | 38,100 |
-| After | `6144c49f…` | 8,334,735 | 53,872 |
+| Before, from [signing-journey](signing-journey.md) | `d6930412…` | 8,350,831 | 37,776 |
+| After | `9ce3aad1…` | 8,335,059 | 53,548 |
 
-On `38e45931…`, which also has the `executeMachine` step, it gives `f35c9c99…`, 8,336,022
-bytes with 52,585 left. That image passed the same undo check and 86 staging checks on
-both engines.
+The complete [measured image](measured-profile.md) uses this pass too.
 
 The account profile step (19,941) and the evidence documents (about 29,500) need about
 49,500 together, so both fit after this pass. They did not fit before it.
@@ -43,7 +41,8 @@ The [test](../../build/dispatch-model/tests/shared-lookups.mjs) wrote this
 - Replacing any one of the 38 shared values by nothing changes the rebuilt image, so the
   comparison does see each of them.
 - Both engines reproduce the image, and each passed all 86 staging checks.
-- #30's journey passed with the native engine on a private copy of the image.
+- #30's journey passed with the native engine on a private copy of the first version of
+  this image, and with both engines on the complete measured image.
 - Open groups stay at 22, with the same 706 callbacks. Not run: Chromium, since the console
   bytes are the same.
 

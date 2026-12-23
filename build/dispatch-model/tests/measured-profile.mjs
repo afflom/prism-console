@@ -14,9 +14,9 @@ function chain(s){
  return parts;
 }
 for(const [name,sha] of [
- ['measured-owner','851727026f01ce4a4e0d2d55790ea32d7f2d2cc4bbd978e5387ab144db2e17d8'],
- ['measured-profile','38ac09531fc27473580d7e29480aae1e1e5f589f8b22358f5bc518fc1be5a927'],
- ['signing-combined','59bc5508d9fc5edf3b17b8e115550ff01492472f8f3a74e33c97f070751ea026'],
+ ['measured-owner','1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef'],
+ ['measured-profile','9aa52b4b15a1875f57430cd1eb7def39bf0a67becd327f20a115283a303d530b'],
+ ['signing-combined','d6930412ff4eafa97498e5543e05b14d2fdf9c21b219eef5c5e7be27db834e50'],
  ['account-profile','32ea416e75320c6fed7fe4451a466c566cd7620b5bbeda86c49f49b935f11baa']
 ]){
  const raw=readFileSync('build/'+name+'.json');
