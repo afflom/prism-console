@@ -48,7 +48,37 @@ function imageExamples(stage,ruleTable){
      call(10,'release-candidate',{...predicate,releaseKappa:digest(canonical(predicate))},{reader,ruleTable}));
  }
 }
-export function examples(ruleTable){
+// The compact image reads the signed tags of a head in groups of 64, up to 512.
+// Each staged chunk must hold its place in the whole head, and the next group is
+// only requested once every signature of the current one has verified.
+function batchExamples(stage,{head,stagedSet,pinned,envelope}){
+ const tags=n=>Array.from({length:n},(_,i)=>i.toString(16).padStart(64,'0'));
+ const group=(all,start)=>handle('batch',28,(r,s)=>{
+  const part=all.slice(start,start+64);
+  assert.equal(r.ops.length,part.length);
+  part.forEach((tag,i)=>assert.ok(JSON.stringify(r.ops[i]).includes(tag)));
+  assert.deepEqual(s.pending.reqTags,part);assert.deepEqual(s.pending.remainingTags,all.slice(start+64));
+  assert.equal(s.pending.tagOffset,start);assert.equal(s.pending.tagTotal,all.length);
+ });
+ const uuid=pending({khUuid:'id'});
+ for(const n of [1,64,65,220,512])stage(27,head(tags(n)),group(tags(n),0),uuid);
+ for(const bad of [tags(513),[...tags(64),'x'],[...tags(64),7]])stage(27,head(bad),closed,uuid);
+ const next=(all,start,results)=>[{results},pending({...envelope,reqTags:all.slice(start,start+64),remainingTags:all.slice(start+64),
+  tagOffset:start,tagTotal:all.length,closureUuids:all.slice(start,start+64).map((_,i)=>i)})];
+ for(const [n,start] of [[65,0],[220,0],[220,64],[220,128]]){
+  const all=tags(n),[good,context]=next(all,start,Array(64).fill(ok));
+  stage(30,good,group(all,start+64),context);
+  stage(30,{results:good.results.with(63,{})},closed,context);
+  stage(30,{results:good.results.slice(1)},closed,context);
+ }
+ const [last,context]=next(tags(220),192,Array(28).fill(ok));
+ stage(30,last,handle('batch',12,(_,s)=>assert.equal(s.pending.awaitingRekorHashes,true)),context);
+ stage(30,{results:last.results.with(27,{})},closed,context);
+ // This staged chunk is the first of two.
+ for(const [tagOffset,tagTotal,accepted] of [[0,2,true],[1,2,false],[64,2,false],[0,1,false],[0,3,false]])
+  stage(29,stagedSet,accepted?handle('batch',30):closed,{certificates,...pending({...pinned,tagOffset,tagTotal})});
+}
+export function examples(ruleTable,batched=false){
  const rows=[];
  const add=(name,args,ctx,test)=>rows.push({name:'ledger.'+name,args,context:{...base,...ctx},test});
  const stage=(ledgerPhase,input,test,ctx={})=>add('resume',[input],{ledgerPhase,...ctx},test);
@@ -161,7 +191,8 @@ export function examples(ruleTable){
  stage(28,batch(reply(['1','2','3','4','5','6','7'])),handle('batch',29,(_,s)=>assert.equal(s.pending.closureTags[0].length,6)),pending({reqTags:['a']}));
  direct('closure',29,batch(records),handle('batch',30,(r,s)=>{assert.equal(r.ops.length,2);assert.deepEqual(s.pending.closureUuids,[0,1])}),{certificates,...pending(envelope)});
  stage(29,batch(records),closed,pending(envelope));
- const stagedSet=batch(reply([{id:logged(stagedStmt)}])),pinned={reqTags:['a'],closureTags:[['id']],pinnedMap:{id:true}};
+ const stagedSet=batch(reply([{id:logged(stagedStmt)}])),pinned={reqTags:['a'],closureTags:[['id']],pinnedMap:{id:true},...(batched?{tagOffset:0,tagTotal:2}:{})};
+ if(batched)batchExamples(stage,{head,stagedSet,pinned,envelope});
  stage(29,stagedSet,handle('batch',30),{certificates,...pending(pinned)});
  for(const extra of [{isPromoClosure:true},{pinnedMap:{}}])stage(29,stagedSet,closed,{certificates,...pending({...pinned,...extra})});
  for(const closureUuids of [[0],[1],[0,0],[0,2],[]])stage(30,batch(ok,ok),closed,pending({...envelope,closureUuids}));
@@ -176,11 +207,11 @@ const ruleTableSlot=1462440;
 export function observations(read,continuation){
  return {continuation,digest:read(691284),inventory:read(691292),unverified:read(691296),delegation:read(691316),reader:read(691348),directory:read(691356),pending:read(691376),snapshot:read(691340),ruleTable:read(ruleTableSlot)};
 }
-export function inspectLedger(memory,store,get,lookup,{ruleTable}={}){
+export function inspectLedger(memory,store,get,lookup,{ruleTable,batched=false}={}){
  const segment=new Uint8Array(memory.buffer,691268,124),prior=segment.slice(),d=new DataView(memory.buffer),priorTable=d.getInt32(ruleTableSlot,true);
  let n=0;
  try{
-  for(const {context,args,name,test} of examples(ruleTable)){
+  for(const {context,args,name,test} of examples(ruleTable,batched)){
    segment.fill(0);d.setInt32(ruleTableSlot,context.ruleTable?store(structuredClone(context.ruleTable)):0,true);
    for(const [k,addr]of Object.entries(addresses))d.setInt32(addr,store(structuredClone(context[k])),true);
    d.setUint8(691325,context.operationCode);

@@ -1,5 +1,6 @@
 import {expandDriverGroups} from './driver-instructions.mjs';
 import {edgeProtocol} from './protocol.mjs';
+import {signedPieces} from './compact-image.mjs';
 import {recoveryBinding} from './recovery.mjs';
 // Independent reference printer. Resolve only operands defined earlier in the
 // same function. Never load or execute the candidate's translator here.
@@ -191,5 +192,5 @@ export function edgePieces(drivers,runtime,blocks){
      result.push(['library',fragments[0]],['driverModel',blocks.issuerBindings],['library',fragments[1]]);
    }
  }
- return result;
+ return signedPieces(result,runtime);
 }

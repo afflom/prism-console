@@ -1,4 +1,5 @@
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
+import {compactImage,restoreNames} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -64,7 +65,8 @@ const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyTe
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes){
  assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const image=installation===testnetImage;
+ const compact=installation===compactImage;
+ const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
  const onboarding=partRead||installation===onboardingInstallation;
@@ -163,10 +165,10 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    }
    if(!pages||!pageOps.has(edit.op))return false;
    replayPageEdits(src,[edit]);return true;
- },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles);
+ },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact);
  const profile=compositionProfile(factorBytes?.toString(),definitions,'protocol');
  Object.assign(profile.factor,{recordChanges,namedRoutes:true,rebind:true,formContract:true,pages,instances,draftArgument,sharedRange,registry,
-   privateCommands,testnetImage:image,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
+   privateCommands,testnetImage:image,compactImage:compact,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
  const script=base.assets['/manager-app.js'];
  if(pages){
    assert.equal(script.bodyText.split(before).length,2);
@@ -231,8 +233,10 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  script.bodyText=script.bodyText.replace(line(defaults),()=>line(forms));
  const reviewed=structuredClone(src);
  reviewed.graph.contextSchema.properties.edits.items.properties.service.enum=Object.keys(src.runtime.services);
+ const kernel=structuredClone(lib.kernel);
+ if(compact)restoreNames(reviewed,kernel);
  let wasm;
- const report=rebuild(lib.kernel,ui.builtInPrisms,src.graph.transport.partBytes,
+ const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
    src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{wasm=bytes},profile);
  assert.ok(report.byteIdentical);

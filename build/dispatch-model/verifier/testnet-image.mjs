@@ -20,10 +20,11 @@ const changed={
  712:['ledger.admit','5dd8d1a49f3722b092cfccef9c73ed3f07d9a96082c2ff5f207b6a368ba7b29f',port=>{port.context.push('ruleTable');port.observers.evaluate=evaluate;}],
  726:['admission.proof','3cbfb18b23b174d95d4a518000af55bf6c3259b7f711cdd8c9e244d6016d41a2']
 };
-export function imagePorts(declared,rules){
+export function imagePorts(declared,rules,compact=false){
  for(const [slot,[service,layout,change]] of Object.entries(changed)){
    const port=declared[slot]??declared['extension:'+service];assert.equal(port?.service,service);
-   if(layout){assert.equal(digest(rules[service]),layout);assert.equal(port.layouts.length,1);port.layouts=[layout];}
+   // The compact image changes this rule again and pins it with its other changes.
+   if(layout&&!(compact&&service==='admission.proof')){assert.equal(digest(rules[service]),layout);assert.equal(port.layouts.length,1);port.layouts=[layout];}
    change?.(port);
  }
 }

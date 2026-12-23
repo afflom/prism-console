@@ -1,4 +1,5 @@
 import {manifestProgram} from './manifest-rules.mjs';
+import {surfaceText,surfaceMarker} from './compact-image.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
 // and nested definitions. These measures are not execution coverage.
@@ -50,7 +51,7 @@ export function reviewAdapters(bundle){
  const blocks=sections(source,drivers);
  const controller=projectController(source,drivers,ui,blocks);
  const host=edgePieces(drivers,runtime,blocks);
- assert.equal(host.length,11);
+ assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
  assert.equal(workerPrefix,'/* Source Model Kappa: '+ui.modelKappa+' */\n');
  const [header,bodyCode]=workerParts(ui.serviceWorker,bundle.manifest.sourceBlake3,blocks.worker);
@@ -69,6 +70,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
 
  const controller=drivers.controller.map(row=>{
    if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
+   if(row===surfaceMarker)return ['surfaceBindings',surfaceText(ui)];
    if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
    if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
    if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
@@ -78,5 +80,6 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
    return ['interactionGraph',render];
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
+ assert.equal(controller.filter(([key])=>key==='surfaceBindings').length,ui.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
  return controller;
 }

@@ -1,3 +1,4 @@
+import {compactLayouts,compactPorts} from './compact-image.mjs';
 import {imageLayouts,imagePorts} from './testnet-image.mjs';
 import {fileLayouts,handoffFilePort} from './handoff-files.mjs';
 import {partIndexLayout} from './handoff-part-read.mjs';
@@ -74,7 +75,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
  }
  const audit=profile==='audit',workspace=audit||profile==='workspace',publication=workspace||profile==='publication';
  if(readEdits)assert.ok(audit&&Array.isArray(readEdits));
- assert.equal(kernel.functions.length,800+Number(!!factor?.handoffFiles)+(factor?.witnessEditor?1:0)+(factor?.standardsCoverage?1:0)+(factor?.editorCases?1:0)+(factor?.machineAuthoring?1:0)+(factor?.namedRun?1:0)+(readEdits?.length??0)+(plan?2:0)+(factor?1+factor.edits.length:0)+(factor?.measures?2+factor.measures.length:0)+(factor?.decisions?2:0)+(factor?.replay?2:0)+(factor?.contracts?1:0)+(factor?.forms?2:0)+(factor?.compose?3+factor.compose.filter(e=>e.op!=='defineInterface').length:0));
+ assert.equal(kernel.functions.length,800+Number(!!factor?.handoffFiles)+Number(!!factor?.compactImage)+(factor?.witnessEditor?1:0)+(factor?.standardsCoverage?1:0)+(factor?.editorCases?1:0)+(factor?.machineAuthoring?1:0)+(factor?.namedRun?1:0)+(readEdits?.length??0)+(plan?2:0)+(factor?1+factor.edits.length:0)+(factor?.measures?2+factor.measures.length:0)+(factor?.decisions?2:0)+(factor?.replay?2:0)+(factor?.contracts?1:0)+(factor?.forms?2:0)+(factor?.compose?3+factor.compose.filter(e=>e.op!=='defineInterface').length:0));
  assert.equal(kernel.imports.length,31);
  if(audit){
    assert.equal(digest(runtime.projectionContracts),plan?pins.registry:'5a0ade667c8174bbfac0f97aafcf489f8b2f13d750a55630204947519acc5e54');
@@ -188,7 +189,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    const inherited=factor.rebind?inheritedRules(rules):rules;
    verifyFactors(declared,kernel,inherited,factor);
    if(factor.measures)verifyMeasures(declared,kernel,factor.decisions?priorInstaller(inherited):rules,factor.measures);
-   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers);
+   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.compactImage?compactLayouts['compiler.controller']:factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers);
    if(factor.replay)replayPorts(declared,kernel,rules,factor.recovery,factor.compose,factor.interfaces,factor.instances,factor.namedRun,factor.testnetBuild,factor.resultModel?resultLayouts.workspace:undefined);
    if(factor.draftArgument){
      const port=declared['extension:mcp.draft'];
@@ -200,7 +201,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
      assert.ok(factor.rangeRows);
      const name='compiler.edgeHost',port=declared['compiler:'+name];
      assert.deepEqual(port.layouts,['a0fd460b58b6f40b9e88246b8e51d411537a75f33a27c47260ae6a1ccdb09132']);
-     const layout=factor.testnetImage?imageLayouts[name]:manifestPins.edgeHost;
+     const layout=factor.compactImage?compactLayouts[name]:factor.testnetImage?imageLayouts[name]:manifestPins.edgeHost;
      assert.equal(digest(rules[name]),layout);
      port.layouts=[layout];
    }
@@ -283,7 +284,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
        declared['extension:'+service]=form;
      }
    }
-   if(factor.compose)compositionPorts(declared,kernel,rules,factor.compose,factor.interfaces,manifestPins.composeReceipt,factor.operators,factor.operatorAuthoring?operatorPins.previewReceipt:undefined,factor.testnetPolicy,factor.namedRun,factor.machineAuthoring,factor.testnetBuild,factor.editorCases,factor.standardsCoverage,factor.witnessEditor,factor.handoffFiles);
+   if(factor.compose)compositionPorts(declared,kernel,rules,factor.compose,factor.interfaces,manifestPins.composeReceipt,factor.operators,factor.operatorAuthoring?operatorPins.previewReceipt:undefined,factor.testnetPolicy,factor.namedRun,factor.machineAuthoring,factor.testnetBuild,factor.editorCases,factor.standardsCoverage,factor.witnessEditor,factor.handoffFiles,factor.compactImage);
  }
  if(factor?.namedRoutes){
    const edits=declared['compiler:compiler.editDecision'];
@@ -300,13 +301,14 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    if(factor.handoffFiles)declared[572].dependencies.push(handoffFilePort.service);
    for(const name of ['editDecision','interactions','route']){
      const service='compiler.'+name;
-     const layout=factor.testnetImage&&name==='editDecision'?imageLayouts[service]:pagePins[name];
+     const layout=factor.compactImage&&name==='editDecision'?compactLayouts[service]:factor.testnetImage&&name==='editDecision'?imageLayouts[service]:pagePins[name];
      assert.equal(digest(rules[service]),layout);
      declared['compiler:'+service].layouts=[layout];
    }
    Object.assign(declared['compiler:compiler.route'],{kinds:'vv',dependencies:['compiler.member']});
  }
- if(factor?.testnetImage)imagePorts(declared,rules);
+ if(factor?.testnetImage)imagePorts(declared,rules,!!factor.compactImage);
+ if(factor?.compactImage)compactPorts(declared,rules);
  return declared;
 }
 export function documentObservation(service,key,signature,target){

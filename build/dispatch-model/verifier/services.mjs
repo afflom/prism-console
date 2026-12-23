@@ -21,6 +21,7 @@ import {verificationBatch} from './subjects.mjs';
 import {language} from './languages.mjs';
 import {observations} from './observers.mjs';
 import {contracts} from './contracts.mjs';
+import {reviewedRule} from './compact-image.mjs';
 import {synthesize} from './plane.mjs';
 // Reference compiler for independent reconstruction with wasm-tools. Only declarative
 // projections are accepted. The assembler never reads instructions from these slots.
@@ -245,7 +246,7 @@ export function services(kernel,source,documents=false){
    const calculation=factor?.measures?.[slot-809];
    const measureReduction=calculation&&['measure.dependencies','measure.arguments'].includes(calculation.control)
      &&f.service==='compiler.measure.'+calculation.value.split(' ')[0]?rules[f.service].output.$reduce:undefined;
-   const {scan,audit}=contracts({browserGuards:factor?.browserGuards,resultModel:factor?.resultModel,rebind:factor?.rebind,sealed:['protocol','sealed'].includes(factor?.statementChecks),relations:factor?.relations,manifest:factor?.manifest,measureReduction,push,constant,bindings,emit,temp,self:slot+kernel.imports.length,service:f.service,sink:f.sink??1});
+   const {scan,audit}=contracts({reviewed:reviewedRule(f),browserGuards:factor?.browserGuards,resultModel:factor?.resultModel,rebind:factor?.rebind,sealed:['protocol','sealed'].includes(factor?.statementChecks),relations:factor?.relations,manifest:factor?.manifest,measureReduction,push,constant,bindings,emit,temp,self:slot+kernel.imports.length,service:f.service,sink:f.sink??1});
    function fields(object){
      for(const [key,value] of Object.entries(object)){
        assert.ok(!key.startsWith('$')&&!['constructor','prototype','__proto__'].includes(key));

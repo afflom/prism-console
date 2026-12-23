@@ -1,3 +1,5 @@
+import {signingPolicy} from './compact-image.mjs';
+import {inspectInventory} from './compact-inventory.mjs';
 import {edgeProtocol} from './protocol.mjs';
 import {expectedRecords} from './upload-records.mjs';
 import {linkedPins} from './linked.mjs';
@@ -48,7 +50,7 @@ import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false){
+export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false){
  const outputs=Object.entries(slots).map(([name,index])=>'(export "inspect.'+name+'" (func '+index+'))');
  const bytes=parseWat(wat.slice(0,-1)+outputs.join('\n')+')');
  const table=[null],store=v=>v==null?0:table.push(v)-1,get=i=>table[i];
@@ -102,7 +104,8 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name],{deferred:testnetImage});
  cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectNamespace(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json']}:{});
+ cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json'],batched:compactImage}:{});
+ if(compactImage)cases+=inspectInventory(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectGateway(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectArtifact(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectRestore(memory,store,get,name=>exports['inspect.'+name]);
@@ -1643,7 +1646,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
      }
      {
        const {directory,issuer,interop}=source.runtime;
-       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop};
+       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop,...(compactImage?{draftSigning:signingPolicy(source.runtime)}:{})};
        const extra=source.runtime.workspaceProtocol?edgeProtocol(source.runtime):'';
        if(extra){
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
@@ -1662,6 +1665,11 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
          ['issuer',{codeSeconds:91},'INVALID_ISSUER_POLICY'],['issuer',{publisher:'uor://bad'},'INVALID_ISSUER_POLICY'],
          ['interop',{namespace:'uor://bad'},'INVALID_INTEROP_POLICY']])
          check('edgeHost',[template,{...policies,[field]:{...policies[field],...patch}}],failure);
+       if(compactImage){
+         const signing=policies.draftSigning;
+         for(const draftSigning of [undefined,...[{operation:'sign'},{destination:{...signing.destination,url:'https://example.test/'}},{extra:1},{maxBytes:65535},{maxBytes:98305},{maxBytes:'98304'}].map(patch=>({...signing,...patch}))])
+           check('edgeHost',[template,{...policies,draftSigning}],'INVALID_DRAFT_SIGNING_POLICY');
+       }
        const ui=source.models['/artifacts/console-ui-model.json'];
        const rowPorts=Object.fromEntries(Object.entries(ui.dynamicControls).map(([k,{event,consent,exclusive,steps}])=>[k,{event,consent,exclusive,allowed:steps}]));
        const token={field:'interactionGraph'},options={rowPorts,controller:[token,{field:'ui'}]};
@@ -2443,7 +2451,8 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    const [unbound]=invoke(65,{});
    assert.equal(JSON.parse(unbound.body).result.structuredContent.verified,false);
    assert.equal(read(1462436),0);cases++;
-   for(const n of [68,99]){
+   // The compact image uses 68 to 70. inspectInventory checks them.
+   for(const n of compactImage?[71,99]:[68,99]){
      assert.equal(invoke(n,{ok:true}),null);
      assert.equal(read(1462436),n);cases++;
    }

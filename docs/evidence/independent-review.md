@@ -224,6 +224,44 @@ node --expose-gc --max-old-space-size=2400 tests/reviewer-connection.mjs --testn
 
 It recovered a private revision with three edits from the packaged worker and rebuilt it as `62ef31f0…`, with the component. All 124 responses named the package's ledger, and the reviewer wrote nothing. A reviewer that expected another ledger sent no credentials. Release admission still fails, as it does for both generations above.
 
+### Review of the compact Testnet image
+
+The reviewer also accepts the image with the compact release inventory from [#48](https://github.com/afflom/prism-console/pull/48), `317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584`. This is the build that [#8](https://github.com/afflom/prism-console/pull/8) continues from. **This was a local test. The image was not packaged, hosted or connected to a ledger.** `f200541f…` keeps its own baseline of 830 functions. #48's other builds, such as `b9328836…`, are refused.
+
+The image was rebuilt here with the pinned Node, from `dc37ea01…` in #35 at `cead5183`. Every step gave its published digest:
+
+| Checkout | Steps in `build/dispatch-model/bootstrap` | Result |
+| --- | --- | --- |
+| #8 at `0c72064` | `account-display`, `account-labels`, `surface-client`, `surface-bindings`, `compact-integration`, `draft-signing` | `66341217…` |
+| #27 at `8f641c0` | `account-observation` | `b4a459dd…` |
+| #8 at `0c72064` | `staging-inventory`, `compact-scopes`, `compact-browser`, `compact-edge-scopes` | `96fe351c…` |
+| #48 at `4e84543` | `head-coverage`, `compact-inventory` | `b9328836…` |
+| #8 at `0c72064` | `compact-scopes --short` | `317617da…` |
+
+The [image rules](../../build/dispatch-model/verifier/compact-image.mjs) are used only for this digest:
+
+- **Baseline:** the image must have exactly 831 services, in the reviewed order and with the reviewed layouts. `admission.inventory` is the last, at slot 830. Authored services start at 831. A missing, extra, moved or changed service is refused.
+- **Shortened names:** the image shortens the local names in 285 rules. The verifier restores [the original names](../../build/dispatch-model/verifier/compact-names.json) before it checks each rule against its existing pin. Shortening them again must give the exact installed rule.
+- **Changed rules:** 15 rules differ from `f200541f…` or are new. Each is pinned by the digest of the whole rule.
+- **Inventory behavior:** [separate checks](../../build/dispatch-model/verifier/compact-inventory.mjs) build a small release, submit it in compact form and answer each ledger read. The image accepts the exact ordered list. It refuses missing, repeated, moved, substituted or added records, a wrong digest, and any changed inline row. The same checks cover staging a release head and the countersignature report.
+
+```sh
+node --max-old-space-size=2600 tests/testnet-image-review.mjs <317617da image>
+```
+
+The independent assembler produced the same bytes as the image's own compiler:
+
+| Edit | Bundle SHA-256 | Functions |
+| --- | --- | --- |
+| None | `317617da…` | 831 |
+| Publisher page title | `9ebc4bfe…` | 831 |
+| Remove an optional file | `addaed91…` | 831 |
+| Add a page | `d89f7ae1…` | 831 |
+| Two lineage records | `659777b0…` | 833 |
+| Records, title and page together | `a8048069…` | 833 |
+
+The image adds seven edit operations: `setDndLabel`, `setStreamsLabel`, `setUpdatesLabel`, `setAssistantsLabel`, `setSurfaceFormat`, `setDraftFrameLimit` and `setAccountReads`. The reviewer has no independent replay for them, so it refuses a release that uses one. The image's own compiler still reports `releaseReady: false`. Release admission was not run for this image.
+
 ### Review with the operator's accounts
 
 The reviewer stages can take their accounts and private references from an operator file. **They have only run against a local stand-in with disposable accounts.**
