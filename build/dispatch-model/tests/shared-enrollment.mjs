@@ -10,6 +10,7 @@ import {flowCompiled,defaultCompiled} from '../verifier/journey-readback.mjs';
 import {workerReview,requestReview} from '../verifier/edge-dispatch.mjs';
 import {workerPolicySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {sharedBrowserSites,sharedWorkerSites} from '../verifier/shared-sites.mjs';
+import {reviewedRefreshSites,reviewedEntrySites} from '../verifier/entry-refresh-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -58,15 +59,15 @@ function inspect(image){
 const old=inspect(parent),now=inspect(child);
 const retained=old.sites.filter(([,entry,name,,site])=>!(entry==='renderHome'&&site.owner==='drawerRequest'&&['enter','session'].includes(name)));
 assert.equal(old.sites.length-retained.length,2);
-const browser='/manager-app.js',added=[...sharedBrowserSites,...sharedWorkerSites];
+const browser='/manager-app.js',added=[...sharedBrowserSites,...reviewedRefreshSites,...sharedWorkerSites,...reviewedEntrySites];
 const extra=new Set(added.map(s=>s[2]));
-assert.equal(extra.size,18);
+assert.equal(extra.size,26);
 assert.deepEqual(now.sites.filter(s=>!extra.has(s[3])),retained);
 assert.equal(now.sites.length,retained.length+extra.size);
 assert.equal(now.open,old.open+3-extra.size);
 const check=primitiveReviewSnapshot(child);
 let refused=0;
-for(const [path,sites] of [[browser,sharedBrowserSites],[edge,[...workerPolicySites,...sharedWorkerSites]]]){
+for(const [path,sites] of [[browser,[...sharedBrowserSites,...reviewedRefreshSites]],[edge,[...workerPolicySites,...sharedWorkerSites,...reviewedEntrySites]]]){
  const tree=parseModule(child.assets[path].bodyText);
  const original=now.modules.find(m=>m.path===path).rows;
  const bare=structuredClone(original);

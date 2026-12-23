@@ -38,9 +38,9 @@ rejection) and all three prior reviewed anonymous callbacks inside
 ## Checks
 
 - Both native and portable engines emitted the identical `8,173,954`-byte image.
-- `tests/issuer-ui.mjs`: exact source/worker diff, controller unchanged, 725
-  of 726 prior reviews retained (`sign` inside `runConsentDialog` withdrawn
-  because `'Ed25519'` moved to `ui.algorithm`; 90 open, 19 in `ISSUER`), 5
+- `tests/issuer-ui.mjs`: exact source/worker diff, controller unchanged, 733
+  of 734 prior reviews retained (`sign` inside `runConsentDialog` withdrawn
+  because `'Ed25519'` moved to `ui.algorithm`; 82 open, 19 in `ISSUER`), 5
   tampered-helper refusals, and full default + substituted behavior tests
   across all 5 functions (including `spelledWith` challenge, silent redirect,
   `<` escaping, `isTrusted`, expiry, `onupgradeneeded` abort, and key

@@ -129,3 +129,23 @@ The shared comparison rejects 44 digest and owner substitutions across
 these sites and the four earlier worker sites, plus a changed listener
 binding. It keeps both subscribeSource and checkStream open. The
 remaining inventory comprises 65 browser and 24 worker callbacks.
+
+## Independent refresh and entry review
+
+[Review #8 issuecomment-8012560055](https://github.com/afflom/prism-console/pull/8#issuecomment-8012560055)
+adds eight exact site bindings in
+[entry-refresh-sites.mjs](../../build/dispatch-model/verifier/entry-refresh-sites.mjs)
+for `shared-enrollment` (`5c182ab6`) and its matching descendants:
+three `ensureLocalCustodyKey` sites (`refreshPersonalNamespacePrisms`,
+its keep predicate, and its validate+view map) and five
+`renderBootstrapAnchorHtml`-group sites (`serveEntry`, `o`, `z`, `A`,
+and `l`). Two policy-bearing sites remain open: the `()=>null` catch on
+`deriveDraftKey` (`9717c130`) and `renderBootstrapAnchorHtml` itself
+(`4376ebaa`).
+
+On `5c182ab6`, the inventory is now **734 reviewed and 81 open**
+(62 browser and 19 worker). Run `node tests/entry-refresh-sites.mjs`
+from `build/dispatch-model` to verify all eight sites, both held sites,
+and 32 digest/location substitutions across `5c182ab6` and `14b40ff4`.
+`tests/shared-enrollment.mjs` now rejects 60 site substitutions plus the
+listener substitution.
