@@ -19,6 +19,10 @@
       "column": 431,
       "bytes": 96,
       "sha256": "0a293a8177de2c1caa7823adee19daff2a7da8fec0b5323c920e4fc4516a1702",
+      "reviewed": {
+        "owner": "runKernelRequest",
+        "category": "generic-host"
+      },
       "source": "(grant,directory)=>a.get(e.exports[edgeCalls.exports.claims](a.alloc(grant),a.alloc(directory)))"
     },
     {
@@ -28,6 +32,10 @@
       "column": 1077,
       "bytes": 87,
       "sha256": "a70bbf4f8b1eb87d0d2098043cd57b32150a5904869d925804eb24ec8bdf1f8d",
+      "reviewed": {
+        "owner": "runKernelRequest",
+        "category": "generic-host"
+      },
       "source": "(receipt,prior)=>a.get(exp[edgeCalls.exports.session](a.alloc(receipt),a.alloc(prior)))"
     },
     {
@@ -37,6 +45,10 @@
       "column": 1179,
       "bytes": 79,
       "sha256": "32fd45cc76ce3851211f2dbe9551682b65f1244a0fc141863f08c6e39d90cd79",
+      "reviewed": {
+        "owner": "runKernelRequest",
+        "category": "generic-host"
+      },
       "source": "(scope,rpc)=>a.get(exp[edgeCalls.exports.permits](a.alloc(scope),a.alloc(rpc)))"
     },
     {
@@ -46,6 +58,10 @@
       "column": 1623,
       "bytes": 86,
       "sha256": "48e9ac524c043d97dff08b2cba186194d921903c3cad19622125d4c9e131b208",
+      "reviewed": {
+        "owner": "runKernelRequest",
+        "category": "generic-host"
+      },
       "source": "(payload,pair)=>a.get(exp[edgeCalls.exports.finalize](a.alloc(payload),a.alloc(pair)))"
     },
     {
@@ -55,14 +71,18 @@
       "column": 2777,
       "bytes": 285,
       "sha256": "5a4b07ae05a97dff3b94a529ca3ffa9c72a9f34649b1c7ef4c980c03976502cf",
+      "reviewed": {
+        "owner": "runKernelRequest",
+        "category": "generic-transport"
+      },
       "source": "(ctrl){ctrl.enqueue(bytes);if(c.signal?.aborted){try{ctrl.close();}catch{}return;}ka=setInterval(()=>{try{ctrl.enqueue(TE.encode(\": keepalive\\n\\n\"));}catch{stop();}},edgeCalls.streamKeepaliveMs);c.signal?.addEventListener?.(\"abort\",()=>{stop();try{ctrl.close();}catch{}},{once:true});}"
     }
   ],
   "refused": 10,
   "counts": {
     "modelTargets": 22,
-    "generic": 22,
-    "modelTargetCallbacks": 673,
-    "genericCallbacks": 166
+    "generic": 36,
+    "modelTargetCallbacks": 638,
+    "genericCallbacks": 201
   }
 }

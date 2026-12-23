@@ -19,7 +19,7 @@ for(const name of targets){
  const hits=rows.filter(c=>c.name===name);
  assert.equal(hits.length,1);
  const [row]=hits;
- assert.ok(!row.reviewed);
+ assert.deepEqual(row.reviewed,{owner:'runKernelRequest',category:name==='start'?'generic-transport':'generic-host'});
  assert.deepEqual(other.filter(c=>c.name===name),hits);
  const at=text.split('\n').slice(0,row.line-1).reduce((n,s)=>n+s.length+1,0)+row.column;
  const source=Buffer.from(text.slice(at)).subarray(0,row.bytes).toString();

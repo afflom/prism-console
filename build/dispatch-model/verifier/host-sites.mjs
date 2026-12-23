@@ -69,10 +69,27 @@ const combinedSites=[
  ["runKernelRequest","(anonymous)","e1075168efecd6a390048a65bf4a1b524fced6f2c4ffe4c35f76bcd6dcf3edfb","generic-transport",["runKernelRequest"]],
  ["runKernelRequest","cancel","2fdffda2fc2eec2c2414e47d494c8e3aaedebc52e7de564847c6934b83f2a4bf","generic-transport",["runKernelRequest"]]
 ];
+// #8 issuecomment-7977993601 approves these five consumers and the 30 prior
+// sites together only for the exact 378ec355 installation.
+const callSites=[
+ ["runKernelRequest","claims","0a293a8177de2c1caa7823adee19daff2a7da8fec0b5323c920e4fc4516a1702","generic-host",["runKernelRequest"]],
+ ["runKernelRequest","session","a70bbf4f8b1eb87d0d2098043cd57b32150a5904869d925804eb24ec8bdf1f8d","generic-host",["runKernelRequest"]],
+ ["runKernelRequest","permits","32fd45cc76ce3851211f2dbe9551682b65f1244a0fc141863f08c6e39d90cd79","generic-host",["runKernelRequest"]],
+ ["runKernelRequest","finalize","48e9ac524c043d97dff08b2cba186194d921903c3cad19622125d4c9e131b208","generic-host",["runKernelRequest"]],
+ ["runKernelRequest","start","5a4b07ae05a97dff3b94a529ca3ffa9c72a9f34649b1c7ef4c980c03976502cf","generic-transport",["runKernelRequest"]]
+];
 export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
+ if(browser==='429af85f9de656797ad3c0a7f2cd0faa1eb95d3b674224dece52977111e8559d'&&
+    edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
+    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408'){
+   const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
+   if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites]);
+   return;
+ }
  if(path==='/manager-app.js'&&browser==='1503394acf8edd2305c11f6f11a7d0ca4166a40434e8b89b919f0e30c2944b92')
    matchSites(rows,tree,guardedSites);
  // #8 issuecomments 7974936873 and 7976502487 cover only these exact triples.
