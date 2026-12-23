@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {assembleComponent} from '../verifier/component.mjs';
 import {identify} from '../verifier/subject.mjs';
 import {projectWitness} from '../verifier/release-evidence.mjs';
-import {scoped,image,reviewedChild} from './measurement-inputs.mjs';
+import {scoped,image,ownerFixed,reviewedChild} from './measurement-inputs.mjs';
 const raw=read(image);
 assert.equal(createHash('sha256').update(raw).digest('hex'),reviewedChild);
 const candidate=JSON.parse(raw),asset=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
@@ -34,7 +34,7 @@ if(scoped){
  const bytes=Buffer.byteLength(JSON.stringify(copy));
  assert.equal(bytes+remaining,8388607);
  console.log({candidate:raw.length,withBothBodies:bytes,remaining,releaseReady:false});
- if(['peer-address','json-headers','routed-headers','successor-policy','authority-parts','identity-observations','directory-transaction','transaction-editor','issuer-requests','issuer-registration','issuer-browser-checks','live-version','live-continuity','edge-response','catalog-locals','combined-live','combined-account-views','issuer-transport'].includes(image)){
+ if(!ownerFixed){
    // Negative rehearsal only. Prove that no other bytes changed before
    // evaluating the exact two-body copy in the disconnected worker.
    const {compareAttachment}=await import('../verifier/evidence-binding.mjs');

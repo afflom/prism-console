@@ -667,6 +667,15 @@ node tests/staging-integrity.mjs --measurement
 node tests/measurement-witness.mjs
 ```
 
+For another local measurement, add one reviewed bundle SHA-256 and source
+BLAKE3 pair to the [measurement inputs](../../build/dispatch-model/tests/measurement-images.mjs).
+Use the same image name for both review commands and `PRISM_MEASURE_IMAGE`.
+The capability and admission checks read the bundle digest from that row.
+The standards replay also checks the source digest and rebuilds the bundle.
+New rows run the signed refusal checks by default. Only the historical
+`owner-fixed` and `measurement-combined` runs omit them. A measurement
+cannot authorize a release.
+
 The earlier 79e31cf6 controller failed JS admission at part index 4 of
 nine. A partial replay then reconstructed the wrong signed part count.
 The probe now reports the original refusal immediately if it would stop
@@ -1017,3 +1026,25 @@ that verifier, despite 832 modeled functions and zero inherited handlers.
 Dropping a form, direct edit or child-process denial fails even with recomputed
 report pins. These are negative controls. The measured capability remains
 `runtime.accepted=false` and admission still refuses ranks 30 and 32.
+
+### Signed staging after the readback correction
+
+The original ordered browser d020162a stopped at part 7 of 10 of
+`/manager-app.js` with BRITTLE_ADMISSION_PATTERN_FORBIDDEN. On the
+[corrected browser](https://github.com/afflom/prism-console/blob/220e242/docs/evidence/journey-readback.md)
+the native and portable builds both produced c02bcefe, 8,348,095 bytes.
+Each accepted all 15 JavaScript parts and passed 86 independent checks.
+
+Use the ordered-readback.json output from #8 in build/dispatch-model/build.
+Run from build/dispatch-model with the contributor dependencies installed.
+
+```sh
+export PRISM_MEASURE_IMAGE=ordered-readback
+node tests/factor-probes.mjs --measurement transactions
+node tests/staging-integrity.mjs --measurement
+```
+
+The isolated fixture checked 174 signatures for 40 non-evidence assets
+and recorded 173 writes. Only runtime-capabilities.json was refused,
+at rank 30. The independent replay rejected truncation and 16 other
+mutations. No installed ledger, release signature or promotion was used.
