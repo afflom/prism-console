@@ -32,3 +32,23 @@ draft, personal publication, app launch, release handoff or real provider
 journeys. The J-26 through J-28 probes and the execution journeys with
 the same numeric prefixes have different IDs. This run does not establish
 publisher acceptance, durable storage or a live provider login.
+
+## Private publication and application launch
+
+Repeat the command above with `--personal` and a fresh evidence path.
+The [extended record](peer-personal.json) used 5f55d2ca. The enrolled
+holder stored a draft, signed a private namespace commit, reloaded,
+pinned the app and ran its bind action. The returned model matched the
+published model. The sandbox had no privileges, the media matched the
+verified receipt and the application reached Bound. The system revision
+and version stayed unchanged. The test blocks service worker scripts at
+the network boundary because Playwright's injected blocker reads
+navigator.serviceWorker in opaque frames. Chromium reported no page errors.
+
+The active run passed 33 of 37 journeys and all 26 public probes. After
+revocation J-13 and J-14 withdrew success, leaving 31 journeys and 25
+probes passing. Both runs executed 34 journeys and refused eight altered
+records each, including a missing seal and an unverified media receipt.
+J-24 failed. J-26 durable handoff, J-29 release handoff and J-32 provider
+linking were absent. This in-memory fixture does not establish hosted
+acceptance.

@@ -6,7 +6,7 @@ import {blake3} from '@noble/hashes/blake3';
 import {reviewPeerRun} from '../verifier/peer-measurements.mjs';
 const digest=x=>'blake3:'+Buffer.from(blake3(x)).toString('hex');
 
-export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault}){
+export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault,personal,request,workspace}){
  const uiPath='/artifacts/console-ui-model.json',ui=JSON.parse(doc.assets[uiPath].bodyText);
  const source=doc.assets['/artifacts/prism-workspace-source.json'].bodyText;
  const model=JSON.parse(source);
@@ -18,10 +18,12 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault}
  const inspection={ui:ui.modelKappa,source:doc.manifest.sourceBlake3,bundleBlake3:digest(raw),version:model.version,built:{transitionCases}};
  const expected=JSON.parse(readFileSync(new URL('../verifier/policy.json',import.meta.url))).browser;
  assert.deepEqual(ui.userJourneys.map(j=>j.id),expected);
+ if(personal)await personal.publish({page,origin,subject,request,workspace});
  await page.goto(origin+'/#onboarding');
  await page.locator('#onb-tab-4').click();
  await page.locator('#onb-test-agent-btn').click();
  await page.waitForFunction(()=>document.getElementById('onb-agent-out').textContent.includes('revocation verified'),null,{timeout:40000});
+
  await page.goto(origin+'/#testnet');
  const run=async revoked=>{
    calls.length=0;
@@ -42,7 +44,7 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault}
    await page.waitForFunction(()=>window.nextPeerRun,null,{timeout:240000});
    const suite=JSON.parse(await output.textContent());
    const input={suite,calls:calls.splice(0)};
-   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked);
+   const check=value=>reviewPeerRun(ui,inspection,subject,value,revoked,!!personal);
    const summary=check(input);
    // Challenge the independent replay without exposing the raw account data.
    const changes=[
@@ -53,6 +55,10 @@ export async function peerMeasurements({page,doc,raw,origin,subject,calls,fault}
      x=>x.suite.results.push(x.suite.results[0]),
      x=>x.suite.allPassed=!x.suite.allPassed
    ];
+   if(personal)changes.push(
+     x=>x.suite.results.find(r=>r.id==='J-27-namespace-sovereign-personal-scm').evidence.steps[1].sealed=false,
+     x=>x.suite.results.find(r=>r.id==='J-28-personal-prism-app-launch').evidence.steps[1].receiptVerified=false
+   );
    for(const change of changes){
      const copy=structuredClone(input);
      change(copy);

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {reviewBrowserProbes} from './browser-probes.mjs';
 
-export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked){
+export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked,personal=false){
  const replay=reviewBrowserProbes(ui,suite,inspection);
  const ids=ui.userJourneys.map(j=>j.id);
  const rows=new Map(suite.results.map(row=>[row.id,row]));
@@ -43,7 +43,18 @@ export function reviewPeerRun(ui,inspection,subject,{suite,calls},revoked){
  assert.equal(assistant.pass,true);
  assert.deepEqual(assistant.evidence.steps,[{step:'register',role:'contributor'},{step:'authorized',ownList:true},
    {step:'isolation',status:403},{step:'revoked',status:401,inactive:true}]);
- const steps=Object.fromEntries([enrollment,profile,assistant].map(r=>[r.id,r.evidence.steps]));
+ const checked=[enrollment,profile,assistant];
+ if(personal){
+   const publication=rows.get('J-27-namespace-sovereign-personal-scm');
+   const launch=rows.get('J-28-personal-prism-app-launch');
+   assert.ok(publication?.pass&&launch?.pass);
+   assert.deepEqual(publication.evidence.steps,[{step:'reload',priorPage:true},{step:'private',sameCommit:true,sealed:true},
+     {step:'system',sameRevision:true}]);
+   assert.deepEqual(launch.evidence.steps,[{step:'pin',pinned:true},{step:'media',sandboxed:true,receiptVerified:true},
+     {step:'transition',sameModule:true,sameTransition:true}]);
+   checked.push(publication,launch);
+ }
+ const steps=Object.fromEntries(checked.map(r=>[r.id,r.evidence.steps]));
  return {...replay,observed:[...rows.keys()],steps,total:ids.length,executed:rows.size,journeysPassed:suite.passed,allPassed:suite.allPassed,
    identity:identity.pass,diagnostic:diagnostic.pass,authorities,failed,missing};
 }

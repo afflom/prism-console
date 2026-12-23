@@ -15,6 +15,8 @@ import {expected,reviewCrossOsIdentity} from '../verifier/cross-os-identity.mjs'
 
 const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?fallback:process.argv[at+1]};
 const measurements=process.argv.includes('--measurements');
+const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal():null;
+if(personal)assert.ok(measurements);
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
@@ -75,13 +77,16 @@ const fault=(role,kind)=>ends[role].tell({fault:kind});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const errors=[],matrix=[];
 let auth,subject;
-const page=await browser.newPage({serviceWorkers:'block'});
+// Playwright's block init script reads navigator.serviceWorker even in opaque
+// sandbox frames. Refuse worker scripts at the context boundary instead.
+const page=await browser.newPage(personal?{}:{serviceWorkers:'block'});
+if(personal)await page.context().route('**/*',item=>item.abort());
 page.setDefaultTimeout(12000);
 const by=id=>page.locator('#'+id);
 page.on('pageerror',error=>errors.push(error.message));
 await page.route('**/*',async item=>{
  const r=item.request(),u=new URL(r.url());
- if(u.origin!==origin)return item.abort();
+ if(u.origin!==origin||r.headers()['service-worker']==='script')return item.abort();
  const dynamic=measurements&&(!['GET','HEAD'].includes(r.method())||
    (doc.manifest.previewParam&&u.searchParams.has(doc.manifest.previewParam))||
    doc.manifest.dynamicPaths.includes(u.pathname)||doc.manifest.dynamicPrefixes.some(p=>u.pathname.startsWith(p)));
@@ -89,6 +94,7 @@ await page.route('**/*',async item=>{
    const reply=await request('native',u.pathname+u.search,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
    const text=await reply.text();
    if(u.pathname==='/mcp'||u.pathname==='/graphql'){
+     if(personal&&u.pathname==='/mcp'&&r.method()==='POST')personal.observe(r,JSON.parse(text));
      const data=JSON.parse(text).result?.structuredContent?.data;
      if(data?.userAccount?.account&&r.headers().authorization)auth=r.headers().authorization;
      if(data?.registerUserAccount?.enrolled)subject=data.registerUserAccount.subject;
@@ -193,7 +199,7 @@ try{
  let probes;
  if(measurements){
    const {peerMeasurements}=await import('./peer-measurements.mjs');
-   probes=await peerMeasurements({page,doc,raw,origin,subject,calls,fault});
+   probes=await peerMeasurements({page,doc,raw,origin,subject,calls,fault,personal,request,workspace:async()=>(await graphql('native','{ workspace { version revision } }')).workspace});
    await page.goto(origin+'/#home');
    await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
    if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();
