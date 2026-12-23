@@ -8,18 +8,19 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
 import {sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
-import {decisionImage} from '../verifier/proposal-decisions.mjs';
+import {decisionImage,sharedEditorImage} from '../verifier/proposal-decisions.mjs';
 import {defaultRules,defaultHelpers,contextHelpers,readbackContext,readbackContextImage} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const page='/manager-app.js',readers=['Delegation','Handoff','Personal','Account','Review','Continuity'];
-const context=process.argv[2]==='--context';
+const shared=process.argv[2]==='--shared-editor';
+const context=shared||process.argv[2]==='--context';
 const pairs=[['shared-enrollment',sharedEnrollmentImage],['proposal-decisions',decisionImage]];
 const family=[['grant-policy',grantPolicyImage],['grant-version',grantVersionImage],['operation-review',operationImage],['grant-ui',grantUiImage]];
 const ui=[['issuer-ui',issuerUiImage]];
-for(const [name,pin] of context?[['readback-context',readbackContextImage]]:process.argv[2]==='--ui'?ui:process.argv[2]==='--family'?family:pairs){
+for(const [name,pin] of shared?[['shared-editor',sharedEditorImage]]:context?[['readback-context',readbackContextImage]]:process.argv[2]==='--ui'?ui:process.argv[2]==='--family'?family:pairs){
  const bytes=readFileSync('build/'+name+'.json');
  assert.equal(sha(bytes),pin);
  const bundle=JSON.parse(bytes),text=bundle.assets[page].bodyText;

@@ -1,3 +1,5 @@
+import {sharedEditorImage} from '../verifier/proposal-decisions.mjs';
+const sharedEditor=process.argv[2]==='--shared-editor';
 // Independent checks on the emitted functions. Use a simulated reviewer and signer.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -10,8 +12,8 @@ import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
 
 const integrated=process.argv[2]==='--proposal-editor';
-const raw=readFileSync(integrated?'build/proposal-editor.json':'build/editor-choices.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),integrated?proposalEditorImage:editorChoicesImage);
+const raw=readFileSync(sharedEditor?'build/shared-editor.json':integrated?'build/proposal-editor.json':'build/editor-choices.json');
+assert.equal(createHash('sha256').update(raw).digest('hex'),sharedEditor?sharedEditorImage:integrated?proposalEditorImage:editorChoicesImage);
 const image=JSON.parse(raw),page='/manager-app.js',source=image.assets[page].bodyText;
 const plan=JSON.parse(image.assets[sourcePath].bodyText).runtime.signingJourney;
 const tree=parse(source,{sourceType:'module',ecmaVersion:'latest',locations:true});

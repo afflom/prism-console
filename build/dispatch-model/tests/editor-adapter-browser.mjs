@@ -1,3 +1,5 @@
+import {sharedEditorImage} from '../verifier/proposal-decisions.mjs';
+const sharedEditor=process.argv[2]==='--shared-editor';
 import {proposalEditorImage} from '../verifier/editor-choices.mjs';
 const integrated=process.argv.includes('--proposal-editor');
 // Run the emitted editor adapters in Chromium. Stub the boundary ports only.
@@ -9,8 +11,8 @@ import {parse} from 'acorn';
 import {chromium} from 'playwright';
 import {editorChoicesImage} from '../verifier/editor-choices.mjs';
 
-const raw=readFileSync(integrated?'build/proposal-editor.json':'build/editor-choices.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),integrated?proposalEditorImage:editorChoicesImage);
+const raw=readFileSync(sharedEditor?'build/shared-editor.json':integrated?'build/proposal-editor.json':'build/editor-choices.json');
+assert.equal(createHash('sha256').update(raw).digest('hex'),sharedEditor?sharedEditorImage:integrated?proposalEditorImage:editorChoicesImage);
 const page=JSON.parse(raw).assets['/manager-app.js'].bodyText;
 const tree=parse(page,{sourceType:'module',ecmaVersion:'latest'});
 const names=['graphValue','deskPut','compileLiveBundlesInPrism','deskValue','deskAct'];

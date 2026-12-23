@@ -1,5 +1,5 @@
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
-import {decisionImage,proposalDecisions} from '../verifier/proposal-decisions.mjs';
+import {decisionImage,proposalDecisions,decisionSites} from '../verifier/proposal-decisions.mjs';
 // Compare the two emitted reviewers with an isolated admission oracle.
 // No signature, live receipt or submission is produced.
 import assert from 'node:assert/strict';
@@ -149,19 +149,16 @@ function inventory(bundle){
  return {reviewed,rows:callbacks.modules.find(m=>m.path==='/manager-app.js').rows,open:decisions.counts.modelTargetCallbacks};
 }
 const current=inventory(after.bundle),prior=inventory(before.bundle);
-if(decision){
- assert.deepEqual(current.reviewed,prior.reviewed);
- assert.equal(current.open,prior.open);
-}else{
- assert.deepEqual(current.reviewed.filter(r=>!operationSites.some(site=>site[2]===r[3])),prior.reviewed);
- assert.equal(current.reviewed.length,prior.reviewed.length+9);
- assert.equal(current.open,prior.open-9);
-}
+const added=decision?decisionSites:operationSites;
+assert.deepEqual(current.reviewed.filter(r=>!added.some(site=>site[2]===r[3])),prior.reviewed);
+assert.equal(current.reviewed.length,prior.reviewed.length+added.length);
+assert.equal(current.open,prior.open-added.length);
+const sites=decision?[...operationSites,...decisionSites]:operationSites;
 const page='/manager-app.js',tree=parse(after.bundle.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
 const check=primitiveReviewSnapshot(after.bundle),bare=structuredClone(current.rows);
 for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
 check(page,structuredClone(bare),tree);
-for(const [entry,name,hash] of operationSites){
+for(const [entry,name,hash] of sites){
  for(const edit of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
   const rows=structuredClone(bare);
   const hit=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
@@ -170,4 +167,4 @@ for(const [entry,name,hash] of operationSites){
   assert.throws(()=>check(page,rows,tree),/Unreviewed host helper|Moved host helper/);
  }
 }
-console.log('Eighteen owner and digest mutations refused.',current.reviewed.length,'reviewed',current.open,'open');
+console.log(2*sites.length,'owner and digest mutations refused.',current.reviewed.length,'reviewed',current.open,'open');

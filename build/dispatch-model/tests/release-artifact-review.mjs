@@ -6,13 +6,13 @@ import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {releaseReview as original} from '../src/release-review.mjs';
 import {operationImage} from '../verifier/operation-review.mjs';
-import {decisionImage} from '../verifier/proposal-decisions.mjs';
+import {decisionImage,sharedEditorImage} from '../verifier/proposal-decisions.mjs';
 import {parse} from 'acorn';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
 const base64=text=>Buffer.from(text).toString('base64');
 const file=process.argv[2];
-const fixtures={'--proposal-decisions':['proposal-decisions',decisionImage],'--operation-review':['operation-review',operationImage]};
+const fixtures={'--shared-editor':['shared-editor',sharedEditorImage],'--proposal-decisions':['proposal-decisions',decisionImage],'--operation-review':['operation-review',operationImage]};
 if(file)assert.ok(Object.hasOwn(fixtures,file));
 const [name,pin]=file?fixtures[file]:['release-models'];
 const raw=readFileSync('build/'+name+'.json');
@@ -31,6 +31,18 @@ function observe(obj,path=''){
    Object.defineProperty(obj,key,{get(){pending.delete(name);return value}});
   }
  }
+}
+// A test-only wire contract renames the field in the declaration and
+// in the model. No changed contract is compiled or sent.
+const renamed=process.argv[3]==='--rename';
+assert.equal(process.argv.length,renamed?4:file?3:2);
+const field=renamed?'uploadedParts':'stagedArtifacts';
+if(renamed){
+ assert.equal(file,'--shared-editor');
+ const fields=protocol.candidate.fields;
+ assert.equal(fields.at(-1),'stagedArtifacts');
+ fields[fields.length-1]=field;
+ protocol.policy.decision.artifacts=field;
 }
 if(protocol.policy.decision)observe(protocol.policy.decision);
 if(pin){
@@ -61,7 +73,7 @@ for(const kind of ['chunk','kernel-head']){
    {version:'1.53.0',kernelSha256:sha256,kernelBlake3:blake3};
  const item={kind,path,label:path,blake3,sha256,tagSha256:sha(kind),artifactUuid:'1'.repeat(80),
    predicateSha256:sha(canonical(predicate))};
- const proposal={candidateUuid:'2'.repeat(80),targetVersion:'1.53.0',stagedArtifacts:[item]};
+ const proposal={candidateUuid:'2'.repeat(80),targetVersion:'1.53.0',[field]:[item]};
  const fields={proposal:proposal.candidateUuid,artifactUuid:item.artifactUuid,kind,label:path,productionTag:item.tagSha256};
  const statement={_type:'https://in-toto.io/Statement/v1',subject:[
    {name:namespace,digest:{sha256:item.tagSha256}},
@@ -101,7 +113,7 @@ for(const field of testnet.contract.telemetry)signal.payload[field]=field==='ope
  digest(canonical(ops)):testnet.expected[field];
 Object.assign(signal.payload,{standardsVerified:true,standardsFailed:0,standardsVerifiedCount:36,
  kernelSha256:receipt.kernel.sha256,kernelBundleBlake3:receipt.bundleBlake3});
-const vars={expectedRevision:parent,targetVersion,summary:'Fixture kernel proposal',operations:[...ops,signal],stagedArtifacts:artifacts};
+const vars={expectedRevision:parent,targetVersion,summary:'Fixture kernel proposal',operations:[...ops,signal],[field]:artifacts};
 const candidateRevision=sha(canonical({baseRevision:parent,operations:vars.operations}));
 const core={type:'uor.graph.delta-candidate.v1',namespace,...vars,candidateRevision};
 const releaseKappa=digest(canonical(core)),predicate={...core,releaseKappa};
@@ -116,9 +128,9 @@ for(const route of ['scm','mcp']){
  assert.deepEqual(await compare(proposal,review),predicate);
  for(const edit of [r=>r.receipt.releaseReady=false,r=>r.receipt.parentRevision=sha('other'),
    r=>r.receipt.kernel.sha256=sha('other'),r=>r.receipt.bundleBlake3=digest('other'),
-   r=>r.vars.stagedArtifacts.pop(),r=>r.vars.stagedArtifacts.shift(),
-   r=>r.vars.stagedArtifacts[1].predicateSha256=sha('different'),
-   r=>r.vars.stagedArtifacts.reverse(),r=>r.vars.targetVersion='1.52.0',
+   r=>r.vars[field].pop(),r=>r.vars[field].shift(),
+   r=>r.vars[field][1].predicateSha256=sha('different'),
+   r=>r.vars[field].reverse(),r=>r.vars.targetVersion='1.52.0',
    r=>r.vars.operations.at(-1).payload.standardsVerified=false]){
    const changed=structuredClone(review);
    edit(changed);
@@ -175,7 +187,7 @@ if(pin){
     (bytes,result)=>{calls++;assert.equal(bytes,prepared.paeBase64);assert.deepEqual(result,predicate)});
    await run(prepared,review);
    for(const change of [r=>r.route='constructor',r=>r.kind='kernel',r=>r.vars.targetVersion=targetVersion,
-    r=>delete r.vars.summary,r=>delete r.signer,r=>r.vars.stagedArtifacts=[],r=>r.vars.expectedRevision='bad']){
+    r=>delete r.vars.summary,r=>delete r.signer,r=>r.vars[field]=[],r=>r.vars.expectedRevision='bad']){
     const changed=structuredClone(review);
     change(changed);
     await assert.rejects(run(prepared,changed));

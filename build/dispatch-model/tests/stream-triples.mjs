@@ -1,3 +1,4 @@
+import {sharedEditorImage} from '../verifier/proposal-decisions.mjs';
 // Three outstanding subscriptions. Resolve each transport separately and
 // compare retained URI/title pairs, not just the number of rendered rows.
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import {load} from './stream-fixture.mjs';
 import {sharedEnrollmentImage,streamIssuanceImage} from '../verifier/signing-journey.mjs';
 
 const original=load('shared-enrollment',sharedEnrollmentImage);
-const fixed=load('stream-issuance',streamIssuanceImage);
+const fixed=process.argv[2]==='--shared-editor'?load('shared-editor',sharedEditorImage):load('stream-issuance',streamIssuanceImage);
 const orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
 const drain=()=>new Promise(resolve=>setImmediate(resolve));
 const uris=['a','b','c'].map(n=>'uor://example/'+n);
