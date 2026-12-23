@@ -33,4 +33,5 @@ for(const [name,edits] of [['edited',[edit]],['reverted',[edit,{op,value:'first'
  else {
    assert.equal(hash(bytes),'d91fa2632969a05de9c5e112655d1758cdd988fbfacfe949b7c3d5a12f798b3e');
    writeFileSync('build/studio-operation-'+(portable?'portable':'native')+'.json',bytes);
+ }
 }
