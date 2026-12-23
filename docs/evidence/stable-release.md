@@ -702,3 +702,34 @@ The activation and serving tests used a separate fixture with disposable
 signatures and simulated promotion. Seven serving controls and two
 activation controls failed as expected. No publisher approval or change
 to stable resulted from these checks.
+
+## Combined browser receiver comparison
+
+Build [the combined parent](https://github.com/afflom/prism-console/blob/caf0876/docs/evidence/combined-browser.md)
+from #8 at f6c6880. With the contributor build available on this branch,
+run from build/dispatch-model using the absolute path of that build.
+
+```sh
+node tests/stable-release.mjs "$BRIDGE/build/combined-browser.json"
+```
+
+The exact input is 7,996,987 bytes with SHA-256
+`72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800`.
+The browser plan from #27 c732026 matched each receiver path, payload,
+tag and BLAKE3 value. The 211 bundle parts reconstructed the original
+input. The ordered stream SHA-256 using the convention above is
+`fd56a4b79c3c1a184dee26ea387fc7da4f600203cde4e145b4599ae9c6b88dd6`.
+
+| Receiver input | Combined parent | Earlier 51a56416 |
+| --- | ---: | ---: |
+| Asset parts, including 10 controller parts | 171 | 176 |
+| Bundle parts | 211 | 220 |
+| Full records including the head | 383 | 397 |
+| Compact inline entries | 12 | 12 |
+
+The disposable receiver checked all 42 assets and rejected missing
+runtime declarations at full index 98 and compact index 4. The local
+rollback restored the archived 1.51.0 bytes with SHA-256
+`4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+Activation and serving checks use a separate admitted fixture. This run
+does not approve the combined parent or modify stable.

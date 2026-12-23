@@ -18,7 +18,9 @@ const installedChild='821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdff
 const combinedLive='6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be';
 const issuerTransport='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536';
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
+const combinedBrowser='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
 const measured=new Map([
+ [combinedBrowser,[10,171,211]],
  [sharedBrowser,[10,176,220]],
  [installedChild,[9,176,221]],
  [combinedLive,[10,176,219]],
@@ -50,6 +52,12 @@ for(const part of stageInputs(raw)){
  paths.push(part.path);
  receipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
  if(part.path==='/kernel/uor-kernel-bundle.json')kc.push({blake3:part.blake3,tagSha256:part.tagSha256});
+}
+if(sha(raw)===combinedBrowser){
+ // The browser and receiver independently agree on the ordered path and
+ // payload of each part, including the 211 pieces of the smaller bundle.
+ assert.equal(receipts.length,382);
+ assert.equal(stagingDigest.digest('hex'),'fd56a4b79c3c1a184dee26ea387fc7da4f600203cde4e145b4599ae9c6b88dd6');
 }
 if(sha(raw)===sharedBrowser){
  // The isolated installation and both edits also have 396 parts.
@@ -364,9 +372,9 @@ const parentCompact=compactRows(raw,parentStagedArtifacts,directory,parentTransp
 assert.equal(parentCompact.length,12);
 // #34's first rejected asset on a disposable installation. Synthetic
 // signatures here test transport requirements only. No publisher receipts.
-if([installedChild,combinedLive,issuerTransport,sharedBrowser].includes(sha(raw))){
+if([installedChild,combinedLive,issuerTransport,sharedBrowser,combinedBrowser].includes(sha(raw))){
  const path='/artifacts/runtime-capabilities.json';
- const position=[installedChild,sharedBrowser].includes(sha(raw))?98:97;
+ const position=[installedChild,sharedBrowser,combinedBrowser].includes(sha(raw))?98:97;
  const row=parentStagedArtifacts[position];
  assert.equal(row.path,path);
  assert.equal(row.blake3,'blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1');
