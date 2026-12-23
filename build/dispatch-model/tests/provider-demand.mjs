@@ -1,5 +1,5 @@
 import {demandOptions,reviewDirectory} from './provider-demand-options.mjs';
-import {selectedOrigin,signingBrowser,enrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {selectedOrigin,signingBrowser,enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 // Start a fresh installation, prove reachability before accepting credentials,
 // and retire the workspace when the holder presses Enter or disconnects.
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import {captureJ30} from './j30-browser-capture.mjs';
 import {createSessionRecorder} from '../verifier/browser-capture.mjs';
 import {googleIssuer} from '../verifier/provider-link.mjs';
 
-const signing=process.argv[2]==='--enrollment'?enrollmentBrowser:process.argv[2]==='--reader-signing'?signingBrowser:null;
+const signing=process.argv[2]==='--shared-enrollment'?sharedEnrollmentBrowser:process.argv[2]==='--enrollment'?enrollmentBrowser:process.argv[2]==='--reader-signing'?signingBrowser:null;
 const combined=signing||['--combined-live','--issuer-transport','--shared-browser','--combined-browser'].includes(process.argv[2]);
 const {candidate,projected,projectionPath}=signing??(combined?
  selectedOrigin(process.argv[2]==='--combined-live'?[]:[process.argv[2]]):{});

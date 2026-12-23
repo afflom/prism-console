@@ -5,10 +5,10 @@ import {request} from 'node:https';
 import {X509Certificate,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
-import {signingBrowser,enrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {signingBrowser,enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 
 export function loopback(origin,port,certificate,imageSha256){
- const domain=[enrollmentBrowser,signingBrowser].some(p=>p.projected===imageSha256)?'review.test':'bridge.test';
+ const domain=[sharedEnrollmentBrowser,enrollmentBrowser,signingBrowser].some(p=>p.projected===imageSha256)?'review.test':'bridge.test';
  assert.equal(origin,'https://'+domain);
  assert.ok(Number.isInteger(port)&&port>0&&port<=65535);
  const ca=readFileSync(certificate),cert=new X509Certificate(ca);

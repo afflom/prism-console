@@ -1792,3 +1792,36 @@ comparison. Both native and portable MCP agreed with GraphQL on
 Each rejected two wrong issuers and two wrong resources. Both journey
 inventories passed with eight substitutions rejected. All six package
 files passed checksum verification. No publisher installation was made.
+
+### Shared worker access, provider preflight and delegation
+
+Use the installation above, Chromium and the pinned tools on PATH. Set
+the three directories to the dispatch-model roots for #8 (61fe41a),
+#34 (cba173e) and #38 (132f0f2).
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac
+node --max-old-space-size=4000 tests/founding-access-review.mjs --retained build/founding-shared-enrollment.json --revision
+node tests/provider-demand.mjs --shared-enrollment --smoke
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs --shared-enrollment "$runtime" "$release" "$stable"
+```
+
+[Disposable access evidence](founding-shared-enrollment.json) covers
+62 responses, three restarts and 12 member transition checks with no
+off-ledger responses. A separate contributor resumed a sealed edit after
+restart. A wrong key failed. The provider smoke run on review.test recorded
+11 responses and J-30 digest
+`5d924eba7825e7ba8e545678c3e42d7c1a9111440878bf3d457dce0510169c85`.
+It reached the first five J-32 steps. Human sign-in and verified linking
+remain open.
+
+J-29 independently reproduced the 8,174,872-byte SDK successor
+`bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead`.
+The agent saved 29 private records in 36 responses. Fourteen substitutions
+and twelve changed plans failed. Fresh readback checked five files and 28
+parts in 38 responses. The maintainer rechecked eight responses without
+publisher writes. The 1.51.0 receiver verified 389 of 392 posts, with rows
+`b42c6e238060942c49266e384fb8b77d9ba25ac405f5c0f0acb25ea48c770725`.
+Runtime capabilities, standards witness and capability transcript failed
+at positions 100, 174 and 175. No inventory, queue change or submission
+resulted. The last command exits unsuccessfully and J-29 remains open.
