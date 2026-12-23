@@ -1,5 +1,6 @@
 import {signingPolicy} from './compact-image.mjs';
 import {inspectInventory} from './compact-inventory.mjs';
+import {inspectOwnership} from './account-ownership.mjs';
 import {edgeProtocol} from './protocol.mjs';
 import {expectedRecords} from './upload-records.mjs';
 import {linkedPins} from './linked.mjs';
@@ -50,7 +51,7 @@ import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false){
+export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false,studioImage=false){
  const outputs=Object.entries(slots).map(([name,index])=>'(export "inspect.'+name+'" (func '+index+'))');
  const bytes=parseWat(wat.slice(0,-1)+outputs.join('\n')+')');
  const table=[null],store=v=>v==null?0:table.push(v)-1,get=i=>table[i];
@@ -106,6 +107,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectNamespace(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json'],batched:compactImage}:{});
  if(compactImage)cases+=inspectInventory(memory,store,get,name=>exports['inspect.'+name]);
+  if(studioImage)cases+=inspectOwnership(memory,store,get,name=>exports['inspect.'+name],handle=>createHash('sha256').update(source.graph.identityKeys.accountHandle.domain+handle).digest('hex'));
  cases+=inspectGateway(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectArtifact(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectRestore(memory,store,get,name=>exports['inspect.'+name]);

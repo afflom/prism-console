@@ -49,7 +49,7 @@ export function uploadProgram(source){
  const edits=Object.entries(catalog.contracts).filter(([,v])=>v.type==='record')
    .map(([control,v])=>({op:'defineContract',control,value:v.targets}));
  for(const [name,v] of Object.entries(resolveRecords(edits)))assert.deepEqual(catalog.contracts[name],v);
- if(catalog.browserGuards)return browserGuardProgram(catalog,expected)+reviewProgram(source);
+ if(catalog.browserGuards)return browserGuardProgram(catalog,expected,Boolean(source.runtime.handoffReview))+reviewProgram(source);
  return 'const uploadChecks='+JSON.stringify(expected)+';\n';
 }
 export function expectedRecords(contracts,header,uploads){

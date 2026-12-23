@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import {composeModel,installCompositionRules,installDeclaredInterface} from './compose.mjs';
 import {replayFormContract} from './form-contract.mjs';
 
-export function replayFormWorkspace(src,lib,edits,defaults,applyPage,testnetPolicy=false,namedRun=false,machineAuthoring=false,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false,compact=false){
+export function replayFormWorkspace(src,lib,edits,defaults,applyPage,testnetPolicy=false,namedRun=false,machineAuthoring=false,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false,compact=false,studio=false){
  assert.ok(Array.isArray(edits));
  const author=src.graph.authoring,rows=lib.kernel.functions,services=src.runtime.services;
  const initialCount=rows.length,recordChanges=[],extensionOrder=[];
- if(compact)checkCompactServices(rows);
+ if(compact)checkCompactServices(rows,studio);
  assert.equal(initialCount,compact?831:handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824);
  let forms=replayFormContract(author.formSelection,[],defaults);
  const definitions=[],contracts=structuredClone(author.contracts);

@@ -1,5 +1,5 @@
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {compactImage,restoreNames} from './compact-image.mjs';
+import {compactImage,studioImage,restoreNames} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -65,7 +65,7 @@ const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyTe
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes){
  assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const compact=installation===compactImage;
+ const studio=installation===studioImage,compact=studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
@@ -165,10 +165,10 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    }
    if(!pages||!pageOps.has(edit.op))return false;
    replayPageEdits(src,[edit]);return true;
- },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact);
+ },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact,studio);
  const profile=compositionProfile(factorBytes?.toString(),definitions,'protocol');
  Object.assign(profile.factor,{recordChanges,namedRoutes:true,rebind:true,formContract:true,pages,instances,draftArgument,sharedRange,registry,
-   privateCommands,testnetImage:image,compactImage:compact,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
+   privateCommands,testnetImage:image,compactImage:compact,studioImage:studio,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
  const script=base.assets['/manager-app.js'];
  if(pages){
    assert.equal(script.bodyText.split(before).length,2);
@@ -207,7 +207,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    edge.bodyText=edge.bodyText.replace(prior,()=>edgeProtocol(src.runtime));
  }
  if(receiptEditor&&!predecessorBytes){
-   const guardsFrom=author=>browserGuardProgram(author,author.browserGuards.upload);
+   const guardsFrom=author=>browserGuardProgram(author,author.browserGuards.upload,!!src.runtime.handoffReview);
    const before=guardsFrom(asset(base,'prism-workspace-source').graph.authoring);
    assert.equal(script.bodyText.split(before).length,2);
    script.bodyText=script.bodyText.replace(before,()=>guardsFrom(src.graph.authoring));
@@ -234,7 +234,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const reviewed=structuredClone(src);
  reviewed.graph.contextSchema.properties.edits.items.properties.service.enum=Object.keys(src.runtime.services);
  const kernel=structuredClone(lib.kernel);
- if(compact)restoreNames(reviewed,kernel);
+ if(compact)restoreNames(reviewed,kernel,studio);
  let wasm;
  const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),

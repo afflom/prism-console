@@ -1,4 +1,4 @@
-import {compactLayouts,compactPorts} from './compact-image.mjs';
+import {compactLayouts,studioLayouts,compactPorts} from './compact-image.mjs';
 import {imageLayouts,imagePorts} from './testnet-image.mjs';
 import {fileLayouts,handoffFilePort} from './handoff-files.mjs';
 import {partIndexLayout} from './handoff-part-read.mjs';
@@ -68,6 +68,7 @@ const registryPorts={
  }
 };
 export function documentPorts(original,kernel,rules,runtime,profile,readEdits,plan=false,linked=false,diagnostic=false,values=false,writer=false,factor){
+ const images=factor?.studioImage?studioLayouts:compactLayouts;
  if(factor?.recordChanges?.length){
    const {recordChanges,...parent}=factor;
    return reviewRecordPorts(kernel,rules,recordChanges,(prior,services)=>
@@ -164,7 +165,8 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    if(factor.interfaces)handoff.dependencies.push("compiler.receiptValues");
  }
  for(const [name,prior,dependencies,ports] of bindings){
-   const pin=factor?.testnetImage&&name==='assetDocuments'?imageLayouts['compiler.assetDocuments']:
+   const pin=factor?.studioImage&&name==='assetDocuments'?images['compiler.assetDocuments']:
+     factor?.testnetImage&&name==='assetDocuments'?imageLayouts['compiler.assetDocuments']:
      factor?.recordingInput&&name==='assetDocuments'?recordingLayouts['compiler.assetDocuments']:
      factor?.manifest&&name==='assetDocuments'?manifestPins.assetDocuments:
      name==='manifestDocuments'&&factor?.statementChecks==='protocol'?protocolPins.manifestDocuments:prior;
@@ -189,7 +191,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    const inherited=factor.rebind?inheritedRules(rules):rules;
    verifyFactors(declared,kernel,inherited,factor);
    if(factor.measures)verifyMeasures(declared,kernel,factor.decisions?priorInstaller(inherited):rules,factor.measures);
-   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.compactImage?compactLayouts['compiler.controller']:factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers);
+   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.compactImage?images['compiler.controller']:factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers);
    if(factor.replay)replayPorts(declared,kernel,rules,factor.recovery,factor.compose,factor.interfaces,factor.instances,factor.namedRun,factor.testnetBuild,factor.resultModel?resultLayouts.workspace:undefined);
    if(factor.draftArgument){
      const port=declared['extension:mcp.draft'];
@@ -201,7 +203,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
      assert.ok(factor.rangeRows);
      const name='compiler.edgeHost',port=declared['compiler:'+name];
      assert.deepEqual(port.layouts,['a0fd460b58b6f40b9e88246b8e51d411537a75f33a27c47260ae6a1ccdb09132']);
-     const layout=factor.compactImage?compactLayouts[name]:factor.testnetImage?imageLayouts[name]:manifestPins.edgeHost;
+     const layout=factor.compactImage?images[name]:factor.testnetImage?imageLayouts[name]:manifestPins.edgeHost;
      assert.equal(digest(rules[name]),layout);
      port.layouts=[layout];
    }
@@ -301,14 +303,14 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    if(factor.handoffFiles)declared[572].dependencies.push(handoffFilePort.service);
    for(const name of ['editDecision','interactions','route']){
      const service='compiler.'+name;
-     const layout=factor.compactImage&&name==='editDecision'?compactLayouts[service]:factor.testnetImage&&name==='editDecision'?imageLayouts[service]:pagePins[name];
+     const layout=factor.compactImage&&name==='editDecision'?images[service]:factor.testnetImage&&name==='editDecision'?imageLayouts[service]:pagePins[name];
      assert.equal(digest(rules[service]),layout);
      declared['compiler:'+service].layouts=[layout];
    }
    Object.assign(declared['compiler:compiler.route'],{kinds:'vv',dependencies:['compiler.member']});
  }
  if(factor?.testnetImage)imagePorts(declared,rules,!!factor.compactImage);
- if(factor?.compactImage)compactPorts(declared,rules);
+ if(factor?.compactImage)compactPorts(declared,rules,factor.studioImage);
  return declared;
 }
 export function documentObservation(service,key,signature,target){

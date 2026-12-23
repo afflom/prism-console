@@ -20,13 +20,17 @@ export function reviewerCertificate(directory,subject){
  assert.equal(directory?.type,'prism.publisher.directory.v1');
  assert.equal(directory.publisher,'uor://uor.foundation','Another publisher issued the directory');
  assert.ok(typeof subject==='string'&&subject.length>0,'No reviewer was named');
- const rows=directory.issuedCertificates.map(row=>row.certificate).filter(c=>c.subject===subject);
+ const issued=directory.issuedCertificates.map(row=>row.certificate),rows=issued.filter(c=>c.subject===subject);
  assert.equal(rows.length,1,'The directory must name one reviewer');
  const [certificate]=rows,raw=certificate.publicKey?.raw;
  assert.equal(certificate.issuer,directory.publisher,'Another issuer certified the reviewer');
  assert.equal(certificate.revoked,false,'Reviewer certificate is revoked');
- assert.ok(['maintainer','contributor'].includes(certificate.role),'The directory does not permit this role');
+ assert.equal(certificate.role,'maintainer','Only a maintainer can review a release');
  assert.match(String(raw),/^[A-Za-z0-9_-]{43}$/,'Reviewer certificate has no Ed25519 key');
+ // Compare key bytes, because base64url can spell the same key in several ways.
+ const bytes=text=>Buffer.from(String(text),'base64url').toString('hex');
+ assert.equal(Buffer.from(raw,'base64url').toString('base64url'),raw,'Reviewer key is not in canonical form');
+ assert.ok(!issued.some(c=>c!==certificate&&bytes(c.publicKey?.raw)===bytes(raw)),'Another subject has the reviewer key');
  const publicKey=createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:raw}});
  return {subject,certificateSha256:sha(canonical(certificate)),keySha256:sha(raw),spkiSha256:sha(publicKey.export({type:'spki',format:'der'})),publicKey};
 }

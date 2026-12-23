@@ -73,6 +73,8 @@ if(dir){
    ['a fixture identity',v=>{v.identity.kind='fixture'},assert.AssertionError],
    ['an unlisted reviewer',v=>{v.subject='uor://unlisted'},/must name one reviewer/],
    ['a revoked reviewer',v=>{v.directory.issuedCertificates[0].certificate.revoked=true},/revoked/],
+   ['a contributor',v=>{v.directory.issuedCertificates[0].certificate.role='contributor'},/Only a maintainer/],
+   ['a shared reviewer key',v=>{const [row]=v.directory.issuedCertificates;v.directory.issuedCertificates.push({...row,certificate:{...row.certificate,subject:'uor://other'}})},/Another subject has the reviewer key/],
    ['the owner as signer',v=>{v.directory.issuedCertificates[0].certificate.publicKey.raw=owner.key.x},/need separate keys/],
    ['the reader as owner',v=>{v.accounts.reviewer.key=owner.key},/need separate keys/],
    ['an account without a credential',v=>{delete v.accounts.reviewer.key.d},/access token or its private key/],

@@ -8,6 +8,7 @@ import {createServer} from 'node:http';
 import {test} from 'node:test';
 import {reviewerConnection} from '../verifier/reviewer-connection.mjs';
 import {testnetImage} from '../verifier/testnet-image.mjs';
+import {studioImage} from '../verifier/compact-image.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const network=globalThis.fetch;
@@ -140,18 +141,20 @@ if(slot)test('reviews an edit on the packaged Testnet worker',async()=>{
  await import('./independent-review-session.mjs');
  const {publisherResolver,origin}=await import('./publisher-resolver.mjs'),{slotProbe}=await import('./slot-probe.mjs');
  const raw=readFileSync(join(slot,'publisher-testnet.json')),tmp=mkdtempSync(join(tmpdir(),'prism-reviewer-'));
+ // #35 pins each package by name. The new one is still a proposal there.
+ const variant=sha(raw)===studioImage&&'review';
  try{
-   const resolver=await publisherResolver(raw,()=>{throw Error('Workspace binding bypassed')}),probe=await slotProbe(slot,tmp,origin,raw);
+   const resolver=await publisherResolver(raw,()=>{throw Error('Workspace binding bypassed')},undefined,undefined,false,undefined,variant),probe=await slotProbe(slot,tmp,origin,raw,variant);
    await rehearse({raw,edits:[...JSON.parse(readFileSync('models/compiler-release-lineage.json')),{op:'setPublisherTitle',value:'Independent review'}],origin,ledgerSha256:probe.ledgerSha256,writes:probe.writes,
      open(directory){const worker=probe.connection();return {send:(url,init)=>worker.send(url.pathname,init,{PRISM_DIRECTORY:directory}),close:worker.close}},
      async judge({saved,installed,review,reads}){
        const before=probe.writes(),{result,requests}=await review(reads,{step:'reopen'});
-       assert.equal(installed,testnetImage);assert.equal(result.review.installation,testnetImage);
-       assert.equal(result.review.bundleSha256,saved.bundle);assert.notEqual(saved.bundle,testnetImage);
+       assert.ok([testnetImage,studioImage].includes(installed),'Another package');assert.equal(result.review.installation,installed);
+       assert.equal(result.review.bundleSha256,saved.bundle);assert.notEqual(saved.bundle,installed);
        assert.equal(result.review.operations,3);assert.equal(result.review.releaseReady,false);
-       assert.deepEqual(result.session,{step:'reopen',installation:testnetImage,ledgerSha256:probe.ledgerSha256,responses:requests-1});
+       assert.deepEqual(result.session,{step:'reopen',installation:installed,ledgerSha256:probe.ledgerSha256,responses:requests-1});
        assert.equal(result.ledgerWrites,0);assert.equal(probe.writes(),before);
-       console.log('Reviewed',result.review.bundleSha256,'over',result.session.responses,'checked responses. Release admission passed:',result.review.admission.allPassed);
+       console.log('Reviewed',result.review.bundleSha256,'on',installed,'over',result.session.responses,'checked responses. Release admission passed:',result.review.admission.allPassed);
      }});
    assert.deepEqual(resolver.unknown,[]);
    console.log('Reached package',probe.evidence.manifestSha256,'with',probe.evidence.ledgerHeaders,'checked responses and',probe.writes(),'private entries.');

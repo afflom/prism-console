@@ -141,14 +141,14 @@ It then requires that:
 
 - the receipt matches the digest in the identity, and names the reviewed release and the same ledger
 - the installation's entry point is the translator in that release
-- the directory has exactly one unrevoked certificate for the reviewer, issued by the publisher with a role the directory permits, and its key signed the observations
+- the directory has exactly one unrevoked certificate for the reviewer, issued by the publisher to a maintainer. No other subject, even a revoked one, has the same key, and that key signed the observations
 - the record's standards and capability results equal the separately checked ones
 - all six reviewer sessions observed that ledger, and the second generation started from the reviewed release
 - the standards report is fresh
 - every capability check passes, or only `runtime.accepted` fails and stays visible
 - the certified reviewer signed one statement over the release, certificate, receipt, ledger and full review record
 
-Because of that signature, a matching replacement of the certificate or the installation is also refused. The [test](../../build/dispatch-model/tests/publisher-review.mjs) accepts two consistent sets, one with `runtime.accepted` failing and one with every check passing. It refuses 42 changed sets, each for its expected reason. It uses made-up keys, a made-up receipt and the committed fixture record relabeled in memory.
+Because of that signature, a matching replacement of the certificate or the installation is also refused. The [test](../../build/dispatch-model/tests/publisher-review.mjs) accepts two consistent sets, one with `runtime.accepted` failing and one with every check passing. It refuses 48 changed sets, each for its expected reason. It uses made-up keys, a made-up receipt and the committed fixture record relabeled in memory.
 
 ```sh
 node --test tests/publisher-review.mjs
@@ -262,6 +262,49 @@ The independent assembler produced the same bytes as the image's own compiler:
 
 The image adds seven edit operations: `setDndLabel`, `setStreamsLabel`, `setUpdatesLabel`, `setAssistantsLabel`, `setSurfaceFormat`, `setDraftFrameLimit` and `setAccountReads`. The reviewer has no independent replay for them, so it refuses a release that uses one. The image's own compiler still reports `releaseReady: false`. Release admission was not run for this image.
 
+### Review of the Studio Testnet image
+
+The reviewer also accepts the replacement image proposed on [#35](https://github.com/afflom/prism-console/pull/35), `574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660`. **This was a local test. The image was not hosted, and the package's ledger was a disposable local one.**
+
+It was rebuilt here with the pinned Node, from `b4a459dd…` in the table above. Every step gave its published digest:
+
+| Checkout | Steps in `build/dispatch-model/bootstrap` | Result |
+| --- | --- | --- |
+| #8 at `00b672d` | `studio-review` | `f123d41c…` |
+| #8 at `00b672d` | `compact-scopes --lexical` | `4931d293…` |
+| #35 at `0c72a14` | `testnet-ledger --studio-review` | `574b3a3e…` |
+
+It has the same 831 services as `317617da…`. The verifier pins their order and layouts separately, and refuses either image's list for the other. After the original names are restored, seven rules differ:
+
+- **Asset documents, controller and edit decision** carry the modeled handoff and two new edit operations. Each is pinned by the digest of the whole rule.
+- **Four account responses** apply provider ownership: a provider identity can be linked to one account at a time. [Separate checks](../../build/dispatch-model/verifier/account-ownership.mjs) cover the provider proof, the ledger index lookup, the holder's latest record, unlinking, relinking and several identities in one request.
+
+The modeled handoff keeps its relations and browser guards in tables. The test compares the code that applies them with the earlier code written out rule by rule. Both gave the same result in 192 relation cases and 860 guard cases.
+
+```sh
+node --max-old-space-size=2600 tests/testnet-image-review.mjs <574b3a3e image>
+```
+
+The independent assembler produced the same bytes as the image's own compiler. It also reproduced three releases that other pull requests published:
+
+| Edit | Bundle SHA-256 | Functions |
+| --- | --- | --- |
+| None | `574b3a3e…` | 831 |
+| Publisher page title | `15f008de…` | 831 |
+| Remove an optional file | `ce6a594a…` | 831 |
+| Add a page | `7adf99a5…` | 831 |
+| Two lineage records | `80204cdd…` | 833 |
+| Records, title and page together | `3d280e37…` | 833 |
+| First child in [#36](https://github.com/afflom/prism-console/pull/36) | `085a69f0…` | 832 |
+| Second child in #36 | `11879d1d…` | 833 |
+| Handoff in [#30](https://github.com/afflom/prism-console/pull/30) | `bbe75866…` | 831 |
+
+The reviewer process also ran against a local package of this image, with manifest `112b7e29…` as published on #35. Build it with `package-slot.mjs build/slot574 --studio-review`, then use the packaged worker command above with `--slot build/slot574`. The reviewer rebuilt a private revision with three edits as `055ecd81…`. All 124 responses named the package's ledger, and the reviewer wrote nothing. Release admission still fails.
+
+**Known gap in the image:** the ownership rule refuses when the ledger index does not answer. But if the index lists records and the next request, which reads them, fails, the image treats the identity as unlinked and publishes the account. This happened for an error status, a missing reply and an unreadable body. The review confirms that the image matches its source, and does not hide or fix this.
+
+The edit operations `setReviewPartLimit` and `setStudioPaths` have no independent replay, so they are refused with the seven above.
+
 ### Review with the operator's accounts
 
 The reviewer stages can take their accounts and private references from an operator file. **They have only run against a local stand-in with disposable accounts.**
@@ -304,7 +347,7 @@ Then, with the release installed on the same ledger:
 node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs successor --operator <file>
 ```
 
-The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 16 altered operator files, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
+The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 18 altered operator files, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
 
 The author and refusal stages never use the operator file. The refusal stage writes altered records and restarts the Testnet, so it stays on the fixture. The report driver also still collects fixture records only.
 

@@ -5,14 +5,23 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {canonical} from './canonical.mjs';
 import {digest} from './lowering.mjs';
+import {reviewStudioScopes} from './studio-scopes.mjs';
 
 export const compactImage='317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584';
+// The same runtime with provider ownership, the modeled handoff and Studio paths.
+export const studioImage='574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660';
 // Every service in slot order, with the digest of its reviewed rule.
 const serviceOrder='78fd7f5feee6f0e2e86e824d337bd8eea1577e56acfcfa7e8239451be22e8ddf';
+const studioOrder='57ef520f77dbc9e3e82553f237b4b8fdc190d4a49deb80b058fd72e8a2f9535a';
 export const compactLayouts={
  'compiler.editDecision':'26ae00c133a6a9003ef1b8554c7be8029a458124bffb809852115f78a7f0e1bf',
  'compiler.controller':'5ca317f70381a82b4ec0e8ae3903390fda4bb887af9873b74f4a9767f56bf338',
  'compiler.edgeHost':'44b70011a799b11ac9b19faebe38f6b2e8572887a87a3363c00de47101f011da'
+};
+export const studioLayouts={...compactLayouts,
+ 'compiler.editDecision':'ca4f79e75c1f0c519255ae2eb9600d08ddb6c0a6ffe5f96c2d9a0c9d2f49ffb9',
+ 'compiler.controller':'6a6e387fc021e63de17883f9d7ade7694797fb1566d16792aa5fd36627864efe',
+ 'compiler.assetDocuments':'a64bc79d88e89e119dd6ec87c823a0391dbb605522102a58eaa00c926f41b8af'
 };
 export const inventoryPort={type:10,derive:'projection',service:'admission.inventory',kinds:'vvvv',action:'return',context:[],
  dependencies:['codec.unpack'],observers:{parse:{target:6,signature:'v',result:'value'},text:{target:19,signature:'v01',result:'value'},
@@ -39,15 +48,30 @@ const changed={
    port.context.push('requestedArtifacts');port.dependencies.push('ledger.find','ledger.retrieveEntries');
    Object.assign(port.changes.mode,{headIndex:68,headVerify:69});}]
 };
-const reviewed=new Set([...Object.values(compactLayouts),...Object.values(changed).map(([,layout])=>layout),...inventoryPort.layouts]);
+// Provider ownership changes these four responses. The digests use the original
+// local names, which restoreNames has put back by then.
+const ownership={
+ 749:['response.links','2dc1b8eafb066d66817c1f8e1c13d0a5c582011302c84062cd796555e98074b8',port=>{
+   port.dependencies.push('account.verifiedIdentity');port.observers.lookup={target:419,signature:'vii',result:'value'};
+   port.changes.oidcSubject=['handle',1462172];}],
+ 768:['response.accounts','1afef222d4d28f5d8cf4278dcf6223fadd0f658cc443bf22b5d049796b9cf443',port=>{port.dependencies.push('response.identity');}],
+ 770:['response.identity','1ce1489c339d3c93bd8658cb6fb3f3e2ada9d99e7aa549d37b3306c80f45649a',port=>{
+   port.context.push('edge.pendingIdentity');port.dependencies.push('account.verifiedIdentity');
+   Object.assign(port.observers,{error:{target:263,signature:'v',result:'value'},publish:{target:363,signature:'',result:'value'}});
+   Object.assign(port.changes,{pendingIdentity:['handle',1462292],oidcSubject:['handle',1462172]});}],
+ 771:['response.account','ad3bfa3ca4bfda8520230eb8ddaaa0ebe720479e3dd67e01415769141bec449d']
+};
+const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...Object.values({...changed,...ownership}).map(([,layout])=>layout),...inventoryPort.layouts]);
 // Operators in these rules are reviewed with the digest of the whole rule.
 export const reviewedRule=port=>port.layouts?.length===1&&reviewed.has(port.layouts[0]);
-export function checkCompactServices(rows){
- assert.deepEqual(rows.at(-1),inventoryPort,'Unexpected final service');
- assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),serviceOrder,'Services differ from the reviewed image');
+export function checkCompactServices(rows,studio=false){
+ // The Studio build also shortens names here. Its installed digest differs.
+ const layouts=studio?['f9c73e40090fe656a6a8df78b99547ce9819659fe522e557db042e3b9281963c']:inventoryPort.layouts;
+ assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
+ assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),studio?studioOrder:serviceOrder,'Services differ from the reviewed image');
 }
-export function compactPorts(declared,rules){
- for(const [slot,[service,layout,change]] of Object.entries(changed)){
+export function compactPorts(declared,rules,studio=false){
+ for(const [slot,[service,layout,change]] of Object.entries(studio?{...changed,...ownership}:changed)){
    const port=declared[slot]??declared['compiler:'+service]??declared['extension:'+service];assert.equal(port?.service,service);
    assert.equal(digest(rules[service]),layout);
    change?.(port);
@@ -66,8 +90,12 @@ export function rename(rule,table){
    node&&typeof node==='object'?Object.fromEntries(Object.entries(node).map(([k,v])=>[k,visit(v)])):node;
  return visit(rule);
 }
-export function restoreNames(source,kernel){
+export function restoreNames(source,kernel,studio=false){
  const rules=source.runtime.services;
+ // The Studio build shortens 161 rules once more, by their binding sites.
+ if(studio)for(const [service,rule] of reviewStudioScopes(rules,kernel.functions).restored){
+   rules[service]=rule;kernel.functions.find(row=>row.service===service).layouts=[digest(rule)];
+ }
  for(const [service,table] of Object.entries(names)){
    const back=Object.fromEntries(Object.entries(table).map(([long,short])=>[short,long]));
    assert.equal(Object.keys(back).length,Object.keys(table).length);

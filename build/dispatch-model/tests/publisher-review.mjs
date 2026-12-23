@@ -20,6 +20,9 @@ function install(change={}){
  return {receipt,installation:{kind:'publisher-testnet',publisher,installationSha256:sha(receipt),ledgerSha256:JSON.parse(receipt).ledgerSha256}};
 }
 const key=newKey(),stranger=newKey();
+// The last character of a 32-byte key has two unused bits.
+const digits='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const respell=x=>x.slice(0,-1)+digits[digits.indexOf(x.at(-1))^1];
 const trusted={...install(),directory:certify(key),reviewer:reviewerSubject};
 function signer(record,by){record.evidence.signer.key='sha256:'+sha(by.x);record.evidence.reopened.reviewerSpkiSha256=spki(by.x)}
 function seal(record,inputs,by){
@@ -53,8 +56,14 @@ const cases={
  // The certificate changes.
  'certificate for another key':[/another reviewer/,,t=>{t.directory=certify(stranger)}],
  'certificate and signer both replaced':[/differs from trusted key/,r=>signer(r,stranger),t=>{t.directory=certify(stranger);t.observations.reviewerSpkiSha256=spki(stranger.x)}],
- 'certificate reissued with another role':[changed,,t=>{t.directory=certify(key,{role:'contributor'})}],
- 'certificate with a role the directory does not permit':[/does not permit this role/,,t=>{t.directory=certify(key,{role:'reviewer'})}],
+ 'certificate reissued for the same key':[changed,,t=>{t.directory=certify(key,{note:'reissued'})}],
+ 'certificate of a contributor':[/Only a maintainer/,,t=>{t.directory=certify(key,{role:'contributor'})}],
+ 'key also held by another subject':[/Another subject has the reviewer key/,,t=>{t.directory.issuedCertificates.push(...certify(key,{subject:'uor://other',role:'contributor'}).issuedCertificates)}],
+ 'key also held by a revoked subject':[/Another subject has the reviewer key/,,t=>{t.directory.issuedCertificates.push(...certify(key,{subject:'uor://other',revoked:true}).issuedCertificates)}],
+ 'key held by another subject in another spelling':[/Another subject has the reviewer key/,,t=>{t.directory.issuedCertificates.push(...certify({x:respell(key.x)},{subject:'uor://other'}).issuedCertificates)}],
+ 'key in another spelling':[/not in canonical form/,,t=>{t.directory=certify({x:respell(key.x)})}],
+ 'second key for the reviewer':[/must name one reviewer/,,t=>{t.directory.issuedCertificates.push(...certify(stranger).issuedCertificates)}],
+ 'certificate with another role':[/Only a maintainer/,,t=>{t.directory=certify(key,{role:'reviewer'})}],
  'certificate revoked':[/revoked/,,t=>{t.directory=certify(key,{revoked:true})}],
  'certificate without a revocation state':[/revoked/,,t=>{t.directory=certify(key,{revoked:undefined})}],
  'certificate from another issuer':[/Another issuer/,,t=>{t.directory=certify(key,{issuer:'uor://other'})}],

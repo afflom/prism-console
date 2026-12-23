@@ -1,5 +1,6 @@
 import {manifestProgram} from './manifest-rules.mjs';
 import {surfaceText,surfaceMarker} from './compact-image.mjs';
+import {marker as reviewMarker,handoffPart as reviewRules} from './handoff-review.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
 // and nested definitions. These measures are not execution coverage.
@@ -71,6 +72,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const controller=drivers.controller.map(row=>{
    if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
    if(row===surfaceMarker)return ['surfaceBindings',surfaceText(ui)];
+   if(row===reviewMarker)return ['handoffReview',reviewRules(source,drivers)[0]];
    if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
    if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
    if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
@@ -81,5 +83,6 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
  assert.equal(controller.filter(([key])=>key==='surfaceBindings').length,ui.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
+ reviewRules(source,drivers);
  return controller;
 }
