@@ -6,14 +6,16 @@ import {generateKeyPairSync,createHash,sign,verify,createPublicKey} from 'node:c
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
 import {headRequests} from '../verifier/publisher-head.mjs';
-import {imageFile,pinnedImage} from '../verifier/publisher-images.mjs';
-import {publisherResolver} from './publisher-resolver.mjs';
+import {imageFile,pinnedImage as releasePin} from '../verifier/publisher-images.mjs';
+import {publisherResolver,controlPin} from './publisher-resolver.mjs';
 import {capturedPosts,fixtureFetch} from './fixtures.mjs';
 const attached=process.argv.includes('--parent-evidence');
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await parentStaging(readFileSync(imageFile),process.argv[2]);
-export async function parentStaging(raw,verifier){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await parentStaging(readFileSync(process.argv.includes('--parent-control')?'build/publisher-parent-control.json':imageFile),process.argv[2]);
+export async function parentStaging(raw,verifier,exercise){
+ const control=process.argv.includes('--parent-control');
+ const pinnedImage=control?controlPin:releasePin;
  const {stageInputs}=await import(verifier);
- assert.ok(attached||process.argv.includes('--view')||process.argv.includes('--testnet'));
+ assert.ok(control||attached||process.argv.includes('--view')||process.argv.includes('--testnet'));
  const sha=x=>createHash('sha256').update(x).digest('hex');
  const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 
@@ -32,6 +34,7 @@ export async function parentStaging(raw,verifier){
   const msg={jsonrpc:'2.0',id:++id,method:'tools/call',params:{name,arguments:args}};
   const res=await send('/mcp',{method:'POST',headers:{'content-type':'application/json',authorization},body:JSON.stringify(msg)});
   const body=await res.json();
+  if(control&&exercise&&res.status===400&&[-32002,-32602].includes(body.error?.code))return {httpStatus:400,rpcError:body.error};
   assert.equal(res.status,200,JSON.stringify(body).slice(0,180));
   return body.result.structuredContent;
  }
@@ -117,8 +120,8 @@ export async function parentStaging(raw,verifier){
   {path:'/artifacts/standards-conformance-witness.json',index:0,code:'UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN'},
   {path:'/artifacts/capability-conformance-transcript.json',index:0,code:'UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN'}
  ];
- assert.deepEqual(refused,attached?expectedFailures.slice(0,1):expectedFailures);
- assert.equal(rows.length,attached?398:396);
+ assert.deepEqual(refused,control?[]:attached?expectedFailures.slice(0,1):expectedFailures);
+ assert.equal(rows.length,control?397:attached?398:396);
  assert.equal(rows[0].kind,'kernel-head');
  const accepted=rows.filter(Boolean);
  assert.equal(new Set(accepted.map(r=>r.artifactUuid)).size,rows.length-refused.length);
@@ -129,5 +132,10 @@ export async function parentStaging(raw,verifier){
   assemblyVersion:parse(kernelHead).predicate.version,attempts:rows.length,verifiedPosts:capturedPosts.length,
   acceptedRowsSha256:sha(canonical(accepted)),bundleParts:bundle.length,refused,queueUnchanged:true,submitted:false};
  writeFileSync('build/parent-staging-'+pinnedImage.slice(0,8)+'.json',JSON.stringify(report,null,2)+'\n');
+ if(exercise){
+   assert.ok(control);
+   await exercise({certificate,rows,report,encode,gql,call,queue,signed});
+   assert.deepEqual(fixture.unknown,[]);
+ }
  return {certificate,rows,report};
 }
