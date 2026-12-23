@@ -55,12 +55,22 @@ function analyze(text,parts){
    largest:functions.sort((a,b)=>b.bytes-a.bytes).slice(0,12)};
 }
 export function reviewAdapters(bundle){
+ return audit(bundle);
+}
+// Only the disposable origin changes the peer audience. Require its exact
+// model value, then check the unchanged policy against the stable digest.
+export function reviewBridgeAdapters(bundle,model){
+ assert.equal(model.origin,'https://bridge.test');
+ assert.equal(model.peerAudience,model.origin);
+ return audit(bundle,model.peerAudience);
+}
+function audit(bundle,audience){
  const body=path=>bundle.assets[path].bodyText;
  const {drivers}=JSON.parse(body('/artifacts/prism-runtime-library.json'));
  const source=JSON.parse(body('/artifacts/prism-workspace-source.json')), {runtime}=source;
  const ui=JSON.parse(body('/artifacts/console-ui-model.json'));
  const blocks=sections(source,drivers);
- const controller=projectController(source,drivers,ui,blocks);
+ const controller=projectController(source,drivers,ui,blocks,audience);
  const host=edgePieces(drivers,runtime,blocks);
  assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
@@ -76,12 +86,20 @@ export function reviewAdapters(bundle){
   scope:'Static module attribution. Library literals include comments and data. Worker behavior is derived from the same sealed driver language.'};
 }
 
-export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
+export function projectController(source,drivers,ui,blocks=sections(source,drivers),audience){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
  const [handle]=handlePart(source,drivers);
- const [identity]=identityPart(source,drivers);
+ let identity;
+ if(audience!==undefined){
+   assert.equal(audience,'https://bridge.test');
+   const {runtime}=source;
+   assert.equal(runtime.interop.audience,audience);
+   const interop={...runtime.interop,audience:'https://prism.uor.foundation'};
+   assert.deepEqual(identityPart({runtime:{...runtime,interop}},drivers),[JSON.stringify(interop)]);
+   identity=JSON.stringify(runtime.interop);
+ }else [identity]=identityPart(source,drivers);
  const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers),[browsing]=browsingPart(source,drivers),[browserProbes]=probesPart(source,drivers);
  const controller=drivers.controller.flatMap(row=>{
    if(row===marker)return [['surfaceBindings',bindings]];

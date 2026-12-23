@@ -330,3 +330,38 @@ only. The separate #31 reviewer still requires source-level assembly of
 the parent and private revisions. Its original gate is exercised as a
 negative control. Neither a missing layout review nor a missing release
 receipt is satisfied by the origin check.
+
+### Cumulative operator edits on the isolated issuer transport
+
+From build/dispatch-model use the e78f20a3 measurement and the
+d5e40d05 installation in the #27 disposable issuer transport procedure.
+
+```sh
+node tests/combined-origin-assets.mjs --issuer-transport
+node --max-old-space-size=2700 tests/combined-drafts.mjs
+```
+
+The origin check reproduces e3cd5975 and all 42 assets of d5e40d05.
+It attributes all three JavaScript assets. Only the isolated review
+accepts the bridge.test peer audience. It checks the rest of the
+identity policy against the existing stable digest. A different
+audience fails. The default review still rejects the isolated policy.
+
+For each checkpoint the verifier starts again from e78f20a3. It
+reconstructs the record extraction, caller, layouts and dependency,
+checks the planner and width, and then applies the origin changes.
+The second extraction must read the helper defined by the first.
+The running compiler sees only the edits for its own generation.
+The verifier sees the cumulative history. Eight malformed histories
+cover missing, reordered and repeated steps, changed columns, a
+different service, an unexpected width and another artifact.
+
+| Added service | Default source width | Bundle | Kernel |
+| --- | ---: | --- | --- |
+| compiler.record.CompilerIdentity | 32768 | 0aab6c70 | cc54887a |
+| compiler.record.KernelIdentity | 24576 | e2e594fb | 2cd71fc2 |
+
+The packaging comparison uses the running compiler's Wasm for the two
+drafts and a separately pinned ledger adapter. It cannot authorize a
+signature. The independent source assembler must reproduce the kernels
+before the operator can approve the installation and its successors.

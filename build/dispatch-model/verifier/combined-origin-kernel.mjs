@@ -8,13 +8,18 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 // parent kernel. No installed bytes are used. This verifies the origin
 // transformation only. It is not a source-level assembly of the parent.
 export function projectCombinedKernel(base,prior,next,model){
- assert.equal(sha(JSON.stringify(base)),'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');
+ const expected=new Map([
+   ['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','e03df1cd090665e83e3328061269805655d17bb92b8a23417c8d0265aa94ceda'],
+   ['e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','e3cd597559ef0e2f8b2c1e73f192c30022eb59907916103d3006e80cd9aaac8d']
+ ]).get(sha(JSON.stringify(base)));
+ assert.ok(expected,'Unknown combined parent');
  assert.equal(model.origin,'https://bridge.test');
  const wasm=Buffer.from(base.wasmBase64,'base64'),wat=printWat(wasm,12<<20);
  assert.ok(parseWat(wat,12<<20).equals(wasm));
  const kernel=JSON.parse(base.assets['/artifacts/prism-runtime-library.json'].bodyText).kernel;
  const pool=kernel.pages*65536,limit=pool+655360;
- const quoted=value=>value.replaceAll('"','\\22');
+ const quoted=value=>Array.from(Buffer.from(value),b=>
+   b<32||b>126||b===34||b===92?'\\'+b.toString(16).padStart(2,'0'):String.fromCharCode(b)).join('');
  const origin=model.origin,swap=new Map();
  const fixed=[stable,stable+'/oauth/client-metadata.json',stable+'/mcp/',
   'RFC 8707 resource must be '+stable+'/mcp','Bearer resource_metadata="'+stable+'/.well-known/oauth-protected-resource/mcp"',
@@ -92,6 +97,6 @@ export function projectCombinedKernel(base,prior,next,model){
  }).join('  ');
  assert.equal(i,kernel.functions.length);
  const bytes=parseWat(assembled,12<<20);
- assert.equal(sha(bytes),'e03df1cd090665e83e3328061269805655d17bb92b8a23417c8d0265aa94ceda','Unexpected origin kernel');
+ assert.equal(sha(bytes),expected,'Unexpected origin kernel');
  return bytes;
 }

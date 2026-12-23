@@ -1,0 +1,42 @@
+// Inputs to the independent assembler and packager. This step neither
+// consumes the installed kernel nor establishes approval of any kernel.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
+import {combinedDrafts} from './combined-drafts.mjs';
+import {projectController} from './adapters.mjs';
+import {sections,edgePieces} from './driver-ports.mjs';
+import {transportFromModels} from './authoring.mjs';
+
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const asset=(b,n)=>JSON.parse(b.assets['/artifacts/prism-'+n+'.json'].bodyText);
+const adapters=new Map([
+ ['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','39ff6887a11010c52b81e96b96180c98519d8df154bf4fa8270334ea86da298c'],
+ ['e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','0b87e4728550aa60bb62032e6ba6a7c27d022e80fb0c443a2145541ce09ab608']
+]);
+export function combinedOriginModels(input,adapter,model,changes,operations){
+ const expected=adapters.get(sha(input));
+ assert.ok(expected,'Wrong source');
+ assert.equal(sha(adapter),expected,'Wrong ledger adapter');
+ assert.equal(model.origin,'https://bridge.test');
+ assert.equal(model.peerAudience,model.origin);
+ assert.deepEqual(changes,['modeled-replay','separate-issuer']);
+ const base=JSON.parse(input),old=asset(base,'workspace-source');
+ const replay=combinedDrafts(old,asset(base,'runtime-library'),operations);
+ const {src,lib,last,added}=replay;
+ checkOriginEdits(old,src,operations,model);
+ const next=originSource(src,{model,changes},lib.kernel.functions);
+ originAssets(base.assets,old,next);
+ const ui='/artifacts/console-ui-model.json';
+ const journeys=next.models[ui].userJourneys.filter(r=>r.id.startsWith('J-23-'));
+ assert.equal(journeys.length,1);
+ const checks=journeys[0].probe.checks;
+ assert.equal(checks[0][2],'https://prism.uor.foundation/oauth/client-metadata.json');
+ checks[0][2]=model.client.client_id;
+ base.assets['/manager-app.js'].bodyText=projectController(next,lib.drivers,
+   JSON.parse(base.assets[ui].bodyText),undefined,model.peerAudience).map(r=>r[1]).join('');
+ lib.drivers.edgeHost[3]=adapter;
+ const blocks=sections(next,lib.drivers);
+ base.assets['/artifacts/edge-translator-shim.js'].bodyText=edgePieces(lib.drivers,next.runtime,blocks).map(r=>r[1]).join('');
+ return {...replay,next,pack:core=>transportFromModels(structuredClone(base),next,lib,last,added,core,true)};
+}
