@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
-import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+const {image:selection,compiler}=readerOptions(['--stage-plan','--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
+import {stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -25,18 +25,23 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=selection==='--browser-order';
+const plan=selection==='--stage-plan';
 const media=selection==='--reader-media';
-const owner=media||selection==='--reader-owner';
+const owner=plan||media||selection==='--reader-owner';
 const actions=owner||selection==='--reader-actions';
 const resetImage=actions||selection==='--reader-reset';
 const scoped=resetImage||selection==='--reader-session';
 const integrated=scoped||selection==='--combined-ports';
 const ports=integrated||selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
-const child=media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const child=plan?load('stage-plan',stagePlanImage):media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
-const controls=ports?[
+const controls=plan?[
+ m=>m.stage.plan.start='check',m=>m.stage.plan.verify='launch',m=>m.stage.plan.failure=null,
+ m=>m.stage.plan.parallel.reverse(),m=>delete m.stage.plan.parallel[2].onError,m=>m.stage.plan.event.then='advance',
+ m=>m.stage.plan.launchChecks.shift(),m=>m.stage.plan.eventChecks.pop()
+]:ports?[
  m=>m.records.renderArgs.prismUri.value='meta',m=>m.stage.ports.receiptQuery='resolve',
  m=>m.records.activeStage.checkedMedia.value='body',m=>m.stage.commit.advance.args='resetArgs',
  m=>m.rules.sameDocument=['present doc']
@@ -62,6 +67,7 @@ if(compiler){
 function open({tree,text,pick,config,model:browse},fixture={}){
  const names=['browseSigner','browseRecord','browseFirst','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
   'browseStep','browseIs','journeyIs','handoffRule','graphValue','sameRecord','canonJsonStr'];
+ if(plan)names.push('journeyText');
  if(owner&&text.includes('drawerRequest.reader()'))names.push('drawerRequest');
  const code=names.map(name=>{
   const found=tree.body.filter(n=>pick(n)===name);
@@ -79,8 +85,9 @@ function open({tree,text,pick,config,model:browse},fixture={}){
   mcpCall:async(method,{name,arguments:args})=>{
    calls.push([method,name,args]);
    if(name===browse.stage.render)return {bodyText:args.prismUri,emissionReceipt:{target:args.prismUri,sourceModelKappa:'k',outputBlake3:'digest'}};
-   if('state' in args)return hold(events);
-   return {modelKappa:'k'};
+   const run={status:'executed',uri:args.uri,modelKappa:'k'};
+   if('state' in args)return {...run,...await hold(events)};
+   return run;
   },
   gql:async(query,args)=>{
    calls.push([query,args]);
@@ -90,7 +97,11 @@ function open({tree,text,pick,config,model:browse},fixture={}){
  const api=Function(...Object.keys(env),code+'\nreturn {read:openBrowserUri,launch:openPersonalAppStage,step:stepPersonalAppEvent}')(...Object.values(env));
  return {...api,state:env.state,calls,receipts,events,reads,effects,page};
 }
-if(media){
+if(plan){
+ const {reviewPlan}=await import('./stage-plan.mjs');
+ await reviewPlan(child,open);
+}
+if(media||plan){
  const {reviewStagePorts}=await import('./stage-port-behavior.mjs');
  await reviewStagePorts(child,open);
 }
@@ -257,8 +268,15 @@ for(const change of controls){
  assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
 }
 if(!compiler){
- const fixed=media?load('reader-owner',readerOwnerImage):owner?load('reader-actions',readerActionsImage):actions?load('reader-reset',readerResetImage):resetImage?load('reader-session',readerSessionImage):scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
- if(owner)assert.deepEqual(source.runtime,fixed.source.runtime);
+ const fixed=plan?load('reader-signing',readerSigningImage):media?load('reader-owner',readerOwnerImage):owner?load('reader-actions',readerActionsImage):actions?load('reader-reset',readerResetImage):resetImage?load('reader-session',readerSessionImage):scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ if(plan){
+  const expected=structuredClone(fixed.source.runtime);
+  expected.browsing.stage.plan=model.stage.plan;
+  const {stagePlan}=await import('../verifier/browsing.mjs');
+  const guards=expected.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
+  guards.find(g=>g.$equal?.[1]===readerActions.compiled).$equal[1]=stagePlan.compiled;
+  assert.deepEqual(source.runtime,expected);
+ }else if(owner)assert.deepEqual(source.runtime,fixed.source.runtime);
  else if(actions){
   const expected=structuredClone(fixed.source.runtime);
   expected.browsing.reader=model.reader;
@@ -284,7 +302,7 @@ if(!compiler){
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=media?['openBrowserUri','renderMediaStage']:owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
+ const names=plan?['openPersonalAppStage','stepPersonalAppEvent']:media?['openBrowserUri','renderMediaStage']:owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
  assert.deepEqual(retained(child),retained(joined||reader?fixed:parent));
@@ -315,6 +333,11 @@ if(!compiler){
   assert.deepEqual(after.approvals.filter(a=>!added.has(key(a))),retained);
   assert.deepEqual(after.approvals.map(key).filter(k=>added.has(k)).sort(),additions.map(key).sort());
   assert.equal(after.open,before.open-41);
+ }else if(plan){
+  const kept=before.approvals.filter(([,entry,name,,site])=>!(entry==='renderBrowserSurface'&&name==='run'&&site.owner==='stepPersonalAppEvent'));
+  assert.equal(kept.length,before.approvals.length-1);
+  assert.deepEqual(after.approvals,kept);
+  assert.equal(after.open,before.open+1);
  }else assert.deepEqual(after.approvals,before.approvals);
  console.log(after.approvals.length,'approvals,',before.open,'open before,',after.open,'open after');
 }
