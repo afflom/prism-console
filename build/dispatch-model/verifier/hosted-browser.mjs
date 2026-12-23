@@ -301,6 +301,10 @@ function checkStep(e,id,session,control,ledger,spec,bundle){
  assert.equal(e.kind,spec.kind);
  if(e.kind==='control'){
    assert.equal(e.tag,spec.tag);
+   if(spec.element){
+     assert.equal(e.element,spec.element);
+     assert.equal(e.fragment,spec.fragment);
+   }
    const activation=['button','a'].includes(e.tag);
    assert.ok((activation?['click','keydown']:['click','input','change','keydown']).includes(e.event));
    assert.equal(typeof e.nonEmpty,'boolean');
@@ -318,6 +322,29 @@ function checkStep(e,id,session,control,ledger,spec,bundle){
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
+   if(id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'){
+     assert.equal(e.kind,'request');
+     assert.equal(e.path,spec.path);
+     assert.equal(e.httpStatus,200);
+     assert.equal(e.ok,true);
+     if(control==='/oauth/authorize#ksel'){
+       assert.equal(e.method,'GET');
+       assert.equal(e.visible,true);
+       assert.equal(e.selector,'ksel');
+     }else{
+       assert.equal(e.method,'POST');
+       assert.equal(e.authenticated,true);
+       if(control==='/mcp#who_am_i')assert.equal(e.via,'who_am_i');
+       else{
+         assert.equal(control,'/mcp#prismSummaries');
+         assert.equal(e.via,'execute_graphql');
+         const rows=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
+         assert.ok(Array.isArray(rows)&&rows.length&&!canonical(rows).includes('1.34.0'));
+         assert.equal(e.summariesSha256,sha(canonical(rows)));
+       }
+     }
+     return;
+   }
    if(id==='J-25-self-hosted-mcp-runtime-and-jwks'||id==='J-27-capability-grant-and-stream-sharing'){
      assert.equal(e.kind,'request');
      assert.equal(e.path,spec.path);

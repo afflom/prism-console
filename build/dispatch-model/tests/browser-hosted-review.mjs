@@ -155,6 +155,14 @@ function stepProof(id,session,control){
  const common={type:'prism.browser.step-evidence.v1',id,session,control};
  const spec=specs.get(control);
  const base={...common,...spec};
+ if(id.startsWith('J-28-multi-')&&spec.kind==='request'){
+   const proof={...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
+     requestDigest:sha(control),responseDigest:sha(id+control)};
+   if(control==='/oauth/authorize#ksel')return {...proof,method:'GET',selector:'ksel',visible:true};
+   if(control==='/mcp#who_am_i')return {...proof,method:'POST',via:'who_am_i',authenticated:true};
+   const rows=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
+   return {...proof,method:'POST',via:'execute_graphql',authenticated:true,summariesSha256:sha(canonical(rows))};
+ }
  if(id==='J-26-zero-trust-user-isolation-and-threat-model'&&spec.kind==='request'){
    const ok=control==='/mcp-snapshot.json';
    return {...base,operation:control,ledgerSha256,httpStatus:ok?200:401,ok,method:spec.path==='/mcp'?'POST':'GET',
@@ -323,6 +331,10 @@ for(const patch of [{ratio:4.49},{ratio:21.01},{bg:'missing'},{fg:'1'}]){
  incomplete(row(graph.find(g=>g.id.startsWith('J-06')),{}, {},{measures}));
 }
 for(const [control,patches] of [
+ ['#account#acct-oidc-link-btn',[{fragment:'#scm'},{element:'other'},{kind:'fragment'}]],
+ ['/oauth/authorize#ksel',[{selector:'other'},{visible:false},{httpStatus:302},{method:'POST'}]],
+ ['/mcp#who_am_i',[{via:'execute_graphql'},{authenticated:false},{method:'GET'},{ok:false}]],
+ ['/mcp#prismSummaries',[{via:'prismSummaries'},{authenticated:false},{summariesSha256:sha('stale')}]],
  ['skip-to-main',[{tag:'button'},{event:'input'}]],
  ['acct-vault-list',[{kind:'control',tag:'button',event:'click',nonEmpty:false},{visible:false}]],
  ['uorc-rule-table-v1',[{responseDigest:sha('stale')},{path:'/index.html'}]],

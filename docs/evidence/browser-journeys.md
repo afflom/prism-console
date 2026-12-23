@@ -310,6 +310,21 @@ another fragment and an uncalled MCP tool stay unobserved. The full
 synthetic review now rejects 136 cases. The independent J-30 fixture
 still captures six steps after restart with 25 refusals.
 
+### J-28 multi-account capture
+
+Attach the recorder before navigation. Activate `acct-oidc-link-btn`
+on `#account`. On the authorization page wait for the account options,
+then call `await rec.observeView(page,origin,'/oauth/authorize#ksel')`
+before leaving that page. The recorder checks the visible selector on
+the current successful authorization document.
+
+For each account, capture a successful `who_am_i` and an
+`execute_graphql` call with `query { prismSummaries }` over the same
+bearer. The recorder pairs responses in memory and compares the rows to
+the pinned snapshot. Flush before sealing. The intercepted Chromium
+test above covers these steps. Live evidence for both distinct linked
+accounts remains a separate part of the review.
+
 ### Verified hosted origin
 
 For hosted J-30 use the verified installation returned by #35's

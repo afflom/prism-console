@@ -20,6 +20,10 @@ export function browserSteps(bundle,graph){
    const path='/artifacts/'+key+'.json';
    if(Object.hasOwn(bundle.assets,path)){
      map.set(key,{kind:'model',path,responseDigest:createHash('sha256').update(bundle.assets[path].bodyText).digest('hex')});
+   }else if(key==='#account#acct-oidc-link-btn'){
+     const element='acct-oidc-link-btn';
+     assert.equal(map.get(element)?.tag,'button');
+     map.set(key,{kind:'control',tag:'button',fragment:'#account',element});
    }else if(key.startsWith('#'))map.set(key,{kind:'fragment'});
    else if(key.startsWith('/'))map.set(key,{kind:'request',path:key.split('#')[0]});
    else{

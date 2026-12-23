@@ -156,6 +156,10 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   const operations=new Map();
   const rawResults=new Map();
   const pending=new Set();
+  const navigation=new WeakMap(),selectors=new WeakMap();
+  // Keep bearer fingerprints private to the recorder. Only export an
+  // authenticated summary after the same bearer passed who_am_i.
+  const identities=new Map(),summaries=new Map();
   let responsesOffLedger=0;
   let ledgerError=null;
 
@@ -209,12 +213,23 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
           headers['x-uor-candidate-uuid']!==ids[0]||!/^[a-f0-9]{64}$/.test(headers['x-uor-candidate-revision']??''))continue;
       }else if(spec.path.includes('?')&&spec.path!==url.pathname+url.search)continue;
       const selector=key.split('#')[1];
+      if(selector==='who_am_i'||selector==='prismSummaries'){
+        if(method!=='POST'||req.method!=='tools/call'||!/^Bearer \S+$/i.test(request.headers().authorization??''))continue;
+        if(selector==='who_am_i'){
+          if(tool!=='who_am_i')continue;
+        }else{
+          const query=req.params?.arguments?.query;
+          if(tool!=='execute_graphql'||typeof query!=='string'||!/^(?:query)?\{prismSummaries\}$/.test(query.replace(/\s/g,'')))continue;
+        }
+        matching.push([key,spec]);
+        continue;
+      }
       const anonymousField=tool==='execute_graphql'&&method==='POST'&&!request.headers().authorization&&
         ['userAgents','roleBindings'].includes(selector)&&
         req.params?.arguments?.query?.replace(/\s/g,'')==='{'+selector+'}';
       if(selector&&selector!==tool&&!anonymousField&&selector!=='X-UOR-Capability'&&selector!=='ksel'&&selector!=='semverIsPatch')continue;
       if(selector==='X-UOR-Capability'&&!request.headers()['x-uor-capability'])continue;
-      if(selector==='ksel'&&!url.searchParams.has('ksel'))continue;
+      if(selector==='ksel'&&(method!=='GET'||!request.isNavigationRequest()))continue;
       matching.push([key,spec]);
     }
     const rpc=url.pathname==='/mcp'||url.pathname==='/graphql';
@@ -229,7 +244,34 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     const responseDigest=sha(bytes),bodyText=bytes.toString('utf8');
     const requestDigest=sha(postData);
     const meta={httpStatus:status,ledgerSha256:verified.ledgerSha256,requestDigest,responseDigest};
+    let json=null;
+    if(rpc)try{json=JSON.parse(bodyText)}catch{}
     for(const [key,spec] of matching){
+      if(key==='/oauth/authorize#ksel'){
+        if(status===200)selectors.set(request,{...spec,...meta,method,operation:key,ok:true});
+        continue;
+      }
+      if(key==='/mcp#who_am_i'||key==='/mcp#prismSummaries'){
+        const content=json?.result?.structuredContent;
+        if(status!==200||json?.error||json?.result?.isError||!content||content.errors?.length)continue;
+        const proof={...spec,...meta,method,operation:key,ok:true,authenticated:true,via:tool};
+        const bearer=sha(request.headers().authorization);
+        if(tool==='who_am_i'){
+          if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim())continue;
+          identities.set(bearer,proof);
+        }else{
+          const rows=content.data?.prismSummaries;
+          const expected=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
+          if(!Array.isArray(rows)||!rows.length||canonical(rows).includes('1.34.0')||canonical(rows)!==canonical(expected))continue;
+          proof.summariesSha256=sha(canonical(rows));
+          summaries.set(bearer,proof);
+        }
+        if(identities.has(bearer)&&summaries.has(bearer)){
+          extra.set('/mcp#who_am_i',identities.get(bearer));
+          extra.set('/mcp#prismSummaries',summaries.get(bearer));
+        }
+        continue;
+      }
       if(spec.kind==='model'){
         if(spec.responseDigest===responseDigest&&status===200)extra.set(key,{...spec,httpStatus:status});
       }else{
@@ -245,8 +287,6 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       }
     }
     if(!rpc)return;
-    let json=null;
-    try{json=JSON.parse(bodyText)}catch{}
     for(const key of [tool,action&&tool+'('+action+')']){
       if(specs.get(key)?.kind==='operation')recordOperation(key,{operation:key,...meta,
         ok:status===200&&!!json?.result&&!json.result.isError,summary:{}});
@@ -294,7 +334,15 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     recordOperation,
     async attachPage(page,origin){
       page.on('pageerror',error=>pageErrors.push(String(error?.message??error)));
-      await page.exposeFunction('__prismCaptureControl',(control,event,tag,nonEmpty)=>{
+      page.on('request',request=>{
+        if(request.isNavigationRequest()&&request.frame()===page.mainFrame())navigation.set(page,request);
+      });
+      await page.exposeBinding('__prismCaptureControl',({frame},control,event,tag,nonEmpty)=>{
+        const key='#account#acct-oidc-link-btn',spec=specs.get(key);
+        if(spec&&control===spec.element&&tag==='BUTTON'&&['click','keydown'].includes(event)){
+          const url=new URL(frame.url());
+          if(url.origin===origin&&url.hash===spec.fragment)extra.set(key,{...spec,event,nonEmpty});
+        }
         recordControl(control,{event,tag,nonEmpty});
       });
       await page.addInitScript(()=>{
@@ -320,7 +368,16 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       const spec=specs.get(control);
       const url=new URL(page.url());
       assert.equal(url.origin,origin);
-      if(spec?.kind==='fragment'){
+      if(control==='/oauth/authorize#ksel'){
+        await this.flush();
+        const request=navigation.get(page),proof=selectors.get(request);
+        assert.ok(proof&&url.pathname===spec.path&&new URL(request.url()).search===url.search);
+        const select=page.locator('select#ksel');
+        assert.ok(await select.isVisible());
+        assert.ok(await select.evaluate(el=>Array.from(el.options).some(o=>!o.disabled&&o.value.trim())));
+        assert.equal(navigation.get(page),request);
+        extra.set(control,{...proof,selector:'ksel',visible:true});
+      }else if(spec?.kind==='fragment'){
         assert.equal(url.hash,control);
         extra.set(control,{...spec,fragment:url.hash});
       }else{
