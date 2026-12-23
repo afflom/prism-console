@@ -57,3 +57,47 @@ commit rule. The independent attachment checks rejected 37
 cases. Chromium rejected 16 identity receipt substitutions and handled
 revocation, unavailability and recovery. Both staging suites passed 86
 checks each. These tests do not establish final publisher admission.
+
+## Independent review of the changed handoff functions
+
+I wrote the first handoff models, so #8's reviewer approved 50 of the 58 callbacks on `1b420669`
+and `823780b8`. Their bodies and the 42 steps have not changed since. This review covers the eight
+that Alex's side changed after it: `checkedGraphOperations` and its `current`, `attachSuccessor`
+and its `text`, `hash` and `check`, `admittedReceipt`, and `stageParts`.
+
+[The test](../../build/dispatch-model/tests/graph-operations-review.mjs) runs the served functions
+with a graph from the kernel. The revision binding and the successor reply are fixtures. I wrote
+the conditions out again in the test and compared every answer.
+
+- **3,000 damaged sessions and 12 single faults:** no wrong answer. 449 were allowed. A refused
+  session admits nothing, changes nothing and sends at most one evaluation and one lookup.
+- **An allowed release** gets the exact receipt, bundle and telemetry. A copy or an edit of its receipt
+  is not admitted.
+- **47 of 59 rules decide alone.** Without the rule, a damaged release gets through. The other 12
+  repeat another rule or test a constant, so removing one alone changes nothing.
+- **Parts:** 20,000 random texts rejoin to the same bytes, stay within the limit, never split a
+  character and never cut a `uor://` name.
+
+Two points that change no answer:
+
+- The `ready` step is no longer used. The model still shows it, so an editor could change a rule
+  that decides nothing.
+- `covers standards subject` in `standards` can never fail, because `attachSuccessor` writes the
+  subject into the standards itself.
+
+One limit: if one `uor://` name runs straight into the next (`uor://auor://b`), a cut can fall
+inside the first. No name in the console does this, and the test checks that.
+
+What stays in code: the order of the steps, the 64-character ledger form, that the new subject
+differs from the reviewed one, and that the two documents are read in the order of
+`policy.evidence`. I accept these as protocol, and the eight callbacks as adapters to the model.
+
+The group is recorded as reviewed on three images only: `1b67562f`, `36d25810` and the combined
+`263051a0`. Any other image keeps it open. Open groups go from 23 to 22 on each, counting the
+worker's. This is not runtime admission. Chromium and a live Testnet were not part of it.
+
+```sh
+node --max-old-space-size=2500 tests/graph-operations-review.mjs 3000 0/4 build/transaction-editor.json
+```
+
+Run parts `0/4` to `3/4`, about a minute at once.
