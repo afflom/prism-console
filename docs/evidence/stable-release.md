@@ -163,3 +163,28 @@ From `build/dispatch-model`, run `node tests/parent-receiver-control.mjs` (pass 
 | `compact-references-head-first` | 26 | 0 | 30,635 / 41,083 | 400 | `-32002 INCOMPLETE_RELEASE_ARTIFACT_CLOSURE` | 0 | 0 | 30 calls: 6 audit batches (26 IDs), 1 head index, 1 head GET, 20 chunk index, 2 closure batches (20 IDs) | — |
 
 Active `workspace.revision` remained unchanged in all three permutations. Head ordering (`52` vs `0`) and missing ledger reads are both ruled out: the installed `7.8.0` receiver accepts full inline inventories under the `87,040`-byte limit in either head order (`53/53` explicit closure) and rejects compact references with `-32002 INCOMPLETE_RELEASE_ARTIFACT_CLOSURE` even after completing all `30` Rekor audit, head, and kernel-chunk reads. Disposable ledger and synthetic standards/capability witness only; no live submission, publisher pin change, policy change, or rollout authorization.
+
+#### Isolating inline inventory differences
+
+Run `node tests/parent-receiver-control.mjs --isolate --write` from
+build/dispatch-model. It repeats the original controls and runs six more
+on separate disposable ledgers, each with all 53 original records staged
+and the head first. The [results](parent-inline-controls.json) pin the
+request sizes, read counts, queue outcomes and closure counts.
+
+| Difference from the full head-first control | Inline | Result |
+| --- | ---: | --- |
+| Added index | 54 | Queued |
+| One asset reference omitted | 52 | Queued |
+| One kernel reference omitted | 52 | Refused |
+| Two kernel references exchanged | 53 | Queued |
+| First part per asset path | 44 | Queued |
+| First kernel part only | 34 | Refused |
+
+Each case read one head and all 20 kernel parts. Both refusals recorded
+INCOMPLETE_RELEASE_ARTIFACT_CLOSURE and zero writes. In the queued cases,
+explicit closure counted exactly the supplied rows. It cannot establish
+independent completeness. The release verifier must still match every
+expected part in order. These observations apply only to the archived
+7.8.0 receiver and synthetic witness control. No active revision changed,
+and the checks do not establish a supported production submission.

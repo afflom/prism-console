@@ -433,3 +433,59 @@ console.log(reportText.trim());
 if(process.argv.includes('--write')){
   writeFileSync('../../docs/evidence/parent-receiver-control.json',reportText);
 }
+
+// Keep the complete archive staged in a fresh ledger for every variation.
+// Only the inline references change. These are diagnostics, never a
+// substitute for independent review of the entire release inventory.
+if(process.argv.includes('--isolate')){
+ const results=[];
+ for(const [test,count,accepted] of [
+   ['extra-index',54,true],['omit-asset',52,true],['omit-kernel',52,false],
+   ['swap-kernel',53,true],['first-asset-parts',44,true],['first-kernel-part',34,false]
+ ]){
+   const harness=makeLedgerHarness();
+   try{
+     const subject=await harness.stageArchiveSubject();
+     const {operations}=await harness.buildOperations();
+     const {headRow,assetRows,kernelRows,before}=subject;
+     const inline=[headRow,...assetRows,...kernelRows];
+     switch(test){
+       case 'extra-index':inline.splice(1,0,await harness.stageCompactIndex([...assetRows,...kernelRows,headRow]));break;
+       case 'omit-asset':inline.splice(2,1);break;
+       case 'omit-kernel':inline.splice(2+assetRows.length,1);break;
+       case 'swap-kernel':inline.splice(1+assetRows.length,2,kernelRows[1],kernelRows[0]);break;
+       case 'first-asset-parts':inline.splice(1,assetRows.length,...assetRows.filter(r=>r.chunkIndex===0));break;
+       case 'first-kernel-part':inline.splice(2+assetRows.length);break;
+     }
+     const outcome=await harness.submitPermutation(test,operations,before,inline);
+     const {readSummary,...decision}=outcome;
+     const result={...decision,reads:readSummary.postRetrieveIds,indexReads:readSummary.indexRetrieveCalls,headGets:readSummary.getEntryCalls};
+     results.push(result);
+     console.log(test,JSON.stringify(result));
+     assert.equal(result.workspaceRevisionUnchanged,true);
+     assert.equal(result.rows,count);
+     assert.equal(result.headPosition,0);
+     assert.ok(result.payloadBytes<87040);
+     assert.equal(result.headGets,1);
+     assert.equal(result.indexReads,21);
+     assert.equal(result.reads,count+20);
+     assert.equal(result.accepted,accepted);
+     assert.equal(result.postsDelta,Number(accepted));
+     assert.equal(result.releaseProposalsCount,Number(accepted));
+     if(accepted){
+       assert.equal(result.httpStatus,200);
+       assert.equal(result.admittedStatus,'ready_to_sign');
+       assert.deepEqual(result.closure.idOnly,{verified:true,totalArtifacts:0,allClosed:false});
+       assert.deepEqual(result.closure.explicit,{verified:true,totalArtifacts:count,allClosed:true});
+     }else{
+       assert.equal(result.httpStatus,400);
+       assert.equal(result.errorMessage,'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE');
+       assert.equal(result.hasCandidateUuid,false);
+     }
+   }finally{harness.close()}
+ }
+ const control={scope:report.scope,archiveSha256:report.archiveSha256,stagedBase:53,results};
+ const text=JSON.stringify(control,null,2)+'\n';
+ assert.ok(!/Bearer |privateKey|"d":|signatureBase64|payloadBase64/.test(text));
+ if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/parent-inline-controls.json',text);
+}
