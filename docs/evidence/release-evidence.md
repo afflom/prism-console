@@ -1093,3 +1093,61 @@ Independent reassembly produced SHA-256
 `a2cfd15fc2d281bf5f2e1ec4999b1074275d7641243f81adabf762c9ebe4cac4`
 for the refused copy. Adding one trailing space failed the comparison.
 No publisher approval or activation was attempted.
+
+### Independent declaration on the shared browser
+
+The [index](shared-browser-index.json) binds [six observations](shared-browser/)
+to the distribution 51a56416 and its worker 0f186d78. From this branch's
+build/dispatch-model, point BRIDGE at the build/dispatch-model directory
+of #8 at b5d8a15. Place the [candidate from #27](https://github.com/afflom/prism-console/blob/5887ce8/docs/evidence/browser-journeys.md#shared-browser-installation-and-provider-checks)
+in its build directory. To check the saved reports, run
+
+```sh
+node tests/issuer-declaration.mjs --shared-browser "$BRIDGE"
+```
+
+For a fresh replay, use Chromium 156.0.8078.79 and Node 24.22.3. Set GEN to
+tests/self-generation-engines.mjs from #36 at ced7b69, SHA-256
+`feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844`.
+Use absolute paths for BRIDGE and GEN. Set CHROMIUM to the browser executable.
+
+```sh
+(
+  set -e
+  cd "$BRIDGE"
+  export NODE_OPTIONS=--max-old-space-size=2950
+  image=build/shared-browser.json
+  digest=51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb
+  edge=0f186d783c753999e2e18f3cc126cf57c995801a5f6529fdd89cdd7fa8654bf9
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge"
+  node tests/compiler-service-browser.mjs --bindings "$@"
+  node tests/compiler-service-browser.mjs --direct "$@"
+  node tests/runtime-isolation.mjs "$@"
+  node tests/runtime-lineage.mjs "$GEN" "$@"
+  node tests/isolated-generations.mjs "$@"
+  for report in bindings fields isolation
+  do
+    pin=$(sha256sum "build/review-$digest-$report.json" | cut -c1-64)
+    set -- "$@" "--$report-pin=$pin"
+  done
+  node tests/integrated-runtime.mjs "$@" --reports=build
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge" --reports=build --index=build/shared-review-index.json
+  node tests/index-successor.mjs "$@"
+  node tests/runtime-admission.mjs "$@" --index-pin=df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09
+)
+node tests/issuer-declaration.mjs --shared-browser "$BRIDGE" "$BRIDGE/build"
+```
+
+Chromium submitted 158 bindings covering 1,011 options and all 42 direct
+edits. Native and portable compilation each reproduced 42 outputs and
+nine targets. Both engines agreed on three generations, 51a56416,
+b5dff210 and 5346fd63. The isolated process denied all three source
+reads and subprocess creation and attempted no fetches.
+
+The 832 modeled functions have no inherited handlers. At b5d8a15 the
+independent classifier still found 467 application callbacks and 569
+generic callbacks. Both runtime flags remain false. The independently
+derived 4,205-byte declaration matched the served asset exactly, SHA-256
+`a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
+Re-pinning altered observations and turning on either flag failed.
+The matching measurement still refuses ranks 30 and 32.

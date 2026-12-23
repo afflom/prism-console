@@ -7,18 +7,22 @@ import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
 
-const root=resolve(process.argv[2]);
+const args=process.argv.slice(2),shared=args[0]==='--shared-browser';
+if(shared)args.shift();
+assert.ok(args.length===1||args.length===2,'Supply [--shared-browser] BRIDGE [REPORTS]');
+const [bridge,directory]=args,root=resolve(bridge);
+const label=shared?'shared-browser':'issuer-transport';
 const load=name=>import(resolve(root,name+'.mjs'));
 const {runtimeReview}=await load('verifier/runtime-interface');
 const {compileCoverage,checkObservations}=await load('verifier/compile-coverage');
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const read=name=>readFileSync(resolve(root,'build',name+'.json'));
-const evidence=name=>readFileSync('../../docs/evidence/issuer-transport-'+name+'.json');
+const evidence=name=>readFileSync('../../docs/evidence/'+label+'-'+name+'.json');
 const measurement=JSON.parse(evidence('measurement'));
 const indexBytes=evidence('index');
-assert.equal(sha(indexBytes),'a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5');
+assert.equal(sha(indexBytes),shared?'df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09':'a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5');
 const index=JSON.parse(indexBytes);
-const raw=read('issuer-transport'),image=sha(raw);
+const raw=read(label),image=sha(raw);
 assert.equal(image,index.imageSha256);
 assert.equal(image,measurement.reviewedChild);
 const bundle=JSON.parse(raw);
@@ -27,7 +31,7 @@ const doc=path=>JSON.parse(body(path));
 assert.equal(sha(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText),index.edgeSha256);
 const pins=index.reports,reports={};
 for(const name of ['generation','bindings','fields','isolation','lineage','isolated-generations']){
- const bytes=readFileSync(resolve(process.argv[3]??'../../docs/evidence/issuer-transport','review-'+image+'-'+name+'.json'));
+ const bytes=readFileSync(resolve(directory??'../../docs/evidence/'+label,'review-'+image+'-'+name+'.json'));
  assert.equal(sha(bytes),pins[name],name);
  reports[name]=bytes;
 }
@@ -79,7 +83,7 @@ const flags={inPrismRuntimeComplete:complete&&generation.engines.length===2,
 const declaration=Buffer.from(JSON.stringify(derive(flags)));
 assert.ok(declaration.equals(Buffer.from(body('runtime-capabilities'))));
 assert.equal(sha(declaration),'a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672');
-if(process.argv[3])assert.ok(declaration.equals(read('runtime-declaration')));
+if(directory)assert.ok(declaration.equals(read('runtime-declaration')));
 assert.equal(derive(flags).hostToolchainRequired,false);
 compileCoverage(raw,source,library,derive(flags),table,{...coverage,...flags},observations);
 for(const key of Object.keys(flags)){
