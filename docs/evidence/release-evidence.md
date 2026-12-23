@@ -1706,3 +1706,37 @@ accepted 388 of 391 posts. The accepted rows hash to
 `59fb485dd0c9bf5fd19418aed448fed77af1447bedf940979f9ff0cdebff694d`.
 Runtime capabilities and the two pending documents failed at 100, 174
 and 175. There was no inventory, queue change or live submission.
+
+## Shared enrollment worker
+
+The [input](shared-enrollment-review.json) from #8 at fca6a06 hashes to
+`5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2`.
+Repeat the combined browser measurement with
+`PRISM_MEASURE_IMAGE=shared-enrollment` and build/shared-enrollment.json.
+Run `node tests/reader-boundary.mjs --shared-enrollment` and
+`node tests/enrollment-boundary.mjs --shared-enrollment` for the browser
+guards and stale-action checks. The graph version arithmetic difference
+is still present on this input. The #27 disposable installation is separate.
+
+| Measured document | SHA-256 | Escaped bytes |
+| --- | --- | ---: |
+| [Standards witness](shared-enrollment/standards-conformance-witness.json) | `7e11fe3eb9828e5350b847ab1838b94a8202e9a78f3fd64d6da865e26fa94a68` | 20,943 |
+| [Capability transcript](shared-enrollment/capability-conformance-transcript.json) | `c1e83ab195705e0904fff9c176347c6e65a8ae95f8275952d5c5c575e6e24276` | 8,592 |
+
+The [measurement](shared-enrollment-measurement.json) covers 36 positive
+and 79 negative standards cases. On both engines, only `runtime.accepted`
+failed among 11 checks for 35 capabilities. All 21 transcript mutations
+were refused. The isolated staging test recorded 173 signatures, 172
+writes, one refusal and 16 rejected changes across 40 assets.
+
+Replacing 414 bytes of placeholders in the 8,166,693-byte input gives
+8,195,814 bytes with 192,793 remaining. The documents cleared rank 28.
+Ranks 30 and 32 refused the incomplete runtime and graphical authoring
+declarations. All twelve signed negative cases failed admission.
+
+The unchanged input passed 388 of 391 posts at the archived 1.51.0
+receiver in #38 at 132f0f2. The accepted rows hash to
+`c662e627b1c33f99c63eeeea1a6510836f4e00f0dee9d8708d5487e722abf48b`.
+Positions 100, 174 and 175 failed on runtime capabilities, standards
+witness and capability transcript. No inventory, queue change or live
+submission resulted.
