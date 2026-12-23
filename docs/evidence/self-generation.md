@@ -367,3 +367,49 @@ signature. The independent source assembler must reproduce the kernels
 before the operator can approve the installation and its successors.
 [combined-assembly.md](combined-assembly.md) reproduces all three from
 source and packages the same bytes.
+
+### Offline HTTPS operator with a separate reader
+
+Use a clean Linux checkout with Docker, Node 24, OpenSSL, certutil,
+Playwright, Chromium at /usr/lib/chromium/chromium, and the locked
+dependencies in build/dispatch-model/node_modules. Start from that
+dispatch-model directory. Place the #8 issuer-transport.json and
+[#27 isolated image](https://github.com/afflom/prism-console/blob/87af093/docs/evidence/browser-journeys.md#disposable-issuer-transport-for-the-operator-review)
+publisher-issuer-transport-bound.json in build/. Use a local scratch
+image with the Node 24 executable at /bin/node. One way to make it is
+
+```sh
+runner=$(mktemp -d)
+cp "$(node -p 'process.execPath')" "$runner/node"
+printf 'FROM scratch\nCOPY node /bin/node\nENV PATH=/bin\n' > "$runner/Dockerfile"
+docker build --network none -t prism36-local:runner "$runner"
+bash tests/isolated-operator.sh prism36-local:runner --preflight
+bash tests/isolated-operator.sh prism36-local:runner
+```
+
+Each invocation uses three read-only snapshots of the committed
+dispatch-model directory. Only the publisher snapshot receives the
+two input images. Docker has no external network. The launcher creates
+a one-day CA and a bridge.test leaf, trusts the CA in the disposable
+browser and Node processes, and leaves the host trust store unchanged.
+Only the leaf key enters the container. The launcher supplies read-only
+Linux libraries, Chromium, fonts and dependencies. It requires neither
+a mounted home directory nor an existing browser profile.
+
+The short run checks the installation and ledger headers on initialize
+and tools/list and verifies the request, receipt and assembled image.
+The full run enrolls a new owner, grants two new keys through the
+browser, deposits the assembler and starts the ordinary operator.
+The reader uses the pinned image's separately reviewed adapter. For
+the installation and each draft, it checks both record derivations,
+reassembles the kernel from source and compares the entire packed image.
+A test authority can sign only after the operator returns its request.
+The second CLI invocation independently checks the detached envelope.
+An error before either check completes is a failed run. The fixture
+confers no public signing authority.
+
+The isolated preflight reported 1.52.0 and 29 tools with all required
+actions, including the four missing on stable. It independently verified
+832 functions and 42 assets for d5e40d05 against the fresh ledger.
+The [source assembly](combined-assembly.md) also reproduced the two
+edited distributions without using a candidate kernel as input.

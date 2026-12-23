@@ -98,3 +98,14 @@ they do, and the publisher's approval of the interpreter change stays separate.
 - An edit to one of the 253 rules in the table, or to a rule that calls
   `text.present`, is refused. The two operator edits touch neither.
 - Nothing here signs or accepts a release.
+
+### Integration with the operator reviewer
+
+`verifyInstalledOrigin` checks the installation identity before reading
+the pinned SQLite adapter. It calls `assembleOriginKernel` and compares
+the resulting service additions and record layouts with the independent
+operator replay. It then packages the assembled bytes and verifies the
+whole distribution, served UI and adapters. The base-adapter verifier
+still rejects the isolated image by itself. The ordinary Studio path
+is unchanged. Both installation verification and subsequent revision
+reviews now use the same adapter from the original installation.
