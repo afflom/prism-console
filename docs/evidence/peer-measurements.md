@@ -216,3 +216,25 @@ portable and browser paths. J-29 and J-32 remain open. The reviewer
 checks each bundle and kernel separately. Only the isolated record
 also binds the parent digest and bridge.test origin. The records stay
 local because they include private run data.
+
+### Shared browser with corrected readbacks
+
+Use the [candidate and isolated installation](browser-journeys.md#shared-browser-installation-and-provider-checks).
+The runs have separate disposable databases. Keep the full reports private.
+
+```sh
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/shared-browser.json --evidence build/peer-shared-browser.json
+node tests/combined-peer-review.mjs --shared-browser
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-shared-browser-bound.json --combined-live-origin --evidence build/peer-installed-shared.json
+node tests/combined-peer-review.mjs --shared-browser-origin
+```
+
+Node 24.22.3 and Chromium 156.0.8078.79 matched the public baseline on
+both inputs. Each active peer passed 26 probes and 35 of 37 journeys.
+Each revoked peer passed 25 probes and 33 of 37 journeys. SQLite retained
+6, 9 and 15 entries through the three restarts. The retained member on
+b2414887 separately passed all 26 public probes, with 63 enrollment
+responses, three restarts and no off-ledger reads. The signed handoff
+and two real provider proofs remain outstanding.
