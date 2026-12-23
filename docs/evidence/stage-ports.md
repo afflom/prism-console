@@ -133,3 +133,30 @@ parsing its body. Both engines passed 16 chunks and 86 admission cases.
 All 8,000 paired sessions with successful HTTP fixtures agreed. The
 18 delayed handlers and 15 navigation overlaps passed. The callback
 comparison retained 557 approvals with 315 open.
+
+## Select the reader action from the model
+
+Build `--reader-actions` from ae4a084b. The [ordered rules](../../build/dispatch-model/models/reader-actions.json)
+select the first matching tab and condition. The matching action can launch,
+show an existing stage, show source or list links. A nonmatching tab keeps
+the normal document view. The reader test switches the same tab between
+three actions and verifies the current-stage condition.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-actions
+node --expose-gc tests/stage.mjs --bundle build/reader-actions.json
+node tests/reader-flow.mjs --reader-actions
+node tests/reader-flow.mjs --reader-actions --compiler
+node tests/reader-inventory.mjs --reader-actions
+node tests/stage-commit.mjs --reader-actions
+node tests/reader-display.mjs --reader-actions
+node tests/installed-intents.mjs --reader-actions
+node tests/browsing-overlap.mjs --reader-actions
+node tests/browsing.mjs 8000 build/reader-reset.json build/reader-actions.json
+```
+
+SHA-256 `a67fd8eb79edd707a5d00e9c6923396a3f3c39d6c5e463cc2fc06661bf5232c9`
+covers 8,032,957 bytes. Both engines passed 16 chunks and 86 checks.
+Only the outer renderBrowserSurface changed in the reader inventory.
+The 12 display reviews and 557 approvals across the image were unchanged.
+315 callbacks remain open for independent review.

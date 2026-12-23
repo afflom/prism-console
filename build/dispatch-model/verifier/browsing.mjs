@@ -18,6 +18,7 @@ export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c392
 // The ordered browser with the drawer collection projection.
 export const collection={rules:'f2eb6886b072f04acc4b5328cc40ade7ec640935fb2aeb4d00722e23e55827f9',compiled:'33a3546848a62de554994649e1ce75e018c1deca9d2d9f7f1270f3c95e38506a'};
 export const stageCommit={"rules":"6b378dc282e1629d1bb341a91eeabe76884944259cea7bc9c6110ff205178d1b","compiled":"34f055bec8e4585daa400959fc53b8fd49dd827c6260fcb48d859d8e109b57f3"};
+export const readerActions={"rules":"45bd105563c9acbef3bc6adbe55271c15af60ea61badc5f04101be0b85a57f57","compiled":"744ba496a063ccb39f913891950ff0116972b69f5ffcc0e4d9c651b167e4f887","display":"752f16f3a1259c2a3d869a1960667bcc3ce047f43753d64eec7aa5de456c6c5f"};
 export const stagePorts={"compiled": "34f1e6ada02b619f6296e5d742cfecd96c42e9d879d38623cf7fb13acc65e4a3", "rules": "ad989ddf67a7a279e8938e682236e7b3af783a5ccf6996d4105ff1105f96b522"};
 export const portDigests={"openPersonalAppStage": "1d5053399d2b10ca4adb50a0a6a185f27718461d152f6cdf3ffc0a4d06f92695", "stepPersonalAppEvent": "2ec491a684c8b584a9cd7cb24604cd99d3fa8411b82c95bde2f3b58faa2bba48"};
 export const stageDigests={"openPersonalAppStage":"bd8bc68281d8de91f4c5553bd385b38b963c9b23aa1b167e176efc7a1fe1ee50","stepPersonalAppEvent":"ddaf29fb37801e522866db7a32814377b96c17f6379b4f6efde62b541762e33a"};
@@ -104,7 +105,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts,readerActions].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -145,7 +146,7 @@ const guardedNavigation=new Map([
 export function matchBrowsingHelpers(tree,text,browsing,driver){
  const session=usesDisplaySession(driver);
  const reader=!!browsing?.reader?.navigation;
- const profile=browsing?.stage?.ports?stagePorts:readerFlow;
+ const profile=browsing?.reader?.actions?readerActions:browsing?.stage?.ports?stagePorts:readerFlow;
  if(reader)assert.ok(session,'Missing session driver');
  if(session)assert.equal(sha(canonical(browsing)),reader?profile.rules:browserOrder.rules,'Unexpected session display model');
  const navigation=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name==='openBrowserUri');
@@ -153,7 +154,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
  const [{start,end}]=navigation;
  const digest=sha(text.slice(start,end));
  const sessionPins=digest===resetDigests.openBrowserUri?resetDigests:sessionDigests;
- const scoped=profile===stagePorts&&digest===sessionPins.openBrowserUri;
+ const scoped=(profile===stagePorts||profile===readerActions)&&digest===sessionPins.openBrowserUri;
  const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
@@ -161,13 +162,17 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
    const streams=Object.hasOwn(browsing.stream,'groups');
    const orderedDrawer=Object.hasOwn(browsing.collection,'order');
    const staged=Object.hasOwn(browsing.stage,'commit');
-   if(staged)for(const [name,hash] of Object.entries(profile===stagePorts?portDigests:stageDigests))known.set(name,hash);
+   if(staged)for(const [name,hash] of Object.entries(profile!==readerFlow?portDigests:stageDigests))known.set(name,hash);
    const routed=Object.hasOwn(browsing.stream,'routes');
    const expected=reader?profile:routed?streamRoute:orderedDrawer?(staged?browserOrder:drawerOrder):staged?stageCommit:streams?streamCollection:collection;
    assert.equal(sha(canonical(browsing)),expected.rules,'Unreviewed drawer collection');
    if(streams)for(const [name,hash] of Object.entries(streamDigests))known.set(name,hash);
    if(routed)known.set('subscribeSource',routeDigest);
    if(reader)for(const [name,hash] of Object.entries(readerDigests))known.set(name,hash);
+   if(profile===readerActions){
+    assert.equal(digest,resetDigests.openBrowserUri,'Missing navigation guard');
+    known.set('renderBrowserSurface',readerActions.display);
+   }
    assert.equal(digest,scoped?sessionPins.openBrowserUri:reader?readerDigests.openBrowserUri:guardedNavigation.get(ordered.rules),'Missing navigation guard');
    known.set('openBrowserUri',digest);
    names.push('drawerRequest');

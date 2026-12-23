@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-import {readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,6 +11,7 @@ import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
+ ['--reader-actions',readerActionsImage],
  ['--reader-reset',readerResetImage],
  ['--reader-session',readerSessionImage],
  ['--combined-ports',combinedPortsImage],
@@ -53,7 +54,7 @@ async function exercise(name,pin){
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
  const module=asset('/manager-app.js')+'\nglobalThis.keySwitch='+keySwitch.toString()+';globalThis.lateReader='+lateReader.toString()+';'+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  ((['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+  ((['reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -171,8 +172,8 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
- if(['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)){
-  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name));
+ if(['reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)){
+  const modes=await page.evaluate(owner=>globalThis.pinProbe(false,owner),['reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow'].includes(name));
   assert.deepEqual(modes,['owner','lock','drawer','unlock','failed','other','return','unpin','reload','repin','lockAgain']);
   console.log('Scoped pin checks passed',modes.join(' '));
  }
@@ -191,19 +192,19 @@ async function exercise(name,pin){
   }
   console.log('Both lock buttons cleared all views, late reads stayed hidden and unlock restored the owner');
  }
- if(['reader-reset','reader-session','combined-ports','combined-flows'].includes(name)){
+ if(['reader-actions','reader-reset','reader-session','combined-ports','combined-flows'].includes(name)){
   await page.reload();
   await page.waitForFunction(()=>globalThis.lateReader);
-  const stale=!['reader-session','reader-reset'].includes(name);
+  const stale=!['reader-actions','reader-session','reader-reset'].includes(name);
   assert.deepEqual(await page.evaluate(()=>globalThis.lateReader()),[stale,stale,stale]);
   console.log('Late reply crossed signer switch',stale);
  }
- if(['reader-session','reader-reset'].includes(name)){
+ if(['reader-actions','reader-session','reader-reset'].includes(name)){
   for(const mode of ['lock','subject','navigation','same']){
    await page.reload();
    await page.waitForFunction(()=>globalThis.keySwitch);
    const result=await page.evaluate(mode=>globalThis.keySwitch(mode),mode);
-   const fixed=name==='reader-reset',cleared=fixed&&['lock','subject'].includes(mode);
+   const fixed=name!=='reader-session',cleared=fixed&&['lock','subject'].includes(mode);
    assert.deepEqual(result,{sent:!fixed||mode==='same',cleared,
     uri:cleared?'':mode==='navigation'?'uor://next':'uor://example/pending'},mode);
   }

@@ -1,12 +1,12 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection}=readerOptions(['--combined-ports', '--combined-flows', '--stage-ports']);
+const {image:selection}=readerOptions(['--reader-actions','--combined-ports', '--combined-flows', '--stage-ports']);
 // An inventory for independent review, never an input to classification.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
-import {combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage} from '../verifier/signing-journey.mjs';
+import {readerActionsImage,readerResetImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage} from '../verifier/signing-journey.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const entry='renderBrowserSurface',path='/manager-app.js';
 const owners=[entry,'browseState','openBrowserUri','resolveOmniboxUri','openPersonalAppStage','stepPersonalAppEvent'];
@@ -40,16 +40,22 @@ function inventory(name,digest){
  assert.equal(index.size,0);
  return sites;
 }
+const actions=selection==='--reader-actions';
 const integrated=selection==='--combined-ports';
 const combined=integrated||selection==='--combined-flows';
 const ports=selection==='--stage-ports';
-const [parent,baseline]=integrated?['stage-ports',stagePortsImage]:ports||combined?['reader-flow',readerFlowImage]:['combined-browser',combinedBrowserImage];
-const [child,image]=integrated?['combined-ports',combinedPortsImage]:combined?['combined-flows',combinedFlowsImage]:ports?['stage-ports',stagePortsImage]:['reader-flow',readerFlowImage];
+const [parent,baseline]=actions?['reader-reset',readerResetImage]:integrated?['stage-ports',stagePortsImage]:ports||combined?['reader-flow',readerFlowImage]:['combined-browser',combinedBrowserImage];
+const [child,image]=actions?['reader-actions',readerActionsImage]:integrated?['combined-ports',combinedPortsImage]:combined?['combined-flows',combinedFlowsImage]:ports?['stage-ports',stagePortsImage]:['reader-flow',readerFlowImage];
 const base=inventory(parent,baseline),next=inventory(child,image);
 const accepted=sites=>sites.filter(s=>s.reviewed);
 assert.equal(accepted(base).length,12);
 assert.deepEqual(accepted(next),accepted(base));
 if(combined)assert.deepEqual(next,base);
+if(actions){
+ const nested=sites=>sites.filter(s=>s.name!=='renderBrowserSurface');
+ assert.deepEqual(nested(next),nested(base));
+ assert.notDeepEqual(next,base);
+}
 for(const owner of owners){
  const group=sites=>sites.filter(s=>s.owner===owner&&!s.reviewed);
  if(['openPersonalAppStage','stepPersonalAppEvent'].includes(owner)!==ports)assert.deepEqual(group(next),group(base));

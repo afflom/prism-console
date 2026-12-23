@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection}=readerOptions(['--reader-reset','--reader-session','--ordered-readback', '--stage-commit', '--drawer-order', '--browser-order', '--stage-ports', '--reader-flow', '--combined-ports', '--combined-flows']);
-import {readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+const {image:selection}=readerOptions(['--reader-actions','--reader-reset','--reader-session','--ordered-readback', '--stage-commit', '--drawer-order', '--browser-order', '--stage-ports', '--reader-flow', '--combined-ports', '--combined-flows']);
+import {readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -29,6 +29,7 @@ const combined=selection==='--browser-order';
 if(combined)images.push(['browser-order',browserOrderImage]);
 const ports=selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
+if(selection==='--reader-actions')images.push(['reader-actions',readerActionsImage]);
 if(selection==='--reader-reset')images.push(['reader-reset',readerResetImage]);
 if(selection==='--reader-session')images.push(['reader-session',readerSessionImage]);
 if(selection==='--combined-ports')images.push(['combined-ports',combinedPortsImage]);
@@ -44,7 +45,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse,driver);
- const guarded=image==='reader-reset'||image==='reader-session'||image==='combined-ports'||image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
+ const guarded=image==='reader-actions'||image==='reader-reset'||image==='reader-session'||image==='combined-ports'||image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
    const changed=text.replaceAll(/openBrowserUri.active!==\w+/g,'false');
    assert.notEqual(sha(changed),sha(text));
