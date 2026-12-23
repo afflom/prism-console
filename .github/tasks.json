@@ -40,5 +40,6 @@
   "39": { "branch": "migration/prism-work-queue", "seed": "7cca0c42c09400b539f50a8fe452fcb2beba1b74" },
   "40": { "branch": "migration/prism-cutover", "seed": "3e84d76f27dc1e41ea098a4f3581fc5b0b86aed2" },
   "45": { "branch": "migration/staging-inventory", "seed": "51630382ea86af28d4e0904e1261bd17c7b74415" },
-  "46": { "branch": "migration/founding-access", "seed": "13feb6d5ef1c9f4f3bc2a5b51ca742057073f99e" }
+  "46": { "branch": "migration/founding-access", "seed": "13feb6d5ef1c9f4f3bc2a5b51ca742057073f99e" },
+  "48": { "branch": "migration/compact-inventory", "seed": "caac245a7a06fce1659fddf70cc697b359a5de70" }
 }

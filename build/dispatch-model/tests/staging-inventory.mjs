@@ -129,10 +129,13 @@ function makeCandidate(baseRaw){
   doc.assets['/artifacts/capability-conformance-transcript.json']={...doc.assets['/artifacts/capability-conformance-transcript.json'],bodyText:JSON.stringify(transcript)};
   return Buffer.from(JSON.stringify(doc));
 }
-const candidateRaw=makeCandidate(raw);
+const stablePath=option('--compact-review');
+const stable=stablePath?await import(stablePath):null;
+const candidateRaw=makeCandidate(stable?fs.readFileSync('build/head-coverage.json'):raw);
 const candidateBundle=JSON.parse(candidateRaw);
 const candidateSha=sha(candidateRaw);
 const candidateBlake3=b3(candidateRaw);
+if(stable)assert.equal(candidateSha,'b01e5cd9e2edb0b45e86f66d2c34c415752e14a0fd160e582ba4c95774d15f54');
 assert.notEqual(candidateSha,priorSha);
 
 const assetBytes=entry=>'bodyText' in entry?Buffer.from(entry.bodyText,'utf8'):Buffer.from(entry.bodyBase64,'base64');
@@ -239,7 +242,7 @@ async function createWorld(portable,author,approver){
     const rows=await res.json();
     return rows.find(r=>Object.hasOwn(r,uuid))?.[uuid]??null;
   };
-  return {call,gql,logDirect,state,readEntry,writes:()=>fixtures.capturedPosts.length};
+  return {call,gql,logDirect,state,readEntry,directory:kernel.publisherDirectory,writes:()=>fixtures.capturedPosts.length};
 }
 
 function errorOf(res){
@@ -283,10 +286,10 @@ async function runEngine(portable){
       kernelSha256:candidateBundle.manifest.sha256,
       kernelBlake3:candidateBundle.manifest.blake3,
       kernelBundleBlake3:candidateBlake3,
-      bytes:candidateRaw.length,
+      bytes:stable?Buffer.from(candidateBundle.wasmBase64,'base64').length:candidateRaw.length,
       kernelChunks:bundleMetas,
       requiredChunkTags:bundleMetas.map(m=>m.tagSha256),
-      blobTagSha256:sha(candidateRaw),
+      blobTagSha256:stable?sha('bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#uor-edge-kernel-blob-v1:'+candidateBundle.manifest.sha256):sha(candidateRaw),
       ...overrides
     };
     const res=await w.gql(
@@ -486,7 +489,15 @@ async function runEngine(portable){
   }
 
   // Control B: valid complete inventory + unrelated failing admission rule.
-  {
+  if(stable){
+    const w0=w.writes(),r0=(await w.state()).revision;
+    const {res}=await submitInv(fullInventory,[{op:'upsert_concern',prism:'console-ui'}]);
+    assert.equal(res.body.error.code,-32602);
+    assert.match(res.body.error.message,/Payload >= 85 KB/);
+    await checkUnchanged('oversize-invalid-operation',w0,r0);
+    cases.push({case:'control-oversize-with-bad-operation',expectedParts:fullInventory.length,observedParts:fullInventory.length,
+      accepted:false,refusalCode:'PAYLOAD_EXCEEDS_85KB_CAP',reason:res.body.error.message,ledgerWrites:0,activeBefore:r0,activeAfter:r0});
+  }else{
     const w0=w.writes(),r0=(await w.state()).revision;
     const badOps=[{op:'upsert_concern',prism:'console-ui'}];
     const {res}=await submitInv(fullInventory,badOps);
@@ -517,6 +528,12 @@ async function runEngine(portable){
     await checkUnchanged('control-a1-full-399-reaches-85kb-cap',w0,r0);
     cases.push({case:'control-full-'+fullInventory.length+'-passes-inventory-audit-hits-rekor-85kb-cap',expectedParts:fullInventory.length,observedParts:fullInventory.length,
       accepted:false,refusalCode:'PAYLOAD_EXCEEDS_85KB_CAP',reason:errMsg,ledgerWrites:w.writes()-w0,activeBefore:r0,activeAfter:(await w.state()).revision});
+  }
+
+  if(stable){
+    const {exerciseCompact}=await import('./compact-queue.mjs');
+    cases.push(...await exerciseCompact({stable,w,fullInventory,raw:candidateRaw,encode,stageChunk,sign:part=>signPrepared(part,author),
+      submitInv,asAuthor,ops,template,start,oldRow}));
   }
 
   // Control A2: compact < 85 KB matching complete inventory (including all required
