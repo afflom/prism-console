@@ -6,10 +6,16 @@ import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
-const owned=process.argv.includes('--studio-owned');
-const studio=process.argv.indexOf(owned?'--studio-owned':'--studio');
-const raw=readFileSync(studio>0?process.argv[studio+1]:'build/publisher-combined-view.json');
-assert.equal(sha(raw),owned?'784e60c946690b87c1471dc952fac5c7b7dfcde9632807ef63bc297c94b4a6d2':studio>0?'f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7':images.view[1]);
+const builds=[
+ ['--studio','studio','f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7','433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706'],
+ ['--studio-owned','studio-owned','784e60c946690b87c1471dc952fac5c7b7dfcde9632807ef63bc297c94b4a6d2','6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe'],
+ ['--studio-review','studio-review','4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc','574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660']
+];
+const choices=builds.filter(([flag])=>process.argv.includes(flag));
+assert.ok(choices.length<=1);
+const [flag,label,input,output]=choices[0]??[null,'testnet',images.view[1],images.testnet[1]];
+const raw=readFileSync(flag?process.argv[process.argv.indexOf(flag)+1]:'build/publisher-combined-view.json');
+assert.equal(sha(raw),input);
 const image=JSON.parse(raw),library='/artifacts/prism-runtime-library.json',edge='/artifacts/edge-translator-shim.js';
 const host=await loadHost(image.assets[edge].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'fixture');
@@ -70,7 +76,6 @@ assert.equal(child.wasmBase64,image.wasmBase64);
 parse(child.assets[edge].bodyText,{ecmaVersion:'latest',sourceType:'module'});
 const bytes=pack(child);
 assert.ok(bytes.length<8388608);
-if(studio<0)assert.equal(sha(bytes),images.testnet[1]);
-if(owned)assert.equal(sha(bytes),'6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe');
-writeFileSync(owned?'build/publisher-studio-owned.json':studio>0?'build/publisher-studio.json':'build/publisher-testnet.json',bytes);
+assert.equal(sha(bytes),output);
+writeFileSync('build/publisher-'+label+'.json',bytes);
 console.log(sha(bytes),bytes.length);

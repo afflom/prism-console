@@ -473,3 +473,21 @@ The kernel used disposable identities and the private service binding.
 Global fetch was disabled. This harness exercises the kernel entry point
 and SQLite adapter in one process. Hosted restart, voting and installation
 remain unverified.
+
+### Handoff model integration
+
+Use the [4931d293 editor](https://github.com/afflom/prism-console/blob/00b672d/docs/evidence/runtime-admission.md#handoff-review-with-the-compact-queue-ownership-and-studio)
+as a separate local input. ADMISSION is the #8 build/dispatch-model directory.
+
+```sh
+node --max-old-space-size=2600 bootstrap/testnet-ledger.mjs --studio-review "$ADMISSION/build/lexical.json"
+node --max-old-space-size=2600 tests/testnet-ledger.mjs --studio-review
+```
+
+The [8,360,295-byte result](publisher-studio-review-ledger.json) is
+574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660.
+It preserves the editor's kernel. All three Studio variants passed
+the two-engine private ledger test, including cold reopen, two writes,
+19 reads and six refusals per run. No public workspace calls occurred.
+The review build contains #12 and the modeled handoff controller.
+It remains outside the operator package and is not a hosted receipt.

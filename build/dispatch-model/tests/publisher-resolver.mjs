@@ -20,12 +20,16 @@ const b64=b=>Buffer.from(b).toString('base64');
 const edgePath='/artifacts/edge-translator-shim.js';
 const manifestPath='/mcp-manifest.json';
 export const origin='https://bridge.test';
+export const reviewPin='574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660';
 export const ownedPin='6fc8df340d263315602d705caa52de1ba2618f455c1f6cd355df10cd88ad0bbe';
 export const studioPin='433e8309da1c320265002606b6fb496717f14c7e93772fe8032abb9d8a9e4706';
 export const controlPin='122632bf5cd65e6da4338ff88c6a1accc119af42e59992e76079a449e075320d';
 
 export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertificates,parentOnly=false,checkSlot,studio=false){
- const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:studio==='owned'?ownedPin:studio?studioPin:parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage,
+ const reference=parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage;
+ const pins=new Map([[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin]]);
+ assert.ok(pins.has(studio),'Unknown Studio build');
+ const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pins.get(studio),
    expectedAssetCount:42,expectedParentRevision:parent.revision});
  const bundle=JSON.parse(raw),archive=recoverParent(),previous=JSON.parse(archive);
  const live=Buffer.from(previous.assets[edgePath].bodyBase64,'base64');
