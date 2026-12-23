@@ -640,3 +640,11 @@ and image. Both passed the ledger, attachment, disposable signature and
 synthetic queue tests. This checks the emitted browser code on a common
 child fixture. It does not establish a positive publisher verdict for
 either served kernel.
+
+The same rehearsal passed with build/identity-browser.json selected by
+`--identity-browser` (398d347a) and build/handle-browser.json selected by
+`--handle-browser` (fcbc6985). Each served controller reached one disposable
+signer, refused six receipt substitutions and rejected 21 of 23 attachment
+requests. Both checked the 398 signed records and synthetic queue and
+rejected a changed pending digest and a missing queue head. These results
+cover the common 821b46ac fixture only. Runtime admission remains open.
