@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {cutoverImage} from '../verifier/signing-journey.mjs';
+import {cutoverImage,enrollmentImage} from '../verifier/signing-journey.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {primitiveReviewSnapshot,reviewedReadbackFlows} from '../verifier/host-sites.mjs';
 import {sourcePath} from './runtime.mjs';
 
-const raw=readFileSync('build/cutover.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),cutoverImage);
+const enrollment=process.argv[2]==='--enrollment';
+const raw=readFileSync(enrollment?'build/enrollment.json':'build/cutover.json');
+assert.equal(createHash('sha256').update(raw).digest('hex'),enrollment?enrollmentImage:cutoverImage);
 const image=JSON.parse(raw),page='/manager-app.js',text=image.assets[page].bodyText;
 const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
 const bodies=new Map(tree.body.filter(n=>n.type==='FunctionDeclaration').map(n=>[n.id.name,text.slice(n.start,n.end)]));

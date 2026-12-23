@@ -1,7 +1,7 @@
 // Compare the workspace editor and the compiler controls that read the source
 // model with the code they replace. Both get the same page, clicks, replies
 // and faults. They must send, check, show and keep the same things.
-//   node tests/workspace-editor.mjs [--source] [--update] [--editor-flows|--editor-policy|--signing-flows|--reader-signing]   CASES=8000
+//   node tests/workspace-editor.mjs [--source] [--update] [--editor-flows|--editor-policy|--signing-flows|--reader-signing|--setup-flows]   CASES=8000
 // It runs in four parts, about 1.5 GB each. To run them yourself, use
 // --part 0 to 3 and then --from with the four files that hold their answers.
 import fs from 'node:fs';
@@ -17,6 +17,8 @@ import {bounds,parent,child} from '../bootstrap/workspace-editor.mjs';
 import {marker} from '../verifier/workspace-editor.mjs';
 import {parent as flowParent,child as flowChild,flowRules,flowText} from '../bootstrap/editor-flows.mjs';
 import {child as signingChild,parent as signingParent} from '../bootstrap/signing-flows.mjs';
+import {child as setupChild,parent as setupParent} from '../bootstrap/setup-flows.mjs';
+import {identityParts,setupParts} from './setup-apart.mjs';
 import {child as policyChild,policyRules,policyText} from '../bootstrap/editor-policy.mjs';
 import {readerSigningImage} from '../verifier/signing-journey.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
@@ -25,11 +27,11 @@ const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:proce
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts,'Bad part');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
 // Use the same pre-signing editor for both signing builds.
-const joint=process.argv.includes('--reader-signing');
-const transaction=process.argv.includes('--transaction-editor'),signing=joint||process.argv.includes('--signing-flows'),policy=signing||process.argv.includes('--editor-policy'),flows=policy||process.argv.includes('--editor-flows');
+const setup=process.argv.includes('--setup-flows'),joint=process.argv.includes('--reader-signing');
+const transaction=process.argv.includes('--transaction-editor'),signing=setup||joint||process.argv.includes('--signing-flows'),policy=signing||process.argv.includes('--editor-policy'),flows=policy||process.argv.includes('--editor-flows');
 assert.ok(!transaction||!early&&!flows);assert.ok(!signing||!early);
-const priorRaw=raw(transaction?'directory-transaction':signing?signingParent:flows?flowParent:parent),prior=JSON.parse(priorRaw);
-const imageRaw=early?null:raw(joint?'reader-signing':transaction?'transaction-editor':signing?signingChild:policy?policyChild:flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
+const priorRaw=raw(transaction?'directory-transaction':setup?setupParent:signing?signingParent:flows?flowParent:parent),prior=JSON.parse(priorRaw);
+const imageRaw=early?null:raw(joint?'reader-signing':transaction?'transaction-editor':setup?setupChild:signing?signingChild:policy?policyChild:flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
 if(joint){
  assert.equal(sha(priorRaw),'c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613');
  assert.equal(sha(imageRaw),readerSigningImage);
@@ -58,6 +60,8 @@ const stubs=['document','Option','config','state','sessionStorage','WebAssembly'
 // their acts, so these are left out, and a call to one would fail.
 const apart=['loadExistingCustody','newCustodyKey','custodyGetAllVaultKeys','renderCustodySummary','signedEnvelope','proposalHead','loadPlatformData','refreshPersonalNamespacePrisms','checkedReviewStatement','proposalReview','requireCurrentReview','checkPersonalStatement','recordPersonalCommit','reviewHandoff','assemblyReadback','finishGraphHandoff','privateIdentity','signPaeB64','journeyAsk','journeyWrite','journeyStatus','journeyStep','journeyView','waitForCausalWrite','confirm'];
 if(signing)stubs.push(...apart);
+// The same for account setup and the identity check.
+if(setup)stubs.push('gql','localStorage','recordAccountAction',...new Set([...identityParts,...setupParts].filter(name=>!stubs.includes(name)&&!['gql','localStorage','recordAccountAction'].includes(name))));
 function consoleOf(text){
  const names=new Map(),used=new Set();
  for(const n of body(text)){const d=n.declaration??n;if(d.type==='FunctionDeclaration')names.set(d.id.name,d);else if(d.type==='VariableDeclaration')for(const v of d.declarations)if(v.id.type==='Identifier')names.set(v.id.name,d)}
@@ -70,7 +74,7 @@ function consoleOf(text){
  return [...used].sort((a,b)=>a.start-b.start).map(n=>text.slice(n.start,n.end)).join('\n');
 }
 const make=source=>new Function(...stubs,source+'\nreturn {'+roots.join(',')+'};'),sources=texts.map(consoleOf),inline=JSON.stringify(model),[before,after]=sources.map(make);
-if(signing)for(const name of apart)assert.ok(!new RegExp('\\b'+name+'\\b').test(sources[0]),name);
+if(signing&&!setup)for(const name of apart)assert.ok(!new RegExp('\\b'+name+'\\b').test(sources[0]),name);
 assert.equal(sources[1].split(inline).length,2);const ruled=rules=>make(sources[1].replace(inline,()=>JSON.stringify(rules)));
 
 // The compiler's own answers for the current workspace, and for one with more
@@ -386,6 +390,6 @@ if(!early){
 }
 const report={type:'prism.workspace-editor.comparison.v1',before:sha(priorRaw),after:early?null:sha(imageRaw),cases:total,reworded:done.reduce((n,d)=>n+d.reworded,0),kinds:sorted(sum('kinds')),outcomes:sorted(sum('outcomes')),rules:{decide:done.reduce((n,d)=>n+d.decide,0),silent},...built};
 if(!process.env.CASES)assert.deepEqual(silent,[]);
-const evidence='../../docs/evidence/'+(joint?'reader-signing-editor':transaction?'transaction-editor':signing?'signing-flows-editor':policy?'editor-policy':flows?'editor-flows':'workspace-editor')+'.json';
+const evidence='../../docs/evidence/'+(joint?'reader-signing-editor':transaction?'transaction-editor':setup?'setup-flows-editor':signing?'signing-flows-editor':policy?'editor-policy':flows?'editor-flows':'workspace-editor')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!early&&!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

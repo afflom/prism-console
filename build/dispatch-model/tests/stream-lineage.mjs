@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {parse} from 'acorn';
 import {load} from './stream-fixture.mjs';
 import * as pins from '../verifier/signing-journey.mjs';
+import {setupFlowsImage} from '../verifier/setup-flows.mjs';
 import {signingFlowsImage} from '../verifier/signing-flows.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
@@ -11,7 +12,7 @@ import {reviewedStreamCollection,routedStreamCollection,openStreamCollection} fr
 const original=['combined-editor','combined-session','session-pins'];
 const routed=['stream-route','reader-flow','stage-ports','combined-flows','combined-ports','signing-flows',
  'reader-session','reader-reset','reader-actions','reader-owner','reader-media','reader-signing',
- 'namespace-page','stage-plan','stage-transition','cutover'];
+ 'namespace-page','stage-plan','stage-transition','cutover','setup-flows','enrollment'];
 const routedOpen=[
  ...openStreamCollection.slice(0,2),
  ...Object.entries({
@@ -72,9 +73,11 @@ function review(image,sites,open){
  }
  return decisions.counts.modelTargetCallbacks;
 }
-const names=[...routed,...original];
+const all=[...routed,...original];
+const names=process.argv.length>2?process.argv.slice(2):all;
+for(const name of names)assert.ok(all.includes(name),'Unknown stream fixture '+name);
 for(const name of names){
- const pin=name==='signing-flows'?signingFlowsImage:pins[name.replace(/-(.)/g,(_,c)=>c.toUpperCase())+'Image'];
+ const pin=name==='setup-flows'?setupFlowsImage:name==='signing-flows'?signingFlowsImage:pins[name.replace(/-(.)/g,(_,c)=>c.toUpperCase())+'Image'];
  assert.ok(pin,name);
  const image=load(name,pin);
  await exercise(image);

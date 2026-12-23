@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 import {rules as policed,compiled as policedDigest,helpers as policyHelpers} from './editor-policy.mjs';
 import {editorHelpers as signingHelpers} from './signing-flows.mjs';
+import {editorHelpers as setupHelpers} from './setup-flows.mjs';
 import {rules as flowed,compiled as flowedDigest,helpers as flowHelpers} from './editor-flows.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 export const marker='@prism:workspaceEditor@';
@@ -138,5 +139,5 @@ export function matchEditorHelpers(row,tree,step=0){
  assert.ok(from>0&&to>from);
  assert.deepEqual(part.flatMap((n,i)=>(n.declaration??n).type==='FunctionDeclaration'?[]:[names[from+i]??n.type]),['editor','desk'],'Editor rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),[helpers,flowHelpers,policyHelpers,signingHelpers][step],'Changed editor helper');
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),[helpers,flowHelpers,policyHelpers,signingHelpers,setupHelpers][step],'Changed editor helper');
 }

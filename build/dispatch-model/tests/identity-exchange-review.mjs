@@ -2,21 +2,24 @@
 // The served worker answers random requests and the served page judges random
 // answers. Both are compared with conditions written out again below. Then every
 // value of the identity model is changed, to see which ones decide.
-//   node tests/identity-exchange-review.mjs [count] [build/image.json]
+//   node tests/identity-exchange-review.mjs [count] [build/image.json] [--parent=build/image.json]
+// With --parent, the page sends the same requests and gives the same report as
+// the page of that image, and each value of the flows is changed as well.
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
 import {sourcePath} from './runtime.mjs';
-const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??6000),file=args.find(a=>a.endsWith('.json'))??'build/transaction-editor.json';
+import {apart,setupParts} from './setup-apart.mjs';
+const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??6000),file=args.find(a=>a.endsWith('.json')&&!a.startsWith('--'))??'build/transaction-editor.json';
 const raw=readFileSync(file),image=JSON.parse(raw),clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
 const interop=JSON.parse(image.assets[sourcePath].bodyText).runtime.interop;
 const b64u=b=>Buffer.from(b).toString('base64url'),fill=(n,x)=>b64u(Buffer.alloc(n,x));
-function load(path,names,given,skip=[]){
- const text=image.assets[path].bodyText,all=new Map(parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>[n.declaration?.id?.name??n.id?.name??n.declarations?.[0]?.id?.name,n.declaration??n]));
+function load(path,names,given,skip=[],{from=image,setup}={}){
+ const text=from.assets[path].bodyText,all=new Map(parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>[n.declaration?.id?.name??n.id?.name??n.declarations?.[0]?.id?.name,n.declaration??n]));
  const picked=[],queue=[...names],seen=new Set([...given,...skip]);
- for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),part=text.slice(n.start,n.end);picked.push(part);for(const id of part.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id))queue.push(id)}
+ for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),part=setup&&name==='setup'?'const setup='+JSON.stringify(setup)+';':text.slice(n.start,n.end);picked.push(part);for(const id of part.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id))queue.push(id)}
  return new Function(...given,picked.join('\n')+'\nreturn '+names[0]+';');
 }
 const givenWorker=['INTEROP','runKernelRequest','crypto','sha256Hex','verifyEd25519','Date'];
@@ -25,6 +28,9 @@ const givenPage=['identityPolicy','state','gql','fetch','buildBearer','crypto','
 // The handoff models that the shared rule reader can also call. No identity
 // rule names one, and reaching for one here would throw.
 const skipped=['handoffModel','workspaceGuards','releaseChecks','handoffIdentity','privateHeader','privateUpload','recoveredPrivatePart','committedPrivatePart','confirmedBytes','confirmedHeader'];
+// With the order of work in the model, the page also has the shared interpreter.
+const flows=JSON.parse(image.assets[sourcePath].bodyText).runtime.accountSetup?.flows,plainPage=[...givenPage];
+if(flows)givenPage.push('config','accounts',...apart,...setupParts);
 const page=load('/manager-app.js',['runCrossOsUserInteropCheck'],givenPage,skipped);
 
 let seed=1;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)},one=a=>a[rnd(a.length)];
@@ -147,15 +153,15 @@ function pagePlan(n){
  ]));
  return p;
 }
-async function check(p,policy=interop){
+async function check(p,policy=interop,make=page,log=[]){
  let sent=0;const show={},{identity}=p;
- const run=page(policy,{custody:p.custody&&{publicKeyRaw:p.custody,keyPair:p.signer?{privateKey:{}}:{}}},async(query,vars,options)=>{
+ const run=make(policy,{custody:p.custody&&{publicKeyRaw:p.custody,keyPair:p.signer?{privateKey:{}}:{}}},async(query,vars,options)=>{log.push([query,vars,options]);if(p.refuse===log.length)throw Error('Refused');
   if(query==='{ whoAmI }')return {whoAmI:p.who};if(query==='{ userAccount }')return {userAccount:p.account?{account:p.account}:null};
   if(vars.u===NS)return {resolveResource:p.namespace};if(vars.u===LOCAL)return {resolveResource:p.contract&&{...p.contract,kappa:p.kappa??digest(canonical(p.contract))}};
   return {resolveResource:vars.u===p.who?.uri+'/profile'?p.profile:undefined}},
   async(url,init)=>{sent++;assert.equal(url,'/oauth/identity/projections');assert.deepEqual({...init,body:JSON.parse(init.body)},{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',headers:{'content-type':'application/json',authorization:'mine'},body:{nonce:NONCE}});if(p.down)throw Error('down');return Response.json(p.receipt,{status:p.status})},
-  async()=>'mine',{getRandomValues:a=>a.fill(1),subtle:webcrypto.subtle},{now:()=>p.now*1000},()=>show,b=>digest(Buffer.from(b)));
- const l=await run();assert.deepEqual(JSON.parse(show.textContent),JSON.parse(JSON.stringify(l)));return {...l,sent};
+  async()=>'mine',{getRandomValues:a=>a.fill(1),subtle:webcrypto.subtle},{now:()=>p.now*1000},id=>{show.id=id;return show},b=>digest(Buffer.from(b)),{});
+ const l=await run();log.push(show.id,show.textContent);assert.deepEqual(JSON.parse(show.textContent),JSON.parse(JSON.stringify(l)));return {...l,sent};
 }
 function judge(p){
  const me=p.who?.uri||'',key=p.custody||null,c=p.contract;
@@ -190,4 +196,27 @@ for(const [label,edit] of edits){const m=clone(interop);edit(m);let any=false;
  if(!any)nowhere.push(label)}
 console.log(edits.length,'changes to the model');
 console.log('no effect on the worker',silent.worker.length,silent.worker);console.log('no effect on the page',silent.page.length,silent.page);console.log('no effect anywhere',nowhere.length,nowhere);
+const against=args.find(a=>a.startsWith('--parent='))?.slice(9);
+if(against){
+ assert.ok(flows);
+ const parent=JSON.parse(readFileSync(against)),before=load('/manager-app.js',['runCrossOsUserInteropCheck'],plainPage,skipped,{from:parent});
+ const both=async(p,make)=>{const log=[];return JSON.stringify([await limited(()=>check(p,interop,make,log)),log],(k,v)=>v===undefined?'undefined':v)};
+ const want=[],few=plans.page.slice(0,M).map((p,n)=>n%4?p:n%8?{...p,refuse:1+(n>>3)%5}:{...p,custody:null,signer:false,who:p.who&&{...p.who,publicKeyRaw:KEY}});
+ for(const p of few){const old=await both(p,before);assert.equal(await both(p,page),old,JSON.stringify(p));want.push(old)}
+ console.log(few.length,'same requests and reports as the parent');
+ // Each value of the two flows, one at a time.
+ const setup=JSON.parse(image.assets[sourcePath].bodyText).runtime.accountSetup,changes=[];
+ const roots=[['flows','interop'],['flows','exchange'],['rules','verdict'],['sending'],['interop']],at=(m,path)=>path.reduce((o,k)=>o[k],m);
+ for(const root of roots)(function visit(x,path){
+  if(x&&typeof x==='object')return Object.keys(x).forEach(k=>visit(x[k],[...path,k]));
+  changes.push([path.join('.')+' = '+x,m=>{at(m,path.slice(0,-1))[path.at(-1)]=x[0]==="'"?"'~"+x.slice(1):'~'+x}]);
+ })(at(setup,root),root);
+ const unseen=[];
+ for(const [label,change] of changes){
+  const m=clone(setup);change(m);const other=load('/manager-app.js',['runCrossOsUserInteropCheck'],givenPage,skipped,{setup:m});
+  let seen=false;for(let n=0;n<few.length&&!seen;n++)seen=await both(few[n],other)!==want[n];
+  if(!seen)unseen.push(label);
+ }
+ console.log(changes.length,'changes to the flows, never seen:',unseen);
+}
 console.log(sha(raw));

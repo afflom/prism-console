@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {loadHost,fixtureDirectory} from './runtime.mjs';
 import './fixtures.mjs';
-import {cutoverImage,stageTransitionImage,stagePlanImage} from '../verifier/signing-journey.mjs';
+import {enrollmentImage,cutoverImage,stageTransitionImage,stagePlanImage} from '../verifier/signing-journey.mjs';
 const cutover=process.argv[2]==='--cutover';
-const transition=process.argv[2]==='--stage-transition';
+const enrollment=process.argv[2]==='--enrollment';
+const transition=enrollment||process.argv[2]==='--stage-transition';
 const plan=cutover||transition||process.argv[2]==='--stage-plan';
 assert.equal(process.argv.length,plan?3:2);
-const raw=fs.readFileSync(cutover?'build/cutover.json':transition?'build/stage-transition.json':plan?'build/stage-plan.json':'build/personal-launch.json'),doc=JSON.parse(raw);
-if(plan)assert.equal(createHash('sha256').update(raw).digest('hex'),cutover?cutoverImage:transition?stageTransitionImage:stagePlanImage);
+const raw=fs.readFileSync(enrollment?'build/enrollment.json':cutover?'build/cutover.json':transition?'build/stage-transition.json':plan?'build/stage-plan.json':'build/personal-launch.json'),doc=JSON.parse(raw);
+if(plan)assert.equal(createHash('sha256').update(raw).digest('hex'),enrollment?enrollmentImage:cutover?cutoverImage:transition?stageTransitionImage:stagePlanImage);
 const origin='https://prism.uor.foundation';
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const parsed=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
@@ -284,6 +285,6 @@ try{
    }
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(cutover?'build/cutover-launch-report.json':transition?'build/stage-transition-launch-report.json':plan?'build/stage-launch-report.json':'build/personal-launch-report.json',JSON.stringify({journey:'J-28',
+ fs.writeFileSync(enrollment?'build/enrollment-launch-report.json':cutover?'build/cutover-launch-report.json':transition?'build/stage-transition-launch-report.json':plan?'build/stage-launch-report.json':'build/personal-launch-report.json',JSON.stringify({journey:'J-28',
    bundle:createHash('sha256').update(raw).digest('hex'),chromium:browser.version(),results},null,2)+'\n');
 }finally{await browser.close()}

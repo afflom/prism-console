@@ -2,6 +2,7 @@ import {handleBranch} from './handle-browser.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {setupFlowPin} from './setup-flows.mjs';
 export const marker='@prism:identityPolicy@';
 export const projection={$get:[{$input:'root'},'runtime','interop']};
 const sha=text=>createHash('sha256').update(text).digest('hex');
@@ -39,12 +40,14 @@ export function verifyIdentityBrowser(tree,text,model){
  const decisions=Object.hasOwn(model??{},'decisions');
  const exchange=Object.hasOwn(model??{},'exchange');
  const shared=address||Object.hasOwn(model??{},'peerPattern');
+ // With the exchange as rows of a flow, the check of the answer is its last value.
+ const flows=text.includes('function setupAct(');
  for(const [name,digest] of shared?[
    ...(exchange?[['spelled','3118cece788792ae751c09d7a64088055b459f8c1a5f028a5f7f1b4ec8e341df'],['elsewhere','8205f57ee40a96a82da5399629d225cdbeb5c9a92a01ab1b75c9355493aa3283']]:[]),
-   ['runCrossOsUserInteropCheck',exchange?'6e356a0d61ff55678084f06230b6940d428a67936171b1d3543c65a6622616c8':decisions?'4202ce3111f5079b66813c2e034711e0017db5bad93693fc1ab0df5db7654c1b':'1a5f91dc68ce30db801e31a593e13a96627bc51858425df7bcaef00608e04da7'],
+   ['runCrossOsUserInteropCheck',flows?setupFlowPin('runCrossOsUserInteropCheck'):exchange?'6e356a0d61ff55678084f06230b6940d428a67936171b1d3543c65a6622616c8':decisions?'4202ce3111f5079b66813c2e034711e0017db5bad93693fc1ab0df5db7654c1b':'1a5f91dc68ce30db801e31a593e13a96627bc51858425df7bcaef00608e04da7'],
    ...(address?[['peerAddress','a006107ac4aa64a3c07f43e05a7edd4565cd89e458c3cab258fba1c9347de5fb']]:[]),
    ...(decisions?[['identityFacts','c3e605624787262136860ebafd2baba7af325f176feee251d401f0fc0ce931f5']]:[]),
-   ['identityReceipt',exchange?'f86197b7c6c04c8fe386598737d7f9e9fec40f6ff3bc130707819ce0774a1e4c':decisions?'5b3f48dea000a462b95d56ccecccac33a3381681d2a567ee6736dcb6ab46a531':address?'f214d5ca891eec0d30e40915faf80ea2ba401b27e9d059b08717740458d00455':'804b2088ef0b4fb58dbf7045068bec21c95ae95fa8084abfd9c8cf0eab1509ea']
+   ...(flows?[]:[['identityReceipt',exchange?'f86197b7c6c04c8fe386598737d7f9e9fec40f6ff3bc130707819ce0774a1e4c':decisions?'5b3f48dea000a462b95d56ccecccac33a3381681d2a567ee6736dcb6ab46a531':address?'f214d5ca891eec0d30e40915faf80ea2ba401b27e9d059b08717740458d00455':'804b2088ef0b4fb58dbf7045068bec21c95ae95fa8084abfd9c8cf0eab1509ea']])
  ]:[
    ['runCrossOsUserInteropCheck','ce7b74246d56c2335c238aa76a626cb5afa22c68a38063da6cd959ecac1044f4'],
    ['identityReceipt','2095b2b7e0f188fdb259970f2ae7eb99f00504ce45b1a9d9e9d36164ba83fb46']

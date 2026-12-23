@@ -1,5 +1,6 @@
 // Compare account setup before and after its rules moved into the source model.
-//   node tests/account-setup.mjs [sessions] [--rules] [part/of]
+//   node tests/account-setup.mjs [sessions] [--rules] [--flows] [part/of]
+// --flows compares the order of work in the model with the image before it.
 // Every session runs one operation of both pages with the same answers, faults
 // and changes in between, and compares each call, text, stored value and state.
 import assert from 'node:assert/strict';
@@ -7,19 +8,28 @@ import {createHash,webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {sourcePath} from './runtime.mjs';
+import {apart,identityParts} from './setup-apart.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??8000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),files=args.filter(a=>a.endsWith('.json'));
-const [before,after]=files.length===2?files:['build/identity-exchange.json','build/account-setup.json'];
+const flows=args.includes('--flows'),[before,after]=files.length===2?files:flows?['build/reader-signing.json','build/setup-flows.json']:['build/identity-exchange.json','build/account-setup.json'];
 const clone=structuredClone,read=file=>JSON.parse(readFileSync(file)),old=read(before),next=read(after),sourceOf=b=>JSON.parse(b.assets[sourcePath].bodyText);
-const model=sourceOf(next).runtime.accountSetup;assert.ok(model&&!sourceOf(old).runtime.accountSetup);
+const model=sourceOf(next).runtime.accountSetup;assert.ok(model&&(flows?model.flows&&!sourceOf(old).runtime.accountSetup.flows:!sourceOf(old).runtime.accountSetup));
 const operations=['renderAccountProgress','accountProgressReceipt','checkHandleLive','hydrateUserAccountFromRekor','enrollNewUserAccount','copyTextWithFeedback','getOidcLinkNonce','commitAccountUpdate','linkOidcIdentity','toggleOnboardingSkip','normalizeHandleLocal','isValidHandleLocal'];
 // Everything below these names is replaced, the rest is the served code.
 const given=['state','document','el','txt','mkEl','gql','crypto','localStorage','navigator','config','loadExistingCustody','custodyGetAllVaultKeys','custodyPutMeta','recordAccountAction','saveProfileLocal','renderAvatarWidgets','renderAccountView','renderProfileFields','renderOnboardingWizard','renderHome','renderCustodySummary','pushNotification','setOnboardingStep','loadConnectedAgents','signPaeB64','uorSha256Hex','markLinked','markContact','Date'];
 const skip=['handoffModel','workspaceGuards','releaseChecks','handoffIdentity','privateHeader','privateUpload','recoveredPrivatePart','committedPrivatePart','confirmedBytes','confirmedHeader','accounts','signing'];
+if(flows){skip.splice(skip.indexOf('signing'),1);given.push(...apart,...identityParts)}
 function load(bundle,rules){
  const text=bundle.assets['/manager-app.js'].bodyText,all=new Map();
  for(const n of parse(text,{ecmaVersion:'latest',sourceType:'module'}).body){const d=n.declaration??n;all.set(d.id?.name??d.declarations?.[0]?.id?.name,d)}
  const picked=[],queue=[...operations],seen=new Set([...given,...skip]);
  for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),code=name==='setup'&&rules?'const setup='+JSON.stringify(rules)+';':text.slice(n.start,n.end);picked.push(code);
+  // Model literals are data. Names in their strings are not browser imports.
+  if(n.type==='VariableDeclaration'&&n.declarations.length===1){
+   const value=n.declarations[0].init;
+   if(value&&['ObjectExpression','ArrayExpression'].includes(value.type)){
+    try{JSON.parse(text.slice(value.start,value.end));continue}catch{}
+   }
+  }
   for(const id of code.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id)&&/Function|Variable/.test(all.get(id).type))queue.push(id)}
  const data=picked.filter(c=>c.startsWith('const')||c.startsWith('let')),code=picked.filter(c=>!data.includes(c));
  return new Function(...given,[...data,...code].join('\n')+'\nreturn {'+operations+'};');
@@ -57,6 +67,9 @@ function plan(n){
   commitAccountUpdate:[one([{},{profile:{displayName:'x'}},{agents:[]},{onboardingSkips:['profile'],linkedIdentities:[]},{linkProofs:[1],profile:''}])],
   linkOidcIdentity:[one(['https://accounts.google.com','https://github.com','https://login.microsoftonline.com/x']),one(['a@b.co','A@B.co ','x@y.zz','@b.co','a@.co','a@b.','a b@c.dd','ab.co','a@bco','',null,'a@b.c']),one(['','',undefined,jwt(claims),jwt(claims),jwt(claims),'a.b','h..s'])],
   toggleOnboardingSkip:[one(['profile','identities'])],normalizeHandleLocal:[one(['uor://@x/y','@@x','X/','/','',null,'uor://uor://a',' @a '])],isValidHandleLocal:[one(['ann','uor://admin','a--b','-a','a-'])]}[operation];
+ p.full=n%7===0;
+ // Now and then an updated account comes back without its profile.
+ if(flows&&n%60===7&&p.answer.account){p.answer.account.profile=null;p.args=[{profile:{displayName:'x'}}]}
  return p;
 }
 async function play(make,p){
@@ -70,7 +83,7 @@ async function play(make,p){
   gql:async(q,v,o)=>{say('gql',q,v,o);const name=q.match(/\{(\w+)\(/)?.[1]??'userAccount';
    return reply(name==='checkHandleAvailability'?{[name]:p.available}:name.startsWith('prepare')?{[name]:statement()}:{[name]:clone(p.answer)})},
   crypto:{subtle:{generateKey:async(...x)=>{say('generate',...x);return reply({publicKey:'public',privateKey:'fresh'})},exportKey:async(...x)=>{say('export',...x);return new Uint8Array(44).fill(7).buffer},sign:async(a,k,b)=>{say('sign',a,k,new Uint8Array(b));return new Uint8Array([1,2,3]).buffer}}},
-  localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='status')throw Error('full')}},navigator:{clipboard:p.clipboard==='none'?undefined:{writeText:p.clipboard==='odd'?5:async x=>{say('copy',x);if(p.clipboard==='denied')throw Error('Denied {it}')}}},config:{onboarding:{enrolled:'step-2'}},
+  localStorage:{setItem:(...x)=>{say('store',...x);if(p.fault==='status'||p.full)throw Error('full')}},navigator:{clipboard:p.clipboard==='none'?undefined:{writeText:p.clipboard==='odd'?5:async x=>{say('copy',x);if(p.clipboard==='denied')throw Error('Denied {it}')}}},config:{onboarding:{enrolled:'step-2'}},
   loadExistingCustody:async()=>{say('custody');return reply(p.loaded==='same'?state.custody:p.loaded?{publicKeyRaw:'other',keyPair:{privateKey:'p2'}}:null)},custodyGetAllVaultKeys:async(...x)=>{say('vault',...x);return reply(['v'])},custodyPutMeta:async(...x)=>{say('meta',...x);await reply()},
   signPaeB64:async x=>{say('pae',x);return reply('signature')},uorSha256Hex:async b=>{await reply();return 'nonce:'+Buffer.from(b).toString()}};
  const run=make(...given.map(k=>world[k]??service(k)));
@@ -81,20 +94,25 @@ async function play(make,p){
  try{say('done',await run[p.operation](...p.args.map(id)))}catch(e){say('failed',e.constructor===Error?e.message:e.constructor.name)}
  return JSON.stringify([log,state],(k,v)=>v===undefined?'undefined':v);
 }
-const first=load(old),second=load(next);let different=0,sessions=0;const ends={};
+const first=load(old),second=load(next);let different=0,sessions=0,reworded=0;
+// An updated account without a profile stopped the old page with an engine
+// error. The new page refuses it in the words of the receipt check.
+const alike=(x,y)=>x===y||flows&&x.replace('["failed","TypeError"]','["failed","Account update receipt mismatch."]')===y&&!!++reworded;const ends={};
 for(let n=part;n<N;n+=of){
  sessions++;const x=await play(first,plan(n)),y=await play(second,plan(n));
  const log=JSON.parse(x)[0].at(-1),k=plan(n).operation+' '+log[0];ends[k]=(ends[k]??0)+1;
- if(x!==y&&different++<3){let i=0;while(x[i]===y[i])i++;console.log('session',n,plan(n).operation,plan(n).fault,'\n old',x.slice(Math.max(0,i-200),i+200),'\n new',y.slice(Math.max(0,i-200),i+200))}
+ if(!alike(x,y)&&different++<3){let i=0;while(x[i]===y[i])i++;console.log('session',n,plan(n).operation,plan(n).fault,'\n old',x.slice(Math.max(0,i-200),i+200),'\n new',y.slice(Math.max(0,i-200),i+200))}
 }
-console.log({sessions,different});
+console.log({sessions,different,...flows?{reworded}:{}});
 if(!args.includes('--rules')){console.log(ends);process.exit(different?1:0)}
 
 // ---- change each rule and value in turn
 const edits=[];(function visit(x,path){
+ // tests/identity-exchange-review.mjs --parent covers the identity check.
+ if(flows&&(['interop','sending'].includes(path[0])||path[0]==='flows'&&['interop','exchange'].includes(path[1])||path.join('.')==='rules.verdict'))return;
  if(Array.isArray(x)){x.forEach((v,i)=>{if((path[0]==='steps'&&i)||path[0]==='rules')edits.push([[...path,i].join('.')+' '+v,m=>path.reduce((o,k)=>o[k],m).splice(i,1,'!present nothing')]);else visit(v,[...path,i])});return}
  if(x&&typeof x==='object')return Object.entries(x).forEach(([k,v])=>visit(v,[...path,k]));
- edits.push([path.join('.')+' = '+x,m=>{const into=path.slice(0,-1).reduce((o,k)=>o[k],m),k=path.at(-1);into[k]=typeof x==='boolean'?!x:/^(when|from)$/.test(path.at(-2))||path.includes('when')?'is nothing 1':'~'+x}]);
+ edits.push([path.join('.')+' = '+x,m=>{const into=path.slice(0,-1).reduce((o,k)=>o[k],m),k=path.at(-1);into[k]=typeof x==='boolean'?!x:/^(when|from)$/.test(path.at(-2))||path.includes('when')&&path[0]==='texts'?'is nothing 1':flows&&x[0]==="'"&&['flows','values'].includes(path[0])?"'~"+x.slice(1):'~'+x}]);
 })(model,[]);
 const silent=[],base=[];let tried=0;
 for(const [k,[label,edit]] of edits.entries()){
