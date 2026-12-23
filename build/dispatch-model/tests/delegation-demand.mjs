@@ -6,8 +6,7 @@ import {resolve} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
 import {verifyReceipt} from '../verifier/publisher-receipt.mjs';
 import {hostedDelegation,retainedConfiguration} from './mcp-delegation-hosted.mjs';
-const {withDisposableWorkspace}=await import(resolve(process.argv[2],'tests/disposable-workspace.mjs'));
-async function exercise(slot,enrollmentReport){
+export async function exerciseDelegation(slot,enrollmentReport,bridge,enrollment){
  const {pins,image,receipt,origin,request}=slot;
  const installed=verifyReceipt({image,receipt,request:Buffer.from(canonical(request)),
    receiptSha256:slot.installed.receiptSha256,ledgerSha256:pins.ledgerSha256});
@@ -23,17 +22,17 @@ async function exercise(slot,enrollmentReport){
  }
  let report=enrollmentReport;
  if(!report){
- const {enrollmentJourney}=await import(resolve(process.argv[3],'tests/enrollment-hosted.mjs'));
+ const {enrollmentJourney}=await import(resolve(enrollment,'tests/enrollment-hosted.mjs'));
  const run=await enrollmentJourney({origin,identity:installed.ledger,memberProfile:slot.memberProfile,restart:()=>slot.restart()});
  console.log("Retained click profile");
- const {enrollmentPackage}=await import(resolve(process.argv[3],'verifier/enrollment-journey.mjs'));
+ const {enrollmentPackage}=await import(resolve(enrollment,'verifier/enrollment-journey.mjs'));
  report={type:'prism.enrollment.hosted.v1',scope:'publisher-testnet',
    environment:{origin:slot.model.origin,...enrollmentPackage(slot.installed),candidateSha256:pins.imageSha256,
      receiptSha256:installed.receiptSha256,ledger:run.ledger,responsesChecked:run.responsesChecked,responsesOffLedger:run.responsesOffLedger},
    api:run.api,browser:run.browser};
  }
  const file=name=>resolve(slot.exportDirectory,name);
- const files={bridge:process.argv[2],enrollment:process.argv[3],installation:file('installation.json'),
+ const files={bridge,enrollment,installation:file('installation.json'),
    package:slot.packageDirectory,model:slot.modelPath,'authorization-key':file('public.json'),
    'member-report':file('enrollment.json'),'member-profile':slot.memberProfile,evidence:file('evidence')};
  writeFileSync(files['authorization-key'],canonical(slot.authorizationKey));
@@ -69,9 +68,27 @@ async function exercise(slot,enrollmentReport){
  assert.equal(reason,'Disposable SDK checks passed. Publisher run required.');
  console.log(reason);
  console.log('Disposable SDK delegation verified',report.environment.responsesChecked,'ledger headers');
+ if(enrollmentReport){
+   const member=enrollmentReport.browser.find(b=>b.finish==='click');
+   assert.equal(owner.uri,'uor://'+member.handle);
+   // Enrollment hashes decoded bytes, the SDK hashes their base64url string.
+   const raw=options.alice.publicKeyRaw;
+   const fingerprint=value=>'sha256:'+createHash('sha256').update(value).digest('hex');
+   assert.equal(member.keyFingerprint,fingerprint(Buffer.from(raw,'base64url')));
+   assert.equal(owner.keyFingerprint,fingerprint(raw));
+ }
+ assert.equal(report.environment.responsesOffLedger,0);
+ return {imageSha256:report.environment.bundleSha256,ledger:installed.ledger,checked:report.environment.responsesChecked};
  }finally{await browser.close()}
 }
-if(process.argv[4]){
- const {withApprovedMember}=await import(resolve(process.argv[2],'tests/on-demand-member.mjs'));
- await withApprovedMember(resolve(process.argv[3]),resolve(process.argv[4]),undefined,exercise);
-}else await withDisposableWorkspace(exercise);
+if(process.argv[1]===import.meta.filename){
+ const [bridge,enrollment,founding]=process.argv.slice(2).map(path=>resolve(path));
+ const exercise=(slot,report)=>exerciseDelegation(slot,report,bridge,enrollment);
+ if(founding){
+   const {withApprovedMember}=await import(resolve(bridge,'tests/on-demand-member.mjs'));
+   await withApprovedMember(enrollment,founding,undefined,exercise);
+ }else{
+   const {withDisposableWorkspace}=await import(resolve(bridge,'tests/disposable-workspace.mjs'));
+   await withDisposableWorkspace(exercise);
+ }
+}

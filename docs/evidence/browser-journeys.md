@@ -535,3 +535,37 @@ checks that SCM reproduces the previewed bundle and kernel. This covers
 the first four steps only. The web agent upload, independent successor
 comparison, complete staging inventory and graph submission still need
 to be demonstrated together on the release candidate.
+
+### J-33 and J-29 on one disposable member profile
+
+Set BRIDGE to the absolute build/dispatch-model path of the
+[on-demand bridge](https://github.com/afflom/prism-console/blob/a4bbd94ee729f8ff85504f337b38eb7958b85ad4/docs/evidence/isolated-identity.md)
+after building the address derivative there. Run from this branch's
+build/dispatch-model with Node 24 and Chromium.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2
+node tests/member-handoff-demand.mjs "$BRIDGE"
+```
+
+The runner enrolls one member and obtains a disposable steward approval.
+J-33 requires an empty initial queue. It leaves the owner's private
+briefing draft in place after revocation. The SDK identifies the owner
+by hashing the encoded public key, while enrollment hashes decoded key
+bytes. The driver compares both against the same retained public key.
+
+After a restart the member previews a compiler edit, saves it and
+reopens its specific SCM card across another restart. The four J-29
+steps check upload, save, list and artifact reproduction. Both drivers
+reopen the same profile for a fresh account and role read. The runner
+rejects changes to the image, either ledger, account, key or role,
+empty response counts and an off-ledger read at each checkpoint.
+
+The local rehearsal does not cover web-agent upload, reviewed successor
+comparison, whole-release staging or submission. Its summary cannot
+satisfy the publisher journey gate.
+
+On f440024d the combined run checked 93 SDK responses and 73 SCM
+responses on one ledger. It reproduced five files from 25 parts.
+Each subsequent profile read checked six responses and rejected nine
+altered observations. The separate SCM-only control checked 74 responses.

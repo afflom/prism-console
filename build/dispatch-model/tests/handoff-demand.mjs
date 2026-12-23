@@ -6,10 +6,8 @@ import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {createSessionRecorder,journeySpec,sha,assertRedacted} from '../verifier/browser-capture.mjs';
-const root=resolve(process.argv[2]);
-const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
-const {loadHostedDocument,waitForRestoredCustody,ensureEditorOpen}=await import(resolve(root,'tests/named-hosted.mjs'));
-await withApprovedMember(root,root,root,async slot=>{
+export async function captureDraftReadback(slot,root){
+ const {loadHostedDocument,waitForRestoredCustody,ensureEditorOpen}=await import(resolve(root,'tests/named-hosted.mjs'));
  const {origin,memberProfile,image:bundleBytes,installed:installation}=slot;
  const spec=journeySpec(bundleBytes,'J-29-zero-host-web-agent-release-handoff');
  const ctx=await chromium.launchPersistentContext(memberProfile,{executablePath:process.env.CHROMIUM,serviceWorkers:'block',viewport:{width:1400,height:900}});
@@ -75,5 +73,14 @@ await withApprovedMember(root,root,root,async slot=>{
    assertRedacted(canonical(proof),[header.draftId,...files.flatMap(f=>f.chunks.map(c=>c.recordUuid))]);
    console.log('J-29 private readback',files.length,'files,',proof.summary.parts,'parts,',
      rec.ledgerHeaders.length,'ledger responses. No submission observed.');
+   assert.ok(rec.ledgerHeaders.length>0);
+   for(const ledger of rec.ledgerHeaders)assert.equal(ledger,installation.ledger.ledgerSha256);
+   return {imageSha256:sha(bundleBytes),ledger:installation.ledger,checked:rec.ledgerHeaders.length,
+     files:files.length,parts:proof.summary.parts};
  }finally{await ctx.close()}
-});
+}
+if(process.argv[1]===import.meta.filename){
+ const root=resolve(process.argv[2]);
+ const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
+ await withApprovedMember(root,root,root,slot=>captureDraftReadback(slot,root));
+}
