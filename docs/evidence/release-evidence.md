@@ -888,3 +888,15 @@ the runtime declaration. The capability transcript failed runtime.accepted.
 The two-body copy failed ranks 30 and 32 with zero verified results.
 All 12 signed negative submissions failed. The 398-record synthetic
 rehearsal rejected six receipt changes and 21 of 23 attachment requests.
+
+### Continuity across a graph promotion
+
+Select `live-continuity` for the [f56572cc review](live-continuity-review.json)
+and [measurement](live-continuity-measurement.json). Both engines passed
+36 positive and 79 negative checks. The combined copy used 8,380,726
+bytes, leaving 7,881. Staging accepted 173 of 174 signed parts, refused
+the runtime declaration and caught 16 alterations. The capability
+transcript failed runtime.accepted. Ranks 30 and 32 failed with zero
+verified results. All 12 signed negative submissions failed. The
+398-record synthetic rehearsal refused six receipt substitutions and
+21 of 23 attachment requests. None of these checks authorize release.
