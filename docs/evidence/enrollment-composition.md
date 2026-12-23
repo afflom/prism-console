@@ -56,3 +56,19 @@ pending tabs and late replies across a signer switch.
 This evidence concerns isolated executions. The runtime declarations
 remain unchanged. No hosted provider enrollment, signed release evidence,
 live staging, signature or activation is claimed here.
+
+### Independent isolated operator assembly
+
+With the #27 review.test image in build/publisher-enrollment-review.json,
+run `node tests/signing-assembly.mjs --enrollment`. The parent is
+3eb80adf and the installed SHA-256 is
+`f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403`.
+Only the controller rule differs from the previous signing reader.
+The verifier checks both the installed and restored form of that rule
+and the full service order. It accepts only the two lineage edits
+interleaved with the reviewed width edits. The independent kernel
+`72ab560ee65dbe8b568191ade28d70aeda49b167278ea2a7645dc6cad4cf5ad2`
+and 42 assets produced 8,157,747 bytes at
+`d1e1245dde35046bf170a1e0af78044dbc5e704ee9f462554f5c3eb22967a451`.
+The earlier test without the flag still reproduced 1b415fc5.
+This assembly uses no SDK response as its expected bytes.

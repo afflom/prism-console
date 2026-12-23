@@ -40,3 +40,8 @@ faults. Both engines passed 16 script chunks and 86 admission controls.
 The [14 remaining renderHome sites](drawer-inventory.json) include six
 unchanged bodies. All 14 await independent review. The 660 prior reviews
 still match and 191 callbacks remain open. This is a local comparison.
+
+Both engines rejected all five changes in
+`node tests/stage-commit.mjs --drawer-policy --compiler`. These removed
+the policy, reversed unlock order, disabled inheritance, propagated key
+failure and changed duplicate selection. A fresh build matched byte for byte.

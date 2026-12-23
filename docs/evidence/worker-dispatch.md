@@ -287,3 +287,12 @@ The replay exercised the alternate model, including an independently
 named permit that denied the operation. All eleven worker mutations
 were detected. The replay uses isolated host substitutes. The enrollment
 build and the earlier publisher checks have a different worker.
+
+Run `node tests/worker-review.mjs --compiler` to replay four compiler
+faults. Both engines rejected the changed preview export, release
+eligibility, write ceiling and key width with INVALID_RELEASE_SELECTION.
+The isolated Chromium and MCP test
+`node tests/flow-resume.mjs --worker-review` created and dispatched a
+private flow, reopened its head after restarting, confirmed the first
+step and advanced to the last step. It verified exactly one delivery
+and refused an obsolete head, conflicting delivery and invalid seal.
