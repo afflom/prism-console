@@ -7,15 +7,19 @@ import assert from 'node:assert/strict';
 import {fixtureDirectory} from './runtime.mjs';
 import {slotProbe} from './slot-probe.mjs';
 import {origin,publisherResolver} from './publisher-resolver.mjs';
-const root=process.argv[2],read=name=>readFileSync(join(root,name));
+const at=process.argv.indexOf('--capture');
+const combined=process.argv.includes('--issuer');
+if(combined)assert.ok(at>0&&process.argv.includes('--shell')&&process.argv.includes('--profile-fix'));
+const built=combined?await (await import('./issuer-peer.mjs')).buildIssuerPeer(process.argv[2],process.argv[at+1]):null;
+const root=built?.root??process.argv[2],read=name=>readFileSync(join(root,name));
 const raw=read('publisher-testnet.json'),model=JSON.parse(read('publisher-installation-request.json'));
 const pair=generateKeyPairSync('ed25519'),subject='uor://fixture-holder',key=pair.publicKey.export({format:'jwk'}).x;
 const env={PRISM_DIRECTORY:fixtureDirectory({subject,publicKey:{raw:key},role:'contributor'})};
 const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture'}};
 const dir=mkdtempSync(join(tmpdir(),'peer-'));
 const variant=process.argv.includes('--profile-fix')?'profile-fix':'peer';
-const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,variant);
-const probe=await slotProbe(root,dir,origin,raw,process.argv.includes('--shell')?'shell':process.argv.includes('--media')?'media':variant);
+const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,built?'issuer-peer':variant);
+const probe=await slotProbe(root,dir,origin,raw,built?{issuer:true,...built}:process.argv.includes('--shell')?'shell':process.argv.includes('--media')?'media':variant);
 const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
 const start=role=>new Promise((resolve,reject)=>{
  const child=fork('tests/cross-os-identity-endpoint.mjs',[role,uris[role]],{stdio:['ignore','ignore','inherit','ipc']});
@@ -27,7 +31,7 @@ const ends=Object.fromEntries((await Promise.all(Object.keys(uris).map(start))).
 const peer={publisher:model.publisher};
 const matrix=[];
 try{
-const at=process.argv.indexOf('--capture');
+
 const packaging=process.argv.includes('--shell')?{
  packageManifestSha256:probe.evidence.manifestSha256,
  requestSha256:createHash('sha256').update(read('publisher-installation-request.json')).digest('hex')
@@ -67,6 +71,18 @@ const results=[];
      matrix.push({scenario,status});
    }
    try{
+     if(built){
+       const get=async path=>{
+         const r=await slot.send(path,{method:'GET'},env);
+         assert.equal(r.status,200);
+         assert.equal(r.headers.get('x-prism-ledger'),probe.ledgerSha256);
+         return r.json();
+       };
+       const discovery=await get('/.well-known/openid-configuration');
+       assert.equal(discovery.jwks_uri,origin+'/oauth/identity/jwks.json');
+       assert.deepEqual(await get(model.openid.jwksPath),{keys:model.openid.keys});
+       assert.deepEqual(await get('/.well-known/jwks.json'),JSON.parse(JSON.parse(raw).assets['/.well-known/jwks.json'].bodyText));
+     }
      await exercise('anonymous',401);
      if(!binding){
        await exercise('unbound',503);
@@ -143,10 +159,11 @@ const results=[];
    const review=replay.combine(captured);
    for(const [key,value] of Object.entries(packaging))assert.equal(review.environment[key],value);
    console.log(review.observed,review.incomplete.length);
-   writeFileSync(variant==='peer'?'build/peer-onboarding.json':'build/profile-onboarding.json',JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
+   writeFileSync(built?join(process.argv[2],'onboarding.json'):variant==='peer'?'build/peer-onboarding.json':'build/profile-onboarding.json',JSON.stringify({scope:"Disposable peer slot and loopback bridge only",publisherVerified:false,review},null,2)+"\n");
  }
+ if(built)await (await import('./issuer-peer.mjs')).consentAfterReplay(built,probe,raw);
  assert.deepEqual(resolver.unknown,[]);
- writeFileSync(variant==='peer'?'build/slot-peer-projections.json':'build/profile-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
+ writeFileSync(built?join(process.argv[2],'projections.json'):variant==='peer'?'build/slot-peer-projections.json':'build/profile-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
    ...probe.evidence,matrix,browserChecks:process.argv.includes('--browser')?2:0,ledgerWrites:probe.writes(),publisherVerified:false},null,2)+'\n');
 }finally{
  for(const end of Object.values(ends))end.child.kill();

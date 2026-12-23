@@ -32,6 +32,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const domain=new URL(origin).hostname;
  const reference=parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage;
  const pins=new Map([['profile-fix','c20e5ee75a3d5b0e4c9d822d28be4d544ca39c08006cb75b3850fffb2af9745e'],['edge-calls',edgeCallsPin],['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
+ pins.set('issuer-peer','9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6');
  if(studio?.fixtureIssuer) pins.set(studio,studio.fixtureIssuer);
  assert.ok(pins.has(studio),'Unknown Studio build');
  const closure=verifyStagingClosure({bundleBytes:raw,expectedBundleSha256:pins.get(studio),
