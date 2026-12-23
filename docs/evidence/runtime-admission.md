@@ -1027,3 +1027,15 @@ set -- "$@" "--reports=$dir" "--index=$dir/owner-review-index.json" "--index-pin
 node tests/runtime-admission.mjs "$@"
 node tests/runtime-admission.mjs "$@" --require-acceptance
 ```
+
+### #36 runner compatibility
+
+The same GEN argument now accepts #36 at 35dd26bb, digest
+feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844.
+I exercised its CLI on the corrected 1b420669 build in a separate
+workspace with the same chunk-policy inputs. Both complete reports matched
+the earlier lineage, including the three parent refusals, kernel and image
+digests, and widths for each generation. The individual CLI file digests
+were 86acca1add66697df2b4d11a6d8e0497c47afde25339dd20553c0c9280ae31df
+on native and 14aa74d77197279455443fb9c4a33a25b02b365ecf3a6683a498d612bbdaf92c
+on portable.
