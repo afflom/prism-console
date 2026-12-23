@@ -228,6 +228,7 @@ time. The browser and both kernels use the resulting image.
 node bootstrap/measured-authority.mjs --directory-policy
 node tests/directory-policy.mjs
 node bootstrap/served-authority.mjs "$RELEASE/bootstrap/reviewed-successor.mjs"
+node bootstrap/measured-operands.mjs
 node tests/authority-inventory.mjs
 ```
 
@@ -252,10 +253,10 @@ poisoned static data and anonymous and signed rebuilds.
 The second build emits build/served-directory.json, SHA-256
 dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2
 (8,374,947 bytes). Both engines reproduced both images. The successor
-controller adds seven application callbacks, bringing the count from
+controller adds seven application callbacks. Before independent review the count rose from
 692 to 699 with 166 generic callbacks unchanged. The verifier checks the
 nine complete controller declarations together, including the unchanged
-proposalReview caller. The inventory test checks four compositions and
+proposalReview caller. The inventory test checks five compositions and
 rejects five directory substitutions and nine changed declarations.
 Reproducing those hashes grants no approval for the application logic.
 The controller rehearsal uses the #34 child and a disposable signing key.
@@ -263,8 +264,7 @@ It does not submit a release or prove hosted admission.
 
 ### Sharing operand traversal
 
-From build/served-directory.json, run `node bootstrap/measured-operands.mjs`
-and `node tests/factored-operands.mjs`. In the 130-case expandPlan interpreter,
+After the build above, run `node tests/factored-operands.mjs`. In the 130-case expandPlan interpreter,
 cases 14 through 28 walk the operands starting at index two. Cases 95 through
 130 walk them starting at index one. Each walk uses the same local variables
 and returns immediately on a nested error. The measured transform compares
@@ -317,3 +317,24 @@ exercised both supported signing algorithms and rejected 25 bad requests.
 tests/authority-freshness.mjs exercised four lifetimes and three signed
 faults on each engine. tests/oauth.mjs, tests/directory.mjs and
 tests/grants.mjs --sharing-only also passed.
+
+### Independent access review
+
+[Review 7987449482](https://github.com/afflom/prism-console/pull/8#issuecomment-7987449482)
+approved four helpers on dc66c912 and d49cef41 only. The verifier requires
+the full image and edge hashes, complete declaration and a unique callback
+inside each owner. The helpers serialize responses (oidcJson), decode
+identity fields (issuerDecode), sign and verify caller-supplied content
+(issuerSign) and validate canonical byte strings (projectionBytes).
+issuerDecode reuses its earlier site record. Each counts once.
+
+The resulting inventory on each reviewed image has 695 application and
+170 generic callbacks. Changing only the enclosing image restores 699
+and 166. tests/authority-inventory.mjs checks both pairs and the named
+occurrences. No whole group was approved.
+
+On 72430a83 the grantee filter refused 20 malformed or out-of-scope
+inputs. Both engines refused all 12 invalid compiler policies and
+reproduced each of the other three combinations of the two switches.
+The edited images start with d7cf5426 (deny wildcard), f4886c6c
+(ignore legacy claims) and 309a208c (both).

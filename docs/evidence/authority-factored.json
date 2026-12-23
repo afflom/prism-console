@@ -201,7 +201,10 @@
        "name": "oidcJson",
        "offset": 15,
        "sha256": "819bb0c5b84bc12cb0a86643bdd9f509c07cfe133a2fa1dfc451cd1d7d3ed0c9",
-       "reviewed": false
+       "reviewed": {
+        "owner": "oidcJson",
+        "category": "generic-host"
+       }
       }
      ]
     },
@@ -231,7 +234,10 @@
        "name": "issuerDecode",
        "offset": 0,
        "sha256": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442",
-       "reviewed": false
+       "reviewed": {
+        "owner": "issuerDecode",
+        "category": "generic-host"
+       }
       }
      ]
     },
@@ -379,7 +385,10 @@
        "name": "issuerSign",
        "offset": 0,
        "sha256": "074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad",
-       "reviewed": false
+       "reviewed": {
+        "owner": "issuerSign",
+        "category": "generic-crypto"
+       }
       }
      ]
     },
@@ -1340,7 +1349,10 @@
        "name": "projectionBytes",
        "offset": 0,
        "sha256": "e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e",
-       "reviewed": false
+       "reviewed": {
+        "owner": "projectionBytes",
+        "category": "generic-host"
+       }
       }
      ]
     },

@@ -78,10 +78,28 @@ const callSites=[
  ["runKernelRequest","finalize","48e9ac524c043d97dff08b2cba186194d921903c3cad19622125d4c9e131b208","generic-host",["runKernelRequest"]],
  ["runKernelRequest","start","5a4b07ae05a97dff3b94a529ca3ffa9c72a9f34649b1c7ef4c980c03976502cf","generic-transport",["runKernelRequest"]]
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
+// #8 issuecomment-7987449482 covers only these two complete images.
+// verifyAuthorityHosts also pins the enclosing declarations. issuerDecode
+// has an earlier review, so reuse its existing site exactly once.
+const accessImages=new Set([
+ 'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2',
+ 'd49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89'
+]);
+const accessSites=[
+ ['ISSUER','oidcJson','819bb0c5b84bc12cb0a86643bdd9f509c07cfe133a2fa1dfc451cd1d7d3ed0c9','generic-host',['oidcJson']],
+ combinedSites.find(([entry,name])=>entry==='ISSUER'&&name==='issuerDecode'),
+ ['ISSUER','issuerSign','074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad','generic-crypto',['issuerSign']],
+ ['INTEROP','projectionBytes','e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e','generic-host',['projectionBytes']]
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
+ if(path==='/artifacts/edge-translator-shim.js'&&edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
+    accessImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'))){
+   matchSites(rows,tree,accessSites);
+   return;
+ }
  // Independent review #8 issuecomment-7978344881 also covers the
  // editable default. Pair each browser with only its own complete image.
  const approvedImage=new Map([
@@ -125,7 +143,9 @@ function matchSites(rows,tree,selected){
    const hits=group.callbacks.filter(c=>c.sha256===sha256);
    assert.equal(hits.length,owners.length,'Unreviewed host helper '+entry+' '+name);
    for(const owner of owners){
-     const declarations=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name===owner);
+     const declarations=tree.body.filter(n=>owner==='oidcJson'
+       ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
+       :n.type==='FunctionDeclaration'&&n.id.name===owner);
      assert.equal(declarations.length,1,'Missing host context '+owner);
      const {start,end}=declarations[0].loc;
      const local=hits.filter(c=>c.line>=start.line&&c.line<=end.line&&

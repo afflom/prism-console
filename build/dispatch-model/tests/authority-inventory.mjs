@@ -29,13 +29,26 @@ for(const key of ['readDirectory','acceptsGrantee']){
  assert.throws(()=>check(changed),new RegExp('Changed authority host '+key));
 }
 console.log('Refused five substitutions in the directory, compiler and host');
-for(const name of ['authority-trust','authority-eligible','directory-eligible','served-directory']){
+for(const name of ['authority-trust','authority-eligible','directory-eligible','served-directory','factored-directory']){
  const bundle=name==='directory-eligible'?base:read(name);
- const counts=runtimeReview(bundle).decisions.counts;
- assert.equal(counts.modelTargetCallbacks,{'authority-trust':679,'authority-eligible':692,'directory-eligible':692,'served-directory':699}[name]);
- assert.equal(counts.genericCallbacks,166);
+ const approved=['served-directory','factored-directory'].includes(name);
+ const sites=['issuerDecode','issuerSign','oidcJson','projectionBytes'];
+ function verifyInventory(image,eligible){
+   const {decisions,callbacks}=runtimeReview(image);
+   const {counts}=decisions;
+   const original={'authority-trust':679,'authority-eligible':692,'directory-eligible':692}[name]??699;
+   assert.equal(counts.modelTargetCallbacks,original-(eligible?4:0));
+   assert.equal(counts.genericCallbacks,eligible?170:166);
+   const matches=callbacks.modules.find(m=>m.path==='/artifacts/edge-translator-shim.js').rows
+     .flatMap(r=>r.callbacks).filter(c=>sites.includes(c.name));
+   assert.deepEqual(matches.map(c=>c.name).sort(),sites);
+   for(const c of matches)assert.equal(c.reviewed?.owner,eligible?c.name:undefined);
+ }
+ verifyInventory(bundle,approved);
+ // Same modules, different full image. No access approval may carry over.
+ if(approved)verifyInventory({...bundle,reviewTest:1},false);
  const text=bundle.assets['/manager-app.js'].bodyText,tree=parseModule(text);
- assert.equal(verifyServedSuccessor(tree,text),name==='served-directory');
+ assert.equal(verifyServedSuccessor(tree,text),approved);
  if(name!=='served-directory')continue;
  for(const key of successorOwners){
    const node=tree.body.find(n=>(n.id?.name??n.declarations?.[0]?.id?.name)===key);
@@ -43,5 +56,5 @@ for(const name of ['authority-trust','authority-eligible','directory-eligible','
    const changed=text.slice(0,start)+' '+text.slice(start);
    assert.throws(()=>verifyServedSuccessor(parseModule(changed),changed),new RegExp('Changed successor declaration '+key));
  }
- console.log('Verified four inventories and refused',successorOwners.length,'changed successor declarations');
 }
+console.log('Verified five inventories and refused',successorOwners.length,'changed successor declarations');
