@@ -25,6 +25,27 @@ function open(bytes,pin){
 }
 function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
+// Both browser sessions must return this same queue history under the
+// independent review pin. Recompute revisions from the promoted operations,
+// using the same candidate formula as release-statements.mjs.
+export function reviewDraftRebase(root,{initial,parent,promotions}){
+ distinct(initial,parent);
+ assert.equal(initial,root);
+ assert.ok(Array.isArray(promotions)&&promotions.length>0);
+ let baseRevision=root;
+ const seen=new Set([root]);
+ for(const link of promotions){
+   const {operations,candidateRevision}=link;
+   assert.ok(Array.isArray(operations)&&operations.length>0);
+   // Keep private draft IDs and other queue fields out of the observation.
+   assert.deepEqual(link,{status:'promoted',expectedRevision:baseRevision,candidateRevision,operations});
+   assert.equal(candidateRevision,sha(canonical({baseRevision,operations})));
+   assert.ok(!seen.has(candidateRevision));
+   seen.add(candidateRevision);
+   baseRevision=candidateRevision;
+ }
+ assert.equal(parent,baseRevision);
+}
 function verifyOutcome(id,observed,bundle,bytes){
  const model=name=>JSON.parse(bundle.assets[name].bodyText);
  const catalog=()=>model('/catalog/uor-foundation.json');
@@ -81,11 +102,7 @@ function verifyOutcome(id,observed,bundle,bytes){
    }
    break;
  case 'J-26-durable-rekor-draft-scm-handoff':{
-   // Independently bind the rebase to the reviewed workspace. Keep raw
-   // private draft and proposal identifiers out of browser evidence.
-   const parent=model('/artifacts/prism-workspace-source.json').parentRevision;
-   assert.equal(observed.parent,parent);
-   distinct(observed.initial,parent);
+   reviewDraftRebase(model('/artifacts/prism-workspace-source.json').parentRevision,observed);
    distinct(observed.draftReceiptSha256,observed.queuedReceiptSha256);
    assert.deepEqual(observed.checks,[
      {step:'draft',private:true,durable:true},{step:'revision',parentMatches:true,rebased:true},

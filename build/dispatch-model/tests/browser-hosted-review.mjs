@@ -83,6 +83,13 @@ const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JS
  simdVerified:true,admissible:!codes.length,codes});
 const namespace=bundle.assets['/.well-known/jwks.json'].bodyText;
 const workspace=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+function promoted(baseRevision,id){
+ const operations=[{op:'upsert_concern',prism:'otel',payload:{id,summary:'Independent graph edit'}}];
+ return {status:'promoted',expectedRevision:baseRevision,operations,
+   candidateRevision:sha(canonical({baseRevision,operations}))};
+}
+const firstPromotion=promoted(workspace.parentRevision,'first');
+const secondPromotion=promoted(firstPromotion.candidateRevision,'second');
 const results={
  'J-27-capability-grant-and-stream-sharing':{wildcard:'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN',
    versions:[true,false,false,false,false],proofs:[{result:'AgentInbox',statuses:[200,403,200,403,403,403,403]},
@@ -105,7 +112,8 @@ const results={
    ruleTable:bundle.manifest.ruleTableKappa,source:bundle.manifest.sourceBlake3,defects:52,total:52,
    causal:{causalBypassActive:true,cacheEvicted:true,workspaceVersion:workspace.version,revision:workspace.parentRevision,
      proposalUuid:'0'.repeat(80),found:false,currentLogIndex:0,confirmed:false}},
- 'J-26-durable-rekor-draft-scm-handoff':{parent:workspace.parentRevision,initial:sha('prior revision'),
+ 'J-26-durable-rekor-draft-scm-handoff':{initial:workspace.parentRevision,
+   parent:secondPromotion.candidateRevision,promotions:[firstPromotion,secondPromotion],
    draftReceiptSha256:sha('draft receipt'),queuedReceiptSha256:sha('proposal receipt'),checks:[
      {step:'draft',private:true,durable:true},{step:'revision',parentMatches:true,rebased:true},
      {step:'queue',sameOperations:true},{step:'dismiss',absent:true}]},
@@ -258,7 +266,14 @@ for(const patch of [{versions:[true,true,false,false,false]},{patchRule:{operati
 {
  const spec=graph.find(g=>g.id.startsWith('J-26-durable'));
  const handoff=results[spec.id];
+ const foreign=promoted(sha('other workspace'),'other');
  for(const patch of [{parent:sha('another workspace')},{initial:handoff.parent},
+   {promotions:[]},{promotions:[secondPromotion]},{promotions:[firstPromotion]},
+   {promotions:[secondPromotion,firstPromotion]},{promotions:[firstPromotion,firstPromotion]},
+   {promotions:[firstPromotion,{...secondPromotion,operations:firstPromotion.operations}]},
+   {promotions:[firstPromotion,{...secondPromotion,status:'ready_to_sign'}]},
+   {promotions:[firstPromotion,{...secondPromotion,privateDraft:'unexpected'}]},
+   {initial:foreign.expectedRevision,parent:foreign.candidateRevision,promotions:[foreign]},
    {draftReceiptSha256:handoff.queuedReceiptSha256},{queuedReceiptSha256:null},{checks:[]}]){
    incomplete(row(spec,{}, {},patch));
  }

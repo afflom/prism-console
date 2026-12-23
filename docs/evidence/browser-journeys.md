@@ -352,17 +352,30 @@ b0e2a65d or supply a publisher receipt.
 
 ### Durable graph handoff review
 
-For J-26 durable draft handoff, capture the prior revision in `initial`
-and the reviewed workspace revision in `parent`. Store only SHA-256
-digests of the draft and queued proposal IDs in `draftReceiptSha256`
-and `queuedReceiptSha256`. The two receipts must differ. Include the
-four ordered graph readback steps from the SCM diagnostic in `checks`.
-The reviewer requires private durable storage, an actual rebase onto the
-reviewed parent, matching operations in the queue and absence after dismissal.
+For J-26, save a private draft against the reviewed source's
+`parentRevision`. Record this value as `initial`. After an independent
+graph change is promoted, record the current workspace revision as
+`parent`. Supply the intervening rows from the authenticated proposal
+queue in `promotions`, oldest first. Keep just `status`, `expectedRevision`,
+`candidateRevision` and the complete public `operations` array per row.
+The verifier recomputes each revision from its predecessor and operations
+and requires a continuous chain to the head used by the rebased draft.
+The queue read and its replay remain bound to the reviewed installation
+and independent browser review pin.
 
-The disconnected paired review refused 399 altered inputs, including a
-false value for each graph readback assertion. These controls do not
-demonstrate a hosted rebase.
+Store only SHA-256 digests of the draft and queued proposal receipt IDs in
+`draftReceiptSha256` and `queuedReceiptSha256`. The two digests must
+differ. Include the four ordered graph readback steps from the SCM
+diagnostic in `checks`. They cover private durable storage, rebase,
+matching operations in the queue and absence after dismissal.
+
+For the isolated replay I used the first two graph promotions in
+`tests/work-queue-review.mjs` with the SQLite adapter and disposable
+signers on f200541f. Both engines reproduced daafc388 → f0e91fb7 →
+23638d98 and accepted the one- and two-promotion paths. Removing or
+reordering a link, changing the operations, or using a pending proposal
+failed. The disconnected browser suite rejected 409 altered inputs
+across all journeys. These checks do not establish hosted coverage.
 
 ### Operator patch check
 
