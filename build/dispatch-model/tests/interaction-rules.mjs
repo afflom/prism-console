@@ -2,7 +2,7 @@
 // replaces. Both get the same page, clicks, answers and faults, and must send,
 // show and keep the same things. Then change every rule and value in turn: a
 // session must notice. Every service of the console is a recording stand-in.
-//   node tests/interaction-rules.mjs [sessions] [part/of] [--source]
+//   node tests/interaction-rules.mjs [sessions] [part/of] [--source | --combined-paths | --issuer-transport]
 // --source compares src and models with the parent image, before a build.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -11,14 +11,37 @@ import {parse} from 'acorn';
 import {parent,child,changeInteractions} from '../bootstrap/interaction-rules.mjs';
 import {marker} from '../verifier/interaction-rules.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??4000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),early=args.includes('--source');
-const clone=structuredClone,app=name=>JSON.parse(fs.readFileSync('build/'+name+'.json')).assets,sha=x=>createHash('sha256').update(x).digest('hex');
-const old=app(parent),model=JSON.parse(fs.readFileSync('models/interaction-rules.json')),before=old['/manager-app.js'].bodyText;
-const after=early?changeInteractions([before]).join('').replace(marker,()=>JSON.stringify(model)):app(child)['/manager-app.js'].bodyText;
+const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
+const builds=new Map([
+ ['--combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'],
+ ['--issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']
+]);
+const selected=args.filter(a=>builds.has(a));
+assert.ok(selected.length+Number(early)<=1,'Choose one comparison image');
+const [flag]=selected;
+function app(name,pin){
+ const bytes=fs.readFileSync('build/'+name+'.json');
+ if(pin)assert.equal(sha(bytes),pin,name);
+ return JSON.parse(bytes).assets;
+}
+const old=app(parent,flag&&'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const model=JSON.parse(fs.readFileSync('models/interaction-rules.json')),before=old['/manager-app.js'].bodyText;
+const emitted=early?null:app(flag?flag.slice(2):child,builds.get(flag));
+const after=early?changeInteractions([before]).join('').replace(marker,()=>JSON.stringify(model)):emitted['/manager-app.js'].bodyText;
+if(flag){
+ const {runtime}=JSON.parse(emitted['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.deepEqual(runtime.interactionRules,model);
+ assert.ok(after.includes('const flowRules='+JSON.stringify(model)+';'));
+ // normalizeHandleLocal reads data from setup.handle on these builds.
+ // A service stub here would turn working profile saves into exceptions.
+ assert.ok(runtime.accountSetup?.handle?.prefixes);
+ assert.ok(after.includes('const setup='+JSON.stringify(runtime.accountSetup)+';'));
+}
 const pageConfig=JSON.parse(old['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
 
 // ---- the functions of this group, and stand-ins for everything they call
 const roots=['installInteractions','installedInteractions','bindRow','updateStudioValue','runPrivateRow','revokeSelectedAssistant','renderSettingsFavorites'];
-const kept=[...roots,'flowRules','flowStep','flowText','journeyIs','journeyText','handoffRule','graphValue','requireMatch','sameRecord','canonJsonStr','deskWays','mkEl','bindButtonData','interactionReceiver','normalizeHandleLocal','resolveSurface','rowControls','isReceipt','handoffModel','accountHandle','handlePolicy'];
+const kept=[...roots,'setup','flowRules','flowStep','flowText','journeyIs','journeyText','handoffRule','graphValue','requireMatch','sameRecord','canonJsonStr','deskWays','mkEl','bindButtonData','interactionReceiver','normalizeHandleLocal','resolveSurface','rowControls','isReceipt','handoffModel','accountHandle','handlePolicy'];
 const given=['state','config','document','window','location','localStorage','caches','URL','Blob','setTimeout','globalThis','el','txt','gql','mcpCall','checkedGraphOperations','reviewedProposal','proposalReview','signPaeB64','preparedStatement','commitAccountUpdate','deriveDraftKey','rowEffect','endpoint','OP_TEMPLATES','routeFromHash','activeMediaEl'];
 const nameOf=n=>{const d=n.declaration??n;return d.id?.name??d.declarations?.[0]?.id?.name};
 function load(text,rules){
@@ -37,6 +60,11 @@ function load(text,rules){
 }
 const wire=parse(before,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>nameOf(n)==='wireEvents').body.body[0].expression;
 assert.equal(wire.callee.name,'installInteractions');
+if(flag){
+ const current=parse(after,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>nameOf(n)==='wireEvents').body.body[0].expression;
+ assert.equal(after.slice(current.start,current.end),before.slice(wire.start,wire.end));
+ assert.equal(after.match(/const OP_TEMPLATES=(.*?);/)[1],before.match(/const OP_TEMPLATES=(.*?);/)[1]);
+}
 const [bindings,flows]=wire.arguments.map(n=>new Function('return '+before.slice(n.start,n.end))());
 const templates=new Function('config','return '+before.match(/const OP_TEMPLATES=(.*?);/)[1])(pageConfig);
 
@@ -140,6 +168,7 @@ async function play(loaded,p){
 }
 
 const first=load(before),second=load(after),counts={sessions:0},seen=new Map();
+if(flag)assert.ok(!second.names.includes('setup'),'Setup data treated as a service');
 assert.deepEqual(first.names.filter(n=>!second.names.includes(n)),[]);
 let different=0;const plans=n=>{const p=plan(n);return p};
 for(let n=0;n<N;n++){

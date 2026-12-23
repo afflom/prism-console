@@ -77,3 +77,31 @@ node tests/interaction-rules.mjs 8000 0/4 --rules
 ```
 
 Run parts `0/4` to `3/4`, about a minute at once.
+
+## Replaying the interaction review on the combined builds
+
+The [independent source review](https://github.com/afflom/prism-console/pull/8#issuecomment-8000680437)
+covers the interaction and editor models at 06738e0. On 23 December 2026
+I compared the emitted code on 352aa7f3 and e78f20a3. The two model
+digests, ordered lists of 54 interaction callbacks and 93 editor callbacks,
+and the call that installs the event bindings matched across both images.
+
+Run either command with build/transaction-editor.json and the named
+build under build/dispatch-model. The runner verifies both image digests.
+
+```sh
+node tests/interaction-rules.mjs 8000 --combined-paths
+node tests/interaction-rules.mjs 8000 --issuer-transport
+```
+
+Both runs matched the parent in all 8,000 sessions. The runner uses
+recording services and the original page fixture. It checks that the
+emitted event bindings and operation templates still match that fixture.
+The later handle normalizer reads setup.handle.prefixes. Treating setup
+as a service in the initial trial caused 77 differences on profile saves.
+Including the actual emitted setup data resolved them. The runner also
+rejects mixed image options and a different build under the requested name.
+
+These comparisons establish behavior for the exercised sessions. Service
+implementations, consent and binding decisions still require independent
+classification. The editor comparison checks the inventory only.
