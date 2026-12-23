@@ -89,6 +89,10 @@ const results={
  'J-27-namespace-sovereign-personal-scm':{workspace:workspace.parentRevision,visibility:'private',sealed:true,
    published:true,ownerMatches:true,systemWrites:0},
  'J-28-personal-prism-app-launch':{pinned:true,verified:true,sandbox:'',nextState:'Bound',matches:true},
+ 'J-13':{baseline:uiModel.userJourneys.map(j=>j.id).filter(id=>/^J-(0[1-9]|1[0-4])-/.test(id)).sort(),
+   registered:uiModel.interactions.length,blocked:[],drift:[],orphans:0,attempts:[],fullSuite:false,
+   warning:'Testnet did not qualify this workspace. No patch was proposed.',
+   samples:uiModel.contrastChecks.map(({mode,bg,fg})=>({mode,bg,fg,ratio:9,minimum:fg==='inkPrimary'?7:4.5}))},
  'J-10':{installed:catalog.items.find(x=>x.route==='#scm').name,emptyRefused:true,signRequests:0,
    orders:[['second','first'],['first','second'],['first'],[],['first','second']]},
  'J-12':{kernel:bundle.manifest.sha256,admissible:true,simd:true,op:'upsert_concern',options:16,
@@ -252,6 +256,11 @@ for(const patch of [{workspace:sha('other')},{visibility:'public'},{sealed:false
  incomplete(row(graph.find(g=>g.id.startsWith('J-27-namespace')),{}, {},patch));
 for(const patch of [{pinned:false},{verified:false},{sandbox:'allow-scripts'},{nextState:'Unbound'},{matches:false}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-28-personal')),{}, {},patch));
+for(const patch of [{ratio:1},{ratio:22},{minimum:1},{mode:'other'},{fg:'other'},{bg:'other'}]){
+ const samples=structuredClone(results['J-13'].samples);
+ Object.assign(samples[0],patch);
+ incomplete(row(graph.find(g=>g.id.startsWith('J-13')),{}, {},{samples}));
+}
 for(const patch of [{installed:'other'},{orders:[]},{emptyRefused:false},{signRequests:1}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-10')),{}, {},patch));
 for(const patch of [{kernel:sha('other')},{admissible:false},{simd:false},{op:'other'},{options:15},

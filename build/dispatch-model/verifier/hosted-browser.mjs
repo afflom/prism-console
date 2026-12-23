@@ -111,6 +111,28 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.nextState,'Bound');
    assert.equal(observed.matches,true);
    break;
+ case 'J-13-in-prism-testnet-j01-j14':{
+   const ui=model('/artifacts/console-ui-model.json');
+   const baseline=ui.userJourneys.map(j=>j.id).filter(id=>/^J-(0[1-9]|1[0-4])-/.test(id)).sort();
+   assert.equal(baseline.length,14);
+   assert.deepEqual(observed.baseline,baseline);
+   assert.equal(observed.registered,ui.interactions.length);
+   assert.deepEqual(observed.blocked,[]);
+   assert.deepEqual(observed.drift,[]);
+   assert.equal(observed.orphans,0);
+   assert.equal(observed.samples.length,40);
+   assert.equal(ui.contrastChecks.length,40);
+   for(const [i,{mode,bg,fg,ratio,minimum}] of observed.samples.entries()){
+     const check=ui.contrastChecks[i];
+     assert.deepEqual([mode,bg,fg],[check.mode,check.bg,check.fg]);
+     assert.equal(minimum,fg==='inkPrimary'?7:4.5);
+     assert.ok(Number.isFinite(ratio)&&ratio>=minimum&&ratio<=21);
+   }
+   assert.equal(observed.fullSuite,false);
+   assert.equal(observed.warning,'Testnet did not qualify this workspace. No patch was proposed.');
+   assert.deepEqual(observed.attempts,[]);
+   break;
+ }
  case 'J-10-install-scm-stakeholder-app':
    assert.equal(observed.installed,catalog().items.find(x=>x.route==='#scm').name);
    assert.deepEqual(observed.orders,[['second','first'],['first','second'],['first'],[],['first','second']]);

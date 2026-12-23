@@ -9,8 +9,8 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const ledger={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:receiptSha256,ledgerSha256};
  const installation={...packaging,origin,imageSha256:sha(bundleBytes),slotSha256:sha('fixture slot'),ledger,receiptSha256};
  const subject=captureSubject(installation),spec=journeySpec(bundleBytes,'J-14-cross-os-user-interop');
- const files=new Map(),sessions=[];
- let peer;
+ const files=new Map(),sessions=[],diagnosticSessions=[];
+ let peer,diagnostic;
  function save(value){
    const bytes=Buffer.from(canonical(value)),hash=sha(bytes);
    files.set(hash,bytes);
@@ -25,6 +25,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
        assert.equal(sha(data),id);
        files.set(id,Buffer.from(data));
      }
+     if(diagnostic)rows=[diagnostic,...rows];
      const {bytes:indexBytes,reviewPin}=writeReviewIndex({store,subject,engine,rows:[peer.row,...rows]});
      const run=load=>reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load});
      const report=run(id=>files.get(id));
@@ -32,7 +33,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
        'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
        'J-07-profile-custody-onboarding','J-08-agent-delegation-settings','J-09-pwa-offline-sovereignty',
        ...(queue?['J-10-install-scm-stakeholder-app']:[]),'J-11-in-prism-compiler',
-       ...(studio?['J-12-schema-generated-forms']:[]),spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
+       ...(studio?['J-12-schema-generated-forms']:[]),...(diagnostic?[diagnostic.id]:[]),spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
        'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
        'J-22-wasm-admission-planted-defect-rejection','J-23-mcp-oauth-cimd-compliance',
        ...(separateNamespace(bundleBytes)?[machineJourney]:[]),
@@ -52,6 +53,11 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
    start(){
      const rec=createSessionRecorder({bundleBytes,ledger});
      sessions.push(rec);
+     rec.startDiagnostic=()=>{
+       const fresh=createSessionRecorder({bundleBytes,ledger});
+       diagnosticSessions.push(fresh);
+       return fresh;
+     };
      return rec;
    },
    finish(results){
@@ -73,6 +79,15 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
      assert.equal(result.releaseReady,false);
      for(const patch of [{signedPeer:null},{signedPeer:'uor://prism/prisms/user'},{samePrincipalInvariant:false},{verdict:'failed'}])
        assert.deepEqual(review({...observed,...patch}).observed,[]);
+     if(results[0].diagnostic){
+       const checks=journeySpec(bundleBytes,'J-13-in-prism-testnet-j01-j14');
+       assert.equal(diagnosticSessions.length,2);
+       diagnostic=sealJourneyObservation({store,subject,spec:checks,sessionRec:diagnosticSessions[0],
+         readbackRec:diagnosticSessions[1],observed:results[0].diagnostic}).row;
+       const {reviewPin,bytes:indexBytes}=writeReviewIndex({store,subject,engine,rows:[diagnostic]});
+       const verified=reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load:id=>files.get(id)});
+       assert.deepEqual(verified.observed,[checks.id]);
+     }
      console.log('Isolated J-14 observed twice, four altered outcomes refused, 36 incomplete.');
    }
  };
