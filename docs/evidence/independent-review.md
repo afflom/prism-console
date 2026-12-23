@@ -1,6 +1,39 @@
 # Independent review from private references (PR #31)
 
-**This is a fixture run. The hosted review is still open.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 22.23.2 on Linux. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
+## Installed review on 23 December 2026
+
+The [redacted installation record](independent-installed.json) covers one
+on-demand #35 deployment, its persistent SQL ledger and a disposable reviewer
+with a separately provisioned certificate. The test origin was mapped to the
+isolated loopback service. The publisher and installation authorities were
+test authorities. No production account, stable deployment or human approval
+was involved. The operator retained the private references and signing key.
+
+The first reader recovered the ordered edit, compiler lineage, models and
+116 assembler parts from the trusted dd10b701 installation. The installed
+child matched its reconstruction (821b46ac). After verifying the child receipt
+and the same ledger identity, the successor reader confirmed the Running
+Testnet head twice and rebuilt 6d5171d3 with one additional edit. Both readers
+started with empty working directories. Both complete bundles, including the
+kernels, components and 42 served assets apiece, matched the returned bytes.
+
+All 903 responses across six sessions were bound to the expected installation.
+Lineage, deposit and signed save wrote 61, 8 and 2 entries respectively.
+Preparation, signed reopen and successor review wrote zero. A separate reader
+retrieved the observations for the final signature check. The verifier checked
+both the saved evidence and the signed installation review. The fresh observer
+passed 36 profiles with 79 negative cases. The capability report still fails
+`runtime.accepted`, so both generations keep `releaseReady: false`.
+
+On this isolated deployment the refusal driver rejected 15 changed inputs
+(including a moved head), 12 account mismatches, four assembler substitutions
+and five untrusted signers. SQL entry counts stayed constant during every
+refused review. The deliberate changes used to set up those cases took place
+outside the measured calls. See [the transition procedure](#rechecking-the-installation-across-a-transition).
+
+## Earlier fixture run
+
+**The following results describe the fixture.** It used disposable accounts, disposable keys and an in-memory ledger on 22 December 2026, with Node.js 22.23.2 on Linux. No publisher was contacted. The [full record](independent-review.json) holds digests, call counts and shortened references.
 
 **The standards report was measured afresh.** The pinned observer passed all 36 profiles, with none failed or unverified. See [where the reports came from](#where-the-reports-came-from).
 
@@ -175,7 +208,7 @@ Set `PRISM_REVIEW_LEDGER` to an authenticated identity file to expect a named le
 
 ### Connection to a separate installation
 
-[The connection](../../build/dispatch-model/verifier/reviewer-connection.mjs) carries the reviewer's calls to one installation. **It has not contacted a publisher.** The operator supplies the reviewed origin and the installation identity. The fixture's address and release digests are not used.
+[The connection](../../build/dispatch-model/verifier/reviewer-connection.mjs) carries the reviewer's calls to one installation. The operator supplies the reviewed origin and the installation identity. The fixture's address and release digests are not used.
 
 - It accepts one exact HTTPS origin and refuses the stable one.
 - It first asks for the public tool list. The access token and draft key are sent only after the expected ledger answers.
@@ -527,7 +560,7 @@ node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs successo
 
 The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 18 altered operator files, origin files for another installation, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
 
-The author and refusal stages never use the operator file. The refusal stage writes altered records and restarts the Testnet, so it stays on the fixture. The report driver also still collects fixture records only.
+The author and refusal stages never use the operator file. Keep destructive setup on a fixture or a disposable installation. The installed review uses the separate transition procedure below.
 
 ### Verify a publisher record
 
@@ -545,14 +578,14 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 
 **Receipt format:** #35 has agreed to use the receipt type and `bundleSha256` field below. No publisher has issued one yet. The check expects JSON with `type` (`prism.publisher.installation.v1`), `publisher`, `bundleSha256`, `entryPointSha256` and `ledgerSha256`, and allows more fields. The operator must confirm that the receipt is authentic. The check only compares its digest.
 
-## What the hosted review still needs
+## Inputs for another installed review
 
 - a publisher installation with private revisions, artifacts and named Testnets, from #35 and #17
 - a reviewer certificate issued by the publisher, with its key held by the reviewer
 - a fresh standards run for the release installed there, made with the pinned tools
 - an authenticated installation receipt in the agreed format
 - the operator's accounts and private references, supplied in [the operator file](#review-with-the-operators-accounts)
-- a report driver that collects the operator's records, and a decision on how the refusal cases apply to a hosted review
+- the transition collector and an isolated ledger for the refusal cases
 
 ### Rechecking the installation across a transition
 
