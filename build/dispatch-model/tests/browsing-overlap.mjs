@@ -16,6 +16,8 @@ const images=[
  ['latest-navigation','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0'],
  ['latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
  ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4']];
+const joined=process.argv.includes('--ordered-readback');
+if(joined)images.push(['ordered-readback','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96']);
 for(const [image,pin] of images){
  const bytes=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
@@ -24,7 +26,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse);
- const guarded=image.startsWith('latest-');
+ const guarded=image.startsWith('latest-')||image==='ordered-readback';
  if(guarded){
    const changed=text.replaceAll('openBrowserUri.active!==request','false');
    assert.notEqual(sha(changed),sha(text));
@@ -120,4 +122,5 @@ for(const [image,pin] of images){
 }
 assert.deepEqual(observations[0],observations[1],'Guarded builds differ');
 assert.deepEqual(observations[2],observations[3],'Original builds differ');
+if(joined)assert.deepEqual(observations[4],observations[1],'Readback changes affected navigation');
 }finally{await browser.close()}

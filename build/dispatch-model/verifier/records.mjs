@@ -1657,7 +1657,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
        const own=(...keys)=>Object.fromEntries(keys.filter(key=>source.runtime[key]).map(key=>[key,source.runtime[key]]));
        const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop,...(compactImage?{draftSigning:signingPolicy(source.runtime)}:{}),
          // The combined image reads three more models here.
-         ...own('releaseSelection','edgeCalls','edgeEffectPolicy')};
+         ...own('releaseSelection','edgeCalls','edgeEffectPolicy','edgeDispatch')};
        const extra=source.runtime.workspaceProtocol?edgeProtocol(source.runtime):'';
        if(extra){
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');

@@ -7,6 +7,7 @@ import {marker as accountControlMarker,accountControlPart} from './account-contr
 import {marker as editorMarker,workspaceEditorPart} from './workspace-editor.mjs';
 import {marker as browsingMarker,browsingPart} from './browsing.mjs';
 import {marker as probesMarker,probesPart} from './browser-probes.mjs';
+import {marker as readbackMarker,readbackPart} from './journey-readback.mjs';
 import {marker as setupMarker,accountSetupPart} from './account-setup.mjs';
 import {marker as interactionMarker,interactionRulesPart} from './interaction-rules.mjs';
 import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
@@ -100,7 +101,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
    assert.deepEqual(identityPart({runtime:{...runtime,interop}},drivers),[JSON.stringify(interop)]);
    identity=JSON.stringify(runtime.interop);
  }else [identity]=identityPart(source,drivers);
- const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers),[browsing]=browsingPart(source,drivers),[browserProbes]=probesPart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers),[browsing]=browsingPart(source,drivers),[browserProbes]=probesPart(source,drivers),[journeyReadback]=readbackPart(source,drivers);
  const controller=drivers.controller.flatMap(row=>{
    if(row===marker)return [['surfaceBindings',bindings]];
    if(row===handleMarker)return [['handlePolicy',handle]];
@@ -110,6 +111,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
    if(row===accountControlMarker)return [['accountControl',accountControl]];
    if(row===editorMarker)return [['workspaceEditor',workspaceEditor]];
    if(row===probesMarker)return [['browserProbes',browserProbes]];
+   if(row===readbackMarker)return [['journeyReadback',journeyReadback]];
    if(row===browsingMarker)return [['browsing',browsing]];
    if(row===setupMarker)return [['accountSetup',accountSetup]];
    if(row===interactionMarker)return [['interactionRules',interactionRules]];

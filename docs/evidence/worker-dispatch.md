@@ -48,10 +48,26 @@ a read that the running workspace didn't make, a key in a second spelling, a
 machine that reaches the host, and a value written into HTML unescaped.
 
 ```
-node tests/worker-dispatch-review.mjs 4000 --flow     # also --loop, --build, --page
+node tests/worker-dispatch-review.mjs 4000
 node tests/worker-dispatch-review.mjs --refusals
 node tests/composed-review.mjs --issuer-transport
 ```
+
+## Integrated review
+
+Each suite loads a separate instance of the emitted worker. The original
+combined command reused the flow suite’s replacement for the kernel
+request handler in the loop suite. The single command above now runs
+all four suites in one process with isolated replacements. The page
+checks use disposable keys and a simulated ledger. They reproduce the
+recovery findings below and confer no approval on that signing path.
+
+The common image retains eight open worker sites. Five are in the preview
+group, one is in the kernel request group and two are in the bootstrap
+group. On the ordered browser build the composition check rejected moving
+each of 250 browser and 108 worker sites. The navigation check separately
+compares all 109 reviewed worker sites, including the pre-existing
+page helper outside the movable set.
 
 ## Hard-coded decisions
 
@@ -75,7 +91,8 @@ answer 503 with the diagnostic header, as the worker entry already does for
 other requests without a kernel. The publisher would have to confirm that a
 first kernel, or a repaired one, can be anchored without this page.
 
-If it stays, three things need a change. `--page` shows each of them.
+If it stays, three things need a change. `--page` shows each of them. All three
+are corrected [below](#recovery-page-correction-on-the-issuer-control).
 
 - It signs `paeBase64` as given. It doesn't compare that with
   `payloadType` and `payloadBase64` in the same package, so the signature can
@@ -84,3 +101,106 @@ If it stays, three things need a change. `--page` shows each of them.
 - It writes the DNS keys into its script with `JSON.stringify`. A value with
   `</script>` ends the script there. Only someone who controls the DNS record
   can do that.
+
+## Recovery page correction on the issuer control
+
+The optional `--recovery-page` step keeps the original image available.
+It replaces only the offline program in the edge driver. The emitted worker
+is byte-identical outside renderBootstrapAnchorHtml, including the request
+router. The manifest path still returns the publisher view.
+
+The browser checks the whole package before enabling signing. For every
+item it reconstructs DSSE pre-authentication encoding from the UTF-8
+payload type and the decoded statement, compares it with the supplied
+encoding and signs only the reconstruction. A changed textarea invalidates
+the selection. Both the stored ID and exported public key must match a DNS
+publisher entry. The page derives the PEM from this key and verifies each
+signature locally before posting. Runtime strings enter the inline program
+as JSON with less-than characters escaped. Key labels use textContent.
+
+The isolated result was 8,316,274 bytes, SHA-256
+`f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e`.
+The older e78f20a3 worker reproduced the three findings above. The corrected
+worker had none in the same local page suite. Both runs exercised 4,000
+entry cases. Eleven additional invalid inputs stopped before the first
+signature or post, including invalid later chunks, mismatched key metadata,
+changed displayed text and a missing authorization. Chromium used a fresh
+nonextractable Ed25519 private key in a disposable IndexedDB profile, an
+intercepted ledger and a Unicode statement. Independent verification of the
+captured envelope, public key and both hashes passed. No live ledger or
+publisher key was used. The renderer and its nested escape helper remain
+open for independent review.
+
+Run from build/dispatch-model after producing build/issuer-transport.json.
+Set CHROMIUM to the local Chromium executable.
+
+```sh
+node --max-old-space-size=2650 bootstrap/measured-operands.mjs --recovery-page
+node tests/worker-dispatch-review.mjs 4000 --page
+node tests/worker-dispatch-review.mjs 4000 --page --recovery
+node tests/recovery-browser.mjs
+node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/recovery-page.json
+```
+
+Native and portable each passed 86 framing, statement and model admission
+checks. This exercise does not establish signed release admission.
+
+## The decisions in the model
+
+`--edge-dispatch` continues from the corrected recovery page `f78d6e9f`. It gives
+`0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1`,
+8,317,219 bytes, 945 more than its parent. Both engines rebuild it byte for
+byte. Only the worker changes, and what lists it.
+
+The decisions in the table above are now rows of `runtime.edgeDispatch`, from
+[edge-dispatch.json](../../build/dispatch-model/models/edge-dispatch.json).
+[edge-dispatch.js](../../build/dispatch-model/src/edge-dispatch.js) applies them.
+
+| Rows | What they say |
+| --- | --- |
+| `request` | the order preview, kernel, projection, identity, read, grant, flow, and which of them an internal call skips |
+| `hosts` | which host name stands for which other one. Both places read it |
+| `flow` | the draft key's field and header, the mark for a call without a reference, eleven refusal codes |
+| `replay` | the origin, the first call, and for each effect whether a replay repeats, answers, runs, records or refuses it |
+| `preview` | the query, the form of a candidate and a revision, and the parts of the panel |
+| `entry` | the order from kernel to the last answer, the headers, cache times, statuses and texts |
+
+The ledger addresses and the replayed call come from `releaseSelection` and
+`workspaceProtocol`, which already had them.
+
+**One difference:** a tool answer names the version of `workspaceProtocol`. It
+was always `2.0` before. The model says `2.0`, so nothing changes today.
+
+**Still in code:** the recovery page itself, the form of a draft key (32 bytes),
+and what each named step does.
+
+### Checks
+
+- **Behavior:** `worker-dispatch-review.mjs --image=edge-dispatch` finds the
+  same answers and effects as on the common input, in the same 4 parts.
+- **Rows matter:** `--rows`, and a third set of 4,000 tool calls, change the
+  rows and leave the functions alone. The answers follow the rows.
+- **Altered workers:** the comparison fails on all 11 changes to the new
+  functions.
+- **Inventory:** `edge-dispatch.mjs` finds that only the 12 listed functions
+  and the new declaration differ from the parent. The other 327 reviews stay.
+- **Altered rules:** the verifier refuses 11 altered functions and 6 altered
+  rule sets. The compiler refuses 3 more on both engines.
+- **Staging:** all 15 script chunks pass on both engines, and 86 stage checks.
+  The first draft built a pattern at run time, which staging refuses. The rows
+  now give a length and the allowed characters.
+
+### Still open
+
+I wrote these 12 functions, so they stay counted until someone else reviews
+them: 471 open target callbacks on the parent, 506 here. No independent
+assembly, Chromium run or live client has used this build. The same step also
+built on `d020162a`, before its staging correction, with the same worker.
+
+```
+node bootstrap/measured-operands.mjs --edge-dispatch
+node tests/worker-dispatch-review.mjs 4000 --image=edge-dispatch
+node tests/worker-dispatch-review.mjs --refusals --image=edge-dispatch
+node tests/edge-dispatch.mjs                 # also --rules, --functions 0/2, --compiler 0/3
+node tests/stage.mjs --bundle build/edge-dispatch.json
+```

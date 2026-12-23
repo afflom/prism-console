@@ -10,10 +10,14 @@ import {parse} from 'acorn';
 import {blake3} from '@noble/hashes/blake3';
 import {openDispatch,reviewedDispatch} from '../verifier/worker-dispatch.mjs';
 
-const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!a.startsWith('--change=')),on=name=>!parts.length||parts.includes(name),count=Number(args.find(a=>/^\d+$/.test(a))??4000);
+const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!/^--(change|image)=/.test(a)),on=name=>!parts.length||parts.includes(name),count=Number(args.find(a=>/^\d+$/.test(a))??4000);
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js';
-const raw=readFileSync('build/issuer-transport.json');
-assert.equal(sha(raw),'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+// The common input, the build with the corrected recovery page, and on top of
+// it the build with the worker's decisions in the model.
+const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',modeled=name==='edge-dispatch';
+const raw=readFileSync('build/'+name+'.json');
+assert.equal(sha(raw),{'issuer-transport':'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','recovery-page':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e',
+ 'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
 const image=JSON.parse(raw),original=image.assets[edge].bodyText;
 const source=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText),{runtime}=source;
 // Changes that the comparisons below must notice, each in a reviewed adapter
@@ -42,31 +46,54 @@ const changes=[
  ['--page','"<div>" + esc(edgeDisplay.offline.tag) + ": <code id=\\"lt\\">"+ esc(ledgerTag)','"<div>" + esc(edgeDisplay.offline.tag) + ": <code id=\\"lt\\">"+ ledgerTag'],
  ['--page',"(man.dynamicPrefixes||[]).some((p)=>url.pathname.startsWith(p))","(man.dynamicPrefixes||[]).some((p)=>url.pathname.includes(p.slice(1)))"]
 ];
+// The same for the build with the rules in the model.
+const modelChanges=[
+ ['--loop',"every(([d,e])=>c[d]===e)","every(()=>true)"],
+ ['--loop',"if(!dispatchFits(u,c,B))continue;let h","let h"],
+ ['--loop',"if(d instanceof Response)h=d;break;",";break;"],
+ ['--loop',"('\"','&quot;')","('\"','\"')"],
+ ['--build',"a.ledger.some(h=>releaseModel.ledger.origin+releaseModel.ledger[h]===d.url)","a.ledger"],
+ ['--build',"d.method===a.method&&",""],
+ ['--build',"if(!c.known.has(e))throw Error('Testnet needs an unavailable publisher input');",""],
+ ['--build',"if(!b||b.key!==e)throw Error('Changed external read');",""],
+ ['--page',"if(j!==PRIVATE_DIRECTORY.path)break;",""],
+ ['--page',"(!e.query||f.searchParams.has(e.query))","true"],
+ ['--page',"y!=='gateway'&&m===\"HEAD\"?null:",""]
+];
+if(modeled)changes.splice(0,Infinity,...modelChanges);
 const change=args.find(a=>a.startsWith('--change='))?.slice(9),text=change===undefined?original:original.replace(changes[change][1],()=>changes[change][2]);
 for(const [i,[,from]] of changes.entries())assert.equal(original.split(from).length,2,'Change '+i);
 const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'}).body;
 if(parts[0]==='--refusals'){
- const {spawn}=await import('node:child_process'),queue=[...changes.keys()].filter(i=>i%(args[2]??1)==(args[1]??0));let refused=0;
+ const {spawn}=await import('node:child_process'),shard=args.filter(a=>/^\d+$/.test(a)).map(Number),queue=[...changes.keys()].filter(i=>i%(shard[1]??1)==(shard[0]??0));let refused=0;
  await Promise.all([0,1,2].map(async()=>{for(let i;(i=queue.shift())!==undefined;){
-  const run=spawn(process.execPath,[process.argv[1],'1500',changes[i][0],'--change='+i]);let out='';run.stderr.on('data',d=>out+=d);
+  const run=spawn(process.execPath,[process.argv[1],'1500',changes[i][0],'--change='+i,'--image='+name]);let out='';run.stderr.on('data',d=>out+=d);
   const code=await new Promise(r=>run.on('close',r));if(code===1&&!/SyntaxError|ReferenceError/.test(out))refused++;else console.log('Not refused',i,changes[i][1],out.slice(0,400));
  }}));
- console.log({refused});process.exit(refused===[...changes.keys()].filter(i=>i%(args[2]??1)==(args[1]??0)).length?0:1);
+ console.log({refused});process.exit(refused===[...changes.keys()].filter(i=>i%(shard[1]??1)==(shard[0]??0)).length?0:1);
 }
 // Each reviewed or open function occurs in this worker, at its place.
-if(change===undefined){
+if(change===undefined&&!modeled){
  const {runtimeReview}=await import('../verifier/runtime-interface.mjs');
  const groups=['serveGraphPreview','runKernelRequest','renderBootstrapAnchorHtml'];
  const rows=runtimeReview(image).callbacks.modules.find(m=>m.path===edge).rows.filter(r=>groups.includes(r.entry));
  const listed=reviewed=>rows.flatMap(r=>r.callbacks.filter(c=>!!c.reviewed===reviewed).map(c=>[r.entry,c.name,c.sha256].join()));
- assert.deepEqual(listed(false).sort(),openDispatch.map(r=>r.join()).sort());
- for(const row of reviewedDispatch)assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
+ const changed=site=>recovery&&site[4].includes('renderBootstrapAnchorHtml');
+ const unresolved=[...openDispatch,...reviewedDispatch.filter(changed).map(site=>site.slice(0,3))];
+ assert.deepEqual(listed(false).sort(),unresolved.map(r=>recovery&&r[1]==='renderBootstrapAnchorHtml'
+   ?[r[0],r[1],'4376ebaa209086a12d83d53583781710b2fe5632aff34eb3cbe48f8220b51931'].join():r.join()).sort());
+ for(const row of reviewedDispatch.filter(site=>!changed(site)))assert.ok(listed(true).includes(row.slice(0,3).join()),row[1]);
 }
 // The functions around the reviewed ones are replaced by recorders.
 const doubles=['runKernelRequest','compareIsolated','runSavedMachine','createHostEnv','instantiateKernel','execEffect','openGrant','finishGrant','renderConsent','identityRequest',
  'projectionRequest','runWorkspaceFlow','signDraftContent','serveGraphPreview','resolveDnsAuthority','resolveEdgeKernel','resolveIpnsCid','resolveChunkedAsset','fetchImmutable','renderBootstrapAnchorHtml'];
 const own=['executeMachine','renderPublisherView','workspaceProtocol','edgeDisplay','edgeCalls','PRIVATE_DIRECTORY','ISSUER','INTEROP','HOST_HDR','DATA_CACHE','DirectoryUnavailable','MAX_REQUEST_STEPS','releaseModel'];
-const load=async(change=x=>x)=>import('data:text/javascript;base64,'+Buffer.from(change(text)+'\nexport {'+[...doubles,...own].join(',')+'};export const swap={'+doubles.map(n=>n+':f=>{'+n+'=f}').join(',')+'};').toString('base64'));
+// Each suite replaces exports. Reusing an import URL would leave the
+// previous suite's substitutes installed when all suites run together.
+let instance=0;
+const load=async(change=x=>x)=>import('data:text/javascript;base64,'+Buffer.from(change(text)+'\nexport {'+[...doubles,...own].join(',')+'};export const swap={'+doubles.map(n=>n+':f=>{'+n+'=f}').join(',')+'};').toString('base64')+'#suite-'+(++instance));
+const rowsOf=()=>structuredClone(runtime.edgeDispatch),rowText=x=>'const edgeDispatch='+JSON.stringify(x);
+const withRows=part=>load(t=>{const from=rowText(runtime.edgeDispatch);assert.equal(t.split(from).length,2);return t.replace(from,()=>rowText({...rowsOf(),...part}))});
 const chance=p=>Math.random()<p,pick=(...x)=>x[Math.floor(Math.random()*x.length)],seen={},saw=k=>{seen[k]=(seen[k]??0)+1};
 const plain=()=>({alloc:x=>({h:x}),get:h=>h?.h,attach(){},imports:{}});
 const readable=async r=>r&&({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
@@ -77,7 +104,14 @@ if(on('--flow')){
  other.channels={a:{effect:'compare'},b:{effect:'execute',flow:true},c:{effect:'draft',write:true},d:{effect:'draft',write:false,recover:'back'},e:{effect:'sameTool',auth:true},f:{effect:'public'},g:{effect:'unknown'}};
  const marker='const workspaceProtocol='+JSON.stringify(runtime.workspaceProtocol);assert.equal(text.split(marker).length,2);
  const key=n=>Buffer.alloc(32,n).toString('base64url');assert.equal(key(1).at(-1),'E'); // The same 32 bytes also decode from ...F.
- for(const [label,rules,host] of [['current',runtime.workspaceProtocol,await load()],['other',other,await load(t=>t.replace(marker,()=>'const workspaceProtocol='+JSON.stringify(other)))]]){
+ // With the rows in the model, also a model that spells the key, the marker and
+ // every refusal differently. The sessions stay the same, and are respelled.
+ const spelled=x=>x.replaceAll('draftKey','dk').replaceAll('x-uor-draft-key','x-dk').replaceAll('"instance"','"only"').replaceAll('\\"instance\\"','\\"only\\"'),back=x=>x.replaceAll('x-dk','x-uor-draft-key').replaceAll('"only"','"instance"').replaceAll('"Z_','"');
+ const renamed=async()=>{
+  const flow={...rowsOf().flow,draftKey:{field:'dk',header:'x-dk'},alone:'only',notification:207};flow.refusals=Object.fromEntries(Object.entries(flow.refusals).map(([k,v])=>[k,'Z_'+v]));
+  return withRows({flow});
+ };
+ for(const [label,rules,host] of [['current',runtime.workspaceProtocol,await load()],['other',other,await load(t=>t.replace(marker,()=>'const workspaceProtocol='+JSON.stringify(other)))],...modeled?[['renamed',runtime.workspaceProtocol,await renamed()]]:[]]){
   const names=Object.keys(rules.channels),part={draftId:'d',path:'/p',contentType:'t',chunkIndex:0,chunkCount:1};
   for(let n=0;n<count;n++){
    const tool=pick(rules.draft,rules.draft,...rules.defaults,'t1','t2'),k=pick(key(1),key(1),key(2),'short',key(1).slice(0,-1)+'F',key(1)+'=',undefined),h=pick(undefined,undefined,key(1),key(3));
@@ -156,12 +190,12 @@ if(on('--flow')){
     return new Response(b.json?JSON.stringify(payload):'<',{status:b.status});
    });
    const api={workspace_dispatch:(j,p)=>{at++;log.push(['dispatch',j.h,p.h.state,p.h.reply]);return {h:script[at].plan}},workspace_permit:(j,p)=>{log.push(['permit',p.h.step,p.h.writes,p.h.reply]);assert.deepEqual(p.h.plan,script[at].plan);return {h:script[at].permit}}};
-   const r=await host.runWorkspaceFlow(E,I,url,request,plain(),api);
+   const twist=label==='renamed',r=await host.runWorkspaceFlow(E,I,url,twist?{...request,bodyText:spelled(request.bodyText),headers:JSON.parse(spelled(JSON.stringify(request.headers)))}:request,plain(),api);
    const {log:expectedLog,...shape}=want;let got;
-   if(!r)got={kind:'none'};else if(r.status===202)got={kind:'accepted'};else if(shape.kind==='passed')got={kind:'passed',status:r.status};
-   else{const b=await r.json();assert.deepEqual([r.headers.get('cache-control'),r.headers.get('content-type'),b.jsonrpc],['private, no-store','application/json','2.0']);assert.equal(b.result.content[0].text,JSON.stringify(b.result.structuredContent));got=answer(b.id,b.result.structuredContent,!!b.result.isError)}
+   if(!r)got={kind:'none'};else if(r.status===(twist?207:202))got={kind:'accepted'};else if(shape.kind==='passed')got={kind:'passed',status:r.status};
+   else{const b=JSON.parse(twist?back(await r.text()):await r.text());assert.deepEqual([r.headers.get('cache-control'),r.headers.get('content-type'),b.jsonrpc],['private, no-store','application/json',modeled?rules.version:'2.0']);assert.equal(twist?b.result.content[0].text.replaceAll('"Z_','"'):b.result.content[0].text,JSON.stringify(b.result.structuredContent));got=answer(b.id,b.result.structuredContent,!!b.result.isError)}
    assert.deepEqual(JSON.parse(JSON.stringify(got)),JSON.parse(JSON.stringify(shape)),JSON.stringify([request,script]));
-   assert.deepEqual(JSON.parse(JSON.stringify(log)),JSON.parse(JSON.stringify(expectedLog)));
+   assert.deepEqual(JSON.parse(twist?back(JSON.stringify(log)):JSON.stringify(log)),JSON.parse(JSON.stringify(expectedLog)));
    saw(label+' '+(shape.data?.code??shape.kind));
   }
  }
@@ -359,13 +393,13 @@ if(on('--page')){
   host.swap.runKernelRequest(async(b,cid,r,u)=>{log.push(['model',cid]);assert.deepEqual([b.publisherDirectory,b.issuerBinding,b.identityPeer],['D','I','P']);if(fails)throw Error('down');return new Response('model')});
   host.swap.resolveChunkedAsset(async(spec,keys)=>{log.push('chunk');assert.ok(keys instanceof Set);if(chunk==='throw')throw Error();return chunk});
   host.swap.fetchImmutable(async(cid,p,m,diag)=>{log.push(['gate',cid,p,m]);diag.push('g:1');return hit});
-  host.swap.renderBootstrapAnchorHtml((...a)=>{log.push(['page',...a]);return 'page'});
+  host.swap.renderBootstrapAnchorHtml((...a)=>{while(a.at(-1)===undefined)a.pop();log.push(['page',...a]);return 'page'});
   const url='https://'+name+path+query,r=await worker.fetch(new Request(url,{method,headers:{accept}}),env),got=await readable(r),q=new URL(url).searchParams;
   const file=path==='/'?'/index.html':path,read=readsOnly(method),steps=[],tag=sha('name'+releaseModel.tags.release),head=method==='HEAD';
   const dynamic=kernel&&man&&(!read||(man.dynamicPaths??[]).includes(path)||(man.dynamicPrefixes??[]).some(x=>path.startsWith(x))||(man.previewParam&&q.has(man.previewParam)));
   const statics=(kernel?man?.staticHeaders:undefined)??HOST_HDR,csp="default-src 'self' 'unsafe-inline'; connect-src 'self' https://rekor.sigstore.dev",want=()=>{
    if(dynamic){const local=assets.size>0;if(!local)steps.push('cid');steps.push(['model',local?'':'/ipfs/c']);return fails?[500,{'content-type':'application/json'},'{"error":"down"}']:[200,{},'model']}
-   if(method==='GET'&&path==='/'&&q.has('bootstrap')){steps.push(['page','name',tag,['key'],'cid=lazy;kernel='+(kernel?'ok':'none')+';bootstrap=1',kernel?man:undefined]);return [200,{'cache-control':'no-store','content-security-policy':csp},'page']}
+   if(method==='GET'&&path==='/'&&q.has('bootstrap')){steps.push(['page','name',tag,['key'],'cid=lazy;kernel='+(kernel?'ok':'none')+';bootstrap=1',...(kernel&&man?[man]:[])]);return [200,{'cache-control':'no-store','content-security-policy':csp},'page']}
    if(path===PRIVATE_DIRECTORY.path||path==='/'&&q.has('candidate'))return [503,{'cache-control':'no-store'},''];
    let shown='cid=none;kernel='+(kernel?'ok':'none')+';gw=none';
    if(read){
@@ -391,16 +425,25 @@ if(on('--page')){
  for(const [value,times] of [['<i>&"',1],['<t>',1],['k"<b>',1],['<d>',1]])assert.equal(markup.split(html(value)).length-1,times,value);
  assert.ok(!/<i>|<t>|<b>|<d>/.test(markup));saw('recovery page text');
  // Its program, with a page, a key store and a ledger of its own.
- const start=async({keys,packages,answers=[201],record=true})=>{
+ const start=async({keys,packages,answers=[201],record=true,swapKey=false,force=false,edit=false})=>{
   const pair=await webcrypto.subtle.generateKey('Ed25519',true,['sign','verify']),rawKey=Buffer.from(await webcrypto.subtle.exportKey('raw',pair.publicKey)).toString('base64');
+  const other=swapKey?await webcrypto.subtle.generateKey('Ed25519',true,['sign','verify']):pair;
+  let signatures=0;
+  const subtle=new Proxy(webcrypto.subtle,{get(target,key){
+   return (...a)=>{if(key==='sign')signatures++;return target[key](...a)};
+  }});
   const t=realPage('name','tag',keys==='own'?[rawKey]:keys,'d'),program=t.slice(t.indexOf('<script>')+8,t.lastIndexOf('</script>')),nodes={},posts=[],listeners={},requests=[];
   const node=id=>nodes[id]??={id,disabled:id==='anchorBtn',addEventListener:(k,f)=>{listeners[id+' '+k]=f}};
   const later=(o,k)=>queueMicrotask(()=>o[k]?.());
-  const indexedDB={open:()=>{const r={result:{objectStoreNames:{contains:()=>true},transaction:()=>({objectStore:()=>({get:()=>{const g={result:record?{publicKeyRaw:rawKey,keyPair:pair}:undefined};later(g,'onsuccess');return g}})})}};later(r,'onsuccess');return r}};
+  const indexedDB={open:()=>{const r={result:{objectStoreNames:{contains:()=>true},transaction:()=>({objectStore:()=>({get:()=>{const g={result:record?{publicKeyRaw:rawKey,keyPair:other}:undefined};later(g,'onsuccess');return g}})})}};later(r,'onsuccess');return r}};
   const location={href:''};
-  vm.runInNewContext(program,{document:{getElementById:node},indexedDB,btoa,atob,crypto:webcrypto,TextEncoder,Uint8Array,location,setTimeout:f=>f(),fetch:async(u,o)=>{posts.push([u,JSON.parse(o.body)]);return new Response('no',{status:answers[posts.length-1]??201})}});
-  await new Promise(r=>setImmediate(r));listeners['pkgText input']({target:{value:typeof packages==='string'?packages:JSON.stringify(packages)}});
-  if(!nodes.anchorBtn.disabled)await listeners['anchorBtn click']();return {nodes,posts,pair,rawKey,location};
+  vm.runInNewContext(program,{document:{getElementById:node},indexedDB,btoa,atob,crypto:{subtle},TextEncoder,Uint8Array,location,setTimeout:f=>f(),fetch:async(u,o)=>{posts.push([u,JSON.parse(o.body)]);return new Response('no',{status:answers[posts.length-1]??201})}});
+  await new Promise(r=>setImmediate(r));
+  node('pkgText').value=typeof packages==='string'?packages:JSON.stringify(packages);
+  listeners['pkgText input']({target:node('pkgText')});
+  if(edit)node('pkgText').value+=' ';
+  if(force||!nodes.anchorBtn.disabled)await listeners['anchorBtn click']();
+  return {nodes,posts,pair,rawKey,location,signatures};
  };
  const pae=(type,payload)=>Buffer.concat([Buffer.from('DSSEv1 '+Buffer.byteLength(type)+' '+type+' '+payload.length+' '),payload]),type='application/vnd.in-toto+json';
  const statement=(body,signed=body)=>({payloadType:type,payloadBase64:Buffer.from(body).toString('base64'),paeBase64:pae(type,Buffer.from(signed)).toString('base64')});
@@ -411,12 +454,67 @@ if(on('--page')){
  for(const [packages,why] of [['{',/^Invalid JSON/],[{payloadType:type},/Missing payloadBase64/],[{...statement('a'),edgeKernelLedgerTag:'other'},/Ledger tag mismatch/]]){const r=await start({keys:'own',packages});assert.match(r.nodes.out.textContent,why);assert.equal(r.posts.length,0);saw('recovery refused')}
  {const r=await start({keys:'own',packages:statement('a'),record:false});assert.equal(r.nodes.anchorBtn.disabled,true);saw('recovery without a key');}
  {const r=await start({keys:'own',packages:{...statement('x'),kernelHeadStatement:statement('b'),chunkStatements:[statement('a')]},answers:[500]});assert.equal(r.posts.length,1);assert.match(r.nodes.out.textContent,/HTTP 500 on step 1/);saw('recovery stops at an error');}
- // Findings. These hold on this image and are not approved.
+ // Preserve the three observations on the original image as controls.
  const findings=[];
  {const r=await start({keys:['another'],packages:statement('a')});if(r.posts.length)findings.push('signs with a key that DNS does not list');}
  {const r=await start({keys:'own',packages:statement('shown','something else')});
   if(r.posts.length){const e=r.posts[0][1].spec.content.envelope;assert.ok(await webcrypto.subtle.verify('Ed25519',r.pair.publicKey,Buffer.from(atob(e.signatures[0].sig),'base64'),pae(type,Buffer.from('something else'))));findings.push('signs bytes that differ from the statement in the package')}}
  {const t=realPage('n','t',['</script><script>x()</script>'],'d');if(t.split('</script>').length>2)findings.push('puts a DNS key into the program without escaping </script>');}
+ if(recovery){
+  assert.deepEqual(findings,[]);
+  const valid=statement('valid'),wrong=statement('visible','different');
+  for(const options of [
+    {keys:[]},{keys:['unknown']},{swapKey:true},{edit:true},{packages:wrong},
+    {packages:{...valid,payloadType:'other'}},{packages:{...valid,paeBase64:'invalid'}},
+    {packages:{...valid,chunkStatements:[valid,wrong]}},
+    {packages:{...valid,chunkStatements:[valid],kernelBlobStatement:wrong,kernelHeadStatement:valid}},
+    {packages:{...valid,chunkStatements:[valid],kernelHeadStatement:wrong}},
+    {packages:{...valid,chunkStatements:[{...valid,edgeKernelLedgerTag:'stale'}]}}
+  ]){
+    const r=await start({keys:'own',packages:valid,force:true,...options});
+    assert.equal(r.signatures,0);assert.equal(r.posts.length,0);saw('refused before signing');
+  }
+  const tag='</script><i>',key='</ScRiPt>Δ';
+  const page=realPage('name',tag,[key],'d');
+  assert.equal(page.match(/<\/script>/gi).length,1);
+  const program=page.slice(page.indexOf('<script>')+8,page.lastIndexOf('</script>'));
+  assert.ok(!program.includes('<'+'/script>')&&!program.includes(key));
+  const unicode=await start({keys:'own',packages:statement('Δ ✔'),answers:[409]});
+  assert.equal(unicode.posts.length,1);assert.equal(unicode.location.href,'/');
+  saw('recovery Unicode and existing entry');
+ }else assert.equal(findings.length,3);
  console.log({findings});
+}
+// Changed rows change the answers, with the same functions.
+if(modeled&&(on('--rows'))){
+ const {request,replay,preview,entry}=rowsOf(),wire=async(host,{kernel=null,hit=null}={})=>{
+  host.swap.resolveDnsAuthority(async name=>({ipns:name,authKeys:[]}));host.swap.resolveIpnsCid(async()=>'cid');host.swap.resolveEdgeKernel(async()=>kernel);host.swap.fetchImmutable(async()=>hit);
+  host.swap.renderBootstrapAnchorHtml((...a)=>JSON.stringify(a));
+  return (url,init={})=>host.default.fetch(new Request(url,init),{});
+ };
+ const kernel={manifest:{},assets:new Map([['/x.js',{body:'js',contentType:'t'}],['/start.html',{body:'s',contentType:'t'}]])},hit={status:200,body:'g',contentType:'t'};
+ {const ask=await wire(await withRows({entry:{...entry,index:'/start.html',steps:entry.steps.filter(x=>x.run!=='recovery'),kept:[{prefix:'/a',value:'kept'}],substrate:{...entry.substrate,header:'x-s'},missing:{status:418,error:'none'}}}),{kernel,hit});
+  assert.equal(await (await ask('https://h/?bootstrap')).text(),'s');assert.equal((await ask('https://h/ab')).headers.get('cache-control'),'kept');assert.equal((await ask('https://h/f.woff2')).headers.get('cache-control'),'no-cache');
+  assert.equal((await ask('https://h/x.js')).headers.get('x-s'),entry.substrate.bundled);
+  const none=await (await wire(await withRows({entry:{...entry,missing:{status:418,error:'none'}}})))('https://h/ab');assert.deepEqual([none.status,await none.json()],[418,{error:'none'}]);saw('rows entry');}
+ {const ask=await wire(await withRows({hosts:[{suffix:'.dev.test',host:'main.test'}]}));const names=[];for(const h of ['a.dev.test','a.workers.dev','b.test'])names.push(JSON.parse(await (await ask('https://'+h+'/?bootstrap')).text())[0]);assert.deepEqual(names,['main.test','a.workers.dev','b.test']);saw('rows host');}
+ {// An order in which the grant comes before the identity routes.
+  const order=[],host=await withRows({request:[request[1],request[4],request[5],request[3]]}),real=host.runKernelRequest;
+  host.swap.createHostEnv(plain);host.swap.instantiateKernel(async()=>({exports:{}}));host.swap.openGrant(async()=>{order.push('grant')});host.swap.identityRequest(async()=>{order.push('identity');return 'done'});host.swap.serveGraphPreview(()=>assert.fail());
+  assert.equal(await real({compiled:{}},'c',new Request('https://a.test/'),new URL('https://a.test/?candidate')),'done');assert.deepEqual(order,['grant','identity']);
+  await assert.rejects((await withRows({request:[{run:'other'}]})).runKernelRequest({},'c',new Request('https://a.test/'),new URL('https://a.test/')),/Unknown request step/);saw('rows request');}
+ {const host=await withRows({preview:{...preview,path:'/q',query:'{ x }',candidate:{length:1,characters:'c'},revision:{length:1,characters:'r'},before:'<main>',panel:['[',{value:'notice'},'|',{value:'heading',quoted:true},']']}}),realPreview=host.serveGraphPreview;let sent;
+  host.swap.createHostEnv(plain);host.swap.runKernelRequest(async(a,c,r,u)=>{sent=[u.pathname,await r.json()];return Response.json({data:{workspace:{},releaseProposals:[]}})});host.swap.instantiateKernel(async()=>({exports:{workspace_preview:()=>({h:{candidateUuid:'c',revision:'r',heading:'"',notice:'<'}})}}));
+  const r=await realPreview({assets:new Map([[runtime.edgeDisplay.preview.shell,{body:Buffer.from('<main>')}]])},'cid',new URL('https://a.test/?candidate=c'),'GET');
+  assert.deepEqual([sent,await r.text()],[['/q',{query:'{ x }'}],'<main>[&lt;|&quot;]']);saw('rows preview');}
+ {// A replay that may read only the index, and that may also drop a cache row.
+  const host=await withRows({replay:{...replay,origin:'https://o.test',first:{name:'first'},effects:{...replay.effects,cache_del:{answer:{ok:7}},fetch:{...replay.effects.fetch,ledger:['index']}}}}),wasm=Buffer.from(image.wasmBase64,'base64'),kappa=b=>'blake3:'+Buffer.from(blake3(b)).toString('hex');
+  const small={manifest:{sha256:sha(wasm),sourceBlake3:'s'},wasmBase64:image.wasmBase64,assets:{}},saved={bundle:small,generated:true,releaseReady:false,bundleBlake3:kappa(Buffer.from(JSON.stringify(small))),sourceBlake3:'s',kernel:{sha256:sha(wasm),blake3:kappa(wasm)},outputs:{}};
+  const {ledger}=runtime.releaseSelection;let plan,asked,back;host.swap.createHostEnv(plain);host.swap.execEffect(async()=>({ok:true}));
+  host.swap.instantiateKernel(async()=>{let i=0;const next=h=>{if(i)back.push(h.h);else asked.push(h.h);return {h:[...plan,{op:'respond',status:200,body:JSON.stringify({jsonrpc:'2.0',id:1,result:{structuredContent:{a:1}}})}][i++]}};return {exports:{edge_init:next,edge_step:next}}});
+  const go=async(steps,alone)=>{plan=steps;asked=[];back=[];try{return await host.compareIsolated({compiled:{parsed:true},assets:new Map()},saved,{c:{name:'n'}},alone)}catch(e){return e.message}};
+  assert.deepEqual(await go([{op:'cache_del'},{op:'fetch',method:'POST',url:ledger.origin+ledger.index}]),{c:{reference:{a:1},candidate:{a:1}}});assert.deepEqual(back[0],{ok:7});assert.equal(asked[0].origin,'https://o.test');
+  assert.equal(await go([{op:'fetch',method:'POST',url:ledger.origin+ledger.entries}]),'Effect not permitted in replay');
+  await go([],true);assert.equal(JSON.parse(asked[0].bodyText).params.name,'first');saw('rows replay');}
 }
 console.log(seen);

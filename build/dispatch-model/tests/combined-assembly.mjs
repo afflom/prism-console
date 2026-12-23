@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import records from '../models/compiler-release-lineage.json' with {type:'json'};
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
-import {verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
+import {assembleOriginKernel,verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {readOriginModel} from '../verifier/modeled-origin.mjs';
 import {restoreNames,combinedImage,ownedImage,checkCompactServices} from '../verifier/compact-image.mjs';
 import {baseRules,changedRules,restoreCombined} from '../verifier/combined-image.mjs';

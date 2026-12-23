@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 import * as trust from './release-trust.mjs';
+import {dispatchPart,priorCheck,matchDispatchHelpers} from './edge-dispatch.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 const source=bundle=>JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 // The rules as reviewed, with the one editable number at its default.
@@ -39,6 +40,7 @@ function releaseCheck(runtime,check){
  return copy;
 }
 export function releaseModelPart(runtime){
+ assert.ok(!Object.hasOwn(runtime,'edgeDispatch')||Object.hasOwn(runtime,'edgeCalls')&&runtime.releaseSelection,'Dispatch rules without the edge call model');
  const model=runtime.releaseSelection;
  if(!model)return '';
  const {refreshSeconds}=model;
@@ -51,7 +53,7 @@ export function releaseModelPart(runtime){
  let extra='';
  if(Object.hasOwn(runtime,'edgeCalls')){
    const check=output.checks.find(c=>c.error==='INVALID_RELEASE_SELECTION');
-   const clock=sha(canonical(releaseCheck(runtime,check)));
+   const clock=sha(canonical(releaseCheck(runtime,priorCheck(runtime,check))));
    const effects=Object.hasOwn(runtime,'edgeEffectPolicy');
    if(effects){
      assert.equal(clock,revised?revised.check:'52caff1957b91d9491e81d0137fd6b86957579c418e455a2c27e286ea6aa9392','Changed combined release and effect check');
@@ -66,6 +68,8 @@ export function releaseModelPart(runtime){
    },streamKeepaliveMs},'Unreviewed edge call plan');
    tail.push(';const edgeCalls=',{$json:{$get:[input('runtime'),'edgeCalls']}});
    extra=';const edgeCalls='+JSON.stringify(runtime.edgeCalls);
+   const dispatch=dispatchPart(runtime);
+   if(dispatch){tail.push(...dispatch.tail);extra+=dispatch.text}
  }
  tail.push({$at:[input('pieces'),3]});
  assert.deepEqual(output.value.at(-1).$join.slice(-tail.length),tail,'The rules do not come from the source model');
@@ -131,10 +135,11 @@ export function verifyEdgeConsumer(runtime,rows,tree,text){
  }
  if(!Object.hasOwn(runtime,'edgeCalls'))return;
  assert.ok(runtime.releaseSelection,'Missing edge call projection');
+ matchDispatchHelpers(runtime,tree,text);
  const consumers=rows.filter(row=>row.entry==='runKernelRequest')
    .flatMap(row=>row.callbacks).filter(cb=>cb.name==='runKernelRequest');
  assert.equal(consumers.length,1);
- if(consumers[0].sha256==='338ddef6486cbb2629cbe66c7e0e7db3a7b4b6b7b3a0a0d392f6da8dd8d86fce'){
+ if(['338ddef6486cbb2629cbe66c7e0e7db3a7b4b6b7b3a0a0d392f6da8dd8d86fce',...runtime.edgeDispatch?['5f14aef721ef9051552dd29ff0a98f55b4ca4fbcb5ae457f28541eeb4a241ef1']:[]].includes(consumers[0].sha256)){
    const limits=tree.body.filter(node=>node.declarations?.some(d=>['MAX_EFFECT_STEPS','MAX_REQUEST_STEPS'].includes(d.id.name)));
    assert.equal(limits.length,1);
    assert.equal(text.slice(limits[0].start,limits[0].end),'const MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;','Changed request budget');

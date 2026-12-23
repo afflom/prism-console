@@ -1,6 +1,9 @@
+import {installRecoveryPage} from './recovery-page.mjs';
+import {installDrawerCollection} from './drawer-collection.mjs';
 import {installAccountTransport} from './account-transport.mjs';
 import {installAccountViews} from './account-views.mjs';
 import {installEdgeResponse} from './edge-response.mjs';
+import {installJourneyReadback} from './journey-readback.mjs';
 import {installLivePreview} from './live-preview.mjs';
 import {installLiveReadback,installLiveContinuity,installLiveApproval} from './live-readback.mjs';
 import {installLiveVersion} from './live-version-review.mjs';
@@ -43,6 +46,7 @@ import {installLatestNavigation} from './latest-navigation.mjs';
 import {installBrowsingOrder} from './browsing-order.mjs';
 import {installIssuerPages} from './issuer-pages.mjs';
 import {installFlatPaths} from './flat-paths.mjs';
+import {installEdgeDispatch} from './edge-dispatch.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
@@ -52,6 +56,12 @@ function installCombinedPreview(source,lib){
    step(source,lib);
 }
 const variants=new Map([
+ ['--edge-dispatch',['recovery-page','edge-dispatch',installEdgeDispatch,
+   'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e','0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']],
+ ['--ordered-readback',['latest-order','ordered-readback',installJourneyReadback,
+   '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90','d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96']],
+ ['--journey-readback',['issuer-transport','journey-readback',installJourneyReadback,
+   'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a']],
  ['--account-transport',['combined-account-views','account-transport',installAccountTransport,'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d']],
  ['--combined-account-views',['browser-probes','combined-account-views',installAccountViews,'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8']],
  ['--account-views',['combined-live','account-views',installAccountViews,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be','9657d6bb650d4e4c2d146d3eeb9618987a1699fbd9a6fa45b8863b597c9f9b9f']],
@@ -65,6 +75,10 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--recovery-page',['issuer-transport','recovery-page',installRecoveryPage,
+   'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e']],
+ ['--drawer-collection',['ordered-readback','drawer-collection',installDrawerCollection,
+   'd020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482']],
  ['--latest-navigation',['issuer-transport','latest-navigation',installLatestNavigation,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0']],
  ['--latest-order',['browsing-order','latest-order',installLatestNavigation,
@@ -185,7 +199,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -198,7 +212,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=[installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installEdgeDispatch?['/manager-app.js']:[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

@@ -1,5 +1,8 @@
+import {helpers as readbackHelpers} from './journey-readback.mjs';
+import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
+import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -128,6 +131,31 @@ const browsingSites=[
  ['(anonymous)','909a4f2eec8929b456734271ad7a1b07f2067637bbf8d287b2c320e835229d25','generic-display','browseView'],
  ['browseStore','1a28b400bc98f2a201944bd26313c394b2213fe9aa120046ee39193cacc7b969','generic-storage']
 ].map(([name,hash,kind,owner=name])=>['renderHome',name,hash,kind,[owner]]);
+// Only the ordered browser has these five exact host helpers. All policy
+// callers, including launch, navigation, subscriptions and pins, stay open.
+// The combined browser retains the ordered helpers and the readback changes.
+// tests/composed-review.mjs --ordered-readback compares both boundaries.
+const drawerCollection='9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482';
+const orderedReadback='d020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96';
+const orderedImages=new Set([drawerCollection,orderedReadback,
+ 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
+ '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
+]);
+const orderedSites=[
+ ['browseFlow','generic-interpreter',[
+   ['(anonymous)','da23c6a3e4113f5695d5bd55227cf3bfdea8c517549ee548a18a96484e7082e9']]],
+ ['browseRecord','generic-interpreter',[
+   ['(anonymous)','7532843623555c2ddad7b9a115a8e1a787006d2d9e330886c9b9864fa9335201'],
+   ['(anonymous)','217ae09188636a93b19e0a29b1f3e97404bae13060014385dc34a20c92444789'],
+   ['(anonymous)','678b4370cf6bc75125f2e0a0a728a6207c46f73cc9fc57e4f36485424902e4c2']]],
+ ['browseSource','generic-interpreter',[]],
+ ['browseMake','generic-display',[]],
+ ['renderValNode','generic-display',[
+   ['f','859cddf45554e5841084106265d51d055af5e300db21f6116a128458bf63b113'],
+   ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
+].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
+ [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+export const orderedSiteOwners=[...new Set(orderedSites.map(site=>site[4][0]))];
 // tests/worker-helpers.mjs exercises only these closures on the original
 // worker. The surrounding selection, flows and execution remain unresolved.
 const workerHelpers=[
@@ -152,17 +180,42 @@ const accountReaders=[
  ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
+// The journey readback rules on e78f20a3. The browser modules differ only there,
+// see composed-review. checkPersonalStatement is not the reviewed one.
+// The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
+// the functions that edge-dispatch.mjs lists. No review covers those.
+const dispatchImages=new Set(['0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
+const journeyReadback='467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e7482df4755e218a';
+const readbackImages=new Set([drawerCollection,orderedReadback,journeyReadback]);
+// Independently exercised in tests/readback-primitives.mjs. Bind even
+// anonymous closures to their enclosing owner and exact image.
+const readbackHashes=new Map(readbackHelpers);
+const readbackSites=[
+ ['readbackRule','generic-interpreter','09da69adee6c24f2c1f22775dd11f6181d21f991cbc4182ccfa7963fd6ceb1d4'],
+ ['readbackRow','generic-interpreter','ce33e8f47a79a903781a50de0febe136a28d563dd9a94b0658f1f3408a396990'],
+ ['readbackStep','generic-interpreter'],
+ ['readbackText','generic-display'],
+ ['readbackPick','generic-interpreter','65687ab00c517f3551e1197ec706975574641129939e3fe0a18ee0849b05864a'],
+ ['readbackSlot','generic-storage'],
+ ['readbackAsk','generic-transport'],
+ ['readbackInit','generic-transport'],
+ ['readbackSend','generic-transport'],
+ ['readbackCall','generic-transport']
+].flatMap(([owner,category,inner])=>[[owner,readbackHashes.get(owner)],...inner?[['(anonymous)',inner]]:[]]
+ .map(([name,hash])=>['recordAccountAction',name,hash,category,[owner]]));
+export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
+const recoveryImage='f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e';
 const reviewedIssuerImages=[
+ recoveryImage,
  '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
  'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',
- // Changes 11 functions that no review covers, and adds 4. The rest is the same.
- 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
- // tests/navigation-review.mjs compares each exact successor with its
- // own parent. The changed openBrowserUri remains application code.
+ // Ordered browser and both navigation fixes. The order review applies
+ // only to the two images with the new helpers, never to openBrowserUri.
+ ...orderedImages,
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
+ journeyReadback,...dispatchImages
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -330,18 +383,32 @@ const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
+ return bindPrimitiveReview(bundle)(path,rows,tree);
+}
+// Negative controls vary the callback rows hundreds of times on one image.
+// Hold a private copy so later caller mutations cannot change its contents.
+// Never accept a caller-supplied digest or cache by mutable object identity.
+export function primitiveReviewSnapshot(bundle){
+ return bindPrimitiveReview(JSON.parse(JSON.stringify(bundle)));
+}
+function bindPrimitiveReview(bundle){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
+ return (path,rows,tree)=>matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree);
+}
+function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
- const live=liveImages.has(digest);
+ if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,readbackSites);
+ if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
+ const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers,rewritten);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,[...probeReaders,...sourceReaders]);
@@ -354,8 +421,9 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // functions also changed, even where a nested digest helper did not.
      const changed=new Set(['checkedGraphOperations','runCrossOsUserInteropCheck']);
      if(live)changed.add('releaseReview');
+     if(readbackImages.has(digest))changed.add('checkPersonalStatement');
      matchSites(rows,tree,[
-       ...browserSites.filter(([entry])=>entry!=='rebuildWorkspace'),
+       ...browserSites.filter(([entry,,,,[owner]])=>entry!=='rebuildWorkspace'&&!changed.has(owner)),
        ...guardedSites,...combinedSites.filter(site=>!inEdge(site)&&site[4].every(owner=>!changed.has(owner)))
      ]);
      // The 17 older owners have the new stageParts from authority-text.
@@ -367,10 +435,12 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      const selected=[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,
        ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
-       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
+       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected,rewritten);
      if(reviewedIssuerImages.includes(digest)){
        reviewIssuer(rows,tree);
-       matchSites(rows,tree,reviewedDispatch);
+       // Keep even the unchanged escape closure open in a changed renderer.
+       matchSites(rows,tree,digest===recoveryImage||dispatchImages.has(digest)
+         ?reviewedDispatch.filter(site=>!site[4].includes('renderBootstrapAnchorHtml')):reviewedDispatch,rewritten);
      }
      reviewSelection(bundle,rows,tree);
    }
@@ -612,11 +682,14 @@ function reviewEditor(rows,tree){
  }
  assert.equal(group.callbacks.filter(c=>c.reviewed).length,36);
 }
-function matchSites(rows,tree,selected){
- for(const [entry,name,sha256,category,owners] of selected){
+function matchSites(rows,tree,selected,rewritten=[]){
+ for(const [entry,name,sha256,category,all] of selected){
+   // A function that was written anew keeps none of its reviews.
+   const owners=all.filter(owner=>!rewritten.includes(owner));if(!owners.length)continue;
    const group=rows.find(row=>row.entry===entry);
    assert.equal(group.classification.category,'model-target');
-   const hits=group.callbacks.filter(c=>c.sha256===sha256);
+   const outside=rewritten.length?new Set(rewritten.flatMap(owner=>insideOwner(tree,owner,group.callbacks))):undefined;
+   const hits=group.callbacks.filter(c=>c.sha256===sha256&&!outside?.has(c));
    assert.equal(hits.length,owners.length,'Unreviewed host helper '+entry+' '+name);
    for(const owner of owners){
      const local=insideOwner(tree,owner,hits);

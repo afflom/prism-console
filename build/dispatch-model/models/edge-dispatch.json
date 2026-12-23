@@ -1,0 +1,86 @@
+{
+ "type": "prism.edge.dispatch.v1",
+ "hosts": [{"suffix": ".workers.dev", "host": "prism.uor.foundation"}],
+ "request": [
+  {"run": "preview", "path": "/", "query": "candidate"},
+  {"run": "kernel"},
+  {"run": "projection", "when": {"external": true}},
+  {"run": "identity", "when": {"external": true}},
+  {"run": "read"},
+  {"run": "grant"},
+  {"run": "flow", "when": {"external": true}}
+ ],
+ "unavailable": {
+  "status": 503, "body": {"error": "PUBLISHER_DIRECTORY_UNAVAILABLE"},
+  "headers": {"cache-control": "no-store", "content-type": "application/json"}
+ },
+ "flow": {
+  "draftKey": {"field": "draftKey", "header": "x-uor-draft-key"},
+  "alone": "instance",
+  "headers": {"cache-control": "private, no-store", "content-type": "application/json"},
+  "notification": 202,
+  "refusals": {
+   "key": "INVALID_DRAFT_KEY", "plan": "INVALID_WORKSPACE_FLOW", "channel": "WORKSPACE_CALL_DENIED",
+   "compare": "REVISION_REPLAY_FAILED", "execute": "REVISION_EXECUTION_MISMATCH", "grant": "AUTHENTICATION_REQUIRED",
+   "write": "WORKSPACE_WRITE_DENIED", "call": "WORKSPACE_CALL_FAILED", "recover": "PRIVATE_RECOVERY_MISMATCH",
+   "confirm": "REVISION_CONFIRMATION_MISMATCH", "limit": "WORKSPACE_FLOW_LIMIT"
+  }
+ },
+ "replay": {
+  "origin": "https://prism.uor.foundation",
+  "headers": {"content-type": "application/json"},
+  "first": {"name": "get_workspace", "arguments": {}},
+  "effects": {
+   "batch": {"each": "ops"},
+   "fetch_cid_batch": {"each": "paths", "as": "path", "op": "fetch_cid"},
+   "fetch_cid": {"run": "asset"},
+   "cache_get": {"answer": {"hit": false, "value": null}},
+   "cache_set": {"answer": {"ok": true}},
+   "sha256": {"run": "host"},
+   "fetch": {"run": "record", "method": "POST", "ledger": ["index", "entries"]}
+  }
+ },
+ "preview": {
+  "path": "/graphql",
+  "query": "{ workspace { version revision } releaseProposals }",
+  "candidate": {"length": 80, "characters": "0123456789abcdef"},
+  "revision": {"length": 64, "characters": "0123456789abcdef"},
+  "before": "<body>",
+  "panel": [
+   "<aside id=\"graph-preview\" aria-label=\"", {"value": "heading", "quoted": true}, "\"><details open><summary>", {"value": "heading"},
+   " · <code>", {"value": "revision"}, "</code></summary><p>", {"value": "notice"}, "</p><pre>", {"value": "json"}, "</pre></details></aside>"
+  ]
+ },
+ "entry": {
+  "steps": [
+   {"run": "model"},
+   {"run": "recovery", "path": "/", "query": "bootstrap", "when": {"method": "GET"}},
+   {"run": "directory"},
+   {"run": "closed", "path": "/", "query": "candidate"},
+   {"run": "bundled", "when": {"reads": true}},
+   {"run": "chunks", "when": {"reads": true}},
+   {"run": "gateway", "when": {"reads": true}},
+   {"run": "offline", "path": "/", "when": {"method": "GET", "kernel": false, "page": true}},
+   {"run": "unanchored", "when": {"reads": false, "kernel": false}},
+   {"run": "missing"}
+  ],
+  "accept": "text/html",
+  "index": "/index.html",
+  "page": {
+   "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+   "content-security-policy": ["default-src 'self' 'unsafe-inline'; connect-src 'self' ", "ledger"]
+  },
+  "asset": {"access-control-allow-origin": "*", "cache-control": "no-cache"},
+  "substrate": {"header": "x-uor-genesis-substrate", "bundled": "dns-uor+rekor+uorc", "chunks": "dns-uor+rekor+uorc-chunks", "gateway": "dns-uor+delegated-ipns"},
+  "kept": [
+   {"prefix": "/blocks-", "query": "rev", "value": "public, max-age=31536000, immutable"},
+   {"suffix": ".woff2", "value": "public, max-age=31536000, immutable"}
+  ],
+  "diagnostic": "x-uor-host-diag",
+  "closed": {"status": 503, "headers": {"cache-control": "no-store"}},
+  "failed": {"status": 500},
+  "offline": {"status": 503},
+  "unanchored": {"status": 503, "error": "Edge WASM kernel not yet anchored on uor://uor Rekor/IPNS"},
+  "missing": {"status": 502, "error": "Resource unavailable from public DHT substrates"}
+ }
+}
