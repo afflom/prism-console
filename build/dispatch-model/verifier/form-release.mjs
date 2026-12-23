@@ -1,5 +1,5 @@
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {compactImage,studioBuild,restoreNames} from './compact-image.mjs';
+import {compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -255,6 +255,11 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
+ // Compare the served UI independently of the adapter's source projection.
+ const servedUi=asset(expected,'console-ui-model');
+ const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
+ assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
+ if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
  assert.equal(reviewAdapters(expected).bundleSha256,subject.bundle);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,

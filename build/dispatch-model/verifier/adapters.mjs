@@ -1,6 +1,8 @@
+import {marker,surfaceParts} from './surface-bindings.mjs';
+import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
+import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
+import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
-import {surfaceText,surfaceMarker} from './compact-image.mjs';
-import {marker as reviewMarker,handoffPart as reviewRules} from './handoff-review.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
 // and nested definitions. These measures are not execution coverage.
@@ -69,20 +71,25 @@ export function reviewAdapters(bundle){
 export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
- const controller=drivers.controller.map(row=>{
-   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
-   if(row===surfaceMarker)return ['surfaceBindings',surfaceText(ui)];
-   if(row===reviewMarker)return ['handoffReview',reviewRules(source,drivers)[0]];
-   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
-   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
-   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
-   if(typeof row==='string')return ['library',row];
-   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+ const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers);
+ const controller=drivers.controller.flatMap(row=>{
+   if(row===marker)return [['surfaceBindings',bindings]];
+   if(row===handoffMarker)return [['handoffReview',rules]];
+   if(row===signingMarker)return [['signingJourney',signing]];
+   if(row===accountProfileMarker){
+     assert.ok(accountProfile);
+     return [['accountProfile',accountProfile]];
+   }
+   if(row==='@prism:browserBindings@')return [['driverModel',blocks.browserBindings+manifestProgram(source)]];
+   if(row==='@prism:rowEffects@')return [['driverModel',blocks.rowEffects]];
+   if(row==='@prism:eventInputs@')return [['driverModel',blocks.eventInputs]];
+   if(row==='@prism:stateWrites@')return [['driverModel',blocks.stateWrites]];
+   if(typeof row==='string')return [['library',row]];
+   if(row.field==='ui')return [['modelKappa',ui.modelKappa]];
    assert.deepEqual(row,{field:'interactionGraph'});
-   return ['interactionGraph',render];
+   return [['interactionGraph',render]];
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
- assert.equal(controller.filter(([key])=>key==='surfaceBindings').length,ui.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
- reviewRules(source,drivers);
  return controller;
 }

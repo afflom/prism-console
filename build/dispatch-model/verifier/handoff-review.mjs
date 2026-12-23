@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+import {branch as signingBranch,projection as signingProjection} from './signing-journey.mjs';
 export const marker='@prism:handoffReview@';
 // The relation tables that the compiler emits, and the code around each one.
 export const tables={
@@ -27,13 +28,13 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 // The rules as reviewed, with the one editable limit at its default.
 const rules='5400c8931cee51279606aeb07a4c89cfc398eaa8cdf41133a3deed50e3602e32';
 const input=$input=>({$input});
-export const branch={$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},input('piece')]};
+export const branch=runtime=>({$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},runtime.signingJourney?signingBranch:input('piece')]});
 const projection={$get:[input('root'),'runtime','handoffReview']};
 // The asset service without its one added field, for the existing layout pins.
 export function pinnedAssets(source){
  const service=source.runtime.services['compiler.assetDocuments'];
  if(!source.runtime.handoffReview)return service;
- return JSON.parse(JSON.stringify(service).replace(',"handoffReview":'+JSON.stringify(projection),''));
+ return JSON.parse(JSON.stringify(service).replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),''));
 }
 export function handoffPart(source,drivers){
  const model=source.runtime.handoffReview,count=drivers.controller.filter(p=>p===marker).length;
@@ -49,7 +50,7 @@ export function handoffPart(source,drivers){
    Object.values(x).forEach(visit);
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
- assert.ok(JSON.stringify(source.runtime.services['compiler.controller']).includes(JSON.stringify(branch)),'The controller does not project the rules');
+ assert.ok(JSON.stringify(source.runtime.services['compiler.controller']).includes(JSON.stringify(branch(source.runtime))),'The controller does not project the rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const handoffModel=')&&drivers.controller[at+1].startsWith(';function isReceipt('));
  return [JSON.stringify(model)];
