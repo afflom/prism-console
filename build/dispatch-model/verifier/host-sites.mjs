@@ -1,4 +1,4 @@
-import {sharedArtifactSites,sharedEditorImages,sharedFormsImage,decisionSites} from './proposal-decisions.mjs';
+import {sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
 import {readbackContextImage,readbackContext} from './journey-readback.mjs';
 import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choiceEditor,removed as choiceGone,rewritten as choiceAnew} from './editor-choices.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
@@ -697,8 +697,8 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected,rewritten);
      if(reviewedIssuerImages.includes(digest)){
-       reviewIssuer(rows,tree,digest===sharedFormsImage||digest===grantUiImage||digest===issuerUiImage||digest===issuerFormsImage);
-       if(digest===sharedFormsImage||digest===issuerFormsImage)matchSites(rows,tree,issuerFormSites);
+       reviewIssuer(rows,tree,sharedFormsImages.includes(digest)||digest===grantUiImage||digest===issuerUiImage||digest===issuerFormsImage);
+       if(sharedFormsImages.includes(digest)||digest===issuerFormsImage)matchSites(rows,tree,issuerFormSites);
        // The unmodified escape closure was independently rechecked on
        // the recovery image. The enclosing renderer is still open.
        matchSites(rows,tree,reviewedDispatch,rewritten);

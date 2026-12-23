@@ -1,3 +1,4 @@
+import {verifyRecoveryPolicy} from './recovery-policy.mjs';
 import {sharedEditorImages} from './proposal-decisions.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {expandPlans,verifyCompilerParts} from './compiler-parts.mjs';
@@ -148,7 +149,10 @@ export function classifyCallbacks(bundle){
  for(const [path,markers] of Object.entries(groups)){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
-   if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
+   if(path==='/artifacts/edge-translator-shim.js'){
+     verifyAuthorityHosts(bundle,tree,text);
+     verifyRecoveryPolicy(readDoc(bundle,'prism-workspace-source').runtime,tree,text);
+   }
    let custodyCommit=false;
    if(path==='/manager-app.js'){
      const source=readDoc(bundle,'prism-workspace-source');
