@@ -1,0 +1,125 @@
+{
+  "images": [
+    {
+      "image": "compact-browser",
+      "sha256": "5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d",
+      "counts": {
+        "modelTargets": 22,
+        "generic": 22,
+        "modelTargetCallbacks": 663,
+        "genericCallbacks": 166
+      }
+    },
+    {
+      "image": "short-scopes",
+      "sha256": "317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584",
+      "counts": {
+        "modelTargets": 22,
+        "generic": 22,
+        "modelTargetCallbacks": 663,
+        "genericCallbacks": 166
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "path": "/manager-app.js",
+      "entry": "rebuildWorkspace",
+      "owner": "rebuildWorkspace",
+      "name": "digest",
+      "operation": "bytesB3",
+      "source": "bytes=>'blake3:'+ uorBlake3Hex(bytes)",
+      "sha256": "e54d26b47b773029d92f76397a4b56b35a6e6cc332d930db9ae3931c35d8ebe4"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "rebuildWorkspace",
+      "owner": "rebuildWorkspace",
+      "name": "textHash",
+      "operation": "textB3",
+      "source": "str=>digest(UOR_TE.encode(str))",
+      "sha256": "0f2fcf05279c2739901166ba3efa4146f78bfe9b21aa33f5f04a3428586f524c"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "rebuildWorkspace",
+      "owner": "editWorkspace",
+      "name": "hash",
+      "operation": "textB3",
+      "source": "text=>'blake3:'+uorBlake3Hex(UOR_TE.encode(text))",
+      "sha256": "0bbd6f4bd2b0530e44fd39f47f49530f5da50069c5cc7fb35ce228298fc6422d"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "requireMatch",
+      "owner": "checkedReviewStatement",
+      "name": "(anonymous)",
+      "operation": "textSHA",
+      "source": "text=>uorSha256Hex(UOR_TE.encode(text))",
+      "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "owner": "checkPersonalStatement",
+      "name": "hash",
+      "operation": "textSHA",
+      "source": "s=>uorSha256Hex(UOR_TE.encode(s))",
+      "sha256": "9f3dccce08e6638ba65148b5577f26892d3bb689e4902e1c3d39635051bff1ee"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "owner": "proposalReview",
+      "name": "sha",
+      "operation": "textSHA",
+      "source": "text=>uorSha256Hex(UOR_TE.encode(text))",
+      "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "owner": "proposalReview",
+      "name": "digest",
+      "operation": "textB3",
+      "source": "text=>releaseDigest(UOR_TE.encode(text))",
+      "sha256": "b5562afb8a6589e79ed52a7a8bf8eb26fff7a3da124ea362f9cbb351aaa71f40"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "owner": "proposalReview",
+      "name": "bytes",
+      "operation": "utf8",
+      "source": "text=>UOR_TE.encode(text)",
+      "sha256": "383f78b5b9b6c1f6bfb803951ce7aec9196f863262828abbd91b8bd61775e056"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "owner": "runSavedMachine",
+      "name": "hash",
+      "operation": "bytesB3",
+      "source": "bytes=>'blake3:'+blake3Hex(bytes)",
+      "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "owner": "compareIsolated",
+      "name": "hash",
+      "operation": "bytesB3",
+      "source": "bytes=>'blake3:'+blake3Hex(bytes)",
+      "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "owner": "serveGraphPreview",
+      "name": "escape",
+      "operation": "htmlText",
+      "source": "v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')",
+      "sha256": "da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8"
+    }
+  ]
+}

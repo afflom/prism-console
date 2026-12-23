@@ -480,3 +480,18 @@ invalid edit refusals. The [admission run](short-admission.json) found
 callbacks in 22 groups. The exact declaration and rule revision still
 match the saved publisher refusals. The final command fails with
 `Unresolved runtime inventory` as expected.
+
+### Additional primitive candidates for review
+
+Run `node tests/primitive-review.mjs` with the compact-browser and
+short-scopes images above. The [site inventory](primitive-review.json)
+identifies eight browser and three edge occurrences. Each check binds the
+function text, name, group and enclosing declaration. The edge sites are
+also matched against the independent edge inventory. Changed digests and
+out-of-scope locations fail.
+
+The isolated helper checks use supplied hash and encoding primitives
+on empty, Unicode, markup and long inputs. The HTML helper escapes text
+only. Caller policy, content selection, authorization and output handling
+remain application decisions. These candidates still count toward the
+663 callbacks pending independent review.
