@@ -442,14 +442,40 @@ export const REPLACEMENT_PACKAGE = Object.freeze({
   kernelSha256: '78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d',
   entryPointSha256: 'c24321abeac4ff3d28dc2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
 });
+// The independently reviewed Testnet origin example rebuilt from 574b3a3e.
+// Its canonical request 4c17b0b1 binds model 8829fb49, image 6dec2709,
+// kernel 5bd86023 and entry point aea9b19d, with origin https://review.test.
+// This is a separate test-data package path only; the two fixed operator and
+// replacement paths above keep their existing pins.
+export const MODELED_PACKAGE = Object.freeze({
+  modelSha256: '8829fb49d2aeab4b7460cd7739fa1db7dac3660ee42228f67af85dee5f07f10c',
+  requestSha256: '4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672',
+  bundleSha256: '6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998',
+  kernelSha256: '5bd8602338aff33f7bef544fb7b61498ff6fed11fb21501204af775fb9084455',
+  entryPointSha256: 'aea9b19dc91cea58579da6d3907eb890e13f0a4790188ed7e24bad034d9fb95c',
+  origin: 'https://review.test',
+});
 export function reviewPublisherAccess(input, trust) {
   return reviewPublisherAccessFor(OPERATOR_PACKAGE, input, trust);
 }
 export function reviewReplacementAccess(input, trust) {
   return reviewPublisherAccessFor(REPLACEMENT_PACKAGE, input, trust);
 }
+export function reviewModeledAccess(input, trust) {
+  return reviewPublisherAccessFor(MODELED_PACKAGE, input, trust);
+}
 function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signature}, trust) {
   const {installationSha256, reportSha256, stewardKey, sequence} = trust;
+  for (const [field, value] of Object.entries(pkg)) {
+    if (field === 'origin') {
+      const site = new URL(value);
+      assert.ok(site.protocol === 'https:' && site.origin === value && !site.port &&
+        !site.hostname.endsWith('.') && site.hostname !== 'prism.uor.foundation',
+      'Expected isolated HTTPS modeled origin');
+    } else {
+      assert.match(value, /^[a-f0-9]{64}$/, field);
+    }
+  }
   assert.equal(sha256Hex(installationBytes), installationSha256, 'Installation pin mismatch');
   assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
   assert.ok(Number.isSafeInteger(sequence) && sequence > 0);
@@ -474,6 +500,10 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
   assert.deepEqual(enrollment.environment.ledger, {kind: 'publisher-testnet',
     publisher: ORGANIZATION_STEWARD, installationSha256, ledgerSha256});
   assert.equal(enrollment.environment.candidateSha256, bundleSha256);
+  if (pkg.origin !== undefined) {
+    assert.equal(enrollment.environment.origin, pkg.origin, 'Enrollment names another origin');
+    assert.equal(enrollment.environment.receiptSha256, installationSha256, 'Enrollment names another receipt');
+  }
   assert.ok(Number.isSafeInteger(enrollment.environment.responsesChecked) && enrollment.environment.responsesChecked > 0);
   assert.equal(enrollment.environment.responsesOffLedger, 0);
   const accounts = [enrollment.api, ...enrollment.browser];

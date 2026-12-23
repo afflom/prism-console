@@ -4,7 +4,7 @@ import {generateKeyPairSync, sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha256Hex as sha, keyFingerprint, subjectDigest as subjectHash} from '../verifier/foundation-membership.mjs';
-import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE} from '../verifier/founding-access.mjs';
+import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
 const fixture = JSON.parse(readFileSync('../../docs/evidence/founding-access.json'));
 assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
 const pack = x => Buffer.from(canonical(x));
@@ -115,9 +115,10 @@ for (const mutate of [
 // The replacement Testnet package is an isolated rehearsal target. It uses a
 // separate verifier name and pin set, so the production verifier stays bound
 // to the operator-selected package and cross-package receipts are refused.
-for (const pkg of [OPERATOR_PACKAGE, REPLACEMENT_PACKAGE]) {
+for (const pkg of [OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE]) {
   for (const [field, digest] of Object.entries(pkg)) {
-    assert.match(digest, /^[0-9a-f]{64}$/, field);
+    if (field === 'origin') assert.equal(digest, 'https://review.test');
+    else assert.match(digest, /^[0-9a-f]{64}$/, field);
   }
 }
 assert.deepEqual(OPERATOR_PACKAGE, {
@@ -181,4 +182,97 @@ assert.throws(()=>reviewPublisherAccess({installationBytes:replacementInstallati
 assert.throws(()=>reviewReplacementAccess({installationBytes, reportBytes:pack(report), signature},
   {installationSha256, reportSha256:sha(pack(report)), sequence:1, stewardKey, enrollment}), /Wrong installation/);
 assert.throws(()=>verifyReplacement(report), assert.AssertionError);
-console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement package');
+
+// The modeled Testnet origin example is a separate reviewed request/image
+// package. It binds the same origin and receipt into the retained #10
+// enrollment and keeps the operator and replacement paths fixed.
+assert.deepEqual(MODELED_PACKAGE, {
+  modelSha256:'8829fb49d2aeab4b7460cd7739fa1db7dac3660ee42228f67af85dee5f07f10c',
+  requestSha256:'4c17b0b1c16116b106db41cd6f18c98e9dacdc9dd28ca4dfa2b922a706715672',
+  bundleSha256:'6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998',
+  kernelSha256:'5bd8602338aff33f7bef544fb7b61498ff6fed11fb21501204af775fb9084455',
+  entryPointSha256:'aea9b19dc91cea58579da6d3907eb890e13f0a4790188ed7e24bad034d9fb95c',
+  origin:'https://review.test',
+});
+const modeledInstallationBytes = pack({
+  type:'prism.publisher.installation.v1', publisher:'uor://uor.foundation',
+  requestSha256:MODELED_PACKAGE.requestSha256, scope:'isolated-testnet', status:'installed',
+  bundleSha256:MODELED_PACKAGE.bundleSha256, entryPointSha256:MODELED_PACKAGE.entryPointSha256,
+  ledgerSha256, slotSha256, recoveryReportSha256:sha('modeled recovery'),
+});
+const modeledInstallationSha256 = sha(modeledInstallationBytes);
+const modeledHeader = {installationSha256:modeledInstallationSha256, ledgerSha256, slotSha256,
+  bundleSha256:MODELED_PACKAGE.bundleSha256, kernelSha256:MODELED_PACKAGE.kernelSha256};
+const modeledReport = JSON.parse(JSON.stringify(report));
+Object.assign(modeledReport, {bundleSha256:MODELED_PACKAGE.bundleSha256,
+  kernelSha256:MODELED_PACKAGE.kernelSha256,
+  installation:{...modeledHeader, hostedInstallation:true}});
+const modeledApproval = modeledReport.directoryApproval;
+const modeledRead = (role, slotOpened, includeDelegated) => ({
+  ...modeledHeader, sessionSha256: sha('modeled:'+role), slotOpened,
+  accountRead: {source:'graphql.userAccount', found:true, role:'member', subjectDigest, keyFingerprint:fp},
+  effectiveRoleRead: {source:'mcp.who_am_i', authenticated:true, role, isMaintainer:role==='maintainer',
+    ...(includeDelegated ? {isDelegatedAgent:false} : {})},
+});
+modeledApproval.before = modeledRead('member', 'initial', true);
+modeledApproval.after = modeledRead('maintainer', 'reopened', false);
+const {digest:modeledOldDigest, signatureVerified:modeledOldVerified, ...modeledPrior} = modeledApproval.receipt;
+const modeledReceipt = {...modeledPrior, installationSha256:modeledInstallationSha256,
+  bundleSha256:MODELED_PACKAGE.bundleSha256, scope:modeledReport.scope,
+  approverKeyFingerprint:keyFingerprint(stewardKey)};
+const modeledPayload = pack(modeledReceipt);
+const modeledSignature = sign(null, modeledPayload, privateKey).toString('base64url');
+modeledApproval.receipt = {...modeledReceipt, signatureVerified:true,
+  digest:{sha256:sha(modeledPayload), blake3:blake3Hex(modeledPayload),
+    certificateFingerprint:modeledReceipt.certificateFingerprint}};
+const modeledEnrollment = structuredClone(enrollment);
+modeledEnrollment.environment.candidateSha256 = MODELED_PACKAGE.bundleSha256;
+modeledEnrollment.environment.origin = MODELED_PACKAGE.origin;
+modeledEnrollment.environment.receiptSha256 = modeledInstallationSha256;
+modeledEnrollment.environment.ledger.installationSha256 = modeledInstallationSha256;
+function verifyModeled(value, input={}, pins={}) {
+  const reportBytes = pack(value);
+  return reviewModeledAccess({installationBytes:modeledInstallationBytes, reportBytes,
+    signature:modeledSignature, ...input},
+    {installationSha256:modeledInstallationSha256, reportSha256:sha(reportBytes), sequence:1,
+      stewardKey, enrollment:modeledEnrollment, ...pins});
+}
+assert.deepEqual(verifyModeled(modeledReport), fixture.summary);
+const modeledTrust = {installationSha256:modeledInstallationSha256, reportSha256:sha(pack(modeledReport)),
+  sequence:1, stewardKey, enrollment:modeledEnrollment};
+assert.throws(()=>reviewPublisherAccess({installationBytes:modeledInstallationBytes,
+  reportBytes:pack(modeledReport), signature:modeledSignature}, modeledTrust), /Wrong installation/);
+assert.throws(()=>reviewReplacementAccess({installationBytes:modeledInstallationBytes,
+  reportBytes:pack(modeledReport), signature:modeledSignature}, modeledTrust), /Wrong installation/);
+assert.throws(()=>reviewModeledAccess({installationBytes, reportBytes:pack(report), signature},
+  {installationSha256, reportSha256:sha(pack(report)), sequence:1, stewardKey, enrollment}), /Wrong installation/);
+assert.throws(()=>reviewModeledAccess({installationBytes:replacementInstallationBytes,
+  reportBytes:pack(replacementReport), signature:replacementSignature},
+  {installationSha256:replacementInstallationSha256, reportSha256:sha(pack(replacementReport)), sequence:1,
+    stewardKey, enrollment:replacementEnrollment}), /Wrong installation/);
+for (const mutate of [
+  r=>{r.environment.origin='https://bridge.test';},
+  r=>{delete r.environment.origin;},
+  r=>{r.environment.origin='https://prism.uor.foundation';},
+  r=>{r.environment.receiptSha256=sha('other modeled receipt');},
+  r=>{delete r.environment.receiptSha256;},
+  r=>{r.environment.ledger.ledgerSha256=sha('other modeled ledger');},
+  r=>{r.environment.ledger.installationSha256=sha('other installation');},
+  r=>{r.browser[0].memberProfile.readback.ledgerSha256=sha('other readback ledger');},
+]) {
+  const changed = structuredClone(modeledEnrollment);
+  mutate(changed);
+  assert.throws(()=>verifyModeled(modeledReport, {}, {enrollment:changed}), assert.AssertionError);
+}
+for (const mutate of [
+  r=>{r.installation.slotSha256=sha('wrong modeled slot');},
+  r=>{r.installation.ledgerSha256=sha('wrong modeled ledger');},
+  r=>{r.installation.kernelSha256=sha('wrong modeled kernel');},
+  r=>{r.directoryApproval.after.effectiveRoleRead.role='member';},
+  r=>{r.directoryApproval.before.accountRead.role='maintainer';},
+]) {
+  const altered = structuredClone(modeledReport);
+  mutate(altered);
+  assert.throws(()=>verifyModeled(altered), assert.AssertionError);
+}
+console.log('Disposable publisher contract and fixture isolation passed, including isolated replacement and modeled packages');
