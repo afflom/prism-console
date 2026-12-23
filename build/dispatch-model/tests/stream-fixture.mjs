@@ -17,13 +17,15 @@ export function load(name,pin){
  const names=['graphValue','handoffRule','journeyIs','journeyText','browseFlow','browseRecord','browseFirst',
    'browseText','browseStep','browseStore','browseSource','streamTypes','APP_STREAM_TYPES','MEDIA_STREAM_TYPES',
    'normalizeTypedItem','extractStreamEntities','subscribeSource'];
+ const session=!!source.runtime.browsing.collection?.policy;
+ if(session)names.push('drawerRequest','browseSigner','browseIs','sameRecord','canonJsonStr');
  const code=names.map(name=>{
   const hits=tree.body.filter(n=>pick(n)===name);
   assert.equal(hits.length,1,name);
   return text.slice(hits[0].start,hits[0].end);
  }).join('\n');
  const model=source.runtime.browsing;
- function open(browse=model){
+ function open(browse=model,{fetch}={}){
   const events=[],state={subscriptions:[]},pending=[];
   function receive(...request){
    const p=Promise.withResolvers();
@@ -31,11 +33,13 @@ export function load(name,pin){
    return p.promise;
   }
   const env={config,browse,state,requireMatch:(ok,why)=>{if(!ok)throw Error(why)},
-   gql:receive,fetch:async uri=>({json:()=>receive(uri)}),
-   localStorage:{setItem:(key,raw)=>events.push(['store',key,JSON.parse(raw)])},
+   gql:receive,fetch:fetch??(async uri=>({ok:true,status:200,json:()=>receive(uri)})),
+   openBrowserUri(){},el:()=>null,mergePersonalPrisms(){},syncPersonalPrismsIntoDrawer:async()=>{},refreshPersonalNamespacePrisms(){},
+   localStorage:{getItem:()=>null,setItem:(key,raw)=>events.push(['store',key,JSON.parse(raw)])},
    pushNotification:(...args)=>events.push(['notify',...args]),renderExplorer:()=>events.push(['render'])};
-  const run=Function(...Object.keys(env),code+'\nreturn subscribeSource')(...Object.values(env));
-  return {events,state,pending,run};
+  const result=session?'[subscribeSource,drawerRequest]':'[subscribeSource]';
+  const [run,drawer]=Function(...Object.keys(env),code+'\nreturn '+result)(...Object.values(env));
+  return {events,state,pending,run,drawer};
  }
  return {open,source,bundle,model,text,tree,pick};
 }

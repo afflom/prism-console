@@ -1,7 +1,7 @@
 // Check the installed subscriptions against an independent last-started
 // oracle, including failures, not just the order of the final rows.
 import assert from 'node:assert/strict';
-import {cutoverImage,stageTransitionImage,readerSigningImage,readerFlowImage,streamRouteImage,combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
+import {streamSessionImage,cutoverImage,stageTransitionImage,readerSigningImage,readerFlowImage,streamRouteImage,combinedBrowserImage,displaySessionImage} from '../verifier/signing-journey.mjs';
 import {load} from './stream-fixture.mjs';
 const file='/catalog/uor-foundation.json',uri='uor://example/channel';
 const query='query($u:String!){resolveResource(uri:$u)}';
@@ -56,6 +56,7 @@ const direct=['https://example.invalid/feed','https://example.invalid/feed'];
 const inputs=[[graph,graph,graph,graph],[direct,graph,direct,graph],[catalog,alias,catalog,alias],
  [graph,direct,catalog,graph]];
 const inputsByFlag=new Map([
+ ['--stream-session',[['stream-session',streamSessionImage]]],
  ['--reader-flow',[['reader-flow',readerFlowImage]]],
  ['--stream-route',[['stream-route',streamRouteImage]]],
  ['--stream-lineage',[['reader-signing',readerSigningImage],['stage-transition',stageTransitionImage],['cutover',cutoverImage]]],
