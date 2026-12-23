@@ -143,3 +143,19 @@ the same image and ledger fails. Earlier receipts without package data
 still use the original comparison. A workers.dev subdomain would resolve
 to stable in the translator, so the runner refuses it before registration.
 Hosted persistence and steward approval remain separate observations.
+
+### Member-side `#46` restart observation
+
+[`tests/enrollment-hosted.mjs`](../../build/dispatch-model/tests/enrollment-hosted.mjs) now guards its entire CLI dispatch (`--member-reopen`, `--member-observe`, `--self-test`, and hosted mode) behind an `isMain` path check so importing it from `#46` never runs the CLI. `reopenMemberProfile` and the J-30 readback shape remain unchanged.
+
+Two new exports support the member side of `#46`'s gateway restart without creating a new account or transferring the profile, bearer token, or signing key:
+
+- `observeRetainedMemberSession({origin, profile, identity, expectedHandle, expectedKeyFingerprint, observeSession})`: opens the retained non-empty profile outside the checkout, verifies `x-prism-ledger` on every `/mcp` and `/graphql` response, executes both `execute_graphql` `{ userAccount }` and MCP `who_am_i` inside the holder process, and returns `{readback, session}` with the J-30 readback and redacted `#46` `observeMemberSession` result separated.
+- `observeMemberAcrossRestart({..., restart})`: observes the same retained profile before and after the operator's restart callback and asserts consistent handle, key fingerprint, ledger, and GraphQL `member` role.
+
+[`tests/enrollment-member-restart.mjs`](../../build/dispatch-model/tests/enrollment-member-restart.mjs) verifies the import guard (with `--self-test` in `process.argv`), `member → maintainer → member` MCP role transitions with GraphQL staying `member`, J-30 readback shape preservation, zero leakage of `Bearer `, `uor1.`, raw `publicKeyRaw`, or profile paths, and 9 refusal cases (wrong ledger, wrong handle, wrong key, key mismatch between `who_am_i` and GraphQL, GraphQL `role !== 'member'`, unauthenticated `who_am_i`, empty profile, in-checkout profile, and `..member` path). **Local fixture check only; no hosted installation was contacted.**
+
+```sh
+node tests/enrollment-member-restart.mjs
+node tests/enrollment-hosted.mjs --self-test
+```

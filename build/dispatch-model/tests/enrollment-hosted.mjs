@@ -38,6 +38,8 @@ const network=globalThis.fetch; // the fixture module replaces fetch; the journe
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
 const selfTest=process.argv.includes('--self-test');
 const memberReopen=process.argv.includes('--member-reopen');
+const memberObserve=process.argv.includes('--member-observe');
+const isMain=Boolean(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url));
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const bearerFor=(subject,publicKeyRaw,privateKey)=>{
   const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
@@ -58,6 +60,126 @@ function checkMemberProfilePath(profile){
   assert.ok(relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative),'Member profile must be outside the checkout');
   assert.equal(fs.readdirSync(real).length,0,'Member profile directory must be empty before the run');
   return real;
+}
+
+function checkRetainedMemberProfilePath(profile){
+  assert.equal(typeof profile,'string','Member profile path is required');
+  assert.ok(path.isAbsolute(profile),'Member profile must be an absolute path');
+  assert.ok(fs.existsSync(profile),'Retained member profile directory must exist');
+  const real=fs.realpathSync(profile);
+  assert.ok(fs.statSync(real).isDirectory(),'Member profile must be a directory');
+  const relative=path.relative(checkoutRoot,real);
+  assert.ok(relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative),'Member profile must be outside the checkout');
+  assert.ok(fs.readdirSync(real).length>0,'Retained member profile directory must be non-empty');
+  return real;
+}
+
+// Default observer matching #46's observeMemberSession contract so the holder
+// process can verify and redact GraphQL userAccount + MCP who_am_i locally
+// without transferring the profile, bearer token, or signing key.
+function defaultObserveMemberSession(accountReply,whoReply,enrollment){
+  assert.ok(enrollment&&typeof enrollment==='object','Missing enrolled member');
+  assert.ok(typeof enrollment.handle==='string'&&enrollment.handle.length>0,'Missing enrolled member handle');
+  assert.match(String(enrollment.keyFingerprint),/^sha256:[0-9a-f]{64}$/,'Missing enrolled member key fingerprint');
+  const expectedSubject='uor://'+enrollment.handle;
+  assert.ok(whoReply&&typeof whoReply==='object'&&!Array.isArray(whoReply),'Missing MCP who_am_i reply');
+  assert.equal(whoReply.authenticated,true,'Session is not authenticated');
+  assert.equal(whoReply.uri,expectedSubject,'MCP who_am_i subject differs from enrolled handle');
+  assert.equal(typeof whoReply.publicKeyRaw,'string','MCP who_am_i public key missing');
+  assert.equal(keyFingerprint(whoReply.publicKeyRaw),enrollment.keyFingerprint,'MCP who_am_i key differs from enrolled key');
+  const account=accountReply?.userAccount??accountReply?.account??accountReply;
+  assert.ok(account&&typeof account==='object'&&!Array.isArray(account),'Missing GraphQL userAccount reply');
+  assert.equal(account.handle,enrollment.handle,'GraphQL userAccount handle differs from enrolled handle');
+  if(account.subject!==undefined)
+    assert.equal(account.subject,expectedSubject,'GraphQL userAccount subject differs from enrolled handle');
+  const accountKey=account.publicKeyRaw??account.publicKey?.raw;
+  assert.equal(typeof accountKey,'string','GraphQL userAccount public key missing');
+  assert.equal(accountKey,whoReply.publicKeyRaw,'GraphQL userAccount key differs from MCP who_am_i key');
+  assert.equal(keyFingerprint(accountKey),enrollment.keyFingerprint,'GraphQL userAccount key differs from enrolled key');
+  assert.equal(account.role,'member','GraphQL userAccount role must remain member');
+  const effectiveRoleRead={
+    source:'mcp.who_am_i',authenticated:true,role:whoReply.role,isMaintainer:whoReply.isMaintainer
+  };
+  if(whoReply.isDelegatedAgent!==undefined)effectiveRoleRead.isDelegatedAgent=whoReply.isDelegatedAgent;
+  return {
+    accountRead:{
+      source:'graphql.userAccount',found:true,role:'member',
+      subjectDigest:'sha256:'+sha(expectedSubject),keyFingerprint:enrollment.keyFingerprint
+    },
+    effectiveRoleRead
+  };
+}
+
+// Reopen a retained member profile to read both GraphQL userAccount and MCP
+// who_am_i inside the holder process. Keeps the J-30 readback shape intact and
+// returns the redacted #46 role observation separately.
+export async function observeRetainedMemberSession({
+  origin,profile,identity,expectedHandle,expectedKeyFingerprint,observeSession=defaultObserveMemberSession
+}){
+  const realProfile=checkRetainedMemberProfilePath(profile);
+  assert.equal(typeof observeSession,'function','observeSession must be a function');
+  const ledger=publisherInstallation(identity);
+  const seen={checked:0,off:0};
+  let ledgerError=null;
+  const observe=headers=>{
+    seen.checked++;
+    try{checkLedgerHeader(ledger,headers)}catch(error){seen.off++;ledgerError=error;throw error}
+  };
+  const callMcp=async(name,args,authorization)=>{
+    const response=await network(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
+      headers:{'content-type':'application/json',accept:'application/json, text/event-stream',authorization},
+      body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name,arguments:args}})});
+    observe(response.headers);
+    const text=await response.text();let json=null;try{json=JSON.parse(text)}catch{}
+    return json?.result?.structuredContent;
+  };
+  const context=await chromium.launchPersistentContext(realProfile,{headless:true,executablePath:browserPath,args:['--no-sandbox'],serviceWorkers:'block'});
+  try{
+    const page=context.pages()[0]??await context.newPage();
+    page.setDefaultTimeout(20000);
+    let authorization=null;
+    page.on('request',request=>{try{if(new URL(request.url()).origin===origin)authorization=request.headers().authorization??authorization}catch{}});
+    page.on('response',response=>{
+      const url=new URL(response.url());
+      if(url.origin===origin&&(url.pathname==='/mcp'||url.pathname==='/graphql'))
+        try{observe(new Headers(response.headers()))}catch{}
+    });
+    await page.goto(origin+'/#home');
+    await page.waitForFunction(()=>document.querySelector('#noti-custody-text')?.textContent.includes('uor://'));
+    if(ledgerError)throw ledgerError;
+    assert.ok(authorization,'Reopened member profile made no authenticated read');
+    const accountData=await callMcp('execute_graphql',{query:'{ userAccount }',variables:{}},authorization);
+    const whoReply=await callMcp('who_am_i',{},authorization);
+    const row=accountData?.data?.userAccount;
+    const publicKeyRaw=row?.account?.publicKeyRaw??row?.publicKeyRaw;
+    assert.equal(row?.handle,expectedHandle,'Reopened member profile is another account');
+    assert.equal(keyFingerprint(publicKeyRaw),expectedKeyFingerprint,'Reopened member profile key differs');
+    assert.equal(seen.off,0,'A response was read off the ledger');
+    const session=observeSession(row?.account??row,whoReply,{handle:expectedHandle,keyFingerprint:expectedKeyFingerprint});
+    return {
+      readback:{handle:row.handle,keyFingerprint:keyFingerprint(publicKeyRaw),ledgerSha256:ledger.ledgerSha256,
+        responsesChecked:seen.checked,responsesOffLedger:seen.off},
+      session
+    };
+  }finally{await context.close().catch(()=>{})}
+}
+
+// Observe the exact same retained member profile before and after a #46
+// operator gateway restart, keeping J-30 readback and #46 role observation
+// separate and asserting consistent account identity and member GraphQL role.
+export async function observeMemberAcrossRestart({
+  origin,profile,identity,expectedHandle,expectedKeyFingerprint,restart,observeSession
+}){
+  assert.equal(typeof restart,'function','restart callback is required');
+  const before=await observeRetainedMemberSession({origin,profile,identity,expectedHandle,expectedKeyFingerprint,observeSession});
+  await restart();
+  const after=await observeRetainedMemberSession({origin,profile,identity,expectedHandle,expectedKeyFingerprint,observeSession});
+  assert.equal(before.readback.handle,after.readback.handle,'Member handle changed across restart');
+  assert.equal(before.readback.keyFingerprint,after.readback.keyFingerprint,'Member key changed across restart');
+  assert.equal(before.readback.ledgerSha256,after.readback.ledgerSha256,'Ledger changed across restart');
+  assert.equal(before.session.accountRead.role,'member','GraphQL role before restart must be member');
+  assert.equal(after.session.accountRead.role,'member','GraphQL role after restart must be member');
+  return {before,after};
 }
 
 // Open a retained member profile in a fresh process and confirm the same
@@ -296,11 +418,15 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{},mem
   return {api,browser,ledger,responsesChecked:seen.checked,responsesOffLedger:seen.off};
 }
 
-if(memberReopen){
+if(isMain&&memberReopen){
   const payload=JSON.parse(fs.readFileSync(0,'utf8'));
   const result=await reopenMemberProfile(payload);
   process.stdout.write(JSON.stringify(result));
-}else if(selfTest){
+}else if(isMain&&memberObserve){
+  const payload=JSON.parse(fs.readFileSync(0,'utf8'));
+  const result=await observeRetainedMemberSession(payload);
+  process.stdout.write(JSON.stringify(result));
+}else if(isMain&&selfTest){
   // The fixture ledger and a local server stand in for the installation.
   const {fixtureDirectory,loadHost}=await import('./runtime.mjs');
   await import('./fixtures.mjs');
@@ -450,7 +576,7 @@ if(memberReopen){
     if(option('write'))fs.writeFileSync(option('write'),text);
     console.log('J-30 runner self-test passed on the fixture ledger: '+run.responsesChecked+' responses checked, '+restarts+' worker restarts, '+Object.keys(report.refusals).length+' refusals.');
   }finally{server.close()}
-}else if(import.meta.main){
+}else if(isMain){
   const origin=option('origin'),installation=option('installation'),candidate=option('candidate');
   assert.ok(origin&&installation&&candidate,'Usage: --origin <https origin> --installation <verified.json> --candidate <sha256> [--member-profile <empty dir>], or --self-test');
   assert.match(candidate,/^[0-9a-f]{64}$/);
