@@ -1,4 +1,4 @@
-import {browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -25,19 +25,22 @@ const drawer=process.argv.includes('--drawer-order');
 if(drawer)images.push(['drawer-order',orderedRefreshImage]);
 const combined=process.argv.includes('--browser-order');
 if(combined)images.push(['browser-order',browserOrderImage]);
+const reader=process.argv.includes('--reader-flow');
+if(reader)images.push(['reader-flow',readerFlowImage]);
 for(const [image,pin] of images){
  const bytes=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
  const {assets}=JSON.parse(bytes),text=assets['/manager-app.js'].bodyText;
- const browse=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.browsing;
+ const {browsing:browse,services}=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
+ const driver=services['compiler.driverModule'];
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
- matchBrowsingHelpers(tree,text,browse);
- const guarded=image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
+ matchBrowsingHelpers(tree,text,browse,driver);
+ const guarded=image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
-   const changed=text.replaceAll('openBrowserUri.active!==request','false');
+   const changed=text.replaceAll(/openBrowserUri.active!==\w+/g,'false');
    assert.notEqual(sha(changed),sha(text));
-   assert.throws(()=>matchBrowsingHelpers(parse(changed,{ecmaVersion:'latest',sourceType:'module'}),changed,browse),browse.collection?/Missing navigation guard/:/Changed browsing helper/);
+   assert.throws(()=>matchBrowsingHelpers(parse(changed,{ecmaVersion:'latest',sourceType:'module'}),changed,browse,driver),browse.collection?/Missing navigation guard/:/Changed browsing helper/);
  }
  const {display,openRoutes}=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
  const config={display,openRoutes};
@@ -129,6 +132,6 @@ for(const [image,pin] of images){
 }
 assert.deepEqual(observations[0],observations[1],'Guarded builds differ');
 assert.deepEqual(observations[2],observations[3],'Original builds differ');
-if(staged||drawer||combined)for(const result of observations.slice(joined?5:4))assert.deepEqual(result,observations[1],'Stage changes affected navigation');
+if(staged||drawer||combined||reader)for(const result of observations.slice(joined?5:4))assert.deepEqual(result,observations[1],'Stage changes affected navigation');
 if(joined)assert.deepEqual(observations[4],observations[1],'Readback changes affected navigation');
 }finally{await browser.close()}
