@@ -151,6 +151,43 @@ const accountReaders=[
  ['delegationResults','accountList','1f1fc69d1c7d884a25dd2c8c46d78b561a8dbfaf634bfef895eab9a8afec8047','generic-display',['accountList']],
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
+// The images with the issuer's pages and grant rules in the model. Their browser
+// modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
+const reviewedIssuerImages=[
+ '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
+ 'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'
+];
+// Home, dock, drawer, resource indexes, media presentation and state names.
+// tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
+const viewImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
+ '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',
+ ...reviewedIssuerImages
+]);
+const viewReaders=[
+ ["renderHome","renderHome","7567411650d9487e9e3c0efa9c86e55b0521dbd5561d145edfbd182d927b1c1c","generic-display",["renderHome"]],
+ ["renderHome","(anonymous)","f2c62e83e42485b19e66ccc46de12e7658b934de70d50dde2a7d5234a3fda05d","generic-display",["renderHome"]],
+ ["renderHome","(anonymous)","50bafb22f2b88f7e8919c2bf9c68c38f4bd496d1e3ac9a612b3f9137db6b2393","generic-display",["renderHome"]],
+ ["renderHome","(anonymous)","319814a8d9473fedfa6c3103db37435d3b6a33593f1e5d7058f88464db981ecd","generic-display",["renderHome"]],
+ ["renderHome","(anonymous)","e4f813e71f9fa673523400513513b62fc9845b3c0c5c762a38e9bf5d690a15b8","generic-display",["renderHome"]],
+ ["renderHome","(anonymous)","ff3bd16c7804efb9cfbd1c2ac34d1ecb9378e5f640b3b92108c00664f1cfbd49","generic-display",["renderHome"]],
+ ["renderHome","renderDockPinned","1702b90480b211753f130fb154c876f4da02618748089eeda9d204a7812f82e9","generic-display",["renderDockPinned"]],
+ ["renderHome","(anonymous)","ccd6eab1a778b7ee0475759c0d2ad6bff825f9cd090f94edb1dfb494e052f9ca","generic-display",["renderDockPinned"]],
+ ["renderHome","(anonymous)","8ac90a38adc91ff24f5002691eab5532272d28d1e97d406a8a67191907cbcdc6","generic-display",["renderDockPinned"]],
+ ["renderHome","mkDrawerCard","4ee2ada79783e4723a187c91477f86e496657c316fe4e7383c911e0b9dfb739c","generic-display",["mkDrawerCard"]],
+ ["APP_STREAM_TYPES","browseSpecs","5b696d0281bd105c7f7cedc22e018eb869fd68e3b7f2ee24e2b3bc2272f93e19","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","(anonymous)","3d543a693112e50c4481c4ed5c8d0bc60e477e146122f412145e63134579c870","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","(anonymous)","95eab5362087470815b4bf7a4ac5691a39b319740121f18ffa6489e37c3cf145","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","(anonymous)","ff5a6e320d572be4b8a5f79e9963ff379917083e4bf4c78e038b6c8b754e0979","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","(anonymous)","316134c297605ae6aa165ca6d96aceefba6171d8cee4b30f26447104895df0cc","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","(anonymous)","da3e305369a5f2cfdf057b4692930ee55d1f333a1b537f0bfb896a524c122e3a","generic-display",["browseSpecs"]],
+ ["APP_STREAM_TYPES","renderMediaStage","1148c82b19d9dddae781f4f76ebdd67d9093cdd088dd2618fdd5771dd9c4a5d9","generic-display",["renderMediaStage"]],
+ ["APP_STREAM_TYPES","(anonymous)","8f76a7563a1d6b064e77e986758b4b5d6ecada89d5fd6a98c0086095635fa5b7","generic-display",["renderMediaStage"]],
+ ["APP_STREAM_TYPES","(anonymous)","7093da0b0756b36a526a0bd7199b375246a1e91801c70ae0cf27e26b9542fa52","generic-display",["renderMediaStage"]],
+ ["renderBrowserSurface","browseState","03cf188d530b027a3bbe656bc1c943ed105d81ae6d91113a67c2abdf69b7ff17","generic-display",["browseState"]],
+ ["renderBrowserSurface","(anonymous)","6779fdbfc01beb739d692ba7e651538ab375ac26c61c0fa21af2cb6ba589326d","generic-display",["browseState"]]
+];
 // Exact combined controller only. tests/browsing-display.mjs isolates
 // rendering and navigation from the actions the rendered controls invoke.
 const displayReaders=[
@@ -193,6 +230,8 @@ const probeReaders=[
  ['browserSamples','g','f514a97b8b25df058c6c7b2d11276fe5fb240c06a80556b89f48d52a2d47c1b4','generic-interpreter',['evaluateBrowserProbe']],
  ['browserSamples','(anonymous)','612a14f89a5da03e6394fdc42fc97ebac1d9d11abd16d16067c6b4591180cbfa','generic-interpreter',['evaluateBrowserProbe']],
 ];
+// Earlier builds used the same names for different functions.
+export const reviewedViewOwners=[...new Set(viewReaders.flatMap(row=>row[4]))];
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders,...displayReaders,...probeReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
@@ -227,17 +266,15 @@ const liveImages=new Set([
  '6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce',
  '51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'
 ]);
-// The image with the issuer's pages and grant rules in the model.
-const reviewedIssuerImage='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec';
 // The combined image with the preview response step, and with the self-test
 // rules. Their serveGraphPreview is not the reviewed one either.
 // tests/composed-review.mjs compares all declarations and the complete
 // worker against the probe image. Changed account views remain unclassified.
 const probeImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
  '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',
- // Its browser module is byte for byte the one of the image above.
- reviewedIssuerImage
+ ...reviewedIssuerImages
 ]);
 const responseImages=new Set([
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
@@ -251,12 +288,12 @@ export const reviewedRuleImages=Object.freeze([
 ]);
 // Only these images were compared in tests/queue-controls-review.mjs.
 const queueImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
  '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',
  '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
- // Its browser module is byte for byte the one of the image above.
- reviewedIssuerImage
+ ...reviewedIssuerImages
 ]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
@@ -280,6 +317,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,probeReaders);
  if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
+ if(path==='/manager-app.js'&&viewImages.has(digest))matchSites(rows,tree,viewReaders);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -301,7 +339,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
        ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
-     if(digest===reviewedIssuerImage)reviewIssuer(rows,tree);
+     if(reviewedIssuerImages.includes(digest))reviewIssuer(rows,tree);
      reviewSelection(bundle,rows,tree);
    }
    return;

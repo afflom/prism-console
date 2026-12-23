@@ -160,3 +160,40 @@ relocation of every one. All 20 newly reviewed sites also reject altered
 bodies. The renderHome group has 23 application callbacks left and
 APP_STREAM_TYPES has 20. The image has 541 application callbacks in 15
 nonempty groups and 426 generic callbacks.
+
+## Home, media and label review
+
+The browser probe build b758f28b and its account display child 5a7c0e23
+have identical functions and inputs for these displays. Chromium used the
+controls from each build's HTML and the emitted view renderer. The test
+records row bindings and the call to refresh account progress. It does
+not run the bound actions.
+
+| Display functions | Sites | What changed when the test varied inputs |
+|---|---:|---|
+| renderHome, renderDockPinned, mkDrawerCard | 10 | Greeting boundary, aggregate counts, exclusion lists, current dock route, card content, binding metadata and empty lists |
+| browseSpecs | 6 | Ordered list selection, index names, prefixes and fallback |
+| renderMediaStage | 3 | Media element, displayed proof fields, reported digest label and route |
+| browseState | 2 | State label by exact index, with a string fallback for unknown indexes |
+
+The media items use an inline data URL. No network request was made.
+The altered model values exercise the readers in memory. They do not
+establish authorization to edit the signed model. Account progress,
+pin storage, content fetching, signer selection, app launch, receipt
+validation and state transitions receive no credit from this review.
+
+For both exact images the inventory now counts 463 generic and 512
+remaining application callbacks. The combined review compares each
+function to its earlier body, checks 220 browser sites and 70 worker
+sites, and rejects changed display digests and moved sites. The earlier
+515d805d build retains its original classifications.
+
+Run from build/dispatch-model with the [browser probe](browser-probes.md)
+and [account display](account-views.md) builds and their comparison parents.
+
+```sh
+node tests/browsing-views.mjs
+node tests/composed-review.mjs --browser-probes
+node tests/composed-review.mjs --combined-account-views
+node tests/composed-review.mjs --combined-response
+```

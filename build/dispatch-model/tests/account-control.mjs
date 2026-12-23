@@ -13,9 +13,14 @@ import {marker,op,limits} from '../verifier/account-control.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const early=process.argv.includes('--source'),clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
+const transport=process.argv.includes('--account-transport');
 const combinedViews=process.argv.includes('--combined-account-views'),views=combinedViews||process.argv.includes('--account-views');
-if(views)assert.ok(!early&&!process.argv.includes('--update'));
-const priorRaw=raw(combinedViews?'browser-probes':views?'combined-live':'release-trust'),prior=JSON.parse(priorRaw),imageRaw=early?null:raw(combinedViews?'combined-account-views':views?'account-views':'account-control'),image=early?null:JSON.parse(imageRaw);
+if(views||transport)assert.ok(!early&&!process.argv.includes('--update'));
+const [parentName,imageName]=transport?['combined-account-views','account-transport']:
+ combinedViews?['browser-probes','combined-account-views']:
+ views?['combined-live','account-views']:['release-trust','account-control'];
+const priorRaw=raw(parentName),prior=JSON.parse(priorRaw);
+const imageRaw=early?null:raw(imageName),image=early?null:JSON.parse(imageRaw);
 const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior));
 const texts=[app(prior),early?app(prior).slice(0,start)+fs.readFileSync('src/account-control.js','utf8').replace(marker,()=>JSON.stringify(JSON.parse(fs.readFileSync('models/account-control.json'))))+app(prior).slice(end):app(image)];
 const configuration=JSON.parse(prior.assets[uiPath].bodyText).configuration,model=early?JSON.parse(fs.readFileSync('models/account-control.json')):JSON.parse(image.assets[sourcePath].bodyText).runtime.accountControl;
@@ -135,7 +140,7 @@ async function observe(factory,w){
     if(w.result!=='none')page.delegationResults.set(w.receipt,{owner:w.result==='other owner'?'x':identity,subject:w.result==='other subject'&&w.links[0]?digestOf(w.links[0]):'gone',agent:marker(['probe-1',key])});
     const checks=w.checks??(w.receipt==='identity'?['contact','link','session','unlink']:['register','authorized','isolation','revoked']);
     out=await page.observeDelegation({id:'J-32',execution:{receipt:w.receipt,checks}});break}
-   case 'query':out=await page.delegatedQuery('b',!views&&factory===before?model.requests.foreign:'foreign',{ns:'n'},w.given?undefined:5);break;
+   case 'query':out=await page.delegatedQuery('b',parentName==='release-trust'&&factory===before?model.requests.foreign:'foreign',{ns:'n'},w.given?undefined:5);break;
    case 'register':out=await page.registerAssistantToAccount(...w.names);break;
    case 'generate':out=await page.generateAndRegisterAgent(w.names[0],w.names[2]);break;
    case 'step':page.setOnboardingStep(w.step);break;
@@ -158,13 +163,25 @@ for(let i=0;i<total;i++){
  seed=i;const w=world(),old=await observe(before,w),want=JSON.stringify(old);
  const got=JSON.stringify(await observe(after,w));
  if(got!==want){const a=JSON.parse(want),b=JSON.parse(got);for(const k of Object.keys(a))assert.deepEqual(b[k],a[k],'case '+i+' '+w.what+' '+k)}
+ if(transport&&w.what==='query'){
+   // Both controllers take a request name. Catch a harness that accidentally
+   // sends the old raw GraphQL parameter to both of them.
+   const requests=old.log.filter(([event])=>event==='fetch');
+   assert.equal(requests.length,1);
+   const [,url,init]=requests[0],body=JSON.parse(init.body);
+   assert.equal(url,'/mcp');
+   assert.deepEqual([init.method,init.credentials,init.cache,init.redirect],['POST','omit','no-store','error']);
+   assert.equal(init.headers.authorization,'Bearer b');
+   assert.equal(body.method,'tools/call');
+   assert.deepEqual(body.params,{name:'execute_graphql',arguments:{query:model.requests.foreign,variables:{ns:'n'}}});
+ }
  worlds.push(w);expected.push(want);kinds[w.what]=(kinds[w.what]??0)+1;
  const text=typeof old.out==='string'?old.out:Array.isArray(old.out)?old.out[0]:old.out===null?'nothing':old.out?.detail??'done';const name=w.what+': '+text.replace(/probe-\w+/,'probe-*');outcomes[name]=(outcomes[name]??0)+1;
 }
 // Every rule and value matters: change one, and some case gives another result.
 const leaves=[];(function walk(x,path){if(x&&typeof x==='object')for(const k of Object.keys(x))walk(x[k],[...path,k]);else leaves.push(path)})(model,[]);
 const silent=[];let decide=0;
-for(const path of leaves.filter(p=>views?['display','initialsLength'].includes(p[0]):p[0]!=='type')){
+for(const path of leaves.filter(p=>transport?p[0]==='transport':views?['display','initialsLength'].includes(p[0]):p[0]!=='type')){
  const text=path.join('.'),value=path.reduce((v,k)=>v[k],model),changes=[];
  const put=v=>{const m=clone(model);path.slice(0,-1).reduce((x,k)=>x[k],m)[path.at(-1)]=v;changes.push([text,m])};
  // Each check in a step or rule is one case of its own.
@@ -176,6 +193,14 @@ for(const path of leaves.filter(p=>views?['display','initialsLength'].includes(p
   const other=ruled(m);let found=false;for(const [i,w] of worlds.entries()){let got;try{got=JSON.stringify(await observe(other,w))}catch{got=null}if(got!==expected[i]){found=true;break}}
   if(found)decide++;else silent.push(name);
  }
+}
+if(transport){
+ assert.equal(sha(priorRaw),'5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8');
+ assert.equal(sha(imageRaw),'d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d');
+ assert.deepEqual(silent,[]);
+ assert.equal(decide,17);
+ console.log('Same account results',total,kinds,'transport substitutions detected',decide);
+ process.exit(0);
 }
 if(views){
  assert.equal(sha(priorRaw),combinedViews?'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708':'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be');

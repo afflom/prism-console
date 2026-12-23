@@ -1,5 +1,5 @@
 // Altered functions and altered rules must be refused, on the image itself and
-// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing|--browser-probes|--issuer-pages] [--compiler] [part/of]
+// by the compiler. node tests/setup-refusals.mjs [--combined-paths|--browsing|--browser-probes|--issuer-pages|--issuer-transport] [--compiler] [part/of]
 // The compiler takes about 35 seconds for each altered rule set on one engine.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -11,9 +11,9 @@ import {helpers as browsingHelpers} from '../verifier/browsing.mjs';
 import {helpers as probeHelpers} from '../verifier/browser-probes.mjs';
 import {helpers as issuerHelpers,reviewedIssuerFunctions} from '../verifier/issuer-pages.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-const issuer=process.argv.includes('--issuer-pages'),probes=process.argv.includes('--browser-probes'),browsing=probes||process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
+const joined=process.argv.includes('--issuer-transport'),issuer=joined||process.argv.includes('--issuer-pages'),probes=process.argv.includes('--browser-probes'),browsing=probes||process.argv.includes('--browsing'),combined=process.argv.includes('--combined-paths');
 const helpers=probes?probeHelpers:browsing?browsingHelpers:setupHelpers,clone=structuredClone;
-const raw=readFileSync(issuer?'build/issuer-pages.json':probes?'build/browser-probes.json':browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
+const raw=readFileSync(joined?'build/issuer-transport.json':issuer?'build/issuer-pages.json':probes?'build/browser-probes.json':browsing?'build/browsing.json':combined?'build/combined-paths.json':'build/account-setup.json');
 if(combined)assert.equal(createHash('sha256').update(raw).digest('hex'),'352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8');
 const image=JSON.parse(raw);
 const shard=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));

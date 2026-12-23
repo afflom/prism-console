@@ -107,7 +107,16 @@ views.helpers[53]=['(anonymous)','d41c121bd5b98b4fe94134b5fc2939ae3344766122176f
 views.helpers[54]=['(anonymous)','08e8fa9c8790a7a555ad9fc24f5e5dec7cab8698153f8f6f8c139e0bcfac47f0'];
 views.helpers[55]=['(anonymous)','661f47186253c12b2add4543599e6d4ff6c2f3464662e98da3ba639af742a234'];
 views.helpers[56]=['(anonymous)','54c6a24a0db9b9772d636ebcda4fa92ee12416d3621a3d8e3500d2531ddbc837'];
+// v4 changes only the delegated query owner. The endpoint, credential
+// policy and reply checks remain fixed at compile and review time.
+const transport={
+ rules:'9b5b4a33b70d2b6c683f9bde9ed4808177f22051dacfe954fe85caaec80b8d53',
+ compiled:'aec7e51abf36924130e41b29748e2ba8b1e3a6bd7d567d1663034941f2ce5f3d',
+ helpers:views.helpers.map(pair=>pair[0]==='delegatedQuery'?
+   ['delegatedQuery','0fb09079259d253b97d0968e5fff85992e0eea2e50c575479f295130c268457b']:pair)
+};
 function version(model){
+ if(model.type==='prism.account.control.v4')return transport;
  if(model.type==='prism.account.control.v3')return views;
  if(model.type==='prism.account.control.v2')return registration;
  assert.equal(model.type,'prism.account.control.v1','Unknown account control version');
@@ -120,7 +129,7 @@ export function accountControlPart(source,drivers){
  const {photoPixels}=accountControl,pins=version(accountControl);
  assert.ok(Number.isSafeInteger(photoPixels)&&photoPixels>=limits[0]&&photoPixels<=limits[1],'Profile photo size out of range');
  const defaults={...accountControl,photoPixels:160};
- if(pins===views){
+ if(pins===views||pins===transport){
    const n=accountControl.initialsLength;
    assert.ok(Number.isSafeInteger(n)&&n>=1&&n<=4,'Profile initials out of range');
    defaults.initialsLength=2;
@@ -134,7 +143,7 @@ export function accountControlPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The account rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-2),(pins===views?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
+ assert.deepEqual(checks.at(-2),(pins===views||pins===transport?viewGuard:fixed)(pins.compiled),'The compiler does not check the account rules');
  assert.ok(drivers.controller[at-1].endsWith('const accounts=')&&drivers.controller[at+1].startsWith(';const pendingAudience='));
  return [JSON.stringify(accountControl)];
 }

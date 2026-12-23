@@ -1,15 +1,15 @@
 // Independent review of four functions of the issuer that this branch did not
 // write or change: issuerClient, issuerForm, issuerUserInfo and finishGrant.
 // Each answer is computed again here from the rules in runtime.issuer, also
-// with other rules. node tests/issuer-review.mjs [sessions]
+// with other rules. node tests/issuer-review.mjs [sessions] [--transport]
 import assert from 'node:assert/strict';
 import {createHash,createPublicKey,generateKeyPairSync,randomBytes,sign,verify} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {loadHost} from './runtime.mjs';
 import {reviewedIssuerFunctions} from '../verifier/issuer-pages.mjs';
-const count=Number(process.argv[2]??4000),edge='/artifacts/edge-translator-shim.js',sha=x=>createHash('sha256').update(x).digest('hex');
-const image=JSON.parse(readFileSync('build/issuer-pages.json')),text=image.assets[edge].bodyText,parent=JSON.parse(readFileSync('build/combined-account-views.json')).assets[edge].bodyText;
+const joined=process.argv.includes('--transport'),count=Number(process.argv.slice(2).find(a=>/^\d+$/.test(a))??4000),edge='/artifacts/edge-translator-shim.js',sha=x=>createHash('sha256').update(x).digest('hex');
+const image=JSON.parse(readFileSync(joined?'build/issuer-transport.json':'build/issuer-pages.json')),text=image.assets[edge].bodyText,parent=JSON.parse(readFileSync(joined?'build/account-transport.json':'build/combined-account-views.json')).assets[edge].bodyText;
 const body=(t,name)=>{const n=parse(t,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>n.id?.name===name);return t.slice(n.start,n.end)};
 for(const [name,digest] of reviewedIssuerFunctions){assert.equal(sha(body(text,name)),digest,name);assert.equal(body(parent,name),body(text,name),name)}
 const at=text.indexOf('const ISSUER=')+13,end=text.indexOf('};',at)+1,policy=JSON.parse(text.slice(at,end));

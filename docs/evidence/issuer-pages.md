@@ -7,6 +7,12 @@
 rebuild it byte for byte. The two steps give the same bytes in either order.
 The browser module doesn't change.
 
+`--issuer-transport` is the same step on the
+[account query transport](account-transport.md) `d9ba3c6f`. It gives
+`e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536`,
+8,316,762 bytes, with 71,845 left. Please build on this image, which holds all
+steps so far. The same checks pass on it, with 6,000 sessions.
+
 ## What moved
 
 `runtime.issuer` gets three more sections, 54 values in total. They are in
@@ -71,7 +77,7 @@ one limit or path now comes from the model: `redeemIdentityCode`,
 `exchangeIdentityCode`, `transactGrant` and `identityRequest`. The 12 small
 helpers inside the two page scripts are the same, but the scripts around them
 changed, so their earlier review isn't carried over. That leaves 45 open
-callbacks in this group, and 539 in 15 groups on this image.
+callbacks in this group.
 
 ## Replay from build/dispatch-model
 
@@ -84,4 +90,12 @@ node tests/issuer-review.mjs
 node tests/setup-refusals.mjs --issuer-pages
 node tests/setup-refusals.mjs --issuer-pages --compiler
 node tests/composed-review.mjs --issuer-pages
+node bootstrap/measured-operands.mjs --account-transport
+node bootstrap/measured-operands.mjs --issuer-transport
+node tests/issuer-pages.mjs 6000 --transport
+node tests/issuer-pages.mjs --rules --transport
+node tests/issuer-review.mjs --transport
+node tests/setup-refusals.mjs --issuer-transport
+node tests/setup-refusals.mjs --issuer-transport --compiler
+node tests/composed-review.mjs --issuer-transport
 ```
