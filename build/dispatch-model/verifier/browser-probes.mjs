@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
+// Keep observation replay independent of the generated self-test rules.
+export {reviewBrowserProbes} from './browser-probe-replay.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 export const marker='@prism:browserProbes@';
 const model={$get:[input('ui'),'browserProbes']};

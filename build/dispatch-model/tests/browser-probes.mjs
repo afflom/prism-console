@@ -7,10 +7,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
+import {reviewBrowserProbes} from '../verifier/browser-probes.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??6000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),files=args.filter(a=>a.endsWith('.json'));
 const [before,after]=files.length===2?files:['build/combined-response.json','build/browser-probes.json'];
 const clone=structuredClone,read=file=>JSON.parse(readFileSync(file)),old=read(before),next=read(after),ui='/artifacts/console-ui-model.json';
 const configOf=b=>JSON.parse(b.assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]),config=configOf(old),full=JSON.parse(old.assets[ui].bodyText);
+// The independent report reviewer must still reject a changed UI even when
+// the caller repeats the original model digest in all three inputs.
+assert.throws(()=>reviewBrowserProbes({...full,userJourneys:[]},
+ {modelKappa:full.modelKappa},{ui:full.modelKappa}),{name:'AssertionError',expected:full.modelKappa});
 // Only what the self-test reads.
 const model=Object.fromEntries(['userJourneys','builtInPrisms','elementBindings','browserMeasurements','controlPlaneSpecVersion','modelKappa'].map(k=>[k,full[k]]));
 const {browserProbes}=JSON.parse(next.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
