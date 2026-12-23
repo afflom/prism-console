@@ -36,10 +36,10 @@ function moduleReview(review,path){
 const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548');
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
-const probed=process.argv[2]==='--browser-probes',answered=probed||process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
+const paged=process.argv[2]==='--issuer-pages',probed=paged||process.argv[2]==='--browser-probes',answered=probed||process.argv[2]==='--combined-response',live=answered||process.argv[2]==='--combined-live',browsed=process.argv[2]==='--browsing-paths',ruled=live||browsed||process.argv[2]==='--combined-paths';
 const registration=ruled||checked||process.argv[2]==='--issuer-registration';
 assert.equal(process.argv.length,registration?3:2);
-const composed=probed?load('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'):answered?load('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'):live?load('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'):browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+const composed=paged?load('issuer-pages','bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5'):probed?load('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'):answered?load('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'):live?load('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'):browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
 const platform=live?load('platform-view','3780ce3fddf01949da52b0421f7dfea365b0260e894184184cd4a9aea7c4550f'):null;
 // The live steps change these holders of small byte helpers. The helpers are the
@@ -53,7 +53,7 @@ const edge='/artifacts/edge-translator-shim.js';
 // runs them, and verifier/served-successor.mjs pins their bodies.
 const renewed=['checkedGraphOperations','attachSuccessor','admittedReceipt'];
 // The response step changes the caller of esc on the offline page.
-const excluded=[...renewed,'runCrossOsUserInteropCheck',...answered?['renderBootstrapAnchorHtml']:[]];
+const excluded=[...renewed,'runCrossOsUserInteropCheck',...answered?['renderBootstrapAnchorHtml']:[],...paged?['browserConsent','runConsentDialog']:[]];
 let renewedSites=0;
 const key=({name,sha256,reviewed})=>[name,sha256,reviewed.owner,reviewed.category].join('/');
 for(const path of ['/manager-app.js',edge]){
@@ -204,6 +204,23 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...old.callbacks[i],reviewed:{owner:name,category}}));
      }
    }
+   if(paged&&row.entry==='ISSUER'){
+     // tests/issuer-review.mjs reviews these. They are the same as before this step.
+     let total=0;
+     for(const name of ['issuerClient','issuerForm','issuerUserInfo','finishGrant']){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       const source=moduleReview(load('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'),path);
+       assert.equal(owner(name),source.owner(name),name);
+       const node=source.tree.body.find(n=>n.id?.name===name),group=source.rows.find(r=>r.entry===row.entry);
+       for(const c of group.callbacks){
+         if(c.line<node.loc.start.line||c.line===node.loc.start.line&&c.column<node.loc.start.column||
+           c.line>node.loc.end.line||c.line===node.loc.end.line&&c.column>=node.loc.end.column)continue;
+         assert.ok(!c.reviewed);
+         expected.push(key({...c,reviewed:{owner:name,category:name==='finishGrant'?'generic-crypto':'generic-interpreter'}}));total++;
+       }
+     }
+     assert.equal(total,9);
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -227,7 +244,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,(path===edge?(answered?64:ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?19:0));
+ assert.equal(sites.length,(path===edge?(paged?73:answered?64:ruled?66:58):126)+(ruled?6:0)+((browsed||live)&&path!==edge?9:0)+(live&&path!==edge?19:0));
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);

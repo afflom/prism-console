@@ -37,6 +37,7 @@ import {installInteractionRules} from './interaction-rules.mjs';
 import {installCompilerParts} from './compiler-parts.mjs';
 import {installMediaLabels} from './media-labels.mjs';
 import {installBrowserProbes} from './browser-probes.mjs';
+import {installIssuerPages} from './issuer-pages.mjs';
 import {installFlatPaths} from './flat-paths.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
@@ -57,6 +58,8 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--issuer-pages',['browser-probes','issuer-pages',installIssuerPages,
+   'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708','bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5']],
  ['--browser-probes',['combined-response','browser-probes',installBrowserProbes,
    '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708']],
  ['--combined-response',['combined-live','combined-response',installEdgeResponse,
@@ -167,7 +170,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installIssuerPages||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

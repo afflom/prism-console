@@ -1,3 +1,4 @@
+import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -184,11 +185,14 @@ const liveImages=new Set([
  '6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce',
  '51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e'
 ]);
+// The image with the issuer's pages and grant rules in the model.
+const reviewedIssuerImage='bc0764d3d0ae41701e04be80902adf8775d94dab5d6490a1c43487ffa930dff5';
 // The combined image with the preview response step, and with the self-test
 // rules. Their serveGraphPreview is not the reviewed one either.
 const responseImages=new Set([
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
- 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
+ reviewedIssuerImage
 ]);
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
@@ -238,6 +242,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
        ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
        owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
+     if(digest===reviewedIssuerImage)reviewIssuer(rows,tree);
      reviewSelection(bundle,rows,tree);
    }
    return;
@@ -292,9 +297,10 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  }
  if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
 }
-export function reviewHostSites(rows,tree,display){
- // The editable offline page changed the caller of esc.
- matchSites(rows,tree,display?.offline?sites.filter(([entry])=>entry!=='renderBootstrapAnchorHtml'):sites);
+export function reviewHostSites(rows,tree,display,issuer){
+ // The editable offline page changed the caller of esc, and the issuer's
+ // editable texts changed both page scripts.
+ matchSites(rows,tree,sites.filter(([entry])=>!(display?.offline&&entry==='renderBootstrapAnchorHtml')&&!(issuer?.pages&&entry==='ISSUER')));
 }
 function insideOwner(tree,owner,hits){
  const declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
@@ -420,6 +426,22 @@ function reviewPlatformView(rows,tree){
    if(hit.reviewed)assert.ok(hit.reviewed.owner===owner&&hit.reviewed.category==='generic-json');
    else hit.reviewed={owner,category:'generic-interpreter'};
  }
+}
+// Four functions of the issuer that apply its request rules, check a token and
+// seal a grant. authority-hosts.mjs pins their bodies. See tests/issuer-review.mjs.
+function reviewIssuer(rows,tree){
+ const group=rows.find(r=>r.entry==='ISSUER');
+ assert.equal(group.classification.category,'model-target');
+ let total=0;
+ for(const [owner] of reviewedIssuerFunctions){
+   const hits=insideOwner(tree,owner,group.callbacks);
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category:owner==='finishGrant'?'generic-crypto':'generic-interpreter'};total++;
+   }
+ }
+ assert.equal(total,9);
 }
 function reviewEditor(rows,tree){
  const group=rows.find(r=>r.entry==='rebuildWorkspace');
