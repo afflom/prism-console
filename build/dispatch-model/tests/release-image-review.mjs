@@ -19,6 +19,7 @@ const pins={
  'transaction-editor':'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e',
  'issuer-requests':'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e',
  'issuer-registration':'d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56',
+ 'issuer-browser-checks':'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757',
  'json-headers':'d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a',
  'peer-address':'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65',
  'owner-fixed':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
