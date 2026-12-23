@@ -6,7 +6,7 @@ import {generateKeyPairSync,sign} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {browserSteps} from '../verifier/browser-steps.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-import {sha,reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
+import {composeBrowserReviews,sha,reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 import {fixtureDirectory,boot,loadHost} from './runtime.mjs';
 const [bridge,stable]=process.argv.slice(2);
 const {verifyInstallation,installationRequest}=await import(resolve(bridge,'verifier/publisher-installation.mjs'));
@@ -376,6 +376,38 @@ const paired={...provider,providerReview:save(proof)};
 const outcome=r=>review({...index,rows:[r]}).outcomes.find(x=>x.id===provider.id);
 assert.equal(outcome(provider).providerRecoverySha256,undefined);
 assert.equal(outcome(paired).providerRecoverySha256,paired.providerReview);
+// Disjoint, independently pinned reviews keep their own trace stores.
+function part(list,header={}){
+ const indexBytes=Buffer.from(canonical({...index,...header,rows:list}));
+ return {indexBytes,reviewPin:sha(indexBytes),load:h=>files.get(h)};
+}
+const context={bytes:raw,installation,reviewStage:r=>inventory(raw,r,directory)};
+const j30=rows.find(r=>r.id.startsWith('J-30-'));
+assert.ok(j30);
+const draft=part([j30]),google=part([paired]);
+const pairInputs=composeBrowserReviews(context,[google,draft]);
+const partial=reviewHostedBrowser({...context,...pairInputs});
+assert.deepEqual(partial.observed,[j30.id,paired.id]);
+assert.equal(partial.incomplete.length,35);
+assert.equal(partial.releaseReady,false);
+assert.equal(partial.outcomes.find(r=>r.id===paired.id).providerRecoverySha256,paired.providerReview);
+assert.equal(composeBrowserReviews(context,[draft,google]).reviewPin,pairInputs.reviewPin);
+const split=list=>[part(list.filter((_,i)=>i%2)),part(list.filter((_,i)=>!(i%2)))];
+const joined=composeBrowserReviews(context,split(rows));
+assert.deepEqual(reviewHostedBrowser({...context,...joined}),full);
+const noncanonical=Buffer.concat([google.indexBytes,Buffer.from(' ')]);
+for(const invalid of [
+ {...google,reviewPin:undefined},{...google,reviewPin:draft.reviewPin},
+ {...google,indexBytes:noncanonical,reviewPin:sha(noncanonical)},
+ draft,part([]),part([paired],{engine:'Chromium 1.2.3.5'}),
+ ...[{slotSha256:sha('different')},{imageSha256:sha('other')},{origin:'https://other.invalid'},
+   {ledger:{...ledger,ledgerSha256:sha('other')}}].map(change=>part([paired],{subject:{...subject,...change}})),
+ {...google,load:()=>undefined},part([{...paired,providerReview:j30.receipt}])
+])assert.throws(()=>composeBrowserReviews(context,[draft,invalid]),assert.AssertionError);
+const shared=sha('across captures');
+assert.throws(()=>composeBrowserReviews(context,[
+ part([row(graph[0],{},{initial:shared})]),part([row(graph[1],{},{cold:shared})])
+]),/Conflicting browser observations/);
 const previous=refused;
 for(const change of [
  p=>p.events.pop(),p=>p.events.splice(3,1),p=>p.events.reverse(),
@@ -440,6 +472,10 @@ assert.deepEqual(succFull.incomplete,[]);
 assert.equal(succFull.releaseReady,true);
 assert.equal(succFull.bundleSha256,sha(raw));
 assert.equal(succFull.environment.ledger.installationSha256,installation.receiptSha256);
+const succContext={...context,successorBytes:successorRaw,reviewStage:r=>inventory(successorRaw,r,directory)};
+const succJoined=composeBrowserReviews(succContext,split(succRows));
+assert.deepEqual(reviewHostedBrowser({...succContext,...succJoined}),succFull);
+assert.throws(()=>composeBrowserReviews(context,[draft,part([succRow])]),/Unverified source observation/);
 const rejected=[];
 let successorRefused=0;
 const succIncomplete=(input,overrides={})=>{

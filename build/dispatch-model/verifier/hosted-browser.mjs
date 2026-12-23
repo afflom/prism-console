@@ -517,3 +517,37 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
    reviewSha256:reviewPin,expected:policy.browser,baseline:policy.browser.slice(0,28),additional:policy.browser.slice(28),
    observed,incomplete,sessionPassed:observed,outcomes,releaseReady:incomplete.length===0};
 }
+
+// Private composition for disjoint captures from one installation. Each
+// input needs its own independent review pin. Resolve traces in that input
+// only, so another folder cannot supply evidence missing from its author.
+export function composeBrowserReviews({bytes,installation,successorBytes,reviewStage},parts){
+ assert.ok(Array.isArray(parts)&&parts.length>=2&&parts.length<=policy.browser.length);
+ const context={bytes,installation,successorBytes,reviewStage};
+ const files=new Map(),rows=new Map();
+ let combined;
+ for(const {indexBytes,reviewPin,load} of parts){
+   const index=open(indexBytes,reviewPin);
+   if(!combined)combined={type:index.type,subject:index.subject,engine:index.engine};
+   same({type:index.type,subject:index.subject,engine:index.engine},combined);
+   assert.ok(Array.isArray(index.rows)&&index.rows.length);
+   for(const row of index.rows){
+     assert.ok(!rows.has(row.id),'Overlapping browser reviews');
+     rows.set(row.id,row);
+   }
+   const result=reviewHostedBrowser({...context,indexBytes,reviewPin,load:hash=>{
+     const data=Buffer.from(load(hash));
+     assert.ok(sha(data)===hash);
+     files.set(hash,data);
+     return data;
+   }});
+   assert.ok(result.observed.length===index.rows.length,'Unverified source observation');
+ }
+ // Canonical journey order makes the combined digest independent of input
+ // order. Replay the union to detect sessions shared across different inputs.
+ const indexBytes=Buffer.from(canonical({...combined,rows:policy.browser.filter(id=>rows.has(id)).map(id=>rows.get(id))}));
+ const reviewPin=sha(indexBytes),load=hash=>Buffer.from(files.get(hash));
+ const review=reviewHostedBrowser({...context,indexBytes,reviewPin,load});
+ assert.ok(review.observed.length===rows.size,'Conflicting browser observations');
+ return {indexBytes,reviewPin,load};
+}

@@ -117,6 +117,40 @@ node tests/browser-hosted.mjs "$BRIDGE_MODEL" "$STABLE_MODEL" "$PRIVATE_EVIDENCE
 
 The command reads installation.json and review.json. Other files are addressed by lowercase SHA-256 of their [canonical JSON](../../build/dispatch-model/verifier/canonical.mjs) bytes, named DIGEST.json with no newline in the file. It writes a new build/browser-hosted-DIGEST.json using the review index digest, refuses overwrite and exits nonzero on incomplete coverage. Only the redacted summary is for review. Keep provider identifiers, session tokens, signatures and private directory contents out of GitHub.
 
+### Replay separate captures from the same installation
+
+For example, retain J-30 with `--j30-evidence` when starting the provider
+launcher and record J-32 in a second private directory during that same run.
+Independently review each index and its referenced files. Keep the verified
+installation receipt in `$PRIVATE_EVIDENCE/installation.json` and the usual
+installation, package, successor and directory inputs outside both captures.
+Supply absolute paths and independently approved SHA-256 values in a private
+environment variable. The following example uses placeholders.
+
+```sh
+export PRISM_BROWSER_REVIEW_PARTS='[
+  {"folder":"/private/j30","reviewPin":"J30_INDEX_SHA256"},
+  {"folder":"/private/j32","reviewPin":"J32_INDEX_SHA256"}
+]'
+unset PRISM_BROWSER_REVIEW_PIN
+node tests/browser-hosted.mjs "$BRIDGE_MODEL" "$STABLE_MODEL" "$PRIVATE_EVIDENCE"
+```
+
+This preview exits 1 and writes no report. Independently reproduce the
+printed digest by sorting the union of the reviewed rows in policy order
+and hashing the canonical index with the shared type, subject and engine.
+After comparison, export the verified digest as `PRISM_BROWSER_REVIEW_PIN`
+and repeat the command. The two journeys alone leave 35 incomplete and
+exit 1. Unset `PRISM_BROWSER_REVIEW_PARTS` for single-index replay.
+
+Each directory must independently supply every referenced record. Overlaps,
+different Chromium versions, different installation subjects, invalid rows
+and cross-capture session reuse fail review. Never combine a smoke run with
+a later holder session. For in-memory handoff, `composeBrowserReviews` returns
+the ordinary index bytes, digest and trace loader. Compare the digest with
+the independent pin before passing these inputs and any successor bytes to
+the release verifier. All existing browser and release checks still apply.
+
 ### Reviewer input contract
 
 - The subject contains imageSha256, slotSha256 and ledger from #35's verified result. ledger.installationSha256 is the authenticated receipt digest. The image is 5195b768. Review all records against this one subject.
