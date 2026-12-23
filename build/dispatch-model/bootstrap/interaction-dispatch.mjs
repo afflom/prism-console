@@ -100,11 +100,12 @@ export function changeInteractionDispatch(parts){
  return parts;
 }
 
-export function installInteractionDispatch(source,lib,host){
+export function installInteractionDispatch(source,lib,host,extend){
  const digest=x=>host.blake3Hex(Buffer.from(canonical(x))),{runtime}=source,next=dispatchedRules(runtime.interactionRules);
  assert.ok(lib.drivers.controller.includes(marker));
  assert.equal(digest(runtime.interactionRules),compiled);
  changeInteractionDispatch(lib.drivers.controller);
+ extend?.(lib.drivers.controller,next,host);
  changer(source,lib,host)('compiler.controller',output=>{
   const equal=output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-6).$equal;
   assert.equal(equal[1],compiled);equal[1]=digest(next);

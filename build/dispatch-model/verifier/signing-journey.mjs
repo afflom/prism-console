@@ -136,6 +136,7 @@ export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
 export const streamSessionImage='1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c';
+export const privateRowsImage='05fb6138d196370426eb2225c036dabb8056d358d9755d7570eb6cdf276b309b';
 export const combinedEnrollmentImage='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
 export const enrollmentImage='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
 export const cutoverImage='9cd89c0fa91e79fbd56410ab898f821f41a5f06990d05970af5d7426e5b62b5e';
@@ -175,7 +176,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===combinedEnrollmentImage||image===streamSessionImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;

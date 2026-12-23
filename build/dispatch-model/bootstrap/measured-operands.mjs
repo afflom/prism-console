@@ -1,3 +1,4 @@
+import {changePrivateRows} from './private-rows.mjs';
 import {installStreamSession} from './stream-session.mjs';
 import {installWorkerReview,installProjectionReview} from './worker-review.mjs';
 import {installDrawerPolicy,installStagePlan,installStageTransition} from './stage-plan.mjs';
@@ -119,14 +120,19 @@ function installEnrollment(source,lib,host){
 }
 // Drawer policy includes the transition fix. Compile the seven guards
 // in one pass before the runtime starts consuming the new models.
-function installCombinedEnrollment(source,lib,host){
+function installPrivateRows(source,lib,host){
+ return installCombinedEnrollment(source,lib,host,changePrivateRows);
+}
+function installCombinedEnrollment(source,lib,host,extend){
  const finish=[installDrawerPolicy,installNamespacePage,installAccountFlowsSession,installReadbackFlows,
-  installSetupFlows,installInteractionDispatch,installWorkerReview].map(step=>step(source,lib,host));
+  installSetupFlows,(s,l,h)=>installInteractionDispatch(s,l,h,extend),installWorkerReview].map(step=>step(source,lib,host));
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
  ['--stream-session',['combined-enrollment','stream-session',installStreamSession,
    '54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a','1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c']],
+ ['--private-rows',['reader-signing','private-rows',installPrivateRows,
+   'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','05fb6138d196370426eb2225c036dabb8056d358d9755d7570eb6cdf276b309b']],
  ['--combined-enrollment',['reader-signing','combined-enrollment',installCombinedEnrollment,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a']],
  ['--enrollment',['reader-signing','enrollment',installEnrollment,
@@ -347,7 +353,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installStreamSession||install===installCombinedEnrollment||install===installProjectionReview||install===installReadbackDefault||install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installStreamSession||install===installPrivateRows||install===installCombinedEnrollment||install===installProjectionReview||install===installReadbackDefault||install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
