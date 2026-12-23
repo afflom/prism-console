@@ -83,6 +83,9 @@ const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JS
 const namespace=bundle.assets['/.well-known/jwks.json'].bodyText;
 const workspace=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 const results={
+ 'J-27-namespace-sovereign-personal-scm':{workspace:workspace.parentRevision,visibility:'private',sealed:true,
+   published:true,ownerMatches:true,systemWrites:0},
+ 'J-28-personal-prism-app-launch':{pinned:true,verified:true,sandbox:'',nextState:'Bound',matches:true},
  'J-10':{installed:catalog.items.find(x=>x.route==='#scm').name,emptyRefused:true,signRequests:0,
    orders:[['second','first'],['first','second'],['first'],[],['first','second']]},
  'J-12':{kernel:bundle.manifest.sha256,admissible:true,simd:true,op:'upsert_concern',options:16,
@@ -226,7 +229,7 @@ for(const change of [
 for(const [key,expected] of Object.entries(results)){
  const spec=graph.find(g=>g.id.startsWith(key));
  for(const field of Object.keys(expected)){
-   const bad=typeof expected[field]==='boolean'?!expected[field]:field==='anonymousStatus'?200:'';
+   const bad=typeof expected[field]==='boolean'?!expected[field]:field==='anonymousStatus'?200:expected[field]===''?'altered':'';
    incomplete(row(spec,{}, {},{[field]:bad}));
  }
 }
@@ -235,6 +238,10 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
  Object.assign(decisions[1],patch);
  incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
 }
+for(const patch of [{workspace:sha('other')},{visibility:'public'},{sealed:false},{published:false},{ownerMatches:false},{systemWrites:1}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-27-namespace')),{}, {},patch));
+for(const patch of [{pinned:false},{verified:false},{sandbox:'allow-scripts'},{nextState:'Unbound'},{matches:false}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-28-personal')),{}, {},patch));
 for(const patch of [{installed:'other'},{orders:[]},{emptyRefused:false},{signRequests:1}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-10')),{}, {},patch));
 for(const patch of [{kernel:sha('other')},{admissible:false},{simd:false},{op:'other'},{options:15},

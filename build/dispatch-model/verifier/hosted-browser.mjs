@@ -88,6 +88,21 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.identityLinks,0);
    assert.equal(observed.inModel,0);
    break;
+ case 'J-27-namespace-sovereign-personal-scm':
+   assert.equal(observed.workspace,model('/artifacts/prism-workspace-source.json').parentRevision);
+   assert.equal(observed.visibility,'private');
+   assert.equal(observed.sealed,true);
+   assert.equal(observed.published,true);
+   assert.equal(observed.ownerMatches,true);
+   assert.equal(observed.systemWrites,0);
+   break;
+ case 'J-28-personal-prism-app-launch':
+   assert.equal(observed.pinned,true);
+   assert.equal(observed.verified,true);
+   assert.equal(observed.sandbox,'');
+   assert.equal(observed.nextState,'Bound');
+   assert.equal(observed.matches,true);
+   break;
  case 'J-10-install-scm-stakeholder-app':
    assert.equal(observed.installed,catalog().items.find(x=>x.route==='#scm').name);
    assert.deepEqual(observed.orders,[['second','first'],['first','second'],['first'],[],['first','second']]);
