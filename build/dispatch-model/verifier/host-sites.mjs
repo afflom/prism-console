@@ -1,3 +1,4 @@
+import {reviewedSigningSites} from './signing-sites.mjs';
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
@@ -500,6 +501,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(digest===accountFlowImage||digest===combinedFlowsImage||digest===readerMediaImage||digest===readerOwnerImage||digest===readerActionsImage||digest===readerResetImage||digest===readerSessionImage||digest===combinedPortsImage||digest===signingFlowsImage)matchSites(rows,tree,reviewedAccountFlows);
        if(digest!=='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec')matchSites(rows,tree,reviewedAccountTransport);
        matchSites(rows,tree,reviewedSigningHelpers,digest===signingFlowsImage?signingAnew:[]);
+       if(digest===signingFlowsImage)reviewSigningSites(rows,tree);
        matchSites(rows,tree,reviewedInteractionHelpers);
        matchSites(rows,tree,reviewedProbeHelpers);
      }
@@ -761,6 +763,19 @@ function reviewEditor(rows,tree,step){
    }
  }
  assert.equal(group.callbacks.filter(c=>c.reviewed).length,[36,35,32,32][step]);
+}
+function reviewSigningSites(rows,tree){
+ for(const [entry,owner,name,sha256,category,count] of reviewedSigningSites){
+   const group=rows.find(row=>row.entry===entry);
+   assert.equal(group.classification.category,'model-target');
+   const candidates=group.callbacks.filter(c=>c.name===name&&c.sha256===sha256);
+   const hits=insideOwner(tree,owner,candidates);
+   assert.equal(hits.length,count,'Changed or moved signing site '+owner+' '+name);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed,'Unexpected signing site '+owner);
+     hit.reviewed={owner,category};
+   }
+ }
 }
 function matchSites(rows,tree,selected,rewritten=[]){
  for(const [entry,name,sha256,category,all] of selected){

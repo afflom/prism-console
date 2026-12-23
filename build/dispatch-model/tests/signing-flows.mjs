@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
+import {reviewedSigningSites} from '../verifier/signing-sites.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {removed,signingFunctions} from '../bootstrap/signing-flows.mjs';
 import {signingFlowsImage} from '../verifier/signing-flows.mjs';
@@ -51,13 +53,38 @@ for(const plan of [editor,rules]){
 for(const plan of [rules.values])JSON.stringify(plan,(k,v)=>{if(Array.isArray(v)&&operators.has(v[0]))used.add(v[0]);return v});
 const idle=[...acts,...operators].filter(name=>!used.has(name));
 assert.deepEqual(idle,[],'Unused act or operator');
-// Reviews stay only where the function is unchanged. The functions that moved
-// into the flows keep none.
-const reviews=b=>runtimeReview(b).callbacks.modules.flatMap(m=>m.rows.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(c=>[m.path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' '))));
-const open=b=>runtimeReview(b).callbacks.modules.flatMap(m=>m.rows).filter(r=>r.classification.category==='model-target').flatMap(r=>r.callbacks).filter(c=>c.kind==='library'&&!c.reviewed).length;
-const gone=new Set([...made.keys(),...removed]),now=reviews(image),old=reviews(parent);
-assert.ok(!now.some(line=>gone.has(line.split(' ').at(-1))));
-assert.deepEqual(now.sort(),old.filter(line=>!gone.has(line.split(' ').at(-1))).sort());
+// Preserve earlier reviews only on unchanged bodies. Account separately for
+// every newly reviewed site and reject location and digest changes.
+const review=runtimeReview(image),prior=runtimeReview(parent);
+const reviews=r=>r.callbacks.modules.flatMap(m=>m.rows.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(c=>[m.path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' '))));
+const gone=new Set([...made.keys(),...removed]),now=reviews(review),old=reviews(prior);
+const retained=old.filter(line=>!gone.has(line.split(' ').at(-1)));
+const added=reviewedSigningSites.flatMap(([entry,owner,name,h,category,count])=>
+ Array(count).fill([page,entry,name,h,category,owner].join(' ')));
+assert.equal(added.length,36);
+assert.deepEqual(now.sort(),[...retained,...added].sort());
+const rows=review.callbacks.modules.find(m=>m.path===page).rows;
+const base=structuredClone(rows),tree=parse(image.assets[page].bodyText,{...read,locations:true});
+for(const r of base)for(const c of r.callbacks)delete c.reviewed;
+const check=primitiveReviewSnapshot(image),pristine=structuredClone(base);
+check(page,pristine,tree);
+assert.deepEqual(pristine,rows);
+let siteRefusals=0;
+for(const [entry,owner,name,h,,count] of reviewedSigningSites){
+ const i=rows.findIndex(r=>r.entry===entry);
+ const indices=rows[i].callbacks.flatMap((c,j)=>c.reviewed?.owner===owner&&c.name===name&&c.sha256===h?[j]:[]);
+ assert.equal(indices.length,count);
+ for(const j of indices)for(const change of [{line:0},{sha256:'0'.repeat(64)}]){
+   const altered=structuredClone(base);
+   Object.assign(altered[i].callbacks[j],change);
+   assert.throws(()=>check(page,altered,tree),/Changed or moved signing site/);
+   siteRefusals++;
+ }
+}
+for(const name of ['deskValue','deskAct','refreshPersonalNamespacePrisms']){
+ const c=rows.flatMap(r=>r.callbacks).find(c=>c.name===name);
+ assert.ok(c&&!c.reviewed,name);
+}
 // A changed function is refused, also when library and console agree.
 const text=image.assets[page].bodyText;let refused=0;
 for(const name of made.keys()){
@@ -65,4 +92,4 @@ for(const name of made.keys()){
  assert.ok(i>=0,name);lib.drivers.controller[i]=lib.drivers.controller[i].replace(head,()=>head+'void 7;');
  assert.throws(()=>runtimeReview({...image,assets:{...image.assets,[page]:{...image.assets[page],bodyText:text.replace(head,()=>head+'void 7;')},[library]:{...image.assets[library],bodyText:JSON.stringify(lib)}}}),undefined,name);refused++;
 }
-console.log(JSON.stringify({gone:removed.length,changed:made.size,flows:Object.keys(rules.flows).length,acts:acts.size,operators:operators.size,reviewsKept:now.length,reviewsBefore:old.length,alteredFunctionsRefused:refused,openBefore:open(parent),openNow:open(image)}));
+console.log(JSON.stringify({gone:removed.length,changed:made.size,flows:Object.keys(rules.flows).length,acts:acts.size,operators:operators.size,reviewsKept:retained.length,added:added.length,siteRefusals,reviewsBefore:old.length,alteredFunctionsRefused:refused,openBefore:prior.decisions.counts.modelTargetCallbacks,openNow:review.decisions.counts.modelTargetCallbacks}));

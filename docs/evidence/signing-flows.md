@@ -75,3 +75,49 @@ is the only shared name.
 
 Someone other than the author has to review these. I didn't run Chromium, a real
 browser key store, the independent assembly or a live client on this image.
+
+## Independent signing review on 6376f76a
+
+The combined reader and signing changes share a source branch. This review
+covers the signing image in the table above. It confers no approval on a
+different distribution. Run from `build/dispatch-model` after building
+`combined-flows` and `signing-flows`.
+
+```sh
+node tests/signing-browser-review.mjs
+node tests/signing-flows.mjs
+node tests/signing-journey.mjs --flows --source
+```
+
+The browser test serves the emitted page and controller from memory on a
+reserved origin. It adds a test reference to the existing functions. Chromium
+creates a non-exportable private key in a fresh profile. A new page restores
+the same single key from IndexedDB and verifies a local test message. External
+traffic is blocked. The test checks for requests to the mirror host and scans
+the manifest and served text for repository references. No human key,
+publisher signature, deployment or hosted account is involved.
+
+The independent review identifies exactly 36 sites in `verifier/signing-sites.mjs`.
+
+* Eleven signing entry points delegate to named flows or evaluate the model’s
+  queue expressions. The twelfth site uses browser key generation with the
+  algorithm and uses supplied by the custody model.
+* Four editor sites interpret the flow and constrain writes. Sixteen nested
+  value callbacks project fields, apply filters or read display state. Four
+  action callbacks render progress or views and invoke the named action
+  through the existing request adapter.
+
+The verifier checks the enclosing function and occurrence count, including
+two identical argument projections. The test moves and changes each reviewed
+site independently. It also checks the full inherited review set after
+removing rewritten bodies. The review leaves personal namespace refresh,
+proposal sorting and overlap, the action dispatcher, handoff and approval
+callbacks open. The interpreter and signing entry points are shared with
+other operations, so retain the editor regression when integrating a child.
+
+On this image the inventory keeps 539 earlier reviews. It rejects 72
+independent site changes and 16 altered functions. The parent had 315
+unresolved application callbacks. The signing variant had 311 before this
+review and 275 afterwards, counting both library and mixed callbacks.
+The live publisher has no numeric callback quota. This result alone cannot
+enable either runtime capability.
