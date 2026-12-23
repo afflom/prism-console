@@ -1,0 +1,47 @@
+// Exact application code on the measured profiles. An identity match
+// preserves the inventory only. These are still model targets.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+const controlsDigest='9195ca7f1486317b072ee502eba43fcc82c3147b43625aab8f829c80d4c136f4';
+const measured={
+ "DirectoryUnavailable": "f6e2d3e18fb8c9a54b4900adc2d08f877224ab49c1ad8d321b2e879320117227",
+ "readDirectory": "b5ab9404728fae6b7308b0f4100fb1ad628d4431fbe1d7f1b9c7260e21ea4abd",
+ "directoryEffect": "af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde",
+ "acceptsGrantee": "2ef1803d2de4f316c0820440ed7d5ba29c72d0a90e6dc796cfd75a2807553c51",
+ "oidcJson": "2ebd855c00c30bbb59eb514b74cce4cfd03b8bead58c93f12ab8ede000a7826f",
+ "issuerDecode": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442",
+ "issuerClient": "fc5970f5acdb6fc97878ac9a1e3defa3056e7880c58b450bd088c266b2daaa49",
+ "issuerForm": "c79cdbce97524b446462b3c1b18fe64c5981cad8451fa83ed274ecfc417b5856",
+ "issuerKeys": "c1316af1cc13de6ff55f2f075c5b2a1cbc181d4c413c5424fe37c432a51f5bc3",
+ "issuerSign": "074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad",
+ "issuerUserInfo": "c2fb4b6a7a915174d9762ffba0df48ef012d6e564de286033c25cb82901a26a2",
+ "redeemIdentityCode": "08b1fc149e086bd708a709ee15d073cdab82a34c6f8f001550bd72f48653a799",
+ "exchangeIdentityCode": "137b82a72f657b5bd030fb6afcec5e9ab0c42e7a9fee96f51896e0008f0b0d4a",
+ "browserConsent": "edaeecf2dc7146cd4ebc17aab32804a8ad631116493ed3db6f843cfa958353fb",
+ "consentDocument": "e86e4bb6f68161ad29eba6a200739d46169583aeaa6395a03473dd7467301d4c",
+ "identityRequest": "b82adf832b8c1ef84175a961fc215b66e15ea708aba6d41afeb83129aa907362",
+ "runConsentDialog": "38c1878239de38bf0ce6a7c64612c892cf3ecf0387b2d63b8f5034b29319d5ca",
+ "renderConsent": "0221422c86e672faa208af373e9c25140ed5fef58225a61c770d0a0feaeff5ab",
+ "transactGrant": "65665d73cd8f32c22d82f95db0255cc78e874c8fae26e554ed5ea5e73ebf3fbf",
+ "openGrant": "fe9c8176598228bfa1aab3473206b9a1260dd1cf145d9402a2ed2c6d5dd79b32",
+ "finishGrant": "3545c9dd628427500fc9ab662bd8034b85a8851d15f6f16cb87ab231de009bd9",
+ "projectionActor": "fc9397a5f6b901b6fc92d2e7efc3d62351cf84576bc7cb23971c5ea18ba235bd",
+ "projectionBytes": "e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e",
+ "projectionRequest": "17ae07dc1399ebdddd316b422180fd4be1ff9d669d798b6835f4a49026cfa2b2"
+};
+export function verifyAuthorityHosts(bundle,tree,text){
+ const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ const controls=Object.hasOwn(source.runtime.directory??{},'legacyClaimsEnabled');
+ if(!controls&&!source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile)return;
+ const pending=new Map(Object.entries(measured));
+ if(controls)pending.set('readDirectory',controlsDigest);
+ for(const statement of tree.body){
+   const n=statement.declaration??statement;
+   const name=n.id?.name??n.declarations?.[0]?.id?.name;
+   if(!pending.has(name))continue;
+   const digest=createHash('sha256').update(text.slice(n.start,n.end)).digest('hex');
+   assert.equal(digest,pending.get(name),'Changed authority host '+name);
+   pending.delete(name);
+ }
+ assert.equal(pending.size,0,'Missing authority host '+[...pending.keys()].join(','));
+}

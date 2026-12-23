@@ -33,6 +33,7 @@ function challenge(bundle,raw,name){
  assets[path]={...assets[path],bodyText:JSON.stringify(library)};
  let inventoryError=null;
  try{runtimeReview({...bundle,assets})}catch(err){inventoryError=err.message.split('\n')[0]}
+ assert.equal(inventoryError,'Changed authority host '+name);
  const changed=assets[edge].bodyText;
  parse(changed,{ecmaVersion:'latest',sourceType:'module'});
  const verifyOwner=source=>assert.equal(source.split(raw).length,2,'owner bytes changed');
@@ -63,9 +64,12 @@ function review(bundle){
      const inside=owners.filter(n=>n.start<=start&&start+body.length<=n.end);
      assert.equal(inside.length,1,entry+': '+site.name);
      const [owner]=inside;
-     const names=new Set(),literals=new Set();
+     const names=new Set(),literals=new Set(),numbers=new Set(),patterns=new Set(),operators=new Set();
      function visit(x){
        if(!x||typeof x!=='object')return;
+       if(x.type==='Literal'&&typeof x.value==='number')numbers.add(x.value);
+       if(x.type==='Literal'&&x.regex)patterns.add(x.raw);
+       if(x.operator)operators.add(x.operator);
        if(x.type==='Identifier')names.add(x.name);
        if(x.type==='Literal'&&typeof x.value==='string'&&x.value)literals.add(x.value);
        for(const v of Object.values(x))visit(v);
@@ -76,6 +80,7 @@ function review(bundle){
        const name=owner.id?.name??owner.declarations[0].id.name;
        if(!groups)challenge(bundle,raw,name);
        functions.set(owner,{name,sha256:sha(raw),bytes:Buffer.byteLength(raw),
+         numbers:[...numbers],patterns:[...patterns],operators:[...operators],
          references:Object.keys(policies).filter(k=>names.has(k)),
          literals:[...literals].map(x=>x.length<=100?x:{bytes:Buffer.byteLength(x),sha256:sha(x)}),sites:[]});
      }
