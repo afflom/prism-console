@@ -380,3 +380,24 @@ The event run transport changed to check the raw envelope and lost its
 approval. The 236 open callbacks include that site and the four stage
 decisions awaiting independent review. The event apply and launch stage
 bodies retain their exact approvals. Counts use the c96b42c parent.
+
+### Installed application refusal and recovery
+
+Run `CHROMIUM=/usr/bin/chromium node tests/personal-launch.mjs --stage-plan`.
+The [12 outcomes](stage-plan-launch.json) used the actual controller
+and kernel of 1979e063 in intercepted Chromium. A new local owner
+enrolled, saved a private profile and published a private application.
+The harness separately resolved the published model and compiled it via
+prism_compile to check the running WASM and its receipt against the
+persisted application. The original draft precedes publication and does
+not give the same executable digest.
+
+For the dock, home, drawer, SCM, reader and app tab, substituting an
+isError reply for the run result displayed a refusal and produced no
+frame. Each clean launch opened one sandboxed frame. The verified
+442-byte program advanced from Unbound to Bound and reset to Unbound.
+The dock case also substituted refused event and reset replies. The
+notification feed showed both failures, while the previous stage text,
+buttons and frame contents remained usable for the subsequent transition.
+These fixture faults change responses only. All credentials, ledger
+changes and browser traffic stayed local.

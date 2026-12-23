@@ -1,3 +1,4 @@
+import {checkEditorAdapters} from './editor-adapters.mjs';
 import {isDeepStrictEqual} from 'node:util';
 // The build with the order of work of account keys, signing, the review queue
 // and drafts in the model, against the build before it.
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {reviewedSigningSites} from '../verifier/signing-sites.mjs';
+import {reviewedSigningSites,reviewedJointEditorSites} from '../verifier/signing-sites.mjs';
 import {primitiveReviewSnapshot,reviewedStageAdapters} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {removed,signingFunctions} from '../bootstrap/signing-flows.mjs';
@@ -48,6 +49,7 @@ for(const [name,text] of made)assert.equal(after.get(name).replace(/^export /,''
 // Each step of a flow names a flow or an act, never both, and each value names
 // a known operator. Every write is to a field that the model lists.
 const {workspaceEditor:editor,signingJourney:rules}=JSON.parse(image.assets[sourcePath].bodyText).runtime;
+if(joint)await checkEditorAdapters(after,JSON.parse(image.assets[sourcePath].bodyText));
 const cases=name=>new Set([...after.get(name).matchAll(/case"?'?(\w+)'?"?:/g)].map(([,key])=>key)),acts=cases('deskAct'),operators=cases('deskValue');
 for(const [,name] of after.get('deskValue').matchAll(/if\(\w+===["'](\w+)["']\)/g))operators.add(name);
 const used=new Set(),values=x=>{
@@ -78,9 +80,10 @@ const review=runtimeReview(image),prior=runtimeReview(parent);
 const reviews=r=>r.callbacks.modules.flatMap(m=>m.rows.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(c=>[m.path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' '))));
 const gone=new Set([...made.keys(),...removed]),now=reviews(review),old=reviews(prior);
 const retained=old.filter(line=>!gone.has(line.split(' ').at(-1)));
-const added=reviewedSigningSites.flatMap(([entry,owner,name,h,category,count])=>
+const sites=joint?[...reviewedSigningSites,...reviewedJointEditorSites]:reviewedSigningSites;
+const added=sites.flatMap(([entry,owner,name,h,category,count])=>
  Array(count).fill([page,entry,name,h,category,owner].join(' ')));
-assert.equal(added.length,36);
+assert.equal(added.length,joint?68:36);
 assert.deepEqual(now.sort(),[...retained,...added].sort());
 const rows=review.callbacks.modules.find(m=>m.path===page).rows;
 const base=structuredClone(rows),tree=parse(image.assets[page].bodyText,{...read,locations:true});
@@ -92,7 +95,7 @@ let siteRefusals=0,stageRefusals=0;
 const stageSites=joint?reviewedStageAdapters.flatMap(([entry,name,h,category,owners])=>
  owners.map(owner=>[entry,owner,name,h,category,1])):[];
 assert.equal(stageSites.length,joint?23:0);
-for(const [entry,owner,name,h,category,count] of [...reviewedSigningSites,...stageSites]){
+for(const [entry,owner,name,h,category,count] of [...sites,...stageSites]){
  const i=rows.findIndex(r=>r.entry===entry);
  const indices=rows[i].callbacks.flatMap((c,j)=>c.reviewed?.owner===owner&&c.name===name&&c.sha256===h?[j]:[]);
  assert.equal(indices.length,count);
@@ -110,6 +113,12 @@ for(const [entry,owner,name,h,category,count] of [...reviewedSigningSites,...sta
  }
 }
 assert.equal(stageRefusals,stageSites.length*2);
+assert.equal(siteRefusals,added.length*2);
+if(joint){
+ const open=rows.find(r=>r.entry==='rebuildWorkspace').callbacks.filter(c=>!c.reviewed);
+ assert.deepEqual(open.map(c=>c.name),['compileLiveBundlesInPrism','selectService','selectInputs','composition',
+  'selectContract','selectModel','deskValue','(anonymous)','(anonymous)','deskAct','(anonymous)','(anonymous)']);
+}
 for(const name of ['deskValue','deskAct','refreshPersonalNamespacePrisms']){
  const c=rows.flatMap(r=>r.callbacks).find(c=>c.name===name);
  assert.ok(c&&!c.reviewed,name);

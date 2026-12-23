@@ -1,5 +1,5 @@
 import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage} from './setup-flows.mjs';
-import {reviewedSigningSites} from './signing-sites.mjs';
+import {reviewedSigningSites,reviewedJointEditorSites} from './signing-sites.mjs';
 import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImage} from './signing-flows.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
@@ -541,7 +541,8 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(digest===accountFlowImage||digest===combinedFlowsImage||mediaReader||digest===readerOwnerImage||digest===readerActionsImage||digest===readerResetImage||digest===readerSessionImage||digest===combinedPortsImage||digest===signingFlowsImage)matchSites(rows,tree,reviewedAccountFlows);
        if(digest!=='61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec')matchSites(rows,tree,reviewedAccountTransport);
        matchSites(rows,tree,reviewedSigningHelpers,signingModel?signingAnew:[]);
-       if(signingModel)reviewSigningSites(rows,tree,setupModel?['deskRun']:[]);
+       if(signingModel)reviewSigningSites(rows,tree,reviewedSigningSites,setupModel?['deskRun']:[]);
+       if(setupModel||digest===readerSigningImage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,reviewedJointEditorSites);
        matchSites(rows,tree,reviewedInteractionHelpers);
        matchSites(rows,tree,reviewedProbeHelpers);
      }
@@ -805,8 +806,8 @@ function reviewEditor(rows,tree,step){
  assert.equal(group.callbacks.filter(c=>c.reviewed).length,[36,35,32,32,32][step]);
 }
 // A changed function keeps the reviews of the callbacks inside it.
-function reviewSigningSites(rows,tree,changed=[]){
- for(const [entry,owner,name,sha256,category,count] of reviewedSigningSites){
+function reviewSigningSites(rows,tree,sites,changed=[]){
+ for(const [entry,owner,name,sha256,category,count] of sites){
    if(name===owner&&changed.includes(owner))continue;
    const group=rows.find(row=>row.entry===entry);
    assert.equal(group.classification.category,'model-target');
