@@ -33,7 +33,7 @@ because it accepts only the reviewed rules.
 - **Same behavior:** 20,000 random sessions give the same calls, page, stored
   values, state and errors as `e78f20a3`. The sessions run one operation at a
   time. They don't cover two that overlap.
-- **Each value matters:** COUNT changes to the rules each change a session.
+- **Each value matters:** 491 changes to the rules each change a session.
 - **Refused:** the release review refuses 41 altered functions and 3 altered
   rules. The compiler refuses 2 altered rules on both engines.
 - **Release checks:** 86 staging checks per engine and the ownership review pass.
