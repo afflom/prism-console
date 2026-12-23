@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {browserSteps} from './browser-steps.mjs';
 import {canonical} from './canonical.mjs';
 import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
 import {checkInventory} from './browser-inventory-review.mjs';
@@ -142,11 +143,14 @@ function extractRequestedFields(queryText){
   return [...fields];
 }
 
-export function createSessionRecorder({ledger,label='session',clean=true,id=sha(randomBytes(32))}={}){
+export function createSessionRecorder({bundleBytes,ledger,label='session',clean=true,id=sha(randomBytes(32))}={}){
   const verified=publisherLedger(ledger);
   const sessionId=hex64(id);
   const ledgerHeaders=[];
   const pageErrors=[];
+  const extra=new Map();
+  const bundle=bundleBytes&&JSON.parse(bundleBytes);
+  const specs=bundle?browserSteps(bundle,JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys):new Map();
   const controls=new Map();
   const operations=new Map();
   const rawResults=new Map();
@@ -187,17 +191,47 @@ export function createSessionRecorder({ledger,label='session',clean=true,id=sha(
   const handleResponse=async(response,origin)=>{
     let url;
     try{url=new URL(response.url())}catch{return}
-    if(url.origin!==origin||(url.pathname!=='/mcp'&&url.pathname!=='/graphql'))return;
+    if(url.origin!==origin)return;
+    const request=response.request(),method=request.method();
+    const postData=request.postData()??'';
+    let req={};
+    try{req=JSON.parse(postData)}catch{}
+    const tool=req.params?.name??req.method;
+    const action=req.params?.arguments?.action;
+    const matching=[];
+    for(const [key,spec] of specs){
+      if(!spec.path||spec.path.split('?')[0]!==url.pathname)continue;
+      if(spec.path.includes('?')&&spec.path!==url.pathname+url.search)continue;
+      const selector=key.split('#')[1];
+      if(selector&&selector!==tool&&selector!=='X-UOR-Capability'&&selector!=='ksel'&&selector!=='semverIsPatch')continue;
+      if(selector==='X-UOR-Capability'&&!request.headers()['x-uor-capability'])continue;
+      if(selector==='ksel'&&!url.searchParams.has('ksel'))continue;
+      matching.push([key,spec]);
+    }
+    const rpc=url.pathname==='/mcp'||url.pathname==='/graphql';
+    if(!rpc&&!matching.length)return;
     try{observeHeaders(new Headers(response.headers()))}catch{return}
     const status=response.status();
-    const request=response.request();
-    const postData=request.postData()??'';
+    let bytes;
+    try{bytes=await response.body()}catch{return}
+    const responseDigest=sha(bytes),bodyText=bytes.toString('utf8');
     const requestDigest=sha(postData);
-    let bodyText='';
-    try{bodyText=await response.text()}catch{return}
-    const responseDigest=sha(bodyText);
+    const meta={httpStatus:status,ledgerSha256:verified.ledgerSha256,requestDigest,responseDigest};
+    for(const [key,spec] of matching){
+      if(spec.kind==='model'){
+        if(spec.responseDigest===responseDigest&&status===200)extra.set(key,{...spec,httpStatus:status});
+      }else{
+        if(key.endsWith('#semverIsPatch')&&!bodyText.includes('semverIsPatch'))continue;
+        extra.set(key,{...spec,...meta,method,operation:key,ok:status>=200&&status<400});
+      }
+    }
+    if(!rpc)return;
     let json=null;
     try{json=JSON.parse(bodyText)}catch{}
+    for(const key of [tool,action&&tool+'('+action+')']){
+      if(specs.get(key)?.kind==='operation')recordOperation(key,{operation:key,...meta,
+        ok:status===200&&!!json?.result&&!json.result.isError,summary:{}});
+    }
     const payload=json?.result?.structuredContent??json;
     const data=payload?.data??null;
     const errors=payload?.errors??null;
@@ -246,7 +280,7 @@ export function createSessionRecorder({ledger,label='session',clean=true,id=sha(
       });
       await page.addInitScript(()=>{
         const report=(event,target)=>{
-          const el=target?.closest?.('button,input,select,textarea');
+          const el=target?.closest?.('a,button,input,select,textarea');
           if(!el?.id)return;
           const nonEmpty='value' in el?String(el.value??'').length>0:true;
           void window.__prismCaptureControl(el.id,event,el.tagName,nonEmpty);
@@ -263,12 +297,28 @@ export function createSessionRecorder({ledger,label='session',clean=true,id=sha(
         pending.add(task);
       });
     },
+    async observeView(page,origin,control){
+      const spec=specs.get(control);
+      const url=new URL(page.url());
+      assert.equal(url.origin,origin);
+      if(spec?.kind==='fragment'){
+        assert.equal(url.hash,control);
+        extra.set(control,{...spec,fragment:url.hash});
+      }else{
+        assert.equal(spec?.kind,'render');
+        const element=page.locator(spec.tag+'[id="'+control+'"]');
+        assert.equal(await element.count(),1);
+        assert.ok(await element.isVisible());
+        extra.set(control,{...spec,visible:true});
+      }
+    },
     async flush(){
       while(pending.size){
         await Promise.allSettled([...pending]);
       }
     },
     evidenceForStep(control){
+      if(extra.has(control))return extra.get(control);
       if(controls.has(control))return {kind:'control',...controls.get(control)};
       if(operations.has(control))return {kind:'operation',...operations.get(control)};
       return null;

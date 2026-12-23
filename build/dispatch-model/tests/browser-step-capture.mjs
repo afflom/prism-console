@@ -1,0 +1,42 @@
+// Intercepted, isolated I/O. Exercise the recorder with a real Chromium page.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {chromium} from 'playwright';
+import {createSessionRecorder,sha} from '../verifier/browser-capture.mjs';
+import {browserSteps} from '../verifier/browser-steps.mjs';
+const bundleBytes=readFileSync('build/handoff-files-child.json'),bundle=JSON.parse(bundleBytes);
+const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
+const map=browserSteps(bundle,graph);
+const ledger={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:sha('installation'),ledgerSha256:sha('ledger')};
+const rec=createSessionRecorder({ledger,bundleBytes});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+const origin='https://capture.test';
+try{
+ const page=await browser.newPage();
+ await rec.attachPage(page,origin);
+ await page.route('**/*',route=>{
+   const path=new URL(route.request().url()).pathname;
+   const body=path==='/'?'<a href="#scm" id="skip-to-main">Skip</a><nav id="personal-subnav">View</nav><div hidden id="acct-vault-list">Hidden</div>':
+     bundle.assets[path]?.bodyText??JSON.stringify({result:{structuredContent:{}}});
+   return route.fulfill({body,contentType:path==='/'?'text/html':'application/json',headers:{'x-prism-ledger':ledger.ledgerSha256}});
+ });
+ await page.goto(origin);
+ await page.locator('#skip-to-main').click();
+ await rec.observeView(page,origin,'#scm');
+ await rec.observeView(page,origin,'personal-subnav');
+ await assert.rejects(rec.observeView(page,origin,'acct-vault-list'));
+ await assert.rejects(rec.observeView(page,origin,'#account'));
+ await page.evaluate(async()=>{
+   for(const path of ['/artifacts/uorc-rule-table-v1.json','/.well-known/oauth-authorization-server','/oauth/client-metadata.json'])
+     await (await fetch(path)).text();
+   await (await fetch('/mcp',{method:'POST',body:JSON.stringify({method:'tools/call',params:{name:'prism_compile'}})})).text();
+ });
+ await rec.flush();
+ for(const key of ['skip-to-main','#scm','personal-subnav','uorc-rule-table-v1','/.well-known/oauth-authorization-server','/oauth/client-metadata.json','/mcp#prism_compile']){
+   const ev=rec.evidenceForStep(key);
+   for(const [field,value] of Object.entries(map.get(key)))assert.equal(ev?.[field],value,key+' '+field);
+ }
+ assert.equal(rec.evidenceForStep('/mcp#prism_verify_testnet'),null);
+ assert.equal(rec.responsesOffLedger,0);
+ console.log('Seven observed steps and three refusals on intercepted Chromium requests');
+}finally{await browser.close()}

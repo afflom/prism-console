@@ -292,3 +292,20 @@ including 11 outcome contradictions and 18 missing or substituted step
 records with rehashed parents. The Chromium J-30 fixture still reopens
 after one worker restart, verifies six steps and rejects 25 controls.
 The other 36 journeys stay incomplete on that single capture.
+
+### Step kinds on the emitted distribution
+
+The replay now looks up exact IDs and element types in the parsed HTML.
+Anchors require activation. A visible div or nav requires a render
+observation. Non-element steps use artifact bytes, fragments, request
+paths or protocol operations from the journey. Model reads must match
+the digest of the emitted asset. Pass bundleBytes to createSessionRecorder
+and use observeView(page,origin,control) for render and fragment checks.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser-step-capture.mjs`
+with build/handoff-files-child.json. The isolated page covers seven steps
+including an anchor, a rendered nav, a fragment, a model read, both
+hyphenated J-23 URLs and a specific MCP method. A hidden container,
+another fragment and an uncalled MCP tool stay unobserved. The full
+synthetic review now rejects 136 cases. The independent J-30 fixture
+still captures six steps after restart with 25 refusals.

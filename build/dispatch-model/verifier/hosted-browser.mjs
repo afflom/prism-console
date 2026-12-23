@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {browserSteps} from './browser-steps.mjs';
 import {canonical} from './canonical.mjs';
 import {checkInventory,compareOutcomes} from './browser-inventory-review.mjs';
 import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
@@ -44,24 +45,37 @@ function verifyOutcome(id,observed){
  }
 }
 
-function checkStep(e,id,session,control,ledger){
+function checkStep(e,id,session,control,ledger,spec){
  assert.equal(e.type,'prism.browser.step-evidence.v1');
  assert.equal(e.id,id);
  assert.equal(e.session,session);
  assert.equal(e.control,control);
- if(control.includes('-')){
-   assert.equal(e.kind,'control');
-   assert.ok(['click','input','change','keydown'].includes(e.event));
-   assert.ok(['button','input','select','textarea'].includes(e.tag));
+ assert.equal(e.kind,spec.kind);
+ if(e.kind==='control'){
+   assert.equal(e.tag,spec.tag);
+   const activation=['button','a'].includes(e.tag);
+   assert.ok((activation?['click','keydown']:['click','input','change','keydown']).includes(e.event));
    assert.equal(typeof e.nonEmpty,'boolean');
+ }else if(e.kind==='render'){
+   assert.equal(e.tag,spec.tag);
+   assert.equal(e.visible,true);
+ }else if(e.kind==='fragment'){
+   assert.equal(e.fragment,control);
+ }else if(e.kind==='model'){
+   assert.equal(e.path,spec.path);
+   assert.equal(e.responseDigest,spec.responseDigest);
+   assert.equal(e.httpStatus,200);
  }else{
-   assert.equal(e.kind,'operation');
    assert.equal(e.operation,control);
    assert.equal(e.ledgerSha256,ledger.ledgerSha256);
    digest(e.requestDigest);
    digest(e.responseDigest);
    assert.equal(e.ok,true);
-   assert.equal(e.httpStatus,200);
+   if(e.kind==='request'){
+     assert.equal(e.path,spec.path);
+     assert.ok(['GET','POST'].includes(e.method));
+     assert.ok(Number.isInteger(e.httpStatus)&&e.httpStatus>=200&&e.httpStatus<400);
+   }else assert.equal(e.httpStatus,200);
  }
 }
 
@@ -106,8 +120,10 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
  assert.equal(installation.receiptSha256,ledger.installationSha256);
  const expectedRebuilt=successorBytes==null?imageSha256:(assert.ok(Buffer.isBuffer(successorBytes),'Expected successor bundle Buffer'),sha(successorBytes));
  const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger};
- const graph=JSON.parse(JSON.parse(bytes).assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
+ const bundle=JSON.parse(bytes);
+ const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
  checkInventory(graph,policy.browser);
+ const specs=browserSteps(bundle,graph);
  const index=open(indexBytes,reviewPin);
  same(index.subject,subject);
  assert.equal(index.type,'prism.browser.review.v1');
@@ -151,7 +167,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      for(const step of record.steps){
        const proof=open(load(step.trace),step.trace);
        same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
-       checkStep(open(load(proof.evidence),proof.evidence),id,session.id,step.control,ledger);
+       checkStep(open(load(proof.evidence),proof.evidence),id,session.id,step.control,ledger,specs.get(step.control));
        assert.equal(step.observed,true);
      }
      verifyFacts(id,record.facts,subject,load,reviewStage,expectedRebuilt);

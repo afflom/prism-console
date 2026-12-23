@@ -155,7 +155,7 @@ export async function captureJ30({
 
   // 1. Action session: clean Chromium context #1 (or member-supplied empty profile, retained on exit).
   const actionProfile=memberDir??fs.mkdtempSync(path.join(os.tmpdir(),'j30-capture-action-'));
-  const sessionRec=createSessionRecorder({ledger:subject.ledger,label:'j30-action',clean:true});
+  const sessionRec=createSessionRecorder({bundleBytes,ledger:subject.ledger,label:'j30-action',clean:true});
   let engine='';
   let enrolledKeyFingerprint=null;
   try{
@@ -226,7 +226,7 @@ export async function captureJ30({
 
   // 2. Readback session: ALWAYS a brand-new empty clean Chromium context #2.
   const readbackProfile=fs.mkdtempSync(path.join(os.tmpdir(),'j30-capture-readback-'));
-  const readbackRec=createSessionRecorder({ledger:subject.ledger,label:'j30-readback',clean:true});
+  const readbackRec=createSessionRecorder({bundleBytes,ledger:subject.ledger,label:'j30-readback',clean:true});
   try{
     const context=await chromium.launchPersistentContext(readbackProfile,{
       headless:true,
@@ -501,7 +501,7 @@ async function runSelfTest(){
     const r2=createSessionRecorder({ledger,label:'r2'});
     s2.observeHeaders(new Headers({'x-prism-ledger':ledger.ledgerSha256}));
     r2.observeHeaders(new Headers({'x-prism-ledger':ledger.ledgerSha256}));
-    for(const step of otherSpec.steps)s2.recordControl(step,{event:'click',tag:'button',nonEmpty:true});
+    for(const step of otherSpec.steps)s2.recordControl(step,{event:'click',tag:step==='skip-to-main'?'a':'button',nonEmpty:true});
     const otherSealed=sealJourneyObservation({store:baseStore,subject,spec:otherSpec,sessionRec:s2,readbackRec:r2,facts:{},observed:otherObs});
     const pairIdx={...idxObj,rows:[idxObj.rows[0],otherSealed.row]};
     const pairBytes=Buffer.from(canonical(pairIdx),'utf8');

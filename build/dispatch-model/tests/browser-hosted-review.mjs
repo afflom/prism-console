@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
+import {browserSteps} from '../verifier/browser-steps.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha,reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 import {fixtureDirectory,boot,loadHost} from './runtime.mjs';
@@ -70,6 +71,7 @@ const facts={
    reconnectedDelegation:sha('grant'),revokedDelegation:sha('grant'),ownerAllowed:true,crossUserDenied:true,
    revokedDenied:true,assistant:'live'}
 };
+const specs=browserSteps(bundle,graph);
 const results={
  'J-14':{verdict:'verified',samePrincipalInvariant:true,signedPeer:'uor://test-peer/prisms/user'},
  'J-30':{canonicalSubjectDigest:sha('fixture'),handleClaimed:true,duplicateHandleCode:'HANDLE_ALREADY_CLAIMED',duplicateAuthDenied:true},
@@ -77,9 +79,16 @@ const results={
 };
 function stepProof(id,session,control){
  const common={type:'prism.browser.step-evidence.v1',id,session,control};
- return control.includes('-')?{...common,kind:'control',event:'click',tag:'button',nonEmpty:false}:
-   {...common,kind:'operation',operation:control,ledgerSha256,httpStatus:200,ok:true,
-    requestDigest:sha(control),responseDigest:sha(id+control),summary:{}};
+ const spec=specs.get(control);
+ const base={...common,...spec};
+ switch(spec.kind){
+ case 'control':return {...base,event:'click',nonEmpty:false};
+ case 'render':return {...base,visible:true};
+ case 'fragment':return {...base,fragment:control};
+ case 'model':return {...base,httpStatus:200};
+ default:return {...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
+   method:'GET',requestDigest:sha(control),responseDigest:sha(id+control),summary:{}};
+ }
 }
 function row({id,steps,postcondition},detail={},sessions={},patch={}){
  const observed={result:sha(id),facts:detail,...results[id.slice(0,4)],...patch};
@@ -163,15 +172,20 @@ for(const [key,expected] of Object.entries(results)){
  }
 }
 for(const [control,patches] of [
+ ['skip-to-main',[{tag:'button'},{event:'input'}]],
+ ['acct-vault-list',[{kind:'control',tag:'button',event:'click',nonEmpty:false},{visible:false}]],
+ ['uorc-rule-table-v1',[{responseDigest:sha('stale')},{path:'/index.html'}]],
+ ['#scm',[{fragment:'#account'}]],
+ ['/.well-known/oauth-authorization-server',[{kind:'control',event:'click',tag:'button',nonEmpty:false},{path:'/oauth/token'}]],
  ['onb-create-account-btn',[{event:'unknown'},{tag:'unknown'},{kind:'operation'}]],
  ['whoAmI',[{operation:'other'},{ledgerSha256:sha('other')},{ok:false},{httpStatus:403},{responseDigest:''}]]
 ]){
- const r=rows.find(x=>x.id.startsWith('J-30'));
+ const r=rows[graph.findIndex(j=>j.steps.includes(control))];
  const record=JSON.parse(files.get(r.receipt));
  const step=record.steps.find(x=>x.control===control);
  const trace=JSON.parse(files.get(step.trace));
  const ev=JSON.parse(files.get(trace.evidence));
- for(const patch of [null,{type:'other'},{id:rows[0].id},{session:record.readback.id},{control:'other'},...patches]){
+ for(const patch of [null,{type:'other'},{id:'unrelated'},{session:record.readback.id},{control:'other'},...patches]){
    const evidence=patch?save({...ev,...patch}):sha('absent');
    step.trace=save({...trace,evidence});
    incomplete({...r,receipt:save(record)});
