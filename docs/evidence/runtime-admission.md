@@ -784,3 +784,30 @@ The [isolated run](lexical-isolated-generations.json) reproduced the same
 with three refused source reads, a refused subprocess and zero fetch attempts.
 Live publisher eval_rule on ranks 30 and 32 for the unchanged declaration
 and the two isolated counterexamples reproduced [four refusals](runtime-publisher.json).
+
+#### Initial Studio operation
+
+This isolated experiment starts at 4931d293. It leaves the publisher and
+release inputs unchanged. From build/dispatch-model run
+
+```sh
+node bootstrap/studio-operation.mjs
+node tests/studio-operation.mjs
+node tests/studio-operation.mjs --portable
+cmp build/studio-operation-{native,portable}.json
+CHROMIUM=/usr/bin/chromium node tests/studio-paths.mjs --browser --operation
+CHROMIUM=/usr/bin/chromium node tests/studio-paths.mjs --browser --operation-child
+```
+
+The initial choice comes from the UI model. The editor permits first or a
+declared template key. The controller applies it only on first population
+and falls back to the first offered operation if unavailable. The compiler
+shares navigation and route expressions within the existing binding and
+node limits. Both engines refused seven invalid inputs including inherited
+property names, emitted the same d91fa263 child and reverted byte for byte
+to 3b87e43d. The new image is 8,356,085 bytes. Chromium previewed the
+[preference](studio-operation-browser.json) and its
+[reversal](studio-operation-native-browser.json) and matched both the
+selection and initial payload to create_prism and record_otel_signal
+respectively on fresh pages. The vocabulary, hint rendering and other
+controller decisions still require review. No generic approval transfers.
