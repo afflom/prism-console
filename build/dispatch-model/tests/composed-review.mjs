@@ -8,6 +8,7 @@ import {reviewedAccountSetup} from '../verifier/account-setup-review.mjs';
 import {reviewedAccountDisplay,reviewedAccountTransport} from '../verifier/account-control-review.mjs';
 import {reviewedSigningHelpers} from '../verifier/signing-helpers-review.mjs';
 import {reviewedInteractionHelpers} from '../verifier/interaction-helpers-review.mjs';
+import {reviewedProbeHelpers} from '../verifier/probe-helpers-review.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -46,7 +47,7 @@ const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
-const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity,...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers,...reviewedInteractionHelpers].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
+const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity,...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers,...reviewedInteractionHelpers,...reviewedProbeHelpers].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
 const joinedReader=process.argv[2]==='--ordered-readback';
 const paged={
@@ -350,11 +351,11 @@ for(const path of ['/manager-app.js',edge]){
    }
    if(paged&&path==='/manager-app.js'){
      // tests/account-setup-review.mjs, tests/account-control-review.mjs,
-     // tests/signing-helpers-review.mjs and tests/interaction-helpers-review.mjs
-     // review these shared adapters. Each enclosing holder is byte-identical
-     // between composed and issuerParent.
+     // tests/signing-helpers-review.mjs, tests/interaction-helpers-review.mjs
+     // and tests/probe-helpers-review.mjs review these shared adapters. Each
+     // enclosing holder is byte-identical between composed and issuerParent.
      const source=moduleReview(issuerParent,path);
-     for(const [entry,name,sha256,category,[holder]] of [...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers,...reviewedInteractionHelpers].filter(r=>r[0]===row.entry)){
+     for(const [entry,name,sha256,category,[holder]] of [...reviewedAccountSetup,...reviewedAccountDisplay,...(hasTransport?reviewedAccountTransport:[]),...reviewedSigningHelpers,...reviewedInteractionHelpers,...reviewedProbeHelpers].filter(r=>r[0]===row.entry)){
        const place=t=>{
          const matches=t.body.map(n=>n.declaration??n).filter(n=>
            (n.id?.name??n.declarations?.[0].id.name)===holder);
@@ -483,7 +484,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?385:observed?374:reordered?351:hasTransport?340:paged?339:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?402:observed?391:reordered?368:hasTransport?357:paged?356:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
