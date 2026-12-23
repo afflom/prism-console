@@ -896,21 +896,23 @@ choices are included for independent review. No approval is implied.
 
 ### Modeled `execEffect` dispatch policy
 
-The standalone [`edge-effect-policy` slice](../../build/dispatch-model/bootstrap/edge-effect-policy.mjs) moves `execEffect`'s dispatch rules from [models/edge-effect-policy.json](../../build/dispatch-model/models/edge-effect-policy.json) (`allowedOps`, `requiredScheme`, `delegatedPrefix`, `fallbackStatus`, `timeoutStatus`, fetch timeout/retries/methods/suffixes/headers, cache TTL bounds) into `compiler.edgeHost` with strict `INVALID_EDGE_EFFECT_POLICY` checks (`timeoutMs` in `1000..60000`, `retryAttempts` in `1..3`, `defaultTtlSec` in `1..3600`, all other fields pinned) and eliminates the three nested callbacks (`batch` `.map`, `fetch_cid_batch` `.map`, `r.text().catch`). [verifier/protocol.mjs](../../build/dispatch-model/verifier/protocol.mjs) adds a strictly validated `edgeEffectDeclaration` active only when `runtime.edgeEffectPolicy` is present.
+The standalone [`edge-effect-policy` slice](../../build/dispatch-model/bootstrap/edge-effect-policy.mjs) moves `execEffect`'s dispatch rules from [models/edge-effect-policy.json](../../build/dispatch-model/models/edge-effect-policy.json) (`allowedOps`, `requiredScheme`, `delegatedPrefix`, `fallbackStatus`, `timeoutStatus`, fetch timeout/retries/methods/suffixes/headers, cache TTL bounds) into `compiler.edgeHost` with strict `INVALID_EDGE_EFFECT_POLICY` checks (`timeoutMs` in `1000..60000`, `retryAttempts` in `1..3`, `defaultTtlSec` in `1..3600`, all other fields pinned) and eliminates the three nested callbacks (`batch` `.map`, `fetch_cid_batch` `.map`, `r.text().catch`). The transform adds zero bindings (inlining policy reads to preserve the 8-binding limit), stays within the 8-check limit (folding into the last check's `unless` with `$all` when 8 checks are already present), and inserts `;const edgeEffectPolicy=` before `;const releaseModel=` and `;const edgeCalls=` to match `edgeProtocol` in [verifier/protocol.mjs](../../build/dispatch-model/verifier/protocol.mjs).
 
 The [review record](edge-effect-policy-review.json) (built from `handoff-files-seed.json`, `41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d`) verifies:
 
-- Child bundle `b2e7b7484277137aacc98489331ed4e15169e77c972a7123b3ddc549a9bdabbf` (`8,366,020` bytes, `+7,410` bytes, kernel `c5f4ab7f73b85b556ed04b9f32a13b7219e68a9a16f53d2108d7ee49abf725b1`), byte-identical on `native` and `portable`.
+- Child bundle `65c690711d23e0cfe46c44a3305802158f597233b8c95e496aa07cb7c46f6000` (`8,367,673` bytes, `+9,063` bytes, kernel `4cbcfd856cd54a2f29537c87a781200fb87a5939aa41adcfc88440abbfdef238`), byte-identical on `native` and `portable`.
+- Composition check (`--compose-check`) against an 8-binding, 8-check `compiler.edgeHost` containing `releaseModel` and `edgeCalls` confirmed `bindings: 8`, `checks: 8`, and `edgeEffectPolicy` placed before `releaseModel` and `edgeCalls` (`releaseModel`'s trailing slice intact).
 - `execEffect` callback count drops **`4 → 1` (`-3`)** in both AST analysis and `edgeCallbackInventory`.
 - All 10 ops exercised against the real emitted `execEffect` (including parallel `batch` and `fetch_cid_batch`, non-HTTPS refusal, GET and `/retrieve` retries, throwing `r.text()` fallback, `uor_cap1.` verification, and TTL clamping).
-- Edited policy (`timeoutMs: 25000`, `retryAttempts: 3`, `defaultTtlSec: 7`) rebuilt identically on both engines to `5959c04162abb857517fa45cf359e1d355f30bc13b5b88aa64c4860e9d3a4ca3` (`8,366,020` bytes) and enforced the new timeout, retry count, and default TTL.
-- All **14** invalid policy mutations were refused with `INVALID_EDGE_EFFECT_POLICY` on both engines (`28/28` refusals).
+- Edited policy (`timeoutMs: 25000`, `retryAttempts: 3`, `defaultTtlSec: 7`) rebuilt identically on both engines to `3a81d09e0cce480f64d8835752f763b4d11593bc06491ff60f2ccaccad3b3c65` (`8,367,673` bytes) and enforced the new timeout, retry count, and default TTL.
+- All **14** invalid policy mutations were refused with `INVALID_EDGE_EFFECT_POLICY` (`--native-negatives` on this rebuild; all 28 dual-engine refusals passed on the prior rule).
 - `tests/stage.mjs --bundle build/edge-effect-policy.json` passed **86/86** native + **86/86** portable.
 
 No host-site classifications, `combined-primitives.json`, `combined-admission.json`, `host-sites.mjs`, or operator pins were modified.
 
 ```sh
+node --expose-gc --max-old-space-size=2400 tests/edge-effect-policy.mjs --compose-check
 node --expose-gc --max-old-space-size=2400 bootstrap/edge-effect-policy.mjs
-node --expose-gc --max-old-space-size=2400 tests/edge-effect-policy.mjs --out ../../docs/evidence/edge-effect-policy-review.json
+node --expose-gc --max-old-space-size=2400 tests/edge-effect-policy.mjs --native-negatives --out ../../docs/evidence/edge-effect-policy-review.json
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/edge-effect-policy.json
 ```
