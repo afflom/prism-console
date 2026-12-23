@@ -21,17 +21,34 @@ export function replayAdmission(bytes){
 
 const namespacePath='/.well-known/jwks.json';
 const issuerPath='/oauth/identity/jwks.json';
-function separateIssuer(bundle,origin){
- const {openidConfiguration:openid}=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+function selectedDiscovery(bundle,origin,pin){
+ const {openidConfiguration:fallback}=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ if(pin===undefined)return fallback;
+ const {issuer}=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
+ assert.equal(issuer.binding,'PRISM_OPENID');
+ assert.equal(sha(canonical(issuer.discovery)),pin,'Unverified issuer discovery');
+ assert.deepEqual(issuer.discovery.scopes_supported,['openid']);
+ assert.deepEqual(issuer.discovery.grant_types_supported,['authorization_code']);
+ assert.equal(issuer.discovery.jwks_uri,origin+issuerPath);
+ assert.equal(fallback.issuer,origin);
+ assert.equal(fallback.token_endpoint,origin+'/oauth/token');
+ assert.equal(fallback.authorization_endpoint,origin+'/oauth/authorize');
+ assert.equal(fallback.jwks_uri,origin+namespacePath);
+ assert.ok(!fallback.scopes_supported.includes('openid'));
+ return issuer.discovery;
+}
+function separateIssuer(bundle,origin,pin){
+ const openid=selectedDiscovery(bundle,origin,pin);
  return openid.scopes_supported.includes('openid')&&openid.jwks_uri===origin+issuerPath;
 }
 
-export function publisherExpectations(bundle,origin,jwksSha256,admission){
+export function publisherExpectations(bundle,origin,jwksSha256,admission,pin){
  const url=new URL(origin);
  assert.ok(url.protocol==='https:'&&url.origin===origin&&url.hostname.replace(/\.$/,'')!=='prism.uor.foundation');
- const {authorizationServerMetadata:server,openidConfiguration:openid,protectedResourceMetadata:resource,jwks}=
+ const {authorizationServerMetadata:server,openidConfiguration:fallback,protectedResourceMetadata:resource,jwks}=
    JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
- const active=openid.scopes_supported.includes('openid'),split=separateIssuer(bundle,origin);
+ const openid=selectedDiscovery(bundle,origin,pin);
+ const active=openid.scopes_supported.includes('openid'),split=separateIssuer(bundle,origin,pin);
  for(const doc of [server,openid]){
    const prefix=doc===openid&&active?'/oauth/identity':'/oauth';
    assert.equal(doc.issuer,origin);
@@ -59,7 +76,7 @@ export function publisherExpectations(bundle,origin,jwksSha256,admission){
  assert.deepEqual(admission.engines,['native','portable']);
  const codes=admission.contradictions.map(x=>x.code);
  assert.equal(admission.allPassed,codes.length===0);
- return {origin,metadata:[server,openid,resource],jwks,...(split?{issuerKeysSha256:jwksSha256}:{}),standards:[admission.allPassed,codes]};
+ return {origin,metadata:[server,fallback,resource],...(pin?{servedMetadata:[server,openid,resource]}:{}),jwks,...(split?{issuerKeysSha256:jwksSha256}:{}),standards:[admission.allPassed,codes]};
 }
 
 // A receipt pins the image. Several serving packages can share that image.
@@ -92,7 +109,7 @@ export function verifyPublisherTrace(report,ledger,origin,installation={},bundle
    assert.equal(call.ledgerSha256,ledger.ledgerSha256,'Missing or foreign ledger header');
    assert.equal(call.origin,origin,'Foreign machine endpoint');
  }
- const keyPaths=bundle&&separateIssuer(bundle,origin)?[namespacePath,issuerPath]:[namespacePath];
+ const keyPaths=bundle&&separateIssuer(bundle,origin,installation.issuerDiscoverySha256)?[namespacePath,issuerPath]:[namespacePath];
  for(const row of report.observations){
    const paths={'MJ-19':['/oauth-authorization-server.json','/.well-known/openid-configuration','/oauth-protected-resource.json'],
      'MJ-20':keyPaths}[row.id];
@@ -115,7 +132,7 @@ export async function reviewPublisherMachine(bytes,raw,{installation,jwksSha256,
  const environment=verifyPublisherTrace(report,ledger,origin,installation,bundle);
  assert.equal(report.kernelSha256,bundle.manifest.sha256);
  const admission=await replayAdmission(bytes);
- const expectations=publisherExpectations(bundle,origin,jwksSha256,admission);
+ const expectations=publisherExpectations(bundle,origin,jwksSha256,admission,installation.issuerDiscoverySha256);
  const verdict=review(report,bytes,policy,undefined,expectations);
  const result=Buffer.from(canonical({...summarize(report,verdict,[]),environment,captureSha256,jwksSha256}));
  const proof=Object.freeze({captureSha256});

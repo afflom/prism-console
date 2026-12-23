@@ -16,9 +16,10 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=o=>Buffer.from(canonical(o));
 const dir=mkdtempSync(join(tmpdir(),'machine-issuer-'));
 try{
- const built=await buildIssuerPeer(join(dir,'issuer'),resolve(process.argv[2]));
+ const bound=process.argv.includes('--bound-issuer');
+ const built=await buildIssuerPeer(join(dir,'issuer'),resolve(process.argv[2]),bound,false,bound);
  const bytes=readFileSync(join(built.root,'publisher-testnet.json'));
- const imageSha256='9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6';
+ const imageSha256=bound?'2b0322378581f74030ed89302dee1c676ede0bb971afc9bac57ddbb3ab59c211':'9657c7658720a644db2f1d6f363b07c497b053e94a60f5ea814f88e307648ad6';
  assert.equal(sha(bytes),imageSha256);
  const model=readFileSync(join(dir,'issuer/origin.json')),modelSha256=sha(model);
  const request=modeledRequest(bytes,model,{imageSha256,modelSha256}),requestSha256=sha(pack(request));
@@ -33,7 +34,7 @@ try{
  const {openSlot}=await import(join(built.root,'slot.mjs'));
  const database=join(dir,'slot.sqlite');
  initialize(database,ledgerSha256);
- await publisherResolver(bytes,async()=>{throw Error('External request')},false,undefined,false,undefined,'issuer-peer');
+ await publisherResolver(bytes,async()=>{throw Error('External request')},false,undefined,false,undefined,bound?'issuer-bound':'issuer-peer');
  const replay=await prepareReplay(bytes,installation);
  const bundle=JSON.parse(bytes),context=inventory(bundle);
  // A distinct valid issuer can use identical image bytes. Its response

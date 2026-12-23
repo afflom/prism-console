@@ -365,3 +365,26 @@ calls, incorrect status, origin or ledger, and changed key documents.
 The single endpoint run recorded eight calls per open and both browser
 consent flows passed. These isolated runs use temporary keys and a
 disposable installation. Full hosted replay remains outstanding.
+
+### Checking a bound issuer against fallback OAuth metadata
+
+Use the #35 model directory at 0f4e58c and #27 at e257ef6. Keep the same
+ownership ledger and paths as in the preceding section.
+
+```sh
+node "$RELEASE/tests/issuer-machine.mjs" "$JOURNEYS" --bound-issuer
+```
+
+On 2b032237 the compiler projects the fallback OAuth document. The worker
+serves a different discovery document when the issuer is bound. The
+reviewer selects it from the independently verified installation using
+the digest of runtime issuer discovery. The captured responses cannot
+choose their own expected issuer.
+
+Two cold opens each recorded nine calls across MJ-19, MJ-20 and MJ-48.
+Replacing either discovery result with the other or reversing them failed.
+A changed discovery digest, a missing digest with the bound keys and a
+second issuer on identical image bytes failed. With the namespace key
+digest alone the same image retained fallback metadata. The single-route
+control recorded eight calls per open and both consent flows passed.
+These checks used isolated storage and disposable identities.

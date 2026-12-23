@@ -56,7 +56,10 @@ export async function capturePublisherSteps(installation,send,nextSequence){
        const path=value[1].jwks_uri;
        assert.ok(path===origin+'/.well-known/jwks.json'||path===origin+'/oauth/identity/jwks.json');
        const separate=path===origin+'/oauth/identity/jwks.json';
-       if(step==='oauth.metadata')split=separate;
+       if(installation.issuerDiscoverySha256!==undefined){
+         split=true;
+         assert.equal(separate,step==='oauth.documents','Expected separate bound discovery');
+       }else if(step==='oauth.metadata')split=separate;
        else assert.equal(separate,split,'Issuer discovery disagrees with projection');
      }else if(id==='MJ-20'){
        if(step==='keys.project')value=(await project()).jwks;

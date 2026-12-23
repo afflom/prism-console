@@ -195,7 +195,7 @@ export function outcomes(id,v,c){
   assert.equal(read.rows.find(r=>r[0]===c.context.uri)[2],sha(JSON.stringify(c.context)));
   assert.equal(read.tool,sha(canon(c.context)));assert.deepEqual(read.absent,[404,-32002]);break;}
  case 'MJ-18':assert.deepEqual(v,[405,[202,''],0]);break;
- case 'MJ-19':{if(c.publisher){assert.deepEqual(v,[c.publisher.metadata,c.publisher.metadata]);break;}const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
+ case 'MJ-19':{if(c.publisher){assert.deepEqual(v,[c.publisher.metadata,c.publisher.servedMetadata??c.publisher.metadata]);break;}const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
  case 'MJ-20':{
   const keys=c.publisher?.jwks??JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);
   if(c.publisher?.issuerKeysSha256){
