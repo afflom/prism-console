@@ -9,6 +9,12 @@
   "attempts": [
     {
       "label": "draft",
+      "readback": {
+        "auditBatches": 0,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
       "inline": 12,
       "payloadBytes": 15994,
       "envelopeBytes": 21563,
@@ -17,6 +23,12 @@
     },
     {
       "label": "parent Testnet",
+      "readback": {
+        "auditBatches": 0,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
       "inline": 12,
       "payloadBytes": 16503,
       "envelopeBytes": 22239,
@@ -25,6 +37,12 @@
     },
     {
       "label": "synthetic compact",
+      "readback": {
+        "auditBatches": 3,
+        "headReads": 1,
+        "bundleBatches": 23,
+        "bundleReceipts": 221
+      },
       "inline": 12,
       "payloadBytes": 16635,
       "envelopeBytes": 22415,
@@ -32,7 +50,27 @@
       "code": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
     },
     {
+      "label": "synthetic per path",
+      "readback": {
+        "auditBatches": 9,
+        "headReads": 1,
+        "bundleBatches": 23,
+        "bundleReceipts": 221
+      },
+      "inline": 45,
+      "payloadBytes": 52707,
+      "envelopeBytes": 70511,
+      "httpStatus": 400,
+      "code": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+    },
+    {
       "label": "synthetic inline",
+      "readback": {
+        "auditBatches": 80,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
       "inline": 397,
       "payloadBytes": 441702,
       "envelopeBytes": 589171,

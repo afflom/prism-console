@@ -111,3 +111,14 @@ The new receiver tested in #48 cannot retroactively change these checks.
 First upgrade still requires a publisher-supported path for the installed
 receiver to verify the full distribution. No approval or promotion was
 attempted. The synthetic distribution is unsuitable for release.
+
+The receipt trace records only counts. The test compares every returned
+identifier and position with the requested IDs. The 12-reference compact
+request and an additional 45-reference control (one per distinct path
+plus the index) both reached the archived head reader. Each retrieved
+the correct head and all 221 ordered bundle parts in 23 batches.
+Both received INCOMPLETE_RELEASE_ARTIFACT_CLOSURE. The 397-reference
+request read all its inline receipts in 80 audit batches, then failed on
+size before the head read. These observations rule out missing fixture
+responses for the measured reads. They do not identify the exact failing
+internal predicate.

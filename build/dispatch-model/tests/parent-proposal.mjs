@@ -58,13 +58,47 @@ await parentStaging(raw,new URL('../verifier/stable-release.mjs',import.meta.url
    const payload=decode(envelope.payloadBase64);
    const statement=JSON.parse(payload);
    assert.ok(canonical(statement.predicate.stagedArtifacts)===canonical(artifacts));
-   const reply=await gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:envelope});
+   const original=globalThis.fetch,reads=[];
+   let reply;
+   try{
+     globalThis.fetch=async(url,init={})=>{
+       const u=new URL(url);
+       if(u.origin==='https://rekor.sigstore.dev'&&u.pathname.startsWith('/api/v1/log/entries/')){
+         const batch=u.pathname.endsWith('/retrieve');
+         const ids=batch?JSON.parse(init.body).entryUUIDs:[u.pathname.split('/').pop()];
+         const response=await original(url,init);
+         assert.equal(response.status,200);
+         const json=await response.clone().json();
+         const entries=batch?json:[json];
+         assert.equal(entries.length,ids.length);
+         assert.deepEqual(entries.map(entry=>Object.keys(entry)),ids.map(id=>[id]));
+         reads.push({method:init.method??'GET',ids});
+         return response;
+       }
+       return original(url,init);
+     };
+     reply=await gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:envelope});
+   }finally{globalThis.fetch=original;}
+   const audit=expected==='INCOMPLETE_RELEASE_ARTIFACT_CLOSURE'||artifacts===rows;
+   const count=audit?Math.ceil(artifacts.length/5):0;
+   const initial=reads.slice(0,count);
+   assert.ok(initial.every(x=>x.method==='POST'&&x.ids.length<=5));
+   assert.deepEqual(initial.flatMap(x=>x.ids),audit?artifacts.map(r=>r.artifactUuid):[]);
+   const closure=reads.slice(count);
+   const bundle=rows.filter(r=>r.path==='/kernel/uor-kernel-bundle.json');
+   if(audit&&artifacts!==rows){
+     assert.deepEqual(closure[0],{method:'GET',ids:[rows[0].artifactUuid]});
+     assert.ok(closure.slice(1).every(x=>x.method==='POST'&&x.ids.length<=10));
+     assert.deepEqual(closure.slice(1).flatMap(x=>x.ids),bundle.map(r=>r.artifactUuid));
+   }else assert.deepEqual(closure,[]);
+   const readback={auditBatches:initial.length,headReads:closure.length?1:0,
+     bundleBatches:Math.max(0,closure.length-1),bundleReceipts:closure.length?bundle.length:0};
    const code=reply.rpcError?.message??/^ADMISSION_REJECTED \[([A-Z0-9_]+)\]/.exec(reply.errors?.[0]?.message)?.[1];
    if(reply.rpcError)assert.equal(reply.rpcError.code,artifacts===rows?-32602:-32002);
    assert.equal(code,expected);
    assert.deepEqual(await queue(),before);
    assert.equal(capturedPosts.length,writes);
-   attempts.push({label,inline:artifacts.length,payloadBytes:Buffer.byteLength(payload),
+   attempts.push({label,readback,inline:artifacts.length,payloadBytes:Buffer.byteLength(payload),
      envelopeBytes:Buffer.byteLength(JSON.stringify(envelope)),httpStatus:reply.httpStatus??200,code});
  }
  await attempt('draft',draft.operations,'HOARE_TESTNET_WITNESS_REQUIRED');
@@ -83,6 +117,9 @@ await parentStaging(raw,new URL('../verifier/stable-release.mjs',import.meta.url
  Object.assign(signal.payload,{standardsVerified:standards.allPassed,standardsVerifiedCount:standards.verifiedCount,
    standardsFailed:standards.failedChecks,capabilityBijectionVerified:true,antiMockVerified:true});
  await attempt('synthetic compact',operations,'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE');
+ const firstByPath=[...new Set(rows.map(r=>r.path))].map(path=>rows.find(r=>r.path===path));
+ firstByPath.splice(1,0,index);
+ await attempt('synthetic per path',operations,'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE',firstByPath);
  await attempt('synthetic inline',operations,'Payload >= 85 KB',rows);
  writeFileSync('build/parent-proposal.json',JSON.stringify({
    scope:'Archived 1.51.0 receiver, isolated ledger and synthetic control. No live submission.',
