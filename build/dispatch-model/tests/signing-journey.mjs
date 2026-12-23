@@ -10,7 +10,7 @@ import {parse} from 'acorn';
 import {blake3} from '@noble/hashes/blake3';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-import {marker} from '../verifier/signing-journey.mjs';
+import {readerSigningImage,readerMediaImage,marker} from '../verifier/signing-journey.mjs';
 import {child as flowChild,parent as flowParent,signingRules,signingText} from '../bootstrap/signing-flows.mjs';
 const flag=name=>process.argv.includes('--'+name),portable=flag('portable'),engine=portable?'portable':'native',clone=structuredClone;
 const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).toString('base64'),digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
@@ -18,8 +18,14 @@ const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.asset
 // --source compares the source file before the compiler has built an image.
 // --combined takes the integrated #8 image of the day, without and with it.
 // --flows takes the order of work in the model, against the image before it.
-const early=flag('source'),combined=flag('combined'),flows=flag('flows'),name=flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
-const priorRaw=read(flows?flowParent:combined?'clock-effects':'release-selection');
+const joint=flag('reader-signing');
+if(joint)assert.ok(!flag('source')&&!flag('combined')&&!flag('flows'),'Choose one signing comparison');
+const early=flag('source'),combined=flag('combined'),flows=joint||flag('flows'),name=joint?'reader-signing':flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+const priorRaw=read(joint?'reader-media':flows?flowParent:combined?'clock-effects':'release-selection');
+if(joint){
+ assert.equal(sha(priorRaw),readerMediaImage);
+ assert.equal(sha(imageRaw),readerSigningImage);
+}
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
 const model=early&&flows?signingRules(JSON.parse(prior.assets[sourcePath].bodyText).runtime.signingJourney):early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
 const inline=JSON.stringify(model);

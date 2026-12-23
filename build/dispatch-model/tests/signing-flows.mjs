@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 // The build with the order of work of account keys, signing, the review queue
 // and drafts in the model, against the build before it.
 //   node tests/signing-flows.mjs
@@ -11,11 +12,29 @@ import {reviewedSigningSites} from '../verifier/signing-sites.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {removed,signingFunctions} from '../bootstrap/signing-flows.mjs';
-import {signingFlowsImage} from '../verifier/signing-flows.mjs';
+import {compiled as priorGuard,readerSigningImage,readerMediaImage} from '../verifier/signing-journey.mjs';
+import {compiled as signingGuard,signingFlowsImage} from '../verifier/signing-flows.mjs';
 import {sourcePath} from './runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),page='/manager-app.js',edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
 const load=(name,digest)=>{const raw=readFileSync('build/'+name+'.json');assert.equal(sha(raw),digest);return JSON.parse(raw)};
-const image=load('signing-flows',signingFlowsImage),parent=load('combined-flows','c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613');
+const joint=process.argv[2]==='--reader-signing';
+assert.equal(process.argv.length,joint?3:2);
+const image=joint?load('reader-signing',readerSigningImage):load('signing-flows',signingFlowsImage);
+const parent=joint?load('reader-media',readerMediaImage):load('combined-flows','c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613');
+if(joint){
+ // Compare the full source to the independent inputs. The library hash
+ // belongs to the joint controller, which is checked statement by statement.
+ const source=b=>JSON.parse(b.assets[sourcePath].bodyText);
+ const expected=source(parent),actual=source(image);
+ expected.runtime.signingJourney=source(load('signing-flows',signingFlowsImage)).runtime.signingJourney;
+ const checks=expected.runtime.services['compiler.controller'].output.checks;
+ const matches=checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.filter(c=>c.$equal?.[1]===priorGuard);
+ assert.equal(matches.length,1);
+ matches[0].$equal[1]=signingGuard;
+ assert.notEqual(expected.library,actual.library);
+ expected.library=actual.library;
+ assert.ok(isDeepStrictEqual(actual,expected),'Unexpected changes outside the signing model and compiler guard');
+}
 const statement=/^[A-Z]\w+Statement\d+$/,read={ecmaVersion:'latest',sourceType:'module'};
 const body=b=>new Map(parse(b.assets[page].bodyText,read).body.map(n=>{const d=n.declaration??n;return [d.id?.name??d.declarations?.[0].id.name??n.type+n.start,b.assets[page].bodyText.slice(n.start,n.end)]}));
 // Only the listed functions and the rules differ in the console.

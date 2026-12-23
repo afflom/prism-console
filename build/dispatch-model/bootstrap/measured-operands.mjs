@@ -98,6 +98,8 @@ function installCombinedFlows(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--reader-signing',['reader-media','reader-signing',installSigningFlows,
+   'b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b','d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0']],
  ['--reader-media',['reader-owner','reader-media',installReaderMedia,'9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d','b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b']],
  ['--signing-flows',['combined-flows','signing-flows',installSigningFlows,
    'c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613','6376f76ae2c92eb386ec5cdeaa8e44144a3219d910013eb154fb02350f9e8761']],

@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,6 +11,7 @@ import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
+ ['--reader-signing',readerSigningImage],
  ['--reader-media',readerMediaImage],
  ['--reader-owner',readerOwnerImage],
  ['--reader-actions',readerActionsImage],
@@ -38,8 +39,9 @@ try{
  ];
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
-async function exercise(name,pin){
- const raw=readFileSync('build/'+name+'.json');
+async function exercise(image,pin){
+ const name=image==='reader-signing'?'reader-media':image;
+ const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
  const host=await loadHost(asset('/artifacts/edge-translator-shim.js'));
@@ -233,7 +235,7 @@ async function exercise(name,pin){
  }
  assert.deepEqual(errors,[]);
  await context.close();
- console.log(name,observed.rows.length,'listeners,',Object.keys(observed.rowControls).length,
+ console.log(image,observed.rows.length,'listeners,',Object.keys(observed.rowControls).length,
   'row controls,',declarations,'omissions rejected,',cases.length,'faults attributed');
 }
 
