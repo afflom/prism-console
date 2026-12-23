@@ -15,17 +15,23 @@ import {serviceInputs} from './service-inputs.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x)),libraryPath='/artifacts/prism-runtime-library.json';
 // Each worker needs about 2 GB. Use --part from 0 through parts-1 for
 // serial runs, then --from with one file per worker in the same order.
-const routed=process.argv.includes('--routed-text');
-const parts=routed?2:4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part'));
+const pairs=new Map([
+ ['--routed-text',[['routed-headers','routed-text'],2,
+   ['6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']]],
+ ['--peer-text',[['peer-address','peer-text'],4,
+   ['760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']]],
+ ['--text-present',[['progress-browser','text-present'],4,
+   ['70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']]],
+ ['--authority-text',[['authority-parts','authority-text'],2,
+   ['91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548']]],
+ ]);
+const flags=process.argv.slice(2).filter(arg=>pairs.has(arg));
+assert.ok(flags.length<=1,'Choose one pair of images');
+const [labels,parts,pins]=pairs.get(flags[0]??'--text-present');
+const at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part'));
 const cases=Number(process.env.CASES??300),rows={};
 assert.ok(Number.isSafeInteger(cases)&&cases>0);
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts);
-const peer=process.argv.includes('--peer-text');
-assert.ok(!(peer&&routed),'Choose one pair of images');
-const labels=routed?['routed-headers','routed-text']:peer?['peer-address','peer-text']:['progress-browser','text-present'];
-const pins=routed?['6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f']:
- peer?['760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']:
- ['70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995'];
 const raws=labels.map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),read=(b,p)=>JSON.parse(b.assets[p].bodyText);
 assert.deepEqual(raws.map(sha),pins);
 const [source,next]=[prior,image].map(b=>read(b,sourcePath)),[library,fresh]=[prior,image].map(b=>read(b,libraryPath)),{services}=source.runtime;
@@ -67,7 +73,7 @@ if(part===null){
  if(inputs)assert.equal(inputs.length,parts);
  const answers=await Promise.all(Array.from({length:parts},async(_,i)=>{
    if(inputs)return fs.readFileSync(inputs[i],'utf8');
-   const args=[...process.execArgv,process.argv[1],...(routed?['--routed-text']:peer?['--peer-text']:[]),'--part',String(i)];
+   const args=[...process.execArgv,process.argv[1],...flags,'--part',String(i)];
    return (await promisify(execFile)(process.execPath,args,{maxBuffer:1e7})).stdout;
  }));
  for(const [i,answer] of answers.entries()){
@@ -80,7 +86,7 @@ if(part===null){
  const quiet=names.filter(n=>!rows[n]);
  const report={type:'prism.named-text-test.v1',before:sha(raws[0]),after:sha(raws[1]),bytes:raws[1].length,change:raws[1].length-raws[0].length,left:8388607-raws[1].length,tests,services:names.length,inputsPerService:cases,
   servicesThatNoticeABrokenTest:names.length-quiet.length,others:quiet};
- const evidence='../../docs/evidence/'+(routed?'routed-text-test':peer?'peer-text-test':'named-text-test')+'.json';
+ const evidence='../../docs/evidence/'+(labels[1]==='text-present'?'named-text-test':labels[1]+'-test')+'.json';
  if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
  console.log(JSON.stringify(report,null,1));
  process.exit();
@@ -165,5 +171,5 @@ for(const [i,name] of names.entries())if(i%parts===part){
  }
  rows[name]=noticed;console.error(name,noticed);
 }
-if(routed)console.error('Inputs',attempts);
+if(parts===2)console.error('Inputs',attempts);
 console.log(JSON.stringify(rows));

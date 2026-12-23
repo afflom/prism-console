@@ -121,3 +121,11 @@ d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548
 with unchanged browser and worker scripts. The resulting 8,311,703
 bytes leave 76,904 before attaching evidence. These size and build
 checks alone do not cover service behavior or release admission.
+
+The [authority comparison](authority-text-test.json) checked 82,664
+inputs across all 107 services with matching replies and typed state.
+The 297 replacements saved 46,837 bytes. Fifty-two services detected
+a deliberately broken predicate. The report names the 55 that did not.
+Run `node --max-old-space-size=2650 tests/named-text-test.mjs --authority-text`
+for the two workers. To run serially select `--part 0` and `--part 1`,
+then supply `--from file0,file1` with their outputs in that order.
