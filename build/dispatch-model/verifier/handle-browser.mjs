@@ -49,15 +49,33 @@ export function handlePart(source,drivers){
 // local validation and the gate before key access in the inventory.
 export function verifyHandleBrowser(tree,text){
  if(!text.includes('const handlePolicy='))return;
+ // Match the three consumers as a unit. A writer from the previous
+ // controller can otherwise overwrite the atomic vault index.
+ const creation=tree.body.filter(n=>n.id?.name==='ensureLocalCustodyKey');
+ assert.equal(creation.length,1);
+ const commit=createHash('sha256').update(text.slice(creation[0].start,creation[0].end)).digest('hex')===committedCreation;
+
  for(const [name,digest] of [
+   ...commit?[
+     ['openCustodyDb','ddc82f56727b1a396aed8ef9ca100175e0b84c8f8dc51d65c2c9a7c47f8c1b2c'],
+     ['custodyGet','73ece9aa7d5b08c7e8cb07400f669e7d59db89e6422a0f1c3fdb0a24b53ebd76'],
+     ['custodyAddOnly','433dbc6cc5fb6df3a065f1bd5a2a876790ce23add89a8e61250345cc17cf8757'],
+     ['custodyPutMeta','823c3fb03e49fb888de034ecec4341cd0b83e058bc6f523614242f88a4247fda'],
+     ['loadExistingCustody','ff26971a0f2e82582e0806fbc89dd24da956fff84d1c12a6332ed3fd6a5a1eca']
+   ]:[],
    ['normalizeHandleLocal','a749ed261d5e4915ed69ccee269c4ff618c03a236bf576d2e6cf8c51e325f5ce'],
    ['isValidHandleLocal','a81124d96e012a15ffe6e376ff7f9ec7f4fe82f24da3e98b6b7465f633bcc2f4'],
    ['checkHandleLive','c79a56143c3a4d745b76b9da5cba1127ede84cf5766dd038a77900b90e6dc30e'],
-   ['enrollNewUserAccount','0820dce4bd8dfbb88d8ad2890240d3de7b5f4fc827f42a2934f7f8148d16c83d']
+   ['ensureLocalCustodyKey',commit?committedCreation:'cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'],
+   ['custodyGetAllVaultKeys',commit?'cca6a8bb5652b4aa2970cc891b8e8203a2d34d1a66c5ab406d040f05a60a9adf':'4cb266e88b0ecc8d7372ac81efd7136ea8b4ee02ab5e59784b52b459b9ebc913'],
+   ['enrollNewUserAccount',commit?'f6827e38fddcaee6de63ed761bfa598b23eedd0b0ffa9c388df794931d312387':'0820dce4bd8dfbb88d8ad2890240d3de7b5f4fc827f42a2934f7f8148d16c83d']
  ]){
    const nodes=tree.body.filter(n=>n.id?.name===name);
    assert.equal(nodes.length,1,'Missing handle consumer '+name);
    const {start,end}=nodes[0];
-   assert.equal(createHash('sha256').update(text.slice(start,end)).digest('hex'),digest,'Changed handle consumer '+name);
+   assert.equal(createHash('sha256').update(text.slice(start,end)).digest('hex'),digest,name==='ensureLocalCustodyKey'?'Changed custody key creation':'Changed handle consumer '+name);
  }
+ return commit;
 }
+
+export const committedCreation='5edf4dfeeb731aa8590a7ef70e68482a10cfd21c7ec9a59b354d824233f22306';

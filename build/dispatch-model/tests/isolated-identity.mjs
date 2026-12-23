@@ -7,6 +7,7 @@ import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {sourcePath} from './runtime.mjs';
+import {verifyHandleBrowser} from '../verifier/handle-browser.mjs';
 import {identityPart,verifyIdentityBrowser} from '../verifier/identity-browser.mjs';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
@@ -35,6 +36,8 @@ function inspect(text,name,policy){
 export function isolatedIdentity(path){
  const raw=readFileSync(path);
  const parents=new Map([
+   ['a54154f225e101dd7f3d33eb2ca72dfb6fa66358766c0c25bd15e1c8ebfd3a27',
+    ['custody-commit','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e']],
    ['f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2',
     ['peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
    ['bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951',
@@ -63,6 +66,10 @@ export function isolatedIdentity(path){
  assert.throws(()=>runtimeReview(image),/Unreviewed identity policy/);
  // Check the same marker and extraction against the production model in memory.
  assert.deepEqual(identityPart({runtime:{...source.runtime,interop:production}},drivers),[JSON.stringify(production)]);
+ if(stem==='custody-commit'){
+   const script=image.assets[browser].bodyText;
+   assert.equal(verifyHandleBrowser(parse(script,{ecmaVersion:'latest',sourceType:'module'}),script),true);
+ }
  inspect(image.assets[browser].bodyText,'identityPolicy',policy);
  assert.deepEqual(inspect(image.assets[edge].bodyText,'INTEROP',policy),inspect(parent.assets[edge].bodyText,'INTEROP',production));
  return image;

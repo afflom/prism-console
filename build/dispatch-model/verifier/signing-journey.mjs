@@ -1,3 +1,4 @@
+import {committedCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
 // that only reviewed code applies them.
@@ -128,7 +129,7 @@ export const helpers=[
 ];
 // The function before them makes and stores a new account key. It is not projected.
 // The same code, before and after the pass that shortens names.
-export const custodyKey=['1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
+export const custodyKey=[committedCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
 export function matchSigningHelpers(row,tree,served=false){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));

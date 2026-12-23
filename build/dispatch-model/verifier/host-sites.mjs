@@ -94,6 +94,12 @@ const accessSites=[
  ['INTEROP','projectionBytes','e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e','generic-host',['projectionBytes']]
 ];
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
+// docs/evidence/routed-handoff.md covers only the two measured projections.
+// Their complete bytes bind the model inputs and the code calling the adapters.
+const routedImages=new Set([
+ '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
+ 'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f'
+]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
@@ -108,13 +114,17 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  const corrected=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
    edge==='66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f'&&
    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')==='760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65';
- const authority=corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
+ const routed=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
+   edge==='a72cb0714d6e381e378f0ea241bd3610810efc762bd90f2c679c1dba35ae4239'&&
+   routedImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+ const authority=routed||corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
    authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex')));
  const clock=approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage;
  if(authority||clock){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
+   if(routed&&path==='/manager-app.js')reviewRoutedHandoff(rows,tree);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...(authority?accessSites:[])]);
    return;
  }
@@ -141,6 +151,35 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
 }
 export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
+function insideOwner(tree,owner,hits){
+ const declarations=tree.body.filter(n=>owner==='oidcJson'
+   ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
+   :n.type==='FunctionDeclaration'&&n.id.name===owner);
+ assert.equal(declarations.length,1,'Missing host context '+owner);
+ const {start,end}=declarations[0].loc;
+ return hits.filter(c=>c.line>=start.line&&c.line<=end.line&&
+   (c.line!==start.line||c.column>=start.column)&&(c.line!==end.line||c.column<end.column));
+}
+// matchHandoffHelpers checks the entire sequence, including the changed
+// successor operations. Only these unchanged owners implement the reviewed
+// interpreter and protocol adapters. Preserve the five more specific labels.
+function reviewRoutedHandoff(rows,tree){
+ const group=rows.find(r=>r.entry==='requireMatch');
+ assert.equal(group.classification.category,'model-target');
+ const owners=['requireMatch','isReceipt','handoffRule','reviewStep','measured',
+   'checkPrivatePlan','joinBytes','resumePins','saveHandoff','loadHandoffFile',
+   'reviewHandoff','sameBytes','displayHandoff','coversStandards',
+   'preparedStatement','checkedReviewStatement','stageParts'];
+ const sites=owners.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   '4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2','Changed handoff inventory');
+ for(const [owner,hits] of sites)for(const hit of hits){
+   assert.equal(hit.kind,'library');
+   if(hit.reviewed)assert.equal(hit.reviewed.owner,owner);
+   else hit.reviewed={owner,category:'generic-interpreter'};
+ }
+}
 function matchSites(rows,tree,selected){
  for(const [entry,name,sha256,category,owners] of selected){
    const group=rows.find(row=>row.entry===entry);
@@ -148,13 +187,7 @@ function matchSites(rows,tree,selected){
    const hits=group.callbacks.filter(c=>c.sha256===sha256);
    assert.equal(hits.length,owners.length,'Unreviewed host helper '+entry+' '+name);
    for(const owner of owners){
-     const declarations=tree.body.filter(n=>owner==='oidcJson'
-       ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
-       :n.type==='FunctionDeclaration'&&n.id.name===owner);
-     assert.equal(declarations.length,1,'Missing host context '+owner);
-     const {start,end}=declarations[0].loc;
-     const local=hits.filter(c=>c.line>=start.line&&c.line<=end.line&&
-       (c.line!==start.line||c.column>=start.column)&&(c.line!==end.line||c.column<end.column));
+     const local=insideOwner(tree,owner,hits);
      assert.equal(local.length,1,'Moved host helper '+owner+' '+name);
      const [hit]=local;
      assert.ok(hit.kind==='library'&&hit.name===name&&!hit.reviewed,'Invalid host site '+name);

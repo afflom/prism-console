@@ -17,11 +17,13 @@ export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34
  'handoff-review':'8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b',
  'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e',
  'publisher-studio-review':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660',
+ 'publisher-peer-address':'844a192be1b38a26d09bf25691c10561d7e4682abe8dabbb6c5aaccfba8e3c7e',
  'publisher-studio-ownership':'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d'};
 // The second image is the proposed replacement package. It has a private
 // ledger too, but the operator has not selected it. The third is that package
-// with the corrected account ownership check, also not selected.
-export const isolatedImages=['publisher-testnet','publisher-studio-review','publisher-studio-ownership'];
+// with the corrected account ownership check. The fourth is the isolated
+// peer-address derivative for the offline handoff check only.
+export const isolatedImages=['publisher-testnet','publisher-studio-review','publisher-studio-ownership','publisher-peer-address'];
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');

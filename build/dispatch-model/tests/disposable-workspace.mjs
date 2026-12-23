@@ -27,6 +27,7 @@ try{
  const historical='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
  const imageSha256=process.env.PRISM_DISPOSABLE_IMAGE_SHA256??historical;
  const file=new Map([
+   ['a54154f225e101dd7f3d33eb2ca72dfb6fa66358766c0c25bd15e1c8ebfd3a27','isolated-custody.json'],
    ['f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2','isolated-address.json'],
    [historical,'replay-bound/visible.json'],
    ['bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951','isolated-identity.json'],

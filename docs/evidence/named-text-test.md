@@ -71,4 +71,4 @@ node --max-old-space-size=2600 tests/named-text-test.mjs
 ```
 
 The test runs four parts at once and needs about 8 GB. `installTextTest(source,lib,host)` also works
-on a later image, so it can go last. 
+on a later image, so it can go last.
