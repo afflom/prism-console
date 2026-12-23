@@ -17,6 +17,7 @@ import {disposableIssuer} from './disposable-issuer.mjs';
 export const sessionReview='ce175d47cd622ae26c44186b2ddee417a03706d4f7da9b597cffdbc85390e62a';
 export const resetReview='4fb5dfd8e12b6176b3192b6d5f17fd741f22acf5b4bac029584b30a71ef5dc71';
 const reviewedImages=new Map([
+ ['2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402','publisher-signing-review.json'],
  [sessionReview,'publisher-session-review.json'],
  [resetReview,'publisher-reset-review.json']
 ]);
