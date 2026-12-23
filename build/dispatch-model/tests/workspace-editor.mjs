@@ -20,7 +20,14 @@ const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex'),
 const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part')),total=Number(process.env.CASES??8000);
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts,'Bad part');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
-const priorRaw=raw(parent),prior=JSON.parse(priorRaw),imageRaw=early?null:raw(child),image=early?null:JSON.parse(imageRaw);
+const transaction=process.argv.includes('--transaction-editor');
+assert.ok(!transaction||!early);
+const priorRaw=raw(transaction?'directory-transaction':parent),prior=JSON.parse(priorRaw);
+const imageRaw=early?null:raw(transaction?'transaction-editor':child),image=early?null:JSON.parse(imageRaw);
+if(transaction){
+ assert.equal(sha(priorRaw),'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
+ assert.equal(sha(imageRaw),'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
+}
 const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior)),written=()=>JSON.parse(fs.readFileSync('models/workspace-editor.json'));
 const texts=[app(prior),early?app(prior).slice(0,start)+fs.readFileSync('src/workspace-editor.js','utf8').replace(marker,()=>JSON.stringify(written()))+app(prior).slice(end):app(image)];
 const ui=JSON.parse(prior.assets[uiPath].bodyText),model=early?written():JSON.parse(image.assets[sourcePath].bodyText).runtime.workspaceEditor;
@@ -333,6 +340,6 @@ if(!early){
 }
 const report={type:'prism.workspace-editor.comparison.v1',before:sha(priorRaw),after:early?null:sha(imageRaw),cases:total,reworded:done.reduce((n,d)=>n+d.reworded,0),kinds:sorted(sum('kinds')),outcomes:sorted(sum('outcomes')),rules:{decide:done.reduce((n,d)=>n+d.decide,0),silent},...built};
 if(!process.env.CASES)assert.deepEqual(silent,[]);
-const evidence='../../docs/evidence/workspace-editor.json';
+const evidence='../../docs/evidence/'+(transaction?'transaction-editor':'workspace-editor')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!early&&!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));
