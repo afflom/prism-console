@@ -793,3 +793,15 @@ and 79 negative checks each. The capability transcript still reports
 runtime.accepted failed. The materialized copy failed ranks 30 and 32
 with zero verified results. All 12 signed negative submissions failed
 even with successful telemetry.
+
+### Identity observation controls
+
+Select `identity-observations` to replay the
+[99642ea5 review](identity-observations-review.json). This predates
+the late receipt change fix on #8 and is retained for comparison.
+The [measurement](identity-observations-measurement.json) used 8,348,758
+bytes, leaving 39,849 after both bodies. On each engine 36 positive
+and 79 negative profile checks passed. Of 173 signed parts only the
+runtime declaration failed staging. The transcript failed runtime.accepted,
+the copy failed ranks 30 and 32, and all 12 signed negative submissions
+failed despite successful telemetry.
