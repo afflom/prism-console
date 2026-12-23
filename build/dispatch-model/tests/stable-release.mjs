@@ -36,12 +36,19 @@ const decoded=await host.decodeKernelBundle(bundle,null,sha(wasm),0,new Set(),'f
 const run=await boot(host,decoded.wasmBytes,decoded.assets,false,directory);
 const claim='uor1.'+Buffer.from(JSON.stringify({sub:certs[0].subject,publicKeyRaw:certs[0].publicKey.raw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
 const authorization='Bearer '+claim+'.'+sign(null,Buffer.from(claim),keys[0].privateKey).toString('base64url');
-const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt)}';
-const variables={ks:sha(wasm),kb:b3(wasm),kbb:b3(raw),b:wasm.length,kc,rt:kc.map(x=>x.tagSha256),
+const query='mutation($ks:String!,$kb:String!,$kbb:String!,$b:Int!,$kc:JSON!,$rt:JSON!,$bt:String!,$model:String!,$compression:String!){prepareKernelHead(kernelSha256:$ks,kernelBlake3:$kb,kernelBundleBlake3:$kbb,bytes:$b,kernelChunks:$kc,requiredChunkTags:$rt,blobTagSha256:$bt,modelKappa:$model,compressionModelKappa:$compression)}';
+const variables={model:bundle.manifest.modelKappa,compression:bundle.manifest.compressionModelKappa,
+ ks:sha(wasm),kb:b3(wasm),kbb:b3(raw),b:wasm.length,kc,rt:kc.map(x=>x.tagSha256),
  bt:sha('bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#uor-edge-kernel-blob-v1:'+sha(wasm))};
 const result=await run({query,variables},'execute_graphql','tools/call',{authorization});
 assert.ok(!result.isError,JSON.stringify(result.structuredContent).slice(0,140));
 const head=result.structuredContent.data.prepareKernelHead;
+// Compare the worker's prepared fields with the manifest used by the independent staging plan.
+const headFields=JSON.parse(Buffer.from(head.payloadBase64,'base64')).predicate;
+for(const field of ['modelKappa','compressionModelKappa']){
+ assert.match(bundle.manifest[field],/^blake3:[0-9a-f]{64}$/);
+ assert.equal(headFields[field],bundle.manifest[field],field);
+}
 receipts.unshift({artifactUuid:uuid(head.payloadBase64),envelope:signed(Buffer.from(head.payloadBase64,'base64'))});
 assert.throws(()=>inventory(raw,draft.stagedArtifacts||[],directory),/Graph-only/);
 assert.throws(()=>inventory(raw,receipts.slice(0,2),directory),/Missing staged part/);
