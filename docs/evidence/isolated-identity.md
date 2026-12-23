@@ -136,3 +136,52 @@ responses and made no public workspace calls. The private edit rebuilt
 395 records per engine and rejected seven altered submissions per engine.
 The verifier rejected 36 altered reports. This does not cover the three
 missing release documents or authorize a release.
+
+### Identity decisions and delegated edits on the handoff build
+
+Start from the [handoff transaction build](handoff-transaction.md#reproduce).
+Run these commands from `build/dispatch-model` with Chromium available.
+
+```sh
+node tests/identity-browser.mjs --identity-observations
+node tests/identity-browser.mjs --handoff-transaction
+node bootstrap/testnet-ledger.mjs --handoff-transaction build/handoff-transaction.json
+node tests/testnet-ledger.mjs --handoff-transaction
+node bootstrap/isolated-oauth.mjs --handoff-transaction tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-handoff.json
+node tests/identity-browser.mjs --isolated build/isolated-handoff.json
+bridge="$PWD"
+```
+
+The measured parent was `1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1`.
+The ledger build repeated byte for byte at
+`93b3cafad3c4ca47084090f1f7001aaa8d5e33e3c2911eea56a9e1fe9c99215a`.
+Neither engine made a public workspace call. The two original images
+and the isolated OAuth build each withheld the peer request on 12
+altered GraphQL observations. A clean retry sent one request. All
+three rejected 21 altered receipts and handled revocation, unavailability
+and recovery. The isolated browser run made 1,456 reads and one write.
+
+In the same shell change to the journey checkout at `7f3af3c6`,
+also under `build/dispatch-model`. Install dependencies in that
+directory so the separate SDK process can read them within its
+permission boundary. Use the isolated build measured above.
+
+```sh
+PRISM_DISPOSABLE_IMAGE_SHA256=7aed16fbc0b612dfc280ce97622bcde83b25beca3faad01ebc23d7e727593c6d \
+  node tests/delegation-demand.mjs "$bridge" "$bridge" "$bridge"
+```
+
+On Node 22.23.2 the disposable member run checked six resumed approval
+responses, 64 enrollment responses across three restarts and 12 member
+transition responses. The retained browser profile reopened and verified
+the identity. The SDK exercised edits, reconnect and revocation with
+93 ledger headers checked. The browser and SDK suites use separate
+temporary installations. These runs demonstrate the isolated workflow.
+They provide no hosted provider or signed release evidence.
+
+Running `node tests/isolated-freshness.mjs build/isolated-handoff.json`
+changed the peer lifetime from 30 to 15 seconds through the workspace
+editor operation. Both engines produced identical bytes at
+`26ae3dc29c775da88b7e7ed1fde2daeacda86c63a9a4c84d25688c66565b3a2c`
+with release readiness false.
