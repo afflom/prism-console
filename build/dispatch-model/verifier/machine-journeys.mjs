@@ -196,7 +196,16 @@ export function outcomes(id,v,c){
   assert.equal(read.tool,sha(canon(c.context)));assert.deepEqual(read.absent,[404,-32002]);break;}
  case 'MJ-18':assert.deepEqual(v,[405,[202,''],0]);break;
  case 'MJ-19':{if(c.publisher){assert.deepEqual(v,[c.publisher.metadata,c.publisher.metadata]);break;}const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
- case 'MJ-20':{const keys=c.publisher?.jwks??JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);assert.deepEqual(v,[keys,keys]);break;}
+ case 'MJ-20':{
+  const keys=c.publisher?.jwks??JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);
+  if(c.publisher?.issuerKeysSha256){
+   const issuer=v[1]?.issuer;
+   assert.deepEqual(v,[keys,{namespace:keys,issuer}]);
+   assert.deepEqual(issuer?.keys?.map(key=>key.alg),['RS256','EdDSA']);
+   assert.equal(sha(canon(issuer)),c.publisher.issuerKeysSha256,'Unreviewed issuer keys');
+  }else assert.deepEqual(v,[keys,keys]);
+  break;
+ }
  case 'MJ-21':assert.deepEqual(v,['issuer, issuerPublicKeyRaw, and non-empty resources array required',-32001]);break;
  case 'MJ-22':assert.deepEqual(v,['INVALID_REVISION_REFERENCE','AUTHENTICATION_REQUIRED']);break;
  case 'MJ-23':assert.deepEqual(v[0],[true,version,kernel,manifest.tools.length]);assert.equal(v[1][0],bundle.manifest.sourceBlake3);assert.equal(v[1][2],false);
@@ -307,6 +316,7 @@ export function review(report,bytes,policy,changes=reviewedChanges,publisher=nul
    if(canon(row.subjects)!==canon(people.split(' ').map(k=>subjectUri[k]).sort()))refuse('unexpected-call',where+' ran as '+row.subjects.join(', '));
    for(const e of row.evidence){
     let want=steps[e.step];
+    if(id==='MJ-20'&&e.step==='keys.fetch'&&publisher?.issuerKeysSha256)want='GET GET';
     if(want===null){
      const [,prompts,,,read]=row.evidence.map(x=>x.value);
      want=e.step==='prompts.list'?['#prompts/list',...prompts.rows.map(()=>'#prompts/get'),'#prompts/get:400!'].join(' ')

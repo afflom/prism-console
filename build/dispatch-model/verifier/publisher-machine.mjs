@@ -19,17 +19,24 @@ export function replayAdmission(bytes){
  return runAdmission(bundle,identify(bytes.toString(),component).reviewSubject);
 }
 
+const namespacePath='/.well-known/jwks.json';
+const issuerPath='/oauth/identity/jwks.json';
+function separateIssuer(bundle,origin){
+ const {openidConfiguration:openid}=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ return openid.scopes_supported.includes('openid')&&openid.jwks_uri===origin+issuerPath;
+}
+
 export function publisherExpectations(bundle,origin,jwksSha256,admission){
  const url=new URL(origin);
  assert.ok(url.protocol==='https:'&&url.origin===origin&&url.hostname.replace(/\.$/,'')!=='prism.uor.foundation');
  const {authorizationServerMetadata:server,openidConfiguration:openid,protectedResourceMetadata:resource,jwks}=
    JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
- const active=openid.scopes_supported.includes('openid');
+ const active=openid.scopes_supported.includes('openid'),split=separateIssuer(bundle,origin);
  for(const doc of [server,openid]){
    const prefix=doc===openid&&active?'/oauth/identity':'/oauth';
    assert.equal(doc.issuer,origin);
    assert.equal(doc.token_endpoint,origin+prefix+'/token');
-   assert.equal(doc.jwks_uri,origin+'/.well-known/jwks.json');
+   assert.equal(doc.jwks_uri,origin+(doc===openid&&split?issuerPath:namespacePath));
    assert.equal(doc.authorization_endpoint,origin+prefix+'/authorize');
  }
  if(active){
@@ -40,12 +47,19 @@ export function publisherExpectations(bundle,origin,jwksSha256,admission){
  assert.equal(resource.resource,origin+'/mcp');
  assert.deepEqual(resource.authorization_servers,[origin]);
  assert.ok(jwks.keys.length>0);
- assert.equal(sha(canonical(jwks)),jwksSha256,'Unreviewed installation keys');
- assert.deepEqual(JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText),jwks);
+ const body=bundle.assets[namespacePath].bodyText;
+ assert.deepEqual(JSON.parse(body),jwks);
+ if(split){
+   // The separately verified receipt binds the issuer. The namespace
+   // document remains part of the reviewed image on the original route.
+   assert.equal(sha(body),'90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f');
+   assert.match(jwksSha256,/^[a-f0-9]{64}$/);
+   assert.notEqual(jwksSha256,sha(canonical(jwks)));
+ }else assert.equal(sha(canonical(jwks)),jwksSha256,'Unreviewed installation keys');
  assert.deepEqual(admission.engines,['native','portable']);
  const codes=admission.contradictions.map(x=>x.code);
  assert.equal(admission.allPassed,codes.length===0);
- return {origin,metadata:[server,openid,resource],jwks,standards:[admission.allPassed,codes]};
+ return {origin,metadata:[server,openid,resource],jwks,...(split?{issuerKeysSha256:jwksSha256}:{}),standards:[admission.allPassed,codes]};
 }
 
 // A receipt pins the image. Several serving packages can share that image.
@@ -66,7 +80,7 @@ export function compareJourneyInstallations(browser,machine){
  assert.deepEqual(packageIdentity(browser),packageIdentity(machine),'Journey packages differ');
 }
 
-export function verifyPublisherTrace(report,ledger,origin,installation={}){
+export function verifyPublisherTrace(report,ledger,origin,installation={},bundle){
  assert.equal(report.scope,'publisher-testnet','Machine run is not a publisher Testnet observation');
  const environment={ledger:publisherLedger(ledger),origin,...packageIdentity(installation)};
  assert.deepEqual(report.environment,environment);
@@ -78,9 +92,10 @@ export function verifyPublisherTrace(report,ledger,origin,installation={}){
    assert.equal(call.ledgerSha256,ledger.ledgerSha256,'Missing or foreign ledger header');
    assert.equal(call.origin,origin,'Foreign machine endpoint');
  }
+ const keyPaths=bundle&&separateIssuer(bundle,origin)?[namespacePath,issuerPath]:[namespacePath];
  for(const row of report.observations){
    const paths={'MJ-19':['/oauth-authorization-server.json','/.well-known/openid-configuration','/oauth-protected-resource.json'],
-     'MJ-20':['/.well-known/jwks.json']}[row.id];
+     'MJ-20':keyPaths}[row.id];
    if(paths)assert.deepEqual(row.evidence[1].calls.map(c=>[c.method,c.http]),paths.map(path=>['GET '+path,200]));
  }
  return environment;
@@ -97,7 +112,7 @@ export async function reviewPublisherMachine(bytes,raw,{installation,jwksSha256,
  assert.equal(ledger.installationSha256,installation.receiptSha256);
  assert.equal(sha(raw),captureSha256,'Unreviewed machine capture');
  const bundle=JSON.parse(bytes),report=JSON.parse(raw);
- const environment=verifyPublisherTrace(report,ledger,origin,installation);
+ const environment=verifyPublisherTrace(report,ledger,origin,installation,bundle);
  assert.equal(report.kernelSha256,bundle.manifest.sha256);
  const admission=await replayAdmission(bytes);
  const expectations=publisherExpectations(bundle,origin,jwksSha256,admission);

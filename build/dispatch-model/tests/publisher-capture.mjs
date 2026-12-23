@@ -42,6 +42,7 @@ export async function capturePublisherSteps(installation,send,nextSequence){
  }
  const project=()=>request('/mcp','prism_compile',{action:'project_oauth'});
  const get=path=>request(path);
+ let split=false;
  const rows=[];
  for(const [id,steps] of [['MJ-19',['oauth.metadata','oauth.documents']],['MJ-20',['keys.project','keys.fetch']],
    ['MJ-48',['standards.verify','standards.inventory']]]){
@@ -49,8 +50,21 @@ export async function capturePublisherSteps(installation,send,nextSequence){
    for(const step of steps){
      calls=[];
      let value;
-     if(id==='MJ-19')value=await discoveryStep(step,project,get,true);
-     else if(id==='MJ-20')value=step==='keys.project'?(await project()).jwks:await get('/.well-known/jwks.json');
+     if(id==='MJ-19'){
+       value=await discoveryStep(step,project,get,true);
+       // Never forward a request to an arbitrary URI returned by discovery.
+       const path=value[1].jwks_uri;
+       assert.ok(path===origin+'/.well-known/jwks.json'||path===origin+'/oauth/identity/jwks.json');
+       const separate=path===origin+'/oauth/identity/jwks.json';
+       if(step==='oauth.metadata')split=separate;
+       else assert.equal(separate,split,'Issuer discovery disagrees with projection');
+     }else if(id==='MJ-20'){
+       if(step==='keys.project')value=(await project()).jwks;
+       else{
+         const namespace=await get('/.well-known/jwks.json');
+         value=split?{namespace,issuer:await get('/oauth/identity/jwks.json')}:namespace;
+       }
+     }
      else if(step==='standards.verify'){
        const result=await request('/mcp','prism_verify_standards',{});
        value=[result.allPassed,result.contradictions.map(c=>c.code)];

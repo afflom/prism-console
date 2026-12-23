@@ -343,3 +343,25 @@ with temporary issuer keys, and --model-shell. Two opens each matched
 five shell paths and eight calls for MJ-19, MJ-20 and MJ-48. Chromium
 completed both consent flows. These checks cover three machine cases
 and package compatibility only. They supply no publisher receipt.
+
+### Replaying the separate OpenID and namespace endpoints
+
+Use the #35 model directory at 5d4da40e with the Studio manager
+`build/publisher-studio-ownership.json` (0305ecf7) built as described in
+`docs/evidence/ownership-installation.md`. Set RELEASE and JOURNEYS to
+absolute paths to the respective #34 and #27 (666f6ff1) build/dispatch-model
+directories. Set CHROMIUM to the browser executable for the second run.
+
+```sh
+node "$RELEASE/tests/issuer-machine.mjs" "$JOURNEYS"
+node tests/issuer-slot.mjs "$RELEASE" --ownership-shell
+```
+
+For MJ-19, MJ-20 and MJ-48, each of two opens recorded nine calls on
+image 9657c765. The namespace keys matched the image and the OpenID
+keys matched the installation. A different valid issuer for the same
+image failed review. The checks also rejected missing and reordered
+calls, incorrect status, origin or ledger, and changed key documents.
+The single endpoint run recorded eight calls per open and both browser
+consent flows passed. These isolated runs use temporary keys and a
+disposable installation. Full hosted replay remains outstanding.
