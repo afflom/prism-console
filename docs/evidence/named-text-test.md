@@ -111,3 +111,13 @@ were detected in 52 services. The report lists the other 55.
 Both engines emitted `dad17f6f`, saving 46,841 bytes. There are 83,792
 bytes available before evidence. The [handoff review](routed-handoff.md)
 covers these two builds. The storage upgrade uses a separate build.
+
+## Authority partition build
+
+After building 91c8d15c, run
+`node --max-old-space-size=2500 bootstrap/measured-operands.mjs --authority-text`.
+Both engines emitted
+d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548
+with unchanged browser and worker scripts. The resulting 8,311,703
+bytes leave 76,904 before attaching evidence. These size and build
+checks alone do not cover service behavior or release admission.
