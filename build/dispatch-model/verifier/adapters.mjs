@@ -1,3 +1,4 @@
+import {readerSigningImage} from './signing-journey.mjs';
 import {handlePart,marker as handleMarker} from './handle-browser.mjs';
 import {identityPart,marker as identityMarker} from './identity-browser.mjs';
 import {marker,surfaceParts} from './surface-bindings.mjs';
@@ -60,18 +61,18 @@ export function reviewAdapters(bundle){
 }
 // Only the disposable origin changes the peer audience. Require its exact
 // model value, then check the unchanged policy against the stable digest.
-export function reviewBridgeAdapters(bundle,model){
- assert.equal(model.origin,'https://bridge.test');
+export function reviewBridgeAdapters(bundle,model,parentBytes){
+ assert.equal(model.origin,parentBytes&&sha(parentBytes)===readerSigningImage?'https://review.test':'https://bridge.test');
  assert.equal(model.peerAudience,model.origin);
- return audit(bundle,model.peerAudience);
+ return audit(bundle,model.peerAudience,parentBytes);
 }
-function audit(bundle,audience){
+function audit(bundle,audience,parentBytes){
  const body=path=>bundle.assets[path].bodyText;
  const {drivers}=JSON.parse(body('/artifacts/prism-runtime-library.json'));
  const source=JSON.parse(body('/artifacts/prism-workspace-source.json')), {runtime}=source;
  const ui=JSON.parse(body('/artifacts/console-ui-model.json'));
  const blocks=sections(source,drivers);
- const controller=projectController(source,drivers,ui,blocks,audience);
+ const controller=projectController(source,drivers,ui,blocks,audience,parentBytes);
  const host=edgePieces(drivers,runtime,blocks);
  assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
@@ -87,14 +88,14 @@ function audit(bundle,audience){
   scope:'Static module attribution. Library literals include comments and data. Worker behavior is derived from the same sealed driver language.'};
 }
 
-export function projectController(source,drivers,ui,blocks=sections(source,drivers),audience){
+export function projectController(source,drivers,ui,blocks=sections(source,drivers),audience,parentBytes){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
  const [handle]=handlePart(source,drivers);
  let identity;
  if(audience!==undefined){
-   assert.equal(audience,'https://bridge.test');
+   assert.equal(audience,parentBytes&&sha(parentBytes)===readerSigningImage?'https://review.test':'https://bridge.test');
    const {runtime}=source;
    assert.equal(runtime.interop.audience,audience);
    const interop={...runtime.interop,audience:'https://prism.uor.foundation'};
