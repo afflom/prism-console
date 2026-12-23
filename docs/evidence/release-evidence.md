@@ -152,7 +152,7 @@ to read the same unique definition. On both the old and new image, a
 consistent rename preserved all 11 rules and changed the service digest.
 Eight malformed bindings or lists failed per image.
 
-[Measured subject and admission](lexical-review.json) cover the 8,353,955-byte
+[Measured subject and admission](lexical-release-review.json) cover the 8,353,955-byte
 editor. Both engines evaluated 11 checks for 35 advertised capabilities.
 The suite refused 21 mutations and the subject check rejected both previous
 reports. Only runtime.accepted failed in the capability transcript. The
