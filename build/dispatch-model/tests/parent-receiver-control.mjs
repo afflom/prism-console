@@ -350,7 +350,19 @@ function makeLedgerHarness(target=archive){
   }
 
   return {
-    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,
+    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,signed,
+    async serving(step){
+      const fresh=await loadHost(shimText+'\nexport {resolveEdgeKernel,resolveChunkedAsset};\n// cold '+step);
+      const live=await fresh.resolveEdgeKernel(scope.slice(0,-1),()=>{throw Error('No remote IPFS')},{authKeys:[publicKeyRaw]});
+      const resolved=live?new Map(live.assets):new Map(assets);
+      if(live)for(const [path,spec] of live.chunkManifest){
+        const result=await fresh.resolveChunkedAsset(spec,live.trustedKeys);
+        assert.ok(result,path);
+        resolved.set(path,result);
+      }
+      return {kernelSha256:live?.manifest.sha256??sha(wasm),source:live?'resolved':'archive',
+        assets:Object.fromEntries([...resolved].map(([path,a])=>[path,sha(a.body)]))};
+    },
     // Resolver positive control only. A staged head is intentionally invisible.
     fixtureActiveRecord(row){
       const entry=rekorDb.get(row.artifactUuid);

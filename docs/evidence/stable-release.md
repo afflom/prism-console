@@ -264,3 +264,26 @@ This demonstrates concurrent queueing and eligibility only. A promotion
 could advance the base revision and invalidate the next proposal. Neither
 sequential promotion nor the safety of changing shared asset paths on the
 running parent is established by these checks.
+
+#### First stale parent in the archived queue
+
+Run `node tests/parent-receiver-control.mjs "$LEXICAL" --detached --batches --cutover --write`
+to repeat the [fixture mutation sequence](parent-cutover.json). This control
+uses the actual archived countersign, approval and deployment mutations with
+an ephemeral fixture identity and disposable in-memory ledger. It never
+inserts an active record directly.
+
+Each proposal reached ready_to_sign at submission. After all four were
+queued, the first three displayed superseded while their expected revisions
+still matched the workspace. The archived mutations nevertheless accepted
+all 60 countersigns on the first batch and its approval. The first proposal
+then displayed approved_ready_to_promote. Only promotion changed the
+workspace from 1.51.0 at 391ff139 to 1.52.0 at a15018eb. All three
+remaining proposals still named 391ff139 and were stale. The test stopped
+before any further countersign. It establishes no head cutover timing.
+
+At each checkpoint a cold archived resolver found no active kernel and the
+fixture continued serving 96567226. All 40 fixture asset digests matched
+the baseline, including the disposable directory. The recorded aggregate
+excludes that randomized directory. These results rule out executing the
+four original candidates sequentially against one parent on this receiver.

@@ -218,6 +218,12 @@ export async function compareDetached(makeLedgerHarness,host){
    const resolve=()=>host.resolveEdgeKernel(ipns,()=>{fallback++;throw Error('No IPFS')},{authKeys:[h.publicKeyRaw]});
    assert.equal(await resolve(),null);
    assert.equal(fallback,1);
+   if(process.argv.includes('--cutover')){
+     assert.ok(batches);
+     const {cutover}=await import('./parent-cutover.mjs');
+     await cutover(h,pinned,headRow,initial,final);
+     return;
+   }
    if(batches){
      assert.deepEqual(await h.queue(),final);
      const report={scope:'Disposable 7.8.0 receiver, historical documents and synthetic witness. No active records or votes.',
