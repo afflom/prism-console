@@ -1,30 +1,39 @@
 # Rehearse enrollment and MCP delegation with the identity compiler
 
 Run from `build/dispatch-model` after [building the identity and handle models](authority-sites.md#account-handle-preview).
-Select either row by its name. Use separate output paths for the two builds.
+For the address variant also [build the corrected peer consumer](authority-sites.md#peer-address-admission-correction).
+Select a row by its name. Use separate output paths for each build.
 The first two commands add the isolated ledger adapter and recompile the
 peer audience, OAuth endpoints and issuer discovery from the public test
 model. The original runtime images stay unchanged.
 
 ```sh
-name=handle
+name=address
+flag="--$name-browser"
+input="build/$name-browser.json"
 case "$name" in
+  address)
+    flag=--peer-address
+    input=build/peer-address.json
+    image=f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2
+    request=6734c3df548062d85f5dbca3c1b6d18407fabf9356d821cac369aade50e32d9f ;;
   identity)
     image=bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951
     request=559f651ce5d4aa9001a8bc812acfd47a94e36e5c38950c2bc7855fd5137561cd ;;
   handle)
     image=9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27
     request=f399d1f0d3559bd0c1529c93f8428a8789dc1b1155258aac7e474aba1c670d11 ;;
+  *) exit 1 ;;
 esac
-flag="--$name-browser"
 file="build/isolated-$name.json"
 model=tests/replay-bound-origin.json
 pin=4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90
-node bootstrap/testnet-ledger.mjs "$flag" "build/$name-browser.json"
+node bootstrap/testnet-ledger.mjs "$flag" "$input"
 node bootstrap/isolated-oauth.mjs "$flag" "$model" "$pin" "$file"
 node tests/testnet-ledger.mjs "$flag"
 node tests/reviewed-replay.mjs "$model" "$pin" "$file" "$image" "$request"
 node tests/isolated-freshness.mjs "$file"
+node tests/identity-browser.mjs --isolated "$file"
 ```
 
 The ledger test uses two temporary SQLite stores. The origin replay
@@ -67,9 +76,19 @@ publisher configuration and stable release are unchanged.
 | --- | --- | --- | --- | --- |
 | identity | 398d347a | 462058db | bc92b613 | 999bb277 |
 | handle | fcbc6985 | 2937da59 | 9de86d5c | ad92e1e1 |
+| address | 760e202a | 844a192b | f440024d | 2b90f12e |
 
-Each run checked 64 enrollment responses across three restarts and 12
+The identity and handle runs each checked 64 enrollment responses across three restarts and 12
 membership transition responses, with zero off-ledger responses. Each
 agent run verified 93 ledger headers. The SDK process reopened after
 revocation and its edit was denied. The separate ledger probes reported
-zero public workspace calls on both builds.
+zero public workspace calls on the identity and handle builds.
+
+For the corrected address build, #27 at ebda731 checked 63 enrollment
+responses over three restarts, 12 membership transitions and six resumed
+approval checks. All were on the disposable ledger. The agent run checked
+93 ledger headers and refused the edit after revocation. Both engines
+agreed on the 15-second edit, refused two wrong issuers and two wrong
+resources, and recorded zero public workspace calls. Chromium refused
+16 altered receipts and recovered after revocation and unavailability.
+The production identity review refused the isolated origin.

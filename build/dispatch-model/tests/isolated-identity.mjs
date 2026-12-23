@@ -23,10 +23,10 @@ function inspect(text,name,policy){
  const {start,end}=declarations[0].init;
  assert.equal(text.slice(start,end),JSON.stringify(policy),name);
  if(name==='identityPolicy'){
-   verifyIdentityBrowser(tree,text);
+   verifyIdentityBrowser(tree,text,policy);
    return;
  }
- return ['projectionActor','projectionBytes','projectionRequest'].map(id=>{
+ return [...(policy.peerAddress?['peerAddress']:[]),'projectionActor','projectionBytes','projectionRequest'].map(id=>{
    const nodes=tree.body.filter(n=>n.id?.name===id);
    assert.equal(nodes.length,1,id);
    return text.slice(nodes[0].start,nodes[0].end);
@@ -35,6 +35,8 @@ function inspect(text,name,policy){
 export function isolatedIdentity(path){
  const raw=readFileSync(path);
  const parents=new Map([
+   ['f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2',
+    ['peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
    ['bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951',
     ['identity-browser','398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449']],
    ['9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27',
@@ -57,6 +59,7 @@ export function isolatedIdentity(path){
  projection.audience=peerAudience;
  assert.deepEqual(guard(source),expected);
  const {drivers}=read(image,'/artifacts/prism-runtime-library.json');
+ assert.throws(()=>identityPart(source,drivers),/Unreviewed identity policy/);
  assert.throws(()=>runtimeReview(image),/Unreviewed identity policy/);
  // Check the same marker and extraction against the production model in memory.
  assert.deepEqual(identityPart({runtime:{...source.runtime,interop:production}},drivers),[JSON.stringify(production)]);

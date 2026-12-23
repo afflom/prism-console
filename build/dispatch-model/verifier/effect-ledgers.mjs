@@ -1,6 +1,7 @@
 // Offline effect policy variants. The public installation pin is separate.
 // Each tuple binds CLI flag, output stem, input digest and rebuilt digest.
 export const effectLedgers=[
+ ['--peer-address','peer-address','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','844a192be1b38a26d09bf25691c10561d7e4682abe8dabbb6c5aaccfba8e3c7e'],
  ['--handle-browser','handle-browser','fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6','2937da59f7ab21fc8433a26f1cedf27a6974343cf2bb4113678c68c1e1549814'],
  ['--identity-browser','identity-browser','398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449','462058db2fbebc5d75e2ff08976ac2683475569090da0d2efeeced1f490ef154'],
  ['--measured-profile','measured-profile','38ac09531fc27473580d7e29480aae1e1e5f589f8b22358f5bc518fc1be5a927','099bb725b8dcbd864c16a4121ee258dcf2ca07822a65476de79e354941e9cd10'],
