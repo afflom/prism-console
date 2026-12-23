@@ -65,12 +65,15 @@ Both native and portable engines exercise the fixture account ledger with dispos
   contact-only list, and the fresh provider login returns **401** with the same revoked/not-verified
   message; the account's own custody key still authenticates.
 
-Limits: the evidence above uses isolated fixture tokeninfo and a fixture account ledger. It does
-not establish the two live-provider acceptance items; those remain open.
+The fixture evidence above remains the regression and refusal basis. The live-provider J-32 run
+for acceptance items 1 and 3 is recorded below.
 
-## Hosted J-32 runner for a real provider round trip
+## Live J-32 run and hosted runner
 
-No live provider round trip has happened here. [`tests/provider-link-hosted.mjs`](../../build/dispatch-model/tests/provider-link-hosted.mjs)
+The live J-32 run was completed on 23 December 2026 UTC in an isolated local environment serving
+the contributor child `197b975a…82cd` over HTTP, with an isolated in-memory account ledger and live
+Google tokeninfo verification. The redacted report is [`provider-link-hosted.json`](provider-link-hosted.json).
+[`tests/provider-link-hosted.mjs`](../../build/dispatch-model/tests/provider-link-hosted.mjs)
 prepares and runs the J-32 journey with real Google id_tokens and live `tokeninfo` verification;
 nothing in the runner seeds provider claims or mocks tokeninfo.
 
@@ -106,7 +109,34 @@ raw provider identifiers or email addresses; [`checkProviderLinkReport`](../../b
 rechecks that shape and the five events. The event fields follow the #27 provider-recovery record;
 capturing a #27 receipt on one verified slot still requires that slot.
 
-The runner's own checks are exercised without pretending to be live provider evidence:
+### Live J-32 result
+
+- Two real Google id_tokens were obtained with a supported Google OAuth client using the
+  authorization-code + PKCE flow and the account-bound nonce; the runtime called the live
+  `https://oauth2.googleapis.com/tokeninfo` endpoint 4 times. No fixture tokeninfo or request
+  interception participated.
+- Issuer: `https://accounts.google.com`. Redacted fingerprints: owner
+  `sha256:7f63ee8151dc4149`, provider subject `sha256:48c4494a6b38a608`, verified email
+  `sha256:85154352a6764fab`, typed contact `sha256:ac4f3db1240398b8`.
+- The account proof input linked the live proof while the typed contact remained separate:
+  `verifiedIdentitiesBeforeUnlink: 1`, `contactIdentitiesBeforeUnlink: 1`,
+  `identitiesLinkedBeforeUnlink: true`.
+- A clean second browser process recovered the same verified identity and contact from durable
+  records. Unlinking through the rendered `Verified ×` control left `verifiedIdentitiesAfterUnlink:
+  0`, `contactIdentitiesAfterUnlink: 1`, `identitiesLinkedAfterUnlink: false`; owner custody remained
+  authenticated.
+- The existing provider session in the original browser returned HTTP 401 with
+  `Google account link was revoked or is not verified`. A fresh provider sign-in in a third browser
+  using a distinct proof (`0401ef5d7c67d11e…` versus initial `a269706c1a26afab…`) also returned HTTP
+  401 with the same reason. `freshProviderProofDistinct: true`.
+- All 33 `/mcp` responses carried the isolated ledger header (`responsesOffLedger: 0`). The five
+  sealed events are in the report, and `checkProviderLinkReport` accepts it.
+
+This is an isolated local environment, not a hosted publisher Testnet slot or a #27 verified-slot
+receipt; the report scope is `isolated-local-live-provider`. No tokens, bearer credentials, raw
+provider identifiers or email addresses are recorded.
+
+The runner's own checks are exercised separately from live evidence:
 
 ```sh
 node tests/provider-link-hosted-review.mjs
@@ -114,6 +144,5 @@ node tests/provider-link-hosted-review.mjs
 
 It accepts a synthetic in-memory report and refuses altered reports (token/email leaks, reused
 proof/session/browser, changed statuses/reasons/ledger, missing event and missing live tokeninfo).
-No live provider result is claimed until a real run produces the report. Items 1 and 3 stay open;
-a hosted publisher binding is not required for #12's isolated environment, while #27 evidence on a
+A hosted publisher binding is not required for #12's isolated environment, while #27 evidence on a
 single verified slot still depends on #35.
