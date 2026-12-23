@@ -65,5 +65,53 @@ Both native and portable engines exercise the fixture account ledger with dispos
   contact-only list, and the fresh provider login returns **401** with the same revoked/not-verified
   message; the account's own custody key still authenticates.
 
-Limits: tokeninfo and account ledger are isolated fixtures; a real external Google round trip and
-hosted publisher binding remain deployment checks under #9 and #35–#38.
+Limits: the evidence above uses isolated fixture tokeninfo and a fixture account ledger. It does
+not establish the two live-provider acceptance items; those remain open.
+
+## Hosted J-32 runner for a real provider round trip
+
+No live provider round trip has happened here. [`tests/provider-link-hosted.mjs`](../../build/dispatch-model/tests/provider-link-hosted.mjs)
+prepares and runs the J-32 journey with real Google id_tokens and live `tokeninfo` verification;
+nothing in the runner seeds provider claims or mocks tokeninfo.
+
+```sh
+cd build/dispatch-model
+node tests/provider-link-hosted.mjs --prepare /path/private/j32-state.json
+# Use an existing supported Google OAuth client with registered origin/redirect rules to obtain
+# two distinct real id_tokens for the same Google account; the first must carry the printed nonce.
+# Keep both id_token files private (mode 0600).
+node tests/provider-link-hosted.mjs --state /path/private/j32-state.json --local \
+  --link-token /path/private/link.jwt --fresh-token /path/private/fresh.jwt \
+  --write /path/private/j32-report.json
+```
+
+`--prepare` chooses a fresh handle and Ed25519 key and prints the account-bound nonce
+(`sha256("uor.oidc-link.v1:<subject>:<publicKeyRaw>")`) and the client audiences accepted by the
+assessed model. `--local` serves the contributor child `197b975a…82cd` over local HTTP on an
+isolated in-memory ledger and sends provider verification to the live Google tokeninfo endpoint.
+To run against an already served isolated environment instead, supply `--origin https://<origin>
+--candidate <sha256> --ledger <sha256>` (or `--installation <verified.json>` from #35); every `/mcp`
+response must carry the expected ledger header.
+
+The run creates the fresh account, stores an unverified contact through the rendered account UI,
+links the real provider proof through the account proof input, checks a successful provider login,
+recovers the account and binding in a second clean browser, unlinks through the rendered UI, and
+requires HTTP 401 with the link-revoked reason for both the original provider session and a fresh
+sign-in in a third browser using a new provider proof. The owner key and typed contact must remain.
+The report is redacted to issuer, candidate/ledger digests, subject/email fingerprints, opaque
+session/attempt/proof fingerprints and outcomes only. It never records tokens, bearer credentials,
+raw provider identifiers or email addresses; [`checkProviderLinkReport`](../../build/dispatch-model/verifier/provider-link.mjs)
+rechecks that shape and the five events. The event fields follow the #27 provider-recovery record;
+capturing a #27 receipt on one verified slot still requires that slot.
+
+The runner's own checks are exercised without pretending to be live provider evidence:
+
+```sh
+node tests/provider-link-hosted-review.mjs
+```
+
+It accepts a synthetic in-memory report and refuses altered reports (token/email leaks, reused
+proof/session/browser, changed statuses/reasons/ledger, missing event and missing live tokeninfo).
+No live provider result is claimed until a real run produces the report. Items 1 and 3 stay open;
+a hosted publisher binding is not required for #12's isolated environment, while #27 evidence on a
+single verified slot still depends on #35.
