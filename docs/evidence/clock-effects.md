@@ -30,3 +30,12 @@ Run `node tests/call-site-comparison.mjs --clock-effects` to compare
 [35 adapter sites](clock-effects-sites.json). The full enclosing functions
 match the reviewed clock image, even where offsets moved. The comparison
 asserts that the sites have no approval on this new image.
+
+The [full execution review](clock-effects-report.json) exercised all ten
+operations with each policy. The default used two attempts, a 15 second
+timeout and three seconds of caching. Editing the policy produced
+`0afe28a72eceba398592a68c52cb2e9173217ab13c84328806b247bfafd8446a`
+on both engines and changed observed behavior to three attempts, 25 seconds
+and seven seconds respectively. Both engines refused all 14 malformed
+policies. The report's scope label was corrected after the run to identify
+the combined input. The execution data is unchanged.
