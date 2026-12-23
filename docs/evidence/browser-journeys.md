@@ -331,3 +331,21 @@ review-v2 and historical inputs, then rerun the J-30 self-test. Both
 fixture receipt paths preserve 37 incomplete rows for empty evidence.
 J-30 captured six steps and rejected 27 cases including missing and
 mismatched hosted origins.
+
+### Enrolled holder replay on the isolated peer package
+
+Set BROWSER to this absolute model directory. In #35 at 1c7f643 with
+the peer-v2 package, run
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-v2 --browser --capture "$BROWSER"
+```
+
+Two clean Chromium processes observed three control activations each
+and the same verified peer result, across two cold worker connections.
+Replaying the redacted records in memory accepted J-14 alone. Missing
+peer, local peer, a failed principal invariant and a failed verdict each
+stayed incomplete under rehashed traces. The slot recorded one local
+enrollment. The total header count can vary with browser startup requests.
+This fixture uses b8160a92. It cannot fill the anonymous J-14 refusal on
+b0e2a65d or supply a publisher receipt.
