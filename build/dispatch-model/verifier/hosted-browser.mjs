@@ -416,12 +416,19 @@ function verifyFacts(id,f,subject,load,reviewStage,expectedRebuilt=subject.image
  }
 }
 
-export function reviewHostedBrowser({bytes,successorBytes=null,installation,indexBytes,reviewPin,load,reviewStage}){
- const ledger=publisherLedger(installation.ledger);
+// A private SDK comparison can check these two byte strings before a
+// signed inventory exists. It cannot establish graph submission.
+export function handoffDigests({bytes,successorBytes,installation}){
  const imageSha256=sha(bytes);
  assert.equal(installation.imageSha256,imageSha256);
- assert.equal(installation.receiptSha256,ledger.installationSha256);
  const expectedRebuilt=successorBytes==null?imageSha256:(assert.ok(Buffer.isBuffer(successorBytes),'Expected successor bundle Buffer'),sha(successorBytes));
+ return {imageSha256,expectedRebuilt};
+}
+
+export function reviewHostedBrowser({bytes,successorBytes=null,installation,indexBytes,reviewPin,load,reviewStage}){
+ const ledger=publisherLedger(installation.ledger);
+ const {imageSha256,expectedRebuilt}=handoffDigests({bytes,successorBytes,installation});
+ assert.equal(installation.receiptSha256,ledger.installationSha256);
  const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger,...packageEvidence(installation),...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})};
  const bundle=JSON.parse(bytes);
  const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;

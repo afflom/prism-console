@@ -61,6 +61,12 @@ export function directorySuccessor(image,pin,context){
    return child;
  });
 }
+// The independent operator assembler supplies the entire successor.
+// Both the installation and successor pins are fixed by the test reviewer.
+export function operatorSuccessor(image,context,bytes){
+ assert.equal(sha(bytes),'e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830');
+ return project(image,'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde',context,()=>JSON.parse(bytes));
+}
 function project(image,pin,context,distribution){
  assert.equal(sha(image),pin,'Different installation');
  const seed=JSON.parse(image);
@@ -73,7 +79,8 @@ function project(image,pin,context,distribution){
  assert.equal(sha(kernel),seed.manifest.sha256);
  const bundle=distribution(seed,baseSource,source);
  const bytes=Buffer.from(JSON.stringify(bundle));
- const component=assembleComponent(doc('prism-runtime-library').kernel,source,kernel);
+ const rebuilt=name=>JSON.parse(bundle.assets['/artifacts/prism-'+name+'.json'].bodyText);
+ const component=assembleComponent(rebuilt('runtime-library').kernel,rebuilt('workspace-source'),Buffer.from(bundle.wasmBase64,'base64'));
  const checked=identify(bytes.toString(),component);
  const {reviewSubject:subject,reviewSubjectBlake3}=checked;
  const {parentRevision,sourceBlake3,libraryBlake3,bundleBlake3,kernelSha256,ruleTableKappa}=subject;

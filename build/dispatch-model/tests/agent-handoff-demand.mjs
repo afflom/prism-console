@@ -1,7 +1,8 @@
 // Disposable contributor SDK -> private SCM. No publisher connection.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
-import {titleSuccessor,peerSuccessor,directorySuccessor} from '../verifier/agent-successor.mjs';
+import {operatorSuccessor,titleSuccessor,peerSuccessor,directorySuccessor} from '../verifier/agent-successor.mjs';
+import {handoffDigests,sha} from '../verifier/hosted-browser.mjs';
 import {spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -14,9 +15,10 @@ import {captureDraftReadback} from './handoff-demand.mjs';
 const args=process.argv.slice(2);
 const peer=args[0]==='--peer-freshness';
 const directory=args[0]==='--directory-controls';
-if(peer||directory)args.shift();
+const issuer=args[0]==='--issuer-transport';
+if(peer||directory||issuer)args.shift();
 const replay=args.length===3;
-assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls] BRIDGE [EVIDENCE STABLE]');
+assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls|--issuer-transport] BRIDGE [EVIDENCE STABLE]');
 const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
@@ -27,6 +29,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  assert.equal(slot.imageSha256,enrollment.environment.candidateSha256);
  assert.deepEqual(installed.ledger,enrollment.environment.ledger);
  const member=enrollment.browser.find(b=>b.finish==='click');
+ const operator=issuer?await (await import('./operator-successor.mjs')).operatorDraft(root,slot):null;
  const worker=installation(origin,ledgerSha256);
  const browser=await assistantBrowser({image,origin,memberProfile,installed,disposable:true},member);
  const agent=agentProcess(origin,slot.model.origin+'/mcp',ledgerSha256);
@@ -55,13 +58,19 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    assert.equal(who.publicKeyRaw,publicKeyRaw);
    console.log('Delegated SDK connected');
    const context={view:'handoff',expectedSource:JSON.parse(image).manifest.sourceBlake3,includeUploads:true,
-     edits:directory?[{op:'setStreamWildcard',value:0},{op:'setLegacyClaims',value:0}]:peer?[{op:'setPeerFreshness',value:15}]:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
+     edits:issuer?operator.edits:directory?[{op:'setStreamWildcard',value:0},{op:'setLegacyClaims',value:0}]:peer?[{op:'setPeerFreshness',value:15}]:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
      operations:[{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]};
-   successor=(directory?directorySuccessor:peer?peerSuccessor:titleSuccessor)(image,slot.imageSha256,context);
+   successor=issuer?operatorSuccessor(image,context,operator.bytes):(directory?directorySuccessor:peer?peerSuccessor:titleSuccessor)(image,slot.imageSha256,context);
    const observed=await call('prism_compile',{action:'rebuild_workspace',
      context:{view:'bundle',expectedSource:context.expectedSource,edits:context.edits}});
    assert.equal(observed.releaseReady,false);
-   assert.ok(successor.bytes.equals(Buffer.from(JSON.stringify(observed.bundle))),'SDK distribution mismatch');
+   const actual=Buffer.from(JSON.stringify(observed.bundle));
+   const pair={bytes:image,successorBytes:successor.bytes,installation:slot};
+   const comparePair=input=>assert.equal(handoffDigests(input).expectedRebuilt,sha(actual));
+   comparePair(pair);
+   assert.throws(()=>comparePair({...pair,bytes:actual}),assert.AssertionError);
+   assert.throws(()=>comparePair({...pair,successorBytes:null}),assert.AssertionError);
+   assert.ok(successor.bytes.equals(actual),'SDK distribution mismatch');
    console.log('Independent distribution matches SDK',successor.sha256,successor.bytes.length);
    plan=await call('prism_compile',{action:'rebuild_workspace',context});
    const policy=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText).graph.handoff;
@@ -74,6 +83,11 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
      p=>p.binding.publisher='uor://other',p=>p.finish.arguments.draftId='other',
      p=>p.finish.arguments.artifactManifest[0].blake3='other',p=>p.bundleBytes++
    ];
+   if(issuer)substitutions.push(
+     p=>p.checkpoint.operations.pop(),p=>p.checkpoint.operations.reverse(),
+     p=>p.binding.kernelSha256=JSON.parse(image).manifest.sha256,
+     p=>p.checkpoint.operations.at(-1).value=32768
+   );
    if(directory)substitutions.push(
      p=>p.checkpoint.operations.reverse(),p=>p.checkpoint.operations.pop(),
      p=>p.checkpoint.operations[0].value=1,p=>p.checkpoint.operations[1].value=1,

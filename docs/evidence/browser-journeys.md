@@ -976,3 +976,40 @@ with `node tests/provider-demand.mjs --issuer-transport --serve "$GOOGLE_CLIENT_
 and use the printed arguments with the provider capture. Its image is
 build/publisher-issuer-transport-bound.json. The older --combined-live
 and default modes select their original images.
+
+### J-29 with both operator edits on the issuer installation
+
+The installation is d5e40d05. The delegated SDK extracted CompilerIdentity
+and KernelIdentity with successive chunk widths of 32,768 and 24,576.
+The independent source assembler and the SDK agreed on all 8,324,745
+bytes of successor `e2e594fb723790ed0d6bcaea5b911f4af01d52bad86952b78910ec9f0d6bd830`
+with kernel 2cd71fc2. The comparison rejected 14 altered plans or review
+subjects and the upload guard rejected 12 altered plans. After 25 private
+parts and one commit the owner revoked access. A retry after restart got
+401. A fresh Chromium profile reproduced five files and 25 parts in each
+of two runs (39 and 36 checked responses). The retained maintainer session
+checked six further responses each time.
+
+Set BRIDGE, EVIDENCE and STABLE to the absolute build/dispatch-model
+directories at #8 50c7552, #34 2234607 and #38 7adfa85. Use the isolated
+issuer setup above, including the reviewed projection and Chromium.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde
+node tests/operator-stage-inputs.mjs "$BRIDGE" "$STABLE"
+node tests/agent-handoff-demand.mjs --issuer-transport "$BRIDGE"
+node tests/agent-handoff-demand.mjs --issuer-transport "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The ordered SHA-256 of path, NUL, payloadBase64 and newline per chunk was
+`23ffa4e59eca672659db285b064ef697bf8d66bb03f88120f61506ca97541858`.
+The title-only edit also has 396 chunks. The comparison refused the other
+stream, its successor, a missing successor and the installation as successor.
+
+The last command exited 1. The archived 1.51.0 receiver with disposable
+keys accepted 394 of 397 records, refusing runtime capabilities, standards
+witness and capability transcript. These records cannot supply a signed
+publisher inventory. The maintainer's first release signature is for chunk
+zero of /artifacts/prism-workspace-source.json, before the first stage write.
+The head follows the chunks and the graph requires a separate signature.
+The browser observed no submitGraphDelta. J-29 stays incomplete.
