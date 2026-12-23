@@ -1,5 +1,5 @@
 // Compare the emitted program and review inventory against each exact parent.
-import {orderHelpers} from '../verifier/browsing.mjs';
+import {orderDigests,orderHelpers} from '../verifier/browsing.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -49,6 +49,7 @@ const composed=paged?load(...paged.slice(0,2)):transport?load('account-transport
  views?load('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'):probed?load('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'):answered?load('combined-response','515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e'):live?load('combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'):browsed?load('browsing-paths','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'):ruled?load('combined-paths','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8'):checked?load('issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757'):registration?load('issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56'):load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const directory=load('directory-transaction','36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
 const issuerParent=paged&&load(...paged.slice(2));
+const orderReview={browseFlow:2,browseRecord:4,browseSource:1,browseMake:1,renderValNode:3};
 if(reordered){
  // The worker is the same, and so is each browser function that has a review.
  const prior=issuerParent,path='/manager-app.js',worker='/artifacts/edge-translator-shim.js';
@@ -58,8 +59,7 @@ if(reordered){
  assert.deepEqual([...old.keys()].filter(name=>!now.has(name)),[]);
  assert.deepEqual([...now].filter(([name,text])=>old.get(name)!==text).map(([name])=>name).sort(),['browse',...orderHelpers].sort());
  const approved=review=>moduleReview(review,path).rows.flatMap(row=>row.callbacks.flatMap(c=>c.reviewed?[[row.entry,c.name,c.sha256,c.reviewed]]:[]));
- assert.deepEqual(approved(composed),approved(prior));
- for(const [,,,reviewed] of approved(composed))assert.ok(!orderHelpers.includes(reviewed.owner),reviewed.owner);
+ assert.deepEqual(approved(composed).filter(([,,,r])=>!Object.hasOwn(orderReview,r.owner)),approved(prior));
 }
 if(paged&&!reordered&&!observed)assert.equal(composed.bundle.assets['/manager-app.js'].bodyText,issuerParent.bundle.assets['/manager-app.js'].bodyText,'Changed browser module');
 if(views){
@@ -141,6 +141,21 @@ for(const path of ['/manager-app.js',edge]){
  const alternate=path===edge?null:moduleReview(editor,path);
  const expected=[],actual=[],bare=structuredClone(rows),sites=[];
  for(const row of bare){
+   if(reordered&&path==='/manager-app.js'){
+     for(const [name,count] of Object.entries(orderReview)){
+       if(row.entry!==(name==='renderValNode'?'APP_STREAM_TYPES':'renderHome'))continue;
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(createHash('sha256').update(owner(name)).digest('hex'),orderDigests[name]);
+       const {start,end}=tree.body.find(n=>n.id?.name===name).loc;
+       const hits=row.callbacks.filter(c=>{
+         const offset=loc=>c.line-loc.line||c.column-loc.column;
+         return offset(start)>=0&&offset(end)<0;
+       });
+       assert.equal(hits.length,count,name);
+       const category=['browseMake','renderValNode'].includes(name)?'generic-display':'generic-interpreter';
+       for(const c of hits)expected.push(key({...c,reviewed:{owner:name,category}}));
+     }
+   }
    const isDirectory=row.entry==='PRIVATE_DIRECTORY';
    const prior=isDirectory?moduleReview(directory,path):row.entry==='rebuildWorkspace'?alternate:original;
    const old=prior.rows.find(r=>r.entry===row.entry);
@@ -210,7 +225,7 @@ for(const path of ['/manager-app.js',edge]){
      };
      const kept=reviewedOwners(bundle);
      const callbacks=row.callbacks.filter(c=>c.reviewed);
-     assert.equal(callbacks.length,probed?25:live?15:9);
+     assert.equal(callbacks.length,reordered?33:probed?25:live?15:9);
      for(const [category,names] of Object.entries(owners))for(const name of names){
        assert.ok(kept.includes(name));
        const node=tree.body.find(n=>n.id?.name===name);
@@ -392,7 +407,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=observed?238:probed?239:live?184:browsed?141:ruled?132:126;
+ const browserSites=observed?238:reordered?250:probed?239:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?97:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);

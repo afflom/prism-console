@@ -38,7 +38,7 @@ because it accepts only the reviewed rules.
   rules. The compiler refuses 2 altered rules on both engines.
 - **Release checks:** 86 staging checks per engine and the ownership review pass.
 - **Reviews:** `composed-review.mjs --browsing-order` finds that only the 15
-  functions and the rules differ, and that every approved callback is the same.
+  functions and the rules differ. Every previously reviewed callback is unchanged.
 - **Chromium:** The two images agree for three overlapping navigation cases.
   Two cases show a stale result on both images.
 
@@ -97,17 +97,45 @@ by the library reference and that the library differs only inside that
 same function. Each new library matched its declared BLAKE3 digest.
 
 The verifier recognizes just the two additional pinned builds. The
-comparison checks the owner, classification and function digest at all
-337 individually reviewed sites against each parent. This includes
-239 controller sites and 98 worker sites. All callbacks inside the
+comparison checks owner, classification and function digest against each
+parent. It now covers 337 individually reviewed sites on the original
+reader and 348 on the ordered reader. Both have 98 worker sites. All callbacks inside the
 changed handler remain in the application inventory. The ordinary
 reader has two and the ordered reader has 14, including the new show
 callback. The release verdict and the common assembly input are unchanged.
 
-## Please review
+## Independent review of the 15 ordered browser functions
 
-The 15 functions. The steps are now separate small functions, so this image
-counts 531 open callbacks, 50 more than `e78f20a3`, in the same 15 groups.
+I reviewed the emitted functions on `aed2bfaa` and checked the same
+five helpers on `0f1db844`. The verifier pins the two images and each
+helper and nested callback to its owner. The [behavior checks](../../build/dispatch-model/tests/browsing-order-review.mjs)
+use the emitted code and change only the in-memory inputs.
+
+| Helper | Sites | What the check establishes |
+|---|---:|---|
+| `browseFlow` | 2 | The supplied sequence determines execution order. A pending step holds the next one. Both immediate and asynchronous failures stop the sequence. |
+| `browseRecord` | 4 | The supplied fields select text, paths, flags and fallbacks. A false flag takes precedence over a later true flag. Direct reads preserve zero. |
+| `browseSource` | 1 | The first matching row selects the path. Reversing the rows changes the result. The helper performs no fetch. |
+| `browseMake`, `renderValNode` | 4 | The renderer uses the supplied tag, class, scheme, separator, fields and limits to make display nodes. The test substitutes the node and link ports. |
+
+The seven interpreter and four display callbacks leave 520 open sites
+on `aed2bfaa` and 521 on `0f1db844`. The common `e78f20a3` image still
+has 481. A count across different images includes changes to the number
+of emitted functions. All three have 15 nonempty application groups.
+
+The remaining ten functions contain decisions for the application models.
+The next edits can be grouped by the decisions they share.
+
+| Functions | Remaining decisions |
+|---|---|
+| `savePersonalPins`, `mergePersonalPrisms`, `syncPersonalPrismsIntoDrawer` | Which pins to persist, how to reconcile stored and current pins, and what to clear and refresh when membership is absent. |
+| `normalizeTypedItem`, `extractStreamEntities`, `subscribeSource` | How to collect nested entries, choose a fallback for an unresolved source and replace prior subscriptions. |
+| `renderBrowserSurface`, `openBrowserUri` | Which tab starts an app, when to read a local copy, and which navigation result can update the visible document. |
+| `openPersonalAppStage`, `stepPersonalAppEvent` | When to clear the app after receipt failure, and how to commit a reset or advance state after an event. |
+
+On the two navigation fixes, 8,000 paired sessions gave identical results.
+Each of 491 independent rule mutations affected at least one session.
+The tests grant no approval to the launch or receipt decisions.
 
 ## Replay from build/dispatch-model
 
@@ -121,6 +149,8 @@ node bootstrap/measured-operands.mjs --latest-navigation
 node bootstrap/measured-operands.mjs --latest-order
 node tests/browsing-overlap.mjs
 node tests/navigation-review.mjs
+node tests/browsing-order-review.mjs
+node tests/browsing.mjs 8000 --rules build/latest-navigation.json build/latest-order.json
 node tests/browsing.mjs 2000 build/issuer-transport.json build/latest-navigation.json
 node tests/browsing.mjs 2000 build/browsing-order.json build/latest-order.json
 ```

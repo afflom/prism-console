@@ -1,3 +1,4 @@
+import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
@@ -127,6 +128,27 @@ const browsingSites=[
  ['(anonymous)','909a4f2eec8929b456734271ad7a1b07f2067637bbf8d287b2c320e835229d25','generic-display','browseView'],
  ['browseStore','1a28b400bc98f2a201944bd26313c394b2213fe9aa120046ee39193cacc7b969','generic-storage']
 ].map(([name,hash,kind,owner=name])=>['renderHome',name,hash,kind,[owner]]);
+// Only the ordered browser has these five exact host helpers. All policy
+// callers, including launch, navigation, subscriptions and pins, stay open.
+const orderedImages=new Set([
+ 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
+ '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
+]);
+const orderedSites=[
+ ['browseFlow','generic-interpreter',[
+   ['(anonymous)','da23c6a3e4113f5695d5bd55227cf3bfdea8c517549ee548a18a96484e7082e9']]],
+ ['browseRecord','generic-interpreter',[
+   ['(anonymous)','7532843623555c2ddad7b9a115a8e1a787006d2d9e330886c9b9864fa9335201'],
+   ['(anonymous)','217ae09188636a93b19e0a29b1f3e97404bae13060014385dc34a20c92444789'],
+   ['(anonymous)','678b4370cf6bc75125f2e0a0a728a6207c46f73cc9fc57e4f36485424902e4c2']]],
+ ['browseSource','generic-interpreter',[]],
+ ['browseMake','generic-display',[]],
+ ['renderValNode','generic-display',[
+   ['f','859cddf45554e5841084106265d51d055af5e300db21f6116a128458bf63b113'],
+   ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
+].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
+ [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+export const orderedSiteOwners=[...new Set(orderedSites.map(site=>site[4][0]))];
 // tests/worker-helpers.mjs exercises only these closures on the original
 // worker. The surrounding selection, flows and execution remain unresolved.
 const workerHelpers=[
@@ -159,12 +181,10 @@ const readbackImages=new Set(['467eb63f6efb15108fbc29ee56cec61a63b753072c8f6be0e
 const reviewedIssuerImages=[
  '61f5683c7290e5af58f4be12f48349d27bf629a158e266df8c5ca254473c1fec',
  'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536',
- // Changes 11 functions that no review covers, and adds 4. The rest is the same.
- 'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
- // tests/navigation-review.mjs compares each exact successor with its
- // own parent. The changed openBrowserUri remains application code.
+ // Ordered browser and both navigation fixes. The order review applies
+ // only to the two images with the new helpers, never to openBrowserUri.
+ ...orderedImages,
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90',
  ...readbackImages
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
@@ -341,6 +361,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    reviewEditor(rows,tree);
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
+ if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
  const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
