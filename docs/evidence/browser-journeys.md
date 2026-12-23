@@ -1102,3 +1102,18 @@ and newline per part. Each of these streams contains 396 parts.
 The comparison refused all three alternate streams, the wrong successor,
 a missing successor and the installation as successor. These are unsigned
 comparisons. They supply no publisher staging receipts.
+
+To exercise the archived receiver, set EVIDENCE to the #34 build/dispatch-model
+directory at c18dc20. Rerun the command above with the two additional
+directories on the same command line.
+
+```sh
+node tests/agent-handoff-demand.mjs --shared-browser "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The repeat SDK run reproduced afcd3f26 and the same five files and 26
+parts. It checked 40 ledger responses in the new profile and six in the
+retained session. The archived receiver verified 394 of 397 records and
+exited 1. It refused runtime capabilities at position 98, the standards
+witness at 175 and the capability transcript at 176. No complete inventory
+digest was issued. The queue was unchanged and no submission took place.
