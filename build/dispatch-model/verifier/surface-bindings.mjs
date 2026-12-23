@@ -2,6 +2,7 @@
 // A marker, function name or a self-declared classification is insufficient.
 import assert from 'node:assert/strict';
 import {branch as handoff} from './handoff-review.mjs';
+import {marker as accountProfileMarker} from './account-profile.mjs';
 export const marker='@prism:surfaceBindings@';
 const expected={
  verifyEmissionBeforeRender:['origin'],
@@ -43,7 +44,12 @@ export function surfaceParts(source,drivers){
  assert.equal(pieces.join(''),text);
  let branch=controller.value.$map.select.$branch;
  while(!branch[0].$equal?.[0]?.$type)branch=branch[2].$branch;
- assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},source.runtime.handoffReview?handoff(source.runtime):{$input:'piece'}]});
+ const {runtime}=source;
+ assert.ok(!runtime.signingJourney||runtime.handoffReview,'Signing requires the handoff projection');
+ let tail=runtime.handoffReview?handoff(runtime):{$input:'piece'};
+ if(source.models['/artifacts/console-ui-model.json'].configuration.accountProfile)
+   tail={$branch:[{$equal:[{$input:'piece'},accountProfileMarker]},{$input:'accountProfilePorts'},tail]};
+ assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},tail]});
  return [text];
 }
 

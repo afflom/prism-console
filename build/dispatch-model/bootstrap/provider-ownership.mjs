@@ -180,6 +180,36 @@ export function installProviderOwnership(source,lib,host){
     updateLayout('response.accounts');
   }
 
+  protectAccountRead(services);
+  updateLayout('response.account');
+}
+
+// A signing-machine image already has proofs 8 and 9. Keep its lookup
+// continuations and replace only the two incomplete read guards.
+export function hardenProviderReads(source,lib,host){
+  const services=source.runtime.services;
+  const index=services['response.accounts'].output.$let;
+  const [responseName]=index[0], [idsName]=index[1];
+  assert.ok(typeof idsName==='string'&&idsName.length>0);
+  const response=input(responseName);
+  const filter=index.at(-1).$branch[0];
+  assert.deepEqual(filter,all(equal(context('edge.accountAction'),ACTION),not(all(
+    equal({$integer:get(response,'ok')},1),equal({$integer:get(response,'status')},200)
+  ))));
+  filter.$all[1].$not.$all.push(equal(type(input(idsName)),'array'));
+  const lookup=services['response.account'].output.$transition[1].$let;
+  const [action,next,rest]=lookup.at(-1).$branch;
+  assert.deepEqual(action,equal(context('edge.accountAction'),ACTION));
+  assert.deepEqual(next,project('response.identity',account));
+  lookup[lookup.length-1]=rest;
+  protectAccountRead(services);
+  for(const name of ['response.accounts','response.account']){
+    const row=lib.kernel.functions.find(entry=>entry.service===name);
+    row.layouts=[host.blake3Hex(Buffer.from(canonical(services[name])))];
+  }
+}
+
+function protectAccountRead(services){
   // response.account fetches the latest account from the index. For action 6
   // (both identity lookup proof 8 and account lookup proof 9), refuse any
   // unavailable, malformed, empty, or incomplete second read instead of
@@ -215,7 +245,6 @@ export function installProviderOwnership(source,lib,host){
       ),
       existing
     );
-    updateLayout('response.account');
   }
 }
 

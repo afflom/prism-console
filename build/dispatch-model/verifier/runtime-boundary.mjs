@@ -1,6 +1,7 @@
 import {opening} from './release-selection.mjs';
 import {signingParts} from './draft-signing.mjs';
 import {surfaceParts} from './surface-bindings.mjs';
+import {accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Development inventory, independent of any claim of publisher acceptance.
 // Anchor each group to named top-level declarations, then account for nested
@@ -46,7 +47,7 @@ export function boundary(bundle){
  for(const [path,markers] of Object.entries(groups)){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
-   const model=(path==='/manager-app.js'?[parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(doc('prism-workspace-source')),...surfaceParts(doc('prism-workspace-source'),lib.drivers)]:[parts.host,parts.issuerBindings,...signingParts(doc('prism-workspace-source').runtime,lib.drivers)])
+   const model=(path==='/manager-app.js'?[parts.stateWrites,parts.eventInputs,parts.rowEffects,parts.browserBindings+manifestProgram(doc('prism-workspace-source')),...surfaceParts(doc('prism-workspace-source'),lib.drivers),...accountProfilePart(doc('prism-workspace-source'),lib.drivers)]:[parts.host,parts.issuerBindings,...signingParts(doc('prism-workspace-source').runtime,lib.drivers)])
      .map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0&&start===text.lastIndexOf(piece));return [start,start+piece.length]});
    const rows=[];
    for(const statement of tree.body){
