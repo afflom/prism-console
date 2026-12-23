@@ -46,3 +46,30 @@ predicates remain separate.
 | (anonymous) | `36ad329484219927eb6ee916fb32664b7360ce88f8e1d8bb8ace34ea183db8dd` |
 | (anonymous) | `43f1ebdd28e7ecd7d2a88d16259ab4ec1ffa60f784c6dc8dba4092ecd7947139` |
 | (anonymous) | `8df1e53ae33e3abd66317a1182d71ef606c5f2cb075631c547e53417f1534dc2` |
+
+## Independent authorization check
+
+With the two pinned images above, run from build/dispatch-model
+
+```sh
+node tests/operation-wire-review.mjs --parent
+node tests/operation-wire-review.mjs
+```
+
+The test drives the emitted authorize entry point with the emitted Testnet
+contract and an independent encoder. It uses a simulated receipt check
+and records calls to a local function in place of a signer. It never
+connects to a publisher or signs a statement.
+
+On both 7514e4cb and f68290ec the four combinations of SCM or MCP with
+graph or kernel changes delivered the expected predicate and exact
+pre-authentication bytes. The 44 negative cases stopped before signing.
+The test checks the order and contents of the reviewed operations,
+prepared statement, UTF-8 payload, staged artifact identifiers, parent
+version and revision, signer, summary and receipt identity. It distinguishes
+changes already present at review from changes while the parent is read.
+
+The nine digests above matched the generated wire and checkOperations
+functions and their previously unreviewed nested predicates. The other
+two nested predicates already had reviews. This check does not establish
+receipt admission or approve the enclosing releaseReview function.
