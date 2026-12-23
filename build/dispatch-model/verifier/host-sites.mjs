@@ -3,6 +3,7 @@ import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
 import {reviewedEdgeIdentity} from './edge-identity.mjs';
+import {reviewedAccountSetup} from './account-setup-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
@@ -437,6 +438,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
      reviewSigningAdapters(rows,tree,queueImages.has(digest));
+     if(reviewedIssuerImages.includes(digest))matchSites(rows,tree,reviewedAccountSetup);
      if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){

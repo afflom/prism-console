@@ -3,6 +3,7 @@ import {orderDigests,orderHelpers} from '../verifier/browsing.mjs';
 import assert from 'node:assert/strict';
 import {reviewedDispatch} from '../verifier/worker-dispatch.mjs';
 import {reviewedEdgeIdentity} from '../verifier/edge-identity.mjs';
+import {reviewedAccountSetup} from '../verifier/account-setup-review.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -41,7 +42,7 @@ const authority=load('authority-text','d96a42f5adce09312cc5270389e938c03bc409909
 const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773');
 const checked=process.argv[2]==='--issuer-browser-checks';
 const transport=process.argv[2]==='--account-transport';
-const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
+const dispatched=(row,c)=>!!paged&&[...reviewedDispatch,...reviewedEdgeIdentity,...reviewedAccountSetup].some(([entry,name,sha256])=>entry===row.entry&&name===c.name&&sha256===c.sha256);
 // The issuer step on the account views, and on their query transport.
 const joinedReader=process.argv[2]==='--ordered-readback';
 const paged={
@@ -337,6 +338,21 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...hits[0],reviewed:{owner:holder,category}}));
      }
    }
+   if(paged&&path==='/manager-app.js'){
+     // tests/account-setup-review.mjs reviews these 15 shared adapters.
+     // Each enclosing holder is byte-identical between composed and issuerParent.
+     const source=moduleReview(issuerParent,path);
+     for(const [entry,name,sha256,category,[holder]] of reviewedAccountSetup.filter(r=>r[0]===row.entry)){
+       const place=t=>t.body.find(n=>n.id?.name===holder);
+       const node=place(tree),before=place(source.tree);
+       assert.equal(bundle.assets[path].bodyText.slice(node.start,node.end),issuerParent.bundle.assets[path].bodyText.slice(before.start,before.end),holder);
+       const hits=row.callbacks.filter(c=>c.name===name&&c.sha256===sha256&&
+         (c.line>node.loc.start.line||c.line===node.loc.start.line&&c.column>=node.loc.start.column)&&
+         (c.line<node.loc.end.line||c.line===node.loc.end.line&&c.column<node.loc.end.column));
+       assert.equal(hits.length,1,entry+' '+name);
+       expected.push(key({...hits[0],reviewed:{owner:holder,category}}));
+     }
+   }
    if(live&&row.entry==='loadPlatformData'){
      // The same three functions as in the separate platform view image, where
      // the whole group is made of them. The field parsers keep their label.
@@ -450,7 +466,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=joinedReader?268:observed?257:reordered?254:probed?243:live?184:browsed?141:ruled?132:126;
+ const browserSites=joinedReader?283:observed?272:reordered?269:paged?258:probed?243:live?184:browsed?141:ruled?132:126;
  const workerSites=paged?125:answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const check=primitiveReviewSnapshot(bundle);
@@ -482,7 +498,7 @@ for(const path of ['/manager-app.js',edge]){
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>check(path,changed,tree),/Unreviewed host helper serveGraphPreview/);
    }
-   if(paged&&['runKernelRequest','renderBootstrapAnchorHtml','INTEROP','ISSUER'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
+   if(paged&&['runKernelRequest','renderBootstrapAnchorHtml','INTEROP','ISSUER','runCrossOsUserInteropCheck'].includes(entry)&&dispatched({entry},rows.find(r=>r.entry===entry).callbacks[index])){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>check(path,changed,tree),new RegExp('Unreviewed host helper '+entry));
