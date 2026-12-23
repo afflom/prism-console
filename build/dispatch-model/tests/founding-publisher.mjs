@@ -4,7 +4,7 @@ import {generateKeyPairSync, sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha256Hex as sha, keyFingerprint, subjectDigest as subjectHash} from '../verifier/foundation-membership.mjs';
-import {blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, reviewVerifiedPackageAccess, observeMemberSession, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
+import {prepareStewardApproval, reopenApprovedMember, addMaintainerCertificate, blake3Hex, reviewFoundingAccess, reviewPublisherAccess, reviewReplacementAccess, reviewModeledAccess, reviewVerifiedPackageAccess, observeMemberSession, OPERATOR_PACKAGE, REPLACEMENT_PACKAGE, MODELED_PACKAGE} from '../verifier/founding-access.mjs';
 const fixture = JSON.parse(readFileSync('../../docs/evidence/founding-access.json'));
 assert.deepEqual(reviewFoundingAccess(fixture.report), fixture.summary);
 const pack = x => Buffer.from(canonical(x));
@@ -388,6 +388,71 @@ for (const mutate of [
       enrollment:pkgA.pkgEnrollment, verifiedPackage:pkgA.verifiedPackage}
   );
   assert.deepEqual(ok, fixture.summary);
+
+  // Only this test holds disposable signing keys. The preparation and
+  // application paths in the operator module receive public inputs.
+  const memberKey = generateKeyPairSync('ed25519');
+  const raw = memberKey.publicKey.export({format:'jwk'}).x;
+  function handoff(pkg, publicKeyRaw = raw) {
+    const fingerprint = keyFingerprint(publicKeyRaw);
+    const enrollment = JSON.parse(JSON.stringify(pkg.pkgEnrollment).replaceAll(fp, fingerprint));
+    const trust = {verifiedPackage:pkg.verifiedPackage, enrollment, stewardKey, sequence:2,
+      installationSha256:pkg.instSha};
+    const change = {installationBytes:pkg.instBytes, directory:{type:'prism.publisher.directory.v1',
+      publisher:'uor://uor.foundation', issuedCertificates:[]}, subject:'uor://' + handle, publicKeyRaw};
+    return {change, trust};
+  }
+  const {change, trust} = handoff(pkgA);
+  const payload = prepareStewardApproval(change, trust);
+  const detached = sign(null, payload, privateKey).toString('base64url');
+  assert.deepEqual(payload, pack(JSON.parse(payload)));
+  const proposed = JSON.parse(payload);
+  assert.equal(proposed.scope,'isolated-publisher-testnet');
+  assert.equal(proposed.sequence,2);
+  assert.equal(proposed.installationSha256,pkgA.instSha);
+  assert.equal(proposed.packageManifestSha256,pkgA.verifiedPackage.packageManifestSha256);
+  assert.ok(!payload.includes(raw) && !payload.includes(handle));
+  const nextWorker = {};
+  let opens = 0;
+  const gateway = {
+    assertCurrent(vp, directory) {
+      assert.deepEqual(vp, pkgA.verifiedPackage);
+      assert.deepEqual(directory, change.directory);
+    },
+    async reopen(next) {
+      opens++;
+      assert.deepEqual(next, addMaintainerCertificate(change.directory,
+        {subject:change.subject, publicKey:{raw}, role:'maintainer'}));
+      return nextWorker;
+    }
+  };
+  const other = handoff(pkgB);
+  const differentMember = handoff(pkgA, generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}).x);
+  const changedDirectory = {...change,directory:{...change.directory,issuedCertificates:[{certificate:{subject:'uor://other'}}]}};
+  const substitute = structuredClone(trust);
+  substitute.enrollment.environment.packageManifestSha256 = substitute.verifiedPackage.packageManifestSha256 = sha('alternate manifest');
+  for (const [c,t,s] of [
+    [other.change,other.trust,detached], [differentMember.change,differentMember.trust,detached],
+    [change,substitute,detached], [changedDirectory,trust,detached],
+    [{...change,subject:'uor://other'},trust,detached],
+    [change,{...trust,sequence:3},detached], [change,{...trust,sequence:0},detached],
+    [change,{...trust,stewardKey:raw},detached],
+    [change,trust,sign(null,payload,memberKey.privateKey).toString('base64url')],
+    [change,trust,detached+'='], [change,trust,undefined],
+  ]) await assert.rejects(reopenApprovedMember(gateway,c,t,s));
+  await assert.rejects(reopenApprovedMember({...gateway,assertCurrent(){throw Error('stale worker')}},
+    change,trust,detached),/stale worker/);
+  assert.equal(opens,0);
+  const result = await reopenApprovedMember(gateway,change,trust,detached);
+  assert.equal(opens,1);
+  assert.equal(result.gateway,nextWorker);
+  assert.deepEqual(change.directory.issuedCertificates,[]);
+  const completed = JSON.parse(pkgA.repBytes.toString().replaceAll(fp,keyFingerprint(raw)));
+  completed.directoryApproval.receipt = result.receipt;
+  const reportBytes = pack(completed);
+  assert.deepEqual(reviewVerifiedPackageAccess({installationBytes:pkgA.instBytes,reportBytes,signature:detached},
+    {...trust, reportSha256:sha(reportBytes)}),fixture.summary);
+  console.log('Detached steward approval, 12 refusals before restart and final package review passed');
 
   // Refusals: missing fields, mismatched request/manifest/slot on same image, workers.dev origin.
   for (const [label, mutateEnroll, mutatePkg] of [

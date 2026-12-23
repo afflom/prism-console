@@ -509,6 +509,9 @@ export function reviewModeledAccess(input, trust) {
 // 9657c765 issuer runs whose request and manifest change on the same image)
 // without extending hardcoded example pins.
 export function reviewVerifiedPackageAccess(input, trust) {
+  return reviewPublisherAccessFor(verifiedPackageFields(trust), input, trust);
+}
+function verifiedPackageFields(trust) {
   const vp = trust?.verifiedPackage;
   assert.ok(vp && typeof vp === 'object' && !Array.isArray(vp), 'Missing independently verified package');
   for (const field of ['requestSha256', 'imageSha256', 'kernelSha256', 'entryPointSha256',
@@ -521,16 +524,25 @@ export function reviewVerifiedPackageAccess(input, trust) {
   assert.ok(site.protocol === 'https:' && site.origin === vp.origin && !site.port &&
     !site.hostname.endsWith('.') && !site.hostname.endsWith('.workers.dev') &&
     site.hostname !== 'prism.uor.foundation', 'Expected isolated HTTPS modeled origin');
-  return reviewPublisherAccessFor({
+  return {
     requestSha256: vp.requestSha256,
     bundleSha256: vp.imageSha256,
     kernelSha256: vp.kernelSha256,
     entryPointSha256: vp.entryPointSha256,
     origin: vp.origin,
-  }, input, trust);
+  };
 }
-function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signature}, trust) {
-  const {installationSha256, reportSha256, stewardKey, sequence} = trust;
+function verifyStewardSignature(payload, stewardKey, signature) {
+  assert.equal(typeof signature, 'string');
+  const key = crypto.createPublicKey({key: {kty: 'OKP', crv: 'Ed25519', x: stewardKey}, format: 'jwk'});
+  assert.equal(key.export({format: 'jwk'}).x, stewardKey);
+  const sig = Buffer.from(signature, 'base64url');
+  assert.equal(sig.toString('base64url'), signature);
+  assert.ok(crypto.verify(null, payload, key, sig), 'Invalid steward signature');
+}
+
+function checkInstallationAndMember(pkg, installationBytes, trust, fresh) {
+  const {installationSha256, sequence} = trust;
   for (const [field, value] of Object.entries(pkg)) {
     if (field === 'origin') {
       const site = new URL(value);
@@ -543,7 +555,6 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
     }
   }
   assert.equal(sha256Hex(installationBytes), installationSha256, 'Installation pin mismatch');
-  assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
   assert.ok(Number.isSafeInteger(sequence) && sequence > 0);
   const {bundleSha256, kernelSha256} = pkg;
   const {slotSha256, ledgerSha256, recoveryReportSha256} = JSON.parse(installationBytes);
@@ -555,10 +566,6 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
     slotSha256, ledgerSha256, recoveryReportSha256,
   };
   assert.ok(Buffer.from(canonical(installation)).equals(installationBytes), 'Wrong installation');
-  const report = JSON.parse(reportBytes);
-  assert.ok(Buffer.from(canonical(report)).equals(reportBytes), 'Noncanonical report');
-  assert.equal(report.version, '1.52.0');
-  assert.equal(report.kernelVersion, '7.9.0');
   // Use the independently checked #10 run. Do not publish its handles.
   const {enrollment} = trust;
   assert.equal(enrollment.type, 'prism.enrollment.hosted.v1');
@@ -601,7 +608,7 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
   assert.ok(Number.isSafeInteger(enrollment.environment.responsesChecked) && enrollment.environment.responsesChecked > 0);
   assert.equal(enrollment.environment.responsesOffLedger, 0);
   const accounts = [enrollment.api, ...enrollment.browser];
-  const matches = accounts.filter(row => row.keyFingerprint === report.freshAccount.keyFingerprint);
+  const matches = accounts.filter(row => row.keyFingerprint === fresh.keyFingerprint);
   assert.equal(matches.length, 1, 'No unique enrolled key');
   const member = matches[0];
   assert.ok(Array.isArray(enrollment.browser) && enrollment.browser.includes(member),
@@ -618,12 +625,79 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
   assert.deepEqual(Object.keys(readback).sort(),
     ['handle', 'keyFingerprint', 'ledgerSha256', 'responsesChecked', 'responsesOffLedger']);
   assert.equal(readback.handle, member.handle, 'Member profile readback names another account');
-  assert.equal(readback.keyFingerprint, report.freshAccount.keyFingerprint, 'Member profile readback names another key');
+  assert.equal(readback.keyFingerprint, fresh.keyFingerprint, 'Member profile readback names another key');
   assert.equal(readback.ledgerSha256, ledgerSha256, 'Member profile readback names another ledger');
   assert.ok(Number.isSafeInteger(readback.responsesChecked) && readback.responsesChecked > 0,
     'Member profile readback has no ledger responses');
   assert.equal(readback.responsesOffLedger, 0, 'Member profile readback read off the ledger');
-  assert.equal(subjectDigest('uor://' + member.handle), report.freshAccount.subjectDigest);
+  assert.equal(subjectDigest('uor://' + member.handle), fresh.subjectDigest);
+  const ids = [installationSha256, bundleSha256, slotSha256, ledgerSha256, recoveryReportSha256];
+  for (const id of ids) assert.ok(isSha256(id) && typeof id === 'string' && !/^0+$/.test(id));
+  assert.equal(new Set(ids).size, ids.length, 'Reused installation ID');
+  return {member, slotSha256, ledgerSha256, recoveryReportSha256};
+}
+
+// The private operator supplies the authenticated package, current directory,
+// steward public key and next sequence. No signing capability is accepted.
+function proposedMembership({installationBytes, directory, subject, publicKeyRaw}, trust) {
+  const pkg = verifiedPackageFields(trust);
+  const {installationSha256, stewardKey, sequence, verifiedPackage} = trust;
+  const fingerprint = raw => {
+    assert.match(raw, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(Buffer.from(raw, 'base64url').toString('base64url'), raw);
+    return keyFingerprint(raw);
+  };
+  const publicKeyFingerprint = fingerprint(publicKeyRaw);
+  const approverKeyFingerprint = fingerprint(stewardKey);
+  assert.notEqual(publicKeyFingerprint, approverKeyFingerprint);
+  assert.equal(typeof subject, 'string');
+  assert.notEqual(subject, FOUNDING_HUMAN_STEWARD);
+  const fresh = {keyFingerprint:publicKeyFingerprint, subjectDigest:subjectDigest(subject)};
+  const {member} = checkInstallationAndMember(pkg, installationBytes, trust, fresh);
+  assert.equal(subject, 'uor://' + member.handle);
+  const prior = structuredClone(directory);
+  const next = addMaintainerCertificate(prior, {subject, publicKey:{raw:publicKeyRaw}, role:'maintainer'});
+  const receipt = {
+    type:DIRECTORY_APPROVAL_TYPE, publisher:ORGANIZATION_STEWARD,
+    action:'add-maintainer-certificate', scope:'isolated-publisher-testnet',
+    installationSha256, bundleSha256:pkg.bundleSha256,
+    packageManifestSha256:verifiedPackage.packageManifestSha256,
+    beforeDirectorySha256:sha256Hex(canonical(prior)),
+    afterDirectorySha256:sha256Hex(canonical(next)),
+    subjectDigest:fresh.subjectDigest, publicKeyFingerprint,
+    certificateFingerprint:sha256Hex(canonical(next.issuedCertificates.at(-1).certificate)),
+    approvedBy:FOUNDING_HUMAN_STEWARD, approverKeyFingerprint,
+    role:'maintainer', issuer:ORGANIZATION_STEWARD, sequence,
+  };
+  return {receipt, next, payload:Buffer.from(canonical(receipt))};
+}
+
+export function prepareStewardApproval(change, trust) {
+  return proposedMembership(change, trust).payload;
+}
+
+export async function reopenApprovedMember(gateway, change, trust, signature) {
+  // Reconstruct from the current trusted inputs, never a caller-supplied
+  // receipt or a directory returned by the signer.
+  const {receipt, next, payload} = proposedMembership(change, trust);
+  verifyStewardSignature(payload, trust.stewardKey, signature);
+  const digest = {sha256:sha256Hex(payload), blake3:blake3Hex(payload),
+    certificateFingerprint:receipt.certificateFingerprint};
+  gateway.assertCurrent(trust.verifiedPackage, change.directory);
+  const replacement = await gateway.reopen(next);
+  return {gateway:replacement, receipt:{...receipt, digest, signatureVerified:true}};
+}
+
+function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signature}, trust) {
+  const {installationSha256, reportSha256, stewardKey, sequence} = trust;
+  assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
+  const report = JSON.parse(reportBytes);
+  assert.ok(Buffer.from(canonical(report)).equals(reportBytes), 'Noncanonical report');
+  assert.equal(report.version, '1.52.0');
+  assert.equal(report.kernelVersion, '7.9.0');
+  const {bundleSha256, kernelSha256} = pkg;
+  const {slotSha256, ledgerSha256, recoveryReportSha256} =
+    checkInstallationAndMember(pkg, installationBytes, trust, report.freshAccount);
   const header = {installationSha256, slotSha256, ledgerSha256, bundleSha256, kernelSha256};
   assert.deepEqual(report.installation, {...header, hostedInstallation: true});
   const {before, after} = report.directoryApproval;
@@ -663,15 +737,17 @@ function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signatur
   assert.equal(approval.publisher, ORGANIZATION_STEWARD);
   assert.equal(approval.installationSha256, installationSha256);
   assert.equal(approval.sequence, sequence);
+  if (Object.hasOwn(approval, 'beforeDirectorySha256') || Object.hasOwn(approval, 'afterDirectorySha256') ||
+      Object.hasOwn(approval, 'packageManifestSha256')) {
+    assert.equal(approval.packageManifestSha256, trust.verifiedPackage.packageManifestSha256);
+    assert.ok(isSha256(approval.beforeDirectorySha256) && isSha256(approval.afterDirectorySha256));
+    assert.notEqual(approval.beforeDirectorySha256, approval.afterDirectorySha256);
+  }
   assert.equal(approval.approverKeyFingerprint, keyFingerprint(stewardKey));
   assert.notEqual(approval.publicKeyFingerprint, approval.approverKeyFingerprint);
   const payload = Buffer.from(canonical(approval));
   assert.deepEqual(digest, {sha256: sha256Hex(payload), blake3: blake3Hex(payload),
     certificateFingerprint: approval.certificateFingerprint});
-  const key = crypto.createPublicKey({key: {kty: 'OKP', crv: 'Ed25519', x: stewardKey}, format: 'jwk'});
-  assert.equal(key.export({format: 'jwk'}).x, stewardKey);
-  const sig = Buffer.from(signature, 'base64url');
-  assert.equal(sig.toString('base64url'), signature);
-  assert.ok(crypto.verify(null, payload, key, sig), 'Invalid steward signature');
+  verifyStewardSignature(payload, stewardKey, signature);
   return reviewAccess(report, true);
 }

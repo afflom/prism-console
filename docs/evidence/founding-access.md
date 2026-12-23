@@ -197,3 +197,38 @@ The modeled verifier checks the canonical installation receipt against those req
 `reviewVerifiedPackageAccess(input, trust)` accepts any independently verified `#35` installation and package via `trust.verifiedPackage` (`origin`, `imageSha256`, `kernelSha256`, `entryPointSha256`, `requestSha256`, `packageManifestSha256`, `slotSha256`, `receiptSha256`, `ledgerSha256`) without adding hardcoded example pins. It checks every installation receipt field and compares `#10`'s `environment.requestSha256`, `packageManifestSha256` and `slotSha256` alongside `origin`, `candidateSha256`, `receiptSha256` and `ledger`, rejecting `*.workers.dev` and stable origins on all modeled paths and rejecting another package's enrollment on the same image (for example issuer runs that share image `9657c765` with distinct request and manifest digests). `OPERATOR_PACKAGE`, `REPLACEMENT_PACKAGE` and `MODELED_PACKAGE` keep their existing pins and behavior; when an enrollment on any of those paths carries package fields, `requestSha256` and `slotSha256` must match the installation and `packageManifestSha256` must be valid 64-hex.
 
 `tests/founding-publisher.mjs` covers a passing `reviewVerifiedPackageAccess` handoff plus 11 refusal cases across mismatched request/manifest/slot on the same image, missing package fields, `*.workers.dev` origins, and mismatched modeled `requestSha256`/`slotSha256`. Test data only; no hosted installation or steward action is claimed.
+
+## Detached steward decision before a gateway restart
+
+Use the verified on-demand #35 package and the retained #10 browser
+enrollment. Keep all inputs in the private operator process. The
+`change` object contains canonical installationBytes, the current
+directory, the enrolled subject and publicKeyRaw. The independent
+`trust` object contains the verifiedPackage, installationSha256,
+validated enrollment report, trusted stewardKey and next sequence.
+The operator serializes directory updates and tracks the sequence across
+restarts. Never accept the next sequence or public key from the signer
+response.
+
+1. Collect the member observation in the retained profile. Call
+   `prepareStewardApproval(change, trust)` and present those exact
+   canonical bytes for separate steward review. They bind the installed
+   receipt, image, package manifest, member, certificate, old and new
+   directory digests and sequence. The signing key stays with the steward.
+2. With the current inputs and the detached base64url signature call
+   `const applied = await reopenApprovedMember(gateway, change, trust, signature)`.
+   The helper rederives the payload, checks the signature, and checks the
+   active #35 gateway pins and current directory before reopening. Route
+   subsequent requests through `applied.gateway`. A rejected signature
+   never invokes reopen. The helper provides no HTTP administration route.
+3. Preserve `applied.receipt` as `report.directoryApproval.receipt`.
+   Read the same member profile again and complete the governed evidence.
+   Use the original detached signature with `reviewVerifiedPackageAccess`
+   and the independently pinned completed report. Keep the approval
+   inputs, profile and signature private.
+
+Run `node tests/founding-publisher.mjs` from build/dispatch-model. The
+disposable test refuses twelve changes before restart, including a second
+installation of the same image, a different member key, a stale directory,
+a stale worker and an invalid signature. It checks a single successful
+replacement and uses its receipt for final review. No steward acted.
