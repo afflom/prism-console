@@ -2,6 +2,7 @@
 // Run after the served, factored, issuer and identity builds. Do not infer an
 // approval for a new image from matching helper text alone.
 import assert from 'node:assert/strict';
+import {successor,successorImages} from './successor-images.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
@@ -24,16 +25,17 @@ const changedOwners=new Map([
  ['checkedGraphOperations','f0476c5d29a116642f4168e8737f8d9d6b0972574f7a6372ed699204114d62e8'],
  ['releaseReview','3480f8c67c5f901395417fc8a6b259bb2914850caf1685bb4816914ac1c6e4d1']
 ]);
-const routed=process.argv[2]==='--routed';
+const routed=successor||process.argv[2]==='--routed';
 const peer=routed||process.argv[2]==='--peer-address';
 assert.equal(process.argv.length,peer?3:2);
-for(const name of routed?['routed-headers','routed-text']:peer?['peer-address']:['served-directory','factored-directory','issuer-controls','identity-browser']){
+for(const name of successor?[successor]:routed?['routed-headers','routed-text']:peer?['peer-address']:['served-directory','factored-directory','issuer-controls','identity-browser']){
  const identity=peer||name==='identity-browser';
  const ownersForImage=new Map(changedOwners);
  if(identity)ownersForImage.set('runCrossOsUserInteropCheck',peer?
    '1a5f91dc68ce30db801e31a593e13a96627bc51858425df7bcaef00608e04da7':
    'ce7b74246d56c2335c238aa76a626cb5afa22c68a38063da6cd959ecac1044f4');
  const bundle=read('build/'+name+'.json');
+ if(successor)assert.equal(sha(JSON.stringify(bundle)),successorImages[successor]);
  if(peer&&!routed)assert.equal(sha(JSON.stringify(bundle)),'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65');
  const {callbacks,decisions}=runtimeReview(bundle);
  let reviewed=0;
@@ -82,7 +84,7 @@ for(const name of routed?['routed-headers','routed-text']:peer?['peer-address']:
      }
      if(routed&&path==='/manager-app.js'){
        const extra=bare.find(r=>r.entry==='requireMatch').callbacks.filter(c=>c.reviewed);
-       assert.equal(extra.length,39);
+       assert.equal(extra.length,successor?44:39);
        for(const c of extra){
          assert.equal(c.reviewed.category,'generic-interpreter');
          seen.add(starts[c.line-1]+c.column);
@@ -106,10 +108,10 @@ for(const name of routed?['routed-headers','routed-text']:peer?['peer-address']:
    }
    reviewed+=sites.length;
  }
- assert.equal(reviewed,routed?77:38);
+ assert.equal(reviewed,successor?82:routed?77:38);
  const {modelTargetCallbacks,genericCallbacks}=decisions.counts;
- assert.equal(modelTargetCallbacks,(peer?703:identity?701:699)-reviewed);
- assert.equal(genericCallbacks,166+reviewed);
+ assert.equal(modelTargetCallbacks,(successor?701:peer?703:identity?701:699)-reviewed);
+ assert.equal(genericCallbacks,(successor?174:166)+reviewed);
  assert.equal(modelTargetCallbacks+genericCallbacks,callbacks.totals.libraryAndMixed);
  console.log(name,{reviewed,modelTargetCallbacks,genericCallbacks});
 }
