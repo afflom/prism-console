@@ -297,3 +297,28 @@ only. They do not satisfy the full 49-journey publisher gate.
 For the historical regression run tests/machine-journeys.mjs with
 `--bundle build/runtime-integration.json --only MJ-19,MJ-20,MJ-48 --part legacy-issuer --mcp-only`.
 The original native and portable outcome digests matched pairwise.
+
+### Integrated selection and modeled edge calls
+
+Repeat the local capability and release checks above for the two images
+from #8 edde8b9. Copy their build outputs under the same filenames.
+
+```sh
+node tests/replay-bindings.mjs
+for image in selection-measurement-combined-short edge-calls
+do
+  node --max-old-space-size=2400 tests/capability-transcript-review.mjs "$image"
+  node --max-old-space-size=2400 tests/release-image-review.mjs "$image"
+  cmp "build/$image-review.json" "../../docs/evidence/$image-review.json"
+done
+```
+
+| Local subject | Escaped transcript bytes | Bytes left for the witness |
+|---|---:|---:|
+| [fe8d04ec](selection-measurement-combined-short-review.json) | 8,592 | 54,705 |
+| [378ec355](edge-calls-review.json) | 8,592 | 53,619 |
+
+Both engines ran 11 checks covering 35 capabilities. The 21 mutation
+controls passed on each image. The transcripts differ and both reject
+prior reports. Neither image passes runtime.accepted. The room measured
+here does not establish that a complete fresh witness will fit or pass.
