@@ -1,4 +1,6 @@
-import {combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {readerOptions} from './reader-options.mjs';
+const {image:selection}=readerOptions(['--ordered-readback', '--stage-commit', '--drawer-order', '--browser-order', '--stage-ports', '--reader-flow', '--combined-ports', '--combined-flows']);
+import {combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -17,17 +19,18 @@ const images=[
  ['latest-navigation','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0'],
  ['latest-order','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'],
  ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536'],['browsing-order','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4']];
-const joined=process.argv.includes('--ordered-readback');
+const joined=selection==='--ordered-readback';
 if(joined)images.push(['ordered-readback','c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67']);
-const staged=process.argv.includes('--stage-commit');
+const staged=selection==='--stage-commit';
 if(staged)images.push(['namespace-refresh',namespaceRefresh],['stage-commit',stageImage]);
-const drawer=process.argv.includes('--drawer-order');
+const drawer=selection==='--drawer-order';
 if(drawer)images.push(['drawer-order',orderedRefreshImage]);
-const combined=process.argv.includes('--browser-order');
+const combined=selection==='--browser-order';
 if(combined)images.push(['browser-order',browserOrderImage]);
-const ports=process.argv.includes('--stage-ports');
-const reader=ports||process.argv.includes('--reader-flow');
-if(process.argv.includes('--combined-flows'))images.push(['combined-flows',combinedFlowsImage]);
+const ports=selection==='--stage-ports';
+const reader=ports||selection==='--reader-flow';
+if(selection==='--combined-ports')images.push(['combined-ports',combinedPortsImage]);
+if(selection==='--combined-flows')images.push(['combined-flows',combinedFlowsImage]);
 if(ports)images.push(['stage-ports',stagePortsImage]);
 if(reader)images.push(['reader-flow',readerFlowImage]);
 for(const [image,pin] of images){
@@ -39,7 +42,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse,driver);
- const guarded=image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
+ const guarded=image==='combined-ports'||image==='combined-flows'||image==='stage-ports'||image==='reader-flow'||image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
    const changed=text.replaceAll(/openBrowserUri.active!==\w+/g,'false');
    assert.notEqual(sha(changed),sha(text));

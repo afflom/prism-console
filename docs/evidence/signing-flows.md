@@ -1,0 +1,76 @@
+# Account keys, signing, the review queue and drafts in the model
+
+`--signing-flows` is an optional step on the combined image of the reader,
+editor and account flows. It takes the `ensureLocalCustodyKey` group, which had
+40 callbacks open, and moves its decisions into `runtime.signingJourney` of the
+source model. The workspace editor's interpreter runs both plans.
+
+| | |
+|---|---|
+| Parent | `--combined-flows`, `c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613` |
+| Image | `6376f76ae2c92eb386ec5cdeaa8e44144a3219d910013eb154fb02350f9e8761` |
+| Bytes | 8,057,373, which is 31,422 more. 331,234 are free |
+| Run | `node bootstrap/measured-operands.mjs --signing-flows` |
+
+## Where the decisions are now
+
+| Before, in code | Now, in `models/signing-flows.json` |
+|---|---|
+| Key algorithm, key uses, when a new key is made and when the old one is used | `custody` and the `ensureKey` flow |
+| Which approvals count, what blocks a proposal, what is ready | `values.ruling` and the named rules in `finds` |
+| Queue filter, order, search and which row a button means | `values.visible`, `values.reviewed` |
+| Order of review, approval, countersigning, promotion and publishing | `promoting`, `approving`, `countersigning`, `publishing` |
+| Rebase of a draft, and the staged release with its parts and records | `rebase`, `submitting`, `stageRelease`, `stagePart`, `stageFile` |
+| What a failed step shows and restores | `failed`, `caught` and `after` on the row |
+| Which shared fields a flow may write | `writes`, four fields |
+
+`countersignParts`, `changedTargets`, `reviewRebase`, `stageAsset` and
+`stageRelease` are gone. Eleven functions became one line that names a flow.
+`newCustodyKey` makes the key with the settings of the flow, and the private key
+still can't be exported. The storage calls keep their own functions, which did
+not change. I left `refreshPersonalNamespacePrisms` and the pin, lock and drawer
+code alone.
+
+## Checks
+
+- `tests/signing-journey.mjs --flows` compares the console with its parent. All
+  8,820 cases send, sign, store, show and refuse the same things. 18 of the 3,002
+  refusals use other words. They include broken replies where the engine names
+  another missing field.
+- One of those is a real difference: if the reply that stores the kernel head has
+  no record ID, the old code went on, and this one stops with `Failed staging
+  chunk kernel-head.json`.
+- 1,666 of 1,670 changes of one rule or value give another result in some case.
+  The other four repeat a check that another step also makes. They are listed in
+  `signing-flows-native.json`.
+- The compiler refused five other rule sets and 11 bad edits. The portable engine
+  passed the 14 valid journeys, 11 bad edits and two other rule sets.
+- `tests/workspace-editor.mjs --signing-flows` runs the editor on the changed
+  interpreter. All 8,000 random and 68 ordered sessions match, and no rule change
+  went unnoticed.
+- `tests/signing-flows.mjs`: only the listed functions differ. Every flow names
+  known acts and operators, none is unused, and every write is listed. The review
+  refuses each of the 16 functions when altered.
+- Both engines rebuilt the same image. The portable stage check passed 16 script
+  parts and 86 admission checks.
+
+## What is still open
+
+| Callbacks open | Parent | This image |
+|---|---:|---:|
+| `ensureLocalCustodyKey` | 40 | 16 |
+| `rebuildWorkspace`, with the shared interpreter | 48 | 68 |
+| All | 315 | 311 |
+
+The count falls by only four, because the shared interpreter got more operators
+and acts. 18 earlier reviews of functions that are gone or rewritten don't carry
+over. Of the 16, four are in `refreshPersonalNamespacePrisms`.
+
+For a review, `deskRun`, `deskValue` and `deskAct` hold nearly all new code.
+`deskAct` calls the existing signing, storage and request functions by name.
+The editor has a flow named `handoff` and signing has an act with that name. A
+plan looks for its own flow first, and `tests/signing-flows.mjs` checks that this
+is the only shared name.
+
+Someone other than the author has to review these. I didn't run Chromium, a real
+browser key store, the independent assembly or a live client on this image.

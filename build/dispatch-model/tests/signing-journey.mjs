@@ -267,7 +267,7 @@ const altered=(facts,path,value)=>{
  return next;
 };
 const share=process.argv.find(a=>a.startsWith('--part='))?.slice(7),[part,shares]=(share??'0/4').split('/').map(Number);
-const totals={same:0,accepted:0,refused:0},words=[],reached=new Map(),samples=[];
+const totals={same:0,accepted:0,refused:0},words=[],apart=[],reached=new Map(),samples=[];
 async function compare(input,journey,label){
  // One of the four processes compares. The others need the new code's answers.
  const b=arrange(await observe(after,input,journey),journey),a=flows&&part>0?b:arrange(await observe(before,input,journey),journey),error=a.error;
@@ -279,6 +279,7 @@ async function compare(input,journey,label){
  // The next step, which is replaced here, refuses a receipt that is not text.
  // An account address that is not text stops both, in other engine words.
  const known=flows&&label==='own head without a record'&&!a.error&&b.error==='Failed staging chunk kernel-head.json'||flows&&label==="queue.query = {}"&&a.error&&b.error||label==='submitted.candidateUuid = 7'||label==='state.issuance.certificate.subject = 7'&&a.error&&b.error||flows&&/^release\.receipt\.outputs = (undefined|null)$/.test(label)&&a.error&&b.error;
+ if(known&&comparable(a)!==comparable(b))apart.push([journey+' '+label,a.error,b.error]);
  if(comparable(a)!==comparable(b)&&!known){
   if(refusedAlike())words.push([journey+' '+label,a.error,b.error]);
   else if(flag('explain')){
@@ -406,7 +407,7 @@ if(flows&&!portable){
  for(const manifest of [{},{modelKappa:'blake3:m',compressionModelKappa:'blake3:c'}])await own('manifest '+Object.keys(manifest),'build',['release/bundle/manifest',manifest],['release/receipt/bundleBlake3',digest(JSON.stringify({...bundle,manifest}))]);
 }
 console.log(engine,JSON.stringify(totals),'other words',words.length);
-if(flag('explain'))for(const row of words.slice(0,60))console.log('  ',...row);
+if(flag('explain'))for(const row of [...words.slice(0,60),['known differences',apart.length],...apart])console.log('  ',...row);
 
 // 4. The model decides. Change one value or leave out one check, and at least
 // one case ends differently. Four processes share the values.

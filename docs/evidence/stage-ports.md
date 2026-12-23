@@ -39,3 +39,35 @@ listeners and 33 row controls, rejected 95 omissions and attributed 315
 faults. The child had zero stale updates in 15 navigation overlaps.
 Each of 11 images passed ten display cases and refused twenty substitutions.
 These checks use isolated inputs and grant no publisher acceptance.
+
+## Combined reader, editor and account build
+
+Start from the [combined flows](combined-browser.md#combined-reader-editor-and-account-flows)
+at c1194cc9. Keep the separate d8ab0d0c for comparison. Both engines built
+8,029,953 bytes with SHA-256
+`7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87`.
+That leaves 358,654 bytes before evidence. Both engines reproduced 16
+script chunks and passed 86 admission checks each.
+
+```sh
+node bootstrap/measured-operands.mjs --combined-ports
+node --expose-gc tests/stage.mjs --bundle build/combined-ports.json
+node tests/stage-commit.mjs --combined-ports
+node tests/reader-inventory.mjs --combined-ports
+node tests/browsing-overlap.mjs --combined-ports
+node tests/installed-intents.mjs --combined-ports
+node tests/reader-display.mjs --combined-ports
+node tests/browsing.mjs 8000 build/combined-flows.json build/combined-ports.json
+node tests/reader-options-check.mjs
+```
+
+The runtime matches c1194cc9 after replacing its browsing model and the
+corresponding compiler guard. All 56 reader sites match d8ab0d0c. The
+full comparison preserved 557 approvals and 315 open callbacks at the
+time of integration. No new classification is inferred from these tests.
+J-13 identified 326 individual registration changes. All 15 overlaps
+finished without a stale update. The six test entry points reject unknown,
+duplicate and conflicting image selectors before starting a browser or
+loading an image. The command checks exercise 18 invalid selections.
+All 8,000 paired sessions agreed. The integrated image passed ten
+display cases and refused twenty substitutions.
