@@ -127,3 +127,25 @@ node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/combin
 ```
 
 The composed review also reads `platform-view.json` and `live-preview.json`.
+
+## Independent interpreter comparison
+
+Run these checks on the pinned platform-paths and shared-plans outputs.
+
+```sh
+node tests/compiler-parts-disassembly.mjs
+node --max-old-space-size=2600 tests/compiler-parts-independent.mjs
+node --max-old-space-size=2600 tests/compiler-parts-independent.mjs --portable
+```
+
+The disassembly contains one insertion in function 486, `compiler.expandPlan`.
+Removing that insertion restores the previous disassembly exactly. An
+independent traversal expanded all 41 names to a maximum depth of four.
+Removing the lookup and its table then restored the previous catalogue actions.
+For every name, the verifier refused both a self-reference and an extra operand.
+
+With the lookup retained, compiling the expanded plans on each engine produced
+the same Wasm as the named plans, SHA-256
+`67315208a975681d9b64cd37d4014880f31944e193b855a572a0eb421b695378`.
+This checks the two specific builds. The frozen interpreter change still requires
+publisher approval.
