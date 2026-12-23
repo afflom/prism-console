@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--stage-transition','--stage-plan','--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
-import {stageTransitionImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+const {image:selection,compiler}=readerOptions(['--drawer-policy','--stage-transition','--stage-plan','--reader-media','--reader-owner','--reader-actions','--reader-reset','--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
+import {drawerPolicyImage,stageTransitionImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -25,7 +25,8 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=selection==='--browser-order';
-const transition=selection==='--stage-transition';
+const drawer=selection==='--drawer-policy';
+const transition=drawer||selection==='--stage-transition';
 const plan=transition||selection==='--stage-plan';
 const media=selection==='--reader-media';
 const owner=plan||media||selection==='--reader-owner';
@@ -35,10 +36,16 @@ const scoped=resetImage||selection==='--reader-session';
 const integrated=scoped||selection==='--combined-ports';
 const ports=integrated||selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
-const child=transition?load('stage-transition',stageTransitionImage):plan?load('stage-plan',stagePlanImage):media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const child=drawer?load('drawer-policy',drawerPolicyImage):transition?load('stage-transition',stageTransitionImage):plan?load('stage-plan',stagePlanImage):media?load('reader-media',readerMediaImage):owner?load('reader-owner',readerOwnerImage):actions?load('reader-actions',readerActionsImage):resetImage?load('reader-reset',readerResetImage):scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
-const controls=transition?[
+const controls=drawer?[
+ m=>delete m.collection.policy,
+ m=>m.collection.policy.unlock.reverse(),
+ m=>m.collection.policy.pins.inherit=false,
+ m=>m.collection.policy.keyFailure='reject',
+ m=>m.collection.policy.incoming='first'
+]:transition?[
  m=>delete m.stage.commit.advance.transition,
  m=>m.stage.commit.advance.transition.minimum=-1,
  m=>m.stage.commit.advance.transition.message=''
@@ -280,9 +287,10 @@ if(!compiler){
   const expected=structuredClone(fixed.source.runtime);
   expected.browsing.stage.plan=model.stage.plan;
   if(transition)expected.browsing.stage.commit.advance.transition=model.stage.commit.advance.transition;
-  const {stagePlan,stageTransition}=await import('../verifier/browsing.mjs');
+  if(drawer)expected.browsing.collection.policy=model.collection.policy;
+  const {drawerPolicy,stagePlan,stageTransition}=await import('../verifier/browsing.mjs');
   const guards=expected.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
-  guards.find(g=>g.$equal?.[1]===readerActions.compiled).$equal[1]=(transition?stageTransition:stagePlan).compiled;
+  guards.find(g=>g.$equal?.[1]===readerActions.compiled).$equal[1]=(drawer?drawerPolicy:transition?stageTransition:stagePlan).compiled;
   assert.deepEqual(source.runtime,expected);
  }else if(owner)assert.deepEqual(source.runtime,fixed.source.runtime);
  else if(actions){
@@ -310,7 +318,7 @@ if(!compiler){
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=plan?['openPersonalAppStage','stepPersonalAppEvent']:media?['openBrowserUri','renderMediaStage']:owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
+ const names=drawer?Object.keys((await import('../verifier/browsing.mjs')).drawerPolicy.helpers):plan?['openPersonalAppStage','stepPersonalAppEvent']:media?['openBrowserUri','renderMediaStage']:owner?Object.keys(ownerDigests):actions?['renderBrowserSurface']:resetImage?['drawerRequest','openBrowserUri']:scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
  assert.deepEqual(retained(child),retained(joined||reader?fixed:parent));
