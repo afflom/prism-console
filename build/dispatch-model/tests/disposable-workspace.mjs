@@ -81,6 +81,7 @@ try{
  await assert.rejects(startWorkspace(workspace,operator),/Workspace retired/);
 }finally{
  server?.close();
+ server?.closeAllConnections();
  await running?.stop();
  rmSync(dir,{recursive:true,force:true});
 }

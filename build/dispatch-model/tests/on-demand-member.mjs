@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {resolve,join} from 'node:path';
-const enrollment=resolve(process.argv[2]),founding=resolve(process.argv[3]);
+export async function withApprovedMember(enrollment,founding,lifecycle,exercise){
 const {enrollmentJourney,observeRetainedMemberSession,observeMemberAcrossRestart}=await import(join(enrollment,'tests/enrollment-hosted.mjs'));
 const {checkHostedReport,enrollmentPackage,verifiedInstallation}=await import(join(enrollment,'verifier/enrollment-journey.mjs'));
 const {observeMemberSession,prepareStewardApproval,reopenApprovedMember}=await import(join(founding,'verifier/founding-access.mjs'));
@@ -15,8 +15,8 @@ let replay;
 await withDisposableWorkspace(async slot=>{
  const {origin,model,installed,memberProfile,pins,request,receipt,image,imageSha256,directory}=slot;
  const installation=verifiedInstallation(installed);
- if(process.argv[4]){
-   const named=await import(resolve(process.argv[4],'verifier/named-hosted.mjs'));
+ if(lifecycle){
+   const named=await import(resolve(lifecycle,'verifier/named-hosted.mjs'));
    assert.deepEqual(named.verifiedInstallation(installed).ledger,installation.ledger);
  }
  let restarts=0;
@@ -76,4 +76,7 @@ await withDisposableWorkspace(async slot=>{
  console.log('Resumed approval',retained.readback.responsesChecked,'checked');
  console.log('Disposable enrollment',run.responsesChecked,'responses,',restarts,'restarts, member transition',
    before.readback.responsesChecked+after.readback.responsesChecked,'checked, zero off ledger');
+ await exercise?.(slot,report);
 },stewardControl(stewardKey));
+}
+if(process.argv[1]===import.meta.filename)await withApprovedMember(resolve(process.argv[2]),resolve(process.argv[3]),process.argv[4]);
