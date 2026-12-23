@@ -46,7 +46,14 @@ export function handoffPart(source,drivers){
  assert.equal(count,1,'Missing or repeated handoff projection');
  const {partBytes}=model.limits;
  assert.ok(Number.isSafeInteger(partBytes)&&partBytes>=1024&&partBytes<=38500,'Review part limit out of range');
- assert.equal(sha(canonical({...model,limits:{...model.limits,partBytes:38500}})),rules,'Unreviewed handoff rules');
+ const {successor,...base}=model;
+ if(Object.hasOwn(model,'successor')){
+   assert.equal(sha(canonical(successor)),'d2570c106d22f325072d3102536fd84caec703995268ed4652e5483ee76243da','Changed successor policy');
+   const guard=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+   assert.deepEqual(guard.unless.$all[0],{$equal:[{$blake3:{$canonical:{$get:[input('ui'),'handoffReview','successor']}}},
+     'dd0ce5a2b988256ea7237a81029bd38cc2f1da24fd5df851ba9a3d2e96626d04']},'Changed successor guard');
+ }
+ assert.equal(sha(canonical({...base,limits:{...model.limits,partBytes:38500}})),rules,'Unreviewed handoff rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -122,7 +129,8 @@ const reviewedHandoffs=new Set([
  '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'
 ]);
 export function matchHandoffHelpers(row,bundle,served=false){
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(helpers):helpers,'Changed handoff helper');
+ const projected=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.handoffReview.successor;
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(helpers,projected):helpers,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
    row.classification={category:'generic-interpreter',moveTo:null,

@@ -1,0 +1,18 @@
+{
+  "endpoint": "/reviewed-successor",
+  "transport": {"method":"POST","mode":"same-origin","credentials":"omit","cache":"no-store","redirect":"error"},
+  "ledgerHeader": "x-prism-ledger",
+  "mime": "application/json",
+  "message": "Independent verification pending. No assets were staged.",
+  "evidence": ["/artifacts/standards-conformance-witness.json","/artifacts/capability-conformance-transcript.json"],
+  "standardsFields": ["verifications","allPassed","verifiedCount","failedChecks"],
+  "maximum": 8388607,
+  "receipt": "same stored current",
+  "before": ["is r.releaseReady false","same s.parentRevision r.parentRevision","same s.kernelSha256 r.kernel.sha256","same s.bundleBlake3 r.bundleBlake3","same bundle s.bundleBlake3","same outputs s.outputsBlake3","same subject r.reviewSubjectBlake3"],
+  "reply": ["is ok true","same received ledger","same type policy.mime"],
+  "lookup": ["same result.parentRevision lookup.parentRevision","same result.reviewSubjectBlake3 lookup.reviewSubjectBlake3","same result.bundleSha256 lookup.bundleSha256","same result.documents.length policy.evidence.length","same s.evidence policy.evidence"],
+  "document": ["is pending.type \"uor.verification-pending.v1\"","same doc.kernelSha256 s.kernelSha256","is conflicts 0"],
+  "standards": ["is observed.independent true","is doc.type \"uor.standards-conformance-witness.v1\"","is doc.allPassed true"],
+  "capabilities": ["is doc.type \"uor.capability-conformance-transcript.v1\"","is doc.allChecksPassed true","is doc.negativeTestsFailed 0"],
+  "final": ["within bytes policy.maximum","same hash result.finalBundleSha256","same id result.finalReviewSubjectBlake3"]
+}

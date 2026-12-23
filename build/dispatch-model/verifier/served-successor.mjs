@@ -13,8 +13,13 @@ const pins={
  "admittedReceipt": "c28dd6d9f34bd63f430134048bb5370d4232d1a6e5cd5723641b1bf5cb0644c7",
  "attachSuccessor": "83e6d064d1dd2544a9b3483a4ea76c22f33d360903ddeb2cfc7e1848507b6167"
 };
+const modeled={...pins,
+ admittedReceipt:'2a8355c2d2f3e829f0601db9d3f4e21bcc62fd2e96ff2e83feb1912cc837062d',
+ attachSuccessor:'cbe46f5eaab3719df2fac90273516a8e22ba131f70c81db66892ee8109b94879'
+};
 export const successorOwners=Object.keys(pins);
-export function verifyServedSuccessor(tree,text){
+export function verifyServedSuccessor(tree,text,projected=false){
+ const expected=projected?modeled:pins;
  if(!/admittedSuccessors|admittedReceipt|attachSuccessor|replayLedgers|reviewed-successor/.test(text))return false;
  const seen=new Set();
  for(const node of tree.body){
@@ -23,7 +28,7 @@ export function verifyServedSuccessor(tree,text){
    assert.ok(!seen.has(key),'Duplicate successor declaration '+key);
    seen.add(key);
    const digest=createHash('sha256').update(text.slice(node.start,node.end)).digest('hex');
-   assert.equal(digest,pins[key],'Changed successor declaration '+key);
+   assert.equal(digest,expected[key],'Changed successor declaration '+key);
  }
  assert.deepEqual(seen,new Set(successorOwners),'Incomplete successor controller');
  return true;
@@ -37,9 +42,13 @@ const added=[
  ["(anonymous)","8ab556c4480a21a19fdef1229631667502a996e5bf3bc76489c529244dfe879e"],
  ["(anonymous)","a3a7bcec8def7a1aa75feb831456d8a20df7f75a0e0fb5639f1a53ab03991c53"]
 ];
-export function successorHelpers(helpers){
+const projectedHelpers=[
+ ['admittedReceipt',modeled.admittedReceipt],['attachSuccessor',modeled.attachSuccessor],
+ added[2],added[3],['check','afd711837352dc62d49e019f5567bcc6225ca42991db08b889c2d76c7ce32af5']
+];
+export function successorHelpers(helpers,projected=false){
  return helpers.flatMap(row=>{
-   if(row[0]==='checkedGraphOperations')return [...added,['checkedGraphOperations',pins.checkedGraphOperations]];
+   if(row[0]==='checkedGraphOperations')return [...(projected?projectedHelpers:added),['checkedGraphOperations',pins.checkedGraphOperations]];
    if(row[0]==='signAndSubmitDraft')return [['signAndSubmitDraft',pins.signAndSubmitDraft]];
    return [row];
  });

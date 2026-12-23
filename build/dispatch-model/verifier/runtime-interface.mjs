@@ -145,7 +145,9 @@ export function classifyCallbacks(bundle){
      custodyCommit=verifyHandleBrowser(tree,text);
      verifyProgressBrowser(source,tree,text);
    }
-   const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text);
+   const projected=path==='/manager-app.js'&&Boolean(readDoc(bundle,'prism-workspace-source').runtime.handoffReview?.successor);
+   const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text,projected);
+   if(projected)assert.ok(served,'Missing successor consumer');
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);
    const overlapsModel=node=>ranges.some(([a,b])=>node.start<b&&node.end>a);
