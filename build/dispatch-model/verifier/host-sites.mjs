@@ -1,3 +1,4 @@
+import {sharedBrowserSites,sharedWorkerSites} from './shared-sites.mjs';
 import {graphVersionImage} from './graph-version.mjs';
 import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setupFlowPin} from './setup-flows.mjs';
 import {reviewedSigningSites,reviewedJointEditorSites} from './signing-sites.mjs';
@@ -605,6 +606,10 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  const signingModel=cutover||digest===signingFlowsImage||correctedStage||digest===stagePlanImage||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||digest===namespacePageImage||setupModel;
  const mediaReader=cutover||digest===readerMediaImage||correctedStage||digest===stagePlanImage||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||digest===namespacePageImage||setupModel;
  const composed=digest===reviewedEditorTransaction||digest===reviewedRegistration||digest===reviewedProbeImage||reviewedRuleImages.includes(digest);
+ if(digest===sharedEnrollmentImage){
+   if(path==='/manager-app.js')matchSites(rows,tree,sharedBrowserSites);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,sharedWorkerSites);
+ }
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree,setupModel?4:signingModel?3:policyImages.has(digest)?2:flowImages.has(digest)?1:0);
  }
@@ -743,7 +748,15 @@ export function reviewHostSites(rows,tree,display,issuer){
 function insideOwner(tree,owner,hits){
  let declarations;
  if(owner==='default')declarations=tree.body.filter(n=>n.type==='ExportDefaultDeclaration');
- else if(owner.startsWith('probeSources.')){
+ else if(owner==='accounts.audienceEvent'){
+   const member=(node,key)=>node?.type==='MemberExpression'&&!node.computed&&node.property.name===key;
+   declarations=tree.body.filter(n=>{
+     if(n.type!=='ExpressionStatement'||n.expression.type!=='CallExpression')return false;
+     const {callee,arguments:args}=n.expression;
+     return member(callee,'addEventListener')&&callee.object.name==='document'&&args.length===2&&
+       member(args[0],'type')&&member(args[0].object,'audienceEvent')&&args[0].object.object.name==='accounts';
+   }).map(n=>n.expression.arguments[1]);
+ }else if(owner.startsWith('probeSources.')){
    const groups=tree.body.filter(n=>n.type==='VariableDeclaration'&&n.declarations[0].id.name==='probeSources');
    assert.equal(groups.length,1,'Missing probe sources');
    declarations=groups[0].declarations[0].init.properties.filter(p=>

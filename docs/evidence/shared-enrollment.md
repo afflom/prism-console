@@ -86,3 +86,46 @@ After [the private row review](private-rows.md#independent-review) the
 inventory is 708 reviewed and 107 open. The [three additional stream
 retry cases](https://github.com/afflom/prism-console/pull/8#issuecomment-8012078225)
 remain open on this input. This image is for review only.
+
+## Independent account and dispatch review
+
+On the exact shared input above the inventory after this review is
+**726 reviewed and 89 open**. The image and its runtime claims are unchanged.
+The [site list](../../build/dispatch-model/verifier/shared-sites.mjs) binds
+18 additional callbacks to this image, their source digests and their
+enclosing declarations. The two changed drawer functions have new reviews.
+The earlier fixture retains its original results.
+
+| Area | Sites | Evidence |
+| --- | ---: | --- |
+| Account interpreter | 6 | v7 write restrictions, values, effects, two interpreters and the audience event listener |
+| Browser streams and drawer | 7 | [normalization and predicate](https://github.com/afflom/prism-console/pull/8#issuecomment-8011641985) and [retry review](https://github.com/afflom/prism-console/pull/8#issuecomment-8012078225) |
+| Worker | 5 | [four projection adapters](https://github.com/afflom/prism-console/pull/8#issuecomment-8011908261) and [kernel request handling](https://github.com/afflom/prism-console/pull/8#issuecomment-8011998289) |
+
+The account model specifies allowed destinations, workflow steps, role
+selection, request fields and event handling. The reviewed JS functions
+interpret those choices and invoke the existing UI, transport and storage
+operations. The listener is tied to the document change event selected by
+the model. Moving it to another event source loses the review.
+
+From build/dispatch-model with the inputs above, run
+
+```sh
+node tests/account-flows-session.mjs --enrollment
+node tests/shared-account-session.mjs
+node tests/shared-enrollment.mjs
+```
+
+On 3eb80adf the native run covered 8,000 cases and six explicit session
+tests. It detected 59 rule changes and rejected four forbidden writes,
+ten invalid model changes and 29 altered functions. The shared input has
+identical account rules and code for the tested paths. Its separate
+delayed-response test discarded successes and errors after changes to
+the session lock, credential, subject, certificate or key availability.
+It checked three signed-out entry cases, current-user readback and the
+audience listener. The requests and renderer were simulated.
+
+The shared comparison rejects 44 digest and owner substitutions across
+these sites and the four earlier worker sites, plus a changed listener
+binding. It keeps both subscribeSource and checkStream open. The
+remaining inventory comprises 65 browser and 24 worker callbacks.
