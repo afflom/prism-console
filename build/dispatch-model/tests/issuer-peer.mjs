@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {createHash,KeyObject} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {exerciseConsent} from './issuer-slot-browser.mjs';
 import {canonical} from '../verifier/canonical.mjs';
@@ -11,19 +11,8 @@ import {projectVisibility} from '../bootstrap/project-visibility.mjs';
 import {sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
-export async function disposableIssuer(){
- const model=JSON.parse(readFileSync(new URL('./peer-origin.json',import.meta.url)));
- const keys={
-  RS256:await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']),
-  EdDSA:await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
- };
- const clients=Object.keys(keys).map(algorithm=>({client_id:'client-'+algorithm,redirect_uri:'https://client.example.test/'+algorithm,algorithm}));
- model.openid={jwksPath:'/oauth/identity/jwks.json',keys:Object.entries(keys).map(([alg,pair])=>{
-  const pub=KeyObject.from(pair.publicKey);
-  return {...pub.export({format:'jwk'}),alg,kid:'issuer-'+sha(pub.export({format:'der',type:'spki'})),use:'sig'};
- }),clients};
- return {model,keys};
-}
+import {disposableIssuer} from './disposable-issuer.mjs';
+export {disposableIssuer};
 
 export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false){
  assert.ok(!reviewed||bound);

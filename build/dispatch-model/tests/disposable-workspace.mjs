@@ -1,6 +1,6 @@
 // Shared isolated package for browser handoffs. No external publisher.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -10,9 +10,8 @@ import {resolve,join} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
 import {createWorkspace,startWorkspace,recoverWorkspace} from '../publisher/on-demand.mjs';
 import {modeledRequest,verifyModeledInstallation,bindSlotPackage} from '../verifier/publisher-installation.mjs';
-const {publisherResolver}=await import('./publisher-resolver.mjs');
-const {fixtureDirectory}=await import('./runtime.mjs');
-const {disposableIssuer}=await import('./issuer-peer.mjs');
+import {materializedOperator} from '../publisher/adapter.mjs';
+import {disposableIssuer} from './disposable-issuer.mjs';
 export async function withDisposableWorkspace(exercise){
 const dir=mkdtempSync(join(tmpdir(),'private-member-'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -28,14 +27,13 @@ try{
  const request=modeledRequest(image,modelBytes,{modelSha256,imageSha256});
  const requestSha256=sha(canonical(request));
  const packageManifestSha256=execFileSync(process.execPath,['bootstrap/package-slot.mjs',packageDirectory,
-   '--model-grants',path,modelSha256,imagePath,imageSha256,requestSha256],{encoding:'utf8',cwd:root}).trim();
+   '--model-materialized',path,modelSha256,imagePath,imageSha256,requestSha256],{encoding:'utf8',cwd:root}).trim();
  const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
- const directory=fixtureDirectory();
- const resolver=await publisherResolver(image,async()=>{throw Error('External')},false,undefined,false,undefined,'issuer-reviewed');
- let active;
- const operator={review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
-   activate:p=>{active=p},resolveActive:()=>active,mount:()=>{},withdraw:()=>{active=null},
-   restore:(_,bytes)=>assert.equal(sha(bytes),'4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01')};
+ const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]};
+ const pair=generateKeyPairSync('ed25519');
+ const operator=materializedOperator(workspace,{review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
+   authorizationKey:pair.publicKey.export({format:'jwk'}),
+   authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')});
  const pins=createWorkspace(workspace,operator);
  const {ledgerSha256,slotSha256}=pins;
  running=await startWorkspace(workspace,operator);
@@ -66,9 +64,10 @@ try{
    fetch:req=>running.route.fetch(req),
    async restart(){await running.stop();running=await startWorkspace(workspace,operator) }});
  if(failed)throw failed;
- assert.deepEqual(resolver.unknown,[]);
+
  await running.stop();
  await recoverWorkspace(workspace,operator,true);
+ await assert.rejects(startWorkspace(workspace,operator),/Workspace retired/);
 }finally{
  server?.close();
  await running?.stop();

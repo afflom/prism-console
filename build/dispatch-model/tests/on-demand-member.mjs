@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {resolve,join} from 'node:path';
 const enrollment=resolve(process.argv[2]),founding=resolve(process.argv[3]);
-const {enrollmentJourney,observeMemberAcrossRestart}=await import(join(enrollment,'tests/enrollment-hosted.mjs'));
+const {enrollmentJourney,observeRetainedMemberSession,observeMemberAcrossRestart}=await import(join(enrollment,'tests/enrollment-hosted.mjs'));
 const {checkHostedReport,enrollmentPackage,verifiedInstallation}=await import(join(enrollment,'verifier/enrollment-journey.mjs'));
 const {observeMemberSession,prepareStewardApproval,reopenApprovedMember}=await import(join(founding,'verifier/founding-access.mjs'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -49,6 +49,16 @@ await withDisposableWorkspace(async slot=>{
  assert.equal(before.session.effectiveRoleRead.role,'member');
  assert.equal(after.session.effectiveRoleRead.role,'maintainer');
  assert.equal(before.readback.responsesOffLedger+after.readback.responsesOffLedger,0);
+ const approved=slot.gateway.directory;
+ await slot.restart();
+ assert.equal(slot.gateway.nextSequence,2);
+ slot.gateway.assertCurrent(verifiedPackage,approved,2);
+ assert.throws(()=>slot.gateway.assertCurrent(verifiedPackage,approved,1),/sequence/);
+ const retained=await observeRetainedMemberSession({origin,profile:memberProfile,identity:installation.ledger,
+   expectedHandle:member.handle,expectedKeyFingerprint:member.keyFingerprint,observeSession:observeMemberSession});
+ assert.deepEqual(retained.session,after.session);
+ assert.equal(retained.readback.responsesOffLedger,0);
+ console.log('Resumed approval',retained.readback.responsesChecked,'checked');
  console.log('Disposable enrollment',run.responsesChecked,'responses,',restarts,'restarts, member transition',
    before.readback.responsesChecked+after.readback.responsesChecked,'checked, zero off ledger');
 });

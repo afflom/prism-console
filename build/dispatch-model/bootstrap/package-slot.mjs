@@ -10,7 +10,8 @@ import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
-const grants=process.argv[3]==='--model-grants';
+const materialized=process.argv[3]==='--model-materialized';
+const grants=materialized||process.argv[3]==='--model-grants';
 const shell=grants||process.argv[3]==='--model-shell';
 const media=shell||process.argv[3]==='--model-media';
 const custom=media||process.argv[3]==='--model';
@@ -95,6 +96,14 @@ if(shell){
        });
      }
 ${dispatch}`);
+}
+if(materialized){
+ const worker="(await import('data:text/javascript;base64,'+Buffer.from(edge).toString('base64'))).default";
+ const probe="res.headers.get('x-uor-genesis-substrate')==='dns-uor+rekor+uorc'";
+ for(const needle of [worker,probe])assert.equal(slot.split(needle).length,2);
+ slot=slot.replace(worker,'await openMaterialized(image,edge,imageSha256)')
+   .replace(probe,"res.headers.get('x-prism-installation')===imageSha256");
+ slot+='\n'+readFileSync('publisher/materialized.mjs','utf8');
 }
 const files={
  'publisher-testnet.json':bytes,'publisher-installation-request.json':request,

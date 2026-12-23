@@ -1,8 +1,9 @@
+import {isDeepStrictEqual} from 'node:util';
 // Single private workspace, one live gateway at a time. Only a trusted
 // operator adapter can provision a resolver and route. No public admin API.
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
-import {lstatSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
+import {lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {bindSlotPackage} from '../verifier/slot-package.mjs';
@@ -48,6 +49,7 @@ export function createWorkspace(workspace,{packageDirectory,review}){
  const previous=recovery(root);
  mkdirSync(workspace,{mode:0o700});
  save(join(workspace,archive),previous);
+ save(join(workspace,'directory.json'),JSON.stringify({pins,nextSequence:1}));
  initialize(join(workspace,'ledger.sqlite'),pins.ledgerSha256);
  const lock=join(workspace,'lease.sqlite');
  save(lock,'');
@@ -105,18 +107,46 @@ export async function startWorkspace(workspace,operator){
    const database=join(workspace,'ledger.sqlite');
    privatePath(database);
    const bindings=await operator.bindings(pins);
+   const path=join(workspace,'directory.json');
+   privatePath(path);
+   let state=JSON.parse(readFileSync(path));
+   assert.deepEqual(state.pins,pins);
+   assert.ok(Number.isSafeInteger(state.nextSequence)&&state.nextSequence>0);
+   const persist=next=>{
+     writeFileSync(path+'.next',JSON.stringify(next),{mode:0o600,flush:true});
+     renameSync(path+'.next',path);
+     state=next;
+   };
+   if(state.nextSequence===1&& !state.directory){
+     persist({...state,initial:bindings.directory,directory:bindings.directory});
+   }
+   assert.ok(state.directory&&state.initial,'Missing private directory');
+   // Accept either the original seed or the current operator snapshot.
+   if(!isDeepStrictEqual(bindings.directory,state.initial))assert.deepEqual(bindings.directory,state.directory);
    activated=true;
    await operator.activate(pins,root);
-   gateway=await mountTestnet({packageDirectory:root,pins,bindings:{...bindings,database},
+   gateway=await mountTestnet({packageDirectory:root,pins,bindings:{...bindings,directory:state.directory,database},
      resolveActive:origin=>operator.resolveActive(origin)});
    const route={fetch:request=>gateway.fetch(request)};
    unmount=await privateRoute(workspace,pins.origin,route);
    await operator.mount(pins,route);
    const control={
-     assertCurrent(vp,directory){gateway.assertCurrent(vp,directory)},
-     async reopen(directory){
+     get nextSequence(){return state.nextSequence},
+     get directory(){return structuredClone(state.directory)},
+     assertCurrent(vp,directory,sequence=state.nextSequence){
+       assert.equal(sequence,state.nextSequence,'Unexpected approval sequence');
+       gateway.assertCurrent(vp,directory);
+     },
+     async reopen(directory,sequence){
+       assert.equal(sequence,state.nextSequence,'Unexpected approval sequence');
+       assert.ok(Number.isSafeInteger(sequence+1));
        if(stopping||changing)throw Error('Gateway unavailable');
-       changing=gateway.reopen(directory).then(next=>{gateway=next});
+       const snapshot=structuredClone(directory);
+       changing=gateway.reopen(snapshot).then(async next=>{
+         try{persist({...state,directory:snapshot,nextSequence:sequence+1})}
+         catch(error){await next.close();throw error}
+         gateway=next;
+       });
        try{await changing;return control}finally{changing=undefined}
      }
    };

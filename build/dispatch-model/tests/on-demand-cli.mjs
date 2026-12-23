@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {request} from 'node:http';
@@ -8,7 +8,25 @@ import {generateKeyPairSync,sign} from 'node:crypto';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 const dir=mkdtempSync(join(tmpdir(),'testnet-cli-')),workspace=join(dir,'state');
-const args=action=>['publisher/testnet.mjs',action,workspace,...action==='stop'?[]:['tests/on-demand-operator.mjs']];
+const materialized=process.argv.includes('--materialized');
+if(materialized){
+ const pair=generateKeyPairSync('ed25519');
+ const config=join(dir,'operator.mjs');
+ const review={origin:'https://bridge.test',
+   imageSha256:'a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385',
+   requestSha256:'0b713bcc661d7599b03fd53a74af99daf556eba4725e86ed3ae95754cf88640c',
+   packageManifestSha256:'9c131e6621dfd30a456292b51b488e5f1c96389208ef1e40e43e1dfba73d916f'};
+ writeFileSync(config,`import {sign,createPrivateKey} from 'node:crypto';
+ const key=createPrivateKey({key:${JSON.stringify(pair.privateKey.export({format:'jwk'}))},format:'jwk'});
+ export default {
+   packageDirectory:'build/demand-local-1',review:${JSON.stringify(review)},
+   authorizationKey:${JSON.stringify(pair.publicKey.export({format:'jwk'}))},
+   authorize:bytes=>sign(null,process.env.BAD_AUTH?Buffer.alloc(1):bytes,key).toString('base64url'),
+   bindings:()=>({directory:{type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]}})
+ };`,{mode:0o600});
+ process.env.PRISM_OPERATOR_CONFIG=config;
+}
+const args=action=>['publisher/testnet.mjs',action,workspace,...action==='stop'?[]:[materialized?'publisher/adapter.mjs':'tests/on-demand-operator.mjs']];
 const run=(action,expected=0)=>{
  const result=spawnSync(process.execPath,args(action),{encoding:'utf8',timeout:60000});
  assert.equal(result.status,expected,result.stderr.slice(-500));
@@ -56,12 +74,22 @@ async function launch(action){
    observed.push(line);
    if(line==='Running')break;
  }
- assert.deepEqual(observed,['Disposable MCP route checked','Running']);
+ assert.deepEqual(observed,materialized?['Running']:['Disposable MCP route checked','Running']);
 }
 try{
  await launch('start');
  const identity=()=>readFileSync(join(workspace,'selection.json'));
  const initial=identity();
+ const active=join(workspace,'slot','active.json');
+ const archive=join(workspace,'recovery-1.51.0.json');
+ if(materialized){
+   for(const path of [active,join(workspace,'activation.json')]){
+     const original=readFileSync(path);
+     writeFileSync(path,path===active?readFileSync(archive):'{}');
+     assert.equal((await send('bridge.test','/mcp','{}')).status,503);
+     writeFileSync(path,original);
+   }
+ }
  assert.equal((await send('prism.uor.foundation','/mcp','{}')).status,403);
  assert.equal((await send('bridge.test','//prism.uor.foundation/mcp','{}')).status,403);
  const {prepareAccountEnrollmentStatement:p}=await gql(
@@ -74,6 +102,13 @@ try{
  for(const action of ['start','resume','retire','recover'])run(action,1);
  run('stop');
  assert.equal((await exit)[0],0);
+ if(materialized){
+   assert.ok(readFileSync(active).equals(readFileSync(archive)));
+   process.env.BAD_AUTH='1';
+   assert.match(run('resume',1).stderr,/Invalid Testnet authorization/);
+   delete process.env.BAD_AUTH;
+   assert.ok(readFileSync(active).equals(readFileSync(archive)));
+ }
  await launch('resume');
  assert.ok(initial.equals(identity()));
  await readMember();

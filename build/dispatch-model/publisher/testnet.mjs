@@ -22,7 +22,8 @@ if(action==='stop'){
  assert.equal(result,'stopped\n','Stop failed');
  console.log('Stopped');
 }else{
- const {default:operator}=await import(pathToFileURL(resolve(adapter)));
+ const {default:configured}=await import(pathToFileURL(resolve(adapter)));
+ const operator=typeof configured==='function'?await configured(workspace):configured;
  if(action==='retire'||action==='recover'){
    await recoverWorkspace(workspace,operator,action==='retire');
    console.log(action==='retire'?'Retired':'Recovered');

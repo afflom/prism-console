@@ -101,3 +101,51 @@ both reads agreed on the key. The transition checked 12 responses with
 zero off ledger. The workspace was then stopped and retired. Counts can
 vary with browser timing. The installation receipt and approval were test
 inputs only and were never written as publisher evidence.
+
+## Materialized Testnet operator
+
+From build/dispatch-model after the [reviewed fallback build](reviewed-origin.md),
+run the following with a new output directory.
+
+```sh
+node bootstrap/package-slot.mjs build/demand-local-1 --model-materialized tests/peer-origin.json ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8 build/replay-fallback/visible.json a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385 0b713bcc661d7599b03fd53a74af99daf556eba4725e86ed3ae95754cf88640c
+node tests/on-demand-cli.mjs --materialized
+```
+
+The CLI test generates a private disposable operator configuration and
+checks package 9c131e66. It exercises the ordinary command below. It
+also substitutes the archived parent and corrupts the selection record
+separately during service. Each request returns 503. An invalid signature
+on resume leaves the exact archived bytes active.
+
+```sh
+export PRISM_OPERATOR_CONFIG=/private/operator.mjs
+node publisher/testnet.mjs start "$WORKSPACE" publisher/adapter.mjs
+```
+
+Use the same adapter for resume, recover and retire. Stop takes the
+workspace alone. The private module exports a default object with
+packageDirectory, review (origin, imageSha256, requestSha256 and
+packageManifestSha256) and authorizationKey (trusted Ed25519 public JWK).
+Its authorize(bytes) obtains the unpadded base64url signature over the
+canonical isolated activation statement on every start or resume. It
+binds the package, slot, ledger and recovery image and excludes stable
+changes. The publisher keeps its signing operation outside this tree.
+bindings(pins) supplies the initial private directory and the matching
+OpenID keys for an issuer build. Optional attach(pins, socketPath) and
+detach(pins) connect and withdraw a separately managed private ingress.
+Without them the listener stays on the private Unix socket.
+
+The gateway checks the signed file and the active image digest on every
+request. The package loads the reviewed kernel and assets locally without
+replacing fetch or claiming a DNS or transparency-log observation.
+Recovery disables the selection and compares the restored bytes with the
+pinned parent. The workspace stores the approved directory and next
+sequence together under its exclusive lease. The seed or the latest
+snapshot is required on resume. A missing state file fails closed.
+
+With #46 33053ff the bound member run above now uses this adapter and
+stops and resumes again after approval. The same profile retained the
+same account and maintainer authority across six further ledger checks,
+sequence two was required and retirement prevented another start. All
+signatures in these tests are disposable. Live publisher review remains open.
