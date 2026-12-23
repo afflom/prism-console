@@ -446,8 +446,8 @@ followed by a fresh standards-report.json for this exact subject.
 
 ```sh
 pin=1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef
-node verifier/release-handoff.mjs inspect "$pin" build/owner-fixed.json build/owner-fixed-capability-transcript-report.json
-node tests/release-handoff.mjs
+node verifier/release-evidence-handoff.mjs inspect "$pin" build/owner-fixed.json build/owner-fixed-capability-transcript-report.json
+node tests/release-evidence-handoff.mjs
 ```
 
 [This inspection](owner-handoff-inspection.json) found runtime.accepted
@@ -475,8 +475,8 @@ to other branches refer to trusted build/dispatch-model directories.
 | directory, reviewer, publicKey | Trusted publisher directory, maintainer URI and Ed25519 public KeyObject |
 
 ```sh
-node verifier/release-handoff.mjs request "$pin" "$OPERATOR" "$NEW_DIR"
-node verifier/release-handoff.mjs verify "$pin" "$OPERATOR" "$NEW_DIR" "$DETACHED_ENVELOPE"
+node verifier/release-evidence-handoff.mjs request "$pin" "$OPERATOR" "$NEW_DIR"
+node verifier/release-evidence-handoff.mjs verify "$pin" "$OPERATOR" "$NEW_DIR" "$DETACHED_ENVELOPE"
 ```
 
 Request reproduces the workspace and reviews both journey inventories

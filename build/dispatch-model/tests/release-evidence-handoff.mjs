@@ -1,7 +1,7 @@
 // Regression for the refusal path. This image cannot issue a signing request.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {inspectGeneration} from '../verifier/release-handoff.mjs';
+import {inspectGeneration} from '../verifier/release-evidence-handoff.mjs';
 const raw=readFileSync('build/owner-fixed.json');
 const pin='1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef';
 const report=JSON.parse(readFileSync('build/owner-fixed-capability-transcript-report.json')).report;
