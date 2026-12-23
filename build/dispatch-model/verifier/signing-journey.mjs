@@ -1,0 +1,136 @@
+// Check that the console reads its signing rules from the source model, and
+// that only reviewed code applies them.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+export const marker='@prism:signingJourney@';
+const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
+export const field={$json:{$get:[input('ui'),'signingJourney']}};
+export const projection={$get:[input('root'),'runtime','signingJourney']};
+export const limits=[1,6];
+// The rules as reviewed, with the one editable number at its default.
+const rules='d3c1f2b6b86db54cdf78aa55b1705ce91855a82cb3f55da4ac5ee511d5383612',compiled='b9be3f52eddc66eb33f2941367f1d856b4b44195e43b4db8f01851406ba4fcfb';
+export const branch={$branch:[{$equal:[input('piece'),marker]},field,input('piece')]};
+export function signingJourneyPart(source,drivers){
+ const model=source.runtime.signingJourney,count=drivers.controller.filter(p=>p===marker).length;
+ if(!model&&!count)return [];
+ assert.equal(count,1,'Missing or repeated signing projection');
+ const {attempts}=model;
+ assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
+ assert.equal(sha(canonical({...model,attempts:6})),rules,'Unreviewed signing rules');
+ const found=[];
+ (function visit(x){
+   if(!x||typeof x!=='object')return;
+   if(Object.hasOwn(x,'signingJourney'))found.push(x.signingJourney);
+   Object.values(x).forEach(visit);
+ })(source.runtime.services['compiler.assetDocuments']);
+ assert.deepEqual(found,[projection],'The rules do not come from the source model');
+ const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
+ assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
+ assert.equal(check[1],compiled,'The compiler checks other rules');
+ const at=drivers.controller.indexOf(marker);
+ assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
+ return [JSON.stringify(model)];
+}
+// Exact bodies of the callbacks between the account key and the platform view.
+// They stay counted until someone other than the author reviews them.
+export const helpers=[
+ ['journeyIs','f57c86b9370a74f184d43dec2f0fc9b59599b9e63e42ae74d547cf8842dd30e2'],
+ ['(anonymous)','53214496d8ec86bf335c03eddd1a6154a2975299f1c9bd3c1d534362092e427c'],
+ ['journeyStep','0c4c1b5fbb6e69e78b0d46853b74fbd6d23d80600b33cc6800094bf2085cf116'],
+ ['journeyText','e2322f678390df01f33b378eaa6c1747ca26851416314df4a96318f2291af2dd'],
+ ['(anonymous)','64d3317ccda7505a08d5dd0d8e75a025c3091fc55899598a439d91fe02b946ea'],
+ ['(anonymous)','48d74e04888c93748e9b1df534a5868c1e522f335c50ba7b796322bf730ec7d3'],
+ ['journeyView','14550e5ac1100a678eaf7ca33451e3336bf5058448759f1fcafcec3313cd17c0'],
+ ['(anonymous)','5a3c168a0d7df5ade7bdfe62ee69b554903086997061edd6fcd710416bab7ea2'],
+ ['(anonymous)','dd520963dce3477370360aea73f4a4dd5b3f1f3e6224f428fc2b338e263b94a6'],
+ ['(anonymous)','0c51e04a9193009b91523292557cf141cb5ed70731d3705e10beb9c0adcd020c'],
+ ['journeyStatus','f1c3e53c8810012c2a7296e2e5614c83c6eb21e1a80cf80cf49f61a3bcb0f93a'],
+ ['(anonymous)','c4281ba930ff572780ac43080e377a4159850286db591fc2308933dfcd0c4224'],
+ ['journeyAsk','bc5604095289fe8526a0462548aef9114d50cc5e94be2d14df70a66814b1be60'],
+ ['journeyWrite','ac206dd9b088f1fd7e9d1dd41e8f27665dfe3767e387fe4bcb5ba4c1080d9f0f'],
+ ['(anonymous)','83dcc53f889375b55a5cf108933ef168a6c9e790f824dbc8690d5a8d58d7c180'],
+ ['signedEnvelope','0bdae1b322615258379d87e4b03add2d0e3c0c9ac874e2baeb06c694751ba8a5'],
+ ['draftOptions','0ce62d83358c2664168d4a5cb0c80061516fc9185046598b9fb38d0ead3d0f91'],
+ ['journeyOwner','90bc5d805a88d762d883c1f14c6c3f07cdb1a97dafa54701130cd1d94fa7f09f'],
+ ['waitForCausalWrite','34db31dd48d485722e27168c42d51160a143dbe73ff6667aac04bf77640cc387'],
+ ['(anonymous)','f9b1697ac83af5e2a85b228aff0362e40485369326bb4d01c65d5d647265aacf'],
+ ['(anonymous)','02da9d2bb0f520b0dd65a8ef99d818b6284bff5fdd0413e49a59f207aa28dfe9'],
+ ['countersignParts','60d8729b0a02d34365da029458eb2516e17d547bfdcf497ca805c7e0a57ab8c6'],
+ ['i','e230c2dd22c3da2dced3b75bacac82fc6553c336ab3a089e82c9a20d9c7eeb5b'],
+ ['(anonymous)','62e1fa74ad3ef72e7790c72c399785c7055dbf1e5e6d3837c18d59476f507128'],
+ ['(anonymous)','3f5b520f10612fc11cdca300827c295c8f901e490ecfa92a2cfd7f25ffa2d477'],
+ ['(anonymous)','97ab13447d8a10351cc3f00a16e9e9c5c88b0db5fd2ef321bba9675c0b0e8d5e'],
+ ['(anonymous)','e734d2f265d6421f3c871417335bedea33de5eee35a8f0bbc289798a6dadf4f4'],
+ ['signAndPromoteProposal','1137b6fa9b6ce7fb299e0b2e58708a92536f111c93b62e2a47a5ceeac94a7a83'],
+ ['o','e7949e5925ef8d7d3bc7e439cb8cc2f1c51639434dab10d94588203f5ac84e8b'],
+ ['(anonymous)','1cdb3ad631b441d4994c560259df33ea70f844993f4efd3c041955c328983a3c'],
+ ['j','27a018b08f989955b04f0abe2cb91c2b46e08b4f4691c8083dc66b07c0891a78'],
+ ['(anonymous)','2f2a0ae168f4796498d94865029131b97b0175926729de4650c83ca3db356c98'],
+ ['(anonymous)','7cbce95c989fdda7202a4e8cfc3b8431ee6b42a5a3925009c10a377b34c4a1ff'],
+ ['changeKey','2b1d0eab5ec182a6a15d0403c4e38f48bc90fd7d31bf9b16fbacd18d89c933a5'],
+ ['patchSeries','eb30106faaf5e6fe1b90fd9e51cffa33c586d0e106bd7c4e57553abe0ff0f37f'],
+ ['patchNumber','bc0ba22828dfc0808cbd6d83729f56d161a000cea4af5b56328929a443b866aa'],
+ ['(anonymous)','ca5d9f3e1239971ba63b1004e4b33c024b73f052b4284de86f9ac086b2bc0b38'],
+ ['reviewDecision','d7454739c383cf1fc98cf90b31a7af97f0952fa0546aef82d9525cb8daba682b'],
+ ['(anonymous)','9f1188323d0cbbbc373af2445c90dbb95681d1dde5f8139dfe0d77a0fcce9520'],
+ ['(anonymous)','ad825aad2ee85555a1fb1915e7a786f1b628363b93df1f13c08e1756fd91951d'],
+ ['changedTargets','d0a0034245481c2ccff52a7cf38e03160906d7110af2a5ca21f5950b4a289c72'],
+ ['(anonymous)','757f0d42264629abae371585e36e1bba8fe08c2029365268602e9656ca592b50'],
+ ['reviewRebase','3b0442d5a8c66db6be5b99c41f95b3912ad045567330920757bf2fd7366cbd2b'],
+ ['proposalPage','90c0afa22d2d16a65625fb563915c7c7a26a00ae4edc58a19e088e5a790ff6a7'],
+ ['queueControls','fe1beb94761ca34c1bd2a41556fce59ddd74be40c9540878e587f6a12dda4f30'],
+ ['(anonymous)','9e00c7c4faa36975d750ae3d618240c6ad80ea5d1c40a6e2a89ae98b4c4b0536'],
+ ['visibleProposals','111b74cc05e3993363c08787456c4e150cbb08cfaa1a2f9e1c634aaf1aea50f3'],
+ ['k','8752c99cf3c0108c65cbe72b8ee339a16f90bd97fa82d23eec195e003b9947e2'],
+ ['(anonymous)','ea7dc9425593d43acaae51260c8ee86a2511492e8212619280da147845c70ff3'],
+ ['h','33d3d1abb3609070e53337ecd74c72aabe022ba14298de786f78767409ccad51'],
+ ['log','fcc618cc9cb302fdfd76f32f9848c7574c279962ca1b0f9d023a343b3755a0f8'],
+ ['version','f6ad447abccdb867b226bd06f48ea0fe298863dfcc5c57af2afdc278aa42a416'],
+ ['(anonymous)','f16a7c9fe202a92a9a34a9483660eeecfc4be7a62726b6e8c81c2bbca1d0b222'],
+ ['reviewedProposal','c5980228c12d1d837f08bbd1b291fce2a4df72397ee7feb4c4c7c7254413278d'],
+ ['(anonymous)','f7e9a8b77017999240f9a57b272b3169b19bff3be47e8264935c9e889201e497'],
+ ['signReviewedRow','1cd96174e601245f590a799e8ffdc937b5a34d970238f98041cf7e5c6bfa2974'],
+ ['deriveDraftKey','fd32d60536c76b94b61233693fc3d7a515ad1e6f03559b740a615d13becd4c20'],
+ ['cmpSemver','69897417b4a1aa3305f4d5bbf41604879930986a1062a17d5cfea8fc643b916d'],
+ ['(anonymous)','d747b0525b00d19fa5a05cc89dfd3ac6e395affb66f8a502f214bbdb3aac166b'],
+ ['(anonymous)','d747b0525b00d19fa5a05cc89dfd3ac6e395affb66f8a502f214bbdb3aac166b'],
+ ['dismissScmDraft','9bbf0a1005e7d8c949790d3e2c2d2362a0f3f9cb76d11d9cc897e5aeb6cb51b8'],
+ ['(anonymous)','9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c'],
+ ['setScmNamespaceScope','11da9b52b8af9ef318c6656a49c88c6dfd811ea702944cf5b59f5dd2a42b0913'],
+ ['refreshPersonalNamespacePrisms','54e81d2fd205c9cd3bf3dadeaf8b4bf51dd6c8ac47cbfc6b7ee689671aeb6800'],
+ ['(anonymous)','5e045bec8b3f4553bda79744a5d1ca1493a761eb874f2f187f5e6347adb15fb4'],
+ ['(anonymous)','9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c'],
+ ['(anonymous)','761aa4656563fa20ad4938a0cf7ca53063701433de53ccf53ecd6204167ae025'],
+ ['signAndPublishPersonalDraft','49acc83bd790a78a419214bde3a50232b77c9b85f7bb4a461ccedb7b6822877b'],
+ ['(anonymous)','9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c'],
+ ['(anonymous)','5e9418ed6360700a18bf6bda5c219e8fb0c7119599761f7d55bddcf855b05861'],
+ ['(anonymous)','cb72731470e7b93ae39c66f099734c796b3e64189d7f423bafc54c728e6ac961'],
+ ['stageAsset','c3b51ab1d5ec24f3802e491210d15c074686f45c38f2c5796273b3e17ab577ce'],
+ ['stageRelease','66ec03e2d991810e16493be6e518fbcccb329b5d9f64267b57e299ef98bd10d9'],
+ ['(anonymous)','3fd4b8d6e0479f665b6e6587a3e9f43c31dab818e26e62293775f014ee902ac2'],
+ ['(anonymous)','980b70b54dcb9b050b15bed90847be04ddfe00dc8c420b517077cd9f932dd50c'],
+ ['signAndSubmitDraft','601719a48f4b6865bfd1a3d70f5e41185bfd5490bb9337b0a013330aabfacae3'],
+ ['w','16965b146fb0e0c40144fa3b93fe835efc911c493f34a387dfc08c1914d25f2a'],
+ ['(anonymous)','072cf869da314fef5b41b064d47fea55e104d70f42606c8f7301d86b83194dd5'],
+ ['(anonymous)','d0ebf94d1daa8f60b1b4041b3cf60774ef347f872468b6f2056a2ec107a992a5'],
+ ['(anonymous)','9f60a2fd8b064a0c2a24159b0e41deec3cd30308bec341238822f6299a6cc7f2'],
+ ['(anonymous)','25d6c33b8eb880f6687ddaa80c0a3d202fd2b637583691187c067e08eefaaad4'],
+ ['refreshScmDrafts','96d469badd296ad8d95ae67be1f05ab66b38d624a2e99963cfdcdf606bcbf149'],
+ ['(anonymous)','9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c'],
+ ['(anonymous)','833b3f54e6632e37b2210505db262df208831d9edd83de0de60e4025b05e3336'],
+ ['(anonymous)','13811bea18a63e6dd9274686a46182256e76b354e3c0cad667bf93bd49909f00'],
+ ['(anonymous)','4767264dd2e97d98ac8b046b5faae1945fbce78e17c2c9b287f6b752490d20db'],
+ ['(anonymous)','a473b71a76d4b27c5ee618ed555de0cd383eab1ed0c13a9c3244ac6a3943cf6d'],
+ ['(anonymous)','85ca5683121e9952c2eb67bb63f9ad4e6681bfcde99b55822314a41851349643'],
+ ['(anonymous)','d8ed9dcb0e37902806ee9dedf100a534d45c2b57b99b8bb722f25d5c11becd8a']
+];
+export function matchSigningHelpers(row,tree){
+ const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
+ const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
+ // Besides functions, the group holds the projected rules and the page state.
+ assert.deepEqual(kept.filter((_,i)=>(part[i].declaration??part[i]).type!=='FunctionDeclaration'),['signing','queueOffset,queueFilter,queueRequest','filteredCount','renderedProposals','scmNamespaceScope'],'Signing rules outside the source model');
+ assert.deepEqual([row.mixed,row.model],[0,0]);
+ const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
+ assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),helpers,'Changed signing helper');
+}
