@@ -11,6 +11,14 @@ export const branch=rest=>({$branch:[{$equal:[input('piece'),marker]},field,rest
 export const fixed=digest=>({$equal:[{$blake3:{$canonical:model}},digest]});
 // The rules as written, and their digest in the compiler.
 export const rules='d4b7d3d0759b0af738d846c169cccd7c32a1d791957bb471dddbfdf24ec49b17',compiled='2b8e5be967137464471d5bb3d3d0062e94fc36962ac2d659b57fb3ddb859f312';
+// The same rules after bootstrap/media-labels.mjs. A digest that only came with
+// an item is not called verified.
+export const labelled={rules:'598e5b428ee2ee02ac143eafa859bd4ef6ccb86f4502c0c39206f64a74be9d5e',compiled:'143aaff21a53131313bbd59002646b149df86757a8ae92272f0277852a079a83'};
+export const labels=[
+ ['item.kappa','blake3:verified-stream-entry','Unavailable'],
+ ['texts.mediaPill.then','Verified · {item.kappa:14}','Reported digest · {item.kappa:14}'],
+ ['texts.resolvedPill.then','Verified · {doc.kappa:14}','Reported digest · {doc.kappa:14}']
+];
 // Exact bodies of the functions that read the rules. They stay counted until
 // someone other than the author reviews them.
 export const helpers=[
@@ -56,7 +64,8 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- assert.equal(sha(canonical(browsing)),rules,'Unreviewed browsing rules');
+ const reviewed=[{rules,compiled},labelled].find(row=>row.rules===sha(canonical(browsing)));
+ assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
   if(!x||typeof x!=='object')return;
@@ -65,7 +74,7 @@ export function browsingPart(source,drivers){
  })(source.runtime.services['compiler.assetDocuments']);
  assert.deepEqual(found,[projection],'The browsing rules do not come from the source model');
  const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
- assert.deepEqual(checks.at(-4),fixed(compiled),'The compiler does not check the browsing rules');
+ assert.deepEqual(checks.at(-4),fixed(reviewed.compiled),'The compiler does not check the browsing rules');
  assert.ok(drivers.controller[at-1].endsWith('const browse=')&&drivers.controller[at+1].startsWith(';const streamTypes='));
  return [JSON.stringify(browsing)];
 }

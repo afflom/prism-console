@@ -174,8 +174,12 @@ const liveImages=new Set([
 ]);
 export const reviewedRuleImages=Object.freeze([
  '352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
- reviewedBrowsingImage,...liveImages
+ reviewedBrowsingImage,...liveImages,
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'
 ]);
+// The image with the platform view and the live review steps. The three view
+// functions are reviewed in tests/platform-review.mjs, --combined-live.
+const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']);
 // tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
 const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
@@ -186,12 +190,13 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree);
  }
- if(digest===reviewedBrowsingImage&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
+ if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  const live=liveImages.has(digest);
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
+ const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js'){
@@ -206,6 +211,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
      reviewSigningAdapters(rows,tree);
+     if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
      const selected=[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,
@@ -271,7 +277,7 @@ export function reviewHostSites(rows,tree,display){
  matchSites(rows,tree,display?.offline?sites.filter(([entry])=>entry!=='renderBootstrapAnchorHtml'):sites);
 }
 function insideOwner(tree,owner,hits){
- const declarations=tree.body.filter(n=>owner==='oidcJson'
+ const declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
    :n.type===(owner==='DirectoryUnavailable'?'ClassDeclaration':'FunctionDeclaration')&&n.id.name===owner);
  assert.equal(declarations.length,1,'Missing host context '+owner);
@@ -377,6 +383,22 @@ function reviewSigningAdapters(rows,tree){
      assert.ok(hit.kind==='library'&&!hit.reviewed);
      hit.reviewed={owner,category};
    }
+ }
+}
+// Every request, text, layout, binding and condition of these three functions
+// comes from the platform model. The five field parsers keep their own label.
+function reviewPlatformView(rows,tree){
+ const group=rows.find(r=>r.entry==='loadPlatformData');
+ assert.equal(group.classification.category,'model-target');
+ const sites=['loadPlatformData','loadSchemaStudio','renderStudioFields'].map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   'f442bf0fc571e64b9eda9c2f4fe8e1a2a771747b6f7a3e42a203fcd992cb66e0','Changed platform view inventory');
+ assert.deepEqual(sites.flatMap(([,hits])=>hits),group.callbacks,'Moved platform view');
+ for(const [owner,hits] of sites)for(const hit of hits){
+   assert.equal(hit.kind,'library');
+   if(hit.reviewed)assert.ok(hit.reviewed.owner===owner&&hit.reviewed.category==='generic-json');
+   else hit.reviewed={owner,category:'generic-interpreter'};
  }
 }
 function reviewEditor(rows,tree){

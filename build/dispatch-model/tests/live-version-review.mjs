@@ -11,8 +11,10 @@ import {canonical} from '../verifier/canonical.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const bytes=x=>Buffer.from(x),base64=x=>bytes(x).toString('base64');
-const raw=readFileSync('build/live-version.json');
-assert.equal(sha(raw),'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba');
+// Pass another image and its digest to run the same checks there.
+const [file='build/live-version.json',pin='4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']=process.argv.slice(2);
+const raw=readFileSync(file);
+assert.equal(sha(raw),pin);
 const image=JSON.parse(raw),app=image.assets['/manager-app.js'].bodyText;
 const tree=parse(app,{ecmaVersion:'latest',sourceType:'module'}).body;
 function declaration(name){
@@ -71,14 +73,19 @@ for(const invalid of ['1.51.99','1.52','1.053.0','1.53.0-alpha','1.9007199254740
 assert.equal(declaration('signAndPromoteProposal').split('await requireCurrentReview(i,e,parent)').length,3);
 console.log('Live parent, target, statement bytes, approval, promotion and custody checked');
 
-const parentRaw=readFileSync('build/issuer-browser-checks.json');
-assert.equal(sha(parentRaw),'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757');
+const [,,parentFile='build/issuer-browser-checks.json',parentPin='5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757']=process.argv.slice(2);
+const parentRaw=readFileSync(parentFile);
+assert.equal(sha(parentRaw),parentPin);
 const parentImage=JSON.parse(parentRaw);
 const worker=d=>d.assets['/artifacts/edge-translator-shim.js'].bodyText;
 const expected=worker(parentImage)
  .replace('MAX_EFFECT_STEPS=32;','MAX_EFFECT_STEPS=32,MAX_REQUEST_STEPS=48;')
  .replace('step<MAX_EFFECT_STEPS;step++){a.attach(e)','step<MAX_REQUEST_STEPS;step++){a.attach(e)');
 assert.notEqual(sha(expected),sha(worker(parentImage)));
-assert.equal(sha(worker(image)),sha(expected));
+// The preview step also reads the workspace with the queue. bootstrap/live-preview.mjs
+const preview=[["JSON.stringify({query:'{ releaseProposals }'})","JSON.stringify({query:'{ workspace { version revision } releaseProposals }'})"],
+ ['const rows=(await response.json()).data?.releaseProposals;if(!Array.isArray(rows))','const rows=(await response.json()).data;if(!rows?.workspace||!Array.isArray(rows.releaseProposals))']];
+const previewed=worker(image).includes(preview[0][1]);
+assert.equal(sha(worker(image)),sha(previewed?preview.reduce((text,[from,to])=>text.replace(from,()=>to),expected):expected));
 assert.equal(worker(image).split('step<MAX_EFFECT_STEPS;').length,2);
 assert.equal(worker(image).split('step<MAX_REQUEST_STEPS;').length,2);

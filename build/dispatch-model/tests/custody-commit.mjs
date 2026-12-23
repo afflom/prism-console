@@ -45,6 +45,7 @@ function read(name,digest){
 const parent=read('routed-headers','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9');
 const composed=new Map([
  ['--transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e'],
+ ['--combined-live','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be'],
  ['--combined-live-preview','6651655412c6415b005da2f266ac75170c4c3470b65d19834bb4c4038c14afce'],
  ['--edge-response','51b916f5ff088727459c5dbd894c5101beff785de18512374b8657ff0be1637e']
 ]).get(process.argv[2]);

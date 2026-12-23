@@ -34,6 +34,8 @@ import {factorSpan} from './factor-span.mjs';
 import {factorHeaders} from './factor-headers.mjs';
 import {installWorkspaceEditor} from './workspace-editor.mjs';
 import {installInteractionRules} from './interaction-rules.mjs';
+import {installCompilerParts} from './compiler-parts.mjs';
+import {installMediaLabels} from './media-labels.mjs';
 import {installFlatPaths} from './flat-paths.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
@@ -54,6 +56,16 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--combined-live',['media-labels','combined-live',installCombinedPreview,
+   'b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366','6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be']],
+ ['--media-labels',['shared-plans','media-labels',installMediaLabels,
+   '8c7abbdffd0fef0cfd49f37a7f9000f95d1e98ec7885947a65ed58a4769258e6','b991ffdf864f731d5317922542672bfc31b8ae55c8cc4e609effe42dfc503366']],
+ ['--shared-plans',['platform-paths','shared-plans',installCompilerParts,
+   '7e0bf5e73702427a93435aae4759fdd83b49107b39a1d122d6fa2bd3a6080608','8c7abbdffd0fef0cfd49f37a7f9000f95d1e98ec7885947a65ed58a4769258e6']],
+ ['--platform-paths',['browsing-platform','platform-paths',installFlatPaths,
+   'b60e1b3826fa26a4bcac1a6a3da2ebe81fd9acc41baf3757345732aa0b7d68cc','7e0bf5e73702427a93435aae4759fdd83b49107b39a1d122d6fa2bd3a6080608']],
+ ['--browsing-platform',['browsing','browsing-platform',installPlatformView,
+   'f94525acd581958deb4854d5f88c4fb0d3c200e821568ed94a3d88f024ac735f','b60e1b3826fa26a4bcac1a6a3da2ebe81fd9acc41baf3757345732aa0b7d68cc']],
  ['--browsing-paths',['browsing','browsing-paths',installFlatPaths,
    'f94525acd581958deb4854d5f88c4fb0d3c200e821568ed94a3d88f024ac735f','a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7']],
  ['--browsing',['combined-setup','browsing',installBrowsing,
@@ -150,10 +162,11 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
+ assets.set(library,{body:pack(lib)});
  assets.set(sourcePath,{body:pack(source)});
 }
 const first=await build(compiler);
@@ -162,9 +175,11 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installEdgeResponse||install===installCombinedPreview||install===installLivePreview||install===installLiveVersion||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
-if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals].includes(install))unchanged.push('/manager-app.js');
+const unchanged=[installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&install!==installAssistantRegistration?[]:['/artifacts/edge-translator-shim.js'];
+if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
+// Naming the repeated steps changes nothing that is compiled.
+if(install===installCompilerParts)assert.ok(compiler.equals(kernel));
 // This pass changes how a rule is written, not what is compiled.
 if(install===installFlatPaths||install===installCatalogLocals)assert.equal(sha(Buffer.from(bundle.wasmBase64,'base64')),sha(wasmBytes));
 assert.ok(child.length<8388608);

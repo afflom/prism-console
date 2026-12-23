@@ -11,6 +11,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 const name=process.argv[2]??'combined-paths';
 const raw=readFileSync('build/'+name+'.json');
 assert.equal(sha(raw),({
+ 'combined-live':'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  'combined-paths':'352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8',
  'browsing-paths':'a31e6353237ac27ccd84557dc5b9f09c432d57f215bb8ca8fd305901b01459e7'
 })[name]);

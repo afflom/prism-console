@@ -5,8 +5,10 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as sameRecord} from 'node:util';
 import {parse} from 'acorn';
-const raw=readFileSync('build/live-continuity.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),'f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6');
+// Pass another image and its digest to run the same checks there.
+const [file='build/live-continuity.json',digest='f56572cc5832b59025a2b8aa775ba4114bddc4f30558223336acc49a60ae38a6']=process.argv.slice(2);
+const raw=readFileSync(file);
+assert.equal(createHash('sha256').update(raw).digest('hex'),digest);
 const {assets}=JSON.parse(raw),script=assets['/manager-app.js'].bodyText;
 const journey=JSON.parse(assets['/artifacts/console-ui-model.json'].bodyText).userJourneys.find(j=>j.id==='MJ-38');
 const {body}=parse(script,{ecmaVersion:'latest',sourceType:'module'});

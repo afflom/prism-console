@@ -8,8 +8,10 @@ import {parse} from 'acorn';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
 
-const raw=readFileSync('build/live-approval.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),'130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a');
+// Pass another image and its digest to run the same checks there.
+const [file='build/live-approval.json',digest='130ee59016490023b5e9368ba547b38716b8026cca93d2afc765a3b01183601a']=process.argv.slice(2);
+const raw=readFileSync(file);
+assert.equal(createHash('sha256').update(raw).digest('hex'),digest);
 const {assets}=JSON.parse(raw),text=assets['/manager-app.js'].bodyText;
 const model=JSON.parse(assets['/artifacts/console-ui-model.json'].bodyText);
 const journey=model.userJourneys.find(j=>j.id==='J-24-race-free-causal-consistency-and-preview');

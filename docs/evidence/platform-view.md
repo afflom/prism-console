@@ -30,10 +30,29 @@ independently of the new identity work.
 - The verifier rejected three changed model projections and four paired
   library and script changes. Both engines passed 86 staging checks each.
 
-The platform group awaits independent review. The controller still
+The controller still
 coordinates request order, extracts proposal facts, selects the initial
 template and dispatches to the typed editor. No signing or workflow
 approval follows from the comparison.
+
+## Independent review
+
+Kevin's side reviewed the three served functions on `3780ce3f`, and again on
+`6d0bb02f`. `tests/platform-review.mjs` is written without the Chromium test.
+It runs both versions on random queues, schemas and operation lists, and
+compares the page, requests, bindings, parsed values, state and errors.
+
+- 12,000 sessions are equal, with stale replies, failed requests, missing
+  elements and locked sessions among them.
+- Each of the 82 values in the model matters. Changing any one changes a session.
+- Three altered functions are refused, and so are four sets of rules that differ
+  between the source, the published model and the page.
+
+The review accepts the 16 callbacks of the group on `6d0bb02f` only. Code still
+decides that a late reply is dropped, which facts of a proposal the card sees,
+that a ready proposal also has to be promotable, and that the first operation is
+selected when the model's choice isn't offered. The compiler itself doesn't
+check these rules. The release review does.
 
 ## Reproduce from build/dispatch-model
 
