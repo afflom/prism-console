@@ -914,3 +914,27 @@ The capability report covered 35 advertised capabilities and rejected
 failed. The synthetic 398-record rehearsal rejected 21 of 23 attachment
 requests and six receipt changes. The [installed child replay](installed-successor-check.md)
 uses independent signed observations on different bytes.
+
+### Combined platform and compiler comparisons
+
+Use the measurement procedure above with each image name. Both
+engines passed 36 positive and 79 negative standards checks per build.
+The independent capability comparison covered 11 checks on each engine,
+35 advertised capabilities and 21 rejected substitutions.
+
+| Image | Both bodies in bytes | Remaining bytes | Fixture writes / signatures |
+|---|---:|---:|---:|
+| [catalog-locals](catalog-locals-review.json) [6f268302](catalog-locals-measurement.json) | 8,378,404 | 10,203 | 174 / 175 |
+| [combined-live](combined-live-review.json) [6d0bb02f](combined-live-measurement.json) | 8,325,802 | 62,805 | 173 / 174 |
+
+Both transcripts failed runtime.accepted. Both copies failed ranks
+30 and 32 with zero verified results. Each fixture refused the runtime
+declaration, 16 staging alterations and 12 signed negative submissions.
+The synthetic successor rehearsal used 398 records on each build,
+rejected six changed receipts and refused 21 of 23 attachment requests.
+Those records describe the simulated attachment exercise only.
+
+The [installed worker comparison](installed-successor-check.md) stopped
+at the first refusal on the unsealed combined preview, after 96 writes.
+No later missing receipts are counted as independent failures. Neither
+candidate is ready for release.
