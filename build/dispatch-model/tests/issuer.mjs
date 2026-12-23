@@ -7,11 +7,11 @@ import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
 const raw=fs.readFileSync('build/bundle.json'),doc=JSON.parse(raw);
 const policy=JSON.parse(doc.assets[sourcePath].bodyText).runtime.issuer;
 const {discovery:d}=policy,origin=d.issuer;
-const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {DNS_CACHE,KERNEL_CACHE};');
+const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {DNS_CACHE,KERNEL_CACHE,issuerKeys};');
 const kernel=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'test');
 kernel.compiled=await host.compileKernel(kernel.wasmBytes);
 const cache=()=>{
- host.DNS_CACHE.set('prism.uor.foundation',{at:Date.now(),ipns:'issuer'});
+ host.DNS_CACHE.set(new URL(origin).hostname,{at:Date.now(),ipns:'issuer'});
  host.KERNEL_CACHE.set('issuer',{at:Date.now(),val:{...kernel,manifest:doc.manifest}});
 };
 cache();
@@ -23,7 +23,15 @@ const keys={
 const {storage,tmp}=grantStorage();
 const issuer={publisher:policy.publisher,keys,clients,storage};
 const env={PRISM_OPENID:issuer,PRISM_DIRECTORY:fixtureDirectory()};
-const call=(url,options={},bindings=env)=>host.default.fetch(new Request(url,options),bindings);
+const separate=d.jwks_uri===origin+'/oauth/identity/jwks.json';
+const isolated=separate?(await import('./isolated-ledger.mjs')).isolate():null;
+// Model the independent publisher JWKS binding from #35. The client
+// key set at the standard path is separate from the two test issuer keys.
+
+const publicKeys=separate?(await host.issuerKeys(issuer)).map(k=>k.jwk):null;
+const call=(url,options={},bindings=env)=>separate&&url===d.jwks_uri&&(!options.method||options.method==='GET')
+ ?Response.json({keys:publicKeys},{headers:{'cache-control':'no-store','x-prism-ledger':isolated.ledgerId}})
+ :host.default.fetch(new Request(url,options),!isolated?bindings:{...bindings,PRISM_LEDGER_ID:isolated.ledgerId,PRISM_WORKSPACE_LEDGER:isolated.workspaceLedger});
 const pub=origin+'/.well-known/openid-configuration';
 const refused=[];
 async function reject(id,response,status,error){

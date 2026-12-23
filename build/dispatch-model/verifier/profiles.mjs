@@ -5,7 +5,7 @@ import Ajv from 'ajv';
 import formats from 'ajv-formats';
 import {parse as parseJS} from 'acorn';
 import {isDeepStrictEqual as equal} from 'node:util';
-import {origin} from './transport.mjs';
+import {origin as stable} from './transport.mjs';
 const ajv=new Ajv({allErrors:true,strict:false,validateFormats:true});
 formats(ajv);
 const literal=value=>({const:value});
@@ -18,8 +18,9 @@ const ids={...list(text),uniqueItems:true};
 const unique=(rows,key)=>new Set(rows.map(item=>item[key])).size===rows.length;
 const entries=items=>Object.values(items);
 const remove=k=>x=>{delete x[k]};
-const resources=origin+'/mcp';
 export function registerProfiles(ctx){
+ const origin=ctx.installation?.origin??stable;
+ const resources=origin+'/mcp';
  const {test,doc,asset,observed,unavailable,source}=ctx;
  function profile(id,path,label,input,schema,mutants,invariant=()=>true){
   const valid=ajv.compile(schema);
@@ -43,21 +44,24 @@ export function registerProfiles(ctx){
    const policy=asset('prism-workspace-source').runtime.issuer;
    if(!observed.issuer)unavailable(key,path,description,'Missing consent and token receipts for this bundle');
    else profile(key,path,description,observed.issuer,record({discovery:record({
-     issuer:literal(origin),jwks_uri:literal(origin+'/.well-known/jwks.json'),authorization_endpoint:https,token_endpoint:https,userinfo_endpoint:https,
+     issuer:literal(origin),jwks_uri:literal(origin+(ctx.installation?.jwksPath??'/.well-known/jwks.json')),authorization_endpoint:https,token_endpoint:https,userinfo_endpoint:https,
      subject_types_supported:includes('public'),id_token_signing_alg_values_supported:{allOf:[includes('EdDSA'),includes('RS256')]},
      scopes_supported:includes('openid'),code_challenge_methods_supported:includes('S256')
    })}),issuerMutations(),x=>{
      if(!equal(observed.openidConfiguration,m.openidConfiguration)||observed.openidConfiguration.scopes_supported.includes('openid'))return false;
-     try{return reviewIssuer(x,ctx.inspection,policy).tokens===2}catch{return false}
+     try{return reviewIssuer(x,ctx.inspection,policy,origin).tokens===2}catch{return false}
    });
  }
  profile('ietf.rfc8707',metadata,'Canonical resource indicators on served metadata',
   {server:observed.authorizationServerMetadata,protected:observed.protectedResourceMetadata,policy:m.tokenPolicy},
   record({server:record({resource_indicators_supported:literal(true)}),protected:record({resource:literal(resources)}),policy:record({rfc8707CanonicalTrailingSlash:literal(true)})}),
   {'resource fragment':x=>x.protected.resource+='#other','missing indicator':x=>delete x.server.resource_indicators_supported});
+ // The release advertises the stable endpoint. Check the isolated
+ // OAuth resource separately against the reviewed installation.
  profile('ietf.rfc9110','/artifacts/runtime-capabilities.json','Discovery GET responses and content negotiation',observed.http,
   list(record({path:text,status:literal(200),mime:{type:'string',enum:['application/json','application/jwk-set+json']},method:literal('GET')})),
-  {'failed response':x=>x[0].status=404,'HTML response':x=>x[0].mime='text/html'},x=>x.length===5&&unique(x,'path')&&asset('runtime-capabilities').mcpEndpoint===resources);
+  {'failed response':x=>x[0].status=404,'HTML response':x=>x[0].mime='text/html'},x=>x.length===5&&unique(x,'path')&&
+   asset('runtime-capabilities').mcpEndpoint===stable+'/mcp'&&observed.protectedResourceMetadata.resource===resources);
  const patterns=asset('uor-patterns-model');
  profile('iso.11179','/artifacts/uor-patterns-model.json','Pattern registry identifiers, role collection URIs and uniqueness',
    patterns.validatedPatterns,list(record({id:{type:'string',pattern:'^pat[.][a-z0-9-]+$'},uri,rule:text})),

@@ -26,7 +26,9 @@ const reject=(code,reason)=>(r,state)=>{
  if(reason)assert.ok(message.includes(reason),message);
 };
 const accepted=(r,s)=>{assert.equal(s.mode,0);assert.equal(r.op,'fetch_cid');assert.equal(r.path,'/fixture')};
-export function examples(){
+// The Testnet image judges operations in ledger.admit, after the signature
+// check. There admission.proof continues; ledger.mjs checks each refusal.
+export function examples(deferred=false){
  const rows=[],add=(name,args,test,ctx={})=>rows.push({name:'admission.'+name,args,context:{...base,...ctx},test});
  const route=(phase,proposal,test,extras={})=>add('proof',[phase,reply],test,{phase,proposal,...extras});
  const batch=(results,test,staged=[artifact],count=staged.length)=>add('anchors',[{results}],test,{staged,count,phase:41});
@@ -38,11 +40,13 @@ export function examples(){
  const full={publicKeyRaw:'pk',signatureBase64:'signature',payloadBase64:'payload'};
  route(5,full,accepted);
  for(const key of Object.keys(full))route(5,{...full,[key]:''},reject('SILENT_MAINTAINER_CUSTODY_BYPASS_FORBIDDEN'));
- route(4,submit({operations:[]}),reject('EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'));
- route(4,submit({operations:[{}]}),reject('UNKNOWN_OPERATION_FORBIDDEN'));
+ const early=(next,...refusal)=>deferred?next:reject(...refusal);
+ const lookup=ids=>(r,s)=>{assert.equal(s.mode,41);assert.equal(r.op,'batch');assert.deepEqual(r.ops.map(x=>JSON.parse(x.body).entryUUIDs),[ids])};
+ route(4,submit({operations:[]}),early(accepted,'EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'));
+ route(4,submit({operations:[{}]}),early(accepted,'UNKNOWN_OPERATION_FORBIDDEN'));
  route(4,submit({operations:[op]}),accepted);
- route(4,submit({operations:[op],stagedArtifacts:[{}]}),reject('INCOMPLETE_RELEASE_ARTIFACT_CLOSURE'));
- route(4,submit({operations:[op],stagedArtifacts:[artifact]}),reject('HOARE_TESTNET_WITNESS_REQUIRED'));
+ route(4,submit({operations:[op],stagedArtifacts:[{}]}),early(lookup([null]),'INCOMPLETE_RELEASE_ARTIFACT_CLOSURE'));
+ route(4,submit({operations:[op],stagedArtifacts:[artifact]}),early(lookup([artifact.artifactUuid]),'HOARE_TESTNET_WITNESS_REQUIRED'));
  for(const record of [null,{}, {body:'invalid'},{body},{body,attestation:{data:'!'}}])add('anchor',[artifact,record],reject(closure));
  add('anchor',[artifact,proof(0)],r=>assert.equal(r,null));
  for(const patch of [{path:'/other'},{blake3:'other'},{kind:'kernel-head'}])add('anchor',[{...artifact,...patch},proof(0)],reject(closure,'does not match'));
@@ -67,11 +71,11 @@ export function readAudit(memory,get){
  const d=new DataView(memory.buffer),read=a=>d.getInt32(a,true);
  return {mode:read(1462436),count:read(1462432),rules:get(read(1462440)),staged:get(read(1462488))};
 }
-export function inspectAudit(memory,store,get,lookup){
+export function inspectAudit(memory,store,get,lookup,{deferred=false}={}){
  const segment=new Uint8Array(memory.buffer,1462160,360),prior=segment.slice();
  let n=0;
  try{
-  for(const {args,name,test,context} of examples()){
+  for(const {args,name,test,context} of examples(deferred)){
    segment.fill(0);initialize(memory,store,context);
    const inputs=structuredClone(args),output=get(lookup(name)(...inputs.map(x=>store(x))));
    try{test(output,readAudit(memory,get));assert.deepEqual(inputs,args)}

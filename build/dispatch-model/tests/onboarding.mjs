@@ -137,6 +137,10 @@ async function run(){
  await by(steps[0]).click();await by(steps[1]).click();
  const detail=page.locator('details:has(#prof-interop-btn)');
  if(!await detail.evaluate(e=>e.open))await detail.locator('summary').click();
+ if(passkeyRun&&process.argv.includes("--workspace")&&process.argv.includes("--passkey-only")){
+   // The stable relying-party check is a separate observer from J-14 on the modeled origin.
+   await deviceCheck({page,by,detail,subject,before,bundleSha256});assert.deepEqual(errors,[]);return;
+ }
  const compare=async()=>{
    await by('prof-interop-out').evaluate(e=>e.textContent='');
    await by(steps[2]).click();
