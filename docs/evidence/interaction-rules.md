@@ -86,12 +86,29 @@ I compared the emitted code on 352aa7f3 and e78f20a3. The two model
 digests, ordered lists of 54 interaction callbacks and 93 editor callbacks,
 and the call that installs the event bindings matched across both images.
 
-Run either command with build/transaction-editor.json and the named
-build under build/dispatch-model. The runner verifies both image digests.
+The [review inputs](interaction-images.tar.xz) contain the exact parent
+and both generated images. They are disposable test data. The production
+runtime, compiler and release process do not load this archive. It contains
+no workspace ledger, browser profile or account keys.
+
+From `build/dispatch-model`, extract the inputs if needed. The command
+preserves existing files. The tests check each input against its pinned
+SHA-256 before loading its controller.
 
 ```sh
+mkdir -p build
+tar -xJkf ../../docs/evidence/interaction-images.tar.xz -C build
 node tests/interaction-rules.mjs 8000 --combined-paths
 node tests/interaction-rules.mjs 8000 --issuer-transport
+```
+
+The archive SHA-256 is
+`6c3c5b4f5d0e479f52d4aab3f263fa31c5c31266125e2bd1f06f71c77323a33c`.
+To reproduce the archive with GNU tar and xz, start from independently
+built images, outside the checkout's tracked evidence directory.
+
+```sh
+tar -C build --format=ustar --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=644 -cf - transaction-editor.json combined-paths.json issuer-transport.json | xz --threads=1 --lzma2=preset=5,dict=16MiB -c > interaction-images.tar.xz
 ```
 
 Both runs matched the parent in all 8,000 sessions. The runner uses
