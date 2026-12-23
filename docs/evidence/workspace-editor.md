@@ -58,7 +58,8 @@ yet. `ui.configuration.authoring` keeps the actions and modes it already held.
   this step, `d2662f13…`: 394 staged records, 7 refused submissions and 9 refused private reviews. Its console is
   the same as in `f450f767`, byte for byte. Only the compiler's check of the model moved.
   One recorded text differs, as [before this step](named-text-test.md).
-- On `9bea3a7a` only the rebuild on both engines and `runtimeReview` ran, which pins the same functions.
+- On `9bea3a7a`: both engines, `runtimeReview` (which pins the same functions), 86 staging checks per
+  engine and the ownership review. The 8,000 sessions ran on `f450f767`, which has the same model and rules.
 - **Not run:** Chromium, and a live Testnet.
 
 **Stricter in one way:** where two values must be equal, two missing values no longer count as

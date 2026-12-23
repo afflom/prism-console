@@ -7,7 +7,9 @@ import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
 import './fixtures.mjs';
 import {observe} from './slot-peer-browser.mjs';
 import {createHash} from 'node:crypto';
-const observationsModel=process.argv.includes('--identity-observations');
+const transaction=process.argv.includes('--handoff-transaction');
+const observationsModel=transaction||process.argv.includes('--identity-observations');
+assert.ok(!transaction||!process.argv.includes('--identity-observations'));
 const address=process.argv.includes('--peer-address');
 const shared=process.argv.includes('--peer-rules');
 const edited=process.argv.includes('--edited');
@@ -16,8 +18,8 @@ const progress=process.argv.includes('--progress')?(await import('./progress-bro
 assert.ok([observationsModel,address,shared||edited,isolated!==-1,progress].filter(Boolean).length<=1);
 function standardImage(){
  if(observationsModel){
-   const raw=readFileSync('build/identity-observations.json');
-   assert.equal(createHash('sha256').update(raw).digest('hex'),'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354');
+   const raw=readFileSync(transaction?'build/handoff-transaction.json':'build/identity-observations.json');
+   assert.equal(createHash('sha256').update(raw).digest('hex'),transaction?'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1':'99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354');
    return JSON.parse(raw);
  }
  if(address){

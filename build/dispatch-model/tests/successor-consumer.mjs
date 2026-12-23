@@ -15,7 +15,9 @@ const hash=x=>digest(canonical(x));
 const ledger='a'.repeat(64),kernelSha256=sha('kernel');
 const evidence=['/artifacts/standards-conformance-witness.json','/artifacts/capability-conformance-transcript.json'];
 const policy=JSON.parse(readFileSync('models/successor-review.json'));
-const images={
+const transaction=process.argv[2]==='--handoff-transaction';
+assert.equal(process.argv.length,transaction?3:2);
+const images=transaction?{'handoff-transaction':'1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1'}:{
  'custody-commit':'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e',
  'successor-policy':'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a',
  ...successorImages
@@ -58,12 +60,12 @@ function consumer(name,fetch){
    else projections=current.map(hash);
  }
  const names=['UOR_TE','UOR_B3_IV','UOR_B3_PERM','uorBlake3Hex','canonJsonStr','uorSha256Hex','releaseDigest',
-   'sameRecord','requireMatch','attachSuccessor','admittedReceipt','admittedSuccessors','handoffModel','graphValue','handoffRule'];
+   'sameRecord','requireMatch','attachSuccessor','admittedReceipt','admittedSuccessors','handoffModel','graphValue','handoffRule','reviewStep'];
  const nodes=parse(script,{ecmaVersion:'latest',sourceType:'module'}).body;
  const code=nodes.filter(n=>names.includes(n.id?.name??n.declarations?.[0]?.id.name)).map(n=>script.slice(n.start,n.end));
  assert.equal(code.length,names.length);
  return runInNewContext(code.join('\n')+'\n;({attachSuccessor,admittedReceipt,admittedSuccessors,handoffModel})',
-   {crypto:webcrypto,TextEncoder,Uint8Array,fetch,buildBearer:async()=>'fixture'});
+   {crypto:webcrypto,structuredClone,TextEncoder,Uint8Array,fetch,buildBearer:async()=>'fixture'});
 }
 for(const name of Object.keys(images)){
  let calls=0,reply;
@@ -95,8 +97,8 @@ for(const name of Object.keys(images)){
  receipt.reviewSubject.sourceBlake3=digest('change');
  assert.equal(admittedReceipt(receipt),false);
  let refused=0;
- async function reject(value){
-   await assert.rejects(attachSuccessor(value,ledger),/Independent verification pending/);
+ async function reject(value,reason=/Independent verification pending/){
+   await assert.rejects(attachSuccessor(value,ledger),reason);
    refused++;
  }
  for(const change of [r=>r.releaseReady=true,r=>r.parentRevision='',r=>r.kernel.sha256='',r=>r.outputs={},
@@ -130,7 +132,7 @@ for(const name of Object.keys(images)){
    v=>v.receipt.reviewSubject.sourceBlake3=digest('different')]){
    const live=structuredClone(original);
    reset().duringFetch=()=>change(live);
-   await reject(live);
+   await reject(live,transaction?/Release changed during admission/:/Independent verification pending/);
  }
  assert.equal(refused,37);
  console.log(name,refused,'refusals, matching attachment and receipt identity checks');

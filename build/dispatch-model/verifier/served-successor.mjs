@@ -17,9 +17,13 @@ const modeled={...pins,
  admittedReceipt:'2a8355c2d2f3e829f0601db9d3f4e21bcc62fd2e96ff2e83feb1912cc837062d',
  attachSuccessor:'cbe46f5eaab3719df2fac90273516a8e22ba131f70c81db66892ee8109b94879'
 };
+const transaction={...modeled,
+ attachSuccessor:'319a580f25d24a197a0ef05f9a0414bbbefe6fd33b6790325dc84b21d5155aed',
+ checkedGraphOperations:'0d0de37aa3d9890b3e7c2f169af1882da62473575c0acd3adcd6ae5b257ad4ea'
+};
 export const successorOwners=Object.keys(pins);
-export function verifyServedSuccessor(tree,text,projected=false){
- const expected=projected?modeled:pins;
+export function verifyServedSuccessor(tree,text,projected=false,commit=false){
+ const expected=commit?transaction:projected?modeled:pins;
  if(!/admittedSuccessors|admittedReceipt|attachSuccessor|replayLedgers|reviewed-successor/.test(text))return false;
  const seen=new Set();
  for(const node of tree.body){
@@ -46,9 +50,12 @@ const projectedHelpers=[
  ['admittedReceipt',modeled.admittedReceipt],['attachSuccessor',modeled.attachSuccessor],
  added[2],added[3],['check','afd711837352dc62d49e019f5567bcc6225ca42991db08b889c2d76c7ce32af5']
 ];
-export function successorHelpers(helpers,projected=false){
+export function successorHelpers(helpers,projected=false,commit=false){
+ const projectedSites=commit?projectedHelpers.map(row=>row[0]==='attachSuccessor'?[row[0],transaction.attachSuccessor]:row):projectedHelpers;
  return helpers.flatMap(row=>{
-   if(row[0]==='checkedGraphOperations')return [...(projected?projectedHelpers:added),['checkedGraphOperations',pins.checkedGraphOperations]];
+   if(row[0]==='checkedGraphOperations')return [...(projected?projectedSites:added),
+     ['checkedGraphOperations',commit?transaction.checkedGraphOperations:pins.checkedGraphOperations]];
+   if(commit&&row[0]==='current')return [['current','f36f57852c45350ade8d495b02da9a10e5441daa8148ce8c715492d6eb224dde']];
    if(row[0]==='signAndSubmitDraft')return [['signAndSubmitDraft',pins.signAndSubmitDraft]];
    return [row];
  });
