@@ -31,9 +31,19 @@ const scoped=sha(raw)===scopePin;
 if(shortScopes){
   assert.ok(scoped,'Unexpected short-scopes image');
   const functions=read('/artifacts/prism-runtime-library.json').kernel.functions;
-  assert.equal(functions.length,831);
-  assert.equal(functions.at(-1).service,'admission.inventory');
-  assert.equal(functions.at(-1).derive,'projection');
+  const named=Object.hasOwn(source.runtime.services,'text.present');
+  assert.equal(functions.length,named?832:831);
+  assert.equal(functions[830].service,'admission.inventory');
+  assert.equal(functions[830].derive,'projection');
+  assert.equal(functions.filter(f=>f.service==='text.present').length,Number(named));
+  if(named){
+    const value={$input:'value'};
+    assert.deepEqual(source.runtime.services['text.present'],{inputs:['value'],action:'test',
+      output:{$all:[{$equal:[{$type:value},'text']},{$atLeast:[{$length:value},1]}]}});
+    assert.deepEqual(functions[831],{type:1,derive:'projection',service:'text.present',kinds:'v',
+      action:'test',context:[],dependencies:[],
+      layouts:['e118db7f4632efcf242c4038a0069dc2e1cad15388b100f9d77b6f7dfb5fe436']});
+  }
 }
 const directFields=Object.entries(source.graph.authoring.fields).filter(([,field])=>field.edit);
 const {modelKappa:prior,...declared}=source.models[capsPath];
