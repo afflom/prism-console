@@ -14,7 +14,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 import {disposableIssuer} from './disposable-issuer.mjs';
 export {disposableIssuer};
 
-export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false){
+export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false,materialized=false){
  assert.ok(!reviewed||bound);
  assert.ok(!(signing&&bound));
  mkdirSync(dir,{mode:0o700});
@@ -34,7 +34,7 @@ export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bo
  delete shared.openid.jwksPath;
  const sharedBytes=Buffer.from(canonical(shared));
  assert.throws(()=>modeledRequest(bytes,sharedBytes,{modelSha256:sha(sharedBytes),imageSha256}),assert.AssertionError);
- const manifest=run('bootstrap/package-slot.mjs',root,grants?'--model-grants':'--model-shell',path,modelSha256,fixed,imageSha256,requestSha256).trim();
+ const manifest=run('bootstrap/package-slot.mjs',root,materialized?'--model-materialized':grants?'--model-grants':'--model-shell',path,modelSha256,fixed,imageSha256,requestSha256).trim();
  assert.match(manifest,/^[a-f0-9]{64}$/);
  console.log({modelSha256,imageSha256,requestSha256,manifest});
  return {root,keys,manifest,imageSha256};

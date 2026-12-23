@@ -208,3 +208,19 @@ also appends a byte to a separate copy of the recovery archive and requires
 the verifier to refuse it. The deployment verifies the packaged archive
 against the independent 4149d5e0 digest before parsing it. Initial packaging
 still reconstructs that archive from the original chunks.
+
+### Named instances on the recovered workspace
+
+From dispatch-model, give the absolute dispatch-model directories of #17
+and #27 and a new output directory.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/publisher-lifecycle.mjs --on-demand "$LIFECYCLE" "$JOURNEYS" build/lifecycle-auth-a
+```
+
+The [history](issuer-demand-lifecycle.json) uses a disposable issuer and
+operator key. The run interrupted activation, recovered and checked the
+signed export on both mounts. It reopened the fixture directory, checked
+202 ledger headers and 14 writes, paired seven browser and MCP observations,
+and refused restart after retirement. Both sessions refused nine invalid
+requests. The independent retained enrollment case is tracked on #17.
