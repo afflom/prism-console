@@ -763,3 +763,34 @@ public keys matched after closing Chromium, restarting the workspace
 and reopening the profile. The independent reads matched the disposable
 ledger. These sequential clicks exercise stale page state and do not
 test writes concurrent with the commit. Live J-33 evidence remains open.
+
+### Retained member and independent identity authorities
+
+With BRIDGE pointing to the dispatch model at #8 commit 39f546c, use
+the isolated browser-checks package and a new disposable ledger per run.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49
+node tests/retained-identity.mjs "$BRIDGE" --browser-checks
+node tests/stale-registration.mjs "$BRIDGE" --browser-checks
+```
+
+The enrollment run used 63 responses and three restarts. The retained
+Chromium profile kept its own key. After each subsequent cold start
+the profile control checked the same subject. Valid responses used all
+four observations in order. Revocation and a bad signature each stopped
+after three, with no signed peer or principal match. A final clean run
+verified again. Independent replay accepted J-14 twice, rejected four
+altered captures and left 36 journeys incomplete. The registration image
+2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520
+gave the same J-14 results without the flag. The separate two-tab run on
+63210fd1 retained both aliases through five reads after restart.
+
+On the same package, repeat the delegated directory controls with
+`node tests/agent-handoff-demand.mjs --directory-controls "$BRIDGE" "$RELEASE" "$STABLE"`.
+Independent reconstruction matched the SDK's 8,354,314 bytes and rejected
+15 changes. Five files and 25 parts survived private readback. The
+[archived receiver](agent-browser-staging.json) verified 394 of 397
+posts and refused runtime, standards and capability evidence at positions
+98, 175 and 176. No proposal was submitted. These disposable runs do
+not establish hosted acceptance.

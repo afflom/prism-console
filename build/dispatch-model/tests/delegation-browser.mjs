@@ -39,7 +39,7 @@ export async function assistantBrowser(slot,member){
    page=await context.newPage();
    for(const prior of restored)await prior.close();
    page.setDefaultTimeout(40000);
-   rec=createSessionRecorder({bundleBytes,ledger});
+   rec=slot.disposable&&slot.identityReplay?slot.identityReplay.start():createSessionRecorder({bundleBytes,ledger});
    records.push(rec);
    await rec.attachPage(page,origin);
    await context.route('**/*',async route=>{
@@ -92,6 +92,28 @@ export async function assistantBrowser(slot,member){
  try{await open()}catch(error){await context?.close();throw error}
  return {
    alice,
+   engine:"Chromium "+version,
+   async closeAfterReads(){
+     try{
+       await page.waitForLoadState("networkidle");
+       await rec.flush();
+     }finally{await context.close()}
+   },
+   async observeDisposableIdentity(route){
+     assert.ok(slot.disposable&&/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(origin));
+     await page.goto(origin+'/#home');
+     await by('noti-profile-btn').click();
+     await by('pdrawer-nav-profile').click();
+     const details=page.locator('details:has(#prof-interop-btn)');
+     if(!await details.evaluate(n=>n.open))await details.locator('summary').click();
+     const response=page.waitForResponse(r=>r.url()===origin+route&&r.request().method()==='POST');
+     await by('prof-interop-btn').click();
+     assert.equal((await response).headers()['x-prism-ledger'],ledger.ledgerSha256);
+     await page.waitForFunction(()=>document.getElementById('prof-interop-out').textContent.includes('samePrincipalInvariant'));
+     const proof=JSON.parse(await by('prof-interop-out').textContent());
+     await rec.flush();
+     return proof;
+   },
    // Keep both tabs open on the same empty roster until their own clicks.
    // The parent runner checks the signed account through a separate client.
    async registerFromTwoTabs(first,second,owner){

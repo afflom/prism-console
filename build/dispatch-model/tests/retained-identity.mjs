@@ -1,0 +1,57 @@
+// J-14 on the retained disposable member profile. No browser key injection.
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {assistantBrowser} from './delegation-browser.mjs';
+import {peerReplayForInstallation} from './peer-replay.mjs';
+const root=resolve(process.argv[2]);
+const checks=process.argv[3]==='--browser-checks';
+const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
+const {testAuthorities}=await import(resolve(root,'tests/identity-peers.mjs'));
+assert.equal(process.argv.length,checks?4:3);
+const expected=checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':'2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
+assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,expected);
+await withApprovedMember(root,root,root,async(slot,enrollment)=>{
+ const {origin,image,installed,memberProfile}=slot;
+ assert.equal(slot.imageSha256,expected);
+ assert.equal(enrollment.environment.candidateSha256,expected);
+ assert.deepEqual(enrollment.environment.ledger,installed.ledger);
+ const source=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText);
+ const {route,observations,maxAgeSeconds,audience,local}=source.runtime.interop;
+ assert.equal(audience,slot.model.origin);
+ assert.deepEqual(observations,['namespace','local','peer','namespace']);
+ const member=enrollment.browser.find(b=>b.finish==='click');
+ const open=identityReplay=>assistantBrowser({identityReplay,image,origin,memberProfile,installed,disposable:true},member);
+ const initial=await open();
+ const {subject,publicKeyRaw:key}=initial.alice;
+ await initial.closeAfterReads();
+ const {binding,calls}=testAuthorities({subject,key,lifetime:maxAgeSeconds});
+ slot.setTestIdentityPeer(binding);
+ const replay=peerReplayForInstallation(image,installed),captures=[];
+ for(const fault of [null,'revoked-2','bad-signature-2',null]){
+   binding.fault=fault;
+   calls.length=0;
+   await slot.restart();
+   const browser=await open(fault?null:replay);
+   try{
+     assert.ok(browser.alice.subject===subject&&browser.alice.publicKeyRaw===key);
+     const result=await browser.observeDisposableIdentity(route);
+     assert.deepEqual(calls.slice(0,3),observations.slice(0,3));
+     if(fault){
+       assert.notEqual(result.verdict,'verified');
+       assert.equal(result.samePrincipalInvariant,false);
+       assert.equal(result.signedPeer,null);
+     }else{
+       assert.deepEqual(calls,observations);
+       assert.equal(result.verdict,'verified');
+       assert.equal(result.samePrincipalInvariant,true);
+       assert.equal(result.signedPeer,binding.peer.uri);
+       assert.notEqual(result.signedPeer,local);
+       assert.ok(result.subject===subject);
+       const {verdict,signedPeer,samePrincipalInvariant}=result;
+       captures.push({engine:browser.engine,observed:{verdict,signedPeer,samePrincipalInvariant}});
+     }
+     console.log(fault??'current',result.verdict,calls.length);
+   }finally{await browser.closeAfterReads()}
+ }
+ replay.finish(captures);
+});

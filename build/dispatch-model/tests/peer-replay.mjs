@@ -8,6 +8,10 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const receiptSha256=sha('disconnected peer fixture');
  const ledger={kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:receiptSha256,ledgerSha256};
  const installation={...packaging,origin,imageSha256:sha(bundleBytes),slotSha256:sha('fixture slot'),ledger,receiptSha256};
+ return peerReplayForInstallation(bundleBytes,installation);
+}
+export function peerReplayForInstallation(bundleBytes,installation){
+ const {ledger}=installation;
  const subject=captureSubject(installation),spec=journeySpec(bundleBytes,'J-14-cross-os-user-interop');
  const files=new Map(),sessions=[],diagnosticSessions=[];
  let peer,diagnostic;

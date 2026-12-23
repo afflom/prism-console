@@ -6,9 +6,10 @@ import {installation} from './mcp-delegation-hosted.mjs';
 import {assistantBrowser} from './delegation-browser.mjs';
 
 const root=resolve(process.argv[2]);
+const checks=process.argv[3]==='--browser-checks';
 const original=process.argv[3]==='--original';
-assert.equal(process.argv.length,original?4:3);
-const expected=original?'ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c':
+assert.equal(process.argv.length,original||checks?4:3);
+const expected=checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':original?'ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c':
  '2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,expected);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
