@@ -413,3 +413,18 @@ actions, including the four missing on stable. It independently verified
 832 functions and 42 assets for d5e40d05 against the fresh ledger.
 The [source assembly](combined-assembly.md) also reproduced the two
 edited distributions without using a candidate kernel as input.
+
+### Offline issuer operator result
+
+The [redacted operator result](issuer-operator-isolated.json) comes from
+a clean exit of the full command above at ea932c6. The fresh installation
+d5e40d05 enrolled a disposable member and established separate compiler
+and reviewer grants. The browser stored the assembler in 116 parts.
+The two independent reads reconstructed 833 and 834 functions with 121
+and 126 reads respectively and zero ledger writes during reconstruction.
+The named Testnet restored the first kernel cc54887a and returned to
+Running. Across the operator's four recorded sessions, 27, 28, 124 and
+129 responses were checked. The detached test signature verified.
+This result applies only to the isolated installation. The assembly
+input e78f20a3 and d5e40d05 are distinct, as are both successors.
+Neither publisher admission nor stable signing follows from this run.
