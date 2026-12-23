@@ -1094,7 +1094,7 @@ if(process.argv.includes('--slot')){
    const receipt=Buffer.from(JSON.stringify(receiptFields));
    const identity={kind:'publisher-testnet',publisher,installationSha256:sha(receipt),ledgerSha256};
    const directory={type:'prism.publisher.directory.v1',publisher,
-     issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'contributor',subject,publicKey:{raw:key.x}}}]};
+     issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'maintainer',subject,publicKey:{raw:key.x}}}]};
    const trusted={installation:identity,receipt,entryPointSha256,directory,reviewer:subject};
 
    const send=async()=>mcpJson(toolsListResult,200,{'x-prism-ledger':ledgerSha256});

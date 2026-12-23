@@ -12,7 +12,7 @@ const publisher='uor://uor.foundation',subject='uor://reviewer',digest=letter=>l
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex'),{manager}=fixture.journey;
 const newKey=()=>generateKeyPairSync('ed25519').privateKey.export({format:'jwk'}),key=newKey(),stranger=newKey();
 const certify=(by,change={})=>({type:'prism.publisher.directory.v1',publisher,
- issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'contributor',subject,publicKey:{raw:by.x},...change}}]});
+ issuedCertificates:[{certificate:{issuer:publisher,revoked:false,role:'maintainer',subject,publicKey:{raw:by.x},...change}}]});
 function install(change={}){
  const fields={type:receiptType,publisher,bundleSha256:manager,entryPointSha256:digest('e'),ledgerSha256:digest('b'),...change},receipt=Buffer.from(JSON.stringify(fields));
  return {receipt,installation:{kind:'publisher-testnet',publisher,installationSha256:sha(receipt),ledgerSha256:fields.ledgerSha256}};
@@ -59,6 +59,10 @@ const cases={
  'receipt altered':[/not the authenticated installation/,,t=>{t.receipt=install({recovery:'other'}).receipt}],
  'receipt and identity both replaced':[changed,,t=>Object.assign(t,install({recovery:'other'}))],
  'certificate for another key':[/Another reviewer/,,t=>{t.directory=certify(stranger)}],
+ 'contributor signing as reviewer':[/Only a maintainer/,,t=>{t.directory=certify(key,{role:'contributor'})}],
+ 'reviewer key shared by two subjects':[/Another subject has the reviewer key/,,t=>{
+   t.directory.issuedCertificates.push(...certify(key,{subject:'uor://other'}).issuedCertificates);
+ }],
  'certificate revoked':[/revoked/,,t=>{t.directory=certify(key,{revoked:true})}],
  'sessions absent':[/no installation observation/,r=>{delete r.publisher}],
  ...Object.fromEntries(hostedSessions.flatMap(step=>[
