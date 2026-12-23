@@ -783,3 +783,13 @@ Signed staging of 91c8d15c in the isolated fixture verified all 173
 signatures for 40 assets. Only rank 30 refused a write. Three additional
 signed controls carried a truncated authority, a lookalike and a private
 name. The publisher refused all three before any write.
+
+The [pending image](authority-parts-review.json) and
+[measured pair](authority-parts-measurement.json) show 8,387,661 bytes
+with both bodies and 946 free. The full run timed out during observation
+under concurrent load. Repeating factor-observe with the same fixture
+reports, pins and deadlines completed. Both engines passed 36 profiles
+and 79 negative checks each. The capability transcript still reports
+runtime.accepted failed. The materialized copy failed ranks 30 and 32
+with zero verified results. All 12 signed negative submissions failed
+even with successful telemetry.
