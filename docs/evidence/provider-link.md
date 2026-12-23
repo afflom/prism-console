@@ -65,6 +65,52 @@ Both native and portable engines exercise the fixture account ledger with dispos
   contact-only list, and the fresh provider login returns **401** with the same revoked/not-verified
   message; the account's own custody key still authenticates.
 
+## Scenario 2 ownership fix — two accounts linking the same provider subject
+
+The contributor child `197b975a…82cd` accepts the same provider subject on a second account when
+that account presents its own valid account-bound proof. [`bootstrap/provider-ownership.mjs`](../../build/dispatch-model/bootstrap/provider-ownership.mjs)
+builds a derived image `build/provider-ownership.json` (8,368,571 bytes, 20,037 bytes below the
+8 MiB limit, SHA-256 `b2e7824c1caac52c9620053e675fc0a023bfe4092ae2d6f6301b4c6fab6ce836`) without
+changing the pinned contributor child. It extends the `response.links`, `response.identity`,
+`response.accounts` and `response.account` model rules: after all tokeninfo proofs pass, the
+pending provider subjects are checked in order through the existing `account.verifiedIdentity`
+index, then the owner's handle index is resolved to its latest account record. If that latest
+record still links the subject and is not the requesting account (`account.subject` differs from
+the request `lookupUri`), the update is refused with `IDENTITY_PROOF_REQUIRED` before publishing;
+if the owner unlinked it, the lookup has no live binding and linking proceeds. Lookup errors fail
+closed; owner relinks and profile updates with a separate typed contact remain allowed.
+
+[`tests/provider-link-ownership.mjs`](../../build/dispatch-model/tests/provider-link-ownership.mjs)
+replays the two-account regression on both native and portable engines using isolated fixture
+accounts and mock tokeninfo (not hosted evidence). The redacted result is
+[`provider-link-ownership.json`](provider-link-ownership.json):
+
+- **Baseline (contributor child):** native and portable both accept the second account's link of
+  the same provider subject; both accounts retain one verified binding.
+- **Fixed image:** account A links subject S and signs in; account B's own valid proof for S is
+  refused with `IDENTITY_PROOF_REQUIRED`, writes no ledger entry, leaves B with zero verified
+  identities while B's key still authenticates, and A still signs in as S. A can relink S and
+  update its profile with a separate unverified contact; A unlinks S while retaining the typed
+  contact (A's provider token returns **401**, A's key still works), after which B links S and
+  signs in as S. A later provider token for S resolves to B, not A.
+- **Multiple pending identities:** an update with two new verified identities checks both; a
+  conflict on the second is refused atomically with no partial binding.
+
+Reproduce from `build/dispatch-model`:
+
+```sh
+node --max-old-space-size=1900 bootstrap/provider-ownership.mjs
+node --max-old-space-size=1900 tests/provider-link-ownership.mjs
+node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/provider-ownership.json
+```
+
+The derived image passes 86 native and 86 portable staged checks, builds deterministically to the
+SHA above, and keeps the pinned contributor child `197b975a…82cd` unchanged (baseline
+`first-build.mjs`). The existing fixture review also passes against the derived image, and
+`tests/provider-link-hosted-review.mjs` continues to reject all 19 altered reports. This is an
+isolated fixture run for scenario 2; the live-provider report below remains the hosted-provider
+evidence for items 1 and 3 and predates this ownership fix. A #27 hosted receipt remains separate.
+
 The fixture evidence above remains the regression and refusal basis. The live-provider J-32 run
 for acceptance items 1 and 3 is recorded below.
 
