@@ -6,14 +6,17 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {factorOperands} from './factor-operands.mjs';
 import {installIssuerControls} from './authority-controls.mjs';
 import {installIdentityBrowser} from './identity-browser.mjs';
+import {installHandleBrowser} from './handle-browser.mjs';
+const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
  [undefined,['served-directory','factored-directory',factorOperands,
    'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2',factored]],
  ['--issuer-controls',['factored-directory','issuer-controls',installIssuerControls,factored,issuer]],
- ['--identity-browser',['issuer-controls','identity-browser',installIdentityBrowser,issuer,
-   '398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449']]
+ ['--identity-browser',['issuer-controls','identity-browser',installIdentityBrowser,issuer,identity]],
+ ['--handle-browser',['identity-browser','handle-browser',installHandleBrowser,identity,
+   'fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6']]
 ]);
 assert.ok(process.argv.length<=3&&variants.has(process.argv[2]));
 const [parent,name,install,parentPin,childPin]=variants.get(process.argv[2]);

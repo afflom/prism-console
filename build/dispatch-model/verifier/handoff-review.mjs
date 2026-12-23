@@ -1,3 +1,4 @@
+import {projection as handleProjection} from './handle-browser.mjs';
 import {identityBranch,projection as identityProjection} from './identity-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the compiler supplies the release review rules, and that only
@@ -37,7 +38,7 @@ const projection={$get:[input('root'),'runtime','handoffReview']};
 export function pinnedAssets(source){
  const service=source.runtime.services['compiler.assetDocuments'];
  if(!source.runtime.handoffReview)return service;
- return JSON.parse(JSON.stringify(service).replace(',"identityPolicy":'+JSON.stringify(identityProjection),'').replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),''));
+ return JSON.parse(JSON.stringify(service).replace(',"handlePolicy":'+JSON.stringify(handleProjection),'').replace(',"identityPolicy":'+JSON.stringify(identityProjection),'').replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),''));
 }
 export function handoffPart(source,drivers){
  const model=source.runtime.handoffReview,count=drivers.controller.filter(p=>p===marker).length;

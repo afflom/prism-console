@@ -1,3 +1,4 @@
+import {handlePart,marker as handleMarker} from './handle-browser.mjs';
 import {identityPart,marker as identityMarker} from './identity-browser.mjs';
 import {marker,surfaceParts} from './surface-bindings.mjs';
 import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
@@ -74,10 +75,12 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
  const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
+ const [handle]=handlePart(source,drivers);
  const [identity]=identityPart(source,drivers);
  const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers);
  const controller=drivers.controller.flatMap(row=>{
    if(row===marker)return [['surfaceBindings',bindings]];
+   if(row===handleMarker)return [['handlePolicy',handle]];
    if(row===identityMarker)return [['identityPolicy',identity]];
    if(row===handoffMarker)return [['handoffReview',rules]];
    if(row===signingMarker)return [['signingJourney',signing]];

@@ -479,3 +479,41 @@ equality and encoding helpers in `releaseReview`. In the updated browser
 identity check it covers only the byte formatter in
 `runCrossOsUserInteropCheck`. The identity decisions remain application
 logic. The runtime declaration and publisher verdict are unchanged.
+
+The [identity browser index](authority-runtime/398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449-index.json)
+has SHA-256 e33ace318b13674599d8f3f0eaf5e6b5e614a9e256874b742fde7161203a6d31
+with the same worker digest as d49cef41. Both engines regenerated 42
+outputs and two isolated successors (548137fa and 088f6101) without
+fetching external data. Chromium submitted 158 forms and 40 fields.
+Replaying after the 38-site review above gives 663 application and 204
+generic callbacks. Strict admission refused 21 outstanding groups.
+
+### Account handle preview
+
+After building 398d347a, run the commands below. CHROMIUM identifies
+the installed Chromium executable.
+
+```sh
+node bootstrap/measured-operands.mjs --handle-browser
+node tests/handle-browser.mjs
+```
+
+This produces build/handle-browser.json, SHA-256
+fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6
+(8,356,021 bytes, 32,586 free). compiler.assetDocuments passes the
+installed account.handle and syntax.handleCharacters definitions and
+the diagnostic messages to compiler.controller. Seven bindings extract
+the preview fields. The compiler keeps its existing expression limits.
+The verifier checks the service definitions, extraction, marker and
+consumers. Changing a grammar or replacing its extraction with a
+constant requires review even if the displayed values match.
+
+Chromium ran the emitted handle functions against the native and portable
+GraphQL results. The 42 cases per engine include all 20 reserved entries,
+length limits, aliases, non-ASCII input and conflicting errors. Invalid
+inputs made zero browser lookup calls. The test intercepted six missing,
+inconsistent or unavailable replies before custody and observed one
+matching reply reach the custody stub. No enrollment was submitted.
+The test also refused three marker changes, three grammar or extraction
+changes and four browser consumer changes. This new image does not
+inherit any of the earlier whole-image approvals.

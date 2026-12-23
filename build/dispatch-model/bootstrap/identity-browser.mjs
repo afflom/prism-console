@@ -1,28 +1,11 @@
 // Project the worker's validated runtime.interop directly into the browser.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {canonical} from '../verifier/canonical.mjs';
+import {controllerProjection} from './controller-projection.mjs';
 const helper=readFileSync(new URL('../src/identity-receipt.js',import.meta.url),'utf8');
 const marker='@prism:identityPolicy@';
 export function installIdentityBrowser(source,lib,host){
- const change=(name,apply)=>{
-   const service=source.runtime.services[name];
-   const slot=lib.kernel.functions.find(f=>f.service===name);
-   const hash=()=>host.blake3Hex(Buffer.from(canonical(service)));
-   assert.deepEqual(slot.layouts,[hash()]);
-   apply(service.output);
-   slot.layouts=[hash()];
- };
- function insert(root,match){
-   let count=0;
-   function visit(x){
-     if(!x||typeof x!=='object')return;
-     if(match(x)){count++;return}
-     for(const v of Object.values(x))visit(v);
-   }
-   visit(root);
-   assert.equal(count,1);
- }
+ const {change,insert}=controllerProjection(source,lib,host);
  change('compiler.assetDocuments',output=>insert(output,x=>{
    if(!x.formSelection||!x.partitionPlan||!x.handoffReview)return false;
    x.identityPolicy={$get:[{$input:'root'},'runtime','interop']};

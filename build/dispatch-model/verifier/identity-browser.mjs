@@ -1,3 +1,4 @@
+import {handleBranch} from './handle-browser.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
@@ -6,7 +7,7 @@ export const projection={$get:[{$input:'root'},'runtime','interop']};
 const sha=text=>createHash('sha256').update(text).digest('hex');
 export function identityBranch(runtime,next){
  if(!JSON.stringify(runtime.services['compiler.assetDocuments']).includes('"identityPolicy"'))return next;
- return {$branch:[{$equal:[{$input:'piece'},marker]},{$json:{$get:[{$input:'ui'},'identityPolicy']}},next]};
+ return {$branch:[{$equal:[{$input:'piece'},marker]},{$json:{$get:[{$input:'ui'},'identityPolicy']}},handleBranch(runtime,next)]};
 }
 export function identityPart(source,drivers){
  const {runtime}=source;
