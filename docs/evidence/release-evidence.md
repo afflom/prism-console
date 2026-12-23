@@ -1562,3 +1562,32 @@ synthetic evidence on the same controller. The historical rehearsal
 verified 398 signed fixture records and queue readback, refused six
 receipt substitutions, an incorrect digest and a missing head. These
 controls confer no approval on d8319ec2. No live request was made.
+
+### Kernel imports and browser release policy on d8319ec2
+
+With the exact unbound reader-signing.json under build, run
+`node tests/reader-boundary.mjs` in build/dispatch-model with wasm-tools
+1.258.0 on PATH. The compiled kernel imports 31 functions from uor_host.
+Their order agrees with the kernel library. An independent list accounts
+for all names as text, value, JSON, byte conversion, hash or clock
+operations. Six changes to the import inventory fail. There is no
+compiler, filesystem or process import. The names alone cannot establish
+the behavior of the host implementations or the browser controller.
+
+The test adds an export to an in-memory copy using the library's service
+slot. Native and portable release.nextMinor agree with the emitted
+releaseReview.graphTarget on 1.52.0, 1.53.9 and 2.99.8. The browser reads
+the base and default from reviewProtocol.candidate. Its controller
+library also enforces a floor and strict syntax, and computes later
+targets in JavaScript. For 1.51.0 and v1.53.0 the browser refuses where
+the isolated service returns 1.52.0 and 1.54.0 respectively. The service
+alone is not the whole admission path. A synthetic 1.2147483647.0 produces
+1.-2147483648.0 in the service and 1.2147483648.0 in the browser. This
+is a difference in arithmetic domains, outside the current upgrade.
+
+A reviewer can therefore account for the primitive imports together
+while still requiring a separate decision about the browser's release
+policy. The latter cannot be inferred from the import list or covered
+by simply approving the entire readback group. The probe found no need
+to type code or invoke a compiler outside Prism during this operation.
+wasm-tools belongs to the independent probe only.
