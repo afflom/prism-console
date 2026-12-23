@@ -162,3 +162,33 @@ The fresh transcript uses 8,592 escaped bytes, leaving 26,474 of 35,066 for
 the standards witness. The earlier 20,943-byte witness estimate would
 leave 5,531 bytes. A new independent witness and final attachment checks
 are still required. This local measurement does not authorize release.
+
+### Installation and independent successor on J-29
+
+Use absolute build/dispatch-model directories for BROWSER (#27 f9600dd),
+BRIDGE (#35 f1661ad), STABLE (#38 5b14c33) and INDEPENDENT (#31 e5cbde45).
+Start here with the original f200541f installation image in BRIDGE.
+
+```sh
+export RELEASE="$PWD"
+(cd "$BROWSER" && node --max-old-space-size=2900 tests/browser-hosted-review.mjs "$BRIDGE" "$STABLE" --release-pair "$RELEASE" "$INDEPENDENT")
+node tests/installation-attachment.mjs "$BRIDGE/build/publisher-testnet.json"
+```
+
+The four edits from #30 aba40809 produced
+3179d9e5e9357e319f7c51b53fd92595f802a92bcc425a1ec23fc733a2b21a15.
+The independent replay matched 830 functions and 42 assets. The old head
+control reused the installed kernel metadata and yielded only 36 of 37
+browser controls. Preparing the head against the rebuilt kernel gave all
+37 with the complete 397-record inventory. The original CSS-only control
+and its 73 refusals still passed.
+
+The browser report keeps f200541f as the installation. The machine side
+uses 49 in-memory synthetic rows derived from the installed contracts.
+The release check accepted this pair and refused eight controls including
+the original browser report under the new report digest, a substituted
+installation on either side, missing receipt and mixed successor inputs.
+The independent attachment comparison accepted two fixture bodies marked
+allPassed false and refused three byte changes. These are shape checks
+only. No positive reports were saved, no real machine run was inferred,
+and neither fixture qualifies for release.
