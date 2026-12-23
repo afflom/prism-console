@@ -1,4 +1,4 @@
-// Independent J-29 title and peer lifetime projections. The signed-in SDK and browser are
+// Independent J-29 title, peer lifetime and directory projections. The signed-in SDK and browser are
 // observers of the result. Neither supplies bytes to the reconstruction.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -38,6 +38,26 @@ export function peerSuccessor(image,pin,context){
      assert.equal(app.entries[browser],digest(seed.assets[browser].bodyText));
      app.entries[browser]=digest(child.assets[browser].bodyText);
    });
+   return child;
+ });
+}
+// Disable both optional directory behaviors. The installed worker is the
+// only consumer of this policy. The derived service worker carries the
+// new source identifier, but the browser and Wasm must remain unchanged.
+export function directorySuccessor(image,pin,context){
+ assert.deepEqual(context.edits,[{op:'setStreamWildcard',value:0},{op:'setLegacyClaims',value:0}]);
+ return project(image,pin,context,(seed,baseSource,source)=>{
+   const policy=source.runtime.directory;
+   assert.equal(policy.grants.wildcard,'stream');
+   assert.equal(policy.legacyClaimsEnabled,1);
+   const previous=JSON.stringify(policy);
+   policy.grants.wildcard='disabled';
+   policy.legacyClaimsEnabled=0;
+   const {child}=sourceDistribution(seed,baseSource,source);
+   const worker=child.assets['/artifacts/edge-translator-shim.js'],prefix='const PRIVATE_DIRECTORY=';
+   const parts=worker.bodyText.split(prefix+previous+';');
+   assert.equal(parts.length,2,'Expected one installed directory projection');
+   worker.bodyText=parts.join(prefix+JSON.stringify(policy)+';');
    return child;
  });
 }

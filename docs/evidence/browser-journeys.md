@@ -706,3 +706,37 @@ therefore exited with status 1 and no inventory digest. Omitting
 EVIDENCE and STABLE stops after private readback. The disposable
 ledger and test keys were removed. This exercise covers a private
 draft only. The hosted journey and actual submission remain open.
+
+### J-29 delegated directory switches
+
+Build the combined editor and isolated OAuth installation as described
+in #8 at dc3db37, in docs/evidence/isolated-identity.md. Set BRIDGE,
+EVIDENCE and STABLE to the build/dispatch-model directories of that
+checkout, #34 at bf68148 and #38 at feec77ba respectively.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c
+node tests/agent-directory.mjs "$BRIDGE/build/isolated-editor.json"
+node tests/agent-handoff-demand.mjs --directory-controls "$BRIDGE" "$EVIDENCE" "$STABLE"
+```
+
+The contributor turns off wildcard stream grants and legacy claims
+in one checkpoint. The independent projection changes six assets and
+preserves both the browser controller and Wasm. The native compiler,
+portable compiler and delegated SDK returned the same 8,348,108 bytes
+with SHA-256 `412432c3e1fd3b07bf1ab7ff81c8d7b199eb53ffa3bca7943809defd0c5e13c2`.
+The first SDK run ended without a compiler response. The repeat used
+the generation journey's ten-minute deadline for prism_compile only.
+The comparison rejected 15 substitutions including reversal and
+omission of edits. Twelve altered upload plans failed before the agent
+saved 25 parts and the draft header on the disposable ledger.
+
+The agent checked 33 responses and received HTTP 401 on retry after
+revocation and restart. The maintainer recovered five files and 25
+parts from SCM with 37 ledger responses and six more session checks.
+There were no off-ledger calls or publisher writes.
+
+The [archived receiver](agent-directory-staging.json) verified 394
+of 397 positions. The runtime declaration at 98, standards witness at
+175 and capability transcript at 176 failed. The command exited 1
+with the queue unchanged and no submission or inventory digest.

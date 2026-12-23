@@ -62,7 +62,9 @@ const actions={
  },
  discover:async()=>({tools:(await client.listTools()).tools.map(({name,annotations})=>({name,readOnly:annotations?.readOnlyHint}))}),
  async call({name,args}){
-   const result=await client.callTool({name,arguments:args??{}});
+   // Use the generation journey deadline for compiler calls only.
+   const options=name==='prism_compile'?{timeout:600000}:undefined;
+   const result=await client.callTool({name,arguments:args??{}},undefined,options);
    return {isError:!!result.isError,value:result.structuredContent};
  },
  async close(){await client?.close();client=null;return {closed:true}}

@@ -1,7 +1,7 @@
 // Disposable contributor SDK -> private SCM. No publisher connection.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
-import {titleSuccessor,peerSuccessor} from '../verifier/agent-successor.mjs';
+import {titleSuccessor,peerSuccessor,directorySuccessor} from '../verifier/agent-successor.mjs';
 import {spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -13,9 +13,10 @@ import {captureDraftReadback} from './handoff-demand.mjs';
 
 const args=process.argv.slice(2);
 const peer=args[0]==='--peer-freshness';
-if(peer)args.shift();
+const directory=args[0]==='--directory-controls';
+if(peer||directory)args.shift();
 const replay=args.length===3;
-assert.ok(replay||args.length===1,'Supply [--peer-freshness] BRIDGE [EVIDENCE STABLE]');
+assert.ok(replay||args.length===1,'Supply [--peer-freshness|--directory-controls] BRIDGE [EVIDENCE STABLE]');
 const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
 await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
@@ -54,9 +55,9 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    assert.equal(who.publicKeyRaw,publicKeyRaw);
    console.log('Delegated SDK connected');
    const context={view:'handoff',expectedSource:JSON.parse(image).manifest.sourceBlake3,includeUploads:true,
-     edits:peer?[{op:'setPeerFreshness',value:15}]:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
+     edits:directory?[{op:'setStreamWildcard',value:0},{op:'setLegacyClaims',value:0}]:peer?[{op:'setPeerFreshness',value:15}]:[{op:'setTitle',value:'SCM Δ'}],summary:'Review a Testnet model edit',
      operations:[{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]};
-   successor=(peer?peerSuccessor:titleSuccessor)(image,slot.imageSha256,context);
+   successor=(directory?directorySuccessor:peer?peerSuccessor:titleSuccessor)(image,slot.imageSha256,context);
    const observed=await call('prism_compile',{action:'rebuild_workspace',
      context:{view:'bundle',expectedSource:context.expectedSource,edits:context.edits}});
    assert.equal(observed.releaseReady,false);
@@ -73,6 +74,11 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
      p=>p.binding.publisher='uor://other',p=>p.finish.arguments.draftId='other',
      p=>p.finish.arguments.artifactManifest[0].blake3='other',p=>p.bundleBytes++
    ];
+   if(directory)substitutions.push(
+     p=>p.checkpoint.operations.reverse(),p=>p.checkpoint.operations.pop(),
+     p=>p.checkpoint.operations[0].value=1,p=>p.checkpoint.operations[1].value=1,
+     p=>p.outputs['/artifacts/edge-translator-shim.js']='other'
+   );
    if(peer)substitutions.push(
      p=>p.checkpoint.operations[0].value=30,
      p=>p.outputs['/manager-app.js']='other',
