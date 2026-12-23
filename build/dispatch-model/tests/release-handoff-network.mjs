@@ -19,7 +19,7 @@ const {blake3}=await import('@noble/hashes/blake3');
 const {modeled,installation:image,activate,client,coldWorker,edits,endpoint,identity,installed,installedRaw,ledger,operations,publishedConsole,stageRelease,summary}=await import('./release-handoff.mjs');
 const {canonical}=await import('../verifier/canonical.mjs');
 const {readPrivatePart}=await import('../verifier/private-part-read.mjs');
-const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
+const {bundlePath,compareRows,compareStaging,evidenceRefused,exportedRecords,hostedInstallation,installationRequest,installations,inventoryReceipts,isolatedImages,replacementRequest,networkFields,partLimit,requireClosure,requireLedger,
  reviewNetworkHandoff,stagePlan}=await import('../verifier/release-handoff.mjs');
 const sha=v=>createHash('sha256').update(v).digest('hex'),digest=v=>'blake3:'+Buffer.from(blake3(v)).toString('hex');
 const replacement=image!=='publisher-testnet',packageRequests=[installationRequest,replacementRequest];if(replacement)packageRequests.reverse();
@@ -52,7 +52,7 @@ function plan({installation,author,other,expected,candidate}){
    'Stop. The operator exports the '+(parts+1)+' records, and --compare checks them'],
    submits:false,approves:false,promotes:false,requestsSent:0};
 }
-async function stageHandoff({installation,author,other,raw,expected,candidate},scope,restart=async()=>{},{receipts,rows}={receipts:[],rows:[]},transportOrigin=installation.origin){
+async function stageHandoff({installation,author,other,raw,expected,candidate},scope,restart=async()=>{},{receipts,rows}={receipts:[],rows:[]},transportOrigin=installation.origin,{expectComplete=false}={}){
  const {ledgerSha256}=installation,seen={responses:0};
  const connect=()=>({assets,...client(async(input,init)=>{
    const url=new URL(new URL(input).pathname,transportOrigin);assert.equal(url.pathname,'/mcp');
@@ -112,26 +112,37 @@ async function stageHandoff({installation,author,other,raw,expected,candidate},s
  assert.ok(rebuilt.equals(raw),'The installation rebuilt another release');
 
  await restart();worker=connect();
- const {listed,listedHead,refusedEvidence}=await stageRelease(()=>worker,author,expected,rows);
+ const {listed,listedHead,refusedEvidence}=await stageRelease(()=>worker,author,expected,rows,{expectComplete});
  // Writes are visible only in the ledger, so this runner reports none.
- return {type:'prism.release-handoff.staged.v1',scope,releaseReady:false,installation,candidate,author:{subject:author.subject,publicKeyRaw:author.raw},responses:seen.responses,
+ return {type:'prism.release-handoff.staged.v1',scope,releaseReady:false,outcome:expectComplete?'complete':'incomplete-evidence',installation,candidate,author:{subject:author.subject,publicKeyRaw:author.raw},responses:seen.responses,
    upload:{draftId,manifestReceipt:saved.rekorUuid,parts:uploads.length,receipts,otherAccount:outside.refusal??null},
    recovery:{bundleSha256:sha(rebuilt),hold},ledgerSha256,rows,listed,listedHead,refusedEvidence:refusedEvidence.map(({ledgerWrites,...e})=>e)};
 }
 // If the run stops, the file keeps the receipts of what was already written.
-async function stageTo(path,ready,scope,restart,transportOrigin){
+async function stageTo(path,ready,scope,restart,transportOrigin,{expectComplete=false}={}){
  fs.closeSync(fs.openSync(path,'wx',0o600));
  const written={type:'prism.release-handoff.interrupted.v1',receipts:[],rows:[]},save=value=>fs.writeFileSync(path,JSON.stringify(value,null,2)+'\n');
- const state=await stageHandoff(ready,scope,restart,written,transportOrigin).catch(error=>{save(written);throw error});
+ const state=await stageHandoff(ready,scope,restart,written,transportOrigin,{expectComplete}).catch(error=>{save(written);throw error});
  save(state);return state;
 }
-function compareHandoff({installation,author,expected,candidate},state,exported){
+function compareHandoff({installation,author,expected,candidate},state,exported,{expectComplete=false,inventoryOut=null}={}){
  assert.equal(state.type,'prism.release-handoff.staged.v1');
  assert.deepEqual([state.installation,state.candidate,state.author.publicKeyRaw],[installation,candidate,author.raw],'Staged for another installation, release or account');
  const {listed,listedHead,refusedEvidence,rows,type,...observed}=state,records=exportedRecords(state,exported);
  const comparison=compareStaging(expected,records,author.raw,stagePlan(installedRaw)),{rows:proposalRows}=compareRows(expected,listedHead,listed,records);
- let closure;try{requireClosure(comparison)}catch(error){closure=error.message}
- return {...observed,type:'prism.release-handoff.network.v1',staging:{comparison,proposalRows,closure,refusedEvidence}};
+ let closure,inventoryOrder;
+ try{requireClosure(comparison)}catch(error){closure=error.message}
+ if(expectComplete){
+   requireClosure(comparison);
+   const ordered=inventoryReceipts(expected,records,author.raw,stagePlan(installedRaw));
+   inventoryOrder={headFirst:true,count:ordered.length,matchesStageInputs:true,digestSha256:sha(canonical(ordered))};
+   if(inventoryOut)fs.writeFileSync(inventoryOut,JSON.stringify(ordered,null,2)+'\n',{mode:0o600});
+ }else{
+   assert.ok(!inventoryOut,'Cannot write submission inventory for an incomplete staging');
+ }
+ const outcome=comparison.complete?'complete':'incomplete-evidence';
+ return {...observed,outcome,type:'prism.release-handoff.network.v1',
+   staging:{comparison,proposalRows,...(closure!==undefined?{closure}:{}),...(inventoryOrder!==undefined?{inventoryOrder}:{}),refusedEvidence}};
 }
 
 async function rehearse(){
@@ -225,6 +236,8 @@ async function rehearse(){
 }
 
 const option=name=>{const at=process.argv.indexOf('--'+name);return at<0?null:process.argv[at+1]};
+const expectComplete=process.argv.includes('--complete');
+const inventoryOut=option('inventory-out');
 const loopback=option('rehearsal-loopback');
 if(loopback!==null){
  assert.ok(loopback&&!loopback.startsWith('--'),'Missing --rehearsal-loopback URL');
@@ -238,19 +251,19 @@ else{
  const ready=prepare(modeled?.config??readJson(option('config')));
  if(process.argv.includes('--dry-run'))console.log(JSON.stringify(plan(ready),null,2));
  else if(option('stage')){
-   const state=await stageTo(option('stage'),ready,loopback?'local-rehearsal':'publisher-testnet',undefined,loopback??undefined);
+   const state=await stageTo(option('stage'),ready,loopback?'local-rehearsal':'publisher-testnet',undefined,loopback??undefined,{expectComplete});
    console.log('Staged',state.rows.length,'records. Not compared yet. The operator now exports them by receipt.');
  }else{
    assert.ok(option('compare')&&option('records'),'Choose --dry-run, --stage, or --compare with --records');
    const state=readJson(option('compare'));
-   const report=compareHandoff(ready,state,readJson(option('records')));
+   const report=compareHandoff(ready,state,readJson(option('records')),{expectComplete,inventoryOut});
    if(loopback){
      assert.equal(state.scope,'local-rehearsal','Expected local-rehearsal scope');
      assert.equal(report.scope,'local-rehearsal','Expected local-rehearsal scope');
-     assert.throws(()=>reviewNetworkHandoff(report,ready.installation),/Not a publisher Testnet observation/);
-     reviewNetworkHandoff({...report,scope:'publisher-testnet'},ready.installation);
+     assert.throws(()=>reviewNetworkHandoff(report,ready.installation,{expectComplete}),/Not a publisher Testnet observation/);
+     reviewNetworkHandoff({...report,scope:'publisher-testnet'},ready.installation,{expectComplete});
    }else{
-     reviewNetworkHandoff(report,ready.installation);
+     reviewNetworkHandoff(report,ready.installation,{expectComplete});
    }
    console.log(JSON.stringify(report,null,2));
  }

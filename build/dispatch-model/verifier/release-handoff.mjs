@@ -65,7 +65,7 @@ function expectedHead({manifest,wasmBase64},raw,parts){
 const outer=s=>Buffer.from(Buffer.from(s,'base64').toString('utf8'),'base64');
 // A record is the ledger entry returned for a receipt: the statement bytes and
 // the signed envelope body, not the reply that accepted the write.
-function openRecord({artifactUuid,entry},where,publicKeyRaw){
+function extractEnvelope({artifactUuid,entry},where,publicKeyRaw){
  assert.match(artifactUuid,/^[a-f0-9]{80}$/,'Invalid receipt '+where);
  const {payloadType,payload,signatures}=JSON.parse(Buffer.from(entry.body,'base64')).spec.content.envelope;
  assert.equal(payloadType,'application/vnd.in-toto+json');assert.equal(signatures.length,1);
@@ -75,7 +75,10 @@ function openRecord({artifactUuid,entry},where,publicKeyRaw){
  assert.equal(key.export({format:'jwk'}).x,publicKeyRaw,'Unexpected signer '+where);
  const signed=Buffer.concat([Buffer.from('DSSEv1 '+payloadType.length+' '+payloadType+' '+statement.length+' '),statement]);
  assert.ok(verify(null,signed,key,outer(sig)),'Invalid signature '+where);
- return statement;
+ return {statement,envelope:{payloadType,payloadBase64:statement.toString('base64'),publicKeyRaw,signatureBase64:outer(sig).toString('base64')}};
+}
+function openRecord(record,where,publicKeyRaw){
+ return extractEnvelope(record,where,publicKeyRaw).statement;
 }
 export function compareStaging(plan,records,publicKeyRaw,installed){
  const groups=new Map(),receipts=new Set();let bytes=0,parts=0;
@@ -321,14 +324,53 @@ export function exportedRecords({ledgerSha256,rows},exported){
    return {...row,entry};
  });
 }
-export function reviewNetworkHandoff(report,installation){
+// Build #38's ordered receipt array (head first, then every staged part in
+// stageInputs/plan.parts order). Strictly refuses any incomplete staging.
+export function inventoryReceipts(plan,records,publicKeyRaw,installed){
+ const comparison=compareStaging(plan,records,publicKeyRaw,installed);
+ requireClosure(comparison);
+ const byPath=new Map();
+ for(const row of records){
+   if(!byPath.has(row.path))byPath.set(row.path,[]);
+   byPath.get(row.path).push(row);
+ }
+ const headRow=byPath.get(headPath)[0];
+ const ordered=[{artifactUuid:headRow.artifactUuid,envelope:extractEnvelope(headRow,headPath,publicKeyRaw).envelope}];
+ for(const [path,expected] of plan.parts){
+   const rows=byPath.get(path);
+   for(let i=0;i<expected.length;i++){
+     const row=rows.find(r=>r.chunkIndex===i);
+     assert.ok(row,'Missing part '+path+' #'+i);
+     ordered.push({artifactUuid:row.artifactUuid,envelope:extractEnvelope(row,path+' #'+i,publicKeyRaw).envelope});
+   }
+ }
+ assert.equal(ordered.length,comparison.parts+1);
+ assert.equal(ordered.length,records.length);
+ return ordered;
+}
+export function reviewNetworkHandoff(report,installation,{expectComplete=false}={}){
  assert.equal(report.type,'prism.release-handoff.network.v1');
  assert.equal(report.scope,'publisher-testnet','Not a publisher Testnet observation');
- assert.equal(report.releaseReady,false);same(report.installation,installation,'Report names another installation');
+ same(report.installation,installation,'Report names another installation');
  positive(report.responses);assert.equal(report.recovery.bundleSha256,report.candidate.bundleSha256);
- same(Object.fromEntries(report.staging.refusedEvidence.map(e=>[e.path,e.code])),evidenceRefused);
  const {comparison:c,proposalRows}=report.staging;
  assert.equal(c.heads,1);assert.equal(c.receipts,c.parts+1);assert.equal(proposalRows,c.receipts);
- same([...c.absent].sort(),Object.keys(evidenceRefused).sort());assert.equal(c.complete,false);
+ if(expectComplete){
+   assert.equal(report.outcome,'complete');
+   assert.deepEqual(report.staging.refusedEvidence,[]);
+   assert.deepEqual(c.absent,[]);
+   assert.equal(c.complete,true);
+   assert.equal(report.staging.closure,undefined);
+   const order=report.staging.inventoryOrder;
+   assert.ok(order&&typeof order==='object'&&!Array.isArray(order),'Missing inventoryOrder');
+   assert.match(String(order.digestSha256),/^[a-f0-9]{64}$/,'Invalid inventoryOrder digest');
+   same(order,{headFirst:true,count:c.receipts,matchesStageInputs:true,digestSha256:order.digestSha256},'Unexpected inventoryOrder');
+ }else{
+   assert.equal(report.releaseReady,false);
+   if(report.outcome!==undefined)assert.equal(report.outcome,'incomplete-evidence');
+   same(Object.fromEntries(report.staging.refusedEvidence.map(e=>[e.path,e.code])),evidenceRefused);
+   same([...c.absent].sort(),Object.keys(evidenceRefused).sort());assert.equal(c.complete,false);
+   assert.equal(report.staging.inventoryOrder,undefined,'Incomplete handoff must not emit inventoryOrder');
+ }
  assert.ok(!/Bearer |"d":|signatureBase64/.test(JSON.stringify(report)),'Report holds a credential');
 }

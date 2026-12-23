@@ -408,3 +408,31 @@ Verified locally against `#35` `origin/main` (`c6179d3`) and `#31`
 - `evidenceRefused`: `/artifacts/runtime-capabilities.json`, `/artifacts/standards-conformance-witness.json`, `/artifacts/capability-conformance-transcript.json`
 - `compareRefusals`: `5` (missing entry, altered attestation, wrong `ledgerSha256`, swapped entries, wrong installation `receiptSha256`)
 - `releaseReady`: `false`, zero credentials in output, no submission or approval.
+
+### Complete vs incomplete outcomes and `#38` inventory order
+
+`stageRelease`, `compareHandoff`, and `reviewNetworkHandoff` distinguish
+`outcome: "incomplete-evidence"` (default, strictly requiring the three
+`evidenceRefused` paths and forbidding submission inventory) from
+`outcome: "complete"` (pass `--complete` and optional `--inventory-out`
+to `tests/release-handoff-network.mjs`).
+
+For a complete staging, `inventoryReceipts(plan, records, publicKeyRaw, installed)`
+reruns `compareStaging` and `requireClosure`, places the kernel head
+first, orders all chunks in exact `plan.parts` (`stageInputs`) order,
+and records only the redacted `inventoryOrder` digest in the report
+(never raw envelopes). For any incomplete staging, `inventoryReceipts`
+throws and produces no usable submission.
+
+```sh
+node tests/complete-inventory-handoff.mjs "$STABLE"
+```
+
+Verified on the 397-record signed control (`197b975a`, head last in the
+stage log) against `#38` `inventory()` (`35990560`): complete ordering
+passed (397 receipts, head first, `stageInputs` order), raw head-last
+order failed `#38` `inventory()`, six valid-signer head mutations
+(missing/changed `modelKappa`, `compressionModelKappa`, `abi`) failed
+both `compareStaging` and `#38` `inventory()`, and the incomplete
+negative case was refused by `inventoryReceipts` and
+`reviewNetworkHandoff(..., { expectComplete: true })`.

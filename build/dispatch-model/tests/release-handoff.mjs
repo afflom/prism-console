@@ -178,7 +178,7 @@ const ledgerBytes=from=>capturedPosts.slice(from).reduce((n,p)=>n+Buffer.from(p.
 
 // Encode, sign and stage every part and the kernel head. The network runner
 // uses the same function.
-export async function stageRelease(current,author,expected,rows=[]){
+export async function stageRelease(current,author,expected,rows=[],{expectComplete=false}={}){
  const stageMutation='mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}';
  const stage=async(actor,d)=>(await current().gql(actor,stageMutation,{d})).stageReleaseArtifact;
  const encode=async(path,contentType,part,chunkIndex,chunkCount)=>{
@@ -190,7 +190,7 @@ export async function stageRelease(current,author,expected,rows=[]){
    for(const [i,want] of parts.entries()){
      const {part,...fields}=want,chunk=await encode(path,want.contentType,part,i,parts.length);
      assert.deepEqual(chunk,fields,'Encoded part differs from the independent build '+path+' #'+i);
-     if(Object.hasOwn(evidenceRefused,path)){
+     if(!expectComplete&&Object.hasOwn(evidenceRefused,path)){
        const r=await refused(path,()=>stage(author,envelope(author,chunk)));
        refusedEvidence.push({path,bytes:part.length,code:/\[([A-Z_]+)\]/.exec(r.reason)?.[1],reason:r.reason,ledgerWrites:r.ledgerWrites});break;
      }
