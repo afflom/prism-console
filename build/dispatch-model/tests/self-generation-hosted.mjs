@@ -1,3 +1,4 @@
+import {agentProcess} from './agent-process.mjs';
 // Hosted two-generation operator driver for PR #36.
 //
 // Modes:
@@ -143,7 +144,7 @@ async function runPreflight(){
  console.log(JSON.stringify(report,null,2));
 }
 
-async function runSandboxedAgent({endpoint,loopback,agent,draftKey,expectedLedger,workDir,phase,intent}){
+export async function runSandboxedAgent({endpoint,loopback,agent,draftKey,expectedLedger,workDir,phase,intent}){
  const relativeFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs','package.json'];
  const readPaths=agentAllowPaths(dispatchDir,relativeFiles,workDir);
  if(agent.keyFile){
@@ -158,12 +159,7 @@ async function runSandboxedAgent({endpoint,loopback,agent,draftKey,expectedLedge
    draftKey,
    expectedLedger
  };
- const {stdout}=await promisify(execFile)(
-   process.execPath,
-   ['--permission',...allowRead,'--allow-fs-write='+workDir,path.resolve(dispatchDir,'tests/self-generation-agent.mjs'),
-     JSON.stringify(config),phase,...(intent?[JSON.stringify(intent)]:[])],
-   {cwd:workDir,env:{},maxBuffer:1<<24}
- );
+ const {stdout}=await agentProcess(['--permission',...allowRead,'--allow-fs-write='+workDir,path.resolve(dispatchDir,'tests/self-generation-agent.mjs')], workDir, config, phase, intent, process.env.NODE_EXTRA_CA_CERTS);
  return JSON.parse(stdout);
 }
 

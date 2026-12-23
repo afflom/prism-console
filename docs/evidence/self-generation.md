@@ -153,3 +153,56 @@ node tests/self-generation-hosted.mjs --self-test
 node --max-old-space-size=2600 tests/self-generation-hosted.mjs --operator /path/outside/repo/operator.json --out build/hosted-report.json
 node tests/self-generation-hosted.mjs --verify --operator /path/outside/repo/operator.json --record build/hosted-report.json --envelope /path/outside/repo/envelope.json
 ```
+
+### Fresh account on a private HTTPS deployment
+
+Use the same isolated origin and signed #35 installation throughout. Keep
+a private directory outside every checkout (0700, files 0600). Set
+`NODE_EXTRA_CA_CERTS` before starting Node to the independently pinned
+public PEM CA bundle if the deployment needs one. The hosted agent gets
+only a private snapshot of those public certificates in its environment.
+Its configuration and intent travel on stdin. The normal system roots
+and TLS hostname checks still apply. The installation and ledger checks
+remain necessary even when TLS succeeds.
+
+1. Enroll through #10 in a fresh persistent Chromium profile. Keep that
+   directory as browserProfile. On reopening, compare the account URI
+   and public key with enrollment and check the ledger before sending
+   credentials. Retain the same owner through any #46 role change.
+2. Generate two independent Ed25519 pairs in the private directory. For
+   each pair save the private JWK to its own exclusive 0600 file. Set
+   agent.keyFile and reviewer.keyFile to those absolute paths. Register
+   only the public JWK x values through the owner's onboarding screen,
+   using separate compiler and reviewer aliases. The #27 browser example
+   uses onb-agent-alias-input, onb-agent-pk-input and onb-register-agent-btn.
+   Confirm both grants are current contributors on that account. Keep
+   the two grants active for this run. The full #27 revocation test
+   deliberately ends with its own grant disabled.
+3. In the retained browser open the workspace editor and refresh named
+   Testnets. Follow #17 tests/named-hosted.mjs to obtain authorization
+   and x-uor-draft-key in memory from that same origin's signed MCP
+   request. Use the latter as draftKey. Never export the human's signing
+   key or log headers, the browser profile or the resulting references.
+4. Deposit the #31 assembler once under that owner. The following fragment
+   runs inside the private operator process. Use the #35 verified ledger
+   as identity, its origin and the trusted #31 dispatch-model directory
+   for reviewRoot. Remove the Bearer prefix exactly once.
+
+```js
+const {createSessionConnection} = await import('./verifier/self-generation-session.mjs')
+const {withWorkspaceSession} = await import(reviewRoot + '/verifier/workspace-evidence.mjs')
+const {storeWorkspaceAssembler} = await import(reviewRoot + '/verifier/install-assembler.mjs')
+const connection = createSessionConnection({step:'browser', origin, identity}, fetch)
+const stored = await withWorkspaceSession(new URL('/mcp', origin),
+  authorization.replace(/^Bearer /, ''), draftKey, connection.transport, storeWorkspaceAssembler)
+operator.assemblerReference = stored.reference
+```
+
+Close the browser before running the hosted command against that same
+profile. Choose an unused testnetName. Keep the operator file and handoff
+private. Revoke the temporary grants when review is complete.
+
+`node tests/agent-trust.mjs` exercises the actual sandbox against a
+loopback HTTPS server. It checks the empty default environment and argv,
+accepts the selected CA, and rejects an unrelated CA and a private key.
+The request is an anonymous ledger probe.

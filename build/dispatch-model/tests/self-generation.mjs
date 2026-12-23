@@ -1,3 +1,4 @@
+import {agentProcess} from './agent-process.mjs';
 // Two compiler generations through one enrolled account. An agent process edits
 // through MCP, a browser reopens the first revision and starts it, that running
 // child compiles the second. The session file lets self-generation-review.mjs
@@ -9,7 +10,6 @@ import fs from 'node:fs';
 import http from 'node:http';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {promisify} from 'node:util';
 import {chromium} from 'playwright';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
@@ -73,9 +73,8 @@ await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
 const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs','node_modules','package.json'];
 async function agent(phase,intent){
  const config={endpoint,loopback:'http://127.0.0.1:'+server.address().port,keyFile,draftKey};
- const {stdout}=await promisify(execFile)(process.execPath,['--permission',...[...agentFiles.map(f=>resolve(f)),join(temp,'agent')].map(f=>'--allow-fs-read='+f),
-   '--allow-fs-write='+join(temp,'agent'),resolve(agentFiles[0]),JSON.stringify(config),phase,...intent?[JSON.stringify(intent)]:[]],
-   {cwd:join(temp,'agent'),env:{},maxBuffer:1<<24});
+ const {stdout}=await agentProcess(['--permission',...[...agentFiles.map(f=>resolve(f)),join(temp,'agent')].map(f=>'--allow-fs-read='+f),
+   '--allow-fs-write='+join(temp,'agent'),resolve(agentFiles[0])], join(temp,'agent'), config, phase, intent);
  return JSON.parse(stdout);
 }
 const expectedSource=parent.manifest.sourceBlake3;

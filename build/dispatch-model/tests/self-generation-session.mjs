@@ -1,3 +1,4 @@
+import {agentProcess} from './agent-process.mjs';
 // Session recording tests and packaged SQLite slot rehearsal for PR #36.
 // - Without --slot: runs node:test unit, subprocess, path, leak, and integration checks.
 // - With --slot <slotDir> [--private-dir <outsideDir>] [--out <reportPath>]:
@@ -6,7 +7,6 @@
 //   outside-repo 0600 private handoff, and two read-only MCP reviewer sessions.
 // Never claims hosted acceptance and never touches #31's independent rebuild files.
 import assert from 'node:assert/strict';
-import {execFile} from 'node:child_process';
 import {createHash,createPrivateKey,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -14,7 +14,6 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import {promisify} from 'node:util';
 import {MessageChannel,Worker} from 'node:worker_threads';
 import {blake3} from '@noble/hashes/blake3';
 import {partitionLengths} from '../verifier/browser-release.mjs';
@@ -426,13 +425,8 @@ async function runSlotRehearsal(){
      expectedLedger:ledgerSha256
    };
    const readAllows=agentAllowPaths(dispatchDir,agentFiles,agentDir).map(f=>'--allow-fs-read='+f);
-   const {stdout}=await promisify(execFile)(
-     process.execPath,
-     ['--permission',...readAllows,'--allow-fs-write='+agentDir,
-       path.resolve(dispatchDir,agentFiles[0]),JSON.stringify(config),phase,
-       ...(intent?[JSON.stringify(intent)]:[])],
-     {cwd:agentDir,env:{},maxBuffer:1<<24}
-   );
+   const {stdout}=await agentProcess(['--permission',...readAllows,'--allow-fs-write='+agentDir,
+       path.resolve(dispatchDir,agentFiles[0])], agentDir, config, phase, intent);
    return JSON.parse(stdout);
  }
 
@@ -1059,23 +1053,13 @@ if(process.argv.includes('--slot')){
      };
      const readAllows=agentAllowPaths(dispatchDir,['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs'],temp)
        .map(f=>'--allow-fs-read='+f);
-     await assert.rejects(()=>promisify(execFile)(
-       process.execPath,
-       ['--permission',...readAllows,'--allow-fs-write='+temp,agentScript,JSON.stringify(base),'author',
-         JSON.stringify({expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}})],
-       {cwd:temp,env:{}}
-     ));
+     await assert.rejects(()=>agentProcess(['--permission',...readAllows,'--allow-fs-write='+temp,agentScript], temp, base, 'author', {expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}}));
      assert.ok(seenAuth.length>=2,'Expected anonymous probe request');
      assert.ok(seenAuth.every(v=>v===null),'Agent sent credentials before ledger verification');
 
      const stableCfg={...base,endpoint:'https://prism.uor.foundation/mcp'};
      const before=seenAuth.length;
-     await assert.rejects(()=>promisify(execFile)(
-       process.execPath,
-       ['--permission',...readAllows,'--allow-fs-write='+temp,agentScript,JSON.stringify(stableCfg),'author',
-         JSON.stringify({expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}})],
-       {cwd:temp,env:{}}
-     ));
+     await assert.rejects(()=>agentProcess(['--permission',...readAllows,'--allow-fs-write='+temp,agentScript], temp, stableCfg, 'author', {expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}}));
      assert.equal(seenAuth.length,before,'Agent contacted stable origin despite expectedLedger');
    }finally{
      server.close();
@@ -1168,13 +1152,8 @@ if(process.argv.includes('--slot')){
        draftKey:'test-draft-key',
        expectedLedger:'a'.repeat(64)
      };
-     await assert.rejects(()=>promisify(execFile)(
-       process.execPath,
-       ['--permission',...allows.map(f=>'--allow-fs-read='+f),'--allow-fs-write='+agentDir,
-         path.join(fakeDispatch,'tests','self-generation-agent.mjs'),JSON.stringify(cfg),'author',
-         JSON.stringify({expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}})],
-       {cwd:agentDir,env:{}}
-     ));
+     await assert.rejects(()=>agentProcess(['--permission',...allows.map(f=>'--allow-fs-read='+f),'--allow-fs-write='+agentDir,
+         path.join(fakeDispatch,'tests','self-generation-agent.mjs')], agentDir, cfg, 'author', {expectedSource:'blake3:'+'0'.repeat(64),record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}}));
      assert.ok(seenAuth.length>=2,'Agent through symlinked node_modules did not reach anonymous probe');
      assert.ok(seenAuth.every(v=>v===null),'Agent sent credentials before ledger verification');
    }finally{

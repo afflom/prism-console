@@ -9,7 +9,10 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {policyPath,replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
 
-const {endpoint,loopback,keyFile,bearerToken,draftKey,expectedLedger}=JSON.parse(process.argv[2]);
+const input=[];
+for await(const bytes of process.stdin)input.push(bytes);
+const {config,phase,intent}=JSON.parse(Buffer.concat(input));
+const {endpoint,loopback,keyFile,bearerToken,draftKey,expectedLedger}=config;
 const hasBearer=typeof bearerToken==='string'&&bearerToken.length>0;
 if(!hasBearer&&!existsSync(keyFile))writeFileSync(keyFile,JSON.stringify(generateKeyPairSync('ed25519').privateKey.export({format:'jwk'})),{mode:0o600});
 const jwk=!hasBearer?JSON.parse(readFileSync(keyFile,'utf8')):null;
@@ -108,6 +111,7 @@ async function session(work){
 }
 const record=({source,name,columns})=>({op:'defineProjection',value:{contract:'factor.record.v1',source,name,columns}});
 const phases={
+ probe:async()=>{await ensureLedgerProbe();return {ledgerResponses}},
  key:async()=>{
    assert.ok(jwk,'key phase requires keyFile');
    return {publicKeyRaw:jwk.x};
@@ -153,5 +157,4 @@ const phases={
      staleHead,upgraded:child,recovered};
  })
 };
-const [,,,phase,intent]=process.argv;
-process.stdout.write(JSON.stringify(await phases[phase](intent&&JSON.parse(intent))));
+process.stdout.write(JSON.stringify(await phases[phase](intent)));
