@@ -15,7 +15,7 @@ import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,com
 import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers,flowHelpers as readbackFlowHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
-import {issuerFormSites,reviewedIssuerFunctions} from './issuer-pages.mjs';
+import {exchangeSites,issuerFormSites,reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
 import {reviewedEdgeIdentity} from './edge-identity.mjs';
 import {reviewedAccountSetup} from './account-setup-review.mjs';
@@ -699,6 +699,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
      if(reviewedIssuerImages.includes(digest)){
        reviewIssuer(rows,tree,sharedFormsImages.includes(digest)||digest===grantUiImage||digest===issuerUiImage||digest===issuerFormsImage);
        if(sharedFormsImages.includes(digest)||digest===issuerFormsImage)matchSites(rows,tree,issuerFormSites);
+       if(digest===issuerExchangeImage)matchSites(rows,tree,exchangeSites);
        // The unmodified escape closure was independently rechecked on
        // the recovery image. The enclosing renderer is still open.
        matchSites(rows,tree,reviewedDispatch,rewritten);

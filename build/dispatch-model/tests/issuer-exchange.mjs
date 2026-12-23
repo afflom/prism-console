@@ -1,6 +1,6 @@
 // Verify --issuer-exchange (d3a4315b) on shared-enrollment (5c182ab6):
 // exact source/worker diff, controller unchanged, ALL prior reviews retained
-// (0 withdrawn; 6 ISSUER exchange/route callbacks left open), 3 tampered-helper
+// (0 withdrawn; 6 exchange/route callbacks reviewed), 3 tampered-helper
 // refusals, default + renamed runtime.issuer.exchange behavior across
 // redeemIdentityCode, exchangeIdentityCode and identityRequest, and
 // native/--portable INVALID_ISSUER_POLICY compiler refusals.
@@ -12,7 +12,8 @@ import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {issuerExchangeImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
-import {exchangeGuard,exchangeHelpers,exchangeRules} from '../verifier/issuer-pages.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {exchangeSites,exchangeGuard,exchangeHelpers,exchangeRules} from '../verifier/issuer-pages.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -86,22 +87,37 @@ for(const [name,pin] of exchangeHelpers){
  assert.ok(!afterDecls.get(name).includes('RegExp'),name+' must not construct RegExp');
 }
 
-// 3. Review inventory: ALL prior reviews retained (0 withdrawn), 6 target callbacks open.
+// 3. Review inventory: ALL prior reviews retained (0 withdrawn), 6 new reviews.
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- const issuerRow=callbacks.modules.find(m=>m.path===edge).rows.find(r=>r.entry==='ISSUER');
+ const rows=callbacks.modules.find(m=>m.path===edge).rows;
+ const issuerRow=rows.find(r=>r.entry==='ISSUER');
  const openIssuer=issuerRow.callbacks.filter(c=>!c.reviewed).map(c=>[c.name,c.sha256]);
- return {reviewed,openIssuer,open:decisions.counts.modelTargetCallbacks};
+ return {rows,reviewed,openIssuer,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inventory(parent),after=inventory(child);
-assert.deepEqual(after.reviewed,before.reviewed,'all prior reviews must be retained');
-assert.equal(after.open,before.open);
-const openNames=after.openIssuer.map(([n])=>n);
-for(const name of ['redeemIdentityCode','exchangeIdentityCode','q','identityRequest','n']){
- assert.ok(openNames.includes(name),name+' must stay open');
+assert.equal(exchangeSites.length,6);
+const added=exchangeSites.map(([name,fn,hash,category,[owner]])=>[edge,name,fn,hash,{category,owner}]);
+assert.deepEqual(after.reviewed.filter(r=>!added.some(x=>x[3]===r[3])),before.reviewed);
+assert.equal(after.reviewed.length,before.reviewed.length+added.length);
+assert.equal(after.open,before.open-added.length);
+assert.equal(after.openIssuer.length,12);
+const snapshot=primitiveReviewSnapshot(child);
+const tree=parse(workerText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const bare=structuredClone(after.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+snapshot(edge,structuredClone(bare),tree);
+for(const [,entry,name,hash,review] of added){
+ const find=rows=>rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+ assert.equal(find(after.rows).name,name);
+ assert.deepEqual(find(after.rows).reviewed,review);
+ for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const copy=structuredClone(bare);
+  change(find(copy));
+  assert.throws(()=>snapshot(edge,copy,tree),/Unreviewed host helper|Moved host helper/);
+ }
 }
-assert.equal(after.openIssuer.length,18);
 
 // 4. Tampered helper refusal on every one of the 3 changed functions.
 for(const [name] of exchangeHelpers){

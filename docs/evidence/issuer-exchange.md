@@ -39,3 +39,29 @@ for independent review, with all 735 prior reviews retained and 0 withdrawn):
   with `INVALID_ISSUER_POLICY`.
 - `tests/stage.mjs --bundle build/issuer-exchange.json`: native & portable both
   passed 17 chunks and 86 checks.
+
+## Independent verification of the emitted exchange
+
+The earlier inventory above was measured before the independent review.
+Both engines reproduced the pinned child from shared enrollment and passed
+17 chunks and 86 staging checks each. After building these inputs, run
+
+```sh
+node tests/issuer-pages.mjs 4000 --issuer-exchange
+node tests/issuer-exchange.mjs
+```
+
+The same 2,000 exchange and 2,000 routing sessions ran on the two emitted
+workers. Responses and recorded exchange writes matched. There were
+312 successful exchanges, 1,674 refusals and 14 simulated storage outages.
+Independent verification using the disposable public keys checked 330
+EdDSA and 294 RS256 signatures, including the ID and access token types
+and audience bindings. All 93 repeated exchanges of a successful code
+returned invalid_grant. The routing comparison included successful,
+unauthorized, invalid, unsupported-method and unavailable responses.
+
+The six approvals cover the three emitted functions and the nested
+transaction and two error callbacks on this image. All earlier reviews
+remain. Twelve digest or location substitutions and three changed
+helpers failed. This component has 741 reviewed and 74 open sites, 12
+of them in ISSUER. These checks do not establish live provider sign-in.

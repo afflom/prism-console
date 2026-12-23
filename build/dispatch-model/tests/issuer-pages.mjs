@@ -2,13 +2,22 @@
 // sessions, and check that each value in the model decides something.
 //   node tests/issuer-pages.mjs [sessions] [--rules] [--transport]
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,verify,KeyObject} from 'node:crypto';
+import {issuerExchangeImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {readFileSync} from 'node:fs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 const args=process.argv.slice(2),joined=args.includes('--transport'),rules=args.includes('--rules'),count=Number(args.find(a=>/^\d+$/.test(a))??6000);
 const edge='/artifacts/edge-translator-shim.js',b64=x=>Buffer.from(x).toString('base64url'),sha=x=>createHash('sha256').update(x).digest('hex');
 const grants=args.includes('--grant-policy');
-const before=JSON.parse(readFileSync(grants?'build/shared-enrollment.json':joined?'build/account-transport.json':'build/combined-account-views.json')).assets[edge].bodyText,raw=readFileSync(grants?'build/grant-policy.json':joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
+const exchange=args.includes('--issuer-exchange');
+if(exchange)assert.ok(!rules&&!grants&&!joined);
+const beforeRaw=readFileSync(exchange||grants?'build/shared-enrollment.json':joined?'build/account-transport.json':'build/combined-account-views.json');
+const before=JSON.parse(beforeRaw).assets[edge].bodyText;
+const raw=readFileSync(exchange?'build/issuer-exchange.json':grants?'build/grant-policy.json':joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
+if(exchange){
+ assert.equal(sha(beforeRaw),sharedEnrollmentImage);
+ assert.equal(sha(raw),issuerExchangeImage);
+}
 const names=['issuerKeys','consentDocument','renderConsent','openGrant','finishGrant','transactGrant','exchangeIdentityCode','redeemIdentityCode','issuerUserInfo','identityRequest'];
 const load=text=>loadHost(text+'\nexport {ISSUER,'+names.join(',')+'};');
 const real={now:Date.now,random:crypto.getRandomValues.bind(crypto)},start=1766500000;
@@ -163,7 +172,7 @@ if(grants)parts.storage=async h=>{
  try{await h.transactGrant({},decide,'fixture',{use:'code'})}catch(e){message=e.message}
  return [s.writes,message];
 };
-const kinds=grants?['grant']:Object.keys(parts);
+const kinds=exchange?['exchange','route']:grants?['grant']:Object.keys(parts);
 async function session(host,n,kind=kinds[n%kinds.length]){
  seed=n*2654435761|1;clock=start+n;next();
  try{return JSON.stringify([kind,await parts[kind](host)])}catch(e){return JSON.stringify([kind,'error',e.message])}
@@ -171,10 +180,56 @@ async function session(host,n,kind=kinds[n%kinds.length]){
 const now=await load(after);
 if(!rules){
  const old=await load(before),seen={};
+ // Check token bytes independently of the worker that issued them.
+ const verified={EdDSA:0,RS256:0};
+ let repeats=0;
+ function verifyPair(result){
+  const [first,again]=result;
+  const issued=JSON.parse(first.body);
+  assert.equal(issued.scope,'openid');
+  assert.equal(issued.token_type,'Bearer');
+  const claims=[];
+  for(const [key,type] of [['id_token','JWT'],['access_token','at+jwt']]){
+   const parts=issued[key].split('.');
+   assert.equal(parts.length,3);
+   const [header,payload,signature]=parts;
+   const {alg,typ}=JSON.parse(Buffer.from(header,'base64url'));
+   assert.equal(typ,type);
+   assert.ok(Object.hasOwn(verified,alg));
+   const publicKey=KeyObject.from(good[alg].publicKey);
+   assert.ok(verify(alg==='EdDSA'?null:'sha256',Buffer.from(header+'.'+payload),publicKey,Buffer.from(signature,'base64url')));
+   verified[alg]++;
+   claims.push(JSON.parse(Buffer.from(payload,'base64url')));
+  }
+  const [id,access]=claims;
+  assert.equal(id.sub,access.sub);
+  assert.equal(id.aud,access.client_id);
+  assert.equal(access.aud,now.ISSUER.discovery.userinfo_endpoint);
+  assert.equal(id.iss,now.ISSUER.discovery.issuer);
+  if(again){
+   assert.equal(again.status,400);
+   assert.equal(JSON.parse(again.body).error,'invalid_grant');
+   repeats++;
+  }
+ }
  for(let n=0;n<count;n++){
   const a=await session(old,n),b=await session(now,n);assert.equal(b,a,'Session '+n);
   const kind=kinds[n%kinds.length],r=JSON.parse(a),status=r[1]==='error'?r[2]:kind==='keys'?'accepted':kind==='route'?r[1]?.status??'passed on':r[1][0]?.status??(r[1][0]?JSON.stringify(Object.keys(r[1][0])):'passed on');
-  const row=kind+' '+status;seen[row]=(seen[row]??0)+1;
+  if(exchange){
+   assert.notEqual(r[1],'error');
+   if(kind==='exchange'){
+    if(status===200)verifyPair(JSON.parse(b)[1]);
+    else if(status!==400)assert.equal(r[1][0],'offline');
+   }
+  }
+  const row=kind+' '+(exchange&&kind==='exchange'&&r[1][0]==='offline'?'offline':status);seen[row]=(seen[row]??0)+1;
+ }
+ if(exchange){
+  console.log('Verified signatures',verified,'spent codes refused',repeats);
+  if(count>=2000){
+   assert.ok(verified.EdDSA&&verified.RS256&&repeats);
+   for(const status of [200,400,405,503])assert.ok(seen['route '+status],String(status));
+  }
  }
  console.log(count,'sessions equal on',sha(raw).slice(0,8),JSON.stringify(seen));
 }else{

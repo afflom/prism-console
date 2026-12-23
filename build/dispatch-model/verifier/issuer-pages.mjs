@@ -56,3 +56,11 @@ export const exchangeHelpers=[
  ['exchangeIdentityCode','ffc1d58828f9b0bef336ed813b1551a6f4960d03e81d5107177f49b1d3957c8e'],
  ['identityRequest','827a6885d1dcef3050a4aa2d806127458e20e07549734c477b326e11e912e69b']
 ];
+
+// Exchange lookups, spent-code transaction and the two error responses.
+export const exchangeSites=[
+ ...exchangeHelpers.map(([name,hash])=>['ISSUER',name,hash,'generic-interpreter',[name]]),
+ ['ISSUER','(anonymous)','d3a5c787de791cc826d7e9e8e4a43909a89bec03a0839faa94ccc29e15c35e80','generic-host',['redeemIdentityCode']],
+ ['ISSUER','q','1c7f5ea55196f6f9e412c5f8f2fa8b429a925fb55626ae2590c3f80b7dbb81a7','generic-interpreter',['exchangeIdentityCode']],
+ ['ISSUER','n','670dded3b2603547f183836aa03cc60966cb369c03347c9a6a4cadd649f3c693','generic-interpreter',['identityRequest']]
+];
