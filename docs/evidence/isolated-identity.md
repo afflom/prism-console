@@ -92,3 +92,28 @@ agreed on the 15-second edit, refused two wrong issuers and two wrong
 resources, and recorded zero public workspace calls. Chromium refused
 16 altered receipts and recovered after revocation and unavailability.
 The production identity review refused the isolated origin.
+
+### Atomic device key storage
+
+Start from the [custody variant](authority-sites.md#device-key-persistence-before-enrollment)
+and use fresh output paths. These steps retain the modeled test origin
+and use only generated member and steward identities.
+
+```sh
+node bootstrap/testnet-ledger.mjs --custody-commit build/custody-commit.json
+node tests/testnet-ledger.mjs --custody-commit
+node bootstrap/isolated-oauth.mjs --custody-commit tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-custody.json
+node tests/identity-browser.mjs --isolated build/isolated-custody.json
+export PRISM_DISPOSABLE_IMAGE_SHA256=a54154f225e101dd7f3d33eb2ca72dfb6fa66358766c0c25bd15e1c8ebfd3a27
+node tests/on-demand-member.mjs "$PWD" "$PWD" "$PWD"
+```
+
+The cc6c9f96 input produced the b1fef6b1 ledger build and the
+a54154f2 isolated installation. Both ledger engines made zero public
+workspace calls. Chromium verified holder, revocation, unavailable
+service and recovery, rejected 16 mutated receipts and exercised one
+write and 916 reads. Enrollment checked 62 responses across three
+restarts. The member transition checked 12 more and the subsequent
+cold profile checked six. No response was off ledger. Neither derivative
+represents a signed distribution.

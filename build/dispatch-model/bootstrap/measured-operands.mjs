@@ -1,4 +1,5 @@
 import {installEffectRoutes} from './effect-routes.mjs';
+import {installCustodyCommit} from './custody-commit.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -18,6 +19,8 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--custody-commit',['routed-headers','custody-commit',installCustodyCommit,
+   '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e']],
  ['--text-present',['progress-browser','text-present',installTextTest,
    '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
  ['--peer-text',['peer-address','peer-text',installTextTest,

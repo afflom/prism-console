@@ -138,10 +138,11 @@ export function classifyCallbacks(bundle){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
+   let custodyCommit=false;
    if(path==='/manager-app.js'){
      const source=readDoc(bundle,'prism-workspace-source');
      verifyIdentityBrowser(tree,text,source.runtime.interop);
-     verifyHandleBrowser(tree,text);
+     custodyCommit=verifyHandleBrowser(tree,text);
      verifyProgressBrowser(source,tree,text);
    }
    const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text);
@@ -174,6 +175,10 @@ export function classifyCallbacks(bundle){
      });
    }
    assert.equal(index,markers.length,path);
+   // A changed writer must not inherit the previous adapter's classification.
+   if(custodyCommit)rows.find(r=>r.entry==='openCustodyDb').classification={
+     category:'model-target',moveTo:'account key storage (#10)',note:'atomic vault storage pending independent review'
+   };
    if(path==='/manager-app.js'&&rows.at(-1).entry==='verifyEmissionBeforeRender'&&
       JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).configuration.surfaceClient?.bindings){
      const row=rows.at(-1);
