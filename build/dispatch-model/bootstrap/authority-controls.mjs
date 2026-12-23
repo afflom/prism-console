@@ -3,13 +3,23 @@
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
 const input=$input=>({$input});
-const controls=[
+const originalControls=[
  ['setStreamWildcard','Wildcard stream grants (0 off, 1 stream only)',[0,1]],
  ['setLegacyClaims','Legacy maintainer claims (0 ignore, 1 verify)',[0,1],'directory','legacyClaimsEnabled'],
  ['setIssuerCodeLifetime','Authorization code lifetime (10–90 seconds)',[10,90],'issuer','codeSeconds'],
  ['setPeerFreshness','Maximum projection age (1–30 seconds)',[1,30],'interop','maxAgeSeconds']
 ];
+const issuerControls=[
+ ['setIssuerRequestLifetime','Consent request lifetime (30–600 seconds)',[30,600],'issuer','requestSeconds'],
+ ['setIssuerSessionLifetime','Identity session lifetime (30–900 seconds)',[30,900],'issuer','sessionSeconds']
+];
+export function installIssuerControls(source,lib,host){
+ installControls(source,lib,host,issuerControls);
+}
 export function installAuthorityControls(source,lib,host){
+ installControls(source,lib,host,originalControls);
+}
+function installControls(source,lib,host,controls){
  const ui=source.models['/artifacts/console-ui-model.json'];
  const item=source.graph.contextSchema.properties.edits.items;
  const contract=item.allOf.find(x=>x.if?.properties?.op?.const==='defineContract').then.properties.value.items.enum;
@@ -57,6 +67,7 @@ export function installAuthorityControls(source,lib,host){
    }
    visit(plan);
    assert.equal(count,7);
+   if(controls===issuerControls)return;
    // Read the operation once for each membership check. The editor already
    // binds isReaderEdit and uses all 32 available binding slots.
    function compact(node){
@@ -78,6 +89,7 @@ export function installAuthorityControls(source,lib,host){
    compact(plan.checks);
    for(const [name,expr] of plan.bindings)if(name==='pageField')compact(expr);
  });
+ if(controls===issuerControls)return;
  const policy=source.runtime.directory;
  Object.assign(policy,{legacyClaimRole:'maintainer',legacyClaimIssuer:'https://accounts.google.com',legacyClaimsEnabled:1});
  const pieces=lib.drivers.edgeHost;

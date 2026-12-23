@@ -14,6 +14,25 @@ export function authorityRequests({runtime,graph}){
  }
  include(Object.hasOwn(runtime.directory??{},'legacyClaimsEnabled'),
    {setStreamWildcard:0,setLegacyClaims:0,setIssuerCodeLifetime:40,setPeerFreshness:15});
+ // Look for the modeled limits independently of the UI so removing both
+ // options and both fields cannot silently drop the expected requests.
+ const windows={setIssuerRequestLifetime:120,setIssuerSessionLifetime:180};
+ const ranges=[];
+ function visit(node){
+   if(!node||typeof node!=='object')return;
+   if(node.$data){
+     if(Object.keys(windows).some(k=>node.$data[k]?.length===2&&Array.isArray(node.$data[k])))ranges.push(node.$data);
+     return;
+   }
+   for(const v of Object.values(node))visit(v);
+ }
+ visit(runtime.services?.['compiler.editDecision']?.output?.checks);
+ if(ranges.length){
+   assert.equal(ranges.length,1);
+   assert.deepEqual(ranges[0].setIssuerRequestLifetime,[30,600]);
+   assert.deepEqual(ranges[0].setIssuerSessionLifetime,[30,900]);
+ }
+ include(ranges.length===1,windows);
  include(Object.hasOwn(runtime,'accountControl'),{setProfilePhotoSize:128});
  return requests;
 }

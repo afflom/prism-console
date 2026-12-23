@@ -60,10 +60,14 @@ try{
    if(clients.some(c=>url.href.startsWith(c.redirect_uri+'?')))return route.fulfill({status:200,body:'callback',contentType:'text/plain'});
    if(url.href===origin+'/start')return route.fulfill({status:200,body:'<title>Account</title>',contentType:'text/html'});
    if(!url.href.startsWith(d.authorization_endpoint+'?'))return route.abort();
+   const started=Math.floor(Date.now()/1000);
    const r=await call(url);
    assert.equal(r.status,200);
    assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-   await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
+   const body=await r.text();
+   const {until}=JSON.parse(body.match(/id="policy">([^<]+)<\/script>/)[1]);
+   assert.ok(until>=started+policy.requestSeconds&&until<=Math.floor(Date.now()/1000)+policy.requestSeconds);
+   await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body});
  });
  await page.goto(origin+'/start');
  const publicKeyRaw=await page.evaluate(async()=>{
@@ -121,6 +125,22 @@ try{
    const {id_token,access_token,scope,expires_in,token_type,...other}=await result.json();
    assert.deepEqual(other,{});assert.equal(scope,'openid');assert.equal(token_type,'Bearer');assert.equal(expires_in,policy.sessionSeconds);
    const info=(token,binding=env)=>call(d.userinfo_endpoint,{headers:{authorization:'Bearer '+token}},binding);
+   const payload=token=>JSON.parse(Buffer.from(token.split('.')[1],'base64url'));
+   for(const token of [id_token,access_token]){
+     const {exp,iat}=payload(token);
+     assert.equal(exp-iat,policy.sessionSeconds);
+   }
+   if(process.argv.includes('--lifetime')){
+     const now=Date.now;
+     try{
+       const {exp}=payload(access_token);
+       for(const age of [-1,0]){
+         Date.now=()=>(exp+age)*1000;
+         cache();
+         assert.equal((await info(access_token)).status,age<0?200:401);
+       }
+     }finally{Date.now=now;cache()}
+   }
    const userinfo=await (await info(access_token)).json();
    assert.deepEqual(userinfo,{sub:actor.subject});
    await reject(algorithm+' id as bearer',info(id_token),401,'invalid_token');

@@ -355,3 +355,44 @@ namespace, reflection, audience, resolver availability, future issuance,
 revision, step ordering and anchor replacement. Each refusal stops at the
 expected observation and returns no statements. Unavailable resolution
 is distinguished from invalid evidence.
+
+### Issuer consent and session controls
+
+The issuer model already had three bounded time settings. The editor
+exposed only codeSeconds. This additional build gives requestSeconds and
+sessionSeconds their own integer fields and applies the same edit limits
+as the edge compiler. It retains the d49cef41 build as a separate input.
+
+```sh
+node bootstrap/measured-operands.mjs --issuer-controls
+node tests/issuer-controls.mjs
+```
+
+Both engines reproduced build/issuer-controls.json, SHA-256
+d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08
+(8,349,173 bytes, 39,434 free). The two fields cost 3,479 bytes.
+The worker still matches 5f4c6555. The new image is outside the earlier
+access approval. The verifier derives both fields from the edit limits even when a
+negative test removes both at once.
+
+| Field | Seconds allowed | Original | Edited | Single edit image |
+| --- | --- | --- | --- | --- |
+| setIssuerRequestLifetime | 30 to 600 | 300 | 120 | 08519ef8 |
+| setIssuerSessionLifetime | 30 to 900 | 300 | 180 | ad01c51d |
+| setIssuerCodeLifetime | 10 to 90 | 60 | 40 | Previously tested above |
+
+Both engines refused 29 and 601 seconds for consent and 29 and 901 for
+the session. The two individual edits and all three changes together
+matched byte for byte across engines. The combined image is
+build/issuer-controls-edited.json with SHA-256
+fb967e4b8f2dbc6bf1eb5deb6f245373dd3659e022f619f67cd615a4793e33b9.
+
+For each of the factored and combined images use its bytes as
+build/bundle.json in an isolated directory. Run
+`node "$TESTS/issuer.mjs" --lifetime` with Playwright Chromium.
+The consent deadline fell within the measured request interval plus the
+configured lifetime. On RS256 and EdDSA the ID and access token durations
+matched the selected session value. Userinfo accepted the access token
+one second before expiry and refused it at expiry. The code tests use
+fresh browser approvals at ages 39, 40, 59 and 60. Both configurations
+also rejected 25 invalid requests each.
