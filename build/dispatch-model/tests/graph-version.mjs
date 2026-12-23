@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {graphConsumer,graphVersionImage} from '../verifier/graph-version.mjs';
-import {combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
+import {graphConsumer,graphVersionImage,grantVersionImage,versionSites} from '../verifier/graph-version.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {grantPolicyImage,combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {reviewConfig} from '../verifier/browser-release.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
@@ -26,7 +27,9 @@ function fixture(name,pin){
  const open=Function('return '+code)();
  return {bundle,source,config,code,open:policy=>open({...config,policy},{},{})};
 }
-const parent=fixture('combined-enrollment',combinedEnrollmentImage),child=fixture('graph-version',graphVersionImage);
+const joined=process.argv[2]==='--grant-version';
+const parent=joined?fixture('grant-policy',grantPolicyImage):fixture('combined-enrollment',combinedEnrollmentImage);
+const child=joined?fixture('grant-version',grantVersionImage):fixture('graph-version',graphVersionImage);
 const edge='/artifacts/edge-translator-shim.js';
 assert.deepEqual(child.bundle.assets[edge],parent.bundle.assets[edge]);
 assert.equal(sha(child.code),graphConsumer);
@@ -34,8 +37,8 @@ const copy=structuredClone(child.config);
 delete copy.policy.version;
 assert.deepEqual(copy,parent.config);
 const mutations=[v=>v.amount=2,v=>v.advance=0,v=>v.reset[0]=1,v=>v.components=2];
-const compiler=process.argv[2]==='--compiler';
-assert.equal(process.argv.length,compiler?3:2);
+const compiler=process.argv[joined?3:2]==='--compiler';
+assert.equal(process.argv.length,(compiler?3:2)+Number(joined));
 if(compiler){
  const {bundle}=child,host=await loadHost(bundle.assets[edge].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
@@ -91,8 +94,23 @@ console.log(cases.length,'same version outcomes. Both routes preserve explicit k
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {reviewed,open:decisions.counts.modelTargetCallbacks};
+ return {reviewed,rows:callbacks.modules.find(m=>m.path==='/manager-app.js').rows,open:decisions.counts.modelTargetCallbacks};
 }
-const after=inventory(child.bundle);
-assert.deepEqual(after,inventory(parent.bundle));
-console.log(after.reviewed.length,'retained',after.open,'open');
+const after=inventory(child.bundle),before=inventory(parent.bundle);
+assert.deepEqual(after.reviewed.filter(r=>!versionSites.some(site=>site[2]===r[3])),before.reviewed);
+assert.equal(after.reviewed.length,before.reviewed.length+3);
+assert.equal(after.open,before.open-3);
+const page='/manager-app.js',tree=parse(child.bundle.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(child.bundle),bare=structuredClone(after.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+check(page,structuredClone(bare),tree);
+for(const [entry,name,hash] of versionSites){
+ for(const edit of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const rows=structuredClone(bare);
+  const hit=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+  assert.equal(hit.name,name);
+  edit(hit);
+  assert.throws(()=>check(page,rows,tree),/Unreviewed host helper|Moved host helper/);
+ }
+}
+console.log('Six owner and digest mutations refused.',after.reviewed.length,'reviewed',after.open,'open');

@@ -42,3 +42,25 @@ four under ISSUER pending independent review.
 | transaction in transactGrant | `c0a816f192d8d4862ae3b8bd87d6c2dace0071e28e5a7fa5ec024212d4a08ce4` |
 | openGrant | `da29f510b503889276bc8b017874b5b689b7de148d2739b80708d01ca2b9ea45` |
 | denied in openGrant | `25de3366fec520f5c3795005bad4471b7c55fd5338ee37b4811efe0672a9faeb` |
+
+## Version selection with grant sessions
+
+[Independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-8012385463)
+covers checkVersion, parse and graphTarget under releaseReview. The
+outer decision and the staging checks remain open. On a22463b2 this
+gives 707 reviewed and 107 open at this revision.
+
+```sh
+node bootstrap/measured-operands.mjs --grant-version
+node tests/stage.mjs --bundle build/grant-version.json
+node tests/graph-version.mjs --grant-version
+node tests/graph-version.mjs --grant-version --compiler
+```
+
+Building on 05dc6390 yielded
+`7514e4cb0fbcd4ab3abc55641dd8d5fa66d76f23d242d5427fe633be4cdfe8ff`
+on both engines, 8,170,799 bytes with 217,808 available. The worker is
+unchanged. Both engines passed 17 chunks and 86 checks. All 12,013
+version comparisons matched. Kernel targets stayed explicit on SCM and
+MCP. Six digest and owner substitutions failed on each variant. Here
+729 callbacks are reviewed and 86 remain open.
