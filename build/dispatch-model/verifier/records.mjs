@@ -1,4 +1,4 @@
-import {signingPolicy} from './compact-image.mjs';
+import {signingPolicy,ownedImage} from './compact-image.mjs';
 import {inspectInventory} from './compact-inventory.mjs';
 import {inspectOwnership} from './account-ownership.mjs';
 import {edgeProtocol} from './protocol.mjs';
@@ -40,6 +40,7 @@ import {inspectClientUrls} from './client-url.mjs';
 import {inspectSeals,readDraft} from './draft-seal.mjs';
 import {inspectDispatch} from './dispatch.mjs';
 import {responses} from './response.mjs';
+import {servedOrigin} from './modeled-origin.mjs';
 import {deltaExamples} from './delta.mjs';
 import {stagedBytes,unsignedLength} from './uorc.mjs';
 import {parse as parseModule} from 'acorn';
@@ -94,6 +95,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  const exports=new WebAssembly.Instance(new WebAssembly.Module(bytes),{uor_host:host}).exports;
  memory=exports.memory;
  let cases=0;
+ const origin=servedOrigin(source);
  cases+=inspectPlans(memory,store,get,name=>exports['inspect.'+name],source);
  cases+=inspectOperands(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectDomains(store,get,name=>exports['inspect.'+name],source);
@@ -103,11 +105,11 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectExchange(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectResponses(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name],{deferred:testnetImage});
- cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name]);
+ cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name],origin);
  cases+=inspectNamespace(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json'],batched:compactImage}:{});
  if(compactImage)cases+=inspectInventory(memory,store,get,name=>exports['inspect.'+name]);
-  if(studioImage)cases+=inspectOwnership(memory,store,get,name=>exports['inspect.'+name],handle=>createHash('sha256').update(source.graph.identityKeys.accountHandle.domain+handle).digest('hex'));
+  if(studioImage)cases+=inspectOwnership(memory,store,get,name=>exports['inspect.'+name],handle=>createHash('sha256').update(source.graph.identityKeys.accountHandle.domain+handle).digest('hex'),studioImage===ownedImage);
  cases+=inspectGateway(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectArtifact(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectRestore(memory,store,get,name=>exports['inspect.'+name]);
@@ -119,7 +121,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectClientUrls(memory,store,name=>exports['inspect.'+name],source.runtime.diagnostics.clientId);
  cases+=inspectSeals((key,doc)=>get(exports['inspect.draft.seal'](store(key),store(doc))));
  cases+=inspectDispatch(source,{invoke:(name,args)=>get(exports['inspect.'+name](...args.map(store))),memory,store,get});
- cases+=responses({invoke:input=>get(exports['inspect.edge.response'](store(input))),memory,store,get}).length;
+ cases+=responses({invoke:input=>get(exports['inspect.edge.response'](store(input))),memory,store,get,origin}).length;
  {
    const fields=source.models['/mcp-manifest.json'].graphqlSchema.mandatoryFacets;
    const create=(document,title='Test',uri='uor://prism/prisms/test')=>{
@@ -465,7 +467,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  }
 }
  {
-   const iss='https://prism.uor.foundation',sub='uor://user',pub='abc';
+   const iss=source.runtime.issuer?.discovery.issuer??origin,sub='uor://user',pub='abc';
    const proof={issuer:iss,client_id:'private-app',scope:'openid',now:1001,issued:942,key:pub,nonce:'n',keyDigest:'h',accessId:'j'};
    const directory={issuedCertificates:[{certificate:{issuer:'uor://uor.foundation',revoked:false,publicKey:{raw:pub},subject:sub}}]};
    check('oidc.issueClaims',[proof,directory],{
@@ -739,7 +741,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
        'content-type':'application/json','access-control-allow-origin':'*',
        'access-control-expose-headers':'Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, X-UOR-Admission-Kernel',
        'cache-control':'no-store',pragma:'no-cache',
-       'www-authenticate':'Bearer '+(invalid?'error="invalid_token", ':'')+'resource_metadata="https://prism.uor.foundation/.well-known/oauth-protected-resource/mcp"',
+       'www-authenticate':'Bearer '+(invalid?'error="invalid_token", ':'')+'resource_metadata="'+origin+'/.well-known/oauth-protected-resource/mcp"',
        'x-uor-admission-kernel':source.models['/artifacts/edge-kernel-manifest.json'].admissionKernelVersion
      },body:JSON.stringify({jsonrpc:'2.0',id:'req-5',error:{code:-32001,message:'Required'}})});
    }
@@ -1317,7 +1319,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  }
  {
    const t=1700000000,client_id='https://consumer.example/metadata',redirect_uri='http://127.0.0.1:3456/callback';
-   const resource='https://prism.uor.foundation/mcp';
+   const resource=origin+'/mcp';
    const metadata={client_id,redirect_uris:[redirect_uri],client_name:'Verifier'};
    const verifier='d._~-'.repeat(14),sha=body=>createHash('sha256').update(body).digest('hex');
    const code_challenge=createHash('sha256').update(verifier).digest('base64url');

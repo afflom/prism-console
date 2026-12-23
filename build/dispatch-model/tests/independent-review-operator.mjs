@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import {dirname,join,relative,resolve,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {publisherLedger} from '../verifier/publisher-ledger.mjs';
+import {readOriginModel} from '../verifier/modeled-origin.mjs';
+import {checkOriginReceipt,readOriginArguments} from '../verifier/origin-installation.mjs';
 import {reviewerCertificate} from '../verifier/publisher-review.mjs';
 import {remote,trustedReviewer} from './independent-review-session.mjs';
 
@@ -26,10 +28,22 @@ function account(value,named){
  assert.ok(value.token===undefined?raw.test(value.key.d):typeof value.token==='string'&&/^\S+$/.test(value.token),'Provide an access token or its private key');
  return value.token?value:{...value,key:{kty:'OKP',crv:'Ed25519',...value.key}};
 }
+// An installation at a modeled origin also names the files that identify it.
+// They must belong to the same root, address, receipt and ledger as the rest.
+function originFiles(value,{origin,identity,root}){
+ const names=['base','model','request','receipt','pins'];only(value,names);
+ for(const name of names)assert.ok(isAbsolute(String(value[name])),'Provide the full path of the '+name);
+ const paths=names.map(name=>value[name]),[files,pins]=readOriginArguments(paths);
+ assert.equal(pins.imageSha256,root,'The origin files are for another root');
+ assert.equal(readOriginModel(files.model,pins.modelSha256).origin,origin,'The model names another address');
+ const ledger=checkOriginReceipt(JSON.parse(files.request),pins.requestSha256,files.receipt,pins.receiptSha256);
+ assert.deepEqual(ledger,identity,'The receipt names another ledger');
+ return ['--origin',...paths];
+}
 export function operatorInputs(value){
- only(value,['type','origin','identity','directory','subject','root','release','accounts','references','testnet']);
+ only(value,['type','origin','identity','directory','subject','root','release','accounts','references','testnet'],['installation']);
  assert.equal(value.type,'prism.review.operator.v1');
- const {origin,identity,directory,subject,root,release,accounts,references,testnet}=value;
+ const {origin,identity,directory,subject,root,release,accounts,references,testnet,installation}=value;
  publisherLedger(identity);reviewerCertificate(directory,subject);
  // The reviewer supplies both digests. The first generation must produce the release.
  for(const digest of [root,release])assert.match(String(digest),hex,'Provide the trusted root and the reviewed release');
@@ -43,7 +57,7 @@ export function operatorInputs(value){
  assert.ok(typeof testnet.name==='string'&&testnet.name.trim()===testnet.name&&testnet.name&&!testnet.name.startsWith('-'),'Provide the Testnet name');
  assert.match(String(testnet.head),receipt,'Provide the reviewed Testnet head');
  assert.match(String(testnet.instance),/^blake3:[0-9a-f]{64}$/,'Provide the Testnet instance');
- return {origin,identity,directory,subject,root,release,owner,reviewer,...references,testnet};
+ return {origin,identity,directory,subject,root,release,owner,reviewer,...references,testnet,...installation?{originArgs:originFiles(installation,{origin,identity,root})}:{}};
 }
 export function openOperator(file){
  const path=fs.realpathSync(resolve(file)),dir=dirname(path),within=relative(checkout,path);

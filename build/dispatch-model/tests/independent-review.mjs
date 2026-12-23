@@ -87,7 +87,7 @@ const stages={
  // First generation. The root is installed, and the reviewer archives descent.
  async lineage(session,reader){
    const {root,release,store}=session,active=await session.open(root);
-   const result=await generation(session,reader,active,'lineage',[root,session.first,'--assembler',session.assembler,'--component','--save-lineage'],['origin-','lineage-']);
+   const result=await generation(session,reader,active,'lineage',[root,session.first,...session.originArgs??[],'--assembler',session.assembler,'--component','--save-lineage'],['origin-','lineage-']);
    assert.deepEqual([result.record.installation,result.record.bundleSha256],[root,release]);
    store('lineage-session',{lineage:result.review.savedLineage.reference,sessions:[result.observed],posts:capturedPosts.slice(session.posts.length)});
    store('lineage',{...result.record,reference:short(session.first),savedLineage:{...result.review.savedLineage,
@@ -97,7 +97,7 @@ const stages={
  async successor(session,reader){
    const {root,release,store,testnet:selected}=session,{lineage,posts}=session.load('lineage-session');await session.replay(posts);
    const active=await session.open(release);
-   const {record,observed,review:{testnet}}=await generation(session,reader,active,'successor',[root,session.second,'--lineage',lineage,'--testnet',selected.name,selected.head,'--assembler',session.assembler,'--component']);
+   const {record,observed,review:{testnet}}=await generation(session,reader,active,'successor',[root,session.second,...session.originArgs??[],'--lineage',lineage,'--testnet',selected.name,selected.head,'--assembler',session.assembler,'--component']);
    assert.equal(record.installation,release);assert.equal(testnet.instance,selected.instance);
    // Read the registry once more after the reviewer has exited.
    const again=await active.session(session.reviewer,draft=>draft({action:'list',kind:'testnet-instances'}));
@@ -128,7 +128,7 @@ const stages={
  async reopen(session,reader){
    const {root,release,store,subject}=session,{observations:deposited,review:reference,verified,steps,posts}=session.load('evidence-session');await session.replay(posts);
    const active=await session.open(root),raw=trustedReviewer(session.directory,subject);
-   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,session.reviewer,[root,session.first,'--assembler',session.assembler,reference,'ed25519:'+raw],{step:'reopen'});
+   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,session.reviewer,[root,session.first,...session.originArgs??[],'--assembler',session.assembler,reference,'ed25519:'+raw],{step:'reopen'});
    store('reopen-session',{sessions:[observed]});
    assert.equal(review.bundleSha256,release);assert.deepEqual(review.evidence,verified);steps.push({step:'reopen',trace,ledgerWrites});
    const {scope,bundleSha256,reviewSubjectBlake3,standards,capabilities,signatureVerified,reviewerSpkiSha256,releaseReady,reviewedAdmission}=review.evidence;
@@ -140,7 +140,7 @@ const stages={
 // Run the reviewer once per step and keep what each run did.
 function evidenceSteps(session,reader,active,{steps=[],sessions=[]}={}){
  return {steps,sessions,async run(step,who,args,options){
-   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,who,[session.root,session.first,'--assembler',session.assembler,...args],{...options,step});
+   const {review,trace,ledgerWrites,session:observed}=await reviewWith(reader,active,who,[session.root,session.first,...session.originArgs??[],'--assembler',session.assembler,...args],{...options,step});
    assert.equal(review.bundleSha256,session.release);steps.push({step,trace,ledgerWrites});sessions.push(observed);note(step);return review.evidence;
  }};
 }

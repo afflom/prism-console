@@ -1,5 +1,5 @@
 import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
-import {compactImage,studioImage,restoreNames} from './compact-image.mjs';
+import {compactImage,studioBuild,restoreNames} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -10,6 +10,7 @@ import {recordInstallation,checkRecordInstallation} from './record-authoring.mjs
 import {cursorInstallation,checkCursorInstallation} from './testnet-cursors.mjs';
 import {caseInstallation,checkCaseInstallation,replayEditorCase} from './editor-cases.mjs';
 import {editorInstallation,checkEditorInstallation,replayReceiptComparison} from './testnet-receipt-editor.mjs';
+import {readOriginModel,originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
 import {browserGuardProgram} from './interfaces.mjs';
 import {resultInstallation,checkResultInstallation} from './testnet-result-model.mjs';
 import {guardInstallation,checkGuardInstallation} from './testnet-browser-guards.mjs';
@@ -62,10 +63,16 @@ const pagePin='03d2deb3ed23542681465f3765255ba7482c22bf69730ac6f757a3eeaeffca49'
 const predecessorPin='b128e16591ba5828421c0ae6bde20f109745647d06c100e6ad6156ec78d28ad9';
 const factorPin='bc2f28619e68a5ad4014500b51c0b098eb3b3840be5b21f79d46b37992c9ca61';
 const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyText);
-export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes){
+// A release at another origin, from its reviewed Studio build and origin model.
+export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject){
+ assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
+ const origin=readOriginModel(modelBytes,modelSha256);
+ return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,origin),base:sha(baseBytes),origin:origin.origin,modelSha256};
+}
+export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin){
  assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const studio=installation===studioImage,compact=studio||installation===compactImage;
+ const studio=studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
@@ -235,12 +242,18 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  reviewed.graph.contextSchema.properties.edits.items.properties.service.enum=Object.keys(src.runtime.services);
  const kernel=structuredClone(lib.kernel);
  if(compact)restoreNames(reviewed,kernel,studio);
- let wasm;
+ let built;
+ if(origin)checkOriginEdits(asset(seed,'prism-workspace-source'),src,operations,origin);
  const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
-   src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{wasm=bytes},profile);
+   src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{built=bytes},origin?{...profile,factor:{...profile.factor,origin}}:profile);
+ let target=src;
+ if(origin){
+   target=originSource(src,origin,lib.kernel.functions);
+   originAssets(base.assets,src,target);
+ }
  assert.ok(report.byteIdentical);
- const expected=transportFromModels(base,src,lib,last,added,wasm,true);
+ const expected=transportFromModels(base,target,lib,last,added,built,true);
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
  assert.equal(reviewAdapters(expected).bundleSha256,subject.bundle);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,

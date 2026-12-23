@@ -1,14 +1,15 @@
 // Rebuild edited releases of the isolated Testnet image with the independent
 // assembler. The image comes from bootstrap/testnet-ledger.mjs on the publisher
 // branch. The compact image adds one service. The Studio image has the same
-// services and new account rules. The evidence record says how to rebuild both. No network or accounts are used.
+// services and new account rules. Its corrected build changes two of them. The
+// evidence record says how to rebuild each one. No network or accounts are used.
 // node --max-old-space-size=2400 tests/testnet-image-review.mjs IMAGE [CASE...]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {boot,loadHost} from './runtime.mjs';
 import {testnetImage,replayPublisherTitle} from '../verifier/testnet-image.mjs';
-import {compactImage,studioImage,checkCompactServices,restoreNames,signingPolicy,surfaceText} from '../verifier/compact-image.mjs';
+import {compactImage,studioImage,ownedImage,studioBuild,checkCompactServices,restoreNames,signingPolicy,surfaceText} from '../verifier/compact-image.mjs';
 import {browserGuardProgram} from '../verifier/interfaces.mjs';
 import {relationProgram} from '../verifier/relations.mjs';
 import {replayFormWorkspace} from '../verifier/form-workspace.mjs';
@@ -19,7 +20,7 @@ import {replaceWidth,reviseWidth} from './chunk-policy-inputs.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const [file,...chosen]=process.argv.slice(2);
 assert.ok(file,'Pass the Testnet image');
-const seed=readFileSync(file),image=sha(seed),studio=image===studioImage,compact=studio||image===compactImage;
+const seed=readFileSync(file),image=sha(seed),studio=studioBuild(image),compact=!!studio||image===compactImage;
 assert.ok(compact||image===testnetImage,'This is not a reviewed Testnet image');
 const last=compact?'admission.inventory':'compiler.handoffFileAssignment',baseline=compact?831:830;
 const base=JSON.parse(seed),model=name=>JSON.parse(readFileSync(new URL('../models/'+name+'.json',import.meta.url)));
@@ -40,7 +41,7 @@ const cases={
   {op:'setTransition',prism:'prism-compiler',from:'Idle',event:'summon',value:'OfflineReady'}]
 };
 // Releases of the Studio image that other pull requests published.
-const published=studio?{generation:'085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3',
+const published=studio===studioImage?{generation:'085a69f0664d46457d97c54a9e76358988d54cf84e31960e5bf7eb5bf002bee3',
  successor:'11879d1d2e29de7dabb353a94e9e9b7577a3e7f6dd379f100865c0eb60996a91',handoff:'bbe75866596437120b31605bc7693cac2c14accc93a077240b8ad2a3131758dc'}:{};
 const refuse=(bytes,operations,subject,pattern)=>assert.throws(()=>verifyFormDistribution(bytes,undefined,operations,subject),pattern);
 const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -94,6 +95,7 @@ if(compact&&(!chosen.length||chosen.includes('refusals'))){
  checkCompactServices(library().kernel.functions,studio);
  // Each image has its own reviewed list.
  assert.throws(()=>checkCompactServices(library().kernel.functions,!studio),/reviewed image|Unexpected final service/);
+ if(studio)assert.throws(()=>checkCompactServices(library().kernel.functions,studio===ownedImage?studioImage:ownedImage),/reviewed image/);
  const extra={...installed[0],service:'review.unexpected'},order=/reviewed image|Unexpected final service/;
  for(const change of [rows=>rows.push(extra),rows=>rows.splice(-1,0,extra),rows=>rows.pop(),rows=>rows.splice(700,1),rows=>rows.splice(700,1,extra),
    rows=>rows.push(rows.splice(-2,1)[0]),rows=>rows.splice(700,0,...rows.splice(701,1)),rows=>{rows[830].layouts=['0'.repeat(64)]},

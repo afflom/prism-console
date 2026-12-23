@@ -5,6 +5,7 @@ import {expandAssetLookup,revisionMutation} from './rebind.mjs';
 import {measureMutation} from './measure.mjs';
 import {factorMutation} from './factor.mjs';
 import {corePort,isCore,evaluatorPort} from './core.mjs';
+import {originSource} from './modeled-origin.mjs';
 import {assemblySlots,writerPorts,renderWriter} from './assembly-rules.mjs';
 import {readMutation} from './read-service.mjs';
 import {projection} from './authoring.mjs';
@@ -42,6 +43,8 @@ export function services(kernel,source,documents=false){
  if(readEdits)documents='audit';
  const auditProfile=documents==='audit',workspace=auditProfile||documents==='workspace',publication=workspace||documents==='publication';
  const declared=documents?documentPorts(basePorts,kernel,source.runtime.services,source.runtime,documents,readEdits,planProfile,linked,diagnostic,values,writer,factor):basePorts;
+ // The rules above are pinned as reviewed. Emit them at the reviewed origin.
+ if(factor?.origin)source=originSource(source,factor.origin,kernel.functions,Object.values(declared));
  const {runtime,models,version}=source;
  kernel.globals.push(0); // Recursion guard for Testnet revalidation.
  assert.equal(runtime.type,'prism.runtime.projections.v1');

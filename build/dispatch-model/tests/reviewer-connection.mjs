@@ -1,7 +1,8 @@
 // Check the reviewer's connection to a separate installation. A local HTTP
 // server stands in for the publisher. --review also runs the reviewer process
 // over the connection. --testnet --slot PACKAGE reviews an edit on the packaged
-// Testnet worker, in a checkout that also has #35.
+// Testnet worker, in a checkout that also has #35. --origin BASE MODEL
+// reviews a package at the origin of that model.
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
@@ -136,20 +137,35 @@ if(process.argv.includes('--review'))test('completes a review over the connectio
    }});
 });
 if(slot)test('reviews an edit on the packaged Testnet worker',async()=>{
- const {mkdtempSync,readFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {mkdtempSync,readFileSync,rmSync,writeFileSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join,resolve}=await import('node:path');
  // Load the fixture network before the resolver replaces it.
  await import('./independent-review-session.mjs');
- const {publisherResolver,origin}=await import('./publisher-resolver.mjs'),{slotProbe}=await import('./slot-probe.mjs');
+ const {publisherResolver,origin:bridge}=await import('./publisher-resolver.mjs'),{slotProbe}=await import('./slot-probe.mjs');
  const raw=readFileSync(join(slot,'publisher-testnet.json')),tmp=mkdtempSync(join(tmpdir(),'prism-reviewer-'));
- // #35 pins each package by name. The new one is still a proposal there.
- const variant=sha(raw)===studioImage&&'review';
+ // #35 pins each package by name. The new ones are still proposals there.
+ const at=process.argv.indexOf('--origin'),[baseFile,modelFile]=at<0?[]:process.argv.slice(at+1);
+ const variant=modelFile?'alternate':sha(raw)===studioImage&&'review',accepted=[testnetImage,studioImage];
+ let origin=bridge,named=[];
+ if(modelFile){
+   // Only the model, the request and a receipt together admit this package. The
+   // receipt is made up here. The reviewer gets the same files and rebuilds it.
+   const {checkOriginFiles}=await import('../verifier/origin-installation.mjs'),{canonical}=await import('../verifier/canonical.mjs');
+   const model=readFileSync(modelFile),request=readFileSync(join(slot,'publisher-installation-request.json')),{publisher,scope,imageSha256,entryPointSha256}=JSON.parse(request);
+   const receipt=Buffer.from(canonical({type:'prism.publisher.installation.v1',publisher,scope,status:'installed',requestSha256:sha(request),bundleSha256:imageSha256,entryPointSha256,
+     ledgerSha256:sha('ledger'),slotSha256:sha('slot'),recoveryReportSha256:sha('recovery')}));
+   const pins={modelSha256:sha(model),imageSha256:sha(raw),requestSha256:sha(request),receiptSha256:sha(receipt)};
+   const checked=checkOriginFiles({image:raw,model,request,receipt},pins);
+   const kept=(name,bytes)=>{writeFileSync(join(tmp,name),bytes,{mode:0o600});return join(tmp,name)};
+   named=['--origin',resolve(baseFile),resolve(modelFile),kept('request',request),kept('receipt',receipt),kept('pins',JSON.stringify(pins))];
+   origin=checked.request.authorization.origin;accepted.push(checked.request.imageSha256);
+ }
  try{
    const resolver=await publisherResolver(raw,()=>{throw Error('Workspace binding bypassed')},undefined,undefined,false,undefined,variant),probe=await slotProbe(slot,tmp,origin,raw,variant);
    await rehearse({raw,edits:[...JSON.parse(readFileSync('models/compiler-release-lineage.json')),{op:'setPublisherTitle',value:'Independent review'}],origin,ledgerSha256:probe.ledgerSha256,writes:probe.writes,
      open(directory){const worker=probe.connection();return {send:(url,init)=>worker.send(url.pathname,init,{PRISM_DIRECTORY:directory}),close:worker.close}},
      async judge({saved,installed,review,reads}){
-       const before=probe.writes(),{result,requests}=await review(reads,{step:'reopen'});
-       assert.ok([testnetImage,studioImage].includes(installed),'Another package');assert.equal(result.review.installation,installed);
+       const before=probe.writes(),{result,requests}=await review([...reads.slice(0,2),...named,...reads.slice(2)],{step:'reopen'});
+       assert.ok(accepted.includes(installed),'Another package');assert.equal(result.review.installation,installed);
        assert.equal(result.review.bundleSha256,saved.bundle);assert.notEqual(saved.bundle,installed);
        assert.equal(result.review.operations,3);assert.equal(result.review.releaseReady,false);
        assert.deepEqual(result.session,{step:'reopen',installation:installed,ledgerSha256:probe.ledgerSha256,responses:requests-1});

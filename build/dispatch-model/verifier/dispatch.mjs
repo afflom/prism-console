@@ -2,6 +2,7 @@
 // reply contract. No table of the candidate's compiled routing decisions is read.
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {servedOrigin,stable} from './modeled-origin.mjs';
 export function protocolCases(source){
  const rows=[];
  const add=(method,args,expected,mode,readback={})=>rows.push({name:({request:'flow.request',inspect:'flow.inspect',prepare:'capability.prepare',artifact:'draft.artifact',document:'draft.document'})[method]||'mcp.'+method,args,expected,mode,readback});
@@ -13,7 +14,7 @@ export function protocolCases(source){
  assert.match(manifest.instructions,/rank-39 anti.cross-namespace-conflation/);
  const expose={'access-control-allow-origin':'*','access-control-expose-headers':'Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, X-UOR-Admission-Kernel','x-uor-admission-kernel':kernel};
  const common={'content-type':'application/json',...expose,'cache-control':'no-store',pragma:'no-cache'};
- const auth=id=>({op:'respond',status:401,headers:{...common,'www-authenticate':'Bearer resource_metadata="https://prism.uor.foundation/.well-known/oauth-protected-resource/mcp"'},
+ const auth=id=>({op:'respond',status:401,headers:{...common,'www-authenticate':'Bearer resource_metadata="'+servedOrigin(source)+'/.well-known/oauth-protected-resource/mcp"'},
   body:JSON.stringify({jsonrpc:'2.0',id,error:{code:-32001,message:'Authentication required: private user or agent resources cannot be discovered anonymously'}})});
  const owner='uor://sampler',args={owner,agentUri:owner+'/agents/one',namespace:owner,uri:owner+'/record'};
  for(const name of ['get_workspace','list_containers','prism_workspace_draft','prism_agent_storage','prism_agent_message']){
@@ -189,16 +190,19 @@ export function protocolCases(source){
   rows.push({name:'standards.report',args:[{results},contradictions],expected,mode:63,readback:{}});
  }
  const replayNames=['client.document','client.loopback','client.secret','resource.origin','issuer.binding','runtime.accepted','runtime.externalRejected','media.accepted','media.noRefusalRejected','manifest.coverage','observer.coverage'];
+ // The replay still names the stable resource and issuer in every known image,
+ // so an installation at another origin does not pass those two of its checks.
+ const moved=servedOrigin(source)!==stable,passing=moved?[1,2]:[1,2,3];
  for(const [index,document,accept]of [
    [0,{},-1],
-   [0,{authorizationServerMetadata:{issuer:'https://prism.uor.foundation'}},4],
+   [0,{authorizationServerMetadata:{issuer:stable}},4],...(moved?[[0,{authorizationServerMetadata:{issuer:servedOrigin(source)}},-1]]:[]),
    [1,{prisms:Array(12).fill({})},10],
    [3,{tools:Array(28).fill({}),machineJourneys:Array(33).fill({})},9]
  ]){
   const results=Array(7).fill(null);results[index]=record(document);
-  const checks=replayNames.map((id,i)=>({id,pass:[1,2,3,accept].includes(i)}));
+  const checks=replayNames.map((id,i)=>({id,pass:passing.concat(accept).includes(i)}));
   const expected={type:'uor.capability-conformance-transcript.v1',specVersion:source.version,admissionKernelVersion:kernel,externalCimdFetched:false,
-    checks,replayedChecksPassed:accept<0?3:4,allPassed:false};
+    checks,replayedChecksPassed:passing.length+Number(accept>=0),allPassed:false};
   rows.push({name:'protocol.replay',args:[{results}],expected,mode:63,readback:{}});
  }
  return rows;

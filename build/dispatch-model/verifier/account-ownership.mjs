@@ -40,7 +40,7 @@ const published=(reply,s)=>{
 const nextSubject=(subject,left)=>looksUp(()=>identityDigest(subject),8,s=>{
  assert.equal(s.oidcSubject,subject);assert.deepEqual(s.pendingIdentity.map(row=>row.subject),left);});
 
-export function examples(handleDigest){
+export function examples(handleDigest,complete=false){
  const cases=[],add=(name,service,reply,context,check)=>cases.push({name,service,reply,context:state(context),check});
  const one={pendingIdentity:pending('google-1')},two={pendingIdentity:pending('google-1','google-2')};
  // Provider proof first. A bad proof never starts a lookup or a publication.
@@ -76,13 +76,23 @@ export function examples(handleDigest){
    add('other '+name,'account',batch(doc([other(row)])),latest,published);
  add('same account','account',batch(doc([entry({...applicant,linkedIdentities:[link('google-1')]},3)])),{...latest,handle:'second'},published);
  add('same account, one left','account',batch(doc([entry({...applicant,linkedIdentities:[link('google-1')]},3)])),{...latest,...two,handle:'second'},nextSubject('google-2',['google-2']));
+ // Records that the index listed must come back whole. Without them the holder
+ // is unknown, which is not the same as no holder.
+ if(complete)for(const [name,context] of [['identity',{...first,...two}],['account',{...latest,...two}]]){
+   const fails=refused(/ownership lookup failed/),{handle,...noHandle}=holder,{subject,...noSubject}=holder;
+   for(const reply of [{},batch(),batch({}),batch({ok:false,status:500}),batch({ok:true,status:503,bodyText:'[]'}),batch({ok:false,status:200,bodyText:JSON.stringify([entry(holder)])}),
+     batch({ok:true,status:200}),batch({ok:true,status:200,bodyText:'<html>'}),...[null,{},'text',7,[],[{}],[{id:{}}],[{id:{logIndex:1,attestation:{data:'e30='}}}],
+       [entry(noHandle)],[entry(noSubject)],[entry({...holder,handle:''})],[entry({...holder,subject:''})],[entry({...holder,handle:7})]].map(value=>batch(doc(value)))])
+     add(name+' records not returned','account',reply,context,fails);
+   for(const value of [null,{},'text',7])add(name+' index malformed','accounts',batch(doc(value)),context,fails);
+ }
  return cases;
 }
-export function inspectOwnership(memory,store,get,lookup,handleDigest){
+export function inspectOwnership(memory,store,get,lookup,handleDigest,complete){
  const segment=new Uint8Array(memory.buffer,start,size),prior=segment.slice(),view=new DataView(memory.buffer);
  let n=0;
  try{
-   for(const {name,service,reply,context,check} of examples(handleDigest)){
+   for(const {name,service,reply,context,check} of examples(handleDigest,complete)){
      segment.fill(0);
      for(const [key,address] of Object.entries(words))view.setInt32(address,numbers.includes(key)?context[key]??0:store(structuredClone(context[key])),true);
      const output=get(lookup('response.'+service)(store(structuredClone(reply))));

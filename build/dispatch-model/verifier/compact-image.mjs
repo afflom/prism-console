@@ -10,9 +10,16 @@ import {reviewStudioScopes} from './studio-scopes.mjs';
 export const compactImage='317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584';
 // The same runtime with provider ownership, the modeled handoff and Studio paths.
 export const studioImage='574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660';
+// The same Studio build, but it refuses when the ledger cannot return the records it listed.
+export const ownedImage='0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d';
 // Every service in slot order, with the digest of its reviewed rule.
 const serviceOrder='78fd7f5feee6f0e2e86e824d337bd8eea1577e56acfcfa7e8239451be22e8ddf';
-const studioOrder='57ef520f77dbc9e3e82553f237b4b8fdc190d4a49deb80b058fd72e8a2f9535a';
+const studioOrders={
+ [studioImage]:'57ef520f77dbc9e3e82553f237b4b8fdc190d4a49deb80b058fd72e8a2f9535a',
+ [ownedImage]:'7dc23cdc03f28d1e3458799b6c972a7f0397fdf13f66612b37edad2604f7529e'
+};
+// The Studio build that an installation is, if any.
+export const studioBuild=installation=>Object.hasOwn(studioOrders,installation)&&installation;
 export const compactLayouts={
  'compiler.editDecision':'26ae00c133a6a9003ef1b8554c7be8029a458124bffb809852115f78a7f0e1bf',
  'compiler.controller':'5ca317f70381a82b4ec0e8ae3903390fda4bb887af9873b74f4a9767f56bf338',
@@ -61,17 +68,22 @@ const ownership={
    Object.assign(port.changes,{pendingIdentity:['handle',1462292],oidcSubject:['handle',1462172]});}],
  771:['response.account','ad3bfa3ca4bfda8520230eb8ddaaa0ebe720479e3dd67e01415769141bec449d']
 };
-const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...Object.values({...changed,...ownership}).map(([,layout])=>layout),...inventoryPort.layouts]);
+const completeReads={
+ 768:['response.accounts','aa189a7351168165eba81abb2f9e3967d758751bba43d94c6696f5a4edb655c2',ownership[768][2]],
+ 771:['response.account','9520e7d09abdb536e4c7fd40017b82c70d2301221a90ae8562e5a65fb685fdee']
+};
+const ownershipRules=studio=>studio===ownedImage?{...ownership,...completeReads}:ownership;
+const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...[changed,ownership,completeReads].flatMap(Object.values).map(([,layout])=>layout),...inventoryPort.layouts]);
 // Operators in these rules are reviewed with the digest of the whole rule.
 export const reviewedRule=port=>port.layouts?.length===1&&reviewed.has(port.layouts[0]);
 export function checkCompactServices(rows,studio=false){
  // The Studio build also shortens names here. Its installed digest differs.
  const layouts=studio?['f9c73e40090fe656a6a8df78b99547ce9819659fe522e557db042e3b9281963c']:inventoryPort.layouts;
  assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
- assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),studio?studioOrder:serviceOrder,'Services differ from the reviewed image');
+ assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),studio?studioOrders[studio]:serviceOrder,'Services differ from the reviewed image');
 }
 export function compactPorts(declared,rules,studio=false){
- for(const [slot,[service,layout,change]] of Object.entries(studio?{...changed,...ownership}:changed)){
+ for(const [slot,[service,layout,change]] of Object.entries(studio?{...changed,...ownershipRules(studio)}:changed)){
    const port=declared[slot]??declared['compiler:'+service]??declared['extension:'+service];assert.equal(port?.service,service);
    assert.equal(digest(rules[service]),layout);
    change?.(port);

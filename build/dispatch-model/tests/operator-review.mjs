@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {canonical} from '../verifier/canonical.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {installation,load,manager,newKey,replay,reviewerSubject,root,sha,signWith,url,worker} from './independent-review-session.mjs';
@@ -85,6 +86,29 @@ if(dir){
    ['a command option as a Testnet name',v=>{v.testnet.name='--component'},/Testnet name/],
    ['a shortened Testnet head',v=>{v.testnet.head=v.testnet.head.slice(0,16)},/Testnet head/]
  ])test('refuses '+name,()=>{const value=valid();change(value);assert.throws(()=>operatorInputs(value),reason)});
+ test('accepts origin files only for the same installation',()=>{
+   const temp=fs.mkdtempSync(join(tmpdir(),'prism-origin-')),pack=v=>Buffer.from(canonical(v)),at=name=>join(temp,name);
+   const write=(change={})=>{
+     const site=change.site??origin,model=pack({type:'prism.testnet.origin.v1',origin:site,peerAudience:site,client:{client_id:site+'/oauth/client-metadata.json',client_name:'Operator',client_uri:site,
+       redirect_uris:[site+'/oauth/callback'],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none',scope:'uor:read uor:mutate uor:publish uor:admin'}});
+     const image=change.image??root,request=pack({imageSha256:image,entryPointSha256:sha('entry')});
+     const receipt=pack({type:'prism.publisher.installation.v1',publisher:'uor://uor.foundation',scope:'isolated-testnet',status:'installed',requestSha256:sha(request),bundleSha256:image,
+       entryPointSha256:sha('entry'),ledgerSha256:change.ledger??ledgerSha256,slotSha256:sha('slot'),recoveryReportSha256:sha('recovery')});
+     const pins={modelSha256:sha(model),imageSha256:image,requestSha256:sha(request),receiptSha256:sha(receipt),...change.pins};
+     for(const [name,bytes] of Object.entries({base:'base',model,request,receipt,pins:JSON.stringify(pins)}))fs.writeFileSync(at(name),bytes);
+     const value=valid();value.identity.installationSha256=change.receipt??sha(receipt);
+     value.installation=Object.fromEntries(['base','model','request','receipt','pins'].map(name=>[name,at(name)]));return value;
+   };
+   try{
+     assert.deepEqual(operatorInputs(write()).originArgs,['--origin',...['base','model','request','receipt','pins'].map(at)]);
+     assert.equal(operatorInputs(valid()).originArgs,undefined);
+     for(const [change,reason] of [[{image:sha('other')},/another root/],[{site:'https://other.test'},/another address/],[{site:'https://prism.uor.foundation'},/isolated from stable/],
+       [{ledger:sha('other')},/another ledger/],[{receipt:sha('other')},/another ledger/],[{pins:{modelSha256:sha('x')}},/not reviewed/],[{pins:{receiptSha256:sha('x')}},/operator trusts/],[{pins:{requestSha256:sha('x')}},/another installation/]])
+       assert.throws(()=>operatorInputs(write(change)),reason);
+     const partial=write();delete partial.installation.receipt;assert.throws(()=>operatorInputs(partial),/Missing operator input receipt/);
+     const near=write();near.installation.base='base';assert.throws(()=>operatorInputs(near),/full path/);
+   }finally{fs.rmSync(temp,{recursive:true,force:true})}
+ });
  test('reads only a private file outside the checkout',()=>{
    const temp=fs.mkdtempSync(join(tmpdir(),'prism-operator-')),file=join(temp,'operator.json'),inside='build/operator-review-check.json';
    try{

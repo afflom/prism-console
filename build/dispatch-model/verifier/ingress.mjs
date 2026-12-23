@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-const resource='https://prism.uor.foundation/mcp',url='https://example.org/client.json',secret='v'.repeat(43);
-const auth={response_type:'code',client_id:url,resource,code_challenge_method:'S256',code_challenge:secret,redirect_uri:'https://example.org/callback'};
-const refresh={grant_type:'refresh_token',refresh_token:'uor_rt1.'+secret,resource,client_id:url};
-const grant={grant_type:'authorization_code',code:'uor_code1.'+secret,redirect_uri:auth.redirect_uri,code_verifier:secret,resource,client_id:url};
+import {stable} from './modeled-origin.mjs';
+const url='https://example.org/client.json',secret='v'.repeat(43);
 const ping={method:'POST',pathname:'/mcp',bodyText:JSON.stringify({jsonrpc:'2.0',id:11,method:'ping'})};
 const pass=r=>assert.deepEqual(JSON.parse(r.body),{jsonrpc:'2.0',id:11,result:{}});
 const b64=s=>Buffer.from(s).toString('base64url');
-const claims={pkce_s256:'challenge',publicKeyRaw:'raw',aud:resource,exp:2000000000};
-const token=(value=claims,proof=secret)=>'uor1.'+b64(JSON.stringify(value))+'.signature.'+b64(proof);
 const access=raw=>({...ping,headers:{authorization:'Bearer '+raw}});
 const status=n=>r=>assert.equal(r.status,n);
 const error=(code,expected=400)=>r=>{assert.equal(r.status,expected);assert.equal(JSON.parse(r.body).error,code)};
@@ -20,7 +16,14 @@ const verify=effect('batch',9,(r,s)=>{
  assert.equal(s.proof,secret);assert.equal(r.ops[2].path,'/proposals.json');
 });
 const provider=(url,header)=>effect('batch',23,(r,s)=>{assert.equal(r.ops[0].url,url);assert.equal(r.ops[0].headers?.authorization,header);assert.equal(s.id,11)});
-export function examples(){
+// An installation at a reviewed origin serves its own resource and no other.
+export function examples(origin=stable){
+ const resource=origin+'/mcp';
+ const auth={response_type:'code',client_id:url,resource,code_challenge_method:'S256',code_challenge:secret,redirect_uri:'https://example.org/callback'};
+ const refresh={grant_type:'refresh_token',refresh_token:'uor_rt1.'+secret,resource,client_id:url};
+ const grant={grant_type:'authorization_code',code:'uor_code1.'+secret,redirect_uri:auth.redirect_uri,code_verifier:secret,resource,client_id:url};
+ const claims={pkce_s256:'challenge',publicKeyRaw:'raw',aud:resource,exp:2000000000};
+ const token=(value=claims,proof=secret)=>'uor1.'+b64(JSON.stringify(value))+'.signature.'+b64(proof);
  const rows=[];
  const add=(name,args,test)=>rows.push({name:'ingress.'+name,args,test,context:{ingressFixture:true}});
  const send=(req,test)=>add('request',[req],test);
@@ -62,6 +65,12 @@ export function examples(){
  for(const [raw,msg]of [['uor1.bad.s','Invalid bearer claims'],[token()+'.extra','Malformed PKCE bearer token'],[token(claims,'short'),'PKCE-bound token missing verifier proof'],
   [token({...claims,aud:'wrong'}),'Token audience does not match MCP resource'],[token({...claims,exp:10}),'Bearer token expired'],[token({...claims,publicKeyRaw:''}),'Bearer token missing publicKeyRaw']])
   send(access(raw),failure(msg));
+ if(origin!==stable){
+   const resource=stable+'/mcp';
+   send(authorization({...auth,resource}),error('invalid_target'));
+   for(const value of [refresh,grant])send(exchange({...value,resource}),error('invalid_target'));
+   send(access(token({...claims,aud:resource})),failure('Token audience does not match MCP resource'));
+ }
  return rows;
 }
 export const services=[...new Set(examples().map(x=>x.name))];
@@ -74,11 +83,11 @@ export function readIngress(memory,get){
  const d=new DataView(memory.buffer),word=a=>d.getInt32(a,true),read=a=>get(word(a));
  return {mode:word(1462436),kind:word(1462424),id:read(1462484),claims:read(1462232),proof:read(1462296),verified:d.getUint8(1462288),draftKey:read(1462280),chunk:word(1134476),uri:read(1462272),accept:read(1462416),tag:read(1462384)};
 }
-export function inspectIngress(memory,store,get,lookup){
+export function inspectIngress(memory,store,get,lookup,origin){
  const segment=new Uint8Array(memory.buffer,1462160,360),prior=segment.slice(),d=new DataView(memory.buffer),chunk=d.getInt32(1134476,true);
  let n=0;
  try{
-  for(const {args,name,test} of examples()){
+  for(const {args,name,test} of examples(origin)){
    segment.fill(0);if(name==='ingress.request')seed(memory,store);
    const inputs=structuredClone(args),output=get(lookup(name)(...inputs.map(x=>store(x))));
    try{test(output,readIngress(memory,get));assert.deepEqual(inputs,args)}

@@ -301,15 +301,91 @@ The independent assembler produced the same bytes as the image's own compiler. I
 
 The reviewer process also ran against a local package of this image, with manifest `112b7e29…` as published on #35. Build it with `package-slot.mjs build/slot574 --studio-review`, then use the packaged worker command above with `--slot build/slot574`. The reviewer rebuilt a private revision with three edits as `055ecd81…`. All 124 responses named the package's ledger, and the reviewer wrote nothing. Release admission still fails.
 
-**Known gap in the image:** the ownership rule refuses when the ledger index does not answer. But if the index lists records and the next request, which reads them, fails, the image treats the identity as unlinked and publishes the account. This happened for an error status, a missing reply and an unreadable body. The review confirms that the image matches its source, and does not hide or fix this.
+**Known gap in the image:** the ownership rule refuses when the ledger index does not answer. But if the index lists records and the next request, which reads them, fails, the image treats the identity as unlinked and publishes the account. This happened for an error status, a missing reply and an unreadable body. The review confirms that the image matches its source, and does not hide or fix this. The corrected image below fixes it.
 
 The edit operations `setReviewPartLimit` and `setStudioPaths` have no independent replay, so they are refused with the seven above.
+
+### Review of the corrected Studio image
+
+[#8](https://github.com/afflom/prism-console/pull/8) fixed that gap. The reviewer accepts the corrected image, `0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d`, as a third Studio-family build with its own pins. `574b3a3e…` keeps its earlier pins and its documented gap. **This was a local test. The image was not hosted.**
+
+| Checkout | Steps in `build/dispatch-model/bootstrap` | Result |
+| --- | --- | --- |
+| #8 at `e660ef8` | `studio-paths --ownership` | `ec60d712…` |
+| #8 at `e660ef8` | `compact-scopes --lexical --ownership` | `341c2a63…` |
+| #35 at `5d4da40` | `testnet-ledger --studio-ownership` | `0305ecf7…` |
+
+Only two rules differ from `574b3a3e…`, `response.accounts` and `response.account`. The verifier now calls both with 50 more ledger replies: errors, missing or unreadable bodies, empty lists, incomplete records and malformed index replies. Each must end in a refusal with nothing published. An identity that the index does not list, and one that the same account already holds, can still be linked. As a control, the same checks were run against `574b3a3e…`, and it failed on the first missing record.
+
+```sh
+node --max-old-space-size=2600 tests/testnet-image-review.mjs <0305ecf7 image>
+```
+
+| Edit | Bundle SHA-256 | Functions |
+| --- | --- | --- |
+| None | `0305ecf7…` | 831 |
+| Publisher page title | `3d4b5d21…` | 831 |
+| Remove an optional file | `19e07ce8…` | 831 |
+| Add a page | `a52a0998…` | 831 |
+| Two lineage records | `3c28242c…` | 833 |
+| Records, title and page together | `6cd3803b…` | 833 |
+| Two compiler generations | `ce58fad1…`, `1a70f63e…` | 832, 833 |
+| Handoff | `a7391fda…` | 831 |
+
+The independent assembler and the image's own compiler produced the same bytes each time. #35 has no local package for this image that the test can use yet, so its packaged worker was not run.
+
+### Review at another origin
+
+An isolated installation serves its own address, so its bytes differ from every pinned image. The reviewer can now check one without a new pin. It needs a reviewed Studio base (`574b3a3e…` or `0305ecf7…`) and a small public [origin model](https://github.com/afflom/prism-console/pull/35), whose SHA-256 the operator supplies separately. **These were local tests with made-up receipts. No installation was contacted.**
+
+[The verifier](../../build/dispatch-model/verifier/modeled-origin.mjs) does not use #35's transform. It:
+
+1. checks the model, which may name only the address, the peer audience, the console's OAuth client and an optional sign-in issuer. Stable, `workers.dev`, plain HTTP, ports and unknown fields are refused.
+2. checks every rule of the base against its existing pin, then applies the model to eight rules, the OAuth documents and two translator policies. Each place is counted, so a missing or additional address is refused.
+3. assembles the kernel and distribution, which must equal the installed bytes.
+4. runs the behavior checks at the new address. A request or token for the stable address must be refused there.
+
+Release edits are replayed on the same base. An edit may not touch the eight rules, the issuer or peer policy, the OAuth documents, or name either address.
+
+[The installation check](../../build/dispatch-model/verifier/origin-installation.mjs) takes the image, request and receipt together, with four trusted digests: model, image, request and receipt. It recomputes the whole request and expects canonical bytes for both documents. A file that agrees only with the installation is not enough.
+
+```sh
+node --max-old-space-size=2600 verifier/origin-installation.mjs <image> <base> <model> <request> <receipt> <pins.json>
+```
+
+The reviewer process accepts the same files after the revision reference, as `--origin <base> <model> <request> <receipt> <pins.json>`. The operator file accepts them as `installation`.
+
+| Base | Origin | Image | Reproduced |
+| --- | --- | --- | --- |
+| `574b3a3e…` | `https://review.test` | `6dec2709…` | Yes. The request is #35's `4c17b0b1…` |
+| `0305ecf7…` | `https://review.test` | `31f2e087…` | Yes. The request is #35's `1b4000fb…` |
+| `574b3a3e…` | New, with issuer keys at the shared path | `e6366530…` | Yes |
+| `0305ecf7…` | New, with issuer keys at their own path | `5864c863…` | Yes |
+
+The first two are regression examples, and the review itself does not know their digests. The last two were made for this test with #35's `isolated-oauth.mjs --model` and `--model-ownership`, from fresh models and disposable issuer keys. This record keeps only their digests. #35's own tool computed the same request digest for both.
+
+```sh
+node --max-old-space-size=2600 tests/modeled-origin-review.mjs <base> <model> <image>
+```
+
+The assembler also matched the images' own compilers for releases with a new title, a removed file, and the records, title and page together. The test refuses 129 altered files, pins, models and edits, or 149 for a model with an issuer. An image changed together with its request, receipt and pins still fails the byte comparison.
+
+The reviewer process also ran against #35's local package of `6dec2709…`, with manifest `69fb0b5b…`, in a trial merge of both branches. It rebuilt a private revision with three edits as `98ca83a8…`. All 124 responses named the package's ledger, and the reviewer wrote nothing. Release admission still fails.
+
+```sh
+node --expose-gc --max-old-space-size=2600 tests/reviewer-connection.mjs --testnet --slot <package> --origin <base> <model>
+```
+
+**Known limits of these images:**
+
+- The capability replay (`protocol.replay`) still compares the resource and issuer with the stable address. At another origin, its `resource.origin` and `issuer.binding` checks fail for a correct installation. The verifier expects exactly this result, so it stays visible.
+- Other texts still name the stable address, such as the MCP instructions and the browser's endpoint. The base has them, the model does not change them, and byte equality confirms that.
 
 ### Review with the operator's accounts
 
 The reviewer stages can take their accounts and private references from an operator file. **They have only run against a local stand-in with disposable accounts.**
 
-The [file](../../build/dispatch-model/tests/independent-review-operator.mjs) must be outside the checkout, in a directory that only the operator can read. All fields are required, and unknown ones are refused:
+The [file](../../build/dispatch-model/tests/independent-review-operator.mjs) must be outside the checkout, in a directory that only the operator can read. All fields except `installation` are required, and unknown ones are refused:
 
 | Field | Value |
 | --- | --- |
@@ -320,6 +396,7 @@ The [file](../../build/dispatch-model/tests/independent-review-operator.mjs) mus
 | `accounts.owner`, `accounts.reviewer` | `key` (Ed25519 JWK), `draftKey` and `account` (optional for the reviewer). With a `token` from a separate sign-in, `key` needs only its public `x` |
 | `references` | `first` and `second` revisions, and `assembler` |
 | `testnet` | `name`, reviewed `head` and `instance` of the running Testnet |
+| `installation` | Only for [another origin](#review-at-another-origin): full paths of `base`, `model`, `request`, `receipt` and `pins`. They must name the same root, origin and ledger |
 
 The owner, the reader and the signer must use three separate keys. The file never holds the signing key. `evidence` stops after preparing the signing request, and `save` continues with the envelope that the reviewer signed elsewhere. Full references and results stay beside the operator file.
 
@@ -347,7 +424,7 @@ Then, with the release installed on the same ledger:
 node --expose-gc --max-old-space-size=2400 tests/independent-review.mjs successor --operator <file>
 ```
 
-The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 18 altered operator files, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
+The [test](../../build/dispatch-model/tests/operator-review.mjs) refuses 18 altered operator files, origin files for another installation, files that others can read, files inside the checkout and the stable origin. Its stand-in then ran all five stages from the operator file. Both generations, the signed evidence and the Testnet result matched the fixture stages.
 
 The author and refusal stages never use the operator file. The refusal stage writes altered records and restarts the Testnet, so it stays on the fixture. The report driver also still collects fixture records only.
 

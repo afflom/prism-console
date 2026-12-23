@@ -1,4 +1,5 @@
 import {serviceAuthority} from './compiler-service.mjs';
+import {readOriginArguments,trustOriginInstallation} from './origin-installation.mjs';
 import {independentAssembler,withPrivateAssembler} from './wat.mjs';
 import {openCompilerLineage,saveCompilerLineage} from './workspace-lineage.mjs';
 // Read a private revision by immutable receipt. The installation digest is
@@ -173,7 +174,12 @@ export async function revisionEvidence(draft,{raw,context},args){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [installation,reference,...args]=process.argv.slice(2);
  assert.ok(installation&&reference,
-  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--service-keys AUTHOR_PEM REVIEWER_PEM [--signature FILE]] [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--component] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
+  'Usage: workspace-revision.mjs TRUSTED_INSTALLATION_SHA256 REVISION_REFERENCE [--origin BASE MODEL REQUEST RECEIPT PINS] [--service-keys AUTHOR_PEM REVIEWER_PEM [--signature FILE]] [--lineage LINEAGE_REFERENCE] [--testnet NAME HEAD] [--assembler ASSEMBLER_REFERENCE] [--component] [--save-lineage] [EVIDENCE_REFERENCE TRUSTED_KEY | --store-observations DIRECTORY [WITNESS TRANSCRIPT] | --prepare DIRECTORY [WITNESS TRANSCRIPT] | --prepare --from OBSERVATIONS_REFERENCE | --save DIRECTORY ENVELOPE TRUSTED_KEY [WITNESS TRANSCRIPT] | --save --from OBSERVATIONS_REFERENCE ENVELOPE_OR_STDIN TRUSTED_KEY]');
+ if(args[0]==='--origin'){
+   const [files,pins]=readOriginArguments(args.splice(0,6).slice(1));
+   assert.equal(pins.imageSha256,installation,'The origin files are for another installation');
+   trustOriginInstallation(files,pins);
+ }
  let policy,signature;
  if(args[0]==='--service-keys'){
    const [,author,reviewer]=args.splice(0,3);
