@@ -1483,3 +1483,36 @@ verified. Chromium checked 40 delayed replies, 12 pending key changes
 and ten cases without an immediate drawer refresh. Only 5cfacf62 passed
 the simulated 401, enrollment, startup, first certificate and tab cases.
 The checks used synthetic data and sent no publisher request.
+
+### Combined signing reader for founding access
+
+The [unsigned request](signing-review-request.json) is for review.test.
+The delta restores the unchanged d8319ec2 candidate from the previous
+9b0920a0 input. Projection and packaging produce distinct bytes for this
+isolated installation. From build/dispatch-model use new output paths.
+
+```sh
+node tests/shared-browser-fixture.mjs --reader-signing
+seed=build/reader-signing.json
+s=d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/signing-review-bound.json
+b=c6fc5618abe65b97f9e07a9b400a459ccce2fa0f4697c300d972aa0dbf4c73f9
+image=build/publisher-signing-review.json
+i=2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402
+request=../../docs/evidence/signing-review-request.json
+r=076a7ae1b3f7007691fc76793c8df317230f5ae99b52ba17d785eb904eb846c7
+node bootstrap/combined-origin.mjs --reader-signing --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/signing-review-slot --model "$model" "$m" "$image" "$i"
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$request"
+node bootstrap/package-slot.mjs build/signing-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/signing-review-slot && sha256sum -c SHA256SUMS)
+```
+
+Native and portable MCP opened source
+`blake3:cef0a9df340de998038c8765a658657b771a2718967fcf98b7e4cdffb177df66`.
+Both matched GraphQL and refused the two wrong issuers and two wrong
+resources. The 8,072,428-byte package passed all six file checks.
+This is an isolated reproduction input. No live installation is implied.

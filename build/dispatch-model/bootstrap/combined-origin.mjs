@@ -9,6 +9,7 @@ import {combinedModel} from './combined-model.mjs';
 import {selectedOrigin} from '../verifier/combined-origin.mjs';
 const args=process.argv.slice(2),custom=args.includes('--model');
 const readers=new Map([
+ ['--reader-signing',{seedPath:'build/reader-signing.json',candidate:'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'}],
  ['--reader-owner',{seedPath:'build/reader-owner.json',candidate:'9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d'}],
  ['--reader-session',{seedPath:'build/reader-session.json',candidate:'1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51'}],
  ['--reader-reset',{seedPath:'build/reader-reset.json',candidate:'ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241'}]
