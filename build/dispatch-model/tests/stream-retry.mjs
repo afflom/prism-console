@@ -2,9 +2,11 @@
 // gql, gqlFull, mcpCall, stream, and drawer implementations.
 import assert from 'node:assert/strict';
 import {load} from './stream-fixture.mjs';
-import {streamSessionImage,streamRetryImage} from '../verifier/signing-journey.mjs';
+import {sharedEnrollmentImage,streamSessionImage,streamRetryImage} from '../verifier/signing-journey.mjs';
 const parent=load('stream-session',streamSessionImage);
-const child=load('stream-retry',streamRetryImage);
+const shared=process.argv[2]==='--shared-enrollment';
+assert.equal(process.argv.length,shared?3:2);
+const child=shared?load('shared-enrollment',sharedEnrollmentImage):load('stream-retry',streamRetryImage);
 const uri='uor://example/feed',owner='uor://alice';
 const reply=status=>({status,ok:status===200,headers:new Headers(),
  json:async()=>({result:{structuredContent:{data:{resolveResource:{title:'ok',items:[]}}}}})});

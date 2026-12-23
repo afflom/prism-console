@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
+import {workerPolicySites} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {requestReviewImage,projectionReviewImage,workerReviewImage,readerSigningImage} from '../verifier/signing-journey.mjs';
 import {requestReview,projectionReview,workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
@@ -91,7 +92,11 @@ function inspect(image){
  return {reviewed,pending,interop,open:decisions.counts.modelTargetCallbacks};
 }
 const before=inspect(parent),after=inspect(child);
-assert.deepEqual(after,before);
+assert.deepEqual(after.reviewed.filter(c=>!workerPolicySites.some(site=>site[2]===c[3])),before.reviewed);
+assert.equal(after.reviewed.length,before.reviewed.length+4);
+assert.equal(after.open,before.open-4);
+assert.deepEqual(before.interop,after.interop);
 assert.deepEqual(after.interop,['projectionActor','projectionRequest','n','(anonymous)']);
-assert.deepEqual(after.pending,['serveGraphPreview','compareIsolated','runWorkspaceFlow','I']);
+assert.deepEqual(after.pending,[]);
+assert.deepEqual(before.pending,['serveGraphPreview','compareIsolated','runWorkspaceFlow','I']);
 console.log(Object.keys(selected.helpers).length,'altered helpers,',controls.length,'model changes and stale compiler guard refused',after.reviewed.length,'retained,',after.open,'open');
