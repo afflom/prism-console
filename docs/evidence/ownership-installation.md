@@ -79,3 +79,32 @@ For all origin models the verifier rejects workers.dev subdomains.
 The generated translator maps those subdomains to the stable publisher
 for authority resolution, which defeats isolation. The local trials use
 a disconnected resolver for bridge.test or review.test.
+
+### Compare live assembly with the corrected Studio build
+
+The [compacted input](https://github.com/afflom/prism-console/blob/e660ef88/docs/evidence/runtime-admission.md#reproducible-fail-closed-ownership-path-b4a459dd--ec60d712--341c2a63)
+from #8 is now reproducible using `--lexical --ownership`. Set
+`OWNERSHIP_INPUT` to its build/lexical-ownership.json. Rebuild the ledger
+image above, then run these commands from #35's build/dispatch-model.
+
+```sh
+node tests/publisher-head.mjs --studio-ownership --live
+node tests/publisher-head.mjs --studio-ownership --assembly
+node tests/publisher-scm.mjs --studio-ownership --assembly
+```
+
+Only the first command contacts Prism. It checks the parent before and
+after sending the public kernel metadata and ordered chunk references
+to the MCP assembler. The second rechecks the captured response locally.
+The third exercises the generated controller up to its signing boundary
+for both the captured head and an independently prepared candidate head.
+
+On 23 December 2026 UTC the [live assembly](0305ecf7/publisher-studio-ownership-assembly-report.json)
+kept parent daafc388 and returned version 1.52.0 with the expected
+1,684,283-byte kernel and 221 references. The [browser code comparison](0305ecf7/publisher-studio-ownership-scm-report.json)
+matched the release subject and refused all eleven alterations on each input.
+The installed 7.8.0 controller and the candidate 7.9.0 controller issue
+different receipt versions, runtime identifiers and seals. Their signing
+bytes differ. Always review the actual publisher output for the intended
+release. This exercise did not sign or stage an artifact, install a worker,
+submit a proposal or change stable.
