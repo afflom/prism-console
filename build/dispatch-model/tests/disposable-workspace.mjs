@@ -24,8 +24,26 @@ try{
  const modelBytes=Buffer.from(canonical(model)),path=join(dir,'model.json'),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
  const root=resolve(import.meta.dirname,'..');
- const imagePath=join(root,'build/replay-bound/visible.json'),image=readFileSync(imagePath);
- const imageSha256='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+ const historical='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+ const imageSha256=process.env.PRISM_DISPOSABLE_IMAGE_SHA256??historical;
+ const file=new Map([
+   ['ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3','publisher-combined-bound.json'],
+   ['a90056ef051ab03a53e33dc0205b828d2eca73d1da6a374061d7b86a26a400b7','isolated-live-version.json'],
+   ['f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1','isolated-cimd.json'],
+   ['63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49','isolated-issuer-browser-checks.json'],
+   ['2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520','isolated-issuer-registration.json'],
+   ['97d445f62fa89fe761693df4287424f01e9924524571e674145fe7bd732c62bb','isolated-issuer-requests.json'],
+   ['ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c','isolated-editor.json'],
+   ['7aed16fbc0b612dfc280ce97622bcde83b25beca3faad01ebc23d7e727593c6d','isolated-handoff.json'],
+   ['a54154f225e101dd7f3d33eb2ca72dfb6fa66358766c0c25bd15e1c8ebfd3a27','isolated-custody.json'],
+   ['f440024de065d4c773976c57ec93d99ff8003e053c5681081b61035b6ca86dd2','isolated-address.json'],
+   [historical,'replay-bound/visible.json'],
+   ['bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951','isolated-identity.json'],
+   ['9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27','isolated-handle.json']
+ ]).get(imageSha256);
+ assert.ok(file,'Unknown disposable workspace image');
+ const imagePath=join(root,'build',file),image=readFileSync(imagePath);
+ assert.equal(sha(image),imageSha256,'Different disposable workspace image');
  const request=modeledRequest(image,modelBytes,{modelSha256,imageSha256});
  const requestSha256=sha(canonical(request));
  const packageManifestSha256=execFileSync(process.execPath,['bootstrap/package-slot.mjs',packageDirectory,
@@ -33,7 +51,8 @@ try{
  const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
  const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:structuredClone(issuedCertificates)};
  const pair=generateKeyPairSync('ed25519');
- const config={stewardControl,modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
+ let identityPeer;
+ const config={stewardControl,modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys},identityPeer}),
    authorizationKey:pair.publicKey.export({format:'jwk'}),
    authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')};
  const operator=materializedOperator(workspace,config);
@@ -67,6 +86,8 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  await exercise({workspace,packageDirectory,modelPath:path,authorizationKey:config.authorizationKey,exportDirectory:out,origin,installed,model,image,imageSha256,memberProfile,receipt,recovery,signature,request,pins,directory,
    get gateway(){return running.gateway},
+   // Only the next cold start sees the test operator binding.
+   setTestIdentityPeer(binding){identityPeer=binding},
    fetch:req=>running.route.fetch(req),
    async restart(){
      await running.stop();

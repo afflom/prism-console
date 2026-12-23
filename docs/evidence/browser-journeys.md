@@ -850,3 +850,50 @@ observed 11 ledger responses with none off ledger and passed the first
 five J-32 steps. The contact remained unverified. A different Google
 client was refused before launching the browser. Neither check supplies
 live Google proof or a completed J-32 observation.
+
+### Combined platform projection for the provider run
+
+The default smoke test above remains a preflight on dd10b701. For
+the [combined platform build](https://github.com/afflom/prism-console/blob/bc4d1b5/docs/evidence/compiler-parts.md),
+start with the exact file build/combined-live.json and a fresh output
+location for build/combined-bound.json. Use the same tools as the
+preflight. All commands run from build/dispatch-model.
+
+```sh
+node bootstrap/combined-origin.mjs
+node bootstrap/testnet-ledger.mjs --combined-bound build/combined-bound.json
+node tests/combined-origin-review.mjs
+node tests/combined-inventory.mjs
+node tests/provider-demand.mjs --combined-live --smoke
+```
+
+| Stage | SHA-256 |
+|---|---|
+| Proposed measurement | `6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be` |
+| Reviewed OAuth and peer origin | `33a3b0cb2dd06de5bbd065b3ab9537677de5bf30cf04a8321d1f36679b92baea` |
+| Disposable installation | `ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3` |
+
+The independent review compares the projected source, compiler layouts,
+OAuth documents and issuer and peer declarations with the original. The
+second step adds the private ledger adapter and changes just the origin
+of J-23's expected client ID. The original inventory must still match
+after restoring this one operand. The exception requires the exact
+installation bytes. Eight substitutions failed. Native and portable
+reproduced the installation byte for byte. Fresh keys change the
+installation request and ledger on every run.
+
+The HTTPS smoke test verified the installation and ledger headers
+before exercising the account and typed-contact steps. It observed
+11 ledger responses. For the provider holder, use the following
+command instead of the default server and use the printed arguments
+with the existing two-proof instructions above.
+
+```sh
+node tests/provider-demand.mjs --combined-live --serve "$GOOGLE_CLIENT_ID"
+```
+
+Use `IMAGE=build/publisher-combined-bound.json`. The listener is
+restricted to bridge.test on loopback. Never map the stable hostname.
+The preflight supplies no Google proof. The projected image differs
+from the proposed measurement and cannot establish a release verdict
+for that measurement.

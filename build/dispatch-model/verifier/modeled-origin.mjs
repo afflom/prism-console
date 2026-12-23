@@ -110,7 +110,12 @@ function originRule(service,rule,model,changes){
  }
  // The compiler pins the peer audience, and the issuer when there is one.
  const next=structuredClone(rule),only=error=>{const rows=next.output.checks.filter(c=>c.error===error);assert.equal(rows.length,1);return rows[0].unless};
- const peer=only('INVALID_INTEROP_POLICY').$equal[1].$canonical.$data;
+ const guard=only('INVALID_INTEROP_POLICY');
+ const peer=guard.$all?guard.$all.at(-1).$equal[1].$canonical:guard.$equal[1].$canonical.$data;
+ if(guard.$all){
+   for(const key of ['exchange','decisions','maxAgeSeconds'])
+     assert.deepEqual(peer[key],{$get:[{$input:'peer'},key]});
+ }
  assert.equal(peer.audience,stable);peer.audience=model.peerAudience;
  if(model.openid){
    const issuer=only('INVALID_ISSUER_POLICY').$all.at(-1).$equal[1].$canonical;

@@ -1,10 +1,19 @@
+import {projected} from './combined-origin.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const graphPin='1e4381aeec587bf38a5e178e46071bab59d45a29c2740e9452961136491bf311';
 
-export function checkInventory(graph,expected){
+export function checkInventory(graph,expected,bytes){
+  if(bytes&&sha(bytes)===projected){
+    // Only this isolated installation has the reviewed J-23 operand.
+    // Validate it before reconstructing the original inventory digest.
+    graph=structuredClone(graph);
+    const operand=graph.find(r=>r.id==='J-23-mcp-oauth-cimd-compliance').probe.checks[0];
+    assert.deepEqual(operand,['clientId','equals','https://bridge.test/oauth/client-metadata.json']);
+    operand[2]='https://prism.uor.foundation/oauth/client-metadata.json';
+  }
   assert.deepEqual(graph.map(row=>row.id),expected,'Unreviewed journey inventory');
   assert.equal(new Set(expected).size,expected.length);
   assert.equal(sha(canonical(graph)),graphPin,'Unreviewed journey definition');

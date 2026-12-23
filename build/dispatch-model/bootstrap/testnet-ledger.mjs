@@ -8,6 +8,7 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {images} from '../verifier/publisher-images.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
 const builds=[
+ ['--combined-bound','combined-bound','33a3b0cb2dd06de5bbd065b3ab9537677de5bf30cf04a8321d1f36679b92baea','ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3'],
  ...effectLedgers,
  ['--studio-ownership','studio-ownership','341c2a63c7ca847c9bff7b45439cd1f22f5fa7d89586e8397c0f2fd85dfc01c7','0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d'],
  ['--edge-calls','edge-calls','378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408','281b14b7f36527ae53a9737c75474b9814e4ae62bd5d2b107a8ac44ee6fb2972'],
@@ -75,6 +76,16 @@ return new Response(response.body,{status:response.status,statusText:response.st
 // isolated installation must recover through the operator's signed resolver.
 replace('const man=kernel?.manifest;const isDynamic=',"if(!kernel)return Response.json({error:'TESTNET_NOT_INSTALLED'},{status:503});const man=kernel.manifest;const isDynamic=");
 lib.drivers.edgeHost[3]=code;
+if(flag==='--combined-bound'){
+ // Keep J-23's exact comparison, changing the origin-dependent operand
+ // to the reviewed client identifier before rebuilding the UI.
+ const ui=source.models['/artifacts/console-ui-model.json'];
+ const checks=ui.userJourneys.find(j=>j.id==='J-23-mcp-oauth-cimd-compliance').probe.checks;
+ assert.deepEqual(checks[0],['clientId','equals','https://prism.uor.foundation/oauth/client-metadata.json']);
+ const client=source.models['/artifacts/oauth-protocol-model.json'].selfClientMetadata;
+ assert.equal(client.client_id,'https://bridge.test/oauth/client-metadata.json');
+ checks[0][2]=client.client_id;
+}
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});

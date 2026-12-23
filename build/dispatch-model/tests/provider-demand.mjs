@@ -1,3 +1,4 @@
+import {candidate,projected,projectionPath} from '../verifier/combined-origin.mjs';
 // Start a fresh installation, prove reachability before accepting credentials,
 // and retire the workspace when the holder presses Enter or disconnects.
 import assert from 'node:assert/strict';
@@ -14,9 +15,13 @@ import {captureJ30} from './j30-browser-capture.mjs';
 import {createSessionRecorder} from '../verifier/browser-capture.mjs';
 import {googleIssuer} from '../verifier/provider-link.mjs';
 
-const [mode,audience,...extra]=process.argv.slice(2);
+const combined=process.argv[2]==='--combined-live';
+const [mode,audience,...extra]=process.argv.slice(combined?3:2);
 assert.ok(['--smoke','--serve'].includes(mode)&&!extra.length);
 assert.ok(mode==='--smoke'||audience,'Supply the registered Google client ID');
+const expected=combined?projected:'dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
+assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256??expected,expected,'Conflicting disposable image');
+process.env.PRISM_DISPOSABLE_IMAGE_SHA256=expected;
 await withDisposableWorkspace(async slot=>{
  const {installed:installation,image:bundleBytes,exportDirectory:dir,memberProfile}=slot;
  const {origin,ledger,imageSha256}=installation;
@@ -50,6 +55,10 @@ await withDisposableWorkspace(async slot=>{
    assert.equal(probe.headers.get('x-prism-installation'),imageSha256);
    assert.ok((await probe.json()).result.tools.length);
    console.log('Verified installed image, Google policy and HTTPS ledger',origin,imageSha256);
+   if(combined){
+     assert.equal(imageSha256,projected);
+     console.log('Candidate and disposable projection',candidate,projected);
+   }
    const r=await captureJ30({origin,bundleBytes,installation,outDir:join(dir,'review'),memberProfile,loopbackTls:{port,cert},onBeforeReadback:()=>slot.restart()});
    const ctx=await chromium.launchPersistentContext(memberProfile,{args:transport.args,headless:true,executablePath:process.env.CHROMIUM,serviceWorkers:'block'});
    try{
@@ -70,7 +79,7 @@ await withDisposableWorkspace(async slot=>{
    }finally{await ctx.close()}
    if(mode==='--serve'){
      console.log('Use in a second terminal with tests/provider-link-hosted.mjs. Press Enter here to retire.');
-     console.log('--origin',origin,'--installation',join(dir,'verified.json'),'--image',resolve('build/replay-bound/visible.json'),
+     console.log('--origin',origin,'--installation',join(dir,'verified.json'),'--image',resolve(combined?projectionPath:'build/replay-bound/visible.json'),
        '--loopback-port',port,'--loopback-cert',cert);
      await new Promise(done=>{
        for(const event of ['SIGTERM','SIGINT'])process.once(event,done);

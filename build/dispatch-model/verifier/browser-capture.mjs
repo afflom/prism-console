@@ -101,7 +101,7 @@ export function captureSubject(installation){
 export function journeySpec(bundleBytes,id){
   const bundle=JSON.parse(bundleBytes);
   const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
-  checkInventory(graph,policy.browser);
+  checkInventory(graph,policy.browser,bundleBytes);
   const spec=graph.find(row=>row.id===id);
   assert.ok(spec,'Unknown journey id: '+id);
   return {id:spec.id,steps:[...spec.steps],postcondition:spec.postcondition};

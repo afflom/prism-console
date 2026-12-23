@@ -425,7 +425,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
  const subject={imageSha256,slotSha256:digest(installation.slotSha256),ledger,...packageEvidence(installation),...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})};
  const bundle=JSON.parse(bytes);
  const graph=JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
- checkInventory(graph,policy.browser);
+ checkInventory(graph,policy.browser,bytes);
  const specs=browserSteps(bundle,graph);
  const index=open(indexBytes,reviewPin);
  same(index.subject,subject);
