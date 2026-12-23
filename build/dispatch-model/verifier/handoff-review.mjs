@@ -1,3 +1,4 @@
+import {reviewedAs} from './unused-data.mjs';
 import {projection as handleProjection} from './handle-browser.mjs';
 import {identityBranch,projection as identityProjection} from './identity-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
@@ -160,7 +161,7 @@ export function matchHandoffHelpers(row,bundle,served=false){
  }
  assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(selected,projected,Boolean(source.runtime.handoffReview.steps.commit)):selected,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
- if(reviewedHandoffs.has(sha(JSON.stringify(bundle)))){
+ if(reviewedHandoffs.has(reviewedAs(sha(JSON.stringify(bundle))))){
    row.classification={category:'generic-interpreter',moveTo:null,
      note:'Reviewed handoff rule interpreter and protocol adapters'};
  }

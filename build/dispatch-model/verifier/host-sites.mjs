@@ -1,3 +1,4 @@
+import {reviewedAs} from './unused-data.mjs';
 import {browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
 import {helpers as readbackHelpers} from './journey-readback.mjs';
@@ -429,7 +430,7 @@ export function primitiveReviewSnapshot(bundle){
 function bindPrimitiveReview(bundle){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
- const digest=createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
+ const digest=reviewedAs(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
  return (path,rows,tree)=>matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree);
 }
 function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){

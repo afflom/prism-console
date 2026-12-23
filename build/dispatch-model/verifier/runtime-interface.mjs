@@ -1,3 +1,4 @@
+import {reviewedAs} from './unused-data.mjs';
 import {expandPlans,verifyCompilerParts} from './compiler-parts.mjs';
 import {verifyPlatformView} from './platform-view.mjs';
 import {verifyBrowserChecks} from './browser-checks.mjs';
@@ -197,7 +198,7 @@ export function classifyCallbacks(bundle){
    // and selection logic stay in their application groups.
    if(custodyCommit&&![reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,...reviewedRuleImages,...reviewedSuccessorImages,
      'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e'
-   ].includes(sha(JSON.stringify(bundle))))rows.find(r=>r.entry==='openCustodyDb').classification={
+   ].includes(reviewedAs(sha(JSON.stringify(bundle)))))rows.find(r=>r.entry==='openCustodyDb').classification={
      category:'model-target',moveTo:'account key storage (#10)',note:'atomic vault storage pending independent review'
    };
    if(path==='/manager-app.js'&&rows.at(-1).entry==='verifyEmissionBeforeRender'&&

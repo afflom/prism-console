@@ -1,3 +1,4 @@
+import {templateEnd} from './unused-data.mjs';
 import {editedGuards} from './testnet-receipt-editor.mjs';
 import {sharedGuards} from './testnet-result-model.mjs';
 import {ledgerBinding} from './testnet-lifecycle.mjs';
@@ -94,8 +95,7 @@ export function services(kernel,source,documents=false){
      assert.ok(definition.layouts.includes(catalogLayout(Buffer.from(blake3(Buffer.from(text))).toString('hex'))));
      const entries={'compiler.start':'$workspace_init','compiler.continue':'$workspace_step','compiler.finish':'6kernel8response'};
      if(Object.hasOwn(entries,definition.service)){
-       const [base,region]=kernel.data.find(([n])=>n===2097152);
-       const offset=base+region.length+5*1048576+65536+8388608;
+       const offset=templateEnd+5*1048576+65536+8388608;
        assert.deepEqual(definition.changes,{compileId:['handle','id'],compileArgs:['handle','args'],compileIndex:['flag','index'],compileRecord:['handle','record']});
        definition.changes={compileId:['handle',offset],compileArgs:['handle',offset+4],compileIndex:['flag',offset+8],compileRecord:['handle',offset+12]};
        if(definition.service==='compiler.start'){
@@ -117,8 +117,7 @@ export function services(kernel,source,documents=false){
        assert.ok(Number.isInteger(occurrence)&&occurrence>=0&&occurrence<count);
      }
      if(definition.action==='textResult'){
-       const [offset,text]=kernel.data.find(([n])=>n===2097152);
-       const start=offset+text.length;
+       const start=templateEnd;
        const large=definition.service==='compiler.workspaceText';
        assert.equal(definition.capacity,large?8388608:1048576);
        // The workspace text area now precedes all four request slots

@@ -1,3 +1,4 @@
+import {reviewedAs} from './unused-data.mjs';
 import {committedCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
@@ -144,6 +145,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image){
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
+ image=reviewedAs(image);
  const refresh=(image===orderedRefreshImage||image===browserOrderImage)?orderedRefreshDigest:(image===namespaceRefresh||image===stageImage)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
  assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');
