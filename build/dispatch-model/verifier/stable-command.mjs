@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-import {prepareStable,reviewQueue,parentStatements} from './stable-release.mjs';
+import {compareStable,prepareStable,reviewQueue,parentStatements} from './stable-release.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const release=root=>import(pathToFileURL(resolve(root,'verifier/release-evidence-handoff.mjs')));
@@ -25,7 +25,7 @@ export function concernFor(raw,review){
    bundleSha256:sha(raw),bundleBytes:raw.length,bundleBlake3:'blake3:'+Buffer.from(blake3(raw)).toString('hex'),
    reviewSubjectBlake3:review.reviewSubjectBlake3}};
 }
-export async function prepare(config,pin){
+async function prepareWithContext(config,pin){
  const {verifiedRelease}=await release(config.releaseRoot);
  const {raw,review,directory}=await verifiedRelease(config.reviewInputs,pin,config.sealed,config.envelope);
  const digest=sha(raw);
@@ -40,8 +40,23 @@ export async function prepare(config,pin){
  const operations=[concernFor(raw,review)];
  const {live,rollback}=await config.readParent();
  assert.deepEqual(live.directory,directory,'Publisher directory changed');
- return prepareStable({receiver:'1.51.0',raw,receipts,directory,review,rehearsal,live,rollback,operations,
+ const request=prepareStable({receiver:'1.51.0',raw,receipts,directory,review,rehearsal,live,rollback,operations,
    summary:'Review Prism 1.52.0 contributor runtime '+digest});
+ return {request,raw,directory,receipts};
+}
+export async function prepare(config,pin){
+ return (await prepareWithContext(config,pin)).request;
+}
+export async function verifyActivated(config,pin,requestBytes){
+ const {request,raw,directory,receipts}=await prepareWithContext(config,pin);
+ assert.equal(request.receiver,'1.51.0');
+ assert.ok(Buffer.from(canonical(request)).equals(requestBytes),'Unsigned request changed');
+ const queue=await config.readQueue();
+ const release=reviewQueue(request,directory,queue,config.requiredApprovals);
+ assert.equal(release.receiver,'1.51.0');
+ const {browser,mcp}=await config.readActivated();
+ const assets=compareStable(raw,release,browser,mcp,{receipts,directory,receiver:request.receiver});
+ return {...release,assets};
 }
 export async function inspect(root,raw,pin,report){
  const {inspectGeneration}=await release(root);
@@ -62,17 +77,21 @@ if(process.argv[1]===import.meta.filename){
    const report=extra?JSON.parse(readFileSync(extra)).report:undefined;
    console.log(JSON.stringify(await inspect(input,readFileSync(path),pin,report),null,2));
  }else{
-   assert.ok(!extra&&['prepare','queue'].includes(mode));
+   assert.ok(!extra&&['prepare','queue','compare'].includes(mode));
    const {default:config}=await import(pathToFileURL(resolve(input)));
-   const request=await prepare(config,pin);
-   const bytes=Buffer.from(canonical(request));
-   if(mode==='prepare'){
-     writeFileSync(path,bytes,{mode:0o600,flag:'wx',flush:true});
-     console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length}));
+   if(mode==='compare'){
+     console.log(JSON.stringify(await verifyActivated(config,pin,readFileSync(path))));
    }else{
-     assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
-     const queue=await config.readQueue();
-     console.log(JSON.stringify(reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals)));
+     const request=await prepare(config,pin);
+     const bytes=Buffer.from(canonical(request));
+     if(mode==='prepare'){
+       writeFileSync(path,bytes,{mode:0o600,flag:'wx',flush:true});
+       console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver}));
+     }else{
+       assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
+       const queue=await config.readQueue();
+       console.log(JSON.stringify(reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals)));
+     }
    }
  }
 }

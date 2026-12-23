@@ -445,3 +445,33 @@ requires the signed 7.9 kernel head predicate to match all three fields.
 `tests/stable-release.mjs` signs six negative heads with a valid
 maintainer key (each field deleted or changed) and confirms `inventory()`
 refuses all six.
+
+### Receiver propagation through queue review, compact transport and post-activation verification
+
+`verifier/stable-release.mjs` now propagates the explicit receiver
+(`"1.51.0"` or default `"7.9.0"`) with zero fallback or implicit downgrade
+across `prepareStable`, `inspectCandidate`, `reviewQueue`, `compactRows`,
+`inspectCompactQueue`, `reviewCompactQueue`, and `compareStable`:
+
+- `resolveReceiver()` accepts only `undefined` (default `"7.9.0"`),
+  `"7.9.0"`, or `"1.51.0"`.
+- `assertReceiverRows()` verifies every `emissionReceipt` matches the
+  selected receiver (`7.8.0` / `1.51.0` vs `7.9.0` / `1.52.0`) without
+  adding `receiver` into the Prism `uor.graph.delta-candidate.v1` predicate.
+- `compareStable()` dispatches `inventoryFor(raw, receipts, directory, receiver)`
+  and rejects any mismatched `staging.receiver`, switched receipt set, or
+  mixed head/chunk receipt pair.
+- `compactRows()` validates optional `transport.receiver` and dispatches
+  `parentIndexReadback()` / `parentInventory()` for `"1.51.0"` while keeping
+  the existing 4-argument `"7.9.0"` path unchanged.
+- `verifier/stable-command.mjs` adds `verifyActivated(config, pin, requestBytes)`
+  and CLI mode `compare`, binding post-activation verification to the
+  independently reviewed `"1.51.0"` first-upgrade request and calling
+  `compareStable(..., { receipts, directory, receiver: "1.51.0" })`.
+
+Local fixture tests in `tests/stable-release.mjs` (disposable keys, no
+publisher writes) verified both `"7.9.0"` and `"1.51.0"` across full and
+compact queues, 42-asset browser/MCP readbacks, switched/unsupported
+receiver refusals, switched-receipt refusals, mixed head/chunk refusals
+on both receivers, and cross-receiver compact index/chunk refusals.
+`.github/acceptance.test.mjs` passed 13/13.

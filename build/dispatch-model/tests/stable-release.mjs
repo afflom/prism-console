@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from '../verifier/canonical.mjs';
 import {fixtureDirectory,boot,loadHost} from './runtime.mjs';
-import {stageInputs,inventory,prepareStable,reviewQueue,compareStable} from '../verifier/stable-release.mjs';
+import {stageInputs,inventory,parentStatements,parentInventory,prepareStable,reviewQueue,compareStable} from '../verifier/stable-release.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const uuid=x=>'3f28651b144fe93c'+sha(x);
@@ -136,8 +136,12 @@ const assets=Object.fromEntries(Object.entries(bundle.assets).map(([path,item])=
 const view={session:'browser',version:targetVersion,revision:candidateRevision,kernelSha256:sha(wasm),bundleSha256:sha(raw),assets};
 const other=structuredClone({...view,session:'mcp'});
 const staging={receipts,directory};
+assert.equal(release.receiver,'7.9.0');
 assert.equal(compareStable(raw,release,view,other,staging),42);
+assert.equal(compareStable(raw,release,view,other,{...staging,receiver:'7.9.0'}),42);
 assert.throws(()=>compareStable(raw,release,view,other),/Missing promotion inventory/);
+assert.throws(()=>compareStable(raw,release,view,other,{...staging,receiver:'1.51.0'}),/Receiver differs/);
+assert.throws(()=>compareStable(raw,release,view,other,{...staging,receiver:'1.50.0'}),/Unsupported receiver/);
 const swapped=receipts.map((r,i)=>i===1?{...r,artifactUuid:uuid('replacement')}:r);
 assert.throws(()=>compareStable(raw,release,view,other,{receipts:swapped,directory}),/Inventory differs/);
 // Both sessions serve identical altered HTML and agree on the new digest.
@@ -250,6 +254,118 @@ assert.throws(()=>reviewCompactQueue(raw,request,directory,transport,queue,1),as
 const large=inventoryTransport(raw,stagedArtifacts.concat(stagedArtifacts));
 assert.ok(large.parts.length>1);
 assert.ok(Buffer.concat(large.parts.map(p=>Buffer.from(p.uorcChunkBase64,'base64').subarray(-32-p.rawBytes,-32))).equals(large.bytes));
+
+// Receiver 1.51.0 (admission-controller 7.8.0) full + compact + post-activation
+// verification with strict no-fallback, mixed-receipt and 42-asset checks.
+const parentEmitted=Array.from(parentStatements(raw));
+const parentHeadRow=parentEmitted.find(x=>x.path==='kernel-head.json');
+const parentChunkRows=parentEmitted.filter(x=>x.path!=='kernel-head.json');
+const signStatement=stmt=>{
+ const payload=JSON.stringify(stmt);
+ return {artifactUuid:uuid(payload),envelope:signed(payload)};
+};
+const parentReceipts=[parentHeadRow,...parentChunkRows].map(x=>signStatement(x.statement));
+const parentStagedArtifacts=parentInventory(raw,parentReceipts,directory);
+assert.equal(parentStagedArtifacts.length,stagedArtifacts.length);
+assert.throws(()=>inventory(raw,parentReceipts,directory),/Wrong staged bytes/);
+assert.throws(()=>parentInventory(raw,receipts,directory),/Parent statement mismatch/);
+const parentCore={type:'uor.graph.delta-candidate.v1',namespace,expectedRevision,targetVersion,summary,operations,
+ stagedArtifacts:parentStagedArtifacts,candidateRevision};
+const parentReleaseKappa=b3(canonical(parentCore)),parentCandidateUuid=uuid(parentReleaseKappa);
+const parentQueue={
+ candidateUuid:parentCandidateUuid,
+ candidate:statement('release-candidate','/release/'+parentReleaseKappa,{...parentCore,releaseKappa:parentReleaseKappa},0),
+ approvals:[statement('release-approval','/approval/'+parentCandidateUuid,
+   {type:'uor.release.approval.v1',candidateUuid:parentCandidateUuid,releaseKappa:parentReleaseKappa,targetVersion,candidateRevision,decision:'approved'},1)],
+ promotion:statement('channel-promotion','/promotion/'+parentCandidateUuid,
+   {type:'uor.channel.promotion.v1',candidateUuid:parentCandidateUuid,releaseKappa:parentReleaseKappa,targetVersion,channel:'stable',predecessorRevision:expectedRevision,targetRevision:candidateRevision},2)
+};
+const parentRequest={expectedRevision,operations,summary,targetVersion,stagedArtifacts:parentStagedArtifacts,receiver:'1.51.0'};
+assert.throws(()=>reviewQueue({...parentRequest,receiver:undefined},directory,parentQueue,1),/does not match receiver 7\.9\.0/);
+assert.throws(()=>reviewQueue({...parentRequest,receiver:'7.9.0'},directory,parentQueue,1),/does not match receiver 7\.9\.0/);
+assert.throws(()=>reviewQueue({...parentRequest,receiver:'1.50.0'},directory,parentQueue,1),/Unsupported receiver/);
+assert.throws(()=>reviewQueue({...request,receiver:'1.51.0'},directory,queue,1),/does not match receiver 1\.51\.0/);
+const parentRelease=reviewQueue(parentRequest,directory,parentQueue,1);
+assert.equal(parentRelease.receiver,'1.51.0');
+assert.equal(parentRelease.promotionVerified,true);
+assert.equal(parentRelease.inventorySha256,sha(canonical(parentStagedArtifacts)));
+const parentStaging={receipts:parentReceipts,directory};
+assert.equal(compareStable(raw,parentRelease,view,other,parentStaging),42);
+assert.equal(compareStable(raw,parentRelease,view,other,{...parentStaging,receiver:'1.51.0'}),42);
+assert.throws(()=>compareStable(raw,parentRelease,view,other,{...parentStaging,receiver:'7.9.0'}),/Receiver differs/);
+assert.throws(()=>compareStable(raw,parentRelease,view,other,{receipts,directory}),/Parent statement mismatch/);
+assert.throws(()=>compareStable(raw,release,view,other,parentStaging),/Wrong staged bytes/);
+// Mixed head/chunk receipts must fail closed on both receivers.
+assert.throws(()=>compareStable(raw,parentRelease,view,other,{receipts:[parentReceipts[0],...receipts.slice(1)],directory}),/Parent statement mismatch/);
+assert.throws(()=>compareStable(raw,parentRelease,view,other,{receipts:[receipts[0],...parentReceipts.slice(1)],directory}),/Parent statement mismatch/);
+assert.throws(()=>compareStable(raw,release,view,other,{receipts:[parentReceipts[0],...receipts.slice(1)],directory}),assert.AssertionError);
+assert.throws(()=>compareStable(raw,release,view,other,{receipts:[receipts[0],...parentReceipts.slice(1)],directory}),/Wrong staged bytes/);
+assert.throws(()=>compareStable(different,parentRelease,substitute('browser'),substitute('mcp'),parentStaging),/Parent statement mismatch/);
+assert.throws(()=>compareStable(raw,parentRelease,view,view,parentStaging),assert.AssertionError);
+other.assets['/index.html'][0]^=1;
+assert.throws(()=>compareStable(raw,parentRelease,view,other,parentStaging),/index.html/);
+other.assets['/index.html'][0]^=1;
+
+// Compact transport on 1.51.0 with strict no-fallback index and chunk checks.
+const parentRtKappa=b3(Buffer.from('uor://uor/prisms/admission-controller@7.8.0'));
+const signParentPart=part=>{
+ const stmt=JSON.parse(Buffer.from(part.payloadBase64,'base64'));
+ const emissionTagSha256=sha(['uor-emission-v1',part.blake3,part.contentType,part.blake3,'encodeUorcStage'].join(':'));
+ const emissionReceipt={type:'uor.emission-receipt.v1',origin:'graphql-api',
+   emittedVia:'https://prism.uor.foundation/mcp#execute_graphql',admissionKernelVersion:'7.8.0',specVersion:'1.51.0',
+   graphqlOp:'encodeUorcStage',mediaType:part.contentType,sourceModelKappa:part.blake3,outputBlake3:part.blake3,target:part.path,emissionTagSha256};
+ const admissionSealSha256=sha(['uor-admitted-stage-v1',part.path,part.blake3,part.tagSha256,emissionTagSha256,parentRtKappa].join(':'));
+ Object.assign(stmt.predicate,{emissionReceipt,rtKappa:parentRtKappa,admissionSealSha256});
+ return signStatement(stmt);
+};
+const {bytes:parentBytes,parts:parentParts}=inventoryTransport(raw,parentStagedArtifacts);
+const parentIndexChunks=parentParts.map(signParentPart);
+const parentLookup=new Map([...parentReceipts,...parentIndexChunks].map(r=>[r.artifactUuid,r]));
+const parentChunkIds=parentIndexChunks.map(r=>r.artifactUuid);
+const parentTransport={bytes:parentBytes,chunkIds:parentChunkIds,lookup:parentLookup};
+const parentCompact=compactRows(raw,parentStagedArtifacts,directory,parentTransport,'1.51.0');
+assert.equal(parentCompact.length,12);
+assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,parentTransport),/does not match receiver 7\.9\.0/);
+assert.throws(()=>compactRows(raw,stagedArtifacts,directory,transport,'1.51.0'),/does not match receiver 1\.51\.0/);
+assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{...parentTransport,receiver:'7.9.0'},'1.51.0'),/Receiver differs/);
+const wrongParentIdx=signStatement(JSON.parse(Buffer.from(parentParts[0].payloadBase64,'base64')));
+assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{
+ bytes:parentBytes,chunkIds:[wrongParentIdx.artifactUuid],lookup:new Map(parentLookup).set(wrongParentIdx.artifactUuid,wrongParentIdx)
+},'1.51.0'),/Wrong parent inventory statement/);
+assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{
+ bytes:parentBytes,chunkIds:parentChunkIds,lookup:new Map(parentLookup).set(parentReceipts[1].artifactUuid,receipts[1])
+},'1.51.0'),/Wrong ledger receipt/);
+assert.throws(()=>compactRows(raw,parentStagedArtifacts,directory,{
+ bytes:parentBytes,chunkIds:parentChunkIds,lookup:new Map(parentLookup).set(parentReceipts[1].artifactUuid,{...receipts[1],artifactUuid:parentReceipts[1].artifactUuid})
+},'1.51.0'),/Parent statement mismatch/);
+const wrong79Idx=signParentPart(parts[0]);
+assert.throws(()=>compactRows(raw,stagedArtifacts,directory,{
+ bytes,chunkIds:[wrong79Idx.artifactUuid],lookup:new Map(lookup).set(wrong79Idx.artifactUuid,wrong79Idx)
+}),/Wrong inventory chunk/);
+function compactParentQueue(rows){
+ const c={...parentCore,stagedArtifacts:rows};
+ const rk=b3(canonical(c)),cu=uuid(rk);
+ return {candidateUuid:cu,candidate:statement('release-candidate','/release/'+rk,{...c,releaseKappa:rk},0),
+   approvals:[statement('release-approval','/approval/'+cu,
+     {type:'uor.release.approval.v1',candidateUuid:cu,releaseKappa:rk,targetVersion,candidateRevision,decision:'approved'},1)]};
+}
+const pcq=compactParentQueue(parentCompact);
+const parentPending={...pcq,approvals:[],status:'ready_to_sign'};
+const parentPreview=inspectCompactQueue(raw,parentRequest,directory,parentTransport,parentPending,pcq.candidateUuid);
+assert.equal(parentPreview.receiver,'1.51.0');
+assert.equal(parentPreview.inventorySha256,parentRelease.inventorySha256);
+assert.equal(parentPreview.promotionVerified,false);
+const parentPromoted=reviewCompactQueue(raw,parentRequest,directory,parentTransport,{...pcq,
+ promotion:statement('channel-promotion','/promotion/'+pcq.candidateUuid,
+   {type:'uor.channel.promotion.v1',candidateUuid:pcq.candidateUuid,releaseKappa:parentPreview.releaseKappa,targetVersion,
+     channel:'stable',predecessorRevision:expectedRevision,targetRevision:candidateRevision},2)},1);
+assert.equal(parentPromoted.receiver,'1.51.0');
+assert.equal(compareStable(raw,parentPromoted,view,other,{receipts:parentReceipts,directory,receiver:'1.51.0'}),42);
+assert.throws(()=>compareStable(raw,parentPromoted,view,other,{receipts,directory}),/Parent statement mismatch/);
+other.assets['/index.html'][0]^=1;
+assert.throws(()=>compareStable(raw,parentPromoted,view,other,{receipts:parentReceipts,directory,receiver:'1.51.0'}),/index.html/);
+other.assets['/index.html'][0]^=1;
+console.log('Receiver 1.51.0 full, compact, mixed-receipt refusals and 42-asset checks passed');
 const bridge=process.argv.indexOf('--parent-intake');
 if(bridge>=0){
  const {parentIntake}=await import(process.argv[bridge+1]);
