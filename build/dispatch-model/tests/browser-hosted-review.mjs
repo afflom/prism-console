@@ -83,6 +83,10 @@ const decision=(...codes)=>({kernelSha256:bundle.manifest.sha256,headRevision:JS
 const namespace=bundle.assets['/.well-known/jwks.json'].bodyText;
 const workspace=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
 const results={
+ 'J-10':{installed:catalog.items.find(x=>x.route==='#scm').name,emptyRefused:true,signRequests:0,
+   orders:[['second','first'],['first','second'],['first'],[],['first','second']]},
+ 'J-12':{kernel:bundle.manifest.sha256,admissible:true,simd:true,op:'upsert_concern',options:16,
+   signed:true,admitted:true,status:'ready_to_sign'},
  'J-25':{jwks:JSON.parse(namespace),etag:'"'+b3(Buffer.from(namespace))+'"',ranks:ruleTable.ranks.length,
    ruleTable:bundle.manifest.ruleTableKappa,source:bundle.manifest.sourceBlake3,defects:52,total:52,
    causal:{causalBypassActive:true,cacheEvicted:true,workspaceVersion:workspace.version,revision:workspace.parentRevision,
@@ -231,6 +235,11 @@ for(const patch of [{kernelSha256:sha('other')},{admissible:true},{headRevision:
  Object.assign(decisions[1],patch);
  incomplete(row(graph.find(g=>g.id.startsWith('J-22')),{}, {},{decisions}));
 }
+for(const patch of [{installed:'other'},{orders:[]},{emptyRefused:false},{signRequests:1}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-10')),{}, {},patch));
+for(const patch of [{kernel:sha('other')},{admissible:false},{simd:false},{op:'other'},{options:15},
+ {signed:false},{admitted:false},{status:'superseded'}])
+ incomplete(row(graph.find(g=>g.id.startsWith('J-12')),{}, {},patch));
 for(const patch of [{etag:null},{jwks:{keys:[]}},{ranks:0},{defects:51},{total:53},{source:sha('other')},
  {ruleTable:sha('other')},{causal:{...results['J-25'].causal,found:true}}])
  incomplete(row(graph.find(g=>g.id.startsWith('J-25')),{}, {},patch));

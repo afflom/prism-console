@@ -88,6 +88,22 @@ function verifyOutcome(id,observed,bundle,bytes){
    assert.equal(observed.identityLinks,0);
    assert.equal(observed.inModel,0);
    break;
+ case 'J-10-install-scm-stakeholder-app':
+   assert.equal(observed.installed,catalog().items.find(x=>x.route==='#scm').name);
+   assert.deepEqual(observed.orders,[['second','first'],['first','second'],['first'],[],['first','second']]);
+   assert.equal(observed.emptyRefused,true);
+   assert.equal(observed.signRequests,0);
+   break;
+ case 'J-12-schema-generated-forms':
+   assert.equal(observed.kernel,bundle.manifest.sha256);
+   assert.equal(observed.admissible,true);
+   assert.equal(observed.simd,true);
+   assert.equal(observed.op,'upsert_concern');
+   assert.equal(observed.options,16);
+   assert.equal(observed.signed,true);
+   assert.equal(observed.admitted,true);
+   assert.equal(observed.status,'ready_to_sign');
+   break;
  case 'J-25-self-hosted-mcp-runtime-and-jwks':
  case 'J-23-mcp-oauth-cimd-compliance':
  case 'J-20-admission-stub-and-component-intent':

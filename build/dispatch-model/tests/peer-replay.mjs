@@ -19,7 +19,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
  const store={writeCanonical:save,writeNamed:(_,doc)=>save(doc)};
  return {
    installation,
-   combine({rows,engine,files:more}){
+   combine({rows,engine,files:more},{studio=false,queue=false}={}){
      assert.equal(engine,peer.engine);
      for(const [id,data] of more){
        assert.equal(sha(data),id);
@@ -30,7 +30,9 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
      const report=run(id=>files.get(id));
      const ids=['J-01-cold-home-boot','J-02-address-bar-resolve','J-03-hiding-app-drawer',
        'J-04-explorer-zero-default-discovery','J-05-install-and-pin-favorites','J-06-media-playback-light-dark-a11y',
-       'J-07-profile-custody-onboarding','J-08-agent-delegation-settings','J-09-pwa-offline-sovereignty','J-11-in-prism-compiler',spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
+       'J-07-profile-custody-onboarding','J-08-agent-delegation-settings','J-09-pwa-offline-sovereignty',
+       ...(queue?['J-10-install-scm-stakeholder-app']:[]),'J-11-in-prism-compiler',
+       ...(studio?['J-12-schema-generated-forms']:[]),spec.id,'J-15-profile-drawer-quick-controls','J-16-account-custody-and-assistants','J-17-profile-photo-and-humane-ux','J-18-semantic-browser-rendering',
        'J-19-no-redundant-launcher-chrome','J-20-admission-stub-and-component-intent',
        'J-22-wasm-admission-planted-defect-rejection','J-23-mcp-oauth-cimd-compliance',
        ...(separateNamespace(bundleBytes)?[machineJourney]:[]),
