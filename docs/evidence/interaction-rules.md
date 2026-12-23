@@ -122,3 +122,72 @@ rejects mixed image options and a different build under the requested name.
 These comparisons establish behavior for the exercised sessions. Service
 implementations, consent and binding decisions still require independent
 classification. The editor comparison checks the inventory only.
+
+## Separating service, template and commit dispatch (`--interaction-dispatch`)
+
+An optional successor from `e78f20a3` (`--issuer-transport`) separates service
+policy lookup, operation-template selection and transaction prepare/submit
+planning out of `installInteractions`, and moves the remaining hardcoded
+dispatch policy into `runtime.interactionRules`. The common control and
+`combined-assembly` base `e78f20a3` is unchanged.
+
+| Image | SHA-256 | Bytes | Left |
+|---|---|---:|---:|
+| Parent, `--issuer-transport` | `e78f20a3…` | — | — |
+| Successor, `--interaction-dispatch` | `bc231cc76dceaf6a84c3d0ce9962103de7544b70a3533fda628f0d3153128ede` | 8,320,861 | **67,746** |
+
+`/manager-app.js` grows by 1,962 bytes; `/artifacts/edge-translator-shim.js`
+is byte-identical to `e78f20a3`. Both native and portable engines rebuild the
+exact same bytes.
+
+- **Model digests (`models/interaction-dispatch.json` applied to `models/interaction-rules.json`):**
+  canonical SHA-256 `1dfaaea5b8da3b183b0f2a700277ac75b707c3fee73f5ce603027fc0f846e328`,
+  compiled BLAKE3 `b6f7505676653ccfe4a37ade0e68e57d6d141746564e1c3d378b26e78e7dc4c3`.
+- **What moved:** `servicePolicies` (replacing `direct`, `queue` and
+  `review.service`), `transactions.{delegation,delta}.{requireAuth,review,carry,context,envelope}`
+  (replacing hardcoded `review.kind`/`review.context` commit branching),
+  `template` (`input`, `empty`, `objectFields`, `replaceEmpty`,
+  `replaceUnedited`), `prevent`, `selection`, `queries.evaluateResult`,
+  `panel` (`toggleMode`, `expandedAttr`), `pressedAttr`, `focus.key`, and
+  `profile.{normalizeField,defaultField}`.
+- **Callback boundary (`roleLabel`):** `mixed` drops from `2` to `1` (`model`
+  remains `84`; `59` library + `1` mixed = `60` pinned callbacks in
+  `dispatchedHelpers`). `interactionSetters` (`@prism:stateWrites@`) is hoisted
+  as pure model data, `installInteractions` and its listener are no longer
+  mixed, and only `interactionSources` (`@prism:eventInputs@`) remains mixed.
+  `selectOperationTemplate`, `runInteractionService`, `planInteractionPrepare`,
+  `planInteractionSubmit` and `readInteractionReceipt` stay synchronous so the
+  interpreter keeps the exact `await` microtask ordering of `e78f20a3`.
+
+### Verification
+
+- `node tests/interaction-rules.mjs 8000 --interaction-dispatch`: `8,000`
+  sessions, `0` differences against `263051a0`.
+- `node tests/interaction-rules.mjs 8000 --issuer-transport`: `8,000`
+  sessions, `0` differences (common control preserved).
+- `node tests/interaction-rules.mjs 8000 <0..3>/4 --interaction-dispatch --rules`:
+  `0` differences on all 4 shards; `193/195` mutations to rules and values are
+  caught. Two preserved redundancies remain silent:
+  1. `steps.prepared.2` (`is trusted true` already checked by `prepare`).
+  2. `template.replaceEmpty = empty` (preserved verbatim from `e78f20a3`: when
+     `batch.length === 0`, `state._studioIdx=0; return [next]` and
+     `state._studioIdx=batch.length; return [...batch, next]` are identical).
+- `node tests/interaction-dispatch.mjs`: passes `reviewAdapters` and
+  `runtimeReview` on both `e78f20a3` (`52` library, `2` mixed, `84` model) and
+  `bc231cc7` (`59` library, `1` mixed, `84` model), plus `13` refusal controls
+  covering tampered rules, compiler check, missing/repeated markers, missing
+  projection, tampered hoisted helpers, and legacy/new mismatches.
+
+### Reproduce
+
+From `build/dispatch-model` with `build/issuer-transport.json` (`e78f20a3`)
+extracted as above:
+
+```sh
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --interaction-dispatch
+node tests/interaction-dispatch.mjs
+node tests/interaction-rules.mjs 8000 --interaction-dispatch
+node tests/interaction-rules.mjs 8000 0/4 --interaction-dispatch --rules
+```
+
+Run parts `0/4` to `3/4` for the full mutation check.
