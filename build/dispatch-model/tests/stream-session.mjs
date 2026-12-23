@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import {readFileSync} from 'node:fs';
 import {load} from './stream-fixture.mjs';
-import {combinedEnrollmentImage,streamSessionImage} from '../verifier/signing-journey.mjs';
-import {drawerPolicy,streamSession} from '../verifier/browsing.mjs';
+import {combinedEnrollmentImage,streamSessionImage,streamRetryImage} from '../verifier/signing-journey.mjs';
+import {drawerPolicy,streamSession,streamRetry} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const old=load('combined-enrollment',combinedEnrollmentImage);
-const next=load('stream-session',streamSessionImage);
+const retry=process.argv[2]==='--stream-retry';
+assert.equal(process.argv.length,retry?3:2);
+const next=retry?load('stream-retry',streamRetryImage):load('stream-session',streamSessionImage);
 const account='uor://alice',other='uor://bob';
 const uri='uor://example/feed',file='uor://uor.foundation';
 const prior=address=>({sourceUri:address,streamTitle:'saved',entries:[{title:'saved item'}]});
@@ -39,7 +41,9 @@ const changes={
 async function late(image,change,stale){
  const t=signed(image),p=t.run(uri);
  assert.equal(t.pending.length,1);
- assert.deepEqual(t.pending[0].request,[image.model.queries.resolve,{u:uri}]);
+ const request=t.pending[0].request;
+ if(image.model.stream.identity)assert.equal(typeof request[2].checkStream,'function');
+ assert.deepEqual(request,[image.model.queries.resolve,{u:uri},...image.model.stream.identity?[request[2]]:[]]);
  change(t);
  t.pending[0].resolve(reply);
  const result=await p;
@@ -103,7 +107,7 @@ for(const status of [404,500]){
  unchanged(t,file);
 }
 
-// Narrow the comparison to the exact two browser functions, model and
+// Narrow the comparison to the exact browser functions, model and
 // compiler guard. Every other emitted statement, the worker and the set
 // of independent reviews must stay the same.
 const expected=structuredClone(old.source);
@@ -113,7 +117,8 @@ Object.assign(route,JSON.parse(readFileSync('models/stream-file.json')));
 const guards=expected.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
 const hits=guards.filter(c=>c.$equal?.[1]===drawerPolicy.compiled);
 assert.equal(hits.length,1);
-hits[0].$equal[1]=streamSession.compiled;
+if(retry)expected.runtime.browsing.stream.identity=JSON.parse(readFileSync('models/stream-retry.json'));
+hits[0].$equal[1]=(retry?streamRetry:streamSession).compiled;
 assert.notEqual(next.source.library,expected.library);
 expected.library=next.source.library;
 assert.ok(isDeepStrictEqual(expected,next.source),'Unrelated source change');
@@ -127,7 +132,7 @@ for(const [i,before] of old.tree.body.entries()){
  assert.equal(old.pick(before),next.pick(after));
  diffs.push(old.pick(before));
 }
-assert.deepEqual(diffs.sort(),['browse','drawerRequest','subscribeSource']);
+assert.deepEqual(diffs.sort(),['browse','drawerRequest',...retry?['mcpCall']:[],'subscribeSource']);
 function inventory(image){
  const {callbacks,decisions}=runtimeReview(image.bundle);
  const sites=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
@@ -141,6 +146,6 @@ const changed=([,entry,name,,site])=>entry==='renderHome'&&site.owner==='drawerR
 assert.deepEqual(priorReview.sites.filter(changed).map(s=>s[2]).sort(),['enter','session']);
 const preserved=priorReview.sites.filter(s=>!changed(s)),report=inventory(next);
 assert.deepEqual(report.sites,preserved);
-assert.equal(report.open,priorReview.open+2);
+assert.equal(report.open,priorReview.open+2+Number(retry));
 console.log('Seven stale replies discarded, 404 and 500 preserved saved data, same-owner refresh and new-owner retry passed.');
 console.log(report.sites.length,'unchanged reviews,',report.open,'open');

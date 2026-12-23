@@ -22,6 +22,10 @@ export const drawerPolicy={"compiled":"0f843b3b1d2b43c4d05d48e38fdde40ca904985cd
 export const streamSession={rules:'72ee0c9f933a221f0f71f68cb002a6f698161500da7d270aca15ff89a1e6f713',compiled:'ce0e57516de10739f076b9d6508e2c4fe9dabbe013a2f84ff1f2ab232e523ac4',
  helpers:{...drawerPolicy.helpers,drawerRequest:'8c0c7a783c5bb83aa5d243b6317ee613e192cc79f119f6cf2bd3ddee0fba6ae4',
  subscribeSource:'df6867ec68b060ef7f547d704fb95ff120cccd411dc7535895d67a7ac1d4755a'}};
+export const streamRetry={rules:'d6f7c85869533213164b17fa517d238e5495be0b1f8420ce8119174d2c754253',compiled:'e9e5c0a91ef5f97df833654fbe2ed98f6ad3b0789eb70561593fb99d3ec73897',
+ transport:'39b95238fb0476368bcdf794e5f4807b2cfaeba3adfabb7acc14844836272700',
+ helpers:{...streamSession.helpers,drawerRequest:'5a15b03a9bf4c4c1eb10b43d28686951456b9d830744de7919510197b88b00a2',
+ subscribeSource:'28ff550ffc7bf63b2d9a42379e687017ab076f06bd1db82278ff740d0a423b62'}};
 export const stageTransition={"compiled":"730904aae716e43df35d03c485c2be24eeb8854941f4d56e977aa7a174bdbf0a","rules":"6593bf6e49a83c82f92b4dc997ea45634fec1344c7355cb6806c0364cf16dbae","helpers":{"openPersonalAppStage":"d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda","stepPersonalAppEvent":"9abf36f6aee2af9c854827b0a81e37dff23c4c6019e521ad2a71febffaf41536"}};
 export const stagePlan={"compiled":"f48a730760df5f7a4f95a385e47eb7644d1e49d64b64359318799527803f3674","rules":"ad2ead05b4e860db511c5a4b63105ad47e88b8dd56aac355ecb167d2c16fd3aa","helpers":{"openPersonalAppStage":"d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda","stepPersonalAppEvent":"f5f5e470616528fa328018a8ec3a220e27dcaaf93665affc4576dd7a5e58eed4"}};
 export const readerActions={"rules":"45bd105563c9acbef3bc6adbe55271c15af60ea61badc5f04101be0b85a57f57","compiled":"744ba496a063ccb39f913891950ff0116972b69f5ffcc0e4d9c651b167e4f887","display":"752f16f3a1259c2a3d869a1960667bcc3ce047f43753d64eec7aa5de456c6c5f"};
@@ -112,7 +116,7 @@ export function browsingPart(source,drivers){
  const {browsing}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!browsing&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated browsing projection');
- const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts,readerActions,stagePlan,stageTransition,drawerPolicy,streamSession].find(row=>row.rules===sha(canonical(browsing)));
+ const reviewed=[{rules,compiled},labelled,ordered,collection,streamCollection,stageCommit,drawerOrder,browserOrder,streamRoute,readerFlow,stagePorts,readerActions,stagePlan,stageTransition,drawerPolicy,streamSession,streamRetry].find(row=>row.rules===sha(canonical(browsing)));
  assert.ok(reviewed,'Unreviewed browsing rules');
  const found=[];
  (function visit(x){
@@ -154,8 +158,8 @@ export const mediaDigests={...ownerDigests,...{"renderMediaStage":"453756a33f752
 export function matchBrowsingHelpers(tree,text,browsing,driver){
  const session=usesDisplaySession(driver);
  const reader=!!browsing?.reader?.navigation;
- const profile=browsing?.stream?.routes?.some(route=>route.failure)?streamSession:browsing?.collection?.policy?drawerPolicy:browsing?.stage?.commit?.advance?.transition?stageTransition:browsing?.stage?.plan?stagePlan:browsing?.reader?.actions?readerActions:browsing?.stage?.ports?stagePorts:readerFlow;
- const planned=profile===streamSession||profile===drawerPolicy||profile===stagePlan||profile===stageTransition;
+ const profile=browsing?.stream?.identity?streamRetry:browsing?.stream?.routes?.some(route=>route.failure)?streamSession:browsing?.collection?.policy?drawerPolicy:browsing?.stage?.commit?.advance?.transition?stageTransition:browsing?.stage?.plan?stagePlan:browsing?.reader?.actions?readerActions:browsing?.stage?.ports?stagePorts:readerFlow;
+ const planned=profile===streamRetry||profile===streamSession||profile===drawerPolicy||profile===stagePlan||profile===stageTransition;
  if(reader)assert.ok(session,'Missing session driver');
  if(session)assert.equal(sha(canonical(browsing)),reader?profile.rules:browserOrder.rules,'Unexpected session display model');
  const navigation=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name==='openBrowserUri');

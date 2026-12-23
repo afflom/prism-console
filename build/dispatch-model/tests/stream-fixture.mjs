@@ -25,7 +25,7 @@ export function load(name,pin){
   return text.slice(hits[0].start,hits[0].end);
  }).join('\n');
  const model=source.runtime.browsing;
- function open(browse=model,{fetch}={}){
+ function open(browse=model,{fetch,transport=false}={}){
   const events=[],state={subscriptions:[]},pending=[];
   function receive(...request){
    const p=Promise.withResolvers();
@@ -37,8 +37,19 @@ export function load(name,pin){
    openBrowserUri(){},el:()=>null,mergePersonalPrisms(){},syncPersonalPrismsIntoDrawer:async()=>{},refreshPersonalNamespacePrisms(){},
    localStorage:{getItem:()=>null,setItem:(key,raw)=>events.push(['store',key,JSON.parse(raw)])},
    pushNotification:(...args)=>events.push(['notify',...args]),renderExplorer:()=>events.push(['render'])};
+  let program=code;
+  if(transport){
+   delete env.gql;
+   Object.assign(env,{endpoint:'/mcp',replayLedgers:new WeakMap(),buildBearer:async()=>'test',
+    renderCustodySummary:()=>drawer.enter()});
+   for(const name of ['gql','gqlFull','mcpCall']){
+    const hits=tree.body.filter(n=>pick(n)===name);
+    assert.equal(hits.length,1,name);
+    program+='\n'+text.slice(hits[0].start,hits[0].end);
+   }
+  }
   const result=session?'[subscribeSource,drawerRequest]':'[subscribeSource]';
-  const [run,drawer]=Function(...Object.keys(env),code+'\nreturn '+result)(...Object.values(env));
+  const [run,drawer]=Function(...Object.keys(env),program+'\nreturn '+result)(...Object.values(env));
   return {events,state,pending,run,drawer};
  }
  return {open,source,bundle,model,text,tree,pick};
