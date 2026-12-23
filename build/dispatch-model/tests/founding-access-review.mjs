@@ -681,7 +681,7 @@ const agentPairKey=await (async()=>{
   return {server,loopback:'http://127.0.0.1:'+server.address().port};
 })();
 const traffic=[];
-const agentChild=fork('tests/mcp-delegation-client.mjs',['https://prism.uor.foundation/mcp',agentPairKey.loopback],{
+const agentChild=fork('tests/mcp-delegation-client.mjs',[live?.endpoint??'https://prism.uor.foundation/mcp',agentPairKey.loopback,...(live?[live.isolated.ledgerId]:[])],{
   env:{},stdio:['ignore','inherit','inherit','ipc'],
   execArgv:['--permission','--allow-fs-read=tests/mcp-delegation-client.mjs','--allow-fs-read=node_modules','--allow-fs-read='+fs.realpathSync('node_modules'),'--allow-fs-read=package.json'],
 });
@@ -881,6 +881,10 @@ try{
   const agentWhoFinal=(await agentSend('call',{name:'who_am_i',args:{}})).value;
   assert.equal(agentWhoFinal.role,'contributor');
   assert.equal(agentWhoFinal.isMaintainer,false);
+  if(live&&process.argv[4]==='--revision'){
+    const {foundingRevision}=await import('./founding-revision.mjs');
+    await foundingRevision({send:agentSend,restart:live.restart,identity:agentIdentity,expectedSource:bundle.manifest.sourceBlake3});
+  }
   const trafficText=traffic.map(entry=>entry.headers+'\n'+entry.body).join('\n');
   const humanKeySeen=trafficText.includes(owner.pub)||trafficText.includes(owner.bearer.slice('Bearer '.length));
   assert.equal(humanKeySeen,false);

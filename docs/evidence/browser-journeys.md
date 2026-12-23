@@ -1516,3 +1516,43 @@ Native and portable MCP opened source
 Both matched GraphQL and refused the two wrong issuers and two wrong
 resources. The 8,072,428-byte package passed all six file checks.
 This is an isolated reproduction input. No live installation is implied.
+
+### Founding access and a resumed contribution on 2ba3524f
+
+Prepare the combined signing reader above. Use a new output path,
+Node 24.22.3 and Chromium 156.0.8078.79 in build/dispatch-model.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402
+CHROMIUM=/usr/bin/chromium node --max-old-space-size=4000 tests/founding-access-review.mjs --retained build/founding-signing.json --revision
+```
+
+The [redacted access report](founding-signing-reader.json) covers
+enrollment, the directory transition, two local governance changes and
+agent authority. The same invocation additionally checks private resume
+in [founding-revision.mjs](../../build/dispatch-model/tests/founding-revision.mjs).
+Revision references and keys stay out of the report.
+
+* Chromium enrolled an ordinary member. The run checked 62 enrollment
+  responses across three restarts, 12 transition responses and six
+  retained responses with no off-ledger responses. The member could
+  neither self-assign access nor approve the first proposal.
+* A separate disposable steward key authorized the private directory
+  transition. The original steward alias proposed the founding records.
+  The new maintainer approved them through the console. Native and
+  portable readback confirmed six maintainer bindings including
+  uor://uor.foundation and its SCM resource. The explicit steward role
+  remained with the reserved steward. The new maintainer proposed the
+  second member's access and the existing steward alias independently
+  approved it. This establishes the need for independent approval.
+  The run used one existing reviewer and did not test every other
+  eligible reviewer.
+* A separate SDK process used its own key as a contributor, compiled
+  435 bytes and failed five privileged probes. It previewed and sealed
+  a title edit, closed its session and reconnected after the gateway
+  restarted. A wrong draft key produced REVISION_UNAVAILABLE. With the
+  original draft key the contributor recovered the same checkpoint and
+  operations. The operator account took no part in saving or reopening.
+* The two graph versions 1.53.0 and 1.54.0 existed only on this disposable
+  ledger. The workspace was retired. No human signed, no production user
+  joined and no live provider journey is credited.
