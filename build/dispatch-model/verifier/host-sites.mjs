@@ -3,6 +3,7 @@ import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
 import {reviewedEdgeIdentity} from './edge-identity.mjs';
+import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {matchReleaseHelpers} from './release-selection.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -182,6 +183,9 @@ const accountReaders=[
 ];
 // The journey readback rules on e78f20a3. The browser modules differ only there,
 // see composed-review. checkPersonalStatement is not the reviewed one.
+// The worker's dispatch rules on f78d6e9f. Only the worker differs, and only in
+// the functions that edge-dispatch.mjs lists. No review covers those.
+const dispatchImages=new Set(['0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1']);
 const journeyReadback='15a11c4a67960ac1aac53370b2c70d5e242188c40bab9ddb74c69fc7d39edde0';
 const readbackImages=new Set([drawerCollection,orderedReadback,journeyReadback]);
 // Independently exercised in tests/readback-primitives.mjs. Bind even
@@ -212,7 +216,7 @@ const reviewedIssuerImages=[
  // only to the two images with the new helpers, never to openBrowserUri.
  ...orderedImages,
  '7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0',
- journeyReadback
+ journeyReadback,...dispatchImages
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
 // tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
@@ -406,10 +410,10 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,readbackSites);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,orderedSites);
- const live=liveImages.has(digest);
+ const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);
-   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
+   if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers,rewritten);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
  if(path==='/manager-app.js'&&probeImages.has(digest))matchSites(rows,tree,[...probeReaders,...sourceReaders]);
@@ -436,13 +440,13 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
      const selected=[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,
        ...directorySites,...(dispatcherImages.has(digest)?effectSites:[])];
      matchSites(rows,tree,live?selected.filter(site=>site[4].every(owner=>
-       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected);
+       owner!=='serveGraphPreview'&&owner!=='runKernelRequest')):selected,rewritten);
      if(reviewedIssuerImages.includes(digest)){
        reviewIssuer(rows,tree);
        // The unmodified escape closure was independently rechecked on
        // the recovery image. The enclosing renderer is still open.
-       matchSites(rows,tree,reviewedDispatch);
-       matchSites(rows,tree,reviewedEdgeIdentity);
+       matchSites(rows,tree,reviewedDispatch,rewritten);
+       matchSites(rows,tree,reviewedEdgeIdentity,rewritten);
      }
      reviewSelection(bundle,rows,tree);
    }
@@ -684,11 +688,14 @@ function reviewEditor(rows,tree){
  }
  assert.equal(group.callbacks.filter(c=>c.reviewed).length,36);
 }
-function matchSites(rows,tree,selected){
- for(const [entry,name,sha256,category,owners] of selected){
+function matchSites(rows,tree,selected,rewritten=[]){
+ for(const [entry,name,sha256,category,all] of selected){
+   // A function that was written anew keeps none of its reviews.
+   const owners=all.filter(owner=>!rewritten.includes(owner));if(!owners.length)continue;
    const group=rows.find(row=>row.entry===entry);
    assert.equal(group.classification.category,'model-target');
-   const hits=group.callbacks.filter(c=>c.sha256===sha256);
+   const outside=rewritten.length?new Set(rewritten.flatMap(owner=>insideOwner(tree,owner,group.callbacks))):undefined;
+   const hits=group.callbacks.filter(c=>c.sha256===sha256&&!outside?.has(c));
    assert.equal(hits.length,owners.length,'Unreviewed host helper '+entry+' '+name);
    for(const owner of owners){
      const local=insideOwner(tree,owner,hits);

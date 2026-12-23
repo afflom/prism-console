@@ -91,7 +91,8 @@ answer 503 with the diagnostic header, as the worker entry already does for
 other requests without a kernel. The publisher would have to confirm that a
 first kernel, or a repaired one, can be anchored without this page.
 
-If it stays, three things need a change. `--page` shows each of them.
+If it stays, three things need a change. `--page` shows each of them. All three
+are corrected [below](#recovery-page-correction-on-the-issuer-control).
 
 - It signs `paeBase64` as given. It doesn't compare that with
   `payloadType` and `payloadBase64` in the same package, so the signature can
@@ -145,3 +146,63 @@ node --expose-gc --max-old-space-size=2300 tests/stage.mjs --bundle build/recove
 
 Native and portable each passed 86 framing, statement and model admission
 checks. This exercise does not establish signed release admission.
+
+## The decisions in the model
+
+`--edge-dispatch` continues from the corrected recovery page `f78d6e9f`. It gives
+`0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1`,
+8,317,219 bytes, 945 more than its parent. Both engines rebuild it byte for
+byte. Only the worker changes, and what lists it.
+
+The decisions in the table above are now rows of `runtime.edgeDispatch`, from
+[edge-dispatch.json](../../build/dispatch-model/models/edge-dispatch.json).
+[edge-dispatch.js](../../build/dispatch-model/src/edge-dispatch.js) applies them.
+
+| Rows | What they say |
+| --- | --- |
+| `request` | the order preview, kernel, projection, identity, read, grant, flow, and which of them an internal call skips |
+| `hosts` | which host name stands for which other one. Both places read it |
+| `flow` | the draft key's field and header, the mark for a call without a reference, eleven refusal codes |
+| `replay` | the origin, the first call, and for each effect whether a replay repeats, answers, runs, records or refuses it |
+| `preview` | the query, the form of a candidate and a revision, and the parts of the panel |
+| `entry` | the order from kernel to the last answer, the headers, cache times, statuses and texts |
+
+The ledger addresses and the replayed call come from `releaseSelection` and
+`workspaceProtocol`, which already had them.
+
+**One difference:** a tool answer names the version of `workspaceProtocol`. It
+was always `2.0` before. The model says `2.0`, so nothing changes today.
+
+**Still in code:** the recovery page itself, the form of a draft key (32 bytes),
+and what each named step does.
+
+### Checks
+
+- **Behavior:** `worker-dispatch-review.mjs --image=edge-dispatch` finds the
+  same answers and effects as on the common input, in the same 4 parts.
+- **Rows matter:** `--rows`, and a third set of 4,000 tool calls, change the
+  rows and leave the functions alone. The answers follow the rows.
+- **Altered workers:** the comparison fails on all 11 changes to the new
+  functions.
+- **Inventory:** `edge-dispatch.mjs` finds that only the 12 listed functions
+  and the new declaration differ from the parent. The other 332 reviews stay.
+- **Altered rules:** the verifier refuses 11 altered functions and 6 altered
+  rule sets. The compiler refuses 3 more on both engines.
+- **Staging:** all 15 script chunks pass on both engines, and 86 stage checks.
+  The first draft built a pattern at run time, which staging refuses. The rows
+  now give a length and the allowed characters.
+
+### Still open
+
+I wrote these 12 functions, so they stay counted until someone else reviews
+them: 466 open target callbacks on the parent, 501 here. No independent
+assembly, Chromium run or live client has used this build. The same step also
+built on `d020162a`, before its staging correction, with the same worker.
+
+```
+node bootstrap/measured-operands.mjs --edge-dispatch
+node tests/worker-dispatch-review.mjs 4000 --image=edge-dispatch
+node tests/worker-dispatch-review.mjs --refusals --image=edge-dispatch
+node tests/edge-dispatch.mjs                 # also --rules, --functions 0/2, --compiler 0/3
+node tests/stage.mjs --bundle build/edge-dispatch.json
+```

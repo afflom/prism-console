@@ -1,0 +1,52 @@
+// Check that the worker takes its order of handlers, replay effects, refusals,
+// preview and own answers from the source model, and that only the listed code
+// applies them. See worker-dispatch.md.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {canonical} from './canonical.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+export const field={$get:[{$input:'runtime'},'edgeDispatch']};
+export const guard=digest=>({$equal:[{$blake3:{$canonical:field}},digest]});
+// The rules as written, and their digest in the compiler.
+export const rules='98ba6ae40c45c7db52f3183f8d169a26397d76d302d5a9b8113de928473e5271',compiled='d3d7f66929f826be2582380ab41dc872bcec52481ae3230896b2bc35795bf94f';
+// Exact bodies of the functions that read the rules. They stay counted until
+// someone other than the author reviews them.
+export const helpers=[
+ ['serveGraphPreview','8d9f3c0c8c0b5e3ea84c2b4b84e18f613b3aa1b4addda89e3ee38788f9b417f3'],
+ ['spelledWith','d2f241ff3704758c7882a80ded958b86f3ced3780ddfb287b85aec5c7bced3b4'],
+ ['dispatchFits','67d42c33e8bfd0d74e9e65f10d60142d95be67543258782b3bf0e07ba944db59'],
+ ['publicHost','551f909ad58d0810822f3b561ac80656b07c9271689f1bc727c27f22857d2980'],
+ ['replayEffect','1076c9005a428374a359b115f245c892f103a409d66f855deed7f9c4f3ce1af2'],
+ ['replayCall','36d611068901d2080b52968603953634332f004fb1b5588b4889462a4e10a7df'],
+ ['compareIsolated','89577ce98967a72f6f78c7d3a9ec3b2b2fc87ab9ec8144a69df1b42b6b0c340d'],
+ ['runWorkspaceFlow','9c6f83a0cb81b658ddaa1aa710587129a853c0f937cd6ce30b64fbc033124f40'],
+ ['runKernelRequest','5f14aef721ef9051552dd29ff0a98f55b4ca4fbcb5ae457f28541eeb4a241ef1'],
+ ['kernelAnswer','c02b3940424634dad89993c135c3393cf7e80273081de569ac2258570efe0593'],
+ ['serveEntry','9e39e4c26b7814c3b43f39e90d1cb9b65b667320c6b16df39ab390f98bbcc155'],
+ ['default','9bb6cd5c58f639f241eafb301dfc34b02b2cd633f5d5fa4f12d81f98b6a74ce4']
+];
+// The earlier check stands unchanged beside the new one.
+export function priorCheck(runtime,check){
+ if(!Object.hasOwn(runtime,'edgeDispatch')){
+   assert.ok(!JSON.stringify(check).includes('edgeDispatch'),'The dispatch rules are missing');
+   return check;
+ }
+ const {$all}=check.unless;
+ assert.deepEqual($all?.slice(1),[guard(compiled)],'The compiler does not check the dispatch rules');
+ return {...check,unless:$all[0]};
+}
+export function dispatchPart(runtime){
+ if(!Object.hasOwn(runtime,'edgeDispatch'))return null;
+ assert.ok(runtime.edgeCalls&&runtime.releaseSelection&&runtime.workspaceProtocol&&runtime.edgeDisplay?.preview,'Dispatch rules without the models they use');
+ assert.equal(sha(canonical(runtime.edgeDispatch)),rules,'Unreviewed dispatch rules');
+ return {tail:[';const edgeDispatch=',{$json:field}],text:';const edgeDispatch='+JSON.stringify(runtime.edgeDispatch)};
+}
+export function matchDispatchHelpers(runtime,tree,text){
+ const own=Object.hasOwn(runtime,'edgeDispatch'),reads=text.includes('edgeDispatch');
+ assert.equal(own,reads,'Dispatch rules and their readers do not belong together');
+ if(!own)return;
+ const nodes=new Map(tree.body.map(n=>[n.type==='ExportDefaultDeclaration'?'default':n.id?.name,n]));
+ assert.deepEqual(helpers.map(([name])=>{const n=nodes.get(name);return [name,n&&sha(text.slice(n.start,n.end))]}),helpers,'Changed dispatch helper');
+ const known=new Set(helpers.map(([name])=>name));
+ for(const n of tree.body)if(!n.declarations&&text.slice(n.start,n.end).includes('edgeDispatch'))assert.ok(known.has(n.id?.name),'Unlisted reader of the dispatch rules');
+}
