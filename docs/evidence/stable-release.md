@@ -490,3 +490,30 @@ and wrong/missing pins, non-canonical or `1.52.0` snapshots, tampered rollback
 or request bytes, un-advanced `1.51.0` views, altered `/index.html`, and
 `7.9` receipts on `1.51.0` all fail closed).
 `.github/acceptance.test.mjs` passed 13/13.
+
+## Routed workspace rehearsal
+
+Use the routed headers image from the
+[workspace reproduction steps](https://github.com/afflom/prism-console/blob/10c5d2431f495c47a72cb59f61e7f63c8f12799a/docs/evidence/authority-sites.md#private-reads-and-delegated-verification-in-the-effect-model)
+and the 197b975a contributor build as the stale interface control.
+From build/dispatch-model run
+
+```sh
+node tests/stable-release.mjs "$BRIDGE/build/routed-headers.json" build/handoff-files-child.json
+```
+
+For `6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9` the verifier checked
+175 asset parts, 220 distribution parts and a separate kernel head.
+All signatures and receipt IDs were disposable. Both altered head
+reference lists, the stale interface, incomplete controller and missing
+snapshot part failed. The full staged inventory took 437,382 bytes.
+Its compact representation used one inventory part with 33,190 bytes
+and 12 inline records. The isolated rollback reproduced parent
+`4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+
+The 1.51.0 receiver verified full and compact inventories against
+the routed build, rejected mixed receipts and compared 42 assets. The
+transition exercise passed with the pre-activation parent pinned. That
+exercise substitutes two fixture evidence documents and a simulated
+admission response. It gives no release approval to the routed image.
+No staging, submission, promotion or rollback occurred on the publisher.

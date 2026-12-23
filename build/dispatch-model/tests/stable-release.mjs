@@ -12,7 +12,8 @@ const b3=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const uuid=x=>'3f28651b144fe93c'+sha(x);
 const raw=readFileSync(process.argv[2]||'build/handoff-files-child.json');
 const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
-assert.ok([installed,'1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
+assert.ok([installed,'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
+ '1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b',
  'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'].includes(sha(raw)));
 const bundle=JSON.parse(raw),wasm=Buffer.from(bundle.wasmBase64,'base64');
 const draft=JSON.parse(readFileSync('build/prism-1.52.0-scm-review.json')).draft;
