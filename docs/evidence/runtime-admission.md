@@ -348,7 +348,7 @@ reports before evaluating admission. Both engines passed 86 staging checks.
 Chromium submitted 158 bindings and 25 direct edits. Generation and isolation
 passed. The runtime declaration hash remains
 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
-The inventory lists 663 callbacks in 22 open model groups and 166 generic callbacks.
+The updated inventory lists 652 callbacks in 22 open model groups and 177 generic callbacks.
 The publisher still refuses runtime.accepted. No release acceptance is claimed.
 
 ### Inventory regression after bounded head reads
@@ -476,12 +476,12 @@ and regenerated the image [with source access denied](short-isolation.json).
 [Lineage](short-lineage.json) and [restricted generation](short-isolated-generations.json)
 agree on 317617da, 0ca22952 and 9cd372b1, including the three stale or
 invalid edit refusals. The [admission run](short-admission.json) found
-831 generated functions, zero inherited Wasm bodies and 663 application
+831 generated functions, zero inherited Wasm bodies and 652 application
 callbacks in 22 groups. The exact declaration and rule revision still
 match the saved publisher refusals. The final command fails with
 `Unresolved runtime inventory` as expected.
 
-### Additional primitive candidates for review
+### Additional reviewed primitives
 
 Run `node tests/primitive-review.mjs` with the compact-browser and
 short-scopes images above. The [site inventory](primitive-review.json)
@@ -493,5 +493,13 @@ out-of-scope locations fail.
 The isolated helper checks use supplied hash and encoding primitives
 on empty, Unicode, markup and long inputs. The HTML helper escapes text
 only. Caller policy, content selection, authorization and output handling
-remain application decisions. These candidates still count toward the
-663 callbacks pending independent review.
+remain application decisions. The [independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7973638393)
+approved only these 11 occurrences. Both inventories match the complete
+browser and edge module pair before checking the callback hash, declaration
+and owner. This also pins the surrounding bindings used by each helper.
+Changing either module leaves all 11 in the application inventory. Changing
+the recorded location or digest fails the site check.
+
+On 5d101955 and 317617da the reviewed counts are 652 application and
+177 generic, with 829 total unchanged. The earlier 663 and 166 counts in
+historical signing reports remain correct for those other images.

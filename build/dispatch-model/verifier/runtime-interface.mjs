@@ -1,4 +1,4 @@
-import {reviewHostSites,decisionRows} from './host-sites.mjs';
+import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 // Versioned development runtime interface and callback inventory for a bundle.
@@ -161,6 +161,7 @@ export function classifyCallbacks(bundle){
      row.classification=reviewSurfaceHelpers(row,text,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
+   reviewPrimitiveSites(bundle,path,rows,tree);
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];
      assert.equal(row.library,expected.library,path+' '+row.entry+' library callbacks');

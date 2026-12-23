@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 // Independent review in #8 issuecomment-7971404404. Each occurrence is
 // restricted to its enclosing top-level function and matched once.
@@ -12,8 +13,41 @@ const sites=[
  ['runKernelRequest','esc','9a96eb4b123d695990f5d9aefc0fd1ee4fb0d2fbbfde4ea25919e8f56bb3e12c','generic-display',["renderPublisherView"]],
  ['renderBootstrapAnchorHtml','esc','cc293fa9244218718646088fa82eb2d82afbd13701ff4a67ebafff04fd1d189f','generic-display',["renderBootstrapAnchorHtml"]]
 ];
-export function reviewHostSites(rows,tree){
- for(const [entry,name,sha256,category,owners] of sites){
+// #8 issuecomment-7973638393. Match both complete modules to also bind
+// lexical dependencies, including helper aliases and their callers.
+// Unknown pairs keep every candidate in the application inventory.
+const reviewedPairs=[
+ ['690464f9d0e8b0bfcf236d5e88e702342eb87db6741e83b529e83ee97cfc881e',
+  'c28a8d798986d7c5bc1fb71902a3069cb36cb236b48504160de2419cb23d7c3d'],
+ ['690464f9d0e8b0bfcf236d5e88e702342eb87db6741e83b529e83ee97cfc881e',
+  'c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350'],
+ ['e7ae3dbc9be544fb0f49ef9b4261577cf638a2a0624ee377aa3b4045b3b6240e',
+  '459b2dbbace07a218999f59cc1a2612d3a6689b371c5815885bd00fa783f53e1']
+];
+const browserSites=[
+ ["rebuildWorkspace","digest","e54d26b47b773029d92f76397a4b56b35a6e6cc332d930db9ae3931c35d8ebe4","generic-crypto",["rebuildWorkspace"]],
+ ["rebuildWorkspace","textHash","0f2fcf05279c2739901166ba3efa4146f78bfe9b21aa33f5f04a3428586f524c","generic-crypto",["rebuildWorkspace"]],
+ ["rebuildWorkspace","hash","0bbd6f4bd2b0530e44fd39f47f49530f5da50069c5cc7fb35ce228298fc6422d","generic-crypto",["editWorkspace"]],
+ ["requireMatch","(anonymous)","e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8","generic-crypto",["checkedReviewStatement"]],
+ ["recordAccountAction","hash","9f3dccce08e6638ba65148b5577f26892d3bb689e4902e1c3d39635051bff1ee","generic-crypto",["checkPersonalStatement"]],
+ ["recordAccountAction","sha","e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8","generic-crypto",["proposalReview"]],
+ ["recordAccountAction","digest","b5562afb8a6589e79ed52a7a8bf8eb26fff7a3da124ea362f9cbb351aaa71f40","generic-crypto",["proposalReview"]],
+ ["recordAccountAction","bytes","383f78b5b9b6c1f6bfb803951ce7aec9196f863262828abbd91b8bd61775e056","generic-encoding",["proposalReview"]]
+];
+const edgeSites=[
+ ["serveGraphPreview","hash","fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035","generic-crypto",["runSavedMachine","compareIsolated"]],
+ ["serveGraphPreview","escape","da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8","generic-display",["serveGraphPreview"]]
+];
+export function reviewPrimitiveSites(bundle,path,rows,tree){
+ const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
+ const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
+ if(!reviewedPairs.some(([b,e])=>b===browser&&e===edge))return;
+ if(path==='/manager-app.js')matchSites(rows,tree,browserSites);
+ if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
+}
+export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
+function matchSites(rows,tree,selected){
+ for(const [entry,name,sha256,category,owners] of selected){
    const group=rows.find(row=>row.entry===entry);
    assert.equal(group.classification.category,'model-target');
    const hits=group.callbacks.filter(c=>c.sha256===sha256);

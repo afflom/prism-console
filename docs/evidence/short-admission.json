@@ -7,9 +7,9 @@
   "functions": 831,
   "counts": {
     "modelTargets": 22,
-    "generic": 22,
-    "modelTargetCallbacks": 663,
-    "genericCallbacks": 166
+    "generic": 28,
+    "modelTargetCallbacks": 652,
+    "genericCallbacks": 177
   },
   "generic": [
     {
@@ -70,6 +70,22 @@
     },
     {
       "path": "/manager-app.js",
+      "entry": "rebuildWorkspace",
+      "role": "compilation and model authoring",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "requireMatch",
+      "role": "release handoff and staging",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
       "entry": "measureContrast",
       "role": "diagnostics",
       "library": 17,
@@ -83,6 +99,22 @@
       "library": 10,
       "mixed": 0,
       "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "role": "journey observations and handoff",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "role": "journey observations and handoff",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-encoding"
     },
     {
       "path": "/manager-app.js",
@@ -174,6 +206,22 @@
     },
     {
       "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "role": "graph, machine and flow execution",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "role": "graph, machine and flow execution",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
       "entry": "runKernelRequest",
       "role": "kernel request handling",
       "library": 1,
@@ -248,7 +296,7 @@
       "path": "/manager-app.js",
       "entry": "rebuildWorkspace",
       "role": "compilation and model authoring",
-      "library": 61,
+      "library": 58,
       "mixed": 0,
       "moveTo": "compiler authoring models (#5, #6)",
       "note": "workspace edit compilation entry point"
@@ -257,7 +305,7 @@
       "path": "/manager-app.js",
       "entry": "requireMatch",
       "role": "release handoff and staging",
-      "library": 45,
+      "library": 44,
       "mixed": 0,
       "moveTo": "release handoff models (#4, #29, #30)",
       "note": "staging and handoff acceptance checks"
@@ -284,7 +332,7 @@
       "path": "/manager-app.js",
       "entry": "recordAccountAction",
       "role": "journey observations and handoff",
-      "library": 85,
+      "library": 81,
       "mixed": 0,
       "moveTo": "journey observation models (#27)",
       "note": "journey observation and handoff recording"
@@ -365,7 +413,7 @@
       "path": "/artifacts/edge-translator-shim.js",
       "entry": "serveGraphPreview",
       "role": "graph, machine and flow execution",
-      "library": 24,
+      "library": 21,
       "mixed": 0,
       "moveTo": "graph, machine and flow models (#2, #16)",
       "note": "graph, machine and flow execution"

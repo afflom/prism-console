@@ -1,4 +1,5 @@
-// Candidates only. No inventory entry moves until independent review.
+// Recheck the exact sites approved in #8 issuecomment-7973638393.
+import {reviewPrimitiveSites} from '../verifier/host-sites.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -46,19 +47,41 @@ for(const [image,pin] of [['compact-browser','5d1019552d35a57dc3b151bb8d0c7bbc40
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(sha(raw),pin);
  const bundle=JSON.parse(raw),review=runtimeReview(bundle);
+ assert.equal(review.decisions.counts.genericCallbacks,177);
+ assert.equal(review.decisions.counts.modelTargetCallbacks,652);
+ assert.equal(review.callbacks.totals.libraryAndMixed,829);
  for(const path of [browser,edge]){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    const inventories=[review.callbacks.modules.find(m=>m.path===path).rows];
    if(path===edge)inventories.push(edgeCallbackInventory(bundle).rows);
    for(const rows of inventories){
-     for(const site of candidates.filter(s=>s.path===path)){
+     const selected=candidates.filter(s=>s.path===path);
+     const unreviewed=structuredClone(rows);
+     const locate=(groups,site)=>groups.find(r=>r.entry===site.entry).callbacks
+       .find(c=>c.sha256===site.sha256&&c.reviewed?.owner===site.owner);
+     for(const site of selected)delete locate(unreviewed,site).reviewed;
+     const different=structuredClone(bundle);
+     different.assets[path].bodyText=text.replace(path===browser?'new TextEncoder()':'function blake3Hex',
+       path===browser?'new TextEncoderReplacement()':'function otherHash');
+     assert.ok(different.assets[path].bodyText!==text);
+     const fallback=structuredClone(unreviewed);
+     reviewPrimitiveSites(different,path,fallback,tree);
+     assert.deepEqual(fallback,unreviewed);
+     for(const site of selected){
+       for(const change of [{sha256:sha(site.source+' ')},{line:1,column:0}]){
+         const altered=structuredClone(rows);
+         const changed=locate(altered,site);
+         for(const item of selected)delete locate(altered,item).reviewed;
+         Object.assign(changed,change);
+         assert.throws(()=>reviewPrimitiveSites(bundle,path,altered,tree),assert.AssertionError);
+       }
        const declarations=tree.body.filter(s=>s.id?.name===site.owner);
        assert.equal(declarations.length,1,site.owner);
        const owner=declarations[0],group=rows.find(r=>r.entry===site.entry);
        assert.equal(group.classification.category,'model-target');
        const match=callbacks=>callbacks.filter(c=>{
-         if(c.sha256!==site.sha256||c.name!==site.name||c.reviewed||c.kind!=='library')return false;
+         if(c.sha256!==site.sha256||c.name!==site.name||c.reviewed?.owner!==site.owner||c.kind!=='library')return false;
          const start=text.split('\n').slice(0,c.line-1).reduce((n,line)=>n+line.length+1,0)+c.column;
          return start>=owner.start&&start+site.source.length<=owner.end&&text.startsWith(site.source,start);
        });

@@ -1,4 +1,4 @@
-import {reviewHostSites,decisionRows} from './host-sites.mjs';
+import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 // Inventory edge routing, authorization and response decisions against the
 // emitted host interface. Pure inventory + observation harness; no candidate
@@ -96,6 +96,7 @@ export function edgeCallbackInventory(bundle){
  }
  assert.equal(index,markers.length);
  if(source.runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
+ reviewPrimitiveSites(bundle,edgeModule,rows,tree);
  const expected=bnd.modules.find(module=>module.path===edgeModule).rows;
  for(const [i,row]of rows.entries()){assert.equal(row.library,expected[i].library);assert.equal(row.mixed,expected[i].mixed);}
  return {type:'prism.edge.callback-inventory.v1',path:edgeModule,sha256:sha(text),
