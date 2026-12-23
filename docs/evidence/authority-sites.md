@@ -1152,15 +1152,6 @@ bindings and 40 direct controls. Both engines reproduced 3515c02b and
 callbacks remaining. The 338 generic callbacks include the reviewed
 dispatcher. Ranks 30 and 32 remain open.
 
-Run /manager-app.js 106 verified and the same number of moved sites refused
-/artifacts/edge-translator-shim.js 58 verified and the same number of moved sites refused
-38 fixed release fields refused substitutions
-Nonempty groups 16
-{
-  modelTargets: 22,
-  generic: 48,
-  modelTargetCallbacks: 571,
-  genericCallbacks: 338
-} and repeat
-with . Both runs refused moves of each of the
+Run `node tests/composed-review.mjs --issuer-registration` and repeat
+with `--issuer-browser-checks`. Both runs refused moves of each of the
 106 browser and 58 worker sites and 38 fixed release substitutions.
