@@ -2,7 +2,7 @@ import {projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifi
 // J-14 on the retained disposable member profile. No browser key injection.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {checkInventory} from '../verifier/browser-inventory-review.mjs';
+import {checkInventory,signingReview} from '../verifier/browser-inventory-review.mjs';
 import {resolve} from 'node:path';
 import {assistantBrowser} from './delegation-browser.mjs';
 import {peerReplayForInstallation} from './peer-replay.mjs';
@@ -14,9 +14,10 @@ const probes=checks&&process.argv[4]==='--all-probes';
 const issuer=probes&&process.argv[5]==='--issuer-transport';
 const shared=probes&&process.argv[5]==='--shared-browser';
 const ordered=probes&&process.argv[5]==='--combined-browser';
-const combined=ordered||shared||issuer||probes&&process.argv[5]==='--combined-live';
+const signing=probes&&process.argv[5]==='--reader-signing';
+const combined=signing||ordered||shared||issuer||probes&&process.argv[5]==='--combined-live';
 assert.equal(process.argv.length,combined?6:probes?5:checks?4:3);
-const expected=ordered?combinedBrowser.projected:shared?sharedBrowser.projected:issuer?issuerTransport.projected:combined?projected:probes?'f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1':checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':'2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
+const expected=signing?signingReview:ordered?combinedBrowser.projected:shared?sharedBrowser.projected:issuer?issuerTransport.projected:combined?projected:probes?'f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1':checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':'2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,expected);
 await withApprovedMember(root,root,root,async(slot,enrollment)=>{
  const {origin,image,installed,memberProfile}=slot;

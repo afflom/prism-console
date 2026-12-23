@@ -8,7 +8,13 @@ const installed=(candidateSha256,bundleSha256,kernelSha256)=>({
  candidateSha256,bundleSha256,kernelSha256,origin:'https://bridge.test',
  scope:'Disposable HTTPS projection, local SQLite service binding, intercepted browser transport and three loopback authorities. No hosted verdict.'
 });
+const signing='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 const cases=new Map([
+ ['--reader-signing',['reader-signing',{bundleSha256:signing,
+   kernelSha256:'4a3122ef5f3752dc0469844b7eb80b821ef959b4881d06d32aa07914e714807f'}]],
+ ['--reader-signing-origin',['installed-reader-signing',{...installed(signing,
+   '2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402',
+   'b5c75aa713e2bbf6cd7b1462e01165bc3af13e554dabface7af4b131eb6e0847'),origin:'https://review.test'}]],
  [undefined,['combined-live',{bundleSha256:candidate,
    kernelSha256:'1f801c0d12b511db0cac30ffb125e2a9fc883586cd18adee11848344bc07c5c6'}]],
  ['--combined-account-views',['combined-account-views',{

@@ -31,15 +31,18 @@ const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
-const installedParents=new Map([[projected,candidate],[issuerTransport.projected,issuerTransport.candidate],
+const signingReview='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
+const expectedOrigin=sha(raw)===signingReview?'https://review.test':'https://bridge.test';
+const installedParents=new Map([[signingReview,'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'],
+ [projected,candidate],[issuerTransport.projected,issuerTransport.candidate],
  [combinedBrowser.projected,combinedBrowser.candidate], [sharedBrowser.projected,sharedBrowser.candidate]]);
 const candidateSha256=installedParents.get(sha(raw));
 if(bound){
  assert.ok(candidateSha256,'Unknown disposable installation');
  assert.ok(durable);
- assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.interop.audience,'https://bridge.test');
+ assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.interop.audience,expectedOrigin);
 }else assert.equal(candidateSha256,undefined,'Use --combined-live-origin');
-const origin=bound?'https://bridge.test':'https://prism.uor.foundation',route='/oauth/identity/projections';
+const origin=bound?expectedOrigin:'https://prism.uor.foundation',route='/oauth/identity/projections';
 if(bound)Object.assign(decoded,storage.binding);
 const kernels={
  native:{...decoded,publisherDirectory:fixtureDirectory(...(promotion?.certs??[])),compiled:await host.compileKernel(decoded.wasmBytes)},

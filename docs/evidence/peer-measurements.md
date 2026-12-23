@@ -260,3 +260,31 @@ and 433f5b29 using Node 24.22.3 and Chromium 156.0.8078.79.
 The retained-profile run passed on the installation. The signed peer
 matched the expected remote identity. The negative controls received
 no verified verdict. These are local disposable sessions.
+
+### Combined signing reader and isolated founding installation
+
+Restore [the signing image and review.test package](browser-journeys.md#combined-signing-reader-for-founding-access)
+in build/dispatch-model. Keep the private measurement transcripts local.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node tests/combined-inventory.mjs --reader-signing
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/reader-signing.json --evidence build/peer-reader-signing.json
+node tests/combined-peer-review.mjs --reader-signing
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-signing-review.json --combined-live-origin --evidence build/peer-installed-reader-signing.json
+node tests/combined-peer-review.mjs --reader-signing-origin
+export PRISM_DISPOSABLE_IMAGE_SHA256=2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402
+node tests/retained-identity.mjs "$PWD" --browser-checks --all-probes --reader-signing
+```
+
+The two inventories passed with eight mismatches refused. Only the exact
+installation pin permits the review.test J-23 client. The independent
+comparisons against the public baseline passed on Node 24.22.3 and
+Chromium 156.0.8078.79. On both d8319ec2 and 2ba3524f the active peer
+passed 26 probes and 35 of 37 journeys. Revocation yielded 25 probes
+and 33 of 37 journeys. The SQLite service reopened with six, nine and
+15 entries. The retained profile passed all 26 probes. J-29 and J-32
+require separate handoff and provider evidence. This is a disposable
+comparison with no production sign-in.
