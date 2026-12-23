@@ -15,7 +15,7 @@ const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519
 const dir=mkdtempSync(join(tmpdir(),'peer-'));
 const variant=process.argv.includes('--profile-fix')?'profile-fix':'peer';
 const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,variant);
-const probe=await slotProbe(root,dir,origin,raw,process.argv.includes('--media')?'media':variant);
+const probe=await slotProbe(root,dir,origin,raw,process.argv.includes('--shell')?'shell':process.argv.includes('--media')?'media':variant);
 const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
 const start=role=>new Promise((resolve,reject)=>{
  const child=fork('tests/cross-os-identity-endpoint.mjs',[role,uris[role]],{stdio:['ignore','ignore','inherit','ipc']});
@@ -66,6 +66,29 @@ const results=[];
      await exercise('anonymous',401);
      if(!binding){
        await exercise('unbound',503);
+       if(process.argv.includes('--shell')){
+         const assets=JSON.parse(raw).assets;
+         for(const path of ['/','/index.html','/manager-app.js','/brand-theme.css','/manifest.webmanifest','/favicon.ico','/catalog/uor-foundation.json']){
+           const reply=await slot.send(path,{method:'GET'},env);
+           assert.equal(reply.status,200);
+           assert.equal(reply.headers.get('cache-control'),'public, max-age=0');
+           assert.equal(reply.headers.has('set-cookie'),false);
+           assert.equal(reply.headers.has('vary'),false);
+           assert.ok(Buffer.from(await reply.arrayBuffer()).equals(Buffer.from(assets[path==='/'?'/index.html':path].bodyText)));
+         }
+         for(const [path,headers] of [['/sw.js',{}],['/mcp-manifest.json',{}],['/?preview=1',{}],
+           ['/',{cookie:'fixture=1'}],['/manager-app.js',{authorization:'Bearer fixture'}]]){
+           const reply=await slot.send(path,{method:'GET',headers},env);
+           assert.notEqual(reply.headers.get('cache-control'),'public, max-age=0');
+         }
+         for(const path of ['/artifacts/uorc-rule-table-v1.json','/artifacts/console-ui-model.json']){
+           const r=await slot.send(path,{method:'GET'},env);
+           assert.equal(r.headers.get('x-prism-ledger'),probe.ledgerSha256);
+           assert.equal(r.headers.get('cache-control'),'no-cache');
+           assert.ok(Buffer.from(await r.arrayBuffer()).equals(Buffer.from(assets[path].bodyText)));
+         }
+         console.log('Verified seven public shell bodies and five cache exclusions');
+       }
        if(process.argv.includes('--media')){
          const path='/media/layers.mp3';
          const expected=Buffer.from(JSON.parse(raw).assets[path].bodyBase64,'base64');
