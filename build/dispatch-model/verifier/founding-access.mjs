@@ -427,19 +427,39 @@ function reviewAccess(report, hosted) {
 // The installation and observation pins come from independently authenticated
 // operator and reviewer channels. Never obtain them from the slot under test.
 // The approval is signed separately by the steward. No private key is needed.
-export function reviewPublisherAccess({installationBytes, reportBytes, signature}, trust) {
+// Production verification always uses the operator-selected package. The
+// replacement rehearsal package is isolated behind its own verifier name so
+// switching one consumer cannot silently change the production pin.
+export const OPERATOR_PACKAGE = Object.freeze({
+  requestSha256: '5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594',
+  bundleSha256: 'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e',
+  kernelSha256: 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822',
+  entryPointSha256: '2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611',
+});
+export const REPLACEMENT_PACKAGE = Object.freeze({
+  requestSha256: 'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90',
+  bundleSha256: '574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660',
+  kernelSha256: '78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d',
+  entryPointSha256: 'c24321abeac4ff3d28dcf2f2a2e72b059955ac196dc28477ac0496ccf6c8d25b2',
+});
+export function reviewPublisherAccess(input, trust) {
+  return reviewPublisherAccessFor(OPERATOR_PACKAGE, input, trust);
+}
+export function reviewReplacementAccess(input, trust) {
+  return reviewPublisherAccessFor(REPLACEMENT_PACKAGE, input, trust);
+}
+function reviewPublisherAccessFor(pkg, {installationBytes, reportBytes, signature}, trust) {
   const {installationSha256, reportSha256, stewardKey, sequence} = trust;
   assert.equal(sha256Hex(installationBytes), installationSha256, 'Installation pin mismatch');
   assert.equal(sha256Hex(reportBytes), reportSha256, 'Observation pin mismatch');
   assert.ok(Number.isSafeInteger(sequence) && sequence > 0);
-  const bundleSha256 = 'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
-  const kernelSha256 = 'da0d052fa5f4419a54c1553d5fa4c2b77bab271400cd79479f7380ddfd6dc822';
+  const {bundleSha256, kernelSha256} = pkg;
   const {slotSha256, ledgerSha256, recoveryReportSha256} = JSON.parse(installationBytes);
   const installation = {
     type: 'prism.publisher.installation.v1', publisher: ORGANIZATION_STEWARD,
-    requestSha256: '5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594',
+    requestSha256: pkg.requestSha256,
     scope: 'isolated-testnet', status: 'installed', bundleSha256,
-    entryPointSha256: '2f5f35a132d5deceea694e2474ed9d9c47a2478442f851c49931ef132c5e4611',
+    entryPointSha256: pkg.entryPointSha256,
     slotSha256, ledgerSha256, recoveryReportSha256,
   };
   assert.ok(Buffer.from(canonical(installation)).equals(installationBytes), 'Wrong installation');
