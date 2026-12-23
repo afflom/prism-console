@@ -103,7 +103,7 @@ if(preparePath){
     type:'prism.provider-link.prepare.v1',state:path.resolve(preparePath),
     handle,subject,publicKeyRaw,nonce,issuer:googleIssuer,
     acceptedAudiences,
-    next:'Obtain two distinct real Google id_tokens for the same Google account. The first must carry nonce above. Keep the token files private (chmod 600).'
+    next:'Obtain two distinct real Google id_tokens for the same Google account using the openid email scope (iss, aud, sub, email, email_verified, exp and nonce claims). The first must carry nonce above. Keep the token files private (chmod 600).'
   },null,2));
   process.exit(0);
 }

@@ -78,7 +78,8 @@ nothing in the runner seeds provider claims or mocks tokeninfo.
 cd build/dispatch-model
 node tests/provider-link-hosted.mjs --prepare /path/private/j32-state.json
 # Use an existing supported Google OAuth client with registered origin/redirect rules to obtain
-# two distinct real id_tokens for the same Google account; the first must carry the printed nonce.
+# two distinct real id_tokens for the same Google account with the openid email scope (iss, aud,
+# sub, email, email_verified and exp claims); the first must carry the printed nonce.
 # Keep both id_token files private (mode 0600).
 node tests/provider-link-hosted.mjs --state /path/private/j32-state.json --local \
   --link-token /path/private/link.jwt --fresh-token /path/private/fresh.jwt \
