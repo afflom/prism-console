@@ -632,3 +632,30 @@ Both engines reproduced 42 outputs and the same two isolated descendants
 (6db0a9a7 and 58fd9786). Chromium submitted all 158 forms and 40 fields.
 The inventory counted 701 application and 166 generic callbacks and
 strict admission refused 21 unresolved groups.
+
+### Peer address admission correction
+
+Do not stage d238fe2f or 79e31cf6. In the signed transaction probe
+the latter failed BRITTLE_ADMISSION_PATTERN_FORBIDDEN on chunk index 4
+of nine for /manager-app.js. The same dynamic regular expression was
+introduced on d238fe2f. Both remain reproductions of intermediate steps.
+
+With build/shared-span.json available, run these from build/dispatch-model.
+
+```sh
+node bootstrap/measured-operands.mjs --peer-address
+node tests/peer-address.mjs
+node tests/identity-browser.mjs --peer-address
+```
+
+The new compiler replaces peerPattern with a data record describing the
+prefix, initial and subsequent characters, maximum host length and allowed
+paths. The worker and browser use identical component checks. Both engines
+produced build/peer-address.json with SHA-256
+760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65
+(8,358,531 bytes, 30,076 free). Each consumer matched the reference
+grammar on 345 cases, including the 128-character maximum, path alternatives,
+ASCII characters and invalid types. Chromium refused all 16 receipt
+substitutions and handled revocation, unavailability and recovery.
+The two new functions remain counted as application callbacks. The earlier
+peer-rules compiler also refused seven altered policy fields on both engines.

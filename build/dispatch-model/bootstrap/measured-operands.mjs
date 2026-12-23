@@ -10,10 +10,13 @@ import {installHandleBrowser} from './handle-browser.mjs';
 import {installProgressBrowser} from './progress-browser.mjs';
 import {installPeerRules} from './peer-rules.mjs';
 import {factorSpan} from './factor-span.mjs';
+import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--peer-address',['shared-span','peer-address',installPeerAddress,
+   '79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
  ['--shared-span',['peer-rules','shared-span',factorSpan,
    'd238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb','79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7']],
  ['--peer-rules',['progress-browser','peer-rules',installPeerRules,
@@ -50,7 +53,8 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-if(install===installPeerRules){
+const bridge=install===installPeerRules||install===installPeerAddress;
+if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
  assets.set(sourcePath,{body:pack(source)});
@@ -61,7 +65,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installPeerRules?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=bridge?[]:['/artifacts/edge-translator-shim.js'];
 if(install===factorOperands)unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 assert.ok(child.length<8388608);
