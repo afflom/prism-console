@@ -1591,3 +1591,70 @@ policy. The latter cannot be inferred from the import list or covered
 by simply approving the entire readback group. The probe found no need
 to type code or invoke a compiler outside Prism during this operation.
 wasm-tools belongs to the independent probe only.
+
+### Cutover decision for the combined signing reader
+
+Keep d8319ec2 pending. The [six reports](reader-signing/),
+[index](reader-signing-index.json) and [admission](reader-signing-admission.json)
+apply to the 8,066,821-byte unbound image only. From #27 at 844ef56 run
+`node tests/shared-browser-fixture.mjs --reader-signing` and copy
+build/reader-signing.json into BRIDGE/build. BRIDGE is build/dispatch-model
+from #8 at 56533ac. Run the archived replay here with
+`node tests/issuer-declaration.mjs --reader-signing "$BRIDGE"`.
+
+For a fresh replay, use Chromium 156.0.8078.79 and Node 24.22.3. Set GEN to
+tests/self-generation-engines.mjs from #36 at ced7b69, SHA-256
+`feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844`.
+Use absolute paths for BRIDGE and GEN. Set CHROMIUM to the browser executable.
+
+```sh
+(
+  set -e
+  cd "$BRIDGE"
+  export NODE_OPTIONS=--max-old-space-size=2950
+  image=build/reader-signing.json
+  digest=d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0
+  edge=0e277d9e9e62c785f3f595bd35a9658fa65b6cf00b8963dfc9105246cf9aa727
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge"
+  node tests/compiler-service-browser.mjs --bindings "$@"
+  node tests/compiler-service-browser.mjs --direct "$@"
+  node tests/runtime-isolation.mjs "$@"
+  node tests/runtime-lineage.mjs "$GEN" "$@"
+  node tests/isolated-generations.mjs "$@"
+  for report in bindings fields isolation
+  do
+    pin=$(sha256sum "build/review-$digest-$report.json" | cut -c1-64)
+    set -- "$@" "--$report-pin=$pin"
+  done
+  node tests/integrated-runtime.mjs "$@" --reports=build
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge" --reports=build --index=build/signing-review-index.json
+  node tests/index-successor.mjs "$@"
+  node tests/runtime-admission.mjs "$@" --index-pin=592cc7aa1bb8bea7bd73649259f792218ac4fd5822fda9dcf56d6005323b1ee5
+)
+node tests/issuer-declaration.mjs --reader-signing "$BRIDGE" "$BRIDGE/build"
+```
+
+The archived and fresh results agree. Chromium submitted 158 bindings
+covering 1,011 options and 42 direct edits. Both engines rebuilt 42 outputs
+and nine targets and agreed on d8319ec2 → f6e440a8 → 18f4d953. Isolated
+generation refused source reads and subprocess execution with zero fetches.
+Removing a control or weakening process isolation fails even after updating
+the affected report digest. The Studio form through confirmed 27-part
+encrypted draft in [#8 at 4aa10bf](https://github.com/afflom/prism-console/blob/4aa10bf/docs/evidence/studio-handoff.md)
+also succeeded. These checks revealed no required workstation build step.
+
+There are 832 modeled kernel functions and no inherited handlers. The
+development verifier accounts for 753 generic callbacks and still has
+258 callbacks in 15 application groups. This measures outstanding local
+review. Neither publisher predicate specifies a callback quota. In
+particular the browser version policy above needs separate accounting.
+The verifier refuses either unilateral positive declaration.
+
+The [declaration](reader-signing/runtime-capabilities.json) is 4,205 bytes,
+SHA-256 a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672.
+hostToolchainRequired is false. Rank 30 requires inPrismRuntimeComplete,
+and rank 32 requires both that and graphicalAuthoringOnly. Both declarations
+remain false. Native and portable runtime.accepted failed. The two results
+and both negative controls match the [prior publisher evaluation](https://github.com/afflom/prism-console/blob/56533ac/docs/evidence/runtime-publisher.json)
+on the identical declaration and rule revision. No new publisher approval,
+successor binding, signature or final distribution is implied.

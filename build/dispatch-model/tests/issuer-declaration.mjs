@@ -9,6 +9,7 @@ import {canonical} from '../verifier/canonical.mjs';
 
 const args=process.argv.slice(2);
 const indexes=new Map([
+ ['reader-signing','592cc7aa1bb8bea7bd73649259f792218ac4fd5822fda9dcf56d6005323b1ee5'],
  ['reader-reset','cd6d1fb4487bb8f8fa92effc4ed568fd58a7cef453a3973264415c45c158217b'],
  ['issuer-transport','a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5'],
  ['shared-browser','df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09'],
@@ -16,7 +17,7 @@ const indexes=new Map([
 ]);
 const label=args[0]?.startsWith('--')?args.shift().slice(2):'issuer-transport';
 assert.ok(indexes.has(label)&&[1,2].includes(args.length)&&args.every(a=>!a.startsWith('--')),
- 'Supply [--shared-browser | --combined-browser | --reader-reset] BRIDGE [REPORTS]');
+ 'Supply [--shared-browser | --combined-browser | --reader-reset | --reader-signing] BRIDGE [REPORTS]');
 const [bridge,directory]=args,root=resolve(bridge);
 const load=name=>import(resolve(root,name+'.mjs'));
 const {runtimeReview}=await load('verifier/runtime-interface');
@@ -24,13 +25,14 @@ const {compileCoverage,checkObservations}=await load('verifier/compile-coverage'
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const read=name=>readFileSync(resolve(root,'build',name+'.json'));
 const evidence=name=>readFileSync('../../docs/evidence/'+label+'-'+name+'.json');
-const measurement=JSON.parse(evidence('measurement'));
+const signing=label==='reader-signing';
+const measurement=signing?null:JSON.parse(evidence('measurement'));
 const indexBytes=evidence('index');
 assert.equal(sha(indexBytes),indexes.get(label));
 const index=JSON.parse(indexBytes);
 const raw=read(label),image=sha(raw);
 assert.equal(image,index.imageSha256);
-assert.equal(image,measurement.reviewedChild);
+if(measurement)assert.equal(image,measurement.reviewedChild);
 const bundle=JSON.parse(raw);
 const body=path=>bundle.assets['/artifacts/'+path+'.json'].bodyText;
 const doc=path=>JSON.parse(body(path));
@@ -78,7 +80,7 @@ function derive(flags){
  const fields={...base,...flags};
  return {...fields,modelKappa:'blake3:'+Buffer.from(blake3(Buffer.from(canonical(fields)))).toString('hex')};
 }
-const {boundary,decisions,callbacks}=runtimeReview(bundle);
+const {boundary,decisions,callbacks,interfaceSha256}=runtimeReview(bundle);
 const coverage={modeledFunctions:boundary.generated,importedOrMixed:boundary.inherited.length,
  inheritedHandlers:Object.keys(library.handlers??{}).length};
 assert.equal(coverage.modeledFunctions,library.kernel.functions.length);
@@ -99,11 +101,46 @@ for(const key of Object.keys(flags)){
    {...table,inPrismRuntimeComplete:positive.inPrismRuntimeComplete},
    {...coverage,...positive},observations),/Unreviewed application callbacks/);
 }
-assert.deepEqual(measurement.capability.failed,['runtime.accepted']);
-assert.deepEqual(measurement.admission.engines,generation.engines);
-assert.deepEqual(measurement.admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),[30,32]);
-if(label==='reader-reset'){
- const saved=name=>readFileSync('../../docs/evidence/reader-reset/'+name+'.json');
+if(measurement){
+ assert.deepEqual(measurement.capability.failed,['runtime.accepted']);
+ assert.deepEqual(measurement.admission.engines,generation.engines);
+ assert.deepEqual(measurement.admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),[30,32]);
+}
+if(signing){
+ const admission=evidence('admission');
+ assert.equal(sha(admission),'e6eade8e932956e144b28cfafe13da6b7648754b30ded5d4027817e350248565');
+ if(directory)assert.ok(read('runtime-admission').equals(admission));
+ const report=JSON.parse(admission);
+ assert.equal(report.bundleSha256,image);
+ assert.equal(report.interfaceSha256,interfaceSha256);
+ assert.equal(report.functions,coverage.modeledFunctions);
+ assert.equal(report.inheritedWasm,coverage.importedOrMixed);
+ assert.deepEqual(report.counts,decisions.counts);
+ assert.deepEqual(report.generic,decisions.generic);
+ assert.deepEqual(report.targets,decisions.modelTargets.filter(t=>t.library+t.mixed));
+ assert.equal(report.targets.length,15);
+ assert.equal(report.counts.modelTargetCallbacks,258);
+ const {graphical,engines}=report;
+ assert.equal(graphical.submitted,record('bindings').controls.length);
+ assert.equal(graphical.directSubmitted,record('fields').controls.length);
+ assert.equal(graphical.rebuilt,2);
+ const publisher=JSON.parse(readFileSync(resolve(root,'../../docs/evidence/runtime-publisher.json')));
+ assert.equal(publisher.ruleRevision,table.kappa);
+ assert.equal(report.ruleRevision,table.kappa);
+ assert.equal(publisher.declarationSha256,sha(declaration));
+ assert.equal(report.declarationSha256,sha(declaration));
+ assert.deepEqual(engines.map(e=>e.engine),generation.engines);
+ for(const engine of engines){
+  assert.deepEqual(engine.ranks,publisher.ranks);
+  assert.deepEqual(engine.ranks.filter(r=>!r.actual.admissible).map(r=>r.rank),[30,32]);
+  assert.equal(engine.runtime.id,'runtime.accepted');
+  assert.equal(engine.runtime.pass,false);
+ }
+ assert.deepEqual(engines[0].runtime,engines[1].runtime);
+ console.log(graphical,engines[0].runtime);
+}
+if(signing||label==='reader-reset'){
+ const saved=name=>readFileSync('../../docs/evidence/'+label+'/'+name+'.json');
  assert.ok(saved('runtime-capabilities').equals(declaration));
  assert.equal(table.kappa,'blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a');
  // Report mismatches against the image's own rules. The disconnected
@@ -116,6 +153,9 @@ if(label==='reader-reset'){
   assert.deepEqual(unmet,rank===30?['inPrismRuntimeComplete']:['inPrismRuntimeComplete','graphicalAuthoringOnly']);
   for(const s of steps.filter(s=>s.op==='min_len'))assert.ok(caps[s.path].length>=s.value);
  }
+}
+if(label==='reader-reset'){
+ const saved=name=>readFileSync('../../docs/evidence/reader-reset/'+name+'.json');
  const review=JSON.parse(evidence('review'));
  assert.equal(review.sha256,image);
  assert.equal(review.identified.reviewSubjectBlake3,measurement.anchor.reviewSubjectBlake3);
