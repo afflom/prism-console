@@ -1,0 +1,129 @@
+// Exercise the installed listener table in an isolated, instrumented tab.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {chromium} from 'playwright';
+import {loadHost,fixtureDirectory} from './runtime.mjs';
+import './fixtures.mjs';
+import {readContracts} from '../bootstrap/intent-contracts.mjs';
+import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
+const origin='https://prism.uor.foundation',contracts=readContracts();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+try{
+ for(const [name,pin] of [
+  ['shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb'],
+  ['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']
+ ])await exercise(name,pin);
+}finally{await browser.close()}
+async function exercise(name,pin){
+ const raw=readFileSync('build/'+name+'.json');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
+ const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
+ const host=await loadHost(asset('/artifacts/edge-translator-shim.js'));
+ const ui=JSON.parse(asset('/artifacts/console-ui-model.json'));
+ const manifest=JSON.parse(asset('/mcp-manifest.json'));
+ const check=model=>checkIntentDigests(model,contracts,text=>host.blake3Hex(Buffer.from(text)));
+ const findings=reviewIntentContracts(ui,manifest,contracts).findings;
+ assert.deepEqual(findings,[]);
+ check(ui);
+ const context=await browser.newContext({serviceWorkers:'block'});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
+ kernel.publisherDirectory=fixtureDirectory();
+ kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
+ const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};';
+ await page.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.origin!==origin)return route.abort();
+   if(url.pathname==='/mcp'||url.pathname==='/graphql'){
+     const response=await host.runKernelRequest(kernel,null,new Request(url,{method:req.method(),headers:req.headers(),body:req.postData()??undefined}),url);
+     return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()});
+   }
+   const item=bundle.assets[url.pathname==='/'?'/index.html':url.pathname];
+   return item?route.fulfill({contentType:item.contentType,body:url.pathname==='/manager-app.js'?module:item.bodyText??Buffer.from(item.bodyBase64,'base64')}):route.abort();
+ });
+ await page.goto(origin+'/#home');
+ await page.waitForFunction(()=>globalThis.testTable?.installedInteractions.size>0,null,{timeout:10000});
+ const observed=await page.evaluate(model=>{
+  const {installedInteractions:table,rowControls, intentFaults}=globalThis.testTable;
+  return {rows:[...table].map(([key,{binding,flow}])=>[key,binding,flow]),rowControls,faults:intentFaults(model)};
+ },ui);
+ assert.deepEqual(observed.faults,[]);
+ assert.deepEqual(observed.rows,ui.interactions.map(b=>[b.target+'.'+b.event,b,ui.interactionFlows[b.operation]]));
+ assert.deepEqual(observed.rowControls,ui.dynamicControls);
+ // Only declared actions are within the sealed intent scope. Verify every
+ // declaration independently, including shared operations on multiple prisms.
+ const actions=new Set(),rows=new Set();
+ let declarations=0;
+ for(const item of ui.builtInPrisms){
+  for(const [kind,set] of [['actions',actions],['rowActions',rows]]){
+   for(const op of Object.keys(item.intentContract[kind])){
+    set.add(op);
+    const edited=structuredClone(ui);
+    delete edited.builtInPrisms.find(x=>x.prism===item.prism).intentContract[kind][op];
+    assert.throws(()=>check(edited),{name:'AssertionError'});
+    declarations++;
+   }
+  }
+ }
+ assert.deepEqual([actions.size,rows.size,declarations],[58,24,95]);
+ const cases=await page.evaluate(({model,actions,rows})=>{
+  const {installedInteractions:table,rowControls,applyIntentFaults,intentFaults}=globalThis.testTable;
+  const original=[...table],out=[];
+  function capture(kind,op){
+   const results=[{id:'untouched',pass:true}];
+   applyIntentFaults(model,results);
+   out.push({kind,op,results});
+  }
+  for(const op of actions){
+   const matched=original.filter(([,v])=>v.binding.operation===op);
+   for(const [key,value] of matched){
+    table.set(key,{...value,binding:{...value.binding,event:'changed-event'}});
+    capture('binding',op);
+    table.set(key,value);
+   }
+   for(const [key,value] of matched)table.set(key,{...value,flow:{steps:[]}});
+   capture('flow',op);
+   for(const [key] of matched)table.delete(key);
+   capture('absent',op);
+   table.clear();
+   for(const [key,value] of original)table.set(key,value);
+  }
+  for(const op of rows){
+   const saved=rowControls[op];
+   rowControls[op]={steps:[]};
+   capture('row',op);
+   delete rowControls[op];
+   capture('missingRow',op);
+   rowControls[op]=saved;
+  }
+  if(intentFaults(model).length)throw Error('Listener restoration failed');
+  return out;
+ },{model:ui,actions:[...actions],rows:[...rows]});
+ assert.equal(cases.length,315);
+ const global='J-20-admission-stub-and-component-intent';
+ for(const {kind,op,results} of cases){
+  const absent=kind==='absent',row=kind==='row'||kind==='missingRow';
+  const code=absent?'INTENT_UNBOUND':'INTENT_MISMATCH';
+  const owners=ui.builtInPrisms.filter(x=>Object.hasOwn(x.intentContract[row?'rowActions':'actions'],op));
+  const faults=owners.map(({prism,uri})=>{
+   const journeys=[];
+   if(!row&&!absent)for(const binding of ui.interactions){
+    const element=ui.elementBindings[binding.target];
+    if(binding.operation===op&&element?.prism===uri)journeys.push(element.journey);
+   }
+   return {action:op,prism,code,journeys};
+  });
+  const expected=[{id:'untouched',pass:true}];
+  for(const id of new Set([global,...faults.flatMap(x=>x.journeys)])){
+   expected.push({id,pass:false,detail:'intent · '+op+' · '+code,
+    intent:faults.filter(x=>id===global||x.journeys.includes(id))});
+  }
+  assert.deepEqual(results,expected,kind+' '+op);
+ }
+ assert.deepEqual(errors,[]);
+ await context.close();
+ console.log(name,observed.rows.length,'listeners,',Object.keys(observed.rowControls).length,
+  'row controls,',declarations,'omissions rejected,',cases.length,'faults attributed');
+}
