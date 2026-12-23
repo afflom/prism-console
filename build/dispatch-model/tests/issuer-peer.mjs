@@ -12,7 +12,7 @@ import {sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
 export async function disposableIssuer(){
- const model=JSON.parse(readFileSync('tests/peer-origin.json'));
+ const model=JSON.parse(readFileSync(new URL('./peer-origin.json',import.meta.url)));
  const keys={
   RS256:await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']),
   EdDSA:await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
