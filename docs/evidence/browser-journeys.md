@@ -309,3 +309,25 @@ hyphenated J-23 URLs and a specific MCP method. A hidden container,
 another fragment and an uncalled MCP tool stay unobserved. The full
 synthetic review now rejects 136 cases. The independent J-30 fixture
 still captures six steps after restart with 25 refusals.
+
+### Verified hosted origin
+
+For hosted J-30 use the verified installation returned by #35's
+verifyModeledInstallation. The supplied origin must match its isolated
+HTTPS origin exactly, before any browser launch or profile creation.
+The HTTP rehearsal flag is limited to loopback. The verified origin is
+bound into the subject, index and traces. An old installation without a
+verified origin remains usable for historical offline review only.
+
+With tests/browser-hosted.mjs supply PRISM_TESTNET_MODEL and
+PRISM_TESTNET_IMAGE as paths outside the evidence folder, together with
+independently reviewed PRISM_MODEL_PIN, PRISM_IMAGE_PIN and
+PRISM_REQUEST_PIN. Keep PRISM_RECEIPT_PIN and PRISM_BROWSER_REVIEW_PIN
+independent of the capture. Leaving all five modeled inputs absent selects
+the original path. Partial configuration fails closed.
+
+Run `node tests/browser-installation.mjs "$BRIDGE_MODEL"` with #35's
+review-v2 and historical inputs, then rerun the J-30 self-test. Both
+fixture receipt paths preserve 37 incomplete rows for empty evidence.
+J-30 captured six steps and rejected 27 cases including missing and
+mismatched hosted origins.

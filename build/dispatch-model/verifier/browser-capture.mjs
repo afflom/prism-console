@@ -1,3 +1,4 @@
+import {checkedOrigin} from './browser-installation.mjs';
 // Reusable private browser evidence capture for verifier/hosted-browser.mjs (#27).
 // Produces canonical, redacted, content-addressed records from real browser actions
 // and separate clean readback contexts. Never trusts or embeds raw secrets, keys,
@@ -93,7 +94,7 @@ export function captureSubject(installation){
   assert.equal(receiptSha256,ledger.installationSha256,'Receipt digest does not match ledger installationSha256');
   assert.ok(typeof installation.slotSha256==='string'&&/^[0-9a-f]{64}$/.test(installation.slotSha256),
     'Missing slotSha256 in verified installation (#10 verifiedInstallation drops slotSha256)');
-  return {imageSha256,slotSha256:installation.slotSha256,ledger};
+  return {imageSha256,slotSha256:installation.slotSha256,ledger,...(installation.origin===undefined?{}:{origin:checkedOrigin(installation.origin)})};
 }
 
 export function journeySpec(bundleBytes,id){

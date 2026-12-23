@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {join,relative,resolve,sep,isAbsolute} from 'node:path';
+import {browserInstallation} from '../verifier/browser-installation.mjs';
 import {reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 const [bridge,stable,folder,successorArg]=process.argv.slice(2);
 const read=file=>readFileSync(join(folder,file));
 try{
- const {verifyInstallation}=await import(resolve(bridge,'verifier/publisher-installation.mjs'));
+ const verifier=await import(resolve(bridge,'verifier/publisher-installation.mjs'));
  const {inventory}=await import(resolve(stable,'verifier/stable-release.mjs'));
- const bytes=readFileSync(resolve(bridge,'build/publisher-testnet.json'));
+ const {bytes,installation}=browserInstallation(bridge,verifier,folder,read('installation.json'),process.env);
  const successorPath=successorArg??process.env.PRISM_SUCCESSOR_BUNDLE??null;
  let successorBytes=null;
  if(successorPath){
@@ -20,7 +21,6 @@ try{
    successorBytes=readFileSync(succReal);
  }
  const stageTarget=successorBytes??bytes;
- const installation=verifyInstallation(bytes,read('installation.json'),process.env.PRISM_RECEIPT_PIN);
  const report=reviewHostedBrowser({bytes,successorBytes,installation,indexBytes:read('review.json'),
    reviewPin:process.env.PRISM_BROWSER_REVIEW_PIN,load:hash=>read(hash+'.json'),
    reviewStage:receipts=>inventory(stageTarget,receipts,JSON.parse(readFileSync(process.env.PRISM_TRUSTED_DIRECTORY)))});

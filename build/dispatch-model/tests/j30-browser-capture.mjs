@@ -1,3 +1,4 @@
+import {checkedOrigin} from '../verifier/browser-installation.mjs';
 // Real browser evidence capture for J-30, emitting private canonical records
 // directly consumable by #27's verifier/hosted-browser.mjs and tests/browser-hosted.mjs.
 //
@@ -139,8 +140,12 @@ export async function captureJ30({
   onBeforeReadback=async()=>{},
 }){
   const parsed=new URL(origin);
-  if(!allowHttp)assert.equal(parsed.protocol,'https:','Hosted J-30 capture requires https origin');
-  else assert.ok(parsed.protocol==='https:'||parsed.protocol==='http:','Unsupported origin protocol');
+  if(!allowHttp){
+    assert.equal(checkedOrigin(origin),installation.origin,'Hosted origin differs from verified installation');
+  }else{
+    assert.ok(parsed.origin===origin&&['127.0.0.1','[::1]','localhost'].includes(parsed.hostname)
+      &&['https:','http:'].includes(parsed.protocol),'Rehearsal requires a loopback origin');
+  }
   const baseOrigin=parsed.origin;
   const subject=captureSubject(installation);
   assert.equal(sha(bundleBytes),subject.imageSha256,'Bundle bytes do not match verified installation imageSha256');
@@ -442,6 +447,11 @@ async function runSelfTest(){
     }
     // 4c. Non-https origin without allowHttp
     await refuseAsync(()=>captureJ30({origin,bundleBytes:raw,installation,outDir:tmp,checkoutRoot,allowHttp:false}));
+    for(const [site,verified] of [['https://review.test',undefined],['https://review.test','https://bridge.test']]){
+      await assert.rejects(captureJ30({origin:site,bundleBytes:raw,installation:{...installation,origin:verified},outDir:tmp}),
+        /Hosted origin differs/);
+      refused++;
+    }
     // 4d. Missing each of the 6 graph steps
     const spec=journeySpec(raw,J30_ID);
     const subject=captureSubject(installation);
