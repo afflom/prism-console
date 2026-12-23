@@ -127,3 +127,18 @@ rejected removal or substitution of each of the slot, request and package
 manifest hashes. The test does not persist the simulated installation
 receipt or claim publisher verification. The named instances and ledger
 were local fixtures.
+
+## Reviewed origin with both replay comparisons
+
+Repeat the bound journeys command above with a fresh output directory
+and replace `--bound-issuer` with `--reviewed-origin`. Keep
+`--diagnostics` for the J-13 paired Testnet observations. This uses a
+fresh disposable issuer with the same [reviewed image](reviewed-origin.md)
+dd10b701. The new keys change the request and manifest.
+
+The [browser review](issuer-reviewed.json) and [projection record](issuer-reviewed-projections.json)
+share manifest 75d6dd52. The run observed 31 of 37 journeys, 19 opens,
+782 checked headers and 25 ledger writes. Both RS256 and EdDSA consent
+and signed identity readback succeeded after reopening. Reused codes,
+wrong verifiers and ID tokens as bearer credentials were refused.
+The same six journeys listed above remain incomplete.
