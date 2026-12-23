@@ -30,9 +30,9 @@ for(const path of [browser,edge]){
  const original=JSON.parse(prior).assets[path].bodyText;
  const oldTree=parse(original,{ecmaVersion:'latest',sourceType:'module'});
  const structural=n=>sha(JSON.stringify(n,(key,value)=>['start','end','loc'].includes(key)?undefined:value));
- if(!combined)for(const rows of inventories){
+ for(const rows of inventories){
    const initial=structuredClone(rows);
-   const recorded=read('studio-site-comparison').modules.find(m=>m.path===path).sites;
+   const recorded=read(combined?'combined-site-comparison':'studio-site-comparison').modules.find(m=>m.path===path).sites;
    const locate=(items,site)=>items.find(r=>r.entry===site.entry).callbacks.find(c=>
      c.sha256===site.sha256&&c.line===site.location.line&&c.column===site.location.column);
    for(const site of recorded){

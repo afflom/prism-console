@@ -857,3 +857,25 @@ Run `node tests/studio-site-comparison.mjs --combined` for the
 All callback spans match. Fifteen enclosing functions are byte-identical.
 checkPersonalStatement is two bytes shorter with the same syntax tree
 after excluding source positions. The comparison grants no approvals.
+
+### Combined image after callback review
+
+[Independent review](https://github.com/afflom/prism-console/pull/8#issuecomment-7976502487)
+covers 13 browser and three edge sites only on b0e2a65d with the exact
+55d311e4 and c59ad503 modules. Both comparison runs now exercise refusal
+of changed modules, changed image, renamed, moved and modified callbacks.
+The preserved image remains at 664 and 166. The reviewed combined image
+has 648 model-target callbacks across 22 groups and 182 generic callbacks.
+
+Repeat the 4931d293 commands above with --combined-scopes in place of
+--review-scopes, build/measurement-combined.json as input and combined-
+in place of lexical- for output reports. Compare build/runtime-admission.json
+to [combined-admission.json](combined-admission.json). Chromium submitted
+all 28 direct edits including setStudioOperation with record_otel_signal
+and all 158 forms. After normalizing expectedSource and excluding only
+that additional edit, both request sequences match 4931d293. Native and
+portable runs matched 42 outputs for nine targets and the two successors
+91aa4032 and 82f8b927, including in isolation. The declaration and
+rule revision match the previous publisher inputs. Both local engines
+still refuse ranks 30 and 32. The required acceptance run stops at
+Unresolved runtime inventory. No fresh publisher release was submitted.

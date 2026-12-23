@@ -10,6 +10,6 @@ for(const [name,pin] of [
  const doc=read(name);
  const report=runtimeReview(doc);
  assert.equal(report.bundleSha256,pin);
- assert.deepEqual(report.decisions.counts,{modelTargets:22,generic:22,modelTargetCallbacks:664,genericCallbacks:166});
+ assert.deepEqual(report.decisions.counts,name==='combined'?{modelTargets:22,generic:29,modelTargetCallbacks:648,genericCallbacks:182}:{modelTargets:22,generic:22,modelTargetCallbacks:664,genericCallbacks:166});
  console.log(name,report.bundleSha256,report.decisions.counts);
 }

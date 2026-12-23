@@ -1,4 +1,4 @@
-import {reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
+import {combinedScopes,reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -73,7 +73,7 @@ const integrated=sha(raw)===generation.sha256;
 function observations(bindings,isolation){
   assert.equal(bindings.bundleSha256,sha(raw));
   assert.deepEqual(bindings.controls,Object.keys(source.graph.authoring.forms));
-  assert.equal(bindings.requestsSha256,reviewScopes?'a97bfbd79e67f21a984fb7182e939edbf0261e4c78706ff5d4debcade24e38b9':shortScopes?'58ddfe2fe3e8ffa5912dfe86d62042e65aea87d882a21b85c89496ea763c2a5a':scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
+  assert.equal(bindings.requestsSha256,combinedScopes?'89bbfa1d2263db693d9ca0779e63c9e351fa0c188f4f56a2db729c01a61e583b':reviewScopes?'a97bfbd79e67f21a984fb7182e939edbf0261e4c78706ff5d4debcade24e38b9':shortScopes?'58ddfe2fe3e8ffa5912dfe86d62042e65aea87d882a21b85c89496ea763c2a5a':scoped?'a3115528cdcd5ece4c500e3c3f56466f5f158393e93fcd5f11699745af1a2f3d':expanded?'66a03a9877e6dca1b90bd754b2fb2e3fbaac40413e70e01b243c953eb98c7280':'ae5f66a54e305d41536855eb971cf979576a9be5b335f079930b73a3851415ef');
   assert.deepEqual(isolation.map(r=>r.engine),['native','portable']);
   for(const row of isolation){
     assert.equal(row.sha256,sha(raw));
@@ -114,11 +114,11 @@ function observations(bindings,isolation){
 }
 function directObservations(record){
   assert.equal(record.bundleSha256,scopePin);
-  assert.equal(record.requestsSha256,reviewScopes?'451bcb1ca1b6323e7910e93da78cf995b3068eabbd1f24989e33a847c840e0b2':shortScopes?'4c58da2f237cf3830a48a7346e8e6a9d67c4aa7a5889d4e2f38ba3576e8b6d34':'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
+  assert.equal(record.requestsSha256,combinedScopes?'0ca5ea9ceeb62d1455eb87b64a363653d9ff5784cf5ec7d35023196340c5b18a':reviewScopes?'451bcb1ca1b6323e7910e93da78cf995b3068eabbd1f24989e33a847c840e0b2':shortScopes?'4c58da2f237cf3830a48a7346e8e6a9d67c4aa7a5889d4e2f38ba3576e8b6d34':'8b0dbacdd757940122063341c57935bb790e5b73295c1a46d02d03c9b6754ce3');
   assert.deepEqual(record.controls,directFields.map(([name])=>name));
   assert.equal(record.edits.length,directFields.length);
   for(const [index,[name,field]] of directFields.entries()){
-    const value=({setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+    const value=({setStudioOperation:'record_otel_signal',setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
       setRoute:'#testnet'})[field.edit.op]??(field.type==='integer'?2:'Observation');
     assert.deepEqual(record.edits[index],{op:'submitForm',control:name,
       value:{text:String(value),selected:[],path:[],state:''}},name);
