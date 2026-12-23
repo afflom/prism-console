@@ -51,7 +51,7 @@ const base=inventory(parent,baseline),next=inventory(child,image);
 const accepted=sites=>sites.filter(s=>s.reviewed);
 assert.equal(accepted(base).length,12);
 if(media){
- assert.equal(accepted(next).length,28);
+ assert.equal(accepted(next).length,29);
  assert.equal(next.length,base.length);
  for(const [i,site] of base.entries()){
   const item=next[i];
@@ -60,7 +60,7 @@ if(media){
   if(site.reviewed)assert.deepEqual(item,site);
   if(site.name==='openBrowserUri'){
    assert.notEqual(item.sha256,site.sha256);
-   assert.equal(item.reviewed,null);
+   assert.equal(item.reviewed.owner,'openBrowserUri');
   }else assert.equal(item.sha256,site.sha256);
  }
 }else assert.deepEqual(accepted(next),accepted(base));

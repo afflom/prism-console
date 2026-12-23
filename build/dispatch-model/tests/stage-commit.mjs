@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {ownerDigests,readerActions,sessionDigests,stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
-import {readerNavigationSites} from '../verifier/host-sites.mjs';
+import {readerNavigationSites,readerOwnershipSites} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -306,12 +306,13 @@ if(!compiler){
  if(media){
   const retained=before.approvals.filter(a=>a[2]!=='renderMediaStage');
   assert.equal(retained.length,before.approvals.length-1);
-  const additions=readerNavigationSites.map(([entry,name,hash,category,[owner]])=>
+  const additions=[...readerNavigationSites,...readerOwnershipSites].map(([entry,name,hash,category,[owner]])=>
    ['/manager-app.js',entry,name,hash,{owner,category}]);
-  assert.equal(additions.length,16);
+  assert.equal(additions.length,19);
   assert.deepEqual(after.approvals.filter(a=>!additions.some(b=>a[3]===b[3])),retained);
-  assert.deepEqual(after.approvals.filter(a=>additions.some(b=>a[3]===b[3])),additions);
-  assert.equal(after.open,before.open-15);
+  const byHash=(a,b)=>a[3].localeCompare(b[3]);
+  assert.deepEqual(after.approvals.filter(a=>additions.some(b=>a[3]===b[3])).sort(byHash),additions.sort(byHash));
+  assert.equal(after.open,before.open-18);
  }else assert.deepEqual(after.approvals,before.approvals);
  console.log(after.approvals.length,'approvals,',before.open,'open before,',after.open,'open after');
 }

@@ -121,3 +121,45 @@ unresolved application callbacks. The signing variant had 311 before this
 review and 275 afterwards, counting both library and mixed callbacks.
 The live publisher has no numeric callback quota. This result alone cannot
 enable either runtime capability.
+
+## Combine signing with the media reader
+
+Build from the [media reader](stage-ports.md#give-media-previews-their-own-navigation-ticket)
+at b689766b. Keep the separate signing build at 6376f76a for comparison.
+This is an unbound integration check, separate from the earlier enrollment
+measurement on ae4a084b. No evidence bodies or signatures transfer.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-signing
+node --expose-gc tests/stage.mjs --bundle build/reader-signing.json
+node tests/installed-intents.mjs --reader-signing
+node tests/signing-browser-review.mjs --reader-signing
+node tests/signing-flows.mjs --reader-signing
+```
+
+Both engines produced 8,066,821 bytes with SHA-256
+`d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0`.
+There are 321,786 bytes left under the cap. Both engines passed 16 script
+chunks and 86 staging checks. The source comparison permits only the
+new signing model, its compiler guard and the library reference to
+differ from reader-media. The test separately compares the emitted
+controller statements and worker.
+
+Chromium exercised 163 listeners and 33 row controls, rejected 95
+omissions and attributed 315 faults. The media and late-reply checks
+passed. In an isolated browser context a second page recovered the
+same non-exportable key from IndexedDB and verified a test message.
+No mirror requests were observed.
+
+The joint inventory has 832 modeled functions, zero inherited functions
+and 258 open callbacks. The browser group retains 19 launch and eight
+event sites. Four personal namespace refresh sites and 44 workspace
+editor sites remain. The independent findings apply only to matching
+functions and owners. Neither the callback totals nor these isolated
+tests establish publisher acceptance.
+
+The signing review retained 557 previous approvals and applied the 36
+independent findings. It rejected all 72 location or digest changes and
+16 altered functions. To compare signing journeys directly against the
+media parent, run `node tests/signing-journey.mjs --reader-signing`
+and repeat with `--portable`.

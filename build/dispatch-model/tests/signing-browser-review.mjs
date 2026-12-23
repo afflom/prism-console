@@ -5,10 +5,13 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {scanMirrorDependencies} from '../verifier/prism-cutover.mjs';
+import {readerSigningImage} from '../verifier/signing-journey.mjs';
 import {signingFlowsImage} from '../verifier/signing-flows.mjs';
 
-const bytes=readFileSync('build/signing-flows.json');
-assert.equal(createHash('sha256').update(bytes).digest('hex'),signingFlowsImage);
+const joint=process.argv[2]==='--reader-signing';
+assert.equal(process.argv.length,joint?3:2);
+const bytes=readFileSync(joint?'build/reader-signing.json':'build/signing-flows.json');
+assert.equal(createHash('sha256').update(bytes).digest('hex'),joint?readerSigningImage:signingFlowsImage);
 const bundle=JSON.parse(bytes),{assets}=bundle;
 assert.equal(scanMirrorDependencies({bundle}).mirrorDependencyCount,0);
 const forge=/^(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|githubassets\.com)$/i;

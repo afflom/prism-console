@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
-import {readerNavigationSites,readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {readerOwnershipSites,readerNavigationSites,readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {ownerDigests,readerActions,readerDigests,orderDigests} from '../verifier/browsing.mjs';
 import {readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
@@ -90,13 +90,13 @@ try{
   const {rows}=classifyCallbacks(bundle).modules.find(m=>m.path===path);
   const row=rows.find(r=>r.entry===entry);
   const media=name==='reader-media';
-  const expected=[...readerDisplaySites,...media?readerNavigationSites:[]];
-  const owners=new Set(expected.map(site=>site[4][0]));
-  const approved=row.callbacks.filter(c=>owners.has(c.reviewed?.owner));
-  const records=approved.map(c=>[entry,c.name,c.sha256,c.reviewed.category,[c.reviewed.owner]]);
+  const expected=[...readerDisplaySites,...media?[...readerNavigationSites,...readerOwnershipSites]:[]];
+  const owners=new Set([entry,'openBrowserUri','resolveOmniboxUri']);
+  const approved=rows.flatMap(r=>r.callbacks.flatMap((c,i)=>(owners.has(c.reviewed?.owner)||media&&readerOwnershipSites.some(site=>site[2]===c.sha256))?[{r,c,i}]:[]));
+  const records=approved.map(({r,c})=>[r.entry,c.name,c.sha256,c.reviewed.category,[c.reviewed.owner]]);
   const sorted=items=>items.slice().sort((a,b)=>a[2].localeCompare(b[2]));
   assert.deepEqual(sorted(records),sorted(expected));
-  for(const name of [...media?[]:[entry,'entries'],'openBrowserUri','openPersonalAppStage','stepPersonalAppEvent']){
+  for(const name of [...media?[]:[entry,'entries','openBrowserUri'],'openPersonalAppStage','stepPersonalAppEvent']){
    const c=row.callbacks.find(c=>c.name===name);
    assert.ok(c&&!c.reviewed,name);
   }
@@ -105,9 +105,9 @@ try{
   for(const r of base)for(const c of r.callbacks)delete c.reviewed;
   const pristine=structuredClone(base);
   check(path,pristine,tree);assert.deepEqual(pristine,rows);
-  for(const hit of approved)for(const move of [false,true]){
+  for(const {r,i} of approved)for(const move of [false,true]){
    const altered=structuredClone(base);
-   const candidate=altered.find(r=>r.entry===entry).callbacks[row.callbacks.indexOf(hit)];
+   const candidate=altered.find(a=>a.entry===r.entry).callbacks[i];
    if(move)candidate.line=0;else candidate.sha256='0'.repeat(64);
    assert.throws(()=>check(path,altered,tree),move?/Moved host helper/:/Unreviewed host helper/);
   }

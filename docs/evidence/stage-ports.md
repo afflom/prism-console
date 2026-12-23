@@ -236,11 +236,13 @@ Source after clearing. No live credentials are involved.
 
 Of the [17 independently reviewed sites](https://github.com/afflom/prism-console/pull/8#issuecomment-8007965050),
 16 retain the same bytes and enclosing functions on the successor.
-The altered openBrowserUri and renderMediaStage stay open, as does
-drawerRequest.reader. The display test rejects 52 altered or moved sites.
-The inventory checks that the 19 launch and eight event sites remain
-open and unchanged. There are 572 local approvals and 301 open sites
-on this image. This count alone cannot demonstrate release eligibility.
+The [follow-up review](https://github.com/afflom/prism-console/pull/8#issuecomment-8008497935)
+approved openBrowserUri, renderMediaStage and drawerRequest.reader on
+b689766b. The display test checks 29 sites and rejects 58 substitutions
+or moves. The inventory checks that the 19 launch and eight event sites
+remain open and unchanged. There are now 575 local approvals and 298
+open sites on this image. These counts alone cannot demonstrate release
+eligibility.
 
 ## Replay the remaining launch and event decisions
 

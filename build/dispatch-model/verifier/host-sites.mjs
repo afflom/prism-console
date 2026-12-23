@@ -174,8 +174,12 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
-// tests/reader-display.mjs replays the ten display projections. Neither
-// the tab/launch handler nor the item-versus-spec fallback is approved.
+// Final independent review on b689766b (#8, issuecomment-8008497935).
+export const readerOwnershipSites=[
+ ['renderHome','reader','f255756e40617c4f6af96662422d1ab39987d36adf3ea3cfac8494d34c79608b','generic-host',['drawerRequest']],
+ ['APP_STREAM_TYPES','renderMediaStage','453756a33f75223d23340e32740504323733c965c6b6262a16c2cd2413e234f9','generic-display',['renderMediaStage']],
+ ['renderBrowserSurface','openBrowserUri','afc5d13debc7dbb8b05c9e827ae17567a8e77cbe913792d1fb5896558f242a96','generic-host',['openBrowserUri']]
+];
 // Independent reader review on 9b0920a0 (#8, issuecomment-8007965050).
 // Only the 16 sites still byte-identical on the media successor.
 export const readerNavigationSites=[
@@ -470,7 +474,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  }
  if((digest===reviewedBrowsingImage||platformImages.has(digest))&&path==='/manager-app.js')matchSites(rows,tree,browsingSites);
  if(path==='/manager-app.js'&&readbackImages.has(digest))matchSites(rows,tree,[...readbackSites,...compositionSites]);
- if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,readerNavigationSites);
+ if(path==='/manager-app.js'&&mediaReader)matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites]);
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
@@ -589,7 +593,7 @@ function insideOwner(tree,owner,hits){
    assert.equal(groups.length,1,'Missing probe sources');
    declarations=groups[0].declarations[0].init.properties.filter(p=>
      !p.computed&&'probeSources.'+p.key.name===owner);
- }else declarations=tree.body.map(n=>n.declaration??n).filter(n=>owner==='oidcJson'
+ }else declarations=tree.body.map(n=>n.declaration??n).filter(n=>['oidcJson','drawerRequest'].includes(owner)
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
    :n.type===(owner==='DirectoryUnavailable'?'ClassDeclaration':'FunctionDeclaration')&&n.id.name===owner);
  assert.equal(declarations.length,1,'Missing host context '+owner);
