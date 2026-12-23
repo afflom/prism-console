@@ -76,6 +76,16 @@ function findBrowserPath(){
   return undefined;
 }
 
+function assertDisjointDirs(a,b){
+  const ra=fs.realpathSync(a),rb=fs.realpathSync(b);
+  assert.notEqual(ra,rb,'Member profile directory must be separate from the evidence directory');
+  const ab=path.relative(ra,rb),ba=path.relative(rb,ra);
+  assert.ok((ab==='..'||ab.startsWith('..'+path.sep))&&!path.isAbsolute(ab),
+    'Evidence directory must not reside inside the member profile directory');
+  assert.ok((ba==='..'||ba.startsWith('..'+path.sep))&&!path.isAbsolute(ba),
+    'Member profile directory must not reside inside the evidence directory');
+}
+
 function checkMemberProfilePath(profile){
   assert.equal(typeof profile,'string','Member profile path is required');
   assert.ok(path.isAbsolute(profile),'Member profile must be an absolute path');
@@ -137,6 +147,7 @@ export async function captureJ30({
   const spec=journeySpec(bundleBytes,J30_ID);
   const memberDir=memberProfile?checkMemberProfilePath(memberProfile):null;
   const store=createEvidenceStore(outDir,{checkoutRoot:root,forbid:[outDir,...(memberDir?[memberDir]:[])]});
+  if(memberDir)assertDisjointDirs(memberDir,store.dir);
   const browserPath=findBrowserPath();
   const handle='j30-c-'+crypto.randomBytes(4).toString('hex');
   const canonicalUri='uor://'+handle;
@@ -306,6 +317,7 @@ export async function captureJ30({
     steps:spec.steps,
     enrolledKeyFingerprint,
     memberProfileRetained:Boolean(memberDir),
+    ...(memberDir?{memberHandle:handle}:{}),
   };
 }
 
@@ -507,7 +519,21 @@ async function runSelfTest(){
     }
     refused++;
 
-    // 4h. Live wrong ledger header aborts capture
+    // 4h. Overlapping member profile and evidence directories must be refused
+    const overlapBase=fs.mkdtempSync(path.join(os.tmpdir(),'j30-overlap-'));
+    try{
+      const nestedMember=path.join(overlapBase,'member');
+      const nestedEvidence=path.join(overlapBase,'evidence');
+      fs.mkdirSync(nestedMember,{mode:0o700});
+      fs.mkdirSync(nestedEvidence,{mode:0o700});
+      await refuseAsync(()=>captureJ30({origin,bundleBytes:raw,installation,outDir:overlapBase,checkoutRoot,allowHttp:true,memberProfile:overlapBase}));
+      await refuseAsync(()=>captureJ30({origin,bundleBytes:raw,installation,outDir:overlapBase,checkoutRoot,allowHttp:true,memberProfile:nestedMember}));
+      await refuseAsync(()=>captureJ30({origin,bundleBytes:raw,installation,outDir:nestedEvidence,checkoutRoot,allowHttp:true,memberProfile:overlapBase}));
+    }finally{
+      fs.rmSync(overlapBase,{recursive:true,force:true});
+    }
+
+    // 4i. Live wrong ledger header aborts capture
     servedLedger=sha('switched-ledger');
     await assert.rejects(captureJ30({
       origin,bundleBytes:raw,installation,outDir:tmp,checkoutRoot,allowHttp:true,
@@ -546,8 +572,9 @@ if(process.argv.includes('--self-test')){
   const installation=JSON.parse(fs.readFileSync(installationFile,'utf8'));
   const bundleBytes=fs.readFileSync(bundleFile);
   const result=await captureJ30({origin,bundleBytes,installation,outDir,checkoutRoot,allowHttp,memberProfile});
+  const {memberHandle:_omitted,...publicResult}=result;
   console.log(JSON.stringify({
     scope:allowHttp?'isolated-rehearsal':'publisher-testnet',
-    ...result,
+    ...publicResult,
   },null,2));
 }

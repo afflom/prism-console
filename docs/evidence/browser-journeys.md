@@ -244,4 +244,3 @@ Verified with synthetic controls against `#35` `f200541f` and `#38` `stable-rele
 3. `x-prism-ledger` headers are counted globally (`responsesChecked` / `responsesOffLedger`) instead of recorded per clean session (`session.ledgerHeaders` / `readback.ledgerHeaders`).
 4. Per-step DOM control interactions (`home-start-onboarding-btn`, `onb-handle-input`, `onb-check-handle-btn`, `onb-create-account-btn`) and browser GraphQL observations (`registerUserAccount`, `whoAmI`) are not recorded with step evidence digests (`#10` queries `userAccount` directly rather than capturing browser `whoAmI`).
 5. `#10`'s persistent-profile reopen proves member key survival for the `#10` → `#46` handoff (shared profile on disk), whereas `#27` requires a separate clean readback context (`readback.clean === true`, distinct `readback.id`); `tests/j30-browser-capture.mjs` composes both cleanly (`--member-profile` retained for `#10` → `#46`, brand-new empty context for `#27` readback).
-
