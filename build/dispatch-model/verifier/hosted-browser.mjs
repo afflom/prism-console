@@ -85,6 +85,19 @@ function verifyOutcome(id,observed,bundle,bytes){
  case 'J-22-wasm-admission-planted-defect-rejection':
    verifyAdmissionObservation(id.slice(0,4),observed,bundle);
    break;
+ case 'J-07-profile-custody-onboarding':
+   assert.equal(observed.algorithm,'Ed25519');
+   assert.deepEqual(observed.reloaded,['handle','orgs','contacts']);
+   assert.equal(observed.visibility,'private');
+   assert.equal(observed.keyMatches,true);
+   break;
+ case 'J-17-profile-photo-and-humane-ux':
+   assert.deepEqual(observed.slots,['noti-profile-img','prof-avatar-img','pdrawer-avatar-img']);
+   assert.equal(observed.width,160);
+   assert.equal(observed.height,160);
+   assert.equal(observed.visibility,'private');
+   assert.equal(observed.format,'data:image/webp');
+   break;
  case 'J-09-pwa-offline-sovereignty':
    assert.deepEqual(observed.paths,['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico',
      '/index.html','/manager-app.js','/manifest.webmanifest']);

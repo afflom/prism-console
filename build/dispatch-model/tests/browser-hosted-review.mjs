@@ -93,6 +93,8 @@ const results={
  'J-05':{app:app.uri,pinned:[true,false],url:media.contentUrl,contentDigest:media.contentDigest,title:media.name,duration:24,paused:true},
  'J-06':{motion:'reduced',muted:[true,false],measures:['light','dark'].map(theme=>({theme,
    pairs:['canvas','surface','glass','muted'].flatMap(bg=>['1','2','accent','ok','warn'].map(fg=>({bg,fg,ratio:5}))) }))},
+ 'J-07':{algorithm:'Ed25519',reloaded:['handle','orgs','contacts'],visibility:'private',keyMatches:true},
+ 'J-17':{slots:['noti-profile-img','prof-avatar-img','pdrawer-avatar-img'],width:160,height:160,visibility:'private',format:'data:image/webp'},
  'J-09':{paths:['/','/brand-theme.css','/catalog/uor-foundation.json','/favicon.ico','/index.html','/manager-app.js','/manifest.webmanifest'],
    views:['home','settings'].map(name=>({name,controls:1,status:200,worker:true})),after:{stores:['unrelated-cache'],prefs:'retained'}},
  'J-11':{bundle:b3(raw),source:bundle.manifest.sourceBlake3,clipboard:b3(Buffer.from('receipt'))},
