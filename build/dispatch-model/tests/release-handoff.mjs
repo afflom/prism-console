@@ -28,11 +28,12 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 // the image from bootstrap/release-models.mjs, with the merged admission rules
 // and the signing review. --testnet selects the isolated image from #35. It runs
 // through its own entry point, with a private ledger binding. --replacement
-// does the same with the package proposed to replace it. --handoff-review
+// does the same with the package proposed to replace it, and --ownership with
+// that package after its account ownership fix. --handoff-review
 // selects the image whose review rules come from the model. The network runner
 // imports this file and uses that image.
-const direct=process.argv[1]===fileURLToPath(import.meta.url),replacement=process.argv.includes('--replacement'),isolated=!direct||replacement||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
-const installation=isolated?isolatedImages[Number(replacement)]:other??'handoff-files-child';
+const direct=process.argv[1]===fileURLToPath(import.meta.url),replacement=['replacement','ownership'].find(name=>process.argv.includes('--'+name)),isolated=!direct||Boolean(replacement)||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
+const installation=isolated?isolatedImages[['replacement','ownership'].indexOf(replacement)+1]:other??'handoff-files-child';
 const directory='build/',endpoint=new URL(isolated?'https://handoff.test/mcp':'https://prism.uor.foundation/mcp');
 const installedRaw=fs.readFileSync(directory+installation+'.json'),installed=JSON.parse(installedRaw);
 assert.equal(sha(installedRaw),installations[installation]);
@@ -561,7 +562,7 @@ async function journey(portable){
  };
  const submissionCases=[];for(const name of Object.keys(submissionRefusals))submissionCases.push(await refused(name,proposals[name]));
  // Omissions that the earlier images accept, so only the comparison stops them.
- // The replacement image refuses all four itself.
+ // The replacement images refuse all four themselves.
  const gap=async(name,accept,change)=>{
    let accepted=false,detail;try{detail=await accept();accepted=true}catch(error){detail={reason:error.message.slice(0,240)}}
    const copy=records.map(r=>({...r}));change(copy);let reason=null;
@@ -616,14 +617,14 @@ if(direct&&process.argv.includes('--engine')){
  const {out,raw,bundle}=await journey(engine==='portable');
  const bytes=a=>typeof a.bodyText==='string'?Buffer.byteLength(a.bodyText):Buffer.from(a.bodyBase64,'base64').length;
  const candidate={bundleSha256:sha(raw),bundleBytes:raw.length,kernelSha256:bundle.manifest.sha256,assets:Object.keys(bundle.assets).length,assetBytes:Object.values(bundle.assets).reduce((n,a)=>n+bytes(a),0)};
- if(isolated)fs.writeFileSync(directory+'release-handoff-candidate-'+(replacement?'replacement':'testnet')+'.json',raw);
+ if(isolated)fs.writeFileSync(directory+'release-handoff-candidate-'+(replacement??'testnet')+'.json',raw);
  progress(engine,'finished');
  if(process.send)process.send({out,candidate},()=>process.disconnect());
  else console.log(JSON.stringify(out,null,2));
 }else if(direct){
  // Separate processes give each engine its own accounts and ledger.
  const run=name=>new Promise((resolve,reject)=>{
-   let result;const child=fork(process.argv[1],['--engine',name,...replacement?['--replacement']:isolated?['--testnet']:other?['--'+other]:[]],{execArgv:['--max-old-space-size=2500']});
+   let result;const child=fork(process.argv[1],['--engine',name,...replacement?['--'+replacement]:isolated?['--testnet']:other?['--'+other]:[]],{execArgv:['--max-old-space-size=2500']});
    child.on('message',m=>{result=m});child.on('exit',code=>code===0&&result?resolve(result):reject(Error(name+' journey exited with '+code)));
  });
  const [native,portable]=await Promise.all([run('native'),run('portable')]);
@@ -681,7 +682,7 @@ if(direct&&process.argv.includes('--engine')){
    assert.throws(()=>reviewReleaseHandoff(copy),undefined,name);caught.push(name);
  }
  const output={...report,review:{...review,mutationsCaught:caught}};
- fs.writeFileSync(directory+'release-handoff'+(replacement?'-replacement':isolated?'-testnet':other==='release-models'?'-integrated':other?'-model':'')+'.json',JSON.stringify(output,null,2)+'\n');
+ fs.writeFileSync(directory+'release-handoff'+(replacement?'-'+replacement:isolated?'-testnet':other==='release-models'?'-integrated':other?'-model':'')+'.json',JSON.stringify(output,null,2)+'\n');
  if(process.argv.includes('--print'))console.log(JSON.stringify(output,null,2));
  console.log('J-29 private handoff, rebuild and staging comparison passed on',report.results.map(r=>r.engine).join(' and '),'engines.',caught.length,'altered reports rejected. Release remains on hold.');
 }

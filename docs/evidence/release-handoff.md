@@ -244,6 +244,27 @@ both, and the other package as the expected image. A hosted run refuses `574b3a3
 until the operator pin moves. Switching needs the two pins here to change together with
 #35 and #46.
 
+## The replacement after the account ownership fix
+
+`--ownership` repeats every step on `0305ecf7`, the same package with the
+[corrected ownership check](https://github.com/afflom/prism-console/blob/2f614371/docs/evidence/ownership-installation.md).
+**The operator has not selected it either.** I rebuilt it from #8 at `e660ef8` and #35 at
+`7fbcfad`, and got the published bytes: `ec60d712`, `341c2a63`, then `0305ecf7`. The results
+are in [release-handoff-ownership.json](release-handoff-ownership.json).
+
+- Both engines rebuilt `a7391fda0d75d0a70b5eff1a08401f83c369a524874eebad590de5958e59046d`,
+  8,364,871 bytes, kernel `abcb9cb1…`.
+- Both staged and matched all 395 records: 394 parts and one kernel head. The three
+  evidence files are refused before staging as before.
+- The service refused all seven faulty submissions, and all four incomplete ones that the
+  first package accepts. No workspace call left the private ledger.
+- 36 altered copies of the report were refused.
+- The isolated receipt check passes on both engines with the same outcomes as on
+  `574b3a3e`: `node tests/release-handoff-receipt.mjs --bundle build/publisher-studio-ownership.json`.
+
+The pins for a hosted run stay on `f200541f`. This package has no installation request
+with a private ledger yet, so the network rehearsal was not repeated.
+
 ## The image with modeled review rules
 
 `--handoff-review` repeats every step on `8b7d41de`, the [#8 image](https://github.com/afflom/prism-console/blob/migration/handoff-model/docs/evidence/handoff-review.md)

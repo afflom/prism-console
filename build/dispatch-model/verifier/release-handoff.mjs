@@ -16,10 +16,12 @@ export const installations={'handoff-files-child':'197b975a8200f4cc5ea2419d84c34
  'release-models':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c',
  'handoff-review':'8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b',
  'publisher-testnet':'f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e',
- 'publisher-studio-review':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660'};
+ 'publisher-studio-review':'574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660',
+ 'publisher-studio-ownership':'0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a40509f1d7d'};
 // The second image is the proposed replacement package. It has a private
-// ledger too, but the operator has not selected it.
-export const isolatedImages=['publisher-testnet','publisher-studio-review'];
+// ledger too, but the operator has not selected it. The third is that package
+// with the corrected account ownership check, also not selected.
+export const isolatedImages=['publisher-testnet','publisher-studio-review','publisher-studio-ownership'];
 export const partLimit=38500,stageLimit=38000;
 const ledgerName='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa';
 const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -240,12 +242,12 @@ export function reviewReleaseHandoff(report){
    assert.match(staging.closure,/^Incomplete evidence: /);
    refusals(staging.serverRefusals,stageRefusals);refusals(staging.comparisonRefusals,comparisonRefusals,false);
    assert.equal(staging.proposalRows.rows,staging.ledgerWrites);refusals(staging.proposalRows.refusals,rowRefusals,false);
-   // The replacement image refuses release files without a head before it reads a
+   // The replacement images refuse release files without a head before they read a
    // receipt, so a wrong receipt never shows its own refusal here.
-   const closed=report.installation==='publisher-studio-review',first=/INCOMPLETE_RELEASE_ARTIFACT_CLOSURE/;
+   const closed=isolatedImages.indexOf(report.installation)>0,first=/INCOMPLETE_RELEASE_ARTIFACT_CLOSURE/;
    refusals(submission.refusals,closed?{...submissionRefusals,'receipt absent from the ledger':first,'receipt for another file':first}:submissionRefusals);
    // These pass the server in the earlier images. They stay visible there. The
-   // replacement image checks the whole closure and refuses every one.
+   // replacement images check the whole closure and refuse every one.
    for(const gap of submission.serverGaps){
      assert.equal(gap.serverAccepted,!closed,gap.case);assert.equal(gap.comparisonRefused,true,gap.case);
      if(closed)assert.match(gap.reason,first,gap.case);
