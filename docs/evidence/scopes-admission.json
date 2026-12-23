@@ -7,9 +7,9 @@
   "functions": 830,
   "counts": {
     "modelTargets": 22,
-    "generic": 28,
-    "modelTargetCallbacks": 652,
-    "genericCallbacks": 177
+    "generic": 29,
+    "modelTargetCallbacks": 647,
+    "genericCallbacks": 182
   },
   "generic": [
     {
@@ -67,6 +67,14 @@
       "library": 20,
       "mixed": 0,
       "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "loadPlatformData",
+      "role": "platform discovery and schema editor",
+      "library": 5,
+      "mixed": 0,
+      "category": "generic-json"
     },
     {
       "path": "/manager-app.js",
@@ -287,7 +295,7 @@
       "path": "/manager-app.js",
       "entry": "loadPlatformData",
       "role": "platform discovery and schema editor",
-      "library": 16,
+      "library": 11,
       "mixed": 0,
       "moveTo": "platform discovery and schema models (#2, #5)",
       "note": "platform discovery and schema editor decisions"

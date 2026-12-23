@@ -47,8 +47,8 @@ for(const [image,pin] of [['compact-browser','5d1019552d35a57dc3b151bb8d0c7bbc40
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(sha(raw),pin);
  const bundle=JSON.parse(raw),review=runtimeReview(bundle);
- assert.equal(review.decisions.counts.genericCallbacks,177);
- assert.equal(review.decisions.counts.modelTargetCallbacks,652);
+ assert.equal(review.decisions.counts.genericCallbacks,182);
+ assert.equal(review.decisions.counts.modelTargetCallbacks,647);
  assert.equal(review.callbacks.totals.libraryAndMixed,829);
  for(const path of [browser,edge]){
    const text=bundle.assets[path].bodyText;
@@ -61,6 +61,7 @@ for(const [image,pin] of [['compact-browser','5d1019552d35a57dc3b151bb8d0c7bbc40
      const locate=(groups,site)=>groups.find(r=>r.entry===site.entry).callbacks
        .find(c=>c.sha256===site.sha256&&c.reviewed?.owner===site.owner);
      for(const site of selected)delete locate(unreviewed,site).reviewed;
+     for(const row of unreviewed)for(const c of row.callbacks)if(c.reviewed?.owner==='renderStudioFields')delete c.reviewed;
      const different=structuredClone(bundle);
      different.assets[path].bodyText=text.replace(path===browser?'new TextEncoder()':'function blake3Hex',
        path===browser?'new TextEncoderReplacement()':'function otherHash');
@@ -73,6 +74,7 @@ for(const [image,pin] of [['compact-browser','5d1019552d35a57dc3b151bb8d0c7bbc40
          const altered=structuredClone(rows);
          const changed=locate(altered,site);
          for(const item of selected)delete locate(altered,item).reviewed;
+         for(const row of altered)for(const c of row.callbacks)if(c.reviewed?.owner==='renderStudioFields')delete c.reviewed;
          Object.assign(changed,change);
          assert.throws(()=>reviewPrimitiveSites(bundle,path,altered,tree),assert.AssertionError);
        }

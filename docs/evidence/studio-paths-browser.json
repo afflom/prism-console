@@ -1,0 +1,10 @@
+{
+  "image": "f26824e38bf3c93f53a46a09d0e4d5bba84c75a46aed207e62400cfe3c129fa7",
+  "chromium": "156.0.8078.79",
+  "edits": [
+    {
+      "op": "setStudioPaths",
+      "value": "full"
+    }
+  ]
+}

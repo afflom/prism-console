@@ -348,7 +348,7 @@ reports before evaluating admission. Both engines passed 86 staging checks.
 Chromium submitted 158 bindings and 25 direct edits. Generation and isolation
 passed. The runtime declaration hash remains
 `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
-The updated inventory lists 652 callbacks in 22 open model groups and 177 generic callbacks.
+The updated inventory lists 647 callbacks in 22 open model groups and 182 generic callbacks.
 The publisher still refuses runtime.accepted. No release acceptance is claimed.
 
 ### Inventory regression after bounded head reads
@@ -476,7 +476,7 @@ and regenerated the image [with source access denied](short-isolation.json).
 [Lineage](short-lineage.json) and [restricted generation](short-isolated-generations.json)
 agree on 317617da, 0ca22952 and 9cd372b1, including the three stale or
 invalid edit refusals. The [admission run](short-admission.json) found
-831 generated functions, zero inherited Wasm bodies and 652 application
+831 generated functions, zero inherited Wasm bodies and 647 application
 callbacks in 22 groups. The exact declaration and rule revision still
 match the saved publisher refusals. The final command fails with
 `Unresolved runtime inventory` as expected.
@@ -500,7 +500,7 @@ and owner. This also pins the surrounding bindings used by each helper.
 Changing either module leaves all 11 in the application inventory. Changing
 the recorded location or digest fails the site check.
 
-On 5d101955 and 317617da the reviewed counts are 652 application and
+On 5d101955 and 317617da the eleven approvals reduced the counts to 652 application and
 177 generic, with 829 total unchanged. The earlier 663 and 166 counts in
 historical signing reports remain correct for those other images.
 
@@ -526,4 +526,55 @@ wrong field type. Editing after preparation produced no submission.
 The final signed operations matched the displayed list plus the Testnet
 signal. No publisher request was made. Operation choice, schema rules,
 label construction, submission and signing remain separate from the five
-helpers. No callback classification changes in this run.
+helpers. The five original occurrences were subsequently reviewed.
+
+### Studio numeric checks and graphical path style
+
+[Review of the five JSON helpers](https://github.com/afflom/prism-console/pull/8#issuecomment-7973827382)
+applies to the exact 690464f9 controller with the two reviewed edge
+modules. Application callbacks now total 647 and generic callbacks 182.
+The 22 groups remain open. The new parser below changes the controller
+and requires a fresh review before classification on that image.
+
+An overflowing exponent in a nested value previously became infinity and
+then null during serialization. The parser now walks the parsed containers
+and rejects a non-finite number before committing any edit. This is in
+the source installer and the separate Studio development build. Earlier
+pinned images retain their original code.
+
+Run in build/dispatch-model with the short-scopes image and contributor seed.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node --expose-gc --max-old-space-size=2100 tests/studio-types.mjs
+node tests/studio-types-browser.mjs
+node tests/studio-types-mutations.mjs
+node --max-old-space-size=2400 bootstrap/studio-paths.mjs
+node tests/studio-primitives.mjs
+node --max-old-space-size=2450 tests/studio-paths.mjs --browser
+node --max-old-space-size=2450 tests/studio-paths.mjs
+node --max-old-space-size=2450 tests/studio-paths.mjs --portable
+cmp build/studio-paths-native.json build/studio-paths-portable.json
+node tests/studio-types-browser.mjs --full-paths
+node --expose-gc tests/stage.mjs --bundle build/studio-paths-native.json
+```
+
+The source rebuild 6b55ba69 passed 114 checks and Chromium. All 20
+mutations failed, including removal of the nested numeric guard.
+The [graphical edit](studio-paths-browser.json) selects full paths in
+the installed f26824e3 development editor. Its compiler shares repeated
+control-label and transition predicates to stay within the expression
+limit. The style can be compact or full. Invalid text, an unrelated
+control and an unknown operation failed. The accepted edit changes only
+the style in the workspace source. The generated controller differs only
+in the UI model commitment. The kernel stays identical.
+
+The [child journey](studio-paths-journey.json) shows full payload paths
+and the same operation edit as the original. Empty object and array edits
+refused nested overflows without changing the list, then accepted finite
+numbers. The child passed 86 staging checks per engine. The editor has
+31,163 escaped bytes available for both evidence documents and the child
+31,172. These experiments use a local fixture and disposable credentials.
+
+Native and portable emitted the same 8,357,849-byte child
+`daddd6bdceb5de91383c73feb0f909fdce777194e41f024821f8f92ebfdc2dcd`.

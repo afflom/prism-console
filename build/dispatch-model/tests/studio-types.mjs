@@ -166,6 +166,21 @@ function refuse(field,text,message,prepare,batch=original,index=1){
  local.push({field,entered:text,refused:reason});
  checks++;
 }
+// JSON.parse accepts overflowing exponents. Object or array edits must
+// reject them before JSON.stringify could silently store a null.
+for(const [initial,invalid,valid] of [
+ [{},'{"count":1e999}','{"count":1e3}'],
+ [[], '[{"deep":[-1e999]}]', '[{"deep":[-1.25]}]']
+]){
+ const batch=structuredClone(original);
+ batch[1].payload.extra=initial;
+ refuse('extra',invalid,/Finite numeric value required/,null,batch);
+ const fresh=box(batch),rows=render(fresh,1);
+ updateStudioValue(rows.extra,valid);
+ batch[1].payload.extra=JSON.parse(valid);
+ assert.deepEqual(JSON.parse(fresh.value),batch);
+ checks++;
+}
 for(const text of ['yes','1','TRUE',''])refuse('sampled',text,/Boolean value required/);
 refuse('limits'+sep+'enabled','0',/Boolean value required/);
 for(const text of ['','abc','0x10',' 3','3 ','1e999','01','.5','Infinity'])refuse('count',text,/Finite numeric value required/);

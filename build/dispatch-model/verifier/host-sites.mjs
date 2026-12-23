@@ -38,11 +38,23 @@ const edgeSites=[
  ["serveGraphPreview","hash","fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035","generic-crypto",["runSavedMachine","compareIsolated"]],
  ["serveGraphPreview","escape","da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8","generic-display",["serveGraphPreview"]]
 ];
+// #8 issuecomment-7973827382. The two compact builds share one
+// controller. Scope these JSON helpers to that controller only.
+const studioSites=[
+ ["loadPlatformData","parseTypedValue","13d9245960fbc16116847723ef2e0d089deee6e9c3483fa6dda208477fa1e584","generic-json",["renderStudioFields"]],
+ ["loadPlatformData","kind","8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec","generic-json",["renderStudioFields"]],
+ ["loadPlatformData","sameTypes","6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f","generic-json",["renderStudioFields"]],
+ ["loadPlatformData","(anonymous)","08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849","generic-json",["renderStudioFields"]],
+ ["loadPlatformData","visit","409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709","generic-json",["renderStudioFields"]]
+];
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
  if(!reviewedPairs.some(([b,e])=>b===browser&&e===edge))return;
- if(path==='/manager-app.js')matchSites(rows,tree,browserSites);
+ if(path==='/manager-app.js'){
+   matchSites(rows,tree,browserSites);
+   if(browser===reviewedPairs[0][0])matchSites(rows,tree,studioSites);
+ }
  if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
 }
 export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}

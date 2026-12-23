@@ -13,7 +13,8 @@ import {capturedPosts} from './fixtures.mjs';
 
 const here=path=>new URL(path,import.meta.url);
 const expanded=process.argv.includes('--expanded');
-const input=fs.readFileSync(here(shortScopes?'../'+scopePath:expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json'));
+const full=process.argv.includes('--full-paths');
+const input=fs.readFileSync(here(full?'../build/studio-paths-native.json':shortScopes?'../'+scopePath:expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json'));
 if(shortScopes)assert.equal(createHash('sha256').update(input).digest('hex'),scopePin);
 const bundle=JSON.parse(input);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -66,7 +67,7 @@ try{
  const sep=JSON.parse(fs.readFileSync(here('../models/studio-types.json'))).fields.separator;
  const seconds='limits'+sep+'window'+sep+'seconds';
  const form=by('studio-schema-fields'),box=by('studio-payload-input'),out=by('studio-output');
- const field=label=>form.getByLabel(label,{exact:true});
+ const field=label=>form.getByLabel(full?'payload'+sep+label:label,{exact:true});
  const shown=async()=>JSON.parse(await box.inputValue());
  const keyIn=async(label,text)=>{
   const control=field(label);
@@ -84,6 +85,21 @@ try{
   await page.goto(origin+'/#studio');
   await form.getByRole('button',{name:'#2 '+batch[1].op}).click();
   await field(seconds).waitFor();
+ }
+ if(full||(!expanded&&!shortScopes)){
+   const test=structuredClone(original);
+   Object.assign(test[1].payload,{emptyObject:{},emptyArray:[]});
+   await load(test);
+   for(const [label,bad,good] of [['emptyObject','{"count":1e999}','{"count":7}'],
+     ['emptyArray','[{"nested":[-1e999]}]','[{"nested":[0.25]}]']]){
+     const before=await box.inputValue();
+     await field(label).fill(bad);
+     await page.waitForFunction(()=>document.getElementById('studio-output').textContent.startsWith('Field type error: Finite numeric value required'));
+     assert.equal(await box.inputValue(),before);
+     await field(label).fill(good);
+     test[1].payload[label]=JSON.parse(good);
+     assert.deepEqual(await shown(),test);
+   }
  }
  await load(original);
  const labels=await form.locator('input').evaluateAll(items=>items.map(i=>i.getAttribute('aria-label')));
@@ -172,7 +188,7 @@ try{
  const signal=reviewStatement(later,statement.predicate);
  assert.equal(Buffer.from(capturedPosts.at(-1).spec.content.envelope.payload,'base64').toString(),envelope.payloadBase64);
  assert.deepEqual(errors,[]);
- const report={...(shortScopes?{bundleSha256:scopePin}:{}),environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
+ const report={...(full?{bundleSha256:createHash('sha256').update(input).digest('hex'),nestedOverflowsRefused:2}:shortScopes?{bundleSha256:scopePin}:{}),environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
   bundleSha256:(await import('node:crypto')).createHash('sha256').update(JSON.stringify(bundle)).digest('hex'),
   fields:labels,diff:[change],
   steps:['click Advanced Raw JSON','fill the operation list','click operation #2','click the field, select all, type 45','type yes into sampled (refused)','type none into parent (refused)',
@@ -180,7 +196,7 @@ try{
   lastAccepted:{seconds:keptSeconds,count:keptCount},serverTypeRefusal:serverVerdict.contradictions.map(c=>c.code),
   editAfterPreparation:'Graph changed. Review it again.',submittedWhileEdited:0,finalBatchDiff:semanticDiff(result,later),
   signedStatement:{operationsEqualShownList:true,appendedSignal:signal.payload.prism,candidate:answer.candidateUuid},pageErrors:errors.length};
- fs.writeFileSync(here(shortScopes?'../build/short-studio.json':expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(here(full?'../build/studio-paths-journey.json':shortScopes?'../build/short-studio.json':expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
  console.log('typed Studio fields in Chromium: passed');
 }finally{await browser.close()}
