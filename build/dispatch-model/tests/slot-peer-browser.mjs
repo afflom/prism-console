@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {origin} from './publisher-resolver.mjs';
 
-export async function observe(slot,env,pair,subject){
+export async function observe(slot,env,pair,subject,recorder){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
+   if(recorder)await recorder.attachPage(page,origin);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
@@ -41,5 +42,10 @@ export async function observe(slot,env,pair,subject){
    assert.equal(proof.subject,subject);
    assert.deepEqual(errors,[]);
    console.log('Chromium verified holder');
+   if(recorder){
+     await recorder.flush();
+     const {verdict,samePrincipalInvariant,signedPeer}=proof;
+     return {engine:"Chromium "+browser.version(),observed:{verdict,samePrincipalInvariant,signedPeer}};
+   }
  }finally{await browser.close()}
 }

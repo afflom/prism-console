@@ -2,7 +2,7 @@ import {generateKeyPairSync,randomBytes,sign,verify,createPublicKey,createHash} 
 import {fork} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {fixtureDirectory} from './runtime.mjs';
 import {slotProbe} from './slot-probe.mjs';
@@ -26,6 +26,9 @@ const ends=Object.fromEntries((await Promise.all(Object.keys(uris).map(start))).
 const peer={publisher:model.publisher};
 const matrix=[];
 try{
+const at=process.argv.indexOf('--capture');
+const replay=at<0?null:(await import(resolve(process.argv[at+1],'tests/peer-replay.mjs'))).peerReplay(raw,origin,probe.ledgerSha256);
+const results=[];
  for(const [role,end] of Object.entries(ends)){
    peer[role]={uri:end.uri,key:end.key,port:end.port};
    await end.tell({grant:{subject,key}});
@@ -79,7 +82,7 @@ try{
      await exercise('verified',200);
      if(process.argv.includes('--browser')){
        const {observe}=await import('./slot-peer-browser.mjs');
-       await observe(slot,env,pair,subject);
+       results.push(await observe(slot,env,pair,subject,replay?.start()));
      }
      for(const fault of ['key','expired','signer','revoked']){
        await ends.peer.tell({fault});
@@ -88,6 +91,7 @@ try{
      await ends.peer.tell({fault:null});
    }finally{await slot.close()}
  }
+ replay?.finish(results);
  assert.equal(probe.writes(),1);
  assert.deepEqual(resolver.unknown,[]);
  writeFileSync('build/slot-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
