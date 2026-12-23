@@ -87,7 +87,8 @@ node tests/provider-link-hosted.mjs --state /path/private/j32-state.json --local
 
 `--prepare` chooses a fresh handle and Ed25519 key and prints the account-bound nonce
 (`sha256("uor.oidc-link.v1:<subject>:<publicKeyRaw>")`) and the client audiences accepted by the
-assessed model. `--local` serves the contributor child `197b975a…82cd` over local HTTP on an
+assessed model. Use one prepared state per run; if a run stops after enrollment, prepare a fresh
+handle and key. `--local` serves the contributor child `197b975a…82cd` over local HTTP on an
 isolated in-memory ledger and sends provider verification to the live Google tokeninfo endpoint.
 To run against an already served isolated environment instead, supply `--origin https://<origin>
 --candidate <sha256> --ledger <sha256>` (or `--installation <verified.json>` from #35); every `/mcp`

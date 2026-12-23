@@ -286,6 +286,9 @@ try{
     state.enrolled=true;
     writePrivate(statePath,JSON.stringify(state,null,2)+'\n',true);
   }
+  const enrolledAccount=await readAccount(ownerToken);
+  assert.equal(enrolledAccount?.handle,state.handle,'Enrolled handle differs from the prepared state');
+  assert.equal(enrolledAccount?.account?.publicKeyRaw,state.publicKeyRaw,'Enrolled key differs from the prepared state');
   const openBrowser=async seed=>{
     const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j32-profile-'));
     const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,
