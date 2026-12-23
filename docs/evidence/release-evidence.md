@@ -1048,3 +1048,48 @@ The isolated fixture checked 174 signatures for 40 non-evidence assets
 and recorded 173 writes. Only runtime-capabilities.json was refused,
 at rank 30. The independent replay rejected truncation and 16 other
 mutations. No installed ledger, release signature or promotion was used.
+
+### Shared browser measurement
+
+Use the [51a56416 build](https://github.com/afflom/prism-console/blob/f7065f7/docs/evidence/shared-browser.md).
+This replay used #8 f3cacf2, #27 36b892e, #34 e5e0f42 with the added
+measurement row, and #38 7adfa85. I independently rebuilt the image from
+0f1db844 through c02bcefe with both engines. I also recovered identical
+bytes with [the fixture on #27](https://github.com/afflom/prism-console/blob/5887ce8/build/dispatch-model/tests/shared-browser-fixture.mjs).
+The fixture's b2414887 installation has a different origin and kernel.
+Its results cannot stand in for measurements on 51a56416.
+
+Run in build/dispatch-model with the locked dependencies, contributor
+transcript, Chromium and the catalog-pinned wasm-tools binary. For a
+checkout of #27 at 5887ce8, `node tests/shared-browser-fixture.mjs` restores
+build/shared-browser.json. Copy only that file to #34's build directory.
+
+```sh
+export PRISM_MEASURE_IMAGE=shared-browser
+node tests/capability-transcript-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/release-image-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The [pending review](shared-browser-review.json) covers the 8,349,029-byte
+distribution. Both engines checked 15 script chunks before the signed
+fixture. On 40 non-evidence assets the fixture verified 174 signatures,
+recorded 173 writes and refused the runtime declaration. The independent
+review refused a truncated asset and 16 other changes. The capability
+run exercised 11 checks on both engines, inventoried 35 advertised
+capabilities and rejected 21 substitutions. Only runtime.accepted failed.
+
+The [measurement](shared-browser-measurement.json) records 36 positive
+and 79 negative standards cases per engine. Both engines agreed on their
+records digest. The two evidence bodies have 39,992 bytes available,
+including the 414 bytes occupied by placeholders. The measured witness
+uses 20,943 escaped bytes and the transcript uses 8,592. The in-memory
+copy is 8,378,150 bytes, leaving 10,457. The comparison allowed changes
+only to those two bodies. Rank 28 cleared. Ranks 30 and 32 still refused,
+and all 12 signed local counterexamples failed despite success telemetry.
+Independent reassembly produced SHA-256
+`a2cfd15fc2d281bf5f2e1ec4999b1074275d7641243f81adabf762c9ebe4cac4`
+for the refused copy. Adding one trailing space failed the comparison.
+No publisher approval or activation was attempted.
