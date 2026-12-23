@@ -31,10 +31,10 @@
     }
   },
   "combined": {
-    "sha256": "15de18b47a838046c4d455bdaf233427cacabbb604c37477d99455db02d632bd",
-    "bytes": 8338221,
+    "sha256": "59bc5508d9fc5edf3b17b8e115550ff01492472f8f3a74e33c97f070751ea026",
+    "bytes": 8350507,
     "openGroups": 22,
-    "openCallbacks": 707,
+    "openCallbacks": 706,
     "group": {
       "callbacks": 90,
       "bytes": 24181

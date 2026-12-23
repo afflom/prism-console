@@ -17,7 +17,7 @@ const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.asset
 // --source compares the source file before the compiler has built an image.
 // --combined takes the integrated #8 image of the day, without and with it.
 const early=flag('source'),combined=flag('combined'),name=combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
-const priorRaw=read(combined?'stream-clock':'release-selection');
+const priorRaw=read(combined?'clock-effects':'release-selection');
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
 const model=early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
 const inline=JSON.stringify(model);
