@@ -96,6 +96,12 @@ const accessSites=[
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
+// The partition correction was tested separately with the projected
+// successor rules. Its immediate predecessor failed signed staging.
+export const reviewedSuccessorImages=Object.freeze([
+ '91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2',
+ 'd96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548'
+]);
 const routedImages=new Set([
  '6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
  'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f'
@@ -117,14 +123,17 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
  const routed=browser==='fe19077d04e5b984702913be730ff3de7e82af62fa853d736e1da82426ed1a79'&&
    edge==='a72cb0714d6e381e378f0ea241bd3610810efc762bd90f2c679c1dba35ae4239'&&
    routedImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
- const authority=routed||corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
+ const successor=browser==='640fc89d8098a7dbb9d41e007cd2de67d0036a28a8cd314a0e424069170f69ad'&&
+   edge==='a72cb0714d6e381e378f0ea241bd3610810efc762bd90f2c679c1dba35ae4239'&&
+   reviewedSuccessorImages.includes(createHash('sha256').update(JSON.stringify(bundle)).digest('hex'));
+ const authority=successor||routed||corrected||(edge==='5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281'&&
    authorityImages.has(createHash('sha256').update(JSON.stringify(bundle)).digest('hex')));
  const clock=approvedImage&&edge==='d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e'&&
    createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===approvedImage;
  if(authority||clock){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites,...combinedSites.filter(t=>!inEdge(t))]);
-   if(routed&&path==='/manager-app.js')reviewRoutedHandoff(rows,tree);
+   if((routed||successor)&&path==='/manager-app.js')reviewRoutedHandoff(rows,tree,successor);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...(authority?accessSites:[])]);
    return;
  }
@@ -161,18 +170,20 @@ function insideOwner(tree,owner,hits){
    (c.line!==start.line||c.column>=start.column)&&(c.line!==end.line||c.column<end.column));
 }
 // matchHandoffHelpers checks the entire sequence, including the changed
-// successor operations. Only these unchanged owners implement the reviewed
+// successor operations. Only these owners implement the reviewed
 // interpreter and protocol adapters. Preserve the five more specific labels.
-function reviewRoutedHandoff(rows,tree){
+function reviewRoutedHandoff(rows,tree,successor){
  const group=rows.find(r=>r.entry==='requireMatch');
  assert.equal(group.classification.category,'model-target');
  const owners=['requireMatch','isReceipt','handoffRule','reviewStep','measured',
    'checkPrivatePlan','joinBytes','resumePins','saveHandoff','loadHandoffFile',
    'reviewHandoff','sameBytes','displayHandoff','coversStandards',
+   ...(successor?['admittedReceipt','attachSuccessor']:[]),
    'preparedStatement','checkedReviewStatement','stageParts'];
  const sites=owners.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
  const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   successor?'f9efe8ebf15193edf8ebe21bba375eeb710be7830d49b6722f9dce2fb69d5315':
    '4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2','Changed handoff inventory');
  for(const [owner,hits] of sites)for(const hit of hits){
    assert.equal(hit.kind,'library');

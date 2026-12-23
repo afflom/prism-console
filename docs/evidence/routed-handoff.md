@@ -75,3 +75,61 @@ an older keypair without a vault index kept the selected key through
 a second enrollment attempt and reload. Both keys remained available
 and the original signed successfully. The test stops at the request
 to prepare enrollment and makes no provider or publisher calls.
+
+## Projected successor and corrected authority partitions
+
+Both engines reproduced the two builds in this review.
+
+| Build | SHA-256 | Bytes before evidence |
+| --- | --- | ---: |
+| authority-parts | `91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2` | 8,358,540 |
+| authority-text | `d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548` | 8,311,703 |
+
+The consumer test compares the controller, worker, handoff model
+and partition rules across these two builds. Both use the model for the attachment endpoint, transport,
+evidence, reply predicates and receipt comparison. The two controller
+functions apply those predicates and bind the result to the live release
+and the browser's admitted receipt. The partition adapter interprets
+the prefix and alphabet from the file rule.
+
+From `build/dispatch-model`, start with the
+[device storage build](authority-sites.md#device-key-persistence-before-enrollment).
+
+```sh
+node bootstrap/measured-operands.mjs --successor-policy
+node --max-old-space-size=2650 tests/successor-policy.mjs
+node bootstrap/measured-operands.mjs --authority-parts
+node tests/authority-parts.mjs
+node bootstrap/measured-operands.mjs --authority-text
+node tests/successor-consumer.mjs
+for image in --authority-parts --authority-text
+do
+  node tests/authority-helpers.mjs "$image"
+  node tests/custody-commit.mjs "$image"
+  node tests/routed-handoff.mjs "$image"
+done
+```
+
+The consumer test runs the emitted functions of cc6c9f96,
+9571739d, 91c8d15c and d96a42f5 with a simulated endpoint. It independently assembles
+the expected asset bytes, receipt, identity and standards values and
+compares the exact outgoing request. All four controllers refused
+the same 37 cases apiece. These include nine failed documents with
+recomputed final hashes and two changes during the request. A copy of
+an admitted receipt and a subsequent mutation of the original both
+failed. The browser storage test also passed on both reviewed builds with both
+existing account formats.
+
+The partition test reproduces the truncated authority on 9571739d,
+checks the correction against those same bytes and verifies 160 shifted
+boundaries. The earlier image is retained for regression only.
+
+On each reviewed build, 49 handoff sites match the 19 reviewed functions. All 19
+coordinated substitutions failed. Five sites already have specific
+labels among the 38 browser and worker primitives. The additional 44
+sites and the 26 storage callbacks bring the total to 256 generic and
+619 application callbacks. The eight remaining application callbacks
+in the handoff group belong to `checkedGraphOperations`. An unrelated
+asset change restores all 58 handoff sites to the application inventory.
+The 21 remaining groups still require review or model changes before
+runtime admission. This run makes no publisher submission.

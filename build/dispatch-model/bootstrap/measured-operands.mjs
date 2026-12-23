@@ -1,3 +1,4 @@
+import {installIdentityObservations} from './identity-observations.mjs';
 import {installAuthorityParts} from './authority-parts.mjs';
 import {installSuccessorPolicy} from './successor-policy.mjs';
 import {installEffectRoutes} from './effect-routes.mjs';
@@ -22,8 +23,11 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
+   '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
  ['--authority-editor',['authority-text','authority-editor',installWorkspaceEditor,
    'd96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','c20e4001a2564dc95305754b515f51a658783fd557ebec34c71387f37b4389ef']],
+ ['--identity-observations',['authority-text','identity-observations',installIdentityObservations,'d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548','99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354']],
  ['--authority-text',['authority-parts','authority-text',installTextTest,'91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2','d96a42f5adce09312cc5270389e938c03bc409909e652c2dd8a6a31c022d3548']],
  ['--authority-parts',['successor-policy','authority-parts',installAuthorityParts,'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a','91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2']],
  ['--successor-policy',['custody-commit','successor-policy',installSuccessorPolicy,
@@ -82,7 +86,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

@@ -900,3 +900,66 @@ and agreed with an independent match over the complete text. The
 independent staging plan also reproduced each browser chunk on both
 images. Changing the prefix or alphabet failed review. This change
 does not transfer the earlier review of stageParts to the new helper.
+
+### Successor policy regression inventory
+
+The [9571739d index](authority-runtime/9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a-index.json)
+has SHA-256 e73e03daf8afe162f70fb587f6463b23c3dcc34437c7140a62aa2eb70a6ca5e2.
+Use the peer-address runtime-admission command above with
+`build/successor-policy.json`, the digest in the index filename and
+the worker digest in the index. Native and portable runs agreed on
+42 outputs and the two isolated descendants 0479e3a6 and eb66e7dd.
+All 158 forms and 40 direct fields submitted. None of 831 Wasm functions
+were inherited. The uncorrected build still had 22 open groups and
+both engines refused ranks 30 and 32. The declaration, rule revision
+and results matched the recorded publisher check. This historical
+comparison predates the corrected partition review and cannot establish
+staging success.
+
+### Identity observations
+
+From the [authority text build](named-text-test.md#authority-partition-build)
+in build/dispatch-model, with Chromium installed, run
+
+```sh
+node --max-old-space-size=2650 bootstrap/measured-operands.mjs --identity-observations
+node --max-old-space-size=2500 tests/identity-observations.mjs
+CHROMIUM=/usr/bin/chromium node tests/identity-browser.mjs --identity-observations
+```
+
+Both engines emitted
+99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354
+(8,319,637 bytes, 68,970 free before evidence). The compiler checks
+the identity rules along with the existing projection policy. The
+browser applies eight groups of predicates using the existing handoff
+interpreter. Account and profile binding, visibility, authentication,
+permission to request a signed check, and the returned envelope and
+statement fields are now explicit in runtime.interop.decisions.
+Authentication requires boolean true and contract views must be an
+array. The adapter still performs the GraphQL reads, computes digests,
+checks encoding and validity intervals and displays the verdict.
+These changes have no independent classification here.
+
+The tests rejected 42 missing or invalid facts, eight rule deletions
+and five browser substitutions. Native and portable compilation refused
+a missing request, contract or statement condition. Chromium verified
+the holder and refused 16 altered receipts. Revocation failed, a service
+outage returned incomplete and recovery verified the holder again.
+
+### Corrected authority partition inventory
+
+The [91c8d15c index](authority-runtime/91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2-index.json)
+has SHA-256 e8f0fa8d4283d2846310ccd13fff9c367e94a0fc4a4e290980df1005bfbe9350.
+The worker digest is identical to the previous regression case.
+Use the same command with `build/authority-parts.json` and these pins.
+Native and portable execution agreed on all 42 outputs and the isolated
+descendants e6154109 and aef25fc9. Chromium submitted 158 forms and 40
+direct fields. None of 831 Wasm functions were inherited.
+
+After [independent review](routed-handoff.md#projected-successor-and-corrected-authority-partitions)
+619 application and 256 generic callbacks remain. Of 22 model groups,
+21 still have application callbacks. The strict command fails on that
+count. Both engines reproduced the recorded publisher refusal at ranks
+30 and 32, including the counterexamples. The [separate signed staging
+and measurement](https://github.com/afflom/prism-console/blob/3aa23cb/docs/evidence/release-evidence.md#successor-policy-and-authority-staging)
+left 946 bytes available after evidence attachment in the measurement copy.

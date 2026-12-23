@@ -10,10 +10,12 @@ into the console.
 |---|---|---|---|
 | Before, [`--routed-text`](named-text-test.md) | `dad17f6f…` | 8,304,815 | 83,792 |
 | After, `--workspace-editor` | `f450f767…` | 8,317,949 | 70,658 |
-| Newest build, [`--authority-text`](authority-sites.md) | `d96a42f5…` | 8,311,703 | 76,904 |
-| After, `--authority-editor` | `c20e4001…` | 8,324,833 | **63,774** |
+| [`--authority-text`](authority-sites.md) | `d96a42f5…` | 8,311,703 | 76,904 |
+| After, `--authority-editor` | `c20e4001…` | 8,324,833 | 63,774 |
+| Newest build, `--identity-observations` | `99642ea5…` | 8,319,637 | 68,970 |
+| After, `--observed-editor` | `9bea3a7a…` | 8,332,767 | **55,840** |
 
-The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 34,600 are left.
+The step costs 13,134 bytes. The two evidence documents need about 29,100, so about 26,700 are left.
 
 Files: [code](../../build/dispatch-model/src/workspace-editor.js),
 [transform](../../build/dispatch-model/bootstrap/workspace-editor.mjs),
@@ -56,6 +58,7 @@ yet. `ui.configuration.authoring` keeps the actions and modes it already held.
   this step, `d2662f13…`: 394 staged records, 7 refused submissions and 9 refused private reviews. Its console is
   the same as in `f450f767`, byte for byte. Only the compiler's check of the model moved.
   One recorded text differs, as [before this step](named-text-test.md).
+- On `9bea3a7a` only the rebuild on both engines and `runtimeReview` ran, which pins the same functions.
 - **Not run:** Chromium, and a live Testnet.
 
 **Stricter in one way:** where two values must be equal, two missing values no longer count as
@@ -98,6 +101,7 @@ From `build/dispatch-model`, with the parents built as in [authority-sites](auth
 ```sh
 node --max-old-space-size=2600 bootstrap/measured-operands.mjs --workspace-editor   # on --routed-text
 node --max-old-space-size=2600 bootstrap/measured-operands.mjs --authority-editor   # on --authority-text
+node --max-old-space-size=2600 bootstrap/measured-operands.mjs --observed-editor    # on --identity-observations
 node --max-old-space-size=2200 tests/workspace-editor.mjs
 ```
 

@@ -1,6 +1,7 @@
 // Independent replay of the earlier handoff inventory against each complete
 // projection. Run together with tests/authority-helpers.mjs --routed.
 import assert from 'node:assert/strict';
+import {successor,successorImages} from './successor-images.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
@@ -9,12 +10,30 @@ import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const prior=JSON.parse(readFileSync('../../docs/evidence/release-sites.json'));
+assert.equal(process.argv.length,successor?3:2);
 const owners=prior.groups.find(g=>g.group==='requireMatch').functions.filter(f=>f.name!=='checkedGraphOperations');
 assert.equal(owners.length,17);
+if(successor){
+ // The final stageParts nested predicate is unchanged. Only the outer
+ // function and the two new consumers differ from release-sites.
+ const stage=owners.pop();
+ assert.equal(stage.name,'stageParts');
+ const site=(name,sha256,offset=0)=>({name,sha256,offset});
+ const declaration=(name,sha256,...nested)=>({name,sha256,sites:[site(name,sha256),...nested]});
+ owners.splice(owners.findIndex(f=>f.name==='preparedStatement'),0,
+   declaration('admittedReceipt','2a8355c2d2f3e829f0601db9d3f4e21bcc62fd2e96ff2e83feb1912cc837062d'),
+   declaration('attachSuccessor','cbe46f5eaab3719df2fac90273516a8e22ba131f70c81db66892ee8109b94879',
+     site('text','114c8bd86b50116ec8adaedd0ee5ff7d2fcd2548e1b6fc714b257043cb87b668',113),
+     site('hash','211959013215397a55768e6dbdde3d005e9d7168b284b8a27bb53bb485b61749',146),
+     site('check','afd711837352dc62d49e019f5567bcc6225ca42991db08b889c2d76c7ce32af5',246)));
+ owners.push(declaration('stageParts','9899cb9f916b169a3aa65425762a383d598c659e0999cfa3df47c2a5e00aa5a4',stage.sites[1]));
+}
 const inventory=owners.map(f=>[f.name,f.sites.map(c=>[c.name,c.sha256])]);
-assert.equal(sha(JSON.stringify(inventory)),'4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2');
+assert.equal(sha(JSON.stringify(inventory)),successor?
+ 'f9efe8ebf15193edf8ebe21bba375eeb710be7830d49b6722f9dce2fb69d5315':
+ '4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2');
 const path='/manager-app.js',library='/artifacts/prism-runtime-library.json';
-const images={
+const images=successor?{[successor]:successorImages[successor]}:{
  'routed-headers':'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
  'routed-text':'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f'
 };
@@ -58,7 +77,7 @@ for(const [name,pin] of Object.entries(images)){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {callbacks,decisions}=runtimeReview(bundle);
  const row=callbacks.modules.find(m=>m.path===path).rows.find(r=>r.entry==='requireMatch');
- assert.equal(row.callbacks.length,60);
+ assert.equal(row.callbacks.length,successor?58:60);
  const starts=[0];
  for(const match of text.matchAll(/\n/g))starts.push(match.index+1);
  const code=[],settings={};
@@ -92,16 +111,18 @@ for(const [name,pin] of Object.entries(images)){
    const altered={...bundle,assets:{...bundle.assets,
      [path]:{...bundle.assets[path],bodyText:change(text)},
      [library]:{...bundle.assets[library],bodyText:JSON.stringify(lib)}}};
-   assert.throws(()=>runtimeReview(altered),/Changed handoff helper/,f.name);
+   const projected=['admittedReceipt','attachSuccessor'].includes(f.name);
+   assert.throws(()=>runtimeReview(altered),projected?/Changed successor declaration/:/Changed handoff helper/,f.name);
  }
- assert.equal(checked,44);
- assert.equal(row.callbacks.filter(c=>c.reviewed?.category==='generic-interpreter').length,39);
- assert.equal(decisions.modelTargets.find(r=>r.entry==='requireMatch').library,15);
+ assert.equal(checked,successor?49:44);
+ assert.equal(row.callbacks.filter(c=>c.reviewed?.category==='generic-interpreter').length,successor?44:39);
+ const remaining=decisions.modelTargets.find(r=>r.entry==='requireMatch').library;
+ assert.equal(remaining,successor?8:15);
  exercise(code,settings);
  const html=bundle.assets['/index.html'];
  const changed={...bundle,assets:{...bundle.assets,'/index.html':{...html,bodyText:html.bodyText+' '}}};
  const fallback=runtimeReview(changed).decisions;
- assert.equal(fallback.modelTargets.find(r=>r.entry==='requireMatch').library,60);
- assert.equal(fallback.counts.modelTargetCallbacks,703);
- console.log(name,checked,'sites,',owners.length,'substitutions refused, 15 application sites remain in requireMatch');
+ assert.equal(fallback.modelTargets.find(r=>r.entry==='requireMatch').library,row.callbacks.length);
+ assert.equal(fallback.counts.modelTargetCallbacks,successor?727:703);
+ console.log(name,checked,'sites,',owners.length,'substitutions refused,',remaining,'application sites remain in requireMatch');
 }

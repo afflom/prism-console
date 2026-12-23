@@ -3,6 +3,7 @@
 import {chromium} from 'playwright';
 import {parse} from 'acorn';
 import assert from 'node:assert/strict';
+import {successor,successorImages} from './successor-images.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {verifyHandleBrowser} from '../verifier/handle-browser.mjs';
@@ -18,7 +19,7 @@ function read(name,digest){
  const bundle=JSON.parse(bytes),script=bundle.assets['/manager-app.js'].bodyText;
  const review=runtimeReview(bundle);
  assert.equal(review.bundleSha256,digest);
- if(name==='custody-commit'){
+ if(name!=='routed-headers'){
    const storage=review.decisions.generic.find(r=>r.entry==='openCustodyDb');
    assert.deepEqual([storage.category,storage.library,storage.mixed],['generic-storage',26,0]);
    assert.ok(review.decisions.modelTargets.some(r=>r.entry==='ensureLocalCustodyKey'));
@@ -38,7 +39,9 @@ function read(name,digest){
  return {parts,script,profile:model.accountProfile};
 }
 const parent=read('routed-headers','6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9');
-const current=read('custody-commit','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e');
+assert.equal(process.argv.length,successor?3:2);
+const current=successor?read(successor,successorImages[successor]):
+ read('custody-commit','cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e');
 for(const name of ['custodyGetAllVaultKeys','ensureLocalCustodyKey','enrollNewUserAccount']){
  for(const [a,b] of [[parent,current],[current,parent]]){
    const mixed=a.script.replace(a.parts[name],()=>b.parts[name]);
