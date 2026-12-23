@@ -1,6 +1,6 @@
 import {readerOptions} from './reader-options.mjs';
-const {image:selection,compiler}=readerOptions(['--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
-import {combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
+const {image:selection,compiler}=readerOptions(['--reader-session','--browser-order', '--combined-ports', '--stage-ports', '--reader-flow'],true);
+import {readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
+import {sessionDigests,stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -24,10 +24,11 @@ function load(name,pin){
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const joined=selection==='--browser-order';
-const integrated=selection==='--combined-ports';
+const scoped=selection==='--reader-session';
+const integrated=scoped||selection==='--combined-ports';
 const ports=integrated||selection==='--stage-ports';
 const reader=ports||selection==='--reader-flow';
-const child=integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const child=scoped?load('reader-session',readerSessionImage):integrated?load('combined-ports',combinedPortsImage):ports?load('stage-ports',stagePortsImage):reader?load('reader-flow',readerFlowImage):joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
 const controls=ports?[
@@ -54,7 +55,7 @@ if(compiler){
  process.exit(0);
 }
 function open({tree,text,pick,config,model:browse}){
- const names=['browseRecord','browseFirst','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
+ const names=['browseSigner','browseRecord','browseFirst','openBrowserUri','openPersonalAppStage','stepPersonalAppEvent','browseFlow','browseState',
   'browseStep','browseIs','journeyIs','handoffRule','graphValue','sameRecord','canonJsonStr'];
  const code=names.map(name=>{
   const found=tree.body.filter(n=>pick(n)===name);
@@ -80,7 +81,7 @@ function open({tree,text,pick,config,model:browse}){
    return 'r' in args?hold(receipts):args.u==='uor://read'?hold(reads):{resolveResource:{uri:args.u}};
   }};
  const api=Function(...Object.keys(env),code+'\nreturn {read:openBrowserUri,launch:openPersonalAppStage,step:stepPersonalAppEvent}')(...Object.values(env));
- return {...api,calls,receipts,events,reads,effects,page};
+ return {...api,state:env.state,calls,receipts,events,reads,effects,page};
 }
 const tick=()=>new Promise(done=>setImmediate(done));
 const receipt=verified=>({verifyEmissionReceipt:{verified,sourceModelKappa:'k',computedContentBlake3:'digest'}});
@@ -176,6 +177,26 @@ for(const [index,change] of changes.entries()){
   assert.equal(t.page.appStage.currentState,8);
  }
 }
+if(scoped){
+ for(const switchUser of [
+  state=>state.issuance={certificate:{subject:'uor://different'}},
+  state=>state.sessionLocked=true,
+  state=>state.custody={publicKeyRaw:'rotated'}
+ ])for(const rejected of [false,true])for(const kind of ['read','launch','step']){
+  const t=open(child);
+  if(kind==='step')await launch(t);
+  const work=kind==='step'?t.step('next'):kind==='launch'?t.launch('uor://new'):t.read('uor://read');
+  await tick();
+  const before=structuredClone([t.page,t.effects]);
+  switchUser(t.state);
+  const reply={read:t.reads,launch:t.receipts,step:t.events}[kind].at(-1);
+  if(rejected)reply.reject(Error('late'));
+  else reply.resolve({resolveResource:{uri:'uor://read'},...receipt(true),executionResult:{nextState:7}});
+  await work;
+  assert.deepEqual([t.page,t.effects],before,kind);
+ }
+ console.log('18 late reader, receipt and event replies suppressed');
+}
 if(ports){
  const uri='uor://new',t=open(child);
  await launch(t,uri);
@@ -218,8 +239,9 @@ for(const change of controls){
  assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
 }
 if(!compiler){
- const fixed=integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
- if(integrated){
+ const fixed=scoped?load('combined-ports',combinedPortsImage):integrated?load('combined-flows',combinedFlowsImage):ports?load('reader-flow',readerFlowImage):reader?load('session-pins',sessionPinsImage):joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ if(scoped)assert.deepEqual(source.runtime,fixed.source.runtime);
+ else if(integrated){
   const reference=load('stage-ports',stagePortsImage);
   assert.deepEqual(model,reference.model);
   const expected=structuredClone(fixed.source.runtime);
@@ -236,7 +258,7 @@ if(!compiler){
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
+ const names=scoped?Object.keys(sessionDigests):ports?Object.keys(portDigests):reader?[...Object.keys(readerDigests),'subscribeSource','drawerRequest']:Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
  assert.deepEqual(retained(child),retained(joined||reader?fixed:parent));

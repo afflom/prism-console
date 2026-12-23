@@ -35,6 +35,7 @@ export const streamRoute={rules:'9975e16e340cb240a55198145f7bb17f8eabf92c586471d
 export const routeDigest='2e71dcadf5feeead57ed3638175343d457506559e4637ccd01df4e54c2838821';
 export const browserOrder={"rules":"f9cb80ffe001bfce79b2ec33ca739513b13fafcbc7d491f75175961f702f967e","compiled":"deb1b004f45e06e49ec1be33dacf14253ae3a4df09ec66a21a687e2ea44a52e1"};
 export const drawerOrder={"rules": "f66d8e0d1310a8b6a75f214a97eb02c56e81ceb9dc0a9102265e66f500472f52", "compiled": "611e61e2e72b88663ab0584bdf4c09117c9a5f7d75fe1c6a15fdbce518786ab3"};
+export const sessionDigests={"drawerRequest":"008c5d6a788b1382f016002dbcdcecdc8152a479c727865a258341ad41f6d5e6","openBrowserUri":"3d642b4ef4803dd17ff90067a6f5f5158e188e3128ac668711afd13325c755fd","openPersonalAppStage":"32e9c59a6889565792c369645908fb6556f4776aa8386e875bd096a5d122e0b2","stepPersonalAppEvent":"997261596a70fb4b26674f79d6c58a8c823b176fbf39017877038643a075bf9f"};
 export const ownerDrawer='b57a88a3462c3603ac11cece52eae952c8c3ba1e515479e6bab033ae6f223543';
 export const pinDigests={savePersonalPins:'c7515367611fde46eb019a5035f54f4fab03dfebe32134e9b1d5b1844f63eb26',drawerRequest:'625fe382b54dd257280585c87bef93adbbc533b0523d31615eee79091fae94d9'};
 export const drawerOrderDigests={
@@ -150,6 +151,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
  assert.equal(navigation.length,1,'Changed browsing helper openBrowserUri');
  const [{start,end}]=navigation;
  const digest=sha(text.slice(start,end));
+ const scoped=profile===stagePorts&&digest===sessionDigests.openBrowserUri;
  const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
@@ -164,7 +166,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
    if(streams)for(const [name,hash] of Object.entries(streamDigests))known.set(name,hash);
    if(routed)known.set('subscribeSource',routeDigest);
    if(reader)for(const [name,hash] of Object.entries(readerDigests))known.set(name,hash);
-   assert.equal(digest,reader?readerDigests.openBrowserUri:guardedNavigation.get(ordered.rules),'Missing navigation guard');
+   assert.equal(digest,scoped?sessionDigests.openBrowserUri:reader?readerDigests.openBrowserUri:guardedNavigation.get(ordered.rules),'Missing navigation guard');
    known.set('openBrowserUri',digest);
    names.push('drawerRequest');
    for(const [name,hash] of Object.entries(orderedDrawer?drawerOrderDigests:collectionDigests))known.set(name,hash);
@@ -181,6 +183,7 @@ export function matchBrowsingHelpers(tree,text,browsing,driver){
   if(guarded)known.set('openBrowserUri',digest);
   if(reader){
    known.set('drawerRequest',ownerDrawer);
+   if(scoped)for(const [name,hash] of Object.entries(sessionDigests))known.set(name,hash);
    known.set('savePersonalPins',pinDigests.savePersonalPins);
   }else if(session&&found.get('drawerRequest')===pinDigests.drawerRequest){
    for(const [name,hash] of Object.entries(pinDigests))known.set(name,hash);

@@ -71,3 +71,35 @@ duplicate and conflicting image selectors before starting a browser or
 loading an image. The command checks exercise 18 invalid selections.
 All 8,000 paired sessions agreed. The integrated image passed ten
 display cases and refused twenty substitutions.
+
+## Pending replies across signer changes
+
+The combined-ports child `--reader-session` occupies 8,031,801 bytes
+with SHA-256
+`1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51`.
+Reader, launch and event operations capture the signer and credential
+before awaiting results. A change observed by the drawer also revokes the
+navigation ticket, including a lock followed by a return to the same
+identity. This guards pending updates. It does not purge browser history
+or revoke requests already sent.
+
+```sh
+node bootstrap/measured-operands.mjs --reader-session
+node --expose-gc tests/stage.mjs --bundle build/reader-session.json
+node tests/stage-commit.mjs --reader-session
+node tests/installed-intents.mjs --combined-flows
+node tests/installed-intents.mjs --combined-ports
+node tests/installed-intents.mjs --reader-session
+node tests/browsing-overlap.mjs --reader-session
+node tests/reader-display.mjs --reader-session
+node tests/browsing.mjs 8000 build/combined-ports.json build/reader-session.json
+```
+
+In isolated Chromium a delayed synthetic resolveResource reply changed
+the document, history and visible stage after switching subjects on both
+c1194cc9 and 7204f2e7. All three stayed clean on 1638ad93. The separate
+handler test rejected 18 delayed successes and failures across subject,
+lock and credential changes. There were no stale writes in 15 navigation
+overlaps. Both engines passed 16 chunks and 86 admission cases each.
+The initial comparison preserved all 557 approvals and 315 open callbacks.
+All 8,000 paired sessions agreed. Both compiler engines also rejected all five altered stage models on the 7204f2e7 parent.

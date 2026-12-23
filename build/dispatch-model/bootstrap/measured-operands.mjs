@@ -1,3 +1,4 @@
+import {installReaderSession} from './reader-session.mjs';
 import {installStagePorts} from './stage-ports.mjs';
 import {installReaderFlow} from './reader-flow.mjs';
 import {installStreamRoute} from './stream-route.mjs';
@@ -91,6 +92,8 @@ function installCombinedFlows(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--reader-session',['combined-ports','reader-session',installReaderSession,
+   '7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87','1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51']],
  ['--combined-ports',['combined-flows','combined-ports',installStagePorts,
    'c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613','7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87']],
  ['--combined-flows',['combined-browser','combined-flows',installCombinedFlows,
