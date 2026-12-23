@@ -395,12 +395,23 @@ on 2b032237 and 3ebc4732. This test checks asset capture only.
 ### J-24 candidate preview, promotion and causal readback
 
 [`tests/slot-preview.mjs`](../../build/dispatch-model/tests/slot-preview.mjs)
-exports `captureJ24`, `slotPreview`, and `readStableSnapshot` for the combined
-capture (with optional `preview: true` in `tests/peer-replay.mjs`) and runs
-standalone against `main`'s on-demand `dd10b701` installation (`--model-governance`
-enabled on `publisher/materialized.mjs` so valid `GET /?candidate=<80-hex>`
-previews reach the kernel while invalid shapes fail closed) and `#17`'s
-`runHostedLifecycle`.
+exports `captureJ24`, `slotPreview`, `resolveTargetOrigin`, `promotionLink`,
+and `readStableSnapshot` for the combined capture (with optional
+`preview: true` in `tests/peer-replay.mjs`) and runs standalone against
+`main`'s on-demand `dd10b701` installation (`--model-governance` enabled on
+`publisher/materialized.mjs` so valid `GET /?candidate=<80-hex>` previews reach
+the kernel while invalid shapes fail closed) and `#17`'s `runHostedLifecycle`.
+
+Before any network I/O (`readStable()` or browser launch), `resolveTargetOrigin`
+binds the HTTPS target strictly to `installation.origin` (refusing mismatched
+hosts and `https://prism.uor.foundation`); on-demand loopback requires an
+explicit exact `http://127.0.0.1:<port>` `loopback` option while keeping the
+read-only stable comparison separate. During the clean readback session,
+`promotionLink()` validates the promoted queue row's `expectedRevision`,
+`candidateRevision`, and `operations` against the proposal and returns the exact
+four-field `reviewDraftRebase`-verified link (invoking optional `onPromotion`
+and returning `promotion` from `captureJ24`) so J-26 can share the promotion
+without exposing private identifiers or promoting twice.
 
 `verifier/browser-capture.mjs` now matches step `'/?candidate=preview'` only on
 a real `200` response for a single 80-hex `?candidate=` query carrying matching
@@ -408,7 +419,10 @@ a real `200` response for a single 80-hex `?candidate=` query carrying matching
 (rejecting literal `400` `/?candidate=preview` requests).
 
 Verified locally on a disposable `dd10b701` on-demand installation (`origin/main`
-`f4cc79d`, `Chromium`, no hosted credit claimed):
+`f4cc79d` and `ff61172`, `Chromium`, no hosted credit claimed):
+- `node tests/slot-preview.mjs --self-test`: `7` preflight origin refusals
+  (`readStable` never reached), `2` allowed cases, and `4` promotion-link
+  refusals passed.
 - `withApprovedMember`: `Resumed approval 6 checked`, `64` enrollment responses,
   `3` restarts, `12` member transition responses, `0` off-ledger.
 - `#17` `runHostedLifecycle`: `202` ledger-checked responses, redacted leak
@@ -420,8 +434,9 @@ Verified locally on a disposable `dd10b701` on-demand installation (`origin/main
   via `#scm-sign-top-btn` (`submitReleaseSignature`, `preparePromotionStatement`,
   `waitForCausalWrite` backed by `deployApprovedRelease` digests), observed
   post-promotion preview `404`, restarted the slot, confirmed causal readback
-  matched in a fresh readback session (`causalReadMatched: true`), and verified
-  read-only `https://prism.uor.foundation` (`1.51.0`) unchanged before/after
+  matched in a fresh readback session (`causalReadMatched: true`, 4-field
+  `promotion` link passed `reviewDraftRebase`), and verified read-only
+  `https://prism.uor.foundation` (`1.51.0`) unchanged before/after
   (`stableChanged: false`).
 - `reviewHostedBrowser`: `observed: ["J-24-race-free-causal-consistency-and-preview"]`,
   `incompleteCount: 36`, `tamperedRefused: 6`, `releaseReady: false`.

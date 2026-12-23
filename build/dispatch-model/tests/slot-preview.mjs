@@ -25,7 +25,8 @@ import {
   sha,
   writeReviewIndex,
 } from '../verifier/browser-capture.mjs';
-import {reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
+import {checkedOrigin} from '../verifier/browser-installation.mjs';
+import {reviewDraftRebase,reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 
 const J24_ID='J-24-race-free-causal-consistency-and-preview';
 const ASSET_PATHS=[
@@ -103,9 +104,44 @@ async function verifyServedAssets(origin,bundleBytes,expectedImage,expectedLedge
   }
 }
 
+export function resolveTargetOrigin(origin,loopback,installationOrigin){
+  if(installationOrigin!==undefined){
+    const pinned=checkedOrigin(installationOrigin);
+    assert.equal(origin,pinned,'Target origin differs from installation origin');
+  }
+  if(loopback!==null&&loopback!==undefined){
+    const local=new URL(loopback);
+    assert.ok(local.origin===loopback&&local.protocol==='http:'&&local.hostname==='127.0.0.1'&&local.port,
+      'Loopback must be an exact http://127.0.0.1:<port> origin');
+    return loopback;
+  }
+  return checkedOrigin(origin);
+}
+
+export function promotionLink(row,proposal){
+  assert.ok(row&&typeof row==='object','Missing promoted proposal row');
+  assert.equal(row.status,'promoted','Proposal status must be promoted');
+  assert.equal(row.expectedRevision,proposal.expectedRevision,'Promoted expectedRevision differs from proposal');
+  assert.equal(row.candidateRevision,proposal.candidateRevision,'Promoted candidateRevision differs from proposal');
+  assert.deepEqual(row.operations,proposal.operations,'Promoted operations differ from proposal');
+  const link={
+    status:'promoted',
+    expectedRevision:row.expectedRevision,
+    candidateRevision:row.candidateRevision,
+    operations:structuredClone(row.operations),
+  };
+  reviewDraftRebase(link.expectedRevision,{
+    initial:link.expectedRevision,
+    parent:link.candidateRevision,
+    promotions:[link],
+  });
+  return link;
+}
+
 export async function captureJ24({
   bundleBytes,
   origin,
+  loopback=null,
   installation,
   files,
   engine,
@@ -115,12 +151,13 @@ export async function captureJ24({
   approverProfile=null,
   approverSubject=null,
   authorKeyPair=null,
+  onPromotion=null,
   forbid=[],
 }){
-  assert.match(origin,/^https:\/\/|^http:\/\/127\.0\.0\.1:\d+$/,'Unsupported J-24 origin');
   const subject=captureSubject(installation);
   assert.equal(subject.imageSha256,sha(bundleBytes),'Bundle digest differs from installation');
   const spec=journeySpec(bundleBytes,J24_ID);
+  const targetOrigin=resolveTargetOrigin(origin,loopback,subject.origin);
   const forbidden=new Set([...forbid,authorKeyPair?.privateJwk?.d].filter(v=>typeof v==='string'&&v.length>0));
   const store={
     writeCanonical(value){
@@ -142,7 +179,7 @@ export async function captureJ24({
   };
 
   const stableBefore=await readStable();
-  await verifyServedAssets(origin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256);
+  await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256);
 
   const launchOpts={
     serviceWorkers:'block',
@@ -159,13 +196,13 @@ export async function captureJ24({
     try{
       const page=await ctx.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-      await page.goto(origin+'/mcp-manifest.json');
+      await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+      await page.goto(targetOrigin+'/mcp-manifest.json');
       const authorName='j24-author';
       const authorKey=await fixtureKey(page,authorName,authorKeyPair);
       if(!authorKeyPair)await enroll(authorName,authorKey,'contributor');
       const by=id=>page.locator('#'+id);
-      const responseFor=field=>page.waitForResponse(r=>r.url()===origin+'/mcp'&&
+      const responseFor=field=>page.waitForResponse(r=>r.url()===targetOrigin+'/mcp'&&
         r.request().postDataJSON()?.params?.arguments?.query?.includes(field),{timeout:120000});
       const read=async r=>{
         assert.equal(r.status(),200);
@@ -173,7 +210,7 @@ export async function captureJ24({
         return (await r.json()).result.structuredContent.data;
       };
       const schemaResponse=responseFor('consoleSchema');
-      await page.goto(origin+'/#studio');
+      await page.goto(targetOrigin+'/#studio');
       await read(await schemaResponse);
       await page.waitForFunction(n=>document.getElementById('noti-custody-text').textContent.includes(n),authorName);
       await by('studio-op-select').selectOption('upsert_concern');
@@ -221,16 +258,16 @@ export async function captureJ24({
       actionCtx=await actionBrowser.newContext({serviceWorkers:'block',viewport:{width:1400,height:900}});
     }
     const page=actionCtx.pages()[0]??await actionCtx.newPage();
-    await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-    await sessionRec.attachPage(page,origin);
+    await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+    await sessionRec.attachPage(page,targetOrigin);
     if(!approverProfile){
-      await page.goto(origin+'/mcp-manifest.json');
+      await page.goto(targetOrigin+'/mcp-manifest.json');
       const approverName='j24-approver';
       const approverKey=await fixtureKey(page,approverName);
       await enroll(approverName,approverKey,'maintainer');
     }
-    const candidateUrl=origin+'/?candidate='+proposal.candidateUuid;
-    await page.goto(origin+'/mcp-manifest.json');
+    const candidateUrl=targetOrigin+'/?candidate='+proposal.candidateUuid;
+    await page.goto(targetOrigin+'/mcp-manifest.json');
     invalid=await page.evaluate(async inputs=>Promise.all(inputs.map(async p=>{
       const r=await fetch(p,{cache:'no-store'});
       return r.status;
@@ -251,7 +288,7 @@ export async function captureJ24({
     assert.equal(preview.revision,proposal.candidateRevision);
     assert.equal(preview.parent,proposal.expectedRevision);
     assert.equal(preview.releaseKappa,proposal.releaseKappa);
-    await sessionRec.observeView(page,origin,'#scm');
+    await sessionRec.observeView(page,targetOrigin,'#scm');
     if(approverSubject){
       await page.waitForFunction(s=>(document.getElementById('noti-custody-text')?.textContent??'').includes(s),approverSubject,{timeout:30000});
     }else{
@@ -259,7 +296,7 @@ export async function captureJ24({
     }
     await page.waitForFunction(id=>document.getElementById('scm-proposals-list').innerText.includes(id),proposal.candidateUuid,{timeout:60000});
 
-    const deployWait=page.waitForResponse(r=>r.url()===origin+'/mcp'&&
+    const deployWait=page.waitForResponse(r=>r.url()===targetOrigin+'/mcp'&&
       r.request().postDataJSON()?.params?.arguments?.query?.includes('deployApprovedRelease('),{timeout:120000});
     await page.locator('#scm-sign-top-btn').click();
     const deployRes=await deployWait;
@@ -287,7 +324,7 @@ export async function captureJ24({
 
     postPromotionStatus=await page.evaluate(async id=>(await fetch('/?candidate='+id,{cache:'no-store'})).status,proposal.candidateUuid);
     assert.equal(postPromotionStatus,404,'Promoted candidate should no longer be served as unpromoted preview');
-    await verifyServedAssets(origin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html']);
+    await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html']);
     writeDigest=sha(canonical({candidateUuid:proposal.candidateUuid,targetRevision:proposal.candidateRevision,promoted:true}));
     await sessionRec.flush();
   }finally{
@@ -299,16 +336,16 @@ export async function captureJ24({
 
   // 3. Clean distinct readback session verifies promoted revision and served assets.
   const readbackRec=createSessionRecorder({bundleBytes,ledger:subject.ledger,label:'j24-readback'});
-  let causalReadDigest;
+  let causalReadDigest,promotion;
   const readBrowser=await chromium.launch(launchOpts);
   try{
     assert.equal(engine,'Chromium '+readBrowser.version());
     const ctx=await readBrowser.newContext({serviceWorkers:'block',viewport:{width:1400,height:900}});
     try{
       const page=await ctx.newPage();
-      await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-      await readbackRec.attachPage(page,origin);
-      await page.goto(origin+'/mcp-manifest.json');
+      await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+      await readbackRec.attachPage(page,targetOrigin);
+      await page.goto(targetOrigin+'/mcp-manifest.json');
       const query=async q=>page.evaluate(async q=>{
         const r=await fetch('/mcp',{method:'POST',headers:{'content-type':'application/json'},
           body:JSON.stringify({jsonrpc:'2.0',id:24,method:'tools/call',params:{name:'execute_graphql',arguments:{query:q}}})});
@@ -322,9 +359,11 @@ export async function captureJ24({
       assert.equal(ws.revision,proposal.candidateRevision,'Workspace revision did not advance to promoted candidate');
       assert.equal(row.status,'promoted','Proposal status must be promoted after restart');
       assert.equal(row.candidateRevision,ws.revision);
+      promotion=promotionLink(row,proposal);
+      if(typeof onPromotion==='function')onPromotion(promotion);
       causalReadDigest=sha(canonical({candidateUuid:proposal.candidateUuid,targetRevision:ws.revision,promoted:row.status==='promoted'}));
       assert.equal(causalReadDigest,writeDigest,'Causal read digest mismatch');
-      await verifyServedAssets(origin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html','/manager-app.js','/artifacts/edge-translator-shim.js']);
+      await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html','/manager-app.js','/artifacts/edge-translator-shim.js']);
       await readbackRec.flush();
     }finally{await ctx.close()}
   }finally{await readBrowser.close()}
@@ -375,14 +414,64 @@ export async function captureJ24({
     assert.deepEqual(check([bad.row]).report.observed,[],'Tampered J-24 facts accepted: '+JSON.stringify(patch));
   }
 
-  return {row:sealed.row,facts,observed,postPromotionStatus,stableBefore,stableAfter,reviewPin,report,tamperedRefused:mutations.length};
+  return {row:sealed.row,promotion,facts,observed,postPromotionStatus,stableBefore,stableAfter,reviewPin,report,tamperedRefused:mutations.length};
 }
 
 export async function slotPreview(options){
   return (await captureJ24(options)).row;
 }
 
+async function selfTest(){
+  const bundleBytes=readFileSync('build/handoff-files-child.json');
+  const receiptSha256=sha('self-test-receipt');
+  const pinnedInst={
+    imageSha256:sha(bundleBytes),
+    slotSha256:sha('self-test-slot'),
+    receiptSha256,
+    ledger:{kind:'publisher-testnet',publisher:'uor://uor.foundation',installationSha256:receiptSha256,ledgerSha256:sha('self-test-ledger')},
+    origin:'https://test-a.example',
+  };
+  const {origin:_,...unpinnedInst}=pinnedInst;
+  let readStableCalled=0;
+  const throwingReadStable=async()=>{readStableCalled++;throw Error('readStable reached')};
+  const refuse=async(label,opts)=>{
+    readStableCalled=0;
+    await assert.rejects(()=>captureJ24({bundleBytes,files:new Map(),engine:'Chromium 0.0.0.0',readStable:throwingReadStable,...opts}));
+    assert.equal(readStableCalled,0,'readStable must not be reached for: '+label);
+  };
+  await refuse('wrong HTTPS origin',{installation:pinnedInst,origin:'https://test-b.example'});
+  await refuse('stable origin with pinned installation',{installation:pinnedInst,origin:'https://prism.uor.foundation'});
+  await refuse('loopback without explicit option',{installation:pinnedInst,origin:'http://127.0.0.1:4443'});
+  await refuse('HTTPS loopback option',{installation:pinnedInst,origin:'https://test-a.example',loopback:'https://evil.example'});
+  await refuse('loopback option with path',{installation:pinnedInst,origin:'https://test-a.example',loopback:'http://127.0.0.1:4443/extra'});
+  await refuse('unpinned stable origin',{installation:unpinnedInst,origin:'https://prism.uor.foundation'});
+  await refuse('unpinned loopback without explicit option',{installation:unpinnedInst,origin:'http://127.0.0.1:4443'});
+  const allow=async(label,opts)=>{
+    readStableCalled=0;
+    await assert.rejects(()=>captureJ24({bundleBytes,files:new Map(),engine:'Chromium 0.0.0.0',readStable:throwingReadStable,...opts}),/readStable reached/);
+    assert.equal(readStableCalled,1,'readStable should be reached for: '+label);
+  };
+  await allow('exact HTTPS match',{installation:pinnedInst,origin:'https://test-a.example'});
+  await allow('explicit loopback',{installation:pinnedInst,origin:'https://test-a.example',loopback:'http://127.0.0.1:4443'});
+
+  const expectedRevision=sha('parent');
+  const operations=[{op:'upsert_concern',payload:{id:'j24-self-test',summary:'Self-test promotion'}}];
+  const candidateRevision=sha(canonical({baseRevision:expectedRevision,operations}));
+  const proposal={candidateUuid:'a'.repeat(80),expectedRevision,candidateRevision,operations};
+  const fullRow={...proposal,status:'promoted',releaseKappa:'blake3:'+'1'.repeat(64),extra:'private-field'};
+  const link=promotionLink(fullRow,proposal);
+  assert.deepEqual(Object.keys(link).sort(),['candidateRevision','expectedRevision','operations','status']);
+  assert.throws(()=>promotionLink({...fullRow,status:'ready_to_sign'},proposal),/promoted/);
+  assert.throws(()=>promotionLink({...fullRow,expectedRevision:sha('other')},proposal),/expectedRevision/);
+  assert.throws(()=>promotionLink({...fullRow,operations:[]},proposal),/operations/);
+  assert.throws(()=>promotionLink({...fullRow,candidateRevision:sha('wrong')},proposal),/candidateRevision/);
+  console.log('J-24 preflight origin checks (7 refused, 2 allowed) and promotion link checks (4 refused) passed');
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  if(process.argv.includes('--self-test')){
+    await selfTest();
+  }else{
   const [bridge,enrollmentArg,foundingArg]=process.argv.slice(2);
   assert.ok(bridge,'Usage: node tests/slot-preview.mjs <bridge-dispatch-model> [enrollment] [founding]');
   const bridgeRoot=resolve(bridge);
@@ -456,7 +545,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
       const forbid=[member.handle,member.keyFingerprint,memberProfile,slot.workspace,authorKeyPair.privateJwk.d];
       const result=await captureJ24({
         bundleBytes:image,
-        origin,
+        origin:model.origin,
+        loopback:origin,
         installation,
         files,
         engine,
@@ -489,4 +579,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     },
   });
   console.log(JSON.stringify(summary,null,2));
+  }
 }
