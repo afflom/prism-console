@@ -408,3 +408,34 @@ removed the failure display, reversed parallel order, removed optional
 lookup recovery, changed reset selection, dropped the media envelope
 check and dropped the previous execution's model comparison. No altered
 plan was admitted. This result uses the original stage-plan variant.
+
+### Recovering from an unavailable transition
+
+On the same d8319ec2 parent, 76d0fba adds a separate variant.
+Both engines produced 8,070,041 identical bytes with SHA-256
+`2f992d5b608a1777fd0e3adc7128f470c92aebb4399c93e5e6d2119dc39e009d`.
+From build/dispatch-model with reader-signing.json in build, run
+
+```sh
+node bootstrap/measured-operands.mjs --stage-transition
+node tests/stage-commit.mjs --stage-transition
+node tests/stage-commit.mjs --stage-transition --compiler
+node tests/installed-intents.mjs --stage-transition
+node tests/personal-launch.mjs --stage-transition
+```
+
+The advance rule requires a safe integer at least zero. An executed
+reply can still have nextState equal to -1 with no nextStateName.
+The [Chromium run](stage-transition-launch.json) used a private 459-byte
+program whose first event releases a bound object. In Unbound, release
+returned exactly that unavailable result on all six launch routes. The
+notification named the event and state. The frame, controls and history
+stayed intact. Binding succeeded next. Reset selected the requested
+state zero even when execution of the default event returned -1.
+
+Nine invalid advances preserved the prior execution in the emitted
+controller test. A valid transition to zero and reset at zero succeeded.
+Both compiler engines refused removing the guard, lowering its minimum
+to -1 and emptying its notice with BAD_CONTROLLER_PROJECTION. The old
+1979e063 and 9cd89c0f builds remain reproducible with their earlier
+behavior. This test does not approve the changed run adapter.
