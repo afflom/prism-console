@@ -22,6 +22,9 @@ export function fixtureGate(h,p,archive,candidate,request){
  const policy={review,route,required:1,directory:h.directory};
  const queue={candidateUuid:p,candidate:proposal,approvals:[]};
  const states=[];
+ const option=process.argv.indexOf('--publisher-entry');
+ const entry=option<0?null:import('./publisher-cutover.mjs').then(({publisherCutover})=>
+   publisherCutover(process.argv[option+1],policy,archive,candidate,queue));
  function select(q=queue,settings=policy,raw=candidate){
    return selectServingBytes(settings,archive,raw,q);
  }
@@ -56,6 +59,7 @@ export function fixtureGate(h,p,archive,candidate,request){
      assert.ok(selected.equals(archive));
    }
    await cold(stage,selected);
+   if(entry)await (await entry).check(stage);
  }
  async function rollback(){
    const refused=[];
@@ -73,7 +77,9 @@ export function fixtureGate(h,p,archive,candidate,request){
    const prior=archived();
    assert.ok(prior.equals(archive));
    await cold('rollback',prior);
-   return {states,refused:[...refused,'duplicate voter','other image','no promotion']};
+   if(entry)await (await entry).check('rollback');
+   if(entry)assert.equal((await entry).rows.length,12);
+   return {states,...entry?{publisher:(await entry).rows}:{},refused:[...refused,'duplicate voter','other image','no promotion']};
  }
  return {check,rollback};
 }
