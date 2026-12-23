@@ -386,3 +386,52 @@ callbacks are open again. That leaves 326 open on `a930909e` and 337 on
 `6ac03e70`, one more than on each parent, with 48 in this group. Someone
 other than the author has to review them. I didn't run Chromium, the
 independent assembly or a live client on these images.
+
+### Editor comparison on the combined signing reader
+
+The [comparison](reader-signing-editor.json) uses the emitted editor from
+d8319ec2 and the same c1194cc9 reference used for the signing comparison.
+Both images contain the same console UI model. Replay from build/dispatch-model
+with combined-flows.json, reader-media.json, signing-flows.json and
+reader-signing.json in build. The shell runs one editor batch at a time.
+
+```sh
+(
+ set -eu
+ scratch=$(mktemp -d)
+ trap 'rm -rf -- "$scratch"' EXIT
+ export ANSWERS="$scratch/answers"
+ for i in 0 1 2 3
+ do
+   node tests/workspace-editor.mjs --reader-signing --part "$i" > "$scratch/$i"
+ done
+ node tests/workspace-editor.mjs --reader-signing --from "$scratch/0,$scratch/1,$scratch/2,$scratch/3"
+ node tests/signing-flows.mjs --reader-signing
+)
+```
+
+All 8,000 randomized sessions and 68 ordered sessions matched. Changing any
+of the 1,177 modeled values or rules affected at least one session. Both
+editors used a real candidate kernel to preview the same transition edit.
+The compiler refused eight altered models and the verifier refused changes
+to all 36 editor functions. The comparison uses controlled replies for the
+session corpus. The preview and compiler controls use the actual kernel.
+
+The independent review adds 32 sites on d8319ec2, the namespace-page child
+d2edc577 and stage-plan child 1979e063. The four command wrappers pass arguments to named flows. Display
+adapters consume the form, field, layout and menu definitions. The reader
+guard ignores a stale selection. The handoff adapter copies the request to
+the named destination. The queue model supplies the sort key and direction.
+The display and sort checks compare the record and interface limits with
+the edit schema, change each limit in memory, and exercise version and
+log order in both directions. All 64 changes to the new site positions and
+hashes failed. No declaration or served bytes changed.
+
+Twelve sites stay open in this group. They cover the order of compile
+feedback, form selection and input restrictions, edit conflict identity,
+and the authorization and signing callbacks. The enclosing interpreter
+does not inherit the reviews of its nested operations. On d8319ec2 the
+local review now has 203 open sites across all groups. The stage change removed the prior
+event transport approval and preserved the other 647 exact approvals. Run
+`node tests/stage-commit.mjs --stage-plan` on that build to check the delta.
+The publisher requires evidence of runtime completeness and graphical authoring.

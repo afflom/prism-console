@@ -39,3 +39,41 @@ export const reviewedSigningSites=[
  ['rebuildWorkspace','deskAct','(anonymous)','81e6cb3a060109e6f56b4520b8d6e2a622a299622c0d0f0b8fc3c50d4096861a','generic-transport',1],
  ['rebuildWorkspace','deskAct','(anonymous)','586096d6118dbcc980fce2445867026a68ac34f7230d9840cc4882712a58fcea','generic-display',1],
 ];
+
+// Editor sites on the combined reader and its namespace-page child.
+// Keep the enclosing dispatchers, input selection, conflict logic and
+// signing callbacks separate from the model and display adapters.
+export const reviewedJointEditorSites=[
+ ['rebuildWorkspace','rebuildWorkspace','3bf0683b608755c2bd8eb1602a8f74ea0bd6b90b212d94710f77461d5ffa7054','generic-interpreter'],
+ ['deskShow','deskShow','a37abdef04befa6afd7925d5b5b3326be81af64c5cf61e15f78289a3dc2ac0b1','generic-display'],
+ ['selectedFields','selectedFields','8b9720d8d297da6d4721d3a0af86df556e7769362bd2fe1a84a13de6881c6319','generic-display'],
+ ['selectedFields','(anonymous)','8abc3dc452077331a87f22e36266074558669487de166815377b5c5c66b26249','generic-display'],
+ ['selectService','read','371a9ec627f88c09ba1a17355a418abc179f71f0a73648cccd8607a69b6139a0','generic-host'],
+ ['selectRecord','selectRecord','0f4a1641c849ceecf30708fcaa2e1020552dd4b085bf849e83a8343c085484a7','generic-display'],
+ ['selectRecord','composition','f9203cecb70f5d4e2270b011dbce0da1adaa29917a52a995db19ae11ff37d766','generic-display'],
+ ['selectInterface','selectInterface','9600851561b435cf26a6fc9ae78dc53f59cf85d5fb19ad6cdaf3a927de03a9f2','generic-display'],
+ ['selectInterface','composition','dc83f53ecfd7c7897f6ab17e44425acfb13ed03fbe3ca71033ba39e44fdb835c','generic-display'],
+ ['selectInterface','(anonymous)','4875dc3d52d6795a910446d7fe7f53708c6f4d33ad3538356cf9f356bb214942','generic-display'],
+ ['selectInputs','(anonymous)','c98b1ac9994a27dd62b7ded635f35815c1dcc264a364677e93f3fd890f02b277','generic-display'],
+ ['selectModel','n','6d0c11eef1f79154f2db62b43aad90fa570597750eaab966aa51adb879c0b1a8','generic-display'],
+ ['selectModel','(anonymous)','ddcf036fc10020d6ff62ba264a5d14f917f28d3072be56d6fbf02b86af4fb3fe','generic-interpreter'],
+ ['selectModel','(anonymous)','31fa2d3552a35b42678c324806ae28da8fba36caa24acaf2ee884da544b7f107','generic-interpreter'],
+ ['selectModel','(anonymous)','6eef620346c7496556af79e7a4be880a842b91db01050c28b1cccbd629169756','generic-display'],
+ ['listFields','listFields','cc75aba58dd8b223f9ac9ff7cd8162e47d99fe12e9ebcecd1c41f45146206f29','generic-display'],
+ ['listFields','(anonymous)','0ccbb4ce839930a8966dbdee19fcdaf4916d3be6c13bd624751ff3964a96af6a','generic-display'],
+ ['workspaceRequest','workspaceRequest','08b4d6d14a2a071467f291ddca0055f4b00755aee639a172f9c9b1c0f26518fd','generic-interpreter'],
+ ['draftRequest','draftRequest','cd8e4efc5dddcd80d8e30ec060dd88f65978e2fa3ebfd3be0fb1dddda12f3f91','generic-interpreter'],
+ ['restoreMenus','restoreMenus','263acf8086b08c3b37a58ffebf7f6589ae6898e06512cdc4fad5ea713a72e50a','generic-display'],
+ ['restoreMenus','h','25b70ea23a4667afd32581a77288b1c746537228938880e6a5fa08e6e5bd7bdd','generic-display'],
+ ['restoreMenus','n','ecbeff8bb57681d9b9bcb3baff9541698b0417019a67c623f76cc9cadb833d87','generic-display'],
+ ['restoreMenus','(anonymous)','ae9cb44eceece32f908e17e277bb685945a7701a71c3f1e03b706ac9c29dba2d','generic-display'],
+ ['restoreMenus','(anonymous)','08a27789b97457d64bc03d4575bfeadd21eb688b3e1e0e061ded021fa7f852aa','generic-display'],
+ ['restoreMenus','(anonymous)','f5b16b3a28ce83b41b5a448fb80af69dac1d392b5678074b044c2c1dc528db79','generic-display'],
+ ['editWorkspace','editWorkspace','67ee81875157d306936fd12dc65988adc8c095fef12269b137977cbaddb33bf2','generic-interpreter'],
+ ['deskValue','n','4d409c4801e9a708dfe171dcb952691e43c9cfd282a1445ad533c479c5fcb9d7','generic-interpreter'],
+ ['deskValue','log','31c461f2a7c550dad2263e4f7bfd7669431fbf1a3c9ec3ec59569b1053b61cd5','generic-interpreter'],
+ ['deskValue','version','ac95cd78a7f9c63ff60b6ea4a0984c82e0a231a5c9f4b448fb169722cbd709d0','generic-interpreter'],
+ ['deskValue','(anonymous)','efb9de879ba78e858778729c9a856776b30f366e87222e0a58a5c01dafb501ec','generic-interpreter'],
+ ['deskAct','(anonymous)','3060cfd95a467aac688cdfdaf16f1c843143bca67205951f049c7d7a24994b67','generic-display'],
+ ['sendHandoff','sendHandoff','37f2ce2eb80abffa5f7af9172497795d5b22881744a303f6f6f68fe369bba5cc','generic-host']
+].map(fields=>['rebuildWorkspace',...fields,1]);
