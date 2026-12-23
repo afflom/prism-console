@@ -1,0 +1,18 @@
+{
+  "initialsLength": 2,
+  "display": {
+    "step": ["onb-progress-pill", "step"],
+    "normalize": "handle",
+    "onboardingLinks": ["onb-linked-list", "setupLink"],
+    "onboardingAgents": ["onb-agents-list", "setupAgent"],
+    "listRow": "entry",
+    "organizations": ["prof-prev-orgs", "orgs", "org"],
+    "avatar": ["prof-prev-img", "prof-prev-initials", "prof-prev-name"],
+    "photoNotice": "profile",
+    "keys": ["acct-vault-list", "key"],
+    "identities": ["acct-providers-list", "claim", "link", "linkEmpty"],
+    "agents": ["acct-agents-list", "agent"],
+    "details": ["providerId", "harnessName", "modelId"],
+    "separator": " / "
+  }
+}
