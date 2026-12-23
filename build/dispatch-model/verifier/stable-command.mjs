@@ -11,7 +11,7 @@ import {canonical} from './canonical.mjs';
 import {prepareStable,reviewQueue,parentStatements} from './stable-release.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const release=root=>import(pathToFileURL(resolve(root,'verifier/release-handoff.mjs')));
+const release=root=>import(pathToFileURL(resolve(root,'verifier/release-evidence-handoff.mjs')));
 export function concernFor(raw,review){
  const {assets,manifest}=JSON.parse(raw);
  const source=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText);
