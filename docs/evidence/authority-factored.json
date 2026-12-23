@@ -1,0 +1,1553 @@
+{
+ "type": "prism.authority-sites.v1",
+ "approved": false,
+ "images": {
+  "factored-directory": "d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89",
+  "served-directory": "dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2"
+ },
+ "groups": [
+  {
+   "entry": "PRIVATE_DIRECTORY",
+   "model": "runtime.directory",
+   "fields": [
+    "type",
+    "publisher",
+    "binding",
+    "path",
+    "issuers",
+    "roles",
+    "grants",
+    "legacyClaimRole",
+    "legacyClaimIssuer",
+    "legacyClaimsEnabled",
+    "subjectPattern",
+    "keyBytes"
+   ],
+   "policySha256": "a69e4bd0f1f4ab42257f9f081be6ebee37244c19d969fd8c5e5955158440f8ee",
+   "callbacks": 7,
+   "functions": [
+    {
+     "name": "DirectoryUnavailable",
+     "sha256": "f6e2d3e18fb8c9a54b4900adc2d08f877224ab49c1ad8d321b2e879320117227",
+     "bytes": 97,
+     "numbers": [],
+     "patterns": [],
+     "operators": [],
+     "references": [],
+     "literals": [
+      "Publisher directory unavailable"
+     ],
+     "sites": [
+      {
+       "name": "(anonymous)",
+       "offset": 52,
+       "sha256": "3ed4bb22e469c783c9bd6bc3570d417cebf1fbb506c5da76cc627cfcda067c18",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "readDirectory",
+     "sha256": "fb4f1ad240f390a8e7b096505ad66f3862c5be11250e7e38ca985734648dee0e",
+     "bytes": 1158,
+     "numbers": [
+      1,
+      0
+     ],
+     "patterns": [],
+     "operators": [
+      "===",
+      "typeof",
+      "=",
+      "||",
+      "!==",
+      "!",
+      "&&",
+      ">"
+     ],
+     "references": [
+      "PRIVATE_DIRECTORY"
+     ],
+     "literals": [
+      "string",
+      "boolean"
+     ],
+     "sites": [
+      {
+       "name": "readDirectory",
+       "offset": 0,
+       "sha256": "fb4f1ad240f390a8e7b096505ad66f3862c5be11250e7e38ca985734648dee0e",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 971,
+       "sha256": "a6bb8a9b520ac118ad6e51f54480e69126498f29d45550976ae51e9d94607a6b",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 1062,
+       "sha256": "8ac932c763dd038af53c6bfbcb714faf352d9cf5159657c4fa4825cc6f07c90e",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "directoryEffect",
+     "sha256": "af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde",
+     "bytes": 208,
+     "numbers": [
+      200
+     ],
+     "patterns": [],
+     "operators": [],
+     "references": [],
+     "literals": [
+      "content-type",
+      "application/json",
+      "cache-control",
+      "private, no-store"
+     ],
+     "sites": [
+      {
+       "name": "directoryEffect",
+       "offset": 0,
+       "sha256": "af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "acceptsGrantee",
+     "sha256": "425058d86047334473176ed982366b60a4e5ec0ec4fe46c447db580b099c3eef",
+     "bytes": 1073,
+     "numbers": [
+      1,
+      0
+     ],
+     "patterns": [],
+     "operators": [
+      "=",
+      "||",
+      "!==",
+      "typeof",
+      "!",
+      "===",
+      "&&",
+      "+",
+      ">"
+     ],
+     "references": [
+      "PRIVATE_DIRECTORY"
+     ],
+     "literals": [
+      "utf-8",
+      ".",
+      "string",
+      "stream",
+      "verified-subject",
+      "POST",
+      "content-type",
+      "application/json"
+     ],
+     "sites": [
+      {
+       "name": "acceptsGrantee",
+       "offset": 0,
+       "sha256": "425058d86047334473176ed982366b60a4e5ec0ec4fe46c447db580b099c3eef",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 604,
+       "sha256": "339a20056fb0112df1a08afe06fcd927dbaad19171798889fd8460b0f68fd9c0",
+       "reviewed": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "entry": "ISSUER",
+   "model": "runtime.issuer",
+   "fields": [
+    "binding",
+    "publisher",
+    "requestSeconds",
+    "codeSeconds",
+    "sessionSeconds",
+    "discovery"
+   ],
+   "policySha256": "1365a1213d3671d4ad00bda5d5b03d3e521c2d6a5cbee76adbd40d90e7d89741",
+   "callbacks": 54,
+   "functions": [
+    {
+     "name": "oidcJson",
+     "sha256": "2ebd855c00c30bbb59eb514b74cce4cfd03b8bead58c93f12ab8ede000a7826f",
+     "bytes": 156,
+     "numbers": [
+      200
+     ],
+     "patterns": [],
+     "operators": [],
+     "references": [],
+     "literals": [
+      "content-type",
+      "application/json"
+     ],
+     "sites": [
+      {
+       "name": "oidcJson",
+       "offset": 15,
+       "sha256": "819bb0c5b84bc12cb0a86643bdd9f509c07cfe133a2fa1dfc451cd1d7d3ed0c9",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerDecode",
+     "sha256": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442",
+     "bytes": 265,
+     "numbers": [],
+     "patterns": [
+      "/^[A-Za-z0-9_-]+$/"
+     ],
+     "operators": [
+      "||",
+      "!==",
+      "typeof",
+      "!"
+     ],
+     "references": [],
+     "literals": [
+      "string",
+      "Invalid segment",
+      "Noncanonical segment",
+      "utf-8"
+     ],
+     "sites": [
+      {
+       "name": "issuerDecode",
+       "offset": 0,
+       "sha256": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerClient",
+     "sha256": "fc5970f5acdb6fc97878ac9a1e3defa3056e7880c58b450bd088c266b2daaa49",
+     "bytes": 439,
+     "numbers": [
+      1,
+      0
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!",
+      "!==",
+      "typeof",
+      "==="
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "string",
+      "https:",
+      "#",
+      "code",
+      "state",
+      "error",
+      "iss"
+     ],
+     "sites": [
+      {
+       "name": "issuerClient",
+       "offset": 0,
+       "sha256": "fc5970f5acdb6fc97878ac9a1e3defa3056e7880c58b450bd088c266b2daaa49",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 97,
+       "sha256": "ddec8d31fe5e156fdf31cb0c4242bec62d1705e4172f800bd1694c4623add7a8",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 396,
+       "sha256": "2d93324a2e52a2144d63f6dd06e21f14c03952566549cf33f9851b6295126237",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerForm",
+     "sha256": "c79cdbce97524b446462b3c1b18fe64c5981cad8451fa83ed274ecfc417b5856",
+     "bytes": 155,
+     "numbers": [
+      2048
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!",
+      ">",
+      "="
+     ],
+     "references": [],
+     "literals": [],
+     "sites": [
+      {
+       "name": "issuerForm",
+       "offset": 0,
+       "sha256": "c79cdbce97524b446462b3c1b18fe64c5981cad8451fa83ed274ecfc417b5856",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerKeys",
+     "sha256": "c1316af1cc13de6ff55f2f075c5b2a1cbc181d4c413c5424fe37c432a51f5bc3",
+     "bytes": 726,
+     "numbers": [
+      2048
+     ],
+     "patterns": [],
+     "operators": [
+      "===",
+      "||",
+      "!==",
+      "!",
+      "&&",
+      "<",
+      "+"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "RS256",
+      "RSASSA-PKCS1-v1_5",
+      "Ed25519",
+      "private",
+      "public",
+      "sign",
+      "verify",
+      "SHA-256",
+      "Issuer key unavailable",
+      "jwk",
+      "issuer-",
+      "spki",
+      "sig"
+     ],
+     "sites": [
+      {
+       "name": "issuerKeys",
+       "offset": 0,
+       "sha256": "c1316af1cc13de6ff55f2f075c5b2a1cbc181d4c413c5424fe37c432a51f5bc3",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 408,
+       "sha256": "87b7ab16f718ccac181eafd1b65526c8155b50eab0600db4207986494532efb2",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerSign",
+     "sha256": "074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad",
+     "bytes": 311,
+     "numbers": [],
+     "patterns": [],
+     "operators": [
+      "+",
+      "!"
+     ],
+     "references": [],
+     "literals": [
+      ".",
+      "Issuer key mismatch"
+     ],
+     "sites": [
+      {
+       "name": "issuerSign",
+       "offset": 0,
+       "sha256": "074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "issuerUserInfo",
+     "sha256": "c2fb4b6a7a915174d9762ffba0df48ef012d6e564de286033c25cb82901a26a2",
+     "bytes": 954,
+     "numbers": [
+      401,
+      8192,
+      7,
+      3
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!",
+      ">",
+      "!==",
+      "&&",
+      "===",
+      "+",
+      "<=",
+      "-"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "invalid_token",
+      "www-authenticate",
+      "Bearer error=\"invalid_token\"",
+      "authorization",
+      "Bearer ",
+      ".",
+      "at+jwt",
+      "openid"
+     ],
+     "sites": [
+      {
+       "name": "issuerUserInfo",
+       "offset": 0,
+       "sha256": "c2fb4b6a7a915174d9762ffba0df48ef012d6e564de286033c25cb82901a26a2",
+       "reviewed": false
+      },
+      {
+       "name": "e",
+       "offset": 47,
+       "sha256": "27cbb2b659e7fe62b60e62aa30e6090b8ed123f31072359d230222663f47d6d1",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 347,
+       "sha256": "ee0d2c3531ce887e1632d1c161033d292f00fc5f613787129968d5de7c4876dc",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "redeemIdentityCode",
+     "sha256": "08b1fc149e086bd708a709ee15d073cdab82a34c6f8f001550bd72f48653a799",
+     "bytes": 438,
+     "numbers": [
+      1,
+      12,
+      32
+     ],
+     "patterns": [],
+     "operators": [
+      "+",
+      "||",
+      ">=",
+      "!=="
+     ],
+     "references": [],
+     "literals": [
+      "oidc-spent:",
+      "oidc-expiry:",
+      "0",
+      ":"
+     ],
+     "sites": [
+      {
+       "name": "redeemIdentityCode",
+       "offset": 0,
+       "sha256": "08b1fc149e086bd708a709ee15d073cdab82a34c6f8f001550bd72f48653a799",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 103,
+       "sha256": "26e18352dabd24ff4c49aaca9cc1de81681329d325131b74392a176c3aeaf47d",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "exchangeIdentityCode",
+     "sha256": "137b82a72f657b5bd030fb6afcec5e9ab0c42e7a9fee96f51896e0008f0b0d4a",
+     "bytes": 2502,
+     "numbers": [
+      0,
+      16384,
+      3,
+      255,
+      512,
+      6,
+      9
+     ],
+     "patterns": [
+      "/^[a-zA-Z0-9._~-]{43,128}$/",
+      "/^[a-zA-Z0-9_-]{43}$/"
+     ],
+     "operators": [
+      "||",
+      "!==",
+      ">",
+      "!",
+      "=",
+      "===",
+      "<=",
+      "+",
+      "typeof",
+      "&&",
+      "??"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "content-type",
+      ";",
+      "application/x-www-form-urlencoded",
+      "authorization",
+      "invalid_request",
+      "grant_type",
+      "client_id",
+      "redirect_uri",
+      "code",
+      "code_verifier",
+      "authorization_code",
+      "unsupported_grant_type",
+      "invalid_client",
+      "invalid_grant",
+      ".",
+      "prism_oidc1",
+      "openid",
+      "string",
+      "SHA-256",
+      "JWT",
+      "at+jwt",
+      "Bearer"
+     ],
+     "sites": [
+      {
+       "name": "exchangeIdentityCode",
+       "offset": 0,
+       "sha256": "137b82a72f657b5bd030fb6afcec5e9ab0c42e7a9fee96f51896e0008f0b0d4a",
+       "reviewed": false
+      },
+      {
+       "name": "q",
+       "offset": 758,
+       "sha256": "a85b728034b648cf15be23f6e619adae47ee060e96dc17b28f4b53d6488e8263",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 922,
+       "sha256": "56fd862e9d066feab61b4277ab4fa69e87954a94370ed72b57d7fe837b995e16",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2289,
+       "sha256": "9db30835ff36d7406240207f97d59cae086295fdb8508a4b9830f70a059b1d76",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "browserConsent",
+     "sha256": "edaeecf2dc7146cd4ebc17aab32804a8ad631116493ed3db6f843cfa958353fb",
+     "bytes": 2505,
+     "numbers": [
+      1000,
+      32,
+      0,
+      12
+     ],
+     "patterns": [],
+     "operators": [
+      "=",
+      "||",
+      "!",
+      "===",
+      "!==",
+      ">=",
+      "/",
+      "+",
+      "&&"
+     ],
+     "references": [],
+     "literals": [
+      "form",
+      "output",
+      "policy",
+      "+",
+      "-",
+      "/",
+      "_",
+      "=",
+      "state",
+      "iss",
+      "strong",
+      "code",
+      "submit",
+      "deny",
+      "error",
+      "access_denied",
+      "approve",
+      "Start a new sign-in request.",
+      "openid",
+      "prism_oidc1.",
+      "Ed25519",
+      ".",
+      "The selected key could not confirm sign-in.",
+      "uor-identity-custody-v1",
+      "readonly",
+      "Key",
+      " · ",
+      "allow",
+      "Sign in to your Prism account before continuing."
+     ],
+     "sites": [
+      {
+       "name": "browserConsent",
+       "offset": 0,
+       "sha256": "edaeecf2dc7146cd4ebc17aab32804a8ad631116493ed3db6f843cfa958353fb",
+       "reviewed": false
+      },
+      {
+       "name": "encode",
+       "offset": 221,
+       "sha256": "bd612e651ea95e4c907eddcf74a036af0451dd3dadf399a2a6887f53b586363c",
+       "reviewed": {
+        "owner": "browserConsent",
+        "category": "generic-crypto"
+       }
+      },
+      {
+       "name": "redirect",
+       "offset": 346,
+       "sha256": "1d9aaade88bc8115c37795b3a18da1076aa7b916da58ea14267a49767c061e2a",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 736,
+       "sha256": "9dd02c6dc210e146895b79edbadd090435f470d24f80744a722d433af8944edc",
+       "reviewed": false
+      },
+      {
+       "name": "read",
+       "offset": 1715,
+       "sha256": "c25f39f4b40a9d2e027c23dab951e987972bbd01a772ab853cfef61f6674d076",
+       "reviewed": {
+        "owner": "browserConsent",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 1731,
+       "sha256": "a61e3a666fd754639103bde2ee4f83cc390d4ac0f7f287c920ae927a6d2561b8",
+       "reviewed": {
+        "owner": "browserConsent",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onsuccess",
+       "offset": 1756,
+       "sha256": "945be0726c1db678f1302467fc358f5a49c869076ca2d40103fe09ffcaf49957",
+       "reviewed": {
+        "owner": "browserConsent",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onerror",
+       "offset": 1785,
+       "sha256": "723cabe7f7df37cfbed6b0830a116f8e915d9a9615393cdfc2169c623e56f768",
+       "reviewed": {
+        "owner": "browserConsent",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onupgradeneeded",
+       "offset": 1886,
+       "sha256": "41793d5015bd068f0e2439880f07a51b319a14bac1b9e1d887a387698862eacb",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2191,
+       "sha256": "299dcfe4932c15d29150c06437a6e08aac2ca8b203c74838f34786f4fcf9b86d",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "consentDocument",
+     "sha256": "e86e4bb6f68161ad29eba6a200739d46169583aeaa6395a03473dd7467301d4c",
+     "bytes": 2796,
+     "numbers": [
+      512,
+      303,
+      24
+     ],
+     "patterns": [
+      "/^[A-Za-z0-9_-]{43}$/"
+     ],
+     "operators": [
+      "&&",
+      "||",
+      "!",
+      "!==",
+      ">",
+      "===",
+      "??",
+      "+"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "client_id",
+      "redirect_uri",
+      "response_type",
+      "scope",
+      "nonce",
+      "state",
+      "code_challenge",
+      "code_challenge_method",
+      "response_mode",
+      "prompt",
+      "code",
+      "S256",
+      "query",
+      "consent",
+      "none",
+      "login",
+      "invalid_request",
+      "openid",
+      "invalid_scope",
+      "error",
+      "login_required",
+      "iss",
+      "<",
+      "\\u003c",
+      {
+       "bytes": 159,
+       "sha256": "1be721bd91172b72e14794bb0f1023bd0579b57b7b4844ec97a97983c28f9f15"
+      },
+      "<style nonce=\"",
+      {
+       "bytes": 514,
+       "sha256": "44d3ec00d0fdefd02f93c5c8be496d5c92c782998328a0b4349d232f40bfcfc0"
+      },
+      {
+       "bytes": 180,
+       "sha256": "d58793b3bf04ed26af08728b909eb03f193b6e7e4439673545854c644c55354d"
+      },
+      {
+       "bytes": 152,
+       "sha256": "35205c4e51a306cb6e4e526a123613e59feb28205e3434d13815f225912c51ec"
+      },
+      {
+       "bytes": 110,
+       "sha256": "24e7251d6cb6a0f3c09223f720b431fcdf9ed15ef7febb4366ed1149be4d76dc"
+      },
+      "<script nonce=\"",
+      "\" type=\"application/json\" id=\"policy\">",
+      "</script><script nonce=\"",
+      "\">(",
+      ")();</script></body></html>",
+      "content-type",
+      "text/html;charset=utf-8",
+      "x-frame-options",
+      "DENY",
+      "content-security-policy",
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-",
+      "'; style-src 'nonce-",
+      "'"
+     ],
+     "sites": [
+      {
+       "name": "consentDocument",
+       "offset": 0,
+       "sha256": "e86e4bb6f68161ad29eba6a200739d46169583aeaa6395a03473dd7467301d4c",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "identityRequest",
+     "sha256": "b82adf832b8c1ef84175a961fc215b66e15ea708aba6d41afeb83129aa907362",
+     "bytes": 1294,
+     "numbers": [
+      503,
+      405
+     ],
+     "patterns": [],
+     "operators": [
+      "+",
+      "===",
+      "&&",
+      "!",
+      "||",
+      "!==",
+      "typeof"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "/oauth/identity/",
+      "/.well-known/openid-configuration",
+      "/.well-known/jwks.json",
+      "temporarily_unavailable",
+      "function",
+      "GET",
+      "invalid_request",
+      "/artifacts/oauth-protocol-model.json",
+      "POST"
+     ],
+     "sites": [
+      {
+       "name": "identityRequest",
+       "offset": 0,
+       "sha256": "b82adf832b8c1ef84175a961fc215b66e15ea708aba6d41afeb83129aa907362",
+       "reviewed": false
+      },
+      {
+       "name": "n",
+       "offset": 287,
+       "sha256": "0711af30a7e3fe4942fa9b3634d8b216dbb9db00417fb5f971d5dae504c4d146",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 507,
+       "sha256": "8b3aa605fdd26907234eb82488f9d2c5bb39d4e1b60c8aa63e979a958c72a20c",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 636,
+       "sha256": "53f19316ef7464d35055cf95fb44769e0ba9b481fb4dd9c1539aedea2931f587",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 925,
+       "sha256": "21eefeae7e9cc41605d8cb6a436c27ae824e4a281c149c101b617cc5e3267e69",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "runConsentDialog",
+     "sha256": "38c1878239de38bf0ce6a7c64612c892cf3ecf0387b2d63b8f5034b29319d5ca",
+     "bytes": 3729,
+     "numbers": [
+      1000,
+      24,
+      0,
+      12
+     ],
+     "patterns": [],
+     "operators": [
+      "=",
+      "||",
+      "!",
+      "&&",
+      "===",
+      "!==",
+      ">=",
+      "/",
+      "+",
+      "??"
+     ],
+     "references": [],
+     "literals": [
+      "#model",
+      "form",
+      "output",
+      "dl",
+      "h1",
+      "dt",
+      "dd",
+      "+",
+      "-",
+      "/",
+      "_",
+      "=",
+      "Ed25519",
+      "state",
+      "deny",
+      "error",
+      "access_denied",
+      "approve",
+      "uor1.",
+      "code",
+      "uor_code1.",
+      ".",
+      "Start a new authorization request.",
+      "button",
+      "uor-identity-custody-v1",
+      "readonly",
+      "Bearer ",
+      "/graphql",
+      "POST",
+      "omit",
+      "content-type",
+      "application/json",
+      "{ whoAmI }",
+      " · ",
+      "Check the permissions and return address before authorizing.",
+      "Sign in to Prism with an enrolled account before continuing."
+     ],
+     "sites": [
+      {
+       "name": "runConsentDialog",
+       "offset": 0,
+       "sha256": "38c1878239de38bf0ce6a7c64612c892cf3ecf0387b2d63b8f5034b29319d5ca",
+       "reviewed": false
+      },
+      {
+       "name": "encode",
+       "offset": 552,
+       "sha256": "bd612e651ea95e4c907eddcf74a036af0451dd3dadf399a2a6887f53b586363c",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-crypto"
+       }
+      },
+      {
+       "name": "bytes",
+       "offset": 706,
+       "sha256": "d1b4fe4e8eeb46a9b3710e415ca263c13896a234872d257508dff047a919500e",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-crypto"
+       }
+      },
+      {
+       "name": "sign",
+       "offset": 762,
+       "sha256": "ae301c14e07048bd9f2d44bb4a44c35444dd6cc1a93a734c400cc5cdd52cbb7f",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-crypto"
+       }
+      },
+      {
+       "name": "dispatch",
+       "offset": 869,
+       "sha256": "b5e988ce5e43a27dbd733d050b18d6d97cd649cb69bb38ce8490dcdefc525e66",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 959,
+       "sha256": "a39aaed0e0757d019cfbae3e148182708adef6477c08fcf96c8cd0a057201eb8",
+       "reviewed": false
+      },
+      {
+       "name": "read",
+       "offset": 2329,
+       "sha256": "c25f39f4b40a9d2e027c23dab951e987972bbd01a772ab853cfef61f6674d076",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2345,
+       "sha256": "a61e3a666fd754639103bde2ee4f83cc390d4ac0f7f287c920ae927a6d2561b8",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onsuccess",
+       "offset": 2370,
+       "sha256": "945be0726c1db678f1302467fc358f5a49c869076ca2d40103fe09ffcaf49957",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onerror",
+       "offset": 2399,
+       "sha256": "723cabe7f7df37cfbed6b0830a116f8e915d9a9615393cdfc2169c623e56f768",
+       "reviewed": {
+        "owner": "runConsentDialog",
+        "category": "generic-storage"
+       }
+      },
+      {
+       "name": "onupgradeneeded",
+       "offset": 2500,
+       "sha256": "41793d5015bd068f0e2439880f07a51b319a14bac1b9e1d887a387698862eacb",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2842,
+       "sha256": "bd5235f12e67e264417aa806a2ffe55eafb8f8e4b224f5034854fabce70e39a8",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "renderConsent",
+     "sha256": "0221422c86e672faa208af373e9c25140ed5fef58225a61c770d0a0feaeff5ab",
+     "bytes": 1946,
+     "numbers": [
+      24
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!",
+      "===",
+      "&&",
+      "+"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "#",
+      "https:",
+      "http:",
+      "localhost",
+      "127.0.0.1",
+      "[::1]",
+      "invalid_redirect_uri",
+      "<",
+      "\\u003c",
+      {
+       "bytes": 126,
+       "sha256": "bb45784b78125543b98fd669388f52baca229481c2471fa5a0b2fb27752c9e9a"
+      },
+      "<title>Prism · Authorize access</title><style nonce=\"",
+      {
+       "bytes": 598,
+       "sha256": "59c16c27153239bae4e85344514bcb89d9e8d28a98d27cd41fe340ec48936764"
+      },
+      {
+       "bytes": 194,
+       "sha256": "b07cc43ee7879e748c3220cfb1e652da15b02555873cfb6badb2e9573aaad3a6"
+      },
+      "<script nonce=\"",
+      "\" type=\"application/json\" id=\"model\">",
+      "</script><script nonce=\"",
+      "\">(",
+      ")();</script></body></html>",
+      "content-type",
+      "text/html;charset=utf-8",
+      "x-frame-options",
+      "DENY",
+      "content-security-policy",
+      {
+       "bytes": 119,
+       "sha256": "77ed70c4c1b1b6cbeb0978daebfa0ffbb7489f28119e905b811604f15af929a6"
+      },
+      "'; style-src 'nonce-",
+      "'",
+      "invalid_request"
+     ],
+     "sites": [
+      {
+       "name": "renderConsent",
+       "offset": 0,
+       "sha256": "0221422c86e672faa208af373e9c25140ed5fef58225a61c770d0a0feaeff5ab",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "transactGrant",
+     "sha256": "65665d73cd8f32c22d82f95db0255cc78e874c8fae26e554ed5ea5e73ebf3fbf",
+     "bytes": 689,
+     "numbers": [
+      1,
+      12,
+      32
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!==",
+      "typeof",
+      "+",
+      "===",
+      "!"
+     ],
+     "references": [
+      "ISSUER"
+     ],
+     "literals": [
+      "function",
+      "Missing publisher storage",
+      "oauth-session:",
+      "present",
+      "oauth-expiry:",
+      "0",
+      ":"
+     ],
+     "sites": [
+      {
+       "name": "transactGrant",
+       "offset": 0,
+       "sha256": "65665d73cd8f32c22d82f95db0255cc78e874c8fae26e554ed5ea5e73ebf3fbf",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 255,
+       "sha256": "4d0015f8ebdd377057c1c2106fd5b300bef329704ccc0ef1e45e126815453285",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "openGrant",
+     "sha256": "fe9c8176598228bfa1aab3473206b9a1260dd1cf145d9402a2ed2c6d5dd79b32",
+     "bytes": 2269,
+     "numbers": [
+      401,
+      7,
+      1,
+      5,
+      4,
+      503,
+      403,
+      0,
+      16384,
+      3
+     ],
+     "patterns": [
+      "/^Bearer\\s+uor1\\./i",
+      "/^Bearer uor1\\./",
+      "/^[-_a-zA-Z0-9]{43}$/"
+     ],
+     "operators": [
+      "||",
+      "=",
+      "!==",
+      "!",
+      "===",
+      "typeof",
+      "+",
+      ">"
+     ],
+     "references": [],
+     "literals": [
+      "invalid_token",
+      ".",
+      "present",
+      "temporarily_unavailable",
+      "/mcp",
+      "invalid_target",
+      "POST",
+      "string",
+      "invalid_request",
+      "insufficient_scope",
+      "GET",
+      "DELETE",
+      "Bearer ",
+      "/oauth/token",
+      "content-type",
+      ";",
+      "application/x-www-form-urlencoded",
+      "client_secret",
+      "client_assertion",
+      "client_assertion_type",
+      "invalid_client",
+      "grant_type",
+      "refresh_token",
+      "uor_rt1",
+      "invalid_grant",
+      "utf-8",
+      "rotate",
+      "code"
+     ],
+     "sites": [
+      {
+       "name": "openGrant",
+       "offset": 0,
+       "sha256": "fe9c8176598228bfa1aab3473206b9a1260dd1cf145d9402a2ed2c6d5dd79b32",
+       "reviewed": false
+      },
+      {
+       "name": "denied",
+       "offset": 49,
+       "sha256": "10d29c01d01ccd8c08839ef734f5d9921b8a4ec2b6405eff3510b1f33f21b06f",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 1549,
+       "sha256": "63aa69136b52e212ad9f61605fe1386a2b3de3561b932ad37e413d2abe001f61",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "finishGrant",
+     "sha256": "3545c9dd628427500fc9ab662bd8034b85a8851d15f6f16cb87ab231de009bd9",
+     "bytes": 719,
+     "numbers": [
+      0,
+      4,
+      1,
+      3,
+      2,
+      32,
+      503
+     ],
+     "patterns": [],
+     "operators": [
+      "||",
+      "!==",
+      "<",
+      "!",
+      "-"
+     ],
+     "references": [],
+     "literals": [
+      ".",
+      "uor1",
+      "invalid_grant",
+      "uor_rt1",
+      "temporarily_unavailable"
+     ],
+     "sites": [
+      {
+       "name": "finishGrant",
+       "offset": 0,
+       "sha256": "3545c9dd628427500fc9ab662bd8034b85a8851d15f6f16cb87ab231de009bd9",
+       "reviewed": false
+      },
+      {
+       "name": "g",
+       "offset": 282,
+       "sha256": "4fb020d89271afade959e133d9db38d0874af15bcd664358032dd502be64547c",
+       "reviewed": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "entry": "INTEROP",
+   "model": "runtime.interop",
+   "fields": [
+    "type",
+    "publisher",
+    "binding",
+    "route",
+    "audience",
+    "namespace",
+    "local",
+    "maxAgeSeconds",
+    "observations"
+   ],
+   "policySha256": "f151f6eb40b3b27ffd436c05d17b593271783ce4a1fcff20119bd9ae0b08ff2a",
+   "callbacks": 10,
+   "functions": [
+    {
+     "name": "projectionActor",
+     "sha256": "fc9397a5f6b901b6fc92d2e7efc3d62351cf84576bc7cb23971c5ea18ba235bd",
+     "bytes": 874,
+     "numbers": [],
+     "patterns": [],
+     "operators": [
+      "!",
+      "||",
+      "!==",
+      "&&",
+      "+"
+     ],
+     "references": [
+      "INTEROP"
+     ],
+     "literals": [
+      "/graphql",
+      "POST",
+      "content-type",
+      "application/json",
+      "{ whoAmI }",
+      "{ userAccount }",
+      "/profile",
+      "query($u:String!){resolveResource(uri:$u)}"
+     ],
+     "sites": [
+      {
+       "name": "projectionActor",
+       "offset": 0,
+       "sha256": "fc9397a5f6b901b6fc92d2e7efc3d62351cf84576bc7cb23971c5ea18ba235bd",
+       "reviewed": false
+      },
+      {
+       "name": "f",
+       "offset": 83,
+       "sha256": "f7efbaa2f466dd40cb10b18d30b23edacf4344e110c7a1bcfb3e39f98658d1b2",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "projectionBytes",
+     "sha256": "e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e",
+     "bytes": 196,
+     "numbers": [
+      4,
+      3
+     ],
+     "patterns": [
+      "/^[A-Za-z0-9_-]+$/"
+     ],
+     "operators": [
+      "||",
+      "!==",
+      "typeof",
+      "/",
+      "*",
+      "!",
+      "&&",
+      "==="
+     ],
+     "references": [],
+     "literals": [
+      "string"
+     ],
+     "sites": [
+      {
+       "name": "projectionBytes",
+       "offset": 0,
+       "sha256": "e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e",
+       "reviewed": false
+      }
+     ]
+    },
+    {
+     "name": "projectionRequest",
+     "sha256": "17ae07dc1399ebdddd316b422180fd4be1ff9d669d798b6835f4a49026cfa2b2",
+     "bytes": 2440,
+     "numbers": [
+      400,
+      401,
+      503,
+      96,
+      1,
+      32,
+      2,
+      1000,
+      12,
+      64,
+      11,
+      200,
+      403
+     ],
+     "patterns": [
+      "/^uor:\\/\\/[a-z0-9][a-z0-9.-]{0,127}\\/(?:prisms\\/)?user$/",
+      "/^[a-f0-9]{64}$/"
+     ],
+     "operators": [
+      "||",
+      "!==",
+      "!",
+      ">",
+      "typeof",
+      "===",
+      "/",
+      "=",
+      "&&",
+      "<",
+      "<=",
+      "-"
+     ],
+     "references": [
+      "INTEROP"
+     ],
+     "literals": [
+      "PROJECTION_INCOMPLETE",
+      "incomplete",
+      "PROJECTION_UNVERIFIED",
+      "failed",
+      "content-type",
+      "application/json",
+      "cache-control",
+      "private, no-store",
+      "authorization",
+      "POST",
+      "Bearer uor1.",
+      "binding",
+      "string",
+      "/",
+      "peer",
+      "anchors",
+      "active",
+      "verified"
+     ],
+     "sites": [
+      {
+       "name": "projectionRequest",
+       "offset": 0,
+       "sha256": "17ae07dc1399ebdddd316b422180fd4be1ff9d669d798b6835f4a49026cfa2b2",
+       "reviewed": false
+      },
+      {
+       "name": "o",
+       "offset": 50,
+       "sha256": "d10a47698b2ff3376dac29ea90bde8c61422b0d246300f644d1d62c0a96dc7f8",
+       "reviewed": false
+      },
+      {
+       "name": "f",
+       "offset": 126,
+       "sha256": "fa3b65396bf176613059c77ad74160b34dda55ca39063c67771c998efe5d3158",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 995,
+       "sha256": "fc66f66f20e33030cc6046a49ebd6c0958b90672eb47fc1a593d6ebd45383c68",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 1048,
+       "sha256": "81a43feca811863bc12d8142e5c49cdc2f42e2674d365c0ca3fedbef65788fc3",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2219,
+       "sha256": "10fba57df85c15c18f4becbcdc1fe7639f9f78ea4538936290efe249c009e7bd",
+       "reviewed": false
+      },
+      {
+       "name": "(anonymous)",
+       "offset": 2253,
+       "sha256": "bddabb92000f9bcb4ad6c5b6fef419cffc73936cd4a357359aca4b05a30e2beb",
+       "reviewed": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": {
+  "DirectoryUnavailable": {
+   "inventoryError": "Changed authority host DirectoryUnavailable",
+   "ownerChangeDetected": true
+  },
+  "readDirectory": {
+   "inventoryError": "Changed authority host readDirectory",
+   "ownerChangeDetected": true
+  },
+  "directoryEffect": {
+   "inventoryError": "Changed authority host directoryEffect",
+   "ownerChangeDetected": true
+  },
+  "acceptsGrantee": {
+   "inventoryError": "Changed authority host acceptsGrantee",
+   "ownerChangeDetected": true
+  },
+  "oidcJson": {
+   "inventoryError": "Changed authority host oidcJson",
+   "ownerChangeDetected": true
+  },
+  "issuerDecode": {
+   "inventoryError": "Changed authority host issuerDecode",
+   "ownerChangeDetected": true
+  },
+  "issuerClient": {
+   "inventoryError": "Changed authority host issuerClient",
+   "ownerChangeDetected": true
+  },
+  "issuerForm": {
+   "inventoryError": "Changed authority host issuerForm",
+   "ownerChangeDetected": true
+  },
+  "issuerKeys": {
+   "inventoryError": "Changed authority host issuerKeys",
+   "ownerChangeDetected": true
+  },
+  "issuerSign": {
+   "inventoryError": "Changed authority host issuerSign",
+   "ownerChangeDetected": true
+  },
+  "issuerUserInfo": {
+   "inventoryError": "Changed authority host issuerUserInfo",
+   "ownerChangeDetected": true
+  },
+  "redeemIdentityCode": {
+   "inventoryError": "Changed authority host redeemIdentityCode",
+   "ownerChangeDetected": true
+  },
+  "exchangeIdentityCode": {
+   "inventoryError": "Changed authority host exchangeIdentityCode",
+   "ownerChangeDetected": true
+  },
+  "browserConsent": {
+   "inventoryError": "Changed authority host browserConsent",
+   "ownerChangeDetected": true
+  },
+  "consentDocument": {
+   "inventoryError": "Changed authority host consentDocument",
+   "ownerChangeDetected": true
+  },
+  "identityRequest": {
+   "inventoryError": "Changed authority host identityRequest",
+   "ownerChangeDetected": true
+  },
+  "runConsentDialog": {
+   "inventoryError": "Changed authority host runConsentDialog",
+   "ownerChangeDetected": true
+  },
+  "renderConsent": {
+   "inventoryError": "Changed authority host renderConsent",
+   "ownerChangeDetected": true
+  },
+  "transactGrant": {
+   "inventoryError": "Changed authority host transactGrant",
+   "ownerChangeDetected": true
+  },
+  "openGrant": {
+   "inventoryError": "Changed authority host openGrant",
+   "ownerChangeDetected": true
+  },
+  "finishGrant": {
+   "inventoryError": "Changed authority host finishGrant",
+   "ownerChangeDetected": true
+  },
+  "projectionActor": {
+   "inventoryError": "Changed authority host projectionActor",
+   "ownerChangeDetected": true
+  },
+  "projectionBytes": {
+   "inventoryError": "Changed authority host projectionBytes",
+   "ownerChangeDetected": true
+  },
+  "projectionRequest": {
+   "inventoryError": "Changed authority host projectionRequest",
+   "ownerChangeDetected": true
+  }
+ }
+}

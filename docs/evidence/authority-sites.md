@@ -294,3 +294,26 @@ also accepts HTTP on localhost, 127.0.0.1 and [::1]. Tests exercise both
 paths with the same URLs, deny lookalikes, credentials and fragments,
 check reserved callback parameters, verify per-page script nonces and
 check the 512-character nonce and 2,048-character form field limits.
+
+The six dc66c912 reports and [index](authority-runtime/dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2-index.json)
+use index pin ec8c742098fdff69ccbef69de6cc1814b18b6404b8745afbb102739a0ef338c4
+and edge pin 5f4c655557655a266f0d4825e6ef7dbdaf593fcd5b2a45e6d48e7a180d4c6281.
+Use the successor procedure above with build/served-directory.json.
+Chromium intercepted 158 form submissions and 38 direct edits. The two
+engines regenerated 42 outputs, refused invalid paths and stale targets
+and agreed on d6e8c2c2 and b23e4216 under isolation. The restricted
+processes made zero fetch attempts. The acceptance check refused the
+remaining 21 groups. These results describe the parent of d49cef41.
+
+Run `node tests/authority-sites.mjs --factored` for the [access inventory](authority-factored.json).
+The two builds have the same 24 enclosing declarations and 71 callbacks,
+including any nested sites already reviewed separately. Each simultaneous
+library and worker substitution failed on its enclosing declaration. This
+report records numbers, operators and regular expressions in addition to
+string literals. It confers no additional approval.
+
+On d49cef41 as build/bundle.json in a scratch directory, tests/issuer.mjs
+exercised both supported signing algorithms and rejected 25 bad requests.
+tests/authority-freshness.mjs exercised four lifetimes and three signed
+faults on each engine. tests/oauth.mjs, tests/directory.mjs and
+tests/grants.mjs --sharing-only also passed.

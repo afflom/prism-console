@@ -6,7 +6,11 @@ import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
-const images={
+const factored=process.argv.includes('--factored');
+const images=factored?{
+ 'factored-directory':'d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89',
+ 'served-directory':'dc66c91278a8b73747bb2e99b3f5dbe67f195b7d403fe447ed343c9619cfb1e2'
+}:{
  'owner-fixed':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
  'measured-wide':'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'
 };
@@ -98,7 +102,7 @@ for(const [name,digest] of Object.entries(images)){
  else groups=result;
 }
 const report={type:'prism.authority-sites.v1',approved:false,images,groups,changes};
-const evidence='../../docs/evidence/authority-sites.json';
+const evidence='../../docs/evidence/'+(factored?'authority-factored':'authority-sites')+'.json';
 if(process.argv.includes('--update'))writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');
 else assert.deepEqual(JSON.parse(readFileSync(evidence)),report);
 for(const {entry,callbacks,functions} of groups)console.log(entry,callbacks,functions.map(f=>f.name).join(','));
