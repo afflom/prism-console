@@ -90,7 +90,7 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
-   if(!registration&&row.entry==='execEffect'){
+   if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
      assert.ok(reviewedOwners(bundle).includes('execEffect'));
@@ -112,7 +112,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?(registration?57:58):106);
+ assert.equal(sites.length,path===edge?58:106);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -157,7 +157,7 @@ assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callba
 assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
 const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library;
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
-assert.equal(outstanding('execEffect'),registration?1:0);
+assert.equal(outstanding('execEffect'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
 assert.equal(outstanding('requireMatch'),0);
 console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);

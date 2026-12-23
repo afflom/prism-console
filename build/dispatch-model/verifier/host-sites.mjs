@@ -136,6 +136,8 @@ export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b9
 // Its five Testnet functions stay in the application inventory.
 export const reviewedProbeImage='5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757';
 export const reviewedRegistration='d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56';
+// tests/dispatcher-equivalence.mjs verifies the unchanged declarations and policies.
+const dispatcherImages=new Set([reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage]);
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
@@ -158,7 +160,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      reviewRoutedHandoff(rows,tree,false,true);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
-     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(digest===reviewedEditorTransaction?effectSites:[])]);
+     matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
      reviewSelection(bundle,rows,tree);
    }
    return;

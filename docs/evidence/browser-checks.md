@@ -81,7 +81,7 @@ on normal input. Only J-28 changed on each altered input.
 
 The dispatcher's independent test also replayed on these bytes with
 40,000 effects and observed all 62 changes to the policy. The review
-assignment for the dispatcher remains specific to its original image.
+assignment now covers these bytes as documented in [edge reviews](edge-reviews.md).
 
 ```sh
 node tests/effect-dispatch-review.mjs 40000 build/issuer-browser-checks.json

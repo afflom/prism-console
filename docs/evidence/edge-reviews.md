@@ -53,3 +53,18 @@ node tests/effect-dispatch-review.mjs
 node tests/identity-exchange-review.mjs
 node tests/composed-review.mjs
 ```
+
+### Dispatcher on the combined issuer images
+
+Run `node tests/dispatcher-equivalence.mjs` with the transaction-editor,
+issuer-registration and issuer-browser-checks JSON files in build/. It
+pins all three files, compares the directory and effect policy and checks
+122 top-level statements in order. The only changes from 263051a0 are
+ISSUER, issuerClient, issuerForm, issuerUserInfo, exchangeIdentityCode
+and consentDocument. Fourteen substitutions in the dispatcher, helpers,
+directory and policy were refused.
+
+For each file run `node tests/effect-dispatch-review.mjs 40000 build/NAME.json`.
+Each replay exercised all 62 policy changes. None of the ten signature
+requests combined text and data. This extends only the dispatcher
+assignment to d119b883 and 5f55d2ca. Issuer changes require their own review.
