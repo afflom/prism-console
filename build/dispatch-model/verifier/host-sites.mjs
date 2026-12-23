@@ -4,7 +4,7 @@ import {editorHelpers as signingEditor,rewritten as signingAnew,signingFlowsImag
 import {reviewedAs} from './unused-data.mjs';
 import {displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,cutoverSetupImage,cutoverImage,namespacePageImage,stageTransitionImage,stagePlanImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from './signing-journey.mjs';
 import {compositionSites} from './readback-composition.mjs';
-import {helpers as readbackHelpers} from './journey-readback.mjs';
+import {helpers as readbackHelpers,flowHelpers as readbackFlowHelpers} from './journey-readback.mjs';
 import {orderDigests} from './browsing.mjs';
 import {reviewedIssuerFunctions} from './issuer-pages.mjs';
 import {reviewedDispatch} from './worker-dispatch.mjs';
@@ -14,7 +14,7 @@ import {accountFlowImage,reviewedAccountFlows,reviewedAccountDisplay,reviewedAcc
 import {reviewedSigningHelpers} from './signing-helpers-review.mjs';
 import {reviewedInteractionHelpers} from './interaction-helpers-review.mjs';
 import {reviewedProbeHelpers} from './probe-helpers-review.mjs';
-import {reviewedStreamCollection} from './stream-collection-review.mjs';
+import {reviewedStreamCollection,routedStreamCollection} from './stream-collection-review.mjs';
 import {helpers as dispatchHelpers} from './edge-dispatch.mjs';
 import {reviewedDispatchSites} from './edge-dispatch-sites.mjs';
 import {helpers as flowHelpers} from './editor-flows.mjs';
@@ -159,7 +159,13 @@ const orderedImages=new Set([displaySessionImage,stagePortsImage,readerFlowImage
  'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4',
  '0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90'
 ]);
-const streamCollectionImages=new Set([streamCollection,stageImage,browserOrderImage,combinedBrowserImage,displaySessionImage]);
+const streamCollectionImages=new Set([streamCollection,stageImage,browserOrderImage,combinedBrowserImage,displaySessionImage,
+ combinedEditorImage,combinedSessionImage,sessionPinsImage]);
+const routedStreamImages=new Set([
+ streamRouteImage,readerFlowImage,stagePortsImage,combinedFlowsImage,combinedPortsImage,signingFlowsImage,
+ readerSessionImage,readerResetImage,readerActionsImage,readerOwnerImage,readerMediaImage,readerSigningImage,
+ namespacePageImage,stagePlanImage,stageTransitionImage,cutoverImage,setupFlowsImage,cutoverSetupImage
+]);
 export const streamCollectionSiteOwners=[...new Set(reviewedStreamCollection.map(site=>site[4][0]))];
 const orderedSites=[
  ['browseFlow','generic-interpreter',[
@@ -175,6 +181,14 @@ const orderedSites=[
    ['(anonymous)','4651b6a313020b845956121614e8cd419aaf0f55fd6861c49d956d23cfe97f20']]]
 ].flatMap(([owner,category,nested])=>[[owner,orderDigests[owner]],...nested].map(([name,hash])=>
  [owner==='renderValNode'?'APP_STREAM_TYPES':'renderHome',name,hash,category,[owner]]));
+// Independent replay of 2f992d5b in PR #8, issuecomment-8010415856.
+export const reviewedTransitionSites=[
+ ['openPersonalAppStage','d6226d0a0f54c141329843049d9e462d299087a81c5eefe367cb78afa9867dda','generic-host',['openPersonalAppStage']],
+ ['run','2d45c900ffea481b73834b895d8e970651990fd64642e4ef3c403094151bfb76','generic-interpreter',['openPersonalAppStage']],
+ ['(anonymous)','70feef62ea553def1073cabac0141906189a859729d6861fbd18e3cc5184ede0','generic-interpreter',['openPersonalAppStage']],
+ ['stepPersonalAppEvent','9abf36f6aee2af9c854827b0a81e37dff23c4c6019e521ad2a71febffaf41536','generic-host',['stepPersonalAppEvent']],
+ ['run','282a0fbb357822fa0e9d689dbf919bf21b77825004ac067124387f13844d27bb','generic-transport',['stepPersonalAppEvent']]
+].map(site=>['renderBrowserSurface',...site]);
 // Stage adapters on the media reader and its pinned descendants.
 // Leave launch ordering, parallel lookup, error recovery and reset selection open.
 // The same key adapter must occur exactly once under each of its two owners.
@@ -295,6 +309,18 @@ const readbackSites=[
  ['readbackCall','generic-transport']
 ].flatMap(([owner,category,inner])=>[[owner,readbackHashes.get(owner)],...inner?[['(anonymous)',inner]]:[]]
  .map(([name,hash])=>['recordAccountAction',name,hash,category,[owner]]));
+// Reviewed on the combined image only. readbackAct still chooses a default
+// journey. Only its nested timer forwards a host operation unchanged.
+const readbackFlowHashes=new Map(readbackFlowHelpers);
+export const reviewedReadbackFlows=[
+ ...['recordAccountAction','observeAccount','checkPersonalStatement','recordPersonalCommit',
+     'stageAction','observePersonal','proposalHead','checkedParent','requireCurrentReview',
+     'assemblyReadback','inspectHandoff','finishGraphHandoff','observeHandoff','observeJourney',
+     'observeContinuity','summarizeJourneys','observeReview',
+     'readbackPut','readbackVal','readbackSync','readbackRun'].map(name=>
+   ['recordAccountAction',name,readbackFlowHashes.get(name),'generic-interpreter',[name]]),
+ ['recordAccountAction','(anonymous)','7d25791db6d5040357d094d6f84078bdbb281bb84820091ee3baf4b9ee90c11f','generic-host',['readbackAct']]
+];
 export const readbackSiteOwners=[...new Set(readbackSites.map(site=>site[4][0]))];
 // The images with the issuer's pages and grant rules in the model. Their browser
 // modules are byte for byte those of 5a7c0e23 and d9ba3c6f, see composed-review.
@@ -507,15 +533,19 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
   // All other composition owners changed when the readback flows moved.
   const retained=cutover?compositionSites.filter(site=>site[4].every(owner=>['readbackIs','releaseReview'].includes(owner))):compositionSites;
   matchSites(rows,tree,[...readbackSites,...retained]);
+  if(cutover)matchSites(rows,tree,reviewedReadbackFlows);
  }
  if(path==='/manager-app.js'&&mediaReader){
-  // The new event transport checks the envelope before applying a result.
-  // It must be reviewed again. Preserve every other exact site.
+  // Drop the original transport wherever its body changed. Only the
+  // independently replayed image receives the five replacement sites, and the
+  // joined build, whose stage is that image's byte for byte.
   const stage=cutover||digest===stageTransitionImage||digest===stagePlanImage?reviewedStageAdapters.filter(([,name])=>name!=='run'):reviewedStageAdapters;
   matchSites(rows,tree,[...readerNavigationSites,...readerOwnershipSites,...stage]);
+  if(digest===stageTransitionImage||digest===cutoverSetupImage)matchSites(rows,tree,reviewedTransitionSites);
  }
  if(path==='/manager-app.js'&&orderedImages.has(digest))matchSites(rows,tree,[...orderedSites,...readerDisplaySites]);
  if(path==='/manager-app.js'&&streamCollectionImages.has(digest))matchSites(rows,tree,reviewedStreamCollection);
+ if(path==='/manager-app.js'&&routedStreamImages.has(digest))matchSites(rows,tree,routedStreamCollection);
  const live=liveImages.has(digest),rewritten=dispatchImages.has(digest)?dispatchHelpers.map(([name])=>name):[];
  if(reviewedRuleImages.includes(digest)){
    reviewIdentityReaders(path,rows,tree);

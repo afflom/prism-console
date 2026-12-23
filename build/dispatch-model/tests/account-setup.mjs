@@ -17,7 +17,7 @@ const operations=['renderAccountProgress','accountProgressReceipt','checkHandleL
 // Everything below these names is replaced, the rest is the served code.
 const given=['state','document','el','txt','mkEl','gql','crypto','localStorage','navigator','config','loadExistingCustody','custodyGetAllVaultKeys','custodyPutMeta','recordAccountAction','saveProfileLocal','renderAvatarWidgets','renderAccountView','renderProfileFields','renderOnboardingWizard','renderHome','renderCustodySummary','pushNotification','setOnboardingStep','loadConnectedAgents','signPaeB64','uorSha256Hex','markLinked','markContact','Date'];
 const skip=['handoffModel','workspaceGuards','releaseChecks','handoffIdentity','privateHeader','privateUpload','recoveredPrivatePart','committedPrivatePart','confirmedBytes','confirmedHeader','accounts','signing'];
-if(flows){skip.splice(skip.indexOf('signing'),1);given.push(...apart,...identityParts)}
+if(flows){skip.push('accountSync','accountRun');skip.splice(skip.indexOf('signing'),1);given.push(...apart,...identityParts)}
 function load(bundle,rules){
  const text=bundle.assets['/manager-app.js'].bodyText,all=new Map();
  for(const n of parse(text,{ecmaVersion:'latest',sourceType:'module'}).body){const d=n.declaration??n;all.set(d.id?.name??d.declarations?.[0]?.id?.name,d)}

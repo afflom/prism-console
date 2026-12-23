@@ -49,14 +49,17 @@ for(const [i,guard] of w.entries()){
 }
 assert.notEqual(want.library,joined.source.library);want.library=joined.source.library;
 assert.ok(isDeepStrictEqual(want,joined.source),'Unexpected source change');
-// Approvals: those of the four, less those that the setup rules reopened.
+// Approvals: those of the four and of the corrected stage, less those that the
+// setup rules reopened.
 const review=image=>{
  const r=runtimeReview(image.bundle),lines=r.callbacks.modules.flatMap(m=>m.rows.flatMap(row=>row.callbacks.filter(c=>c.reviewed).map(c=>[m.path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' '))));
  return {lines,open:r.decisions.counts.modelTargetCallbacks};
 };
-const r=Object.fromEntries(Object.entries({base,four,setup,joined}).map(([k,image])=>[k,review(image)]));
+const r=Object.fromEntries(Object.entries({base,four,stage,setup,joined}).map(([k,image])=>[k,review(image)]));
 const minus=(all,some)=>{const left=[...some];return all.filter(x=>{const i=left.indexOf(x);if(i<0)return true;left.splice(i,1);return false})};
-assert.deepEqual(minus(r.joined.lines,r.four.lines),[]);
+const corrected=minus(r.stage.lines,r.base.lines);
+assert.equal(corrected.length,5);
+assert.deepEqual(minus(r.joined.lines,r.four.lines).sort(),corrected.sort());
 assert.deepEqual(minus(r.four.lines,r.joined.lines).sort(),minus(r.base.lines,r.setup.lines).sort());
-assert.equal(r.joined.open,r.four.open+r.setup.open-r.base.open);
+assert.equal(r.joined.open,r.four.open+r.setup.open-r.base.open-corrected.length);
 console.log(JSON.stringify({statements:joined.body.length,changedByFour:changes.four.set.size,changedBySetup:changes.setup.set.size,approvals:r.joined.lines.length,openFour:r.four.open,open:r.joined.open}));

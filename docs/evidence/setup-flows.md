@@ -67,7 +67,7 @@ stay. Only the review of `deskRun` itself is open again.
 This group goes from 30 open callbacks to 21, and 12 of those are functions of
 one line or the interpreter's two new parts. `renderAccountProgress` keeps five,
 which only draw what `values.progress` returns. With `deskRun`, this image has
-eight fewer open callbacks than its parent: 195 against 203.
+eight fewer open callbacks than its parent.
 
 Someone other than the author has to review these. I didn't run Chromium, a real
 enrolment, the independent assembly or a live client on this image.

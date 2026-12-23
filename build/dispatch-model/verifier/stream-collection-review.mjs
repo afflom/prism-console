@@ -22,3 +22,12 @@ export const openStreamCollection=[
  ['APP_STREAM_TYPES','check','f479d2ee766eac6f148e8cc1fcb68fafccab0c894fb67bcdb4e7f6d5c44e13df'],
  ['APP_STREAM_TYPES','keep','a9ac173ef188031c4db41fd0121b3a02942c164cc871bc0af1d4a151b6b38a6c']
 ];
+
+// In the routed owner, c is the response and e is the extracted record.
+// Only the filter and notification change their captured variable.
+export const routedStreamCollection=[
+ ...reviewedStreamCollection.slice(0,5),
+ ['APP_STREAM_TYPES','(anonymous)','0b3081a054aa8763f9ba11ae5fd22a94a155e89410e33ddcad943164fafe11ff','generic-interpreter',['subscribeSource']],
+ reviewedStreamCollection[6],
+ ['APP_STREAM_TYPES','tell','4e2fd3b8e5a9e5904def10e6e504c8f9d9f8df9fdb02be1a0bc2703bb10f003f','generic-display',['subscribeSource']]
+];

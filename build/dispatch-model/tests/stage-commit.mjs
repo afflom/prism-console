@@ -9,7 +9,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {ownerDigests,readerActions,sessionDigests,stagePorts,readerFlow,portDigests,readerDigests,browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
-import {readerNavigationSites,readerOwnershipSites,reviewedStageAdapters} from '../verifier/host-sites.mjs';
+import {readerNavigationSites,readerOwnershipSites,reviewedStageAdapters,reviewedTransitionSites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -326,26 +326,55 @@ if(!compiler){
   const approvals=[];
   for(const module of callbacks.modules)for(const row of module.rows)for(const c of row.callbacks)
    if(c.reviewed)approvals.push([module.path,row.entry,c.name,c.sha256,c.reviewed]);
-  return {approvals,open:decisions.counts.modelTargetCallbacks};
+  return {approvals,open:decisions.counts.modelTargetCallbacks,rows:callbacks.modules.find(m=>m.path===path).rows};
  }
  const before=inspect(reader?fixed:parent),after=inspect(child);
+ function compareAdditions(retained,additions){
+  const key=([path,entry,name,hash,{owner,category}])=>JSON.stringify([path,entry,name,hash,owner,category]);
+  const added=new Set(additions.map(key));
+  assert.equal(added.size,additions.length);
+  assert.deepEqual(after.approvals.filter(a=>!added.has(key(a))),retained);
+  assert.deepEqual(after.approvals.map(key).filter(k=>added.has(k)).sort(),additions.map(key).sort());
+ }
  if(media){
   const retained=before.approvals.filter(a=>a[2]!=='renderMediaStage');
   assert.equal(retained.length,before.approvals.length-1);
   const additions=[...readerNavigationSites,...readerOwnershipSites,...reviewedStageAdapters].flatMap(([entry,name,hash,category,owners])=>
    owners.map(owner=>['/manager-app.js',entry,name,hash,{owner,category}]));
   assert.equal(additions.length,42);
-  const key=([path,entry,name,hash,{owner,category}])=>JSON.stringify([path,entry,name,hash,owner,category]);
-  const added=new Set(additions.map(key));
-  assert.equal(added.size,additions.length);
-  assert.deepEqual(after.approvals.filter(a=>!added.has(key(a))),retained);
-  assert.deepEqual(after.approvals.map(key).filter(k=>added.has(k)).sort(),additions.map(key).sort());
+  compareAdditions(retained,additions);
   assert.equal(after.open,before.open-41);
  }else if(plan){
   const kept=before.approvals.filter(([,entry,name,,site])=>!(entry==='renderBrowserSurface'&&name==='run'&&site.owner==='stepPersonalAppEvent'));
   assert.equal(kept.length,before.approvals.length-1);
-  assert.deepEqual(after.approvals,kept);
-  assert.equal(after.open,before.open+1);
+  if(transition){
+   const additions=reviewedTransitionSites.map(([entry,name,hash,category,[owner]])=>[path,entry,name,hash,{owner,category}]);
+   assert.equal(additions.length,5);
+   compareAdditions(kept,additions);
+   assert.equal(after.open,before.open-4);
+   const check=primitiveReviewSnapshot(bundle);
+   const tree=parse(child.text,{ecmaVersion:'latest',sourceType:'module',locations:true});
+   const bare=structuredClone(after.rows);
+   for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+   const pristine=structuredClone(bare);
+   check(path,pristine,tree);
+   assert.deepEqual(pristine,after.rows);
+   for(const [,entry,name,hash,{owner}] of additions){
+    const other=owner==='openPersonalAppStage'?'stepPersonalAppEvent':'openPersonalAppStage';
+    const at=tree.body.find(n=>child.pick(n)===other).loc.start;
+    for(const move of [true,false]){
+     const rows=structuredClone(bare);
+     const site=rows.find(r=>r.entry===entry).callbacks.find(c=>c.name===name&&c.sha256===hash);
+     if(move)Object.assign(site,at);
+     else site.sha256='0'.repeat(64);
+     assert.throws(()=>check(path,rows,tree),move?/Moved host helper/:/Unreviewed host helper/);
+    }
+   }
+   console.log('Five independently reviewed stage sites, ten owner or digest changes refused');
+  }else{
+   assert.deepEqual(after.approvals,kept);
+   assert.equal(after.open,before.open+1);
+  }
  }else assert.deepEqual(after.approvals,before.approvals);
  console.log(after.approvals.length,'approvals,',before.open,'open before,',after.open,'open after');
 }

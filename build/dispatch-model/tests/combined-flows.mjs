@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {combinedBrowserImage,combinedEditorImage,combinedFlowsImage} from '../verifier/signing-journey.mjs';
+import {streamRouteImage,combinedBrowserImage,combinedEditorImage,combinedFlowsImage} from '../verifier/signing-journey.mjs';
 import {accountFlowImage} from '../verifier/account-control-review.mjs';
 import {accountControlPart} from '../verifier/account-control.mjs';
 import {workspaceEditorPart} from '../verifier/workspace-editor.mjs';
@@ -26,6 +26,7 @@ function load(name,pin){
 const base=load('combined-browser',combinedBrowserImage);
 const account=load('account-flows',accountFlowImage);
 const editor=load('combined-editor',combinedEditorImage);
+const route=load('stream-route',streamRouteImage);
 const next=load('combined-flows',combinedFlowsImage);
 const edge='/artifacts/edge-translator-shim.js';
 assert.equal(next.image.assets[edge].bodyText,base.image.assets[edge].bodyText);
@@ -39,10 +40,11 @@ for(const [model,check] of [['accountControl',accountControlPart],['workspaceEdi
  assert.throws(()=>check(source,drivers),/Unreviewed .* rules/);
 }
 for(const [key,count] of next.sites){
- assert.ok([base,account,editor].some(input=>input.sites.get(key)>=count),key);
+ const inputs=JSON.parse(key)[1]==='APP_STREAM_TYPES'?[route]:[base,account,editor];
+ assert.ok(inputs.some(input=>input.sites.get(key)>=count),key);
 }
-// Require the reverse comparison too for the two transplanted groups.
-for(const [entry,input] of [['delegationResults',account],['rebuildWorkspace',editor]]){
+// Require the reverse comparison too for all three transplanted groups.
+for(const [entry,input] of [['APP_STREAM_TYPES',route],['delegationResults',account],['rebuildWorkspace',editor]]){
  const group=result=>new Map([...result.sites].filter(([key])=>JSON.parse(key)[1]===entry));
  assert.ok(group(input).size>0);
  assert.deepEqual(group(next),group(input));
