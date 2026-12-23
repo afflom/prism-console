@@ -238,3 +238,25 @@ Each revoked peer passed 25 probes and 33 of 37 journeys. SQLite retained
 b2414887 separately passed all 26 public probes, with 63 enrollment
 responses, three restarts and no off-ledger reads. The signed handoff
 and two real provider proofs remain outstanding.
+
+### Combined browser after the kernel size reduction
+
+From #27 with the combined fixture restored, use separate SQLite ledgers
+for the candidate and installation. Keep the private run records local.
+
+```sh
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/combined-browser.json --evidence build/peer-combined-browser.json
+node tests/combined-peer-review.mjs --combined-browser
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-combined-browser-bound.json --combined-live-origin --evidence build/peer-installed-combined-browser.json
+node tests/combined-peer-review.mjs --combined-browser-origin
+export PRISM_DISPOSABLE_IMAGE_SHA256=433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f
+node tests/retained-identity.mjs "$PWD" --browser-checks --all-probes --combined-browser
+```
+
+The public outcomes and SQLite checks matched the baseline on 72effce9
+and 433f5b29 using Node 24.22.3 and Chromium 156.0.8078.79.
+The retained-profile run passed on the installation. The signed peer
+matched the expected remote identity. The negative controls received
+no verified verdict. These are local disposable sessions.

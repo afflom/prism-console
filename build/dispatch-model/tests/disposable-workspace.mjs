@@ -1,4 +1,3 @@
-import {combinedBrowser} from '../verifier/combined-origin.mjs';
 // Shared isolated package for browser handoffs. No external publisher.
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
@@ -28,7 +27,7 @@ try{
  const historical='dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6';
  const imageSha256=process.env.PRISM_DISPOSABLE_IMAGE_SHA256??historical;
  const file=new Map([
-   [combinedBrowser.projected,'publisher-combined-browser-bound.json'],
+   ['433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f','publisher-combined-browser-bound.json'],
    ['b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6','publisher-shared-browser-bound.json'],
    ['d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','publisher-issuer-transport-bound.json'],
    ['ed96eadf29fda6776b4f3e8120fc7b262c7b009cfc6a0bafc7c37d240b9a34f3','publisher-combined-bound.json'],
