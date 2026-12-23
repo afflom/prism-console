@@ -1,3 +1,4 @@
+import {authorityRequests} from './authority-requests.mjs';
 import {verifiedReports} from './successor-reports.mjs';
 import {successor,option,clockScopes,callScopes,selectionScopes,combinedScopes,reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
 import assert from 'node:assert/strict';
@@ -56,6 +57,13 @@ const html=body('/index.html');
 const graphical=controls(html);
 assert.throws(()=>controls(html.replace('value="factorRecord"','value="missing"')),/Unbound editor form factorRecord/);
 if(scoped)assert.throws(()=>controls(html.replace('value="setAccountReads"','value="missing"')),/Unbound direct edit/);
+const authority=successor?authorityRequests(source):{};
+for(const name of Object.keys(authority)){
+  const fields={...source.graph.authoring.fields};
+  delete fields[name];
+  assert.throws(()=>authorityRequests({runtime:source.runtime,graph:{authoring:{fields}}}),new RegExp('Missing field '+name));
+  assert.throws(()=>controls(html.replace('value="'+name+'"','value="missing"')),new RegExp('Unbound direct edit '+name));
+}
 function declaration(fields){
   const modelKappa='blake3:'+Buffer.from(blake3(Buffer.from(canonical(fields)))).toString('hex');
   return {...fields,modelKappa};
@@ -124,7 +132,7 @@ function directObservations(record){
   assert.deepEqual(record.controls,directFields.map(([name])=>name));
   assert.equal(record.edits.length,directFields.length);
   for(const [index,[name,field]] of directFields.entries()){
-    const value=({setStreamKeepalive:20000,setReleaseRefresh:120,setStudioOperation:'record_otel_signal',setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+    const value=({...authority,setStreamKeepalive:20000,setReleaseRefresh:120,setStudioOperation:'record_otel_signal',setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
       setRoute:'#testnet'})[field.edit.op]??(field.type==='integer'?2:'Observation');
     assert.deepEqual(record.edits[index],{op:'submitForm',control:name,
       value:{text:String(value),selected:[],path:[],state:''}},name);

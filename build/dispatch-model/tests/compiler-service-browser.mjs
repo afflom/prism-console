@@ -1,3 +1,4 @@
+import {authorityRequests} from './authority-requests.mjs';
 import {successor,clockScopes,callScopes,selectionScopes,combinedScopes,reviewScopes,shortScopes,scoped,scopePath,scopePin,reportScope} from './scope-image.mjs';
 const expanded=process.argv.includes('--expanded');
 const integrated=scoped||expanded||process.argv.includes('--runtime-integration');
@@ -21,6 +22,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
   const page=await browser.newPage({serviceWorkers:'block'});
   const errors=[],history=[];
+  const authority=successor?authorityRequests(JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText)):{};
   const direct=process.argv.includes('--direct');
   if(direct)assert.ok(scoped);
   const bindings=direct||process.argv.includes('--bindings');
@@ -32,7 +34,7 @@ try{
       // Only substitute its expected source for this offline comparison.
       const expectedSource=combinedScopes?'blake3:a7d8444cf39bc5b889dff0509b7b6dcaede718c0f3747f41eb89bedcf67b7e54':'blake3:8db14c4013abce46798e32e23b9e341f9c59354bee946aea23313544787d3e79';
       const previous=JSON.parse(readFileSync('../../docs/evidence/'+(combinedScopes?'lexical-':'scopes-')+(direct?'fields':'bindings')+'.json'));
-      const additions=successor?['setReleaseRefresh','setStudioOperation','setStreamKeepalive','setWriteAttempts','setAccountSelectionPolicy','setAccountGuestLabel']:clockScopes?['setReleaseRefresh','setStudioOperation','setStreamKeepalive']:selectionScopes?['setReleaseRefresh','setStudioOperation']:combinedScopes?['setStudioOperation']:['setReviewPartLimit','setStudioPaths'];
+      const additions=successor?['setReleaseRefresh','setStudioOperation','setStreamKeepalive','setWriteAttempts','setAccountSelectionPolicy','setAccountGuestLabel',...Object.keys(authority)]:clockScopes?['setReleaseRefresh','setStudioOperation','setStreamKeepalive']:selectionScopes?['setReleaseRefresh','setStudioOperation']:combinedScopes?['setStudioOperation']:['setReviewPartLimit','setStudioPaths'];
       const retained=reviewScopes&&direct?sent.filter(ctx=>!additions.includes(ctx.edits[0].control)):sent;
       if(reviewScopes&&direct)assert.equal(sent.length-retained.length,additions.length);
       assert.equal(sha(JSON.stringify(retained.map(ctx=>({...ctx,expectedSource})))),previous.requestsSha256);
@@ -82,7 +84,7 @@ try{
     for(const [control,spec] of controls){
       console.log(control);
       await field('target').selectOption(control);
-      const value=({setStreamKeepalive:20000,setReleaseRefresh:120,setStudioOperation:'record_otel_signal',setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
+      const value=({...authority,setStreamKeepalive:20000,setReleaseRefresh:120,setStudioOperation:'record_otel_signal',setReviewPartLimit:30000,setStudioPaths:'full',setDraftFrameLimit:65536,setAccountReads:3,setPartBytes:4096,setSurfaceFormat:'image/svg+xml',
         setRoute:'#testnet'})[spec.edit.op]??(spec.type==='integer'?2:'Observation');
       await field('value').fill(String(value));
       await field('preview').click();

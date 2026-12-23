@@ -146,3 +146,45 @@ advance only the redemption clock, and restore it after each request.
 | 40s | 200 | 400 | 400 | 400 |
 
 Both RS256 and EdDSA must agree. An expired code must return invalid_grant.
+
+### Successor browser and isolation observations
+
+The [six reports](authority-runtime) for the a7370983 authority baseline
+cover all 158 forms and all 37 direct fields. Both engines produced the
+same parent and two successors with filesystem, subprocesses, workers,
+addons and WASI denied. Neither generation attempted a fetch. The replay
+matched the previously recorded publisher rule results. The acceptance
+command still refuses this image. Its 831 generated Wasm functions leave
+zero inherited Wasm functions, but 21 groups still contain application
+logic (679 callbacks). The authority controls remain in that count.
+
+Use the [successor procedure](runtime-admission.md#36-runner-compatibility)
+with tests/self-generation-engines.mjs and the following inputs. After
+regenerating the reports, check the browser requests and independently
+compare their digests with the checked-in index before using its pin.
+
+```sh
+image=build/authority-trust.json
+digest=a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1
+edge=a434afd524b7166fd7a9988668899fa2ef1f96ee0e655f4dcaecbbac28447583
+dir=../../docs/evidence/authority-runtime
+pin=449397e6cb19f0cba4caa7ca06c7d73554bdefdd43749a7f09833d8399e7e97f
+node tests/runtime-admission.mjs --successor="$image" --image-pin="$digest" --edge-pin="$edge" \
+  --reports="$dir" --index="$dir/$digest-index.json" --index-pin="$pin"
+```
+
+To include current maintainer eligibility and the account controls, run
+
+```sh
+node bootstrap/measured-profile.mjs build/signing-machine-fixed.json build/account-eligibility.json --account-eligibility
+node bootstrap/measured-authority.mjs --account-eligibility
+```
+
+Both engines emitted 9a4b1579 and then
+732f305fd5b7afc76e43d848e09e530650d028a107abb90e23b8ec08aa75d802
+(8,366,804 bytes, 21,803 spare). Chromium submitted all 158 forms on
+both images and 34 and 38 direct fields respectively. The extra profile
+photo request uses 128 pixels. On the latter image the direct request
+SHA-256 was 5ead90e6554ddf55fbb22e63b1739599e1b1ac6e0c1d6ec0fd4ec70de0612a97.
+These are request observations. Each new field and its menu option must
+also survive the omission checks in runtime-admission.mjs.
