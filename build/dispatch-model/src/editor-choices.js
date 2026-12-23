@@ -96,6 +96,7 @@ case'actionable':return actionableProposal(a);
 case'visible':return visibleProposals();
 case'reviewed':return reviewedProposal(a);
 case'ruling':return reviewDecision(a,config.scmReview.quorum);
+case'matching':return a.filter(op=>b.some(row=>deskValue(c,{...facts,row})===deskValue(c,{...facts,row:op})));
 case'statement':return preparedStatement(a);
 case'partLimit':return partitionPlan.limit;
 case'pieces':return stageParts(a,b,c);

@@ -10,9 +10,9 @@
   {"from":["select","action.form"],"to":["select",{"form":"action.form"}],"times":2}
  ],
  "signing":{
-  "callbacks":{"intended":["with",{"current":["identity"]},["sure","'draft"],["join","intent",{"vars":"vars","signer":"current"}]]},
+  "callbacks":{"edited":["json",["list","row.prism","row.op",["else","row.payload.id",["else","row.uri","=null"]]]],"intended":["with",{"current":["identity"]},["sure","'draft"],["join","intent",{"vars":"vars","signer":"current"}]]},
   "swaps":[
-   {"from":["touching","found.0.operations","draft.operations"],"to":["rows","found.0.operations","=[[\"is taken true\"]]",{"taken":["includes",["map","draft.operations",["json",["list","row.prism","row.op",["else","row.payload.id",["else","row.uri","=null"]]]]],["json",["list","row.prism","row.op",["else","row.payload.id",["else","row.uri","=null"]]]]]}],"times":1},
+   {"from":["touching","found.0.operations","draft.operations"],"to":["matching","found.0.operations","draft.operations","desk.callbacks.edited"],"times":1},
    {"from":["authorize","prepared","intent","vars","'draft"],"to":["authorize","prepared","intent","'intended","'proved"],"times":1}
   ]
  },

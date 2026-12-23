@@ -64,6 +64,7 @@ import {installEditorFlows} from './editor-flows.mjs';
 import {installEditorPolicy} from './editor-policy.mjs';
 import {installSigningFlows} from './signing-flows.mjs';
 import {installSetupFlows} from './setup-flows.mjs';
+import {installEditorChoices} from './editor-choices.mjs';
 import {installUnusedData} from './unused-data.mjs';
 import {installInteractionRules} from './interaction-rules.mjs';
 import {installCompilerParts} from './compiler-parts.mjs';
@@ -124,6 +125,8 @@ function installCombinedEnrollment(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--editor-choices',['combined-enrollment','editor-choices',installEditorChoices,
+   '54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a','d803af5e11804726393ef1463409ee4a9adaf2016b87b354182b79014f9a5b7b']],
  ['--combined-enrollment',['reader-signing','combined-enrollment',installCombinedEnrollment,
    'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a']],
  ['--enrollment',['reader-signing','enrollment',installEnrollment,
@@ -341,7 +344,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installCombinedEnrollment||install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installEditorChoices||install===installCombinedEnrollment||install===installWorkerReview||install===installEnrollment||install===installSetupFlows||install===installDrawerPolicy||install===installStageTransition||install===installCutover||install===installStagePlan||install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installAccountFlowsSession||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -354,7 +357,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=install===installUnusedData?['/manager-app.js','/artifacts/edge-translator-shim.js']:(install===installWorkerReview||install===installEdgeDispatch)?['/manager-app.js']:[installSharedBrowser,installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installEnrollment,installSetupFlows,installCutover,installReadbackFlows,installSigningFlows,installAccountFlowsPolicy,installAccountFlowsSession,installCombinedFlows,installReaderActions,installStagePorts,installReaderFlow,installEditorPolicy,installStreamRoute,installAccountFlows,installDrawerOrder,installStageCommit,installStreamCollection,installEditorFlows,installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=install===installUnusedData?['/manager-app.js','/artifacts/edge-translator-shim.js']:(install===installWorkerReview||install===installEdgeDispatch)?['/manager-app.js']:[installSharedBrowser,installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installEditorChoices,installEnrollment,installSetupFlows,installCutover,installReadbackFlows,installSigningFlows,installAccountFlowsPolicy,installAccountFlowsSession,installCombinedFlows,installReaderActions,installStagePorts,installReaderFlow,installEditorPolicy,installStreamRoute,installAccountFlows,installDrawerOrder,installStageCommit,installStreamCollection,installEditorFlows,installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.

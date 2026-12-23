@@ -1,19 +1,18 @@
 // Move what the independent review of the combined signing reader still found in
 // the editor's code into the source model: the order of compile feedback, which
 // form a choice opens and what its menus accept, which edits touch the same
-// thing, and what a signature is checked against. Install it on the enrollment
-// image (3eb80adf).
+// thing, and what a signature is checked against. Install it on the combined
+// enrollment image (54f2c2b8).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {marker} from '../verifier/workspace-editor.mjs';
 import {compiled as priorEditor} from '../verifier/editor-policy.mjs';
 import {namespacePage} from '../verifier/signing-flows.mjs';
+import {removed} from '../verifier/editor-choices.mjs';
 import {flowText,replacements} from './editor-flows.mjs';
 import {changer} from './handoff-review.mjs';
-export const parent='enrollment',child='editor-choices';
-// Functions whose decisions the flows and rules hold now.
-export const removed=['changeKey','selectService','selectRecord','selectInterface','selectInputs','selectContract','selectModel'];
+export const parent='combined-enrollment',child='editor-choices';
 export const choiceFunctions=()=>replacements('src/editor-choices.js');
 const load=()=>JSON.parse(readFileSync(new URL('../models/editor-choices.json',import.meta.url),'utf8'));
 // Replace one value in some flows. It must be there as often as expected.

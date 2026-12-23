@@ -6,6 +6,7 @@ import {canonical} from './canonical.mjs';
 import {rules as policed,compiled as policedDigest,helpers as policyHelpers} from './editor-policy.mjs';
 import {editorHelpers as signingHelpers} from './signing-flows.mjs';
 import {editorHelpers as setupHelpers} from './setup-flows.mjs';
+import {rules as chosen,compiled as chosenDigest,editorHelpers as choiceHelpers} from './editor-choices.mjs';
 import {rules as flowed,compiled as flowedDigest,helpers as flowHelpers} from './editor-flows.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
 export const marker='@prism:workspaceEditor@';
@@ -112,14 +113,14 @@ export const helpers=[
  ['previewRevision','91d070fed46145c613070bb49f356a16d76f8cdb886e1f465885b9e3fb2aac49'],
  ['digest','2a0e14972655645ef5b813ec6d33d18b54909f050879c26a23f289b1b37cf8cd']
 ];
-// Which steps an image has: the first rules, the order of work, or also the
-// choices that came with the second one.
-export const editorStep=rules=>Object.hasOwn(rules??{},'places')?2:Object.hasOwn(rules??{},'flows')?1:0;
+// Which steps an image has: the first rules, the order of work, the choices
+// that came with the second one, or also the forms.
+export const editorStep=rules=>Object.hasOwn(rules??{},'later')?3:Object.hasOwn(rules??{},'places')?2:Object.hasOwn(rules??{},'flows')?1:0;
 export function workspaceEditorPart(source,drivers){
  const {workspaceEditor}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!workspaceEditor&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated editor projection');
- const [reviewed,digest]=[[rules,compiled],[flowed,flowedDigest],[policed,policedDigest]][editorStep(workspaceEditor)];
+ const [reviewed,digest]=[[rules,compiled],[flowed,flowedDigest],[policed,policedDigest],[chosen,chosenDigest]][editorStep(workspaceEditor)];
  assert.equal(sha(canonical(workspaceEditor)),reviewed,'Unreviewed editor rules');
  const found=[];
  (function visit(x){
@@ -139,5 +140,5 @@ export function matchEditorHelpers(row,tree,step=0){
  assert.ok(from>0&&to>from);
  assert.deepEqual(part.flatMap((n,i)=>(n.declaration??n).type==='FunctionDeclaration'?[]:[names[from+i]??n.type]),['editor','desk'],'Editor rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),[helpers,flowHelpers,policyHelpers,signingHelpers,setupHelpers][step],'Changed editor helper');
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),[helpers,flowHelpers,policyHelpers,signingHelpers,setupHelpers,choiceHelpers][step],'Changed editor helper');
 }
