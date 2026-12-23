@@ -39,7 +39,9 @@ The [hosted verifier](../../build/dispatch-model/verifier/named-hosted.mjs) and 
 - Validates the `#35` `verifyModeledInstallation` JSON (`origin`, `imageSha256`, `receiptSha256`, `ledger`) and refuses stable, HTTP, fixture, mismatched-receipt, or wrong-origin targets before opening the browser.
 - Requires an existing, non-empty browser profile directory strictly outside the repository checkout (refuses missing, empty, in-tree, `..member`, and symlink-back paths).
 - Checks `x-prism-ledger` and refuses redirects on every `/mcp` response across both the initial connect and reconnect, verifying the expected owner from `who_am_i`, the reviewed `expectedSource`, and an unused Testnet prefix.
-- Redacts tokens, draft keys, profile paths, full revision references, raw heads, and the owner URI (`ownerSha256`) while keeping both `checkNamedSession` records (`refused: 9`), all **10** lifecycle transitions, all **7** browser/MCP comparisons, `retiredStartRejected: true`, and `unchangedPeer: true`.
+- Forces a fresh document load on reconnect (`page.reload()` instead of hash-only `goto`), waits for IndexedDB custody restoration (`#noti-custody-text` reaching `Signed in as uor://...`) before issuing `net-refresh`, and opens `#workspace-editor` only when closed so an already-open editor is never toggled shut.
+- Reconciles the complete 10-transition history order, selection indices `[0,0,1,1,2,0,0,0,2,2]`, 10 distinct redacted heads, 3 canonical artifact tuples (upgrade preserves kernel; parallel transition edit changes kernel; all 3 differ from `expectedSource`), and all 7 browser/MCP observations against history rows `[1,3,4,3,5,9,3]` (keeping all 3 Beta reads at the same head and every repeated selection byte-identical).
+- Redacts tokens, draft keys, profile paths, full revision references, raw heads, and the owner URI (`ownerSha256`) while keeping both `checkNamedSession` records (`refused: 9`), `retiredStartRejected: true`, and `unchangedPeer: true`.
 
 ```sh
 node tests/named-hosted.mjs --self-test
@@ -52,4 +54,4 @@ node tests/named-hosted.mjs \
   --out /path/outside/repo/named-hosted-report.json
 ```
 
-`--self-test` verified 7 installation refusals, 6 profile path checks, 16 report mutation refusals, and fail-closed refusals for wrong ledger, redirect, and mismatched owner. No hosted run has been performed yet; acceptance remains open pending the publisher Testnet installation.
+`--self-test` verified 7 installation refusals, 6 profile path checks, 32 report and sequence contradiction refusals, envelope acceptance of the recorded `named-rehearsal.json`, a headless Chromium reconnect/custody/editor-state regression (`docLoads: 2`), and fail-closed refusals for wrong ledger, redirect, and mismatched owner. No hosted run has been performed yet; acceptance remains open pending the publisher Testnet installation.

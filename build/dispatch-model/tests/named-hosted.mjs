@@ -43,6 +43,63 @@ function option(name){
  return value;
 }
 
+// Force a fresh document load on reconnect so hash-only navigation cannot retain
+// an old document or open editor state.
+export async function loadHostedDocument(page,origin,isReconnect){
+ if(!isReconnect){
+   await page.goto(origin+'/#compiler');
+   return;
+ }
+ let sameOrigin=false;
+ try{
+   sameOrigin=new URL(page.url()).origin===origin;
+ }catch{
+   sameOrigin=false;
+ }
+ if(sameOrigin){
+   await page.reload();
+   let hash='';
+   try{
+     hash=new URL(page.url()).hash;
+   }catch{
+     hash='';
+   }
+   if(hash!=='#compiler')await page.goto(origin+'/#compiler');
+   return;
+ }
+ await page.goto(origin+'/#compiler');
+}
+
+// Wait until IndexedDB custody restoration updates #noti-custody-text away from
+// "Guest" before issuing workspace commands.
+export async function waitForRestoredCustody(page,activeOwner){
+ if(activeOwner){
+   await page.waitForFunction(
+     who=>(document.getElementById('noti-custody-text')?.textContent??'').includes('Signed in as '+who),
+     activeOwner,
+     {timeout:20000}
+   );
+   return;
+ }
+ await page.waitForFunction(
+   ()=>/^Signed in as uor:\/\/\S+/.test((document.getElementById('noti-custody-text')?.textContent??'').trim()),
+   null,
+   {timeout:20000}
+ );
+}
+
+// Open #workspace-editor only when closed so clicking its summary never toggles
+// an already-open editor shut.
+export async function ensureEditorOpen(page){
+ const editor=page.locator('#workspace-editor');
+ const wasOpen=await editor.evaluate(el=>Boolean(el.open));
+ if(!wasOpen){
+   await page.locator('#workspace-editor summary').click();
+ }
+ const isOpen=await editor.evaluate(el=>Boolean(el.open));
+ assert.equal(isOpen,true,'Workspace editor did not open');
+}
+
 // Wrap one browser/MCP lifecycle run with strict origin + ledger header checks
 // across both the initial connect and reconnect.
 export async function runHostedLifecycle({
@@ -151,17 +208,9 @@ export async function runHostedLifecycle({
  async function connectAndVerify(isReconnect){
    credentials=undefined;
    if(isReconnect&&reconnect)await reconnect();
-   await page.goto(origin+'/#compiler');
-   if(activeOwner){
-     await page.waitForFunction(
-       who=>document.getElementById('noti-custody-text')?.textContent?.includes(who),
-       activeOwner.slice(6),
-       {timeout:20000}
-     );
-   }else{
-     await page.waitForSelector('#noti-custody-text',{timeout:20000});
-   }
-   await page.locator('#workspace-editor summary').click();
+   await loadHostedDocument(page,origin,isReconnect);
+   await waitForRestoredCustody(page,activeOwner);
+   await ensureEditorOpen(page);
    await page.locator('#workspace-net-name').fill(prefix+'-alpha');
    await go('net-refresh',/named Testnets/);
    if(credentials){
@@ -269,11 +318,16 @@ async function runSelfTest(){
    fs.rmSync(temp,{recursive:true,force:true});
  }
 
- // 3. Report contract + 14 mutation refusals.
+ // 3. Report contract + sequence reconciliation + 32 mutation refusals.
  const makeSession=()=>({authenticated:true,source:expectedSource,checkpointBlake3:'blake3:'+sha('cp'),refused:9});
- const b1='blake3:'+sha('b1'),b2='blake3:'+sha('b2'),b3='blake3:'+sha('b3');
- const k1=sha('k1'),k2=sha('k2'),k3=sha('k3'),a1=sha('a1');
+ const b0='blake3:'+sha('b-original'),b1='blake3:'+sha('b-parallel'),b2='blake3:'+sha('b-upgrade');
+ const s0='blake3:'+sha('s-original'),s1='blake3:'+sha('s-parallel'),s2='blake3:'+sha('s-upgrade');
+ const k0=sha('k-original-and-upgrade'),k1=sha('k-parallel');
+ const a0=sha('a-original'),a1=sha('a-parallel'),a2=sha('a-upgrade');
  const h=n=>sha('head-'+n).slice(0,16);
+ const art0={kernel:k0,source:s0,bundle:b0,assets:a0,assetCount:42};
+ const art1={kernel:k1,source:s1,bundle:b1,assets:a1,assetCount:42};
+ const art2={kernel:k0,source:s2,bundle:b2,assets:a2,assetCount:42};
  const sampleReport=redactLifecycleReport({
    verified,
    expectedSource,
@@ -281,15 +335,26 @@ async function runSelfTest(){
    owner:'uor://operator',
    sessions:[makeSession(),makeSession()],
    result:{
-     history:Array.from({length:10},(_,i)=>({name:'run-1-alpha',event:'start',state:'Running',head:h(i),selection:b1})),
+     history:[
+       {name:'run-1-alpha',event:'provision',state:'Provisioned',head:h(0),selection:b0},
+       {name:'run-1-alpha',event:'start',state:'Running',head:h(1),selection:b0},
+       {name:'run-1-beta',event:'provision',state:'Provisioned',head:h(2),selection:b1},
+       {name:'run-1-beta',event:'start',state:'Running',head:h(3),selection:b1},
+       {name:'run-1-alpha',event:'upgrade',state:'Running',head:h(4),selection:b2},
+       {name:'run-1-alpha',event:'rollback',state:'Running',head:h(5),selection:b0},
+       {name:'run-1-alpha',event:'stop',state:'Stopped',head:h(6),selection:b0},
+       {name:'run-1-alpha',event:'retire',state:'Retired',head:h(7),selection:b0},
+       {name:'run-1-replacement',event:'provision',state:'Provisioned',head:h(8),selection:b2},
+       {name:'run-1-replacement',event:'start',state:'Running',head:h(9),selection:b2}
+     ],
      observations:[
-       {name:'run-1-alpha',head:h(1),nextState:'Active',interfaces:['browser','MCP'],kernel:k1,source:expectedSource,bundle:b1,assets:a1,assetCount:42},
-       {name:'run-1-beta',head:h(2),nextState:'OfflineReady',interfaces:['browser','MCP'],kernel:k2,source:expectedSource,bundle:b2,assets:a1,assetCount:42},
-       {name:'run-1-alpha',head:h(3),nextState:'Active',interfaces:['browser','MCP'],kernel:k3,source:expectedSource,bundle:b3,assets:a1,assetCount:42},
-       {name:'run-1-beta',head:h(4),nextState:'OfflineReady',interfaces:['browser','MCP'],kernel:k2,source:expectedSource,bundle:b2,assets:a1,assetCount:42},
-       {name:'run-1-alpha',head:h(5),nextState:'Active',interfaces:['browser','MCP'],kernel:k1,source:expectedSource,bundle:b1,assets:a1,assetCount:42},
-       {name:'run-1-replacement',head:h(6),nextState:'Active',interfaces:['browser','MCP'],kernel:k3,source:expectedSource,bundle:b3,assets:a1,assetCount:42},
-       {name:'run-1-beta',head:h(7),nextState:'OfflineReady',interfaces:['browser','MCP'],kernel:k2,source:expectedSource,bundle:b2,assets:a1,assetCount:42}
+       {name:'run-1-alpha',head:h(1),nextState:'Active',interfaces:['browser','MCP'],...art0},
+       {name:'run-1-beta',head:h(3),nextState:'OfflineReady',interfaces:['browser','MCP'],...art1},
+       {name:'run-1-alpha',head:h(4),nextState:'Active',interfaces:['browser','MCP'],...art2},
+       {name:'run-1-beta',head:h(3),nextState:'OfflineReady',interfaces:['browser','MCP'],...art1},
+       {name:'run-1-alpha',head:h(5),nextState:'Active',interfaces:['browser','MCP'],...art0},
+       {name:'run-1-replacement',head:h(9),nextState:'Active',interfaces:['browser','MCP'],...art2},
+       {name:'run-1-beta',head:h(3),nextState:'OfflineReady',interfaces:['browser','MCP'],...art1}
      ],
      retiredStartRejected:true,
      unchangedPeer:true
@@ -299,6 +364,21 @@ async function runSelfTest(){
  });
  const summary=checkHostedLifecycleReport(sampleReport,verified,expectedSource);
  assert.deepEqual([summary.transitions,summary.observations,summary.sessions],[10,7,2]);
+
+ // Also confirm the real recorded docs/evidence/named-rehearsal.json fits the tightened verifier.
+ const rehearsalPath=path.resolve(repoRoot,'docs','evidence','named-rehearsal.json');
+ const rehearsal=JSON.parse(fs.readFileSync(rehearsalPath,'utf8'));
+ const rehearsalEnvelope=redactLifecycleReport({
+   verified,
+   expectedSource,
+   prefix:'trial',
+   owner:'uor://operator',
+   sessions:[makeSession(),makeSession()],
+   result:rehearsal,
+   responsesChecked:rehearsal.history.length+rehearsal.observations.length,
+   responsesOffLedger:0
+ });
+ checkHostedLifecycleReport(rehearsalEnvelope,verified,expectedSource);
 
  const faults={
    wrongOrigin:r=>{r.environment.origin='https://other.invalid';},
@@ -316,7 +396,23 @@ async function runSelfTest(){
    retiredAccepted:r=>{r.retiredStartRejected=false;},
    peerChanged:r=>{r.unchangedPeer=false;},
    leakedBearer:r=>{r.prefix='Bearer secret';},
-   leakedRawRef:r=>{r.ownerSha256='edit-'+'a'.repeat(64)+'@'+'b'.repeat(80);}
+   leakedRawRef:r=>{r.ownerSha256='edit-'+'a'.repeat(64)+'@'+'b'.repeat(80);},
+   reversedHistory:r=>{r.history.reverse();},
+   changedEvent:r=>{r.history[4].event='rollback';},
+   changedName:r=>{r.history[8].name='run-1-alpha';},
+   changedState:r=>{r.history[6].state='Running';},
+   reusedOldHead:r=>{r.history[5].head=r.history[1].head;r.observations[4].head=r.history[1].head;},
+   retainedUpgradeAfterRollback:r=>{r.history[5].selection=b2;r.observations[4]={...r.observations[4],...art2};},
+   betaFinalHeadChanged:r=>{r.observations[6].head=h(99);},
+   betaFinalAssetsChanged:r=>{r.observations[6].assets=sha('other-assets');},
+   betaFinalKernelChanged:r=>{r.observations[6].kernel=sha('other-kernel');},
+   betaFinalSourceChanged:r=>{r.observations[6].source='blake3:'+sha('other-source');},
+   betaFinalBundleChanged:r=>{r.observations[6].bundle='blake3:'+sha('other-bundle');},
+   betaFinalAssetCountChanged:r=>{r.observations[6].assetCount=41;},
+   upgradeChangedKernel:r=>{r.observations[2].kernel=sha('changed-upgrade-kernel');r.observations[5].kernel=sha('changed-upgrade-kernel');},
+   parallelKeptOriginalKernel:r=>{r.observations[1].kernel=k0;r.observations[3].kernel=k0;r.observations[6].kernel=k0;},
+   wrongObservationNextState:r=>{r.observations[1].nextState='Active';},
+   observationWrongHistoryRow:r=>{r.observations[4].head=r.history[4].head;}
  };
  for(const [name,mutate] of Object.entries(faults)){
    const copy=structuredClone(sampleReport);
@@ -325,13 +421,24 @@ async function runSelfTest(){
  }
  assert.throws(()=>assertNoLifecycleLeaks('report with /private/dir',['/private/dir']),/leaked/);
 
- // 4. Fail-closed ledger header check inside runHostedLifecycle on wrong ledger.
+ // 4. Fail-closed ledger header, redirect, and owner checks inside runHostedLifecycle.
  const mockTemp=fs.mkdtempSync(path.join(tmpdir(),'prism-named-mock-'));
  fs.writeFileSync(path.join(mockTemp,'Cookies'),'signed-in');
  try{
    let routeHandler;
+   const makeMockLocator=()=>{
+     let open=false;
+     return ()=>({
+       click:async()=>{open=true;},
+       fill:async()=>{},
+       evaluate:async()=>open,
+       textContent:async()=>'named Testnets'
+     });
+   };
    const mockPage={
      on:()=>{},
+     url:()=>origin+'/#compiler',
+     reload:async()=>{},
      route:async(_pat,fn)=>{routeHandler=fn;},
      goto:async()=>{
        await routeHandler({
@@ -348,7 +455,7 @@ async function runSelfTest(){
      },
      waitForFunction:async()=>{},
      waitForSelector:async()=>{},
-     locator:()=>({click:async()=>{},fill:async()=>{}})
+     locator:makeMockLocator()
    };
    const mockContext={
      pages:()=>[mockPage],
@@ -382,6 +489,8 @@ async function runSelfTest(){
    // Different owner reported by who_am_i must fail closed before saving revisions.
    const ownerPage={
      on:()=>{},
+     url:()=>origin+'/#compiler',
+     reload:async()=>{},
      route:async(_pat,fn)=>{routeHandler=fn;},
      goto:async()=>{
        await routeHandler({
@@ -398,7 +507,7 @@ async function runSelfTest(){
      },
      waitForFunction:async()=>{},
      waitForSelector:async()=>{},
-     locator:()=>({click:async()=>{},fill:async()=>{},textContent:async()=>'named Testnets'})
+     locator:makeMockLocator()
    };
    const ownerCtx={pages:()=>[ownerPage],newPage:async()=>ownerPage,browser:()=>null,close:async()=>{}};
    await assert.rejects(()=>runHostedLifecycle({
@@ -416,11 +525,71 @@ async function runSelfTest(){
    fs.rmSync(mockTemp,{recursive:true,force:true});
  }
 
+ // 5. Headless Chromium reconnect, custody restoration, and editor open-state regression.
+ const {chromium}=await import('playwright');
+ const testOrigin='https://reconnect.testnet.uor.invalid';
+ const browser=await chromium.launch({
+   ...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})
+ });
+ let docLoads=0;
+ try{
+   const page=await browser.newPage({serviceWorkers:'block'});
+   const html=`<!doctype html><html><body>
+     <span id="noti-custody-text">Guest</span>
+     <details id="workspace-editor">
+       <summary>Edit a private revision</summary>
+       <input id="workspace-net-name" />
+       <button id="workspace-net-refresh" type="button">Refresh</button>
+       <div id="workspace-status">Idle</div>
+     </details>
+     <script>
+       setTimeout(() => {
+         document.getElementById('noti-custody-text').textContent = 'Signed in as uor://operator';
+       }, 120);
+     </script>
+   </body></html>`;
+   await page.route('**/*',async route=>{
+     const reqUrl=new URL(route.request().url());
+     if(reqUrl.origin!==testOrigin)return route.abort();
+     if(reqUrl.pathname==='/'){
+       docLoads++;
+       return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});
+     }
+     return route.fulfill({status:404,body:'not found'});
+   });
+   await loadHostedDocument(page,testOrigin,false);
+   assert.equal(await page.locator('#noti-custody-text').textContent(),'Guest');
+   await waitForRestoredCustody(page,undefined);
+   assert.equal(await page.locator('#noti-custody-text').textContent(),'Signed in as uor://operator');
+   await ensureEditorOpen(page);
+   assert.equal(docLoads,1);
+   await page.evaluate(()=>{
+     window.__staleDocMarker='doc-1';
+     sessionStorage.setItem('k','v');
+   });
+   await page.evaluate(()=>sessionStorage.clear());
+   await loadHostedDocument(page,testOrigin,true);
+   assert.equal(docLoads,2);
+   assert.equal(await page.evaluate(()=>window.__staleDocMarker),undefined);
+   assert.equal(await page.locator('#workspace-editor').evaluate(el=>Boolean(el.open)),false);
+   await waitForRestoredCustody(page,'uor://operator');
+   await ensureEditorOpen(page);
+   assert.equal(await page.locator('#workspace-editor').evaluate(el=>Boolean(el.open)),true);
+   // Calling ensureEditorOpen again when already open must keep it open.
+   await ensureEditorOpen(page);
+   assert.equal(await page.locator('#workspace-editor').evaluate(el=>Boolean(el.open)),true);
+ }finally{
+   await browser.close();
+ }
+
  console.log(JSON.stringify({
    ok:true,
    installRefusals:badInstalls.length,
    profileChecks:6,
    reportFaults:Object.keys(faults).length,
+   rehearsalEnvelopeAccepted:true,
+   browserReconnectVerified:true,
+   docLoads,
    ledgerMismatchRefused:true,
    redirectRefused:true,
    wrongOwnerRefused:true
