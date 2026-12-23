@@ -1,13 +1,14 @@
-import {projected} from './combined-origin.mjs';
+import {selectedOrigin} from './combined-origin.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const graphPin='1e4381aeec587bf38a5e178e46071bab59d45a29c2740e9452961136491bf311';
 
+const installations=new Set([selectedOrigin([]).projected,selectedOrigin(['--issuer-transport']).projected]);
 export function checkInventory(graph,expected,bytes){
-  if(bytes&&sha(bytes)===projected){
-    // Only this isolated installation has the reviewed J-23 operand.
+  if(bytes&&installations.has(sha(bytes))){
+    // Only these exact isolated installations have the reviewed J-23 operand.
     // Validate it before reconstructing the original inventory digest.
     graph=structuredClone(graph);
     const operand=graph.find(r=>r.id==='J-23-mcp-oauth-cimd-compliance').probe.checks[0];

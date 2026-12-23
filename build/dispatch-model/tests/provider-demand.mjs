@@ -1,4 +1,4 @@
-import {candidate,projected,projectionPath} from '../verifier/combined-origin.mjs';
+import {selectedOrigin} from '../verifier/combined-origin.mjs';
 // Start a fresh installation, prove reachability before accepting credentials,
 // and retire the workspace when the holder presses Enter or disconnects.
 import assert from 'node:assert/strict';
@@ -15,7 +15,9 @@ import {captureJ30} from './j30-browser-capture.mjs';
 import {createSessionRecorder} from '../verifier/browser-capture.mjs';
 import {googleIssuer} from '../verifier/provider-link.mjs';
 
-const combined=process.argv[2]==='--combined-live';
+const combined=['--combined-live','--issuer-transport'].includes(process.argv[2]);
+const {candidate,projected,projectionPath}=combined?
+ selectedOrigin(process.argv[2]==='--issuer-transport'?['--issuer-transport']:[]):{};
 const [mode,audience,...extra]=process.argv.slice(combined?3:2);
 assert.ok(['--smoke','--serve'].includes(mode)&&!extra.length);
 assert.ok(mode==='--smoke'||audience,'Supply the registered Google client ID');

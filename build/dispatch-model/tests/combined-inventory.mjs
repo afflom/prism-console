@@ -2,9 +2,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {checkInventory} from '../verifier/browser-inventory-review.mjs';
-import {projectionPath} from '../verifier/combined-origin.mjs';
+import {createHash} from 'node:crypto';
+import {selectedOrigin} from '../verifier/combined-origin.mjs';
 const policy=JSON.parse(readFileSync('verifier/policy.json'));
-const bytes=readFileSync(projectionPath),base=readFileSync('build/combined-live.json');
+const {projectionPath,seedPath,candidate,projected}=selectedOrigin(process.argv.slice(2));
+const bytes=readFileSync(projectionPath),base=readFileSync(seedPath);
+const sha=b=>createHash('sha256').update(b).digest('hex');
+assert.equal(sha(base),candidate);
+assert.equal(sha(bytes),projected);
 const graph=b=>JSON.parse(JSON.parse(b).assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
 const current=graph(bytes),prior=graph(base);
 checkInventory(current,policy.browser,bytes);

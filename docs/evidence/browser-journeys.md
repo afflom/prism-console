@@ -953,3 +953,26 @@ including the ordered J-14 authority reads. The enrollment checked
 63 responses and three restarts with no off-ledger responses. These
 checks cover the isolated image. They leave the full journey record
 and the real provider requirements open.
+
+### Provider preflight on d5e40d05
+
+Use the issuer installation above and the same Chromium environment
+as the earlier provider preflight.
+
+```sh
+node tests/combined-inventory.mjs --issuer-transport
+node tests/provider-demand.mjs --issuer-transport --smoke
+```
+
+The inventory review checks both image hashes and the exact three-part
+J-23 comparison. It rejects eight changes, including a different client,
+a changed postcondition and a copy with one extra byte. The launcher
+also refuses a conflicting PRISM_DISPOSABLE_IMAGE_SHA256. The smoke
+test observed 11 ledger responses and the first five J-32 steps. It
+retired the installation without granting verified-link credit.
+
+For the separately authorized two-proof procedure, start the holder
+with `node tests/provider-demand.mjs --issuer-transport --serve "$GOOGLE_CLIENT_ID"`
+and use the printed arguments with the provider capture. Its image is
+build/publisher-issuer-transport-bound.json. The older --combined-live
+and default modes select their original images.

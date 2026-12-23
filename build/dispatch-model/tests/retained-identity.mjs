@@ -32,10 +32,12 @@ await withApprovedMember(root,root,root,async(slot,enrollment)=>{
    const {browser}=JSON.parse(readFileSync(new URL('../verifier/policy.json',import.meta.url)));
    const check=graph.find(row=>row.id==='J-23-mcp-oauth-cimd-compliance').probe.checks[0];
    assert.deepEqual(check,['clientId','equals',slot.model.origin+'/oauth/client-metadata.json']);
-   // The disposable image has its own pinned origin. Verify that every
-   // other byte of the canonical journey inventory matches production.
-   check[2]='https://prism.uor.foundation/oauth/client-metadata.json';
-   checkInventory(graph,browser);
+   if(combined)checkInventory(graph,browser,image);
+   else{
+     // The earlier CIMD fixture is checked against its own pin above.
+     check[2]='https://prism.uor.foundation/oauth/client-metadata.json';
+     checkInventory(graph,browser);
+   }
  }
  const initial=await open();
  const {subject,publicKeyRaw:key}=initial.alice;
