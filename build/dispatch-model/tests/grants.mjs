@@ -17,7 +17,8 @@ const signer=subject=>{
  return {subject,key,sign,signature:data=>crypto.sign(null,data,privateKey).toString('base64'),bearer:'Bearer '+token,certificate:{subject,publicKey:{raw:key}}};
 };
 const owner=signer('uor://stream-owner'),peer=signer('uor://reader'),another=signer('uor://other-reader');
-const kernel={...d,compiled:await host.compileKernel(d.wasmBytes),publisherDirectory:fixtureDirectory(owner.certificate,peer.certificate,another.certificate)};
+const compiled=process.argv.includes('--portable')?{parsed:host.parseWasmPortable(d.wasmBytes)}:await host.compileKernel(d.wasmBytes);
+const kernel={...d,compiled,publisherDirectory:fixtureDirectory(owner.certificate,peer.certificate,another.certificate)};
 const rpc=async(method,params,actor,cap)=>{
  const url=new URL('https://prism.uor.foundation/mcp');
  const req=new Request(url,{method:'POST',headers:{'content-type':'application/json',...(actor?{authorization:actor.bearer}:{}),...(cap?{'x-uor-capability':cap}:{})},body:JSON.stringify({jsonrpc:'2.0',id:31,method,params})});

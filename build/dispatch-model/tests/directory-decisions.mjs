@@ -12,8 +12,10 @@ const read=(name,pin)=>{
  assert.equal(sha(bytes),pin);
  return JSON.parse(bytes);
 };
-const pin='ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c';
-const image=read('directory-decisions',pin),source=JSON.parse(image.assets[sourcePath].bodyText);
+const combined=process.argv[2]==='--transaction-editor';
+assert.equal(process.argv.length,combined?3:2);
+const pin=combined?'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e':'ff4f333d34b21409935cb044a7e9d9a1e13d47e7aca072b83003346fd8dcc08c';
+const image=read(combined?'transaction-editor':'directory-decisions',pin),source=JSON.parse(image.assets[sourcePath].bodyText);
 const old=await load(read('identity-observations','99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354'));
 const host=await load(image),policy=source.runtime.directory;
 assert.deepEqual(policy.decisions,JSON.parse(readFileSync('models/directory-decisions.json')));

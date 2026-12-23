@@ -93,6 +93,19 @@ const accessSites=[
  ['ISSUER','issuerSign','074334ab48c74356821aa07b1a63587c7ce41b17d80b262febd9070af1239aad','generic-crypto',['issuerSign']],
  ['INTEROP','projectionBytes','e01b0c9d8f1fc634bb0afba1739af1a9c370c2db8287e8bb1bd02e624e13170e','generic-host',['projectionBytes']]
 ];
+// On the composed image, directory-review.mjs exercises each projected
+// rule, field and uniqueness selector. The boundary checks both adapters
+// independently of the user and release inventories.
+const directorySites=[
+ ['(anonymous)','3ed4bb22e469c783c9bd6bc3570d417cebf1fbb506c5da76cc627cfcda067c18','generic-host','DirectoryUnavailable'],
+ ['directoryValue','39dcbd46b2ed5c79aabda968533349c4ccc36e031ba22521576474631d2bd3c7'],
+ ['directoryMatches','0cd18e81baae0418bcd4c2f085ffb3d85ed5d011c69e6238c5c8f0b397a329df'],
+ ['directoryFields','3c48a74e2275d5c33a21767f9de973676528f1b8d0d6103d5b0257cbfca89823'],
+ ['readDirectory','a326fa23418cf5a1547c0147199811332db393098a5f90112e841bc6acd3a346'],
+ ['directoryEffect','af1550b0b3bcf6d6cd90f2c69ba32e21817a051f4d01f24e5c8f98ff68b09cde','generic-host'],
+ ['acceptsGrantee','901a5f54ee3165c8f721771c69095586abb231442c7f9184aa11e54983c9e25d']
+].map(([name,digest,category='generic-interpreter',owner=name])=>['PRIVATE_DIRECTORY',name,digest,category,[owner]]);
+export const reviewedDirectoryOwners=directorySites.map(site=>site[4][0]);
 export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
@@ -132,7 +145,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      reviewRoutedHandoff(rows,tree,false,true);
    }
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,[
-     ...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites
+     ...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites
    ]);
    return;
  }
@@ -190,7 +203,7 @@ export function reviewHostSites(rows,tree){matchSites(rows,tree,sites);}
 function insideOwner(tree,owner,hits){
  const declarations=tree.body.filter(n=>owner==='oidcJson'
    ?n.type==='VariableDeclaration'&&n.declarations[0]?.id.name===owner
-   :n.type==='FunctionDeclaration'&&n.id.name===owner);
+   :n.type===(owner==='DirectoryUnavailable'?'ClassDeclaration':'FunctionDeclaration')&&n.id.name===owner);
  assert.equal(declarations.length,1,'Missing host context '+owner);
  const {start,end}=declarations[0].loc;
  return hits.filter(c=>c.line>=start.line&&c.line<=end.line&&
