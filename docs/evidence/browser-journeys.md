@@ -1405,3 +1405,45 @@ loading the worker. Native and portable MCP both opened
 This fixture covers late replies only. The [reader follow-up](https://github.com/afflom/prism-console/pull/8#issuecomment-8007363069)
 tracks pending sends and retention of previously displayed data.
 Keep this image isolated pending those checks.
+
+### Clear the previous reader before sharing an isolated workspace
+
+The [reset request](reset-review-request.json) uses the [ae4a084b
+reader](https://github.com/afflom/prism-console/blob/432521c/docs/evidence/stage-ports.md#clear-the-reader-and-check-before-sending).
+Restore the three development images and generate the earlier comparison
+images using the two preceding sections. Run these commands from
+build/dispatch-model with fresh output paths.
+
+```sh
+node tests/shared-browser-fixture.mjs --reader-reset
+seed=build/reader-reset.json
+s=ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+bound=build/reset-review-bound.json
+b=c0d60f6d2c379e31db4529498c10e480acc5bf0dfff8a32ddabe126af4efcfaa
+image=build/publisher-reset-review.json
+i=4fb5dfd8e12b6176b3192b6d5f17fd741f22acf5b4bac029584b30a71ef5dc71
+request=../../docs/evidence/reset-review-request.json
+r=692a7f54cf979df8436e5cc6e3c4a3b5efc6b8a504c0f9e6b3c3d4fd1a4cc154
+node bootstrap/combined-origin.mjs --reader-reset --model "$model" "$m" "$bound"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$bound" --model "$model" "$m" "$b" "$image"
+node bootstrap/package-slot.mjs build/reset-review-slot --model "$model" "$m" "$image" "$i"
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$request"
+node bootstrap/package-slot.mjs build/reset-review-slot --model "$model" "$m" "$image" "$i" "$r"
+(cd build/reset-review-slot && sha256sum -c SHA256SUMS)
+node tests/team-reader.mjs --reader-reset
+```
+
+The 8,038,116-byte image has 212 bundle parts and all six manifest
+files verified. The Chromium comparison checks 30 delayed replies and
+eight pending key lookups. Both ce175d47 and 4fb5dfd8 discarded stale
+replies. Only 4fb5dfd8 also suppressed the old request after a lock,
+subject change or newer navigation and cleared the reader on a signer
+transition. Both retained a request when reloading the same key.
+These checks run on the reserved review.test origin with synthetic data.
+No deployment, account sign-in or publisher submission occurred.
+
+Both engines opened the same MCP compiler source
+`blake3:666955b8834f05df65c40325bd8882695884bc240c4d4dbace722c6868369c20`
+and refused two wrong issuers and two wrong resources each.

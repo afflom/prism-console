@@ -8,15 +8,18 @@ import {canonical} from '../verifier/canonical.mjs';
 import {combinedModel} from './combined-model.mjs';
 import {selectedOrigin} from '../verifier/combined-origin.mjs';
 const args=process.argv.slice(2),custom=args.includes('--model');
-const session=args[0]==='--reader-session';
-if(session)assert.ok(custom,'Reader session requires a reviewed model');
+const readers=new Map([
+ ['--reader-session',{seedPath:'build/reader-session.json',candidate:'1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51'}],
+ ['--reader-reset',{seedPath:'build/reader-reset.json',candidate:'ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241'}]
+]);
+const reader=readers.get(args[0]);
+if(reader)assert.ok(custom,'Reader image requires a reviewed model');
 if(custom){
- assert.deepEqual(args.slice(0,2),[session?'--reader-session':'--combined-browser','--model']);
+ assert.ok(reader||args[0]==='--combined-browser');
+ assert.equal(args[1],'--model');
  assert.equal(args.length,5);
 }
-const {seedPath,boundPath,candidate,originOnly}=session?
- {seedPath:'build/reader-session.json',candidate:'1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51'}:
- selectedOrigin(custom?args.slice(0,1):args);
+const {seedPath,boundPath,candidate,originOnly}=reader??selectedOrigin(custom?args.slice(0,1):args);
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const raw=readFileSync(seedPath);
