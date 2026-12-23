@@ -117,3 +117,22 @@ write and 916 reads. Enrollment checked 62 responses across three
 restarts. The member transition checked 12 more and the subsequent
 cold profile checked six. No response was off ledger. Neither derivative
 represents a signed distribution.
+
+### Offline J-29 with peer address review
+
+From build/dispatch-model with the measured peer-address image, run
+
+```sh
+node bootstrap/testnet-ledger.mjs --peer-address build/peer-address.json
+node tests/release-handoff.mjs --peer-address
+```
+
+The offline console resolves the relative review POST against the same
+worker. Both engines returned “Independent verification pending. No
+assets were staged.” with zero ledger writes. Each checked 1,611 MCP
+responses and made no public workspace calls. The private edit rebuilt
+252bef95c1abbcdddf93fcbcb48cb8675aaebaa91ea33cf63552228f5fb0f912
+(8,367,923 bytes) on both engines. The separate staging fixture compared
+395 records per engine and rejected seven altered submissions per engine.
+The verifier rejected 36 altered reports. This does not cover the three
+missing release documents or authorize a release.
