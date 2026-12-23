@@ -37,3 +37,20 @@ node --max-old-space-size=2700 tests/stream-collection.mjs --compiler
   At d80ba79 with this patch, both images have the same 511 reviewed sites
   and 365 outstanding callbacks. No new callback is approved here.
   The stream adapters still require independent review.
+
+## Overlapping requests on the combined and lock builds
+
+With [combined-browser](combined-browser.md) and
+[display-session](display-session.md) built, run
+`node tests/stream-schedules.mjs` from `build/dispatch-model`.
+Each image runs four groups of four requests through all 24 completion
+orders and 16 success/failure combinations. Each schedule ends with a
+retry. Two distinct addresses can resolve to the same catalog file.
+The trimmed subscription address determines which read wins.
+
+The oracle compares exact request arguments, pending keys, results,
+rejections, rows, stored snapshots, notifications and redraws. It also
+detects eight changes to the model, including a disabled latest check,
+a different replacement key and swapping notification with storage.
+All transports and effects are instrumented. These checks do not
+classify the remaining subscription callbacks as generic.

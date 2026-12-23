@@ -1,48 +1,15 @@
+import {load} from './stream-fixture.mjs';
 import {browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {browsingPart,matchBrowsingHelpers,streamDigests,stageDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
-function load(name,pin){
- const bytes=readFileSync('build/'+name+'.json');
- assert.equal(sha(bytes),pin);
- const bundle=JSON.parse(bytes),{assets}=bundle;
- const text=assets[path].bodyText,tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
- const source=JSON.parse(assets[sourcePath].bodyText);
- const config=JSON.parse(assets['/index.html'].bodyText.match(/id="uor-model"[^>]*>([^<]+)/)[1]);
- const pick=n=>n.id?.name??n.declarations?.[0].id.name;
- const names=['graphValue','handoffRule','journeyIs','journeyText','browseFlow','browseRecord','browseFirst',
-   'browseText','browseStep','browseStore','browseSource','streamTypes','APP_STREAM_TYPES','MEDIA_STREAM_TYPES',
-   'normalizeTypedItem','extractStreamEntities','subscribeSource'];
- const code=names.map(name=>{
-  const hits=tree.body.filter(n=>pick(n)===name);
-  assert.equal(hits.length,1,name);
-  return text.slice(hits[0].start,hits[0].end);
- }).join('\n');
- const model=source.runtime.browsing;
- function open(browse=model){
-  const events=[],state={subscriptions:[]},pending=[];
-  function receive(...request){
-   const p=Promise.withResolvers();
-   pending.push({...p,request});
-   return p.promise;
-  }
-  const env={config,browse,state,requireMatch:(ok,why)=>{if(!ok)throw Error(why)},
-   gql:receive,fetch:async uri=>({json:()=>receive(uri)}),
-   localStorage:{setItem:(key,raw)=>events.push(['store',key,JSON.parse(raw)])},
-   pushNotification:(...args)=>events.push(['notify',...args]),renderExplorer:()=>events.push(['render'])};
-  const run=Function(...Object.keys(env),code+'\nreturn subscribeSource')(...Object.values(env));
-  return {events,state,pending,run};
- }
- return {open,source,bundle,model,text,tree,pick};
-}
+const edge='/artifacts/edge-translator-shim.js';
 const parent=load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb');
 const joined=process.argv.includes('--browser-order');
 const child=joined?load('browser-order',browserOrderImage):load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
