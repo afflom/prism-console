@@ -149,3 +149,39 @@ stops and resumes again after approval. The same profile retained the
 same account and maintainer authority across six further ledger checks,
 sequence two was required and retirement prevented another start. All
 signatures in these tests are disposable. Live publisher review remains open.
+
+## Authenticated installation handoff
+
+Supply the reviewed origin model as modelBytes (a Buffer) in the private
+configuration. The external authorize(bytes) also reviews and signs the
+installation statement. This separate statement covers the exact receipt
+digest and all active pins, with stable changes excluded.
+
+After an interrupted activation, recover reads the still-enabled signed
+selection under the exclusive lease. It withdraws and restores the slot,
+then reads the restored parent bytes and checks their SHA-256. On resume
+the adapter reads the signed selection again after the package probe.
+The canonical report binds both selections and the measured parent.
+Its digest enters the installation receipt. A fresh workspace without an
+interruption has no recovery observation to export.
+
+```sh
+node publisher/testnet.mjs recover "$WORKSPACE" publisher/adapter.mjs
+node publisher/testnet.mjs resume "$WORKSPACE" publisher/adapter.mjs
+# In a second private shell with the same PRISM_OPERATOR_CONFIG
+node publisher/export-installation.mjs "$WORKSPACE" "$NEW_PRIVATE_OUTPUT"
+```
+
+The export verifies the detached signature against the configured public
+key, runs verifyModeledInstallation and bindSlotPackage, and confirms the
+slot is still active. It emits verified.json for #10 and #17, receipt.json
+for #46, recovery.json, the two digest files and the signed handoff. Keep
+the output private. A normal stop cannot establish interruption evidence.
+
+For a disposable run, give tests/on-demand-member.mjs the #17
+build/dispatch-model directory as its third argument after #10 and #46.
+A child process dies after selection readback and before mounting. The
+parent verifies recovery against the archived bytes, resumes and checks
+the actual export. Changing the recovery slot or signature fails. Each
+restart refuses export while stopped and verifies the same installation
+after resume. The test uses generated isolated keys only.

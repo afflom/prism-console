@@ -83,7 +83,11 @@ async function restore(operator,pins,workspace){
 export async function recoverWorkspace(workspace,operator,retire=false){
  const {db,pins}=acquire(workspace,operator.review);
  try{
+   // With the lease acquired an enabled selection was left by an
+   // interrupted process. Normal stop withdraws before releasing the lease.
+   const interrupted=!retire&&operator.interrupted?.(pins);
    await restore(operator,pins,workspace);
+   if(interrupted)operator.recordRecovery(interrupted);
    if(retire)db.exec('INSERT INTO retired VALUES(1)');
    db.exec('COMMIT');
  }finally{db.close()}

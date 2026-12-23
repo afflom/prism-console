@@ -1,5 +1,6 @@
 // Private, materialized deployment. Only the isolated active file is
 // writable here. Neither activation nor recovery touches the stable route.
+import {issueHandoff} from './installation.mjs';
 import assert from 'node:assert/strict';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
@@ -18,6 +19,7 @@ export function materializedOperator(workspace,config){
  const {packageDirectory,review,authorizationKey}=config;
  const key=createPublicKey({key:authorizationKey,format:'jwk'});
  assert.equal(key.asymmetricKeyType,'ed25519');
+ const report=join(workspace,'recovered.json');
  const state=join(workspace,'activation.json');
  const slotDir=join(workspace,'slot');
  const manager=()=>createIsolatedSlotManager({slotDir,auditLogPath:join(slotDir,'history.jsonl')});
@@ -44,6 +46,25 @@ export function materializedOperator(workspace,config){
  }
  return {
    packageDirectory,review,resolveActive,
+   interrupted(pins){
+     if(!existsSync(state)||!JSON.parse(readFileSync(state)).enabled)return;
+     const current=resolveActive(pins.origin);
+     assert.deepEqual(current,pins);
+     return current;
+   },
+   recordRecovery(interrupted){
+     const restored=readFileSync(join(slotDir,'active.json'));
+     assert.equal(sha(restored),parent);
+     replace(report,{interrupted,restored:{imageSha256:sha(restored),bytes:restored.length}});
+   },
+   async installation(pins){
+     const recovery=JSON.parse(readFileSync(report));
+     const restarted=resolveActive(pins.origin);
+     assert.deepEqual(restarted,pins);
+     const result=await issueHandoff(config,pins,recovery,restarted);
+     assert.deepEqual(resolveActive(pins.origin),pins);
+     return result;
+   },
    bindings:pins=>config.bindings(pins),
    async activate(pins,root){
      const image=readFileSync(join(root,'publisher-testnet.json'));
@@ -74,6 +95,10 @@ export function materializedOperator(workspace,config){
        assert.equal(res.headers.get('x-prism-installation'),pins.imageSha256);
        const asset=JSON.parse(readFileSync(join(slotDir,'active.json'))).assets[path];
        assert.ok(Buffer.from(await res.arrayBuffer()).equals(Buffer.from(asset.bodyText)));
+     }
+     if(config.modelBytes&&existsSync(report)){
+       const {receipt,recovery,signature,installed}=await this.installation(pins);
+       replace(join(workspace,'installation.json'),{receipt:JSON.parse(receipt),recovery:JSON.parse(recovery),signature,installed});
      }
      await config.attach?.(pins,join(workspace,'testnet.sock'));
    },

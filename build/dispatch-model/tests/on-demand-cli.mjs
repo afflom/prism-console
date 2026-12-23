@@ -19,7 +19,7 @@ if(materialized){
  writeFileSync(config,`import {sign,createPrivateKey} from 'node:crypto';
  const key=createPrivateKey({key:${JSON.stringify(pair.privateKey.export({format:'jwk'}))},format:'jwk'});
  export default {
-   packageDirectory:'build/demand-local-1',review:${JSON.stringify(review)},
+   modelBytes:(await import('node:fs')).readFileSync('tests/peer-origin.json'),packageDirectory:'build/demand-local-1',review:${JSON.stringify(review)},
    authorizationKey:${JSON.stringify(pair.publicKey.export({format:'jwk'}))},
    authorize:bytes=>sign(null,process.env.BAD_AUTH?Buffer.alloc(1):bytes,key).toString('base64url'),
    bindings:()=>({directory:{type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]}})
@@ -116,6 +116,13 @@ try{
  assert.equal((await exit)[1],'SIGKILL');
  run('recover');
  await launch('resume');
+ if(materialized){
+   const result=JSON.parse(readFileSync(join(workspace,'installation.json')));
+   assert.deepEqual(result.recovery.interrupted,JSON.parse(initial));
+   assert.deepEqual(result.recovery.restarted,JSON.parse(initial));
+   assert.equal(result.installed.ledger.ledgerSha256,JSON.parse(initial).ledgerSha256);
+   assert.equal(result.installed.recoveryReportSha256,result.receipt.recoveryReportSha256);
+ }
  assert.ok(initial.equals(identity()));
  await readMember();
  run('stop');

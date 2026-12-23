@@ -12,6 +12,10 @@ const {withDisposableWorkspace}=await import('./disposable-workspace.mjs');
 await withDisposableWorkspace(async slot=>{
  const {origin,model,installed,memberProfile,pins,request,receipt,image,imageSha256,directory}=slot;
  const installation=verifiedInstallation(installed);
+ if(process.argv[4]){
+   const named=await import(resolve(process.argv[4],'verifier/named-hosted.mjs'));
+   assert.deepEqual(named.verifiedInstallation(installed).ledger,installation.ledger);
+ }
  let restarts=0;
  const run=await enrollmentJourney({origin,identity:installation.ledger,memberProfile,
    restart:async()=>{await slot.restart();restarts++}});

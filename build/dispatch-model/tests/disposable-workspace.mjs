@@ -9,8 +9,10 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
 import {createWorkspace,startWorkspace,recoverWorkspace} from '../publisher/on-demand.mjs';
-import {modeledRequest,verifyModeledInstallation,bindSlotPackage} from '../verifier/publisher-installation.mjs';
+import {modeledRequest} from '../verifier/publisher-installation.mjs';
 import {materializedOperator} from '../publisher/adapter.mjs';
+import {exportInstallation} from '../publisher/export-installation.mjs';
+import {interruptAndRecover,checkExport} from './interrupted-activation.mjs';
 import {disposableIssuer} from './disposable-issuer.mjs';
 export async function withDisposableWorkspace(exercise){
 const dir=mkdtempSync(join(tmpdir(),'private-member-'));
@@ -31,19 +33,22 @@ try{
  const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
  const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]};
  const pair=generateKeyPairSync('ed25519');
- const operator=materializedOperator(workspace,{review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
+ const config={modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
    authorizationKey:pair.publicKey.export({format:'jwk'}),
-   authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')});
+   authorize:bytes=>sign(null,bytes,pair.privateKey).toString('base64url')};
+ const operator=materializedOperator(workspace,config);
  const pins=createWorkspace(workspace,operator);
- const {ledgerSha256,slotSha256}=pins;
+ await interruptAndRecover(workspace,config,pins,operator);
  running=await startWorkspace(workspace,operator);
- // Synthetic input to exercise the verifier only. Never persisted.
- const receipt=Buffer.from(canonical({type:'prism.publisher.installation.v1',publisher:request.publisher,
-   requestSha256,scope:'isolated-testnet',status:'installed',bundleSha256:imageSha256,
-   entryPointSha256:request.entryPointSha256,ledgerSha256,slotSha256,recoveryReportSha256:sha('disposable')}));
- const proof=verifyModeledInstallation(image,modelBytes,{imageSha256,requestSha256,modelSha256},receipt,sha(receipt));
- const installed=bindSlotPackage(proof,requestSha256,{
-   PRISM_SLOT_PIN:slotSha256,PRISM_PACKAGE_DIR:packageDirectory,PRISM_PACKAGE_PIN:packageManifestSha256});
+ const out=join(dir,'export');
+ exportInstallation(workspace,config,out);
+ const checked=checkExport(workspace,config,pins);
+ const installed=JSON.parse(readFileSync(join(out,'verified.json')));
+ const receipt=readFileSync(join(out,'receipt.json')),recovery=readFileSync(join(out,'recovery.json'));
+ assert.deepEqual(installed,checked.installed);
+ assert.deepEqual(receipt,checked.receipt);
+ assert.deepEqual(recovery,checked.recovery);
+ const {signature}=checked;
  server=createServer(async(req,res)=>{
    try{
      assert.equal(req.headers.host,'127.0.0.1:'+server.address().port);
@@ -59,10 +64,15 @@ try{
  mkdirSync(memberProfile,{mode:0o700});
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
- await exercise({origin,installed,model,image,imageSha256,memberProfile,receipt,request,pins,directory,
+ await exercise({origin,installed,model,image,imageSha256,memberProfile,receipt,recovery,signature,request,pins,directory,
    get gateway(){return running.gateway},
    fetch:req=>running.route.fetch(req),
-   async restart(){await running.stop();running=await startWorkspace(workspace,operator) }});
+   async restart(){
+     await running.stop();
+     assert.throws(()=>exportInstallation(workspace,config,join(dir,'inactive')));
+     running=await startWorkspace(workspace,operator);
+     assert.deepEqual(checkExport(workspace,config,pins).installed,installed);
+   }});
  if(failed)throw failed;
 
  await running.stop();
