@@ -916,3 +916,21 @@ node --expose-gc --max-old-space-size=2400 bootstrap/edge-effect-policy.mjs
 node --expose-gc --max-old-space-size=2400 tests/edge-effect-policy.mjs --native-negatives --out ../../docs/evidence/edge-effect-policy-review.json
 node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/edge-effect-policy.json
 ```
+
+### `executeMachine` callback reduction
+
+The standalone [`edge-machine-callbacks` slice](../../build/dispatch-model/bootstrap/edge-machine-callbacks.mjs) replaces the five unnecessary nested callbacks inside `executeMachine` (`machines.find`, `uml.transitions.some`, the `deny` arrow wrapper, `transitions.map`, and `transitions.find`) with plain loops, a `Set`, and an inline `Proxy` `get()` trap that throws immediately on property access. It adds zero bindings, zero checks, and leaves all pinned and sibling functions (`serveGraphPreview`, `escape`, `runSavedMachine`, `hash`, `compareIsolated`, `runWorkspaceFlow`), `verifier/protocol.mjs`, `host-sites.mjs`, and `clock-effects-sites.json` untouched.
+
+The [evidence record](edge-machine-callbacks.json) (built from `handoff-files-seed.json`, `41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d`) verifies:
+
+- Child bundle `ad983a49b8d83e308c87fd906002bc4ed57641778be0a65ce5dd7a16eb238964` (`8,358,915` bytes, `+305` bytes), byte-identical on `native` and `portable`.
+- `executeMachine` callbacks drop **`7 → 2` (`-5`)**, leaving only `executeMachine` and `get`; the `serveGraphPreview` inventory entry drops **`24 → 19`** and total edge library callbacks drop **`190 → 185`**.
+- All **6** untouched functions (`serveGraphPreview`, `escape`, `runSavedMachine`, `hash`, `compareIsolated`, `runWorkspaceFlow`) retain their exact SHA-256 digests.
+- **9** checks against the real emitted `executeMachine` (`UNKNOWN_PRISM`, `UNKNOWN_STATE`, `UNKNOWN_EVENT`, `TRANSITION_UNAVAILABLE`, two valid transitions, mismatch throw, and both call and property-read host-access refusals) plus double-apply refusal passed.
+- `tests/stage.mjs --bundle build/edge-machine-callbacks.json` passed **86/86** native + **86/86** portable.
+
+```sh
+node --max-old-space-size=1900 bootstrap/edge-machine-callbacks.mjs --bundle build/handoff-files-seed.json --out build/edge-machine-callbacks.json
+node --max-old-space-size=1900 tests/edge-machine-callbacks.mjs --bundle build/handoff-files-seed.json --out ../../docs/evidence/edge-machine-callbacks.json
+node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/edge-machine-callbacks.json
+```
