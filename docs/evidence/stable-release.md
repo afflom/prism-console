@@ -151,3 +151,15 @@ all 175 asset rows and the head yields 254,613 bytes against an 87,040-byte limi
 These estimates use the old receipt layout and log index width. They neither
 identify which check refused 122632bf nor establish an accepted bootstrap route.
 No submission, vote, change to ADR 0008 or 0041 checks, or activation occurred.
+
+### Controlled 7.8.0 receiver comparison (archive-sized subject)
+
+From `build/dispatch-model`, run `node tests/parent-receiver-control.mjs` (pass `--write` to regenerate [parent-receiver-control.json](parent-receiver-control.json)). The standalone test boots the archived `1.51.0` (`7.8.0`) issuer and receiver from `work/bundle_v151.json` (`bac2b436…`, `759,207` bytes), stages all `53` records (`32` asset chunks matching `promoted-151.json`, `20` ordered `38,000`-byte kernel chunks, and `1` kernel head) in a fresh disposable in-memory Rekor ledger per permutation, attaches a real `7.8.0` `prism_verify_testnet` witness (`44` planted defects caught) plus synthetic standards/capability values (matching `tests/parent-proposal.mjs`), and records the exact Rekor HTTP read trace and queue readback.
+
+| Permutation | Rows | Head pos | Payload / Envelope (B) | HTTP | Outcome | `postsDelta` | `releaseProposals` | Rekor read trace | `countersign_closure` (ID-only / explicit) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | --- | --- | --- |
+| `full-historical-head-last` | 53 | 52 | 58,691 / 78,491 | 200 | `ready_to_sign` | 1 | 1 (`ready_to_sign`) | 36 calls: 11 audit batches (53 IDs), 1 head index, 1 head GET, 20 chunk index, 2 closure batches (20 IDs) | 0 (`allClosed: false`) / 53 (`allClosed: true`) |
+| `full-head-first` | 53 | 0 | 58,691 / 78,491 | 200 | `ready_to_sign` | 1 | 1 (`ready_to_sign`) | Identical 36 calls (13 retrieve batches / 73 IDs, 1 GET, 21 index) | 0 (`allClosed: false`) / 53 (`allClosed: true`) |
+| `compact-references-head-first` | 26 | 0 | 30,635 / 41,083 | 400 | `-32002 INCOMPLETE_RELEASE_ARTIFACT_CLOSURE` | 0 | 0 | 30 calls: 6 audit batches (26 IDs), 1 head index, 1 head GET, 20 chunk index, 2 closure batches (20 IDs) | — |
+
+Active `workspace.revision` remained unchanged in all three permutations. Head ordering (`52` vs `0`) and missing ledger reads are both ruled out: the installed `7.8.0` receiver accepts full inline inventories under the `87,040`-byte limit in either head order (`53/53` explicit closure) and rejects compact references with `-32002 INCOMPLETE_RELEASE_ARTIFACT_CLOSURE` even after completing all `30` Rekor audit, head, and kernel-chunk reads. Disposable ledger and synthetic standards/capability witness only; no live submission, publisher pin change, policy change, or rollout authorization.
