@@ -1,3 +1,4 @@
+import {installNamespacePage} from './namespace-page.mjs';
 import {installReaderMedia} from './reader-media.mjs';
 import {installReaderOwner} from './reader-owner.mjs';
 import {installReaderActions} from './reader-actions.mjs';
@@ -99,6 +100,8 @@ function installCombinedFlows(source,lib,host){
  return ()=>{for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--namespace-page',['reader-signing','namespace-page',installNamespacePage,
+   'd8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0','d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88']],
  ['--reader-signing',['reader-media','reader-signing',installSigningFlows,
    'b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b','d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0']],
  ['--reader-media',['reader-owner','reader-media',installReaderMedia,'9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d','b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b']],
@@ -300,7 +303,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installNamespacePage||install===installReadbackFlows||install===installSigningFlows||install===installAccountFlowsPolicy||install===installCombinedFlows||install===installReaderActions||install===installStagePorts||install===installReaderFlow||install===installEditorPolicy||install===installStreamRoute||install===installAccountFlows||install===installCombinedBrowser||install===installDrawerOrder||install===installStageCommit||install===installStreamCollection||install===installSharedBrowser||install===installEditorFlows||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

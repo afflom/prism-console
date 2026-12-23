@@ -36,3 +36,37 @@ subject-only change, replacement custody for the same subject, two page
 requests in either order and an active failure that must still be visible.
 This step changes only the page refresh. Independent review and fresh
 publisher and journey measurements remain outstanding.
+
+## Model the namespace page on the combined signing reader
+
+The optional child of d8319ec2 moves nine choices into
+[the page policy](../../build/dispatch-model/models/namespace-page.json).
+The page reads the existing collection's status and list IDs. The policy
+chooses the preserve option, signed-out status, request, response field,
+success message, validation step, row view, drawer merge and error message.
+The adapter still checks the current request, key and signer before issuing
+the read or applying any response. A policy cannot disable those checks.
+
+From build/dispatch-model with reader-signing.json available, run
+
+```sh
+node bootstrap/measured-operands.mjs --namespace-page
+node tests/namespace-page.mjs
+node tests/namespace-page.mjs --compiler
+node --expose-gc tests/stage.mjs --bundle build/namespace-page.json
+node tests/installed-intents.mjs --namespace-page
+```
+
+Both engines built
+`d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88`,
+8,067,333 bytes with 321,274 free. They each refused separate changes
+to request, row validation and merge and passed 16 script chunks and 86
+checks. Only the signing rules and refresh function changed among
+top-level controller statements. The isolated adapter replay matched
+seven page outcomes and 16 interrupted reads or failures. Each of nine
+individual in-memory policy changes affected the observable result,
+and the independent verifier refused all nine modified source models.
+Chromium checked 163 listeners, 33 row controls and media ownership.
+All 593 previous approvals matched. The four refresh sites remain among
+258 open callbacks pending independent review. This variant is separate
+from the enrollment decision.

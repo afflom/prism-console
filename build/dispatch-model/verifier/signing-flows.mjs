@@ -160,3 +160,14 @@ export const editorHelpers=[
  ['(anonymous)','586096d6118dbcc980fce2445867026a68ac34f7230d9840cc4882712a58fcea'],
  ['sendHandoff','37f2ce2eb80abffa5f7af9172497795d5b22881744a303f6f6f68fe369bba5cc']
 ];
+
+// The namespace page only changes its outer adapter and row projection.
+export const namespacePage={
+ rules:'6e0f31b4e9030ab7a8c8728aff944fca779aa5f2e7be64d4ad1cd2b5c6685712',
+ compiled:'dbc9c0b9ab15cfba879799d88b08d4f0fb5b27fa6e4b615cf021bf055bdf83b6',
+ refresh:'00a8eb8996607706b18f5c0b5a4a9f34123919b61592e5797d333146de12c333',
+ row:'30343740f9564455ca465e3f81f844d500d78cf193558ff9b98a32da35fd14b7'
+};
+export const pageHelpers=helpers.map(([name,hash])=>[name,
+ name==='refreshPersonalNamespacePrisms'?namespacePage.refresh:
+ hash==='761aa4656563fa20ad4938a0cf7ca53063701433de53ccf53ecd6204167ae025'?namespacePage.row:hash]);
