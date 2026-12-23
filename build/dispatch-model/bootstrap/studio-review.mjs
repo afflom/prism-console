@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 import {installHandoffReview} from './handoff-review.mjs';
+import {installReleaseSelection} from './release-selection.mjs';
 import {installStagingInventory} from './staging-inventory.mjs';
 import {installHeadCoverage} from './head-coverage.mjs';
 import {installCompactInventory} from './compact-inventory.mjs';
@@ -36,6 +37,9 @@ async function build(kernel){
  return child;
 }
 installHandoffReview(source,lib,host);
+const selection=process.argv.includes('--selection');
+const prefix=selection?'build/selection-studio':'build/studio';
+if(selection)installReleaseSelection(source,lib,host);
 installPathModel(source,lib,host);
 installStagingInventory(source,lib,host,Object.keys(base.assets));
 compactScopes(source,lib,host);
@@ -43,7 +47,7 @@ const first=await build(wasmBytes);
 const kernel=Buffer.from(first.wasmBase64,'base64');
 const editor=await build(kernel);
 assert.ok(first.wasmBase64===editor.wasmBase64);
-writeFileSync('build/studio-review-expanded.json',pack(editor));
+writeFileSync(prefix+'-review-expanded.json',pack(editor));
 // Preserve the 53 original helper bodies for independent digest checks.
 const keep=helpers.map(([name])=>name);
 const browser=compactBrowser(editor.assets[app].bodyText,lib.drivers.controller,keep,[2,4,6,8]);
@@ -58,6 +62,6 @@ const final=await build(Buffer.from(projected.wasmBase64,'base64'));
 assert.ok(pack(projected).equals(pack(final)));
 assert.ok(final.assets[edge].bodyText===translator.compact);
 assert.ok(pack(final).length<8388608);
-writeFileSync('build/studio-checked.json',pack(final));
-writeFileSync('build/studio-checked-map.json',pack({controller:browser.reverse,edge:translator.reverse}));
+writeFileSync(prefix+'-checked.json',pack(final));
+writeFileSync(prefix+'-checked-map.json',pack({controller:browser.reverse,edge:translator.reverse}));
 console.log(measureEvidenceCapacity(final));

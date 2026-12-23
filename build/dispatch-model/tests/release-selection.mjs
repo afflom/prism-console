@@ -10,10 +10,13 @@ const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).
 const edge='/artifacts/edge-translator-shim.js',read=name=>fs.readFileSync('build/'+name+'.json');
 // --combined compares the integrated #8 build with and without this change.
 // --short uses the build from nested-locals.mjs.
-const combined=process.argv.includes('--combined'),[from,to,pin]=combined?['lexical','release-selection-combined'+(process.argv.includes('--short')?'-short':''),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc']:
+const selection=process.argv.includes('--selection-scopes');
+const combined=process.argv.includes('--combined'),[from,to,pin]=selection?
+ ['measurement-combined','selection-measurement-combined-short','b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547']:combined?['lexical','release-selection-combined'+(process.argv.includes('--short')?'-short':''),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc']:
  ['handoff-review','release-selection','8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b'];
 const priorRaw=read(from),imageRaw=read(to),prior=JSON.parse(priorRaw),image=JSON.parse(imageRaw);
 assert.equal(sha(priorRaw),pin);
+if(selection)assert.equal(sha(imageRaw),'fe8d04ec7eafbc39189e390a46f4011831a6631c3149b2797d229544a2a55600');
 const names=['resolveEdgeKernel','resolveChunkedAsset','rekorPostJson','KERNEL_CACHE','CHUNK_ASSET_CACHE','IMMUTABLE_CACHE','IPNS_CACHE','GW_COOLDOWN'];
 const load=text=>loadHost(text+'\nexport {'+names.join(',')+'};');
 const texts=[prior,image].map(b=>b.assets[edge].bodyText),[before,after]=await Promise.all(texts.map(load));

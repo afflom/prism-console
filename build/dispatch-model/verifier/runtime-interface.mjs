@@ -1,3 +1,4 @@
+import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening,matchReleaseHelpers} from './release-selection.mjs';
 import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
@@ -167,6 +168,7 @@ export function classifyCallbacks(bundle){
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree);
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree);
+   if(path==='/artifacts/edge-translator-shim.js')verifyEdgeConsumer(readDoc(bundle,'prism-workspace-source').runtime,rows);
    reviewPrimitiveSites(bundle,path,rows,tree);
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];

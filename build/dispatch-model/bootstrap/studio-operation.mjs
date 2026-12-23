@@ -39,6 +39,17 @@ export function installStudioOperation(source,lib,host){
  const choices=plan.output.value.$branch;
  const members=choices[0].$any.map(x=>x.$present?.$get[0].$data).find(x=>x?.setStudioPaths);
  members[op]=true;
+ if(members.setReleaseRefresh){
+   // Both predicates only test presence in literal maps keyed by input.op.
+   // Merge their domains to stay inside the 1024-expression budget.
+   const maps=choices[0].$any.map(test=>{
+     const data=test.$present.$get[0].$data;
+     assert.deepEqual(test,{$present:{$get:[{$data:data},{$input:'input.op'}]}});
+     assert.ok(Object.values(data).every(Boolean));
+     return data;
+   });
+   choices[0]={$present:{$get:[{$data:Object.assign({},...maps)},{$input:'input.op'}]}};
+ }
  const branch=choices[1].$branch;
  assert.equal(branch[0].$equal[1],'setStudioPaths');
  branch[0]={$any:[selected,branch[0]]};

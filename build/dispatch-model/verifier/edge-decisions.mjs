@@ -1,3 +1,4 @@
+import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening} from './release-selection.mjs';
 import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
@@ -97,6 +98,7 @@ export function edgeCallbackInventory(bundle){
  }
  assert.equal(index,markers.length);
  if(source.runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
+ verifyEdgeConsumer(source.runtime,rows);
  reviewPrimitiveSites(bundle,edgeModule,rows,tree);
  const expected=bnd.modules.find(module=>module.path===edgeModule).rows;
  for(const [i,row]of rows.entries()){assert.equal(row.library,expected[i].library);assert.equal(row.mixed,expected[i].mixed);}

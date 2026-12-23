@@ -20,9 +20,25 @@ export function releaseModelPart(runtime){
  assert.ok(Number.isSafeInteger(refreshSeconds)&&refreshSeconds>=60&&refreshSeconds<=300,'Release refresh out of range');
  assert.equal(sha(canonical({...model,refreshSeconds:300})),rules,'Unreviewed release rules');
  const output=runtime.services['compiler.edgeHost'].output;
- assert.deepEqual(output.value.at(-1).$join.slice(-3),[';const releaseModel=',field,{$at:[input('pieces'),3]}],'The rules do not come from the source model');
+ const tail=[';const releaseModel=',field];
+ let extra='';
+ if(Object.hasOwn(runtime,'edgeCalls')){
+   const check=output.checks.find(c=>c.error==='INVALID_RELEASE_SELECTION');
+   const clock=sha(canonical(check));
+   const editable=clock==='ee07679d5cefed4fd3d5d96693cf20b35307d930ef212a412c24b0c285578eb6';
+   if(!editable)assert.equal(clock,'9c8dfa90f8d6458c0f898a03c59adc6aeed5de015f05dec41bc601de8d6beb1f');
+   const {streamKeepaliveMs}=runtime.edgeCalls;
+   assert.ok(Number.isSafeInteger(streamKeepaliveMs)&&streamKeepaliveMs>=15000&&streamKeepaliveMs<=(editable?30000:15000));
+   assert.deepEqual(runtime.edgeCalls,{type:'prism.edge.calls.v1',exports:{
+     claims:'identity_claims',session:'oauth_session',permits:'oauth_permits',finalize:'draft_entry'
+   },streamKeepaliveMs},'Unreviewed edge call plan');
+   tail.push(';const edgeCalls=',{$json:{$get:[input('runtime'),'edgeCalls']}});
+   extra=';const edgeCalls='+JSON.stringify(runtime.edgeCalls);
+ }
+ tail.push({$at:[input('pieces'),3]});
+ assert.deepEqual(output.value.at(-1).$join.slice(-tail.length),tail,'The rules do not come from the source model');
  assert.equal(output.checks.filter(c=>c.error==='INVALID_RELEASE_SELECTION').length,1);
- return ';const releaseModel='+JSON.stringify(model);
+ return ';const releaseModel='+JSON.stringify(model)+extra;
 }
 // Exact bodies of the callbacks in both groups, in order. They stay counted
 // as application code until someone other than the author reviews them.
@@ -69,4 +85,15 @@ export function matchReleaseHelpers(rows,tree){
    return [entry,row.callbacks.map(c=>[c.name,c.sha256])];
  }));
  assert.deepEqual(found,helpers,'Changed release helper');
+}
+
+// Verify the actual consumer as well as the declaration. A rebound library
+// must not substitute a literal export or timer. This grants no classification.
+export function verifyEdgeConsumer(runtime,rows){
+ if(!Object.hasOwn(runtime,'edgeCalls'))return;
+ assert.ok(runtime.releaseSelection,'Missing edge call projection');
+ const consumers=rows.filter(row=>row.entry==='runKernelRequest')
+   .flatMap(row=>row.callbacks).filter(cb=>cb.name==='runKernelRequest');
+ assert.equal(consumers.length,1);
+ assert.equal(consumers[0].sha256,'549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58','Changed edge call consumer');
 }

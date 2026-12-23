@@ -1,0 +1,54 @@
+{
+  "type": "prism.edge-effect-policy.review.v1",
+  "scope": "Standalone slice on handoff-files-seed.json; no host-site classifications or pins changed",
+  "seedBundleSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "childBundleSha256": "b2e7b7484277137aacc98489331ed4e15169e77c972a7123b3ddc549a9bdabbf",
+  "childBundleBytes": 8366020,
+  "childKernelSha256": "c5f4ab7f73b85b556ed04b9f32a13b7219e68a9a16f53d2108d7ee49abf725b1",
+  "sizeDeltaBytes": 7410,
+  "enginesAgree": true,
+  "execEffectCallbacks": {
+    "before": 4,
+    "after": 1,
+    "delta": -3,
+    "inventoryBefore": 4,
+    "inventoryAfter": 1
+  },
+  "defaultExecution": {
+    "opsExercised": 10,
+    "retryAttemptsObserved": 2,
+    "timeoutMsObserved": 15000,
+    "defaultCacheTtlMs": 3000
+  },
+  "editedPolicy": {
+    "childBundleSha256": "5959c04162abb857517fa45cf359e1d355f30bc13b5b88aa64c4860e9d3a4ca3",
+    "childBundleBytes": 8366020,
+    "enginesAgree": true,
+    "timeoutMs": 25000,
+    "retryAttempts": 3,
+    "defaultTtlSec": 7,
+    "execution": {
+      "opsExercised": 10,
+      "retryAttemptsObserved": 3,
+      "timeoutMsObserved": 25000,
+      "defaultCacheTtlMs": 7000
+    }
+  },
+  "refusals": [
+    "http scheme",
+    "timeout below min",
+    "timeout above max",
+    "timeout non-integer",
+    "retries zero",
+    "retries above max",
+    "cache ttl zero",
+    "cache ttl above max",
+    "missing allowed op",
+    "unknown allowed op",
+    "fallback status altered",
+    "timeout status altered",
+    "delegated prefix altered",
+    "unexpected top-level key"
+  ],
+  "refusedCount": 14
+}

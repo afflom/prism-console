@@ -9,7 +9,10 @@ import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 const pack=x=>Buffer.from(JSON.stringify(x));
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const raw=readFileSync(process.argv[2]);
-assert.equal(hash(raw),'9be5f4e2f9d6a18726a7908887a902a3e613a2209e8e32c57a38011675f5e5ec');
+const selection=process.argv.includes('--selection');
+const prefix=selection?'build/selection-measurement':'build/measurement';
+if(selection)assert.ok(process.argv.includes('--preserve-helpers'));
+assert.equal(hash(raw),selection?'2045fbd46b69acd53e040ddacc61a280ba2f89dde4bfe6ce65bcd784acb87d20':'9be5f4e2f9d6a18726a7908887a902a3e613a2209e8e32c57a38011675f5e5ec');
 const doc=JSON.parse(raw),host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const library='/artifacts/prism-runtime-library.json',app='/manager-app.js';
@@ -49,7 +52,7 @@ assert.ok(!r.isError,JSON.stringify(r.structuredContent).slice(0,255));
 const child=r.structuredContent.bundle;
 assert.ok(child.assets[app].bodyText===after);
 console.log(hash(pack(child)),measureEvidenceCapacity(child),Object.keys(reverse));
-writeFileSync(preserve?'build/measurement-preserved.json':'build/measurement-fit.json',pack(child));
+writeFileSync(preserve?prefix+'-preserved.json':prefix+'-fit.json',pack(child));
 if(preserve){
  const {installStudioOperation}=await import('./studio-operation.mjs');
  installStudioOperation(source,lib,host);
@@ -61,5 +64,5 @@ if(preserve){
  assert.ok(!result.isError,result.structuredContent.code);
  const combined=result.structuredContent.bundle;
  console.log(hash(pack(combined)),measureEvidenceCapacity(combined));
- writeFileSync('build/measurement-combined.json',pack(combined));
+ writeFileSync(prefix+'-combined.json',pack(combined));
 }
