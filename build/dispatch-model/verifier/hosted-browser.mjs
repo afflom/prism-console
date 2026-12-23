@@ -21,6 +21,50 @@ function open(bytes,pin){
 }
 function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
+function verifyOutcome(id,observed){
+ switch(id){
+ case 'J-14-cross-os-user-interop':
+   assert.equal(observed.verdict,'verified');
+   assert.equal(observed.samePrincipalInvariant,true);
+   assert.match(observed.signedPeer,/^uor:\/\/[^/\s]+\/prisms\/user$/);
+   assert.notEqual(observed.signedPeer,'uor://prism/prisms/user');
+   break;
+ case 'J-30-guided-onboarding-account-creation':
+   digest(observed.canonicalSubjectDigest);
+   assert.equal(observed.handleClaimed,true);
+   assert.equal(observed.duplicateHandleCode,'HANDLE_ALREADY_CLAIMED');
+   assert.equal(observed.duplicateAuthDenied,true);
+   break;
+ case 'J-31-onboarding-profile-publish':
+   assert.equal(observed.published,true);
+   assert.equal(observed.ownerMatches,true);
+   assert.equal(observed.snapshotMatches,true);
+   assert.equal(observed.anonymousStatus,403);
+   break;
+ }
+}
+
+function checkStep(e,id,session,control,ledger){
+ assert.equal(e.type,'prism.browser.step-evidence.v1');
+ assert.equal(e.id,id);
+ assert.equal(e.session,session);
+ assert.equal(e.control,control);
+ if(control.includes('-')){
+   assert.equal(e.kind,'control');
+   assert.ok(['click','input','change','keydown'].includes(e.event));
+   assert.ok(['button','input','select','textarea'].includes(e.tag));
+   assert.equal(typeof e.nonEmpty,'boolean');
+ }else{
+   assert.equal(e.kind,'operation');
+   assert.equal(e.operation,control);
+   assert.equal(e.ledgerSha256,ledger.ledgerSha256);
+   digest(e.requestDigest);
+   digest(e.responseDigest);
+   assert.equal(e.ok,true);
+   assert.equal(e.httpStatus,200);
+ }
+}
+
 function verifyFacts(id,f,subject,load,reviewStage,expectedRebuilt=subject.imageSha256){
  switch(id){
  case 'J-24-race-free-causal-consistency-and-preview':
@@ -97,6 +141,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
        const observed=proof.observed;
        assert.ok(observed&&typeof observed==='object'&&!Array.isArray(observed)&&Object.keys(observed).length);
        same(proof,{id,subject,session:run.id,postcondition,observed});
+       verifyOutcome(id,observed);
        same(observed.facts??{},record.facts);
        assert.equal(sha(canonical({id,postcondition,observed})),digest(review.expectedOutcome));
        assert.equal(run.passed,true);
@@ -106,6 +151,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      for(const step of record.steps){
        const proof=open(load(step.trace),step.trace);
        same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
+       checkStep(open(load(proof.evidence),proof.evidence),id,session.id,step.control,ledger);
        assert.equal(step.observed,true);
      }
      verifyFacts(id,record.facts,subject,load,reviewStage,expectedRebuilt);

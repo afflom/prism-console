@@ -274,3 +274,21 @@ to nine. The full 37-journey capture and identity verification remain open.
 The 8,361,790-byte child adds 7,835 bytes and would exceed the estimated
 pair of evidence documents by 2,304 bytes. This comparison changes no
 release pin or callback classification.
+
+### Replay the captured outcome and the underlying step
+
+Repeat browser-hosted-review and the J-30 browser self-test above.
+Both session traces must carry the matching positive outcome.
+J-14 requires verified identity, the principal invariant and a remote
+user prism URI in signedPeer. J-30 requires a subject digest, handle
+claim, HANDLE_ALREADY_CLAIMED on duplicate registration and denial of
+the duplicate key. J-31 requires published, ownerMatches, snapshotMatches
+and anonymousStatus 403, matching the private profile diagnostic.
+
+Each step now opens its canonical prism.browser.step-evidence.v1 record
+by digest and checks the journey, original session, control and event
+or operation metadata. The disconnected review rejects 102 controls
+including 11 outcome contradictions and 18 missing or substituted step
+records with rehashed parents. The Chromium J-30 fixture still reopens
+after one worker restart, verifies six steps and rejects 25 controls.
+The other 36 journeys stay incomplete on that single capture.

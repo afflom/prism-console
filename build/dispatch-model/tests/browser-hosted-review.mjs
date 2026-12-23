@@ -70,8 +70,19 @@ const facts={
    reconnectedDelegation:sha('grant'),revokedDelegation:sha('grant'),ownerAllowed:true,crossUserDenied:true,
    revokedDenied:true,assistant:'live'}
 };
-function row({id,steps,postcondition},detail={},sessions={}){
- const observed={result:sha(id),facts:detail};
+const results={
+ 'J-14':{verdict:'verified',samePrincipalInvariant:true,signedPeer:'uor://test-peer/prisms/user'},
+ 'J-30':{canonicalSubjectDigest:sha('fixture'),handleClaimed:true,duplicateHandleCode:'HANDLE_ALREADY_CLAIMED',duplicateAuthDenied:true},
+ 'J-31':{published:true,ownerMatches:true,snapshotMatches:true,anonymousStatus:403}
+};
+function stepProof(id,session,control){
+ const common={type:'prism.browser.step-evidence.v1',id,session,control};
+ return control.includes('-')?{...common,kind:'control',event:'click',tag:'button',nonEmpty:false}:
+   {...common,kind:'operation',operation:control,ledgerSha256,httpStatus:200,ok:true,
+    requestDigest:sha(control),responseDigest:sha(id+control),summary:{}};
+}
+function row({id,steps,postcondition},detail={},sessions={},patch={}){
+ const observed={result:sha(id),facts:detail,...results[id.slice(0,4)],...patch};
  function session(label){
    const key=sessions[label]??sha(id+label);
    return {id:key,clean:true,ledgerHeaders:[ledgerSha256],passed:true,
@@ -80,7 +91,7 @@ function row({id,steps,postcondition},detail={},sessions={}){
  const first=session('initial');
  const record={type:'prism.browser.observation.v1',subject,id,postcondition,facts:detail,
    session:first,readback:session('cold'),steps:steps.map(control=>({control,observed:true,
-     trace:save({id,subject,session:first.id,control,observed:true,evidence:sha(id+control)})}))};
+     trace:save({id,subject,session:first.id,control,observed:true,evidence:save(stepProof(id,first.id,control))})}))};
  return {id,expectedOutcome:sha(canonical({id,postcondition,observed})),receipt:save(record)};
 }
 const rows=graph.map(g=>row(g,facts[Object.keys(facts).find(k=>g.id.startsWith(k))]));
@@ -142,6 +153,29 @@ for(const change of [
 ]){
  const record=JSON.parse(files.get(rows[0].receipt));
  change(record);incomplete({...rows[0],receipt:save(record)});
+}
+// Rehash both traces and the outer review after contradicting the pass flag.
+for(const [key,expected] of Object.entries(results)){
+ const spec=graph.find(g=>g.id.startsWith(key));
+ for(const field of Object.keys(expected)){
+   const bad=typeof expected[field]==='boolean'?false:field==='anonymousStatus'?200:'';
+   incomplete(row(spec,{}, {},{[field]:bad}));
+ }
+}
+for(const [control,patches] of [
+ ['onb-create-account-btn',[{event:'unknown'},{tag:'unknown'},{kind:'operation'}]],
+ ['whoAmI',[{operation:'other'},{ledgerSha256:sha('other')},{ok:false},{httpStatus:403},{responseDigest:''}]]
+]){
+ const r=rows.find(x=>x.id.startsWith('J-30'));
+ const record=JSON.parse(files.get(r.receipt));
+ const step=record.steps.find(x=>x.control===control);
+ const trace=JSON.parse(files.get(step.trace));
+ const ev=JSON.parse(files.get(trace.evidence));
+ for(const patch of [null,{type:'other'},{id:rows[0].id},{session:record.readback.id},{control:'other'},...patches]){
+   const evidence=patch?save({...ev,...patch}):sha('absent');
+   step.trace=save({...trace,evidence});
+   incomplete({...r,receipt:save(record)});
+ }
 }
 incomplete({...rows[0],expectedOutcome:sha('another')});
 incomplete({...rows[0],receipt:rows[1].receipt});
