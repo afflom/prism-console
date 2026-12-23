@@ -61,6 +61,7 @@ export function readOriginModel(bytes,expected,changes){
    const {keys,clients}=openid??{};
    assert.ok(Array.isArray(keys)&&keys.length===2&&Array.isArray(clients)&&clients.length>0,'The issuer needs two keys and a client');
    const publicKeys=['RS256','EdDSA'].map((alg,i)=>{
+     assert.ok(!Object.hasOwn(keys[i],'d'),'The issuer key has other fields');
      const key=createPublicKey({key:keys[i],format:'jwk'});
      assert.equal(key.asymmetricKeyType,i?'ed25519':'rsa');
      if(!i)assert.ok(key.asymmetricKeyDetails.modulusLength>=2048,'The issuer key is too short');
@@ -96,6 +97,10 @@ function originRule(service,rule,model,changes){
  if(service==='protocol.replay'){
    const next=local(rule,model.origin);
    assert.equal(next.count,2,'Unexpected address in '+service);
+   // One is the resource, the other the issuer that the metadata must name.
+   const text=JSON.stringify(rule);
+   for(const operand of ['"oauth.resourceIndicator","'+stable+'/mcp/"','"authorizationServerMetadata","issuer"]},"'+stable+'"'])
+     assert.ok(text.includes(operand),'Unexpected comparison in '+service);
    return changes.includes('modeled-replay')?next.value:rule;
  }
  if(service!=='compiler.edgeHost'){

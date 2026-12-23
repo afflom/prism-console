@@ -12,7 +12,7 @@ import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
 import {partitionLengths} from './browser-release.mjs';
 import {verifyOriginDistribution} from './form-release.mjs';
-import {readOriginModel} from './modeled-origin.mjs';
+import {readOriginModel,replayOrigin,stable} from './modeled-origin.mjs';
 import {publisherLedger} from './publisher-ledger.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex'),pin=/^(?!0{64})[0-9a-f]{64}$/;
@@ -69,21 +69,31 @@ export function checkOriginFiles({image,model,request,receipt},pins){
  assert.ok(Buffer.from(canonical(expected)).equals(request),'The request is for another installation');
  return {request:expected,ledger:checkOriginReceipt(expected,pins.requestSha256,receipt,pins.receiptSha256)};
 }
+// A caller that states no changes, such as #30, gets one of the two complete
+// layouts that #35 builds. The pinned image only selects it. No rule or script is
+// read from the image, and the result must still equal its bytes.
+export function servedLayout(image,model){
+ const source=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText);
+ if(replayOrigin(source)===stable)return [];
+ return ['kept-audience','modeled-replay',...JSON.parse(model).openid?.jwksPath?['separate-issuer']:[]];
+}
 export function verifyOriginInstallation(files,pins,operations=[],candidate=files.image){
- const {request,ledger}=checkOriginFiles(files,pins);
+ const {request,ledger}=checkOriginFiles(files,pins),{changes=servedLayout(files.image,files.model)}=pins;
  // The installed image is rebuilt first, then the release on top of it.
- const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},pins.changes);
+ const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},changes);
  let assembly=rebuilt([],files.image);
  assert.equal(assembly.bundle,request.imageSha256);
  if(operations.length||candidate!==files.image)assembly=rebuilt(operations,candidate);
  return {...assembly,installation:pins.imageSha256,requestSha256:pins.requestSha256,ledger};
 }
 // A reviewer names the installation once. Its image then stands for the
-// reviewed base and model in every later comparison of this process.
+// reviewed base and model in every later comparison of this process. The changes
+// that the operator did not state are not expected.
 const installations=new Map();
+const stated=({changes=[],...pins})=>({...pins,changes});
 export function trustOriginInstallation(files,pins){
  assert.ok(!installations.has(pins.imageSha256),'This installation is already named');
- installations.set(pins.imageSha256,{files,pins,proved:false});
+ installations.set(pins.imageSha256,{files,pins:stated(pins),proved:false});
 }
 export function originAssembly(image,operations,subject){
  const entry=installations.get(sha(image));
@@ -96,7 +106,7 @@ const usage='BASE MODEL REQUEST RECEIPT PINS';
 export function readOriginArguments(paths){
  assert.ok(paths.length===5&&paths.every(path=>typeof path==='string'&&path&&!path.startsWith('--')),'Provide the origin files '+usage);
  const [base,model,request,receipt,pins]=paths.map(path=>readFileSync(path));
- return [{base,model,request,receipt},JSON.parse(pins)];
+ return [{base,model,request,receipt},stated(JSON.parse(pins))];
 }
 // workspace-observation.mjs also imports this file, so do not wait for it above.
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))import('./workspace-observation.mjs').then(({readReviewedEdits})=>{

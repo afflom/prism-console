@@ -3,6 +3,7 @@
 // what bootstrap/isolated-oauth.mjs --model builds from both on the publisher
 // branch. The receipt is made up here, so nothing establishes a publisher.
 // --changes names what a later build adds, in order and separated by commas.
+// Without it, the test expects the layout that #35 builds for this image.
 // node --max-old-space-size=2600 tests/modeled-origin-review.mjs BASE MODEL IMAGE [--changes LIST] [CASE...]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -17,11 +18,11 @@ import {verifyOriginDistribution} from '../verifier/form-release.mjs';
 import {ownedImage,studioImage} from '../verifier/compact-image.mjs';
 import {readOriginModel,originSource,originAssets,originChanges,checkOriginEdits,originRules,stable} from '../verifier/modeled-origin.mjs';
 import {keepAudience} from '../verifier/kept-audience.mjs';
-import {originRequest,checkOriginFiles,verifyOriginInstallation} from '../verifier/origin-installation.mjs';
+import {originRequest,checkOriginFiles,servedLayout,verifyOriginInstallation} from '../verifier/origin-installation.mjs';
 import {edits as pages} from './page-authoring-inputs.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex'),pack=x=>Buffer.from(canonical(x));
-const [baseFile,modelFile,imageFile,...chosen]=process.argv.slice(2),changes=chosen[0]==='--changes'?chosen.splice(0,2)[1].split(','):[];
+const [baseFile,modelFile,imageFile,...chosen]=process.argv.slice(2),named=chosen[0]==='--changes'?chosen.splice(0,2)[1].split(','):undefined;
 assert.ok(imageFile,'Pass the base, the origin model and the image');
 const [base,model,image]=[baseFile,modelFile,imageFile].map(file=>readFileSync(file)),installed=JSON.parse(image);
 const run=name=>!chosen.length||chosen.includes(name),read=name=>JSON.parse(readFileSync(new URL('../models/'+name+'.json',import.meta.url)));
@@ -52,7 +53,8 @@ const receiptFor=(r,change={})=>pack({type:'prism.publisher.installation.v1',pub
  requestSha256:sha(r),bundleSha256:JSON.parse(r).imageSha256,entryPointSha256:JSON.parse(r).entryPointSha256,ledgerSha256:sha('ledger'),slotSha256:sha('slot'),
  recoveryReportSha256:sha('recovery'),...change});
 const receipt=receiptFor(request),files={base,model,image,request,receipt};
-const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt),...changes.length?{changes}:{}};
+const pins={modelSha256:sha(model),imageSha256:sha(image),requestSha256:sha(request),receiptSha256:sha(receipt)},layout=servedLayout(image,model),changes=named??layout;
+if(named)pins.changes=named;
 const report={image:pins.imageSha256,base:sha(base),origin,requestSha256:pins.requestSha256};
 const kernelSha256=installed.manifest.sha256;
 
@@ -137,6 +139,7 @@ if(run('refusals')){
  for(const bytes of [image,Buffer.from('{}')]){assert.throws(()=>verifyOriginDistribution(bytes,model,pins.modelSha256,[],{bundle:pins.imageSha256,kernel:kernelSha256}),/no reviewed base/);refused++}
  report.refused=refused;
 }
+assert.deepEqual(changes,layout,'The image has another layout than #35 builds for this model');
 // The operator states the changes. Any other statement gives other bytes.
 for(const name of originChanges)if(run('toggle-'+name)){
  const other=changes.includes(name)?changes.filter(x=>x!==name):[...changes,name].sort(),p={...pins,changes:other};
@@ -152,17 +155,20 @@ if(run('altered')){
  report.altered='refused';
 }
 if(run('command')){
- // The operator's command reads the same files, and fails for another base.
+ // The operator's command reads the same files. It fails for another base, and
+ // when the pins file does not state the changes that the image includes.
  const dir=mkdtempSync(join(tmpdir(),'prism-origin-'));
  try{
    const kept=(name,bytes)=>{writeFileSync(join(dir,name),bytes,{mode:0o600});return join(dir,name)};
-   const paths=[modelFile,kept('request',request),kept('receipt',receipt),kept('pins',JSON.stringify(pins))];
-   const command=(from,...rest)=>promisify(execFile)(process.execPath,['--max-old-space-size=2600','verifier/origin-installation.mjs',imageFile,from,...paths,...rest],{encoding:'utf8'});
-   const [passed,...failed]=await Promise.allSettled([command(baseFile),command(kept('base',Buffer.concat([base,Buffer.from(' ')]))),command(baseFile,'--unknown')]);
+   const paths=[modelFile,kept('request',request),kept('receipt',receipt)],{changes:_,...unstated}=pins;
+   const plain=kept('unstated',JSON.stringify(unstated)),full=changes.length?kept('pins',JSON.stringify({...unstated,changes})):plain;
+   const commandWith=(stated,from,...rest)=>promisify(execFile)(process.execPath,['--max-old-space-size=2600','verifier/origin-installation.mjs',imageFile,from,...paths,stated,...rest],{encoding:'utf8'});
+   const command=(from,...rest)=>commandWith(full,from,...rest);
+   const [passed,...failed]=await Promise.allSettled([command(baseFile),command(kept('base',Buffer.concat([base,Buffer.from(' ')]))),command(baseFile,'--unknown'),...changes.length?[commandWith(plain,baseFile)]:[]]);
    assert.equal(passed.status,'fulfilled',passed.reason?.stderr);
    const {bundle,origin:served,receiptSha256}=JSON.parse(passed.value.stdout);
    assert.deepEqual([bundle,served,receiptSha256],[pins.imageSha256,origin,pins.receiptSha256]);
-   for(const [i,reason] of [/no reviewed base/,/Usage/].entries()){assert.equal(failed[i].status,'rejected');assert.match(failed[i].reason.stderr,reason);}
+   for(const [i,reason] of [/no reviewed base/,/Usage/,...changes.length?[/Edited kernel hash mismatch/]:[]].entries()){assert.equal(failed[i].status,'rejected');assert.match(failed[i].reason.stderr,reason);}
    report.command='passed';
  }finally{rmSync(dir,{recursive:true,force:true})}
 }

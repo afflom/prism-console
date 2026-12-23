@@ -400,7 +400,9 @@ node --expose-gc --max-old-space-size=2600 tests/reviewer-connection.mjs --testn
 
 #### Later builds
 
-[#35](https://github.com/afflom/prism-console/pull/35) then corrected two problems and offered a second layout for the sign-in documents. The operator states which of these to expect in `changes`, sorted by name. The verifier never works them out from the image.
+[#35](https://github.com/afflom/prism-console/pull/35) then corrected two problems and offered a second layout for the sign-in documents. An operator states which of these to expect in `changes` in the pins file, sorted by name. A file without `changes` expects none, so it refuses these builds.
+
+[#30](https://github.com/afflom/prism-console/pull/30) calls the verifier from its own code and states no changes. There the pinned image selects one of the two complete layouts that #35 builds, through its replay rule. No rule or script is read from the image, and the result must still equal its bytes. With #30, it also reproduced the four-edit release `fd443ed6…` on a new issuer.
 
 | Change | What must differ |
 | --- | --- |
@@ -413,7 +415,7 @@ node --expose-gc --max-old-space-size=2600 tests/reviewer-connection.mjs --testn
 | `0305ecf7…` | `https://bridge.test` | `a33a0f8c…` | `kept-audience`, `modeled-replay` | `0b713bcc…` |
 | `0305ecf7…` | `https://bridge.test` | `dd10b701…` | All three | `48ee8674…` |
 
-Both were rebuilt byte for byte, with 831 functions. Leaving out or adding any one change is refused, so an image with the other layout does not pass. The visibility check runs the served controller code with stand-in controls: a choice survives a late reply and another update, but not a save, a sign-out or another key.
+Both were rebuilt byte for byte, with 831 functions. Stating one change too few or too many is refused, so an image with the other layout does not pass. The visibility check runs the served controller code with stand-in controls: a choice survives a late reply and another update, but not a save, a sign-out or another key.
 
 ```sh
 node --max-old-space-size=2600 tests/modeled-origin-review.mjs <base> <model> <image> --changes kept-audience,modeled-replay
