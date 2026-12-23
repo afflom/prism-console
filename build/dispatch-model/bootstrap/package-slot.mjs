@@ -10,7 +10,8 @@ import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
-const custom=process.argv[3]==='--model';
+const media=process.argv[3]==='--model-media';
+const custom=media||process.argv[3]==='--model';
 const [modelPath,modelSha256,imagePath,imageSha256,requestSha256]=process.argv.slice(4);
 if(custom)assert.ok(process.argv.length===8||process.argv.length===9);
 const review=process.argv.includes('--studio-review');
@@ -52,6 +53,22 @@ if(issuer){
  const dispatch=slot.indexOf('     return worker.fetch(req,env);',disabled);
  assert.ok(disabled>0&&dispatch>disabled);
  slot=slot.slice(0,disabled)+slot.slice(dispatch);
+}
+if(media){
+ const path='/media/layers.mp3';
+ const asset=JSON.parse(bytes).assets[path];
+ assert.equal(asset.contentType,'audio/mpeg');
+ assert.ok(asset.bodyBase64&&Buffer.from(asset.bodyBase64,'base64').toString('base64')===asset.bodyBase64);
+ const dispatch='     return worker.fetch(req,env);';
+ assert.equal(slot.split(dispatch).length,2);
+ slot=slot.replace(dispatch,`     if(url.pathname==='/media/layers.mp3'){
+       if(req.method!=='GET'&&req.method!=='HEAD')return Promise.resolve(new Response(null,{status:405,headers:{allow:'GET, HEAD'}}));
+       const asset=image.assets[url.pathname],audio=Buffer.from(asset.bodyBase64,'base64');
+       return Promise.resolve(new Response(req.method==='HEAD'?null:audio,{headers:{
+         'content-type':asset.contentType,'content-length':String(audio.length),'x-prism-ledger':ledgerSha256
+       }}));
+     }
+${dispatch}`);
 }
 const files={
  'publisher-testnet.json':bytes,'publisher-installation-request.json':request,

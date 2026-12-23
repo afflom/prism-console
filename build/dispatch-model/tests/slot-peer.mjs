@@ -15,7 +15,7 @@ const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519
 const dir=mkdtempSync(join(tmpdir(),'peer-'));
 const variant=process.argv.includes('--profile-fix')?'profile-fix':'peer';
 const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,variant);
-const probe=await slotProbe(root,dir,origin,raw,variant);
+const probe=await slotProbe(root,dir,origin,raw,process.argv.includes('--media')?'media':variant);
 const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
 const start=role=>new Promise((resolve,reject)=>{
  const child=fork('tests/cross-os-identity-endpoint.mjs',[role,uris[role]],{stdio:['ignore','ignore','inherit','ipc']});
@@ -66,6 +66,20 @@ const results=[];
      await exercise('anonymous',401);
      if(!binding){
        await exercise('unbound',503);
+       if(process.argv.includes('--media')){
+         const path='/media/layers.mp3';
+         const expected=Buffer.from(JSON.parse(raw).assets[path].bodyBase64,'base64');
+         for(const method of ['GET','HEAD']){
+           const r=await slot.send(path,{method},env);
+           assert.equal(r.status,200);
+           assert.equal(r.headers.get('content-type'),'audio/mpeg');
+           assert.equal(r.headers.get('x-prism-ledger'),probe.ledgerSha256);
+           assert.equal(r.headers.get('content-length'),String(expected.length));
+           assert.ok(Buffer.from(await r.arrayBuffer()).equals(method==='HEAD'?Buffer.alloc(0):expected));
+         }
+         assert.equal((await slot.send(path,{method:'POST'},env)).status,405);
+         assert.equal((await slot.send(path+'.unknown',{method:'GET'},env)).status,404);
+       }
        const gql=async(query,variables)=>{
          const r=await slot.send('/mcp',{method:'POST',headers:{'content-type':'application/json'},
            body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables}}})},env);
