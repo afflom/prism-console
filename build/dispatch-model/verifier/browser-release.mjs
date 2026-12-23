@@ -1,3 +1,4 @@
+import {pinnedAssets} from './handoff-review.mjs';
 import {digest} from './lowering.mjs';
 import {testnetProgram} from './protocol.mjs';
 import {sealedProgram,releaseAssetLayout} from './sealed.mjs';
@@ -43,7 +44,7 @@ export function reviewConfig(source){
      path:'/release/',predicateType:'https://uor.foundation/predicates/release-candidate/v1',
      baseVersion:source.version,defaultVersion:version[1]+'.'+(Number(version[2])+1)+'.0'};
  }
- if(digest(source.runtime.services['compiler.assetDocuments'])===releaseAssetLayout){
+ if(digest(pinnedAssets(source))===releaseAssetLayout){
    assert.equal(digest(source.graph.authoring.releasePolicy),'fea78d0247dab994881bdf5b6ce293662aa09fb8727ba3a3a44980fd906ac170');
    protocol.policy=source.graph.authoring.releasePolicy;
  }
