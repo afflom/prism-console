@@ -1,20 +1,26 @@
+import {drawerHelpers} from './drawer-policy.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parseExpressionAt} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
-import {readerActions,mediaDigests,stagePlan,stageTransition} from '../verifier/browsing.mjs';
+import {readerActions,mediaDigests,stagePlan,stageTransition,drawerPolicy} from '../verifier/browsing.mjs';
 import {changer} from './handoff-review.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-export function installStageTransition(source,lib,host){
- return installStagePlan(source,lib,host,true);
+export function installDrawerPolicy(source,lib,host){
+ return installStagePlan(source,lib,host,drawerPolicy);
 }
-export function installStagePlan(source,lib,host,transition=false){
+export function installStageTransition(source,lib,host){
+ return installStagePlan(source,lib,host,stageTransition);
+}
+export function installStagePlan(source,lib,host,variant=stagePlan){
+ const drawer=variant===drawerPolicy,transition=drawer||variant===stageTransition;
  const next=structuredClone(source.runtime.browsing),parts=lib.drivers.controller;
  assert.equal(sha(canonical(next)),readerActions.rules);
  next.stage.plan=JSON.parse(readFileSync(new URL('../models/stage-plan.json',import.meta.url)));
  if(transition)next.stage.commit.advance.transition=JSON.parse(readFileSync(new URL('../models/stage-transition.json',import.meta.url)));
+ if(drawer)next.collection.policy=JSON.parse(readFileSync(new URL('../models/drawer-policy.json',import.meta.url)));
  const compiled=host.blake3Hex(Buffer.from(canonical(next)));
  const pins={compiled,rules:sha(canonical(next)),helpers:{}};
  function update(name,replace){
@@ -63,7 +69,8 @@ export function installStagePlan(source,lib,host,transition=false){
    }`);
   edit('reset!=null?rules.commit.reset:rules.commit.advance','rules.commit[journeyText(rules.plan.event,{reset,event})]');
  });
- assert.deepEqual(pins,transition?stageTransition:stagePlan);
+ if(drawer)drawerHelpers(parts,pins.helpers);
+ assert.deepEqual(pins,variant);
  changer(source,lib,host)('compiler.controller',output=>{
   const guards=output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.filter(g=>g.$equal?.[1]===readerActions.compiled);
   assert.equal(guards.length,1);

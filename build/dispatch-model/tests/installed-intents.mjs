@@ -1,5 +1,5 @@
 import {readerOptions} from './reader-options.mjs';
-import {cutoverSetupImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {cutoverSetupImage,drawerPolicyImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,6 +13,7 @@ const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
  ['--cutover-setup',cutoverSetupImage],
  ['--cutover',cutoverImage],
+ ['--drawer-policy',drawerPolicyImage],
  ['--stage-transition',stageTransitionImage],
  ['--stage-plan',stagePlanImage],
  ['--namespace-page',namespacePageImage],
@@ -45,7 +46,7 @@ try{
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(image,pin){
- const name=['cutover','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
+ const name=['cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
