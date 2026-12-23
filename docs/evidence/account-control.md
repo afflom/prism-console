@@ -128,3 +128,69 @@ This addresses an already stale page. Two writes racing between the
 fresh read and publication still require concurrency control at the
 ledger. All 59 account callbacks remain open for independent review.
 The new image receives no automatic transfer of the parent’s review.
+
+### Independent registration review
+
+After generating assistant-registration, run the following in build/dispatch-model.
+
+```sh
+node tests/registration-review.mjs
+node tests/assistant-registration.mjs
+node tests/assistant-projection.mjs
+```
+
+I compared the two emitted registration functions on fa54bf64 with
+an independent roster calculation. The test enumerates subsets of
+three assistants in the cached and current account. It varies changes
+to the first current entry and tries each combination of alias and
+public key, including a previously unused value for each. A replacement
+requires an exact copy of every conflicting current entry in the cache.
+Unrelated entries must survive in order. The test checked all 2,672
+permitted updates and 1,424 refusals. The refusal path never called
+the writer. Eight generation scenarios cover a locked session, key
+changes across asynchronous operations, a bad receipt and success.
+Only the successful case downloaded anything.
+
+The independent test uses simulated storage and keys. The signed ledger
+test separately reproduced the loss of Alpha after Beta registered
+from a stale page on 263051a0. Both engines retained Alpha and Beta
+on fa54bf64. Both paired adapter changes and four altered models
+failed verification. Registration still depends on a read before the
+write. These tests do not establish atomicity against changes between
+the read and commit. The two functions still implement application
+decisions and remain in the inventory.
+
+### Registration with the issuer profile
+
+Run after issuer-requests. Use the same scratch issuer test described
+in [isolated identity](isolated-identity.md) with issuer-registration
+linked as build/bundle.json.
+
+```sh
+node bootstrap/measured-operands.mjs --issuer-profile
+node tests/issuer-requests.mjs --issuer-profile
+node bootstrap/measured-operands.mjs --issuer-registration
+node tests/registration-review.mjs --issuer-registration
+node tests/assistant-registration.mjs --issuer-registration
+node tests/assistant-projection.mjs --issuer-registration
+node tests/composed-review.mjs --issuer-registration
+node --expose-gc tests/stage.mjs --bundle build/issuer-registration.json
+```
+
+On ac6c127e the worker uses the checked discovery fields for scope,
+grant, response type, response mode and challenge method. Authorization
+and code redemption now use the same nonce limit. The signing interface
+retains its independent restriction to openid. Eight substituted reads
+failed verification.
+
+Adding registration produced d119b883 at 8,347,235 bytes, leaving
+41,372 before evidence. Both engines reproduced the original Beta-only
+result on ac6c127e and retained Alpha and Beta on d119b883. The 4,096
+roster and eight generation cases gave the same counts as fa54bf64.
+Chromium exercised consent with both signing algorithms and 25 refused
+requests. Each engine passed 86 stage checks.
+
+The composed review compared unchanged owners, checked 106 browser
+and 57 worker sites and refused every relocation. It also rejected
+38 fixed release field changes. On these exact bytes 337 callbacks
+are generic and 572 remain in 17 nonempty application groups.

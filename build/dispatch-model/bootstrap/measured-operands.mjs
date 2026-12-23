@@ -1,3 +1,6 @@
+import {installIssuerProfile} from './issuer-profile.mjs';
+import {installIssuerRequests} from './issuer-requests.mjs';
+import {installBrowserChecks} from './browser-checks.mjs';
 import {installAssistantRegistration} from './assistant-registration.mjs';
 import {installDirectoryDecisions} from './directory-decisions.mjs';
 import {installHandoffTransaction} from './handoff-transaction.mjs';
@@ -30,10 +33,24 @@ const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ // The steps for buttons, identity and account setup on the combined image.
+ ['--combined-paths',['combined-setup','combined-paths',installFlatPaths,
+   '58ffec7b4d41aade444bf9dd53d9a34bbbeda4889bc69e5a7cd189be763e35ec','352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8']],
+ ['--combined-setup',['combined-identity','combined-setup',installAccountSetup,
+   'dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c','58ffec7b4d41aade444bf9dd53d9a34bbbeda4889bc69e5a7cd189be763e35ec']],
+ ['--combined-identity',['combined-interaction','combined-identity',installIdentityExchange,
+   'e8293e7081bf1d2e41d661000a76eff69b0e547d97cf45b17f43039fedc16475','dd5a7da11113b10f7fb1863f952471017bb55dcc7d68b790ca1dcb774309525c']],
+ ['--combined-interaction',['issuer-browser-checks','combined-interaction',installInteractionRules,
+   '5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','e8293e7081bf1d2e41d661000a76eff69b0e547d97cf45b17f43039fedc16475']],
  ['--account-setup',['identity-exchange','account-setup',installAccountSetup,
    '9346d9bab02795aac70b68abf4c93a63aa9b6e0543987d22e94d2cfbeb068260','7bf1ae95647b53c4bdf42d2bc0a90e73c237595b3c4025e9097b1f252942e591']],
  ['--identity-exchange',['transaction-editor','identity-exchange',installIdentityExchange,
    '263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','9346d9bab02795aac70b68abf4c93a63aa9b6e0543987d22e94d2cfbeb068260']],
+ ['--issuer-browser-checks',['issuer-registration','issuer-browser-checks',installBrowserChecks,'d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757']],
+ ['--issuer-registration',['issuer-profile','issuer-registration',installAssistantRegistration,'ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56']],
+ ['--issuer-profile',['issuer-requests','issuer-profile',installIssuerProfile,'493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e','ac6c127ea4507c9ebe36d180b63dba1d30d341dd33698fcf3c9fa35050c06224']],
+ ['--issuer-requests',['transaction-editor','issuer-requests',installIssuerRequests,'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e']],
+ ['--browser-checks',['assistant-registration','browser-checks',installBrowserChecks,'fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc','e57a85288b203d10ac9c9925b7ec60c2684595d33040efce5846fafdefc47009']],
  ['--flat-paths',['interaction-rules','flat-paths',installFlatPaths,
    '9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6','4ae6785b81b2345dc6b017bda750fadee0a1cea52ab205dac0e84af621ca8876']],
  ['--interaction-rules',['transaction-editor','interaction-rules',installInteractionRules,
@@ -108,7 +125,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installIdentityExchange||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
+const bridge=install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();

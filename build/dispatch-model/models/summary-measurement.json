@@ -1,0 +1,4 @@
+["summaries",{"clean":["and","ok",["bool","result"],["not","error"],["not","result.isError"],
+ ["not","result.structuredContent.errors.length"],["list","result.structuredContent.data.prismSummaries"],
+ ["same",["canonical","result.structuredContent.data.prismSummaries"],["canonical","expected"]],
+ ["excludes","body","1.34.0"],["excludes",["canonical","result.structuredContent.data.prismSummaries"],"1.34.0"]]}]

@@ -16,10 +16,12 @@ included. Every answer and every outside call is as expected.
 - Each of 62 changes to `edgeEffectPolicy` changes a result: operations, routes, prefixes, limits, texts.
 
 What remains in the function is a route reader and transport. Its one callback is recorded in
-[host-sites.mjs](../../build/dispatch-model/verifier/host-sites.mjs) for this image only. 571 application
-callbacks in 16 groups remain.
+[host-sites.mjs](../../build/dispatch-model/verifier/host-sites.mjs) for this image, and for `352aa7f3`
+after the same replay. On `263051a0`, 571 application callbacks in 16 groups remain.
 
 ## `INTEROP` and `runCrossOsUserInteropCheck`: correct, not accepted yet
+
+This is about `263051a0`. [identity-exchange.md](identity-exchange.md) has the fix.
 
 [The test](../../build/dispatch-model/tests/identity-exchange-review.mjs) puts up to two faults in 6,000
 requests to the worker and in 6,000 answers to the page. Both decide as expected every time. Neither accepts a

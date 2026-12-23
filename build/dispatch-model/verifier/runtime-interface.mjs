@@ -1,3 +1,4 @@
+import {verifyBrowserChecks} from './browser-checks.mjs';
 import {verifyProgressBrowser} from './progress-browser.mjs';
 import {handlePart,verifyHandleBrowser} from './handle-browser.mjs';
 import {identityPart,verifyIdentityBrowser} from './identity-browser.mjs';
@@ -9,7 +10,7 @@ import {interactionRulesPart,matchInteractionHelpers} from './interaction-rules.
 import {verifyAuthorityHosts} from './authority-hosts.mjs';
 import {verifyEdgeConsumer} from './release-selection.mjs';
 import {opening,matchReleaseHelpers} from './release-selection.mjs';
-import {reviewedEditorTransaction,reviewedSuccessorImages,reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
+import {reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage,reviewedSuccessorImages,reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
 import {handoffPart,matchHandoffHelpers} from './handoff-review.mjs';
@@ -147,6 +148,7 @@ export function classifyCallbacks(bundle){
      verifyIdentityBrowser(tree,text,source.runtime.interop);
      custodyCommit=verifyHandleBrowser(tree,text);
      verifyProgressBrowser(source,tree,text);
+     verifyBrowserChecks(bundle,source,tree,text);
    }
    const handoff=path==='/manager-app.js'?readDoc(bundle,'prism-workspace-source').runtime.handoffReview:null;
    const projected=Boolean(handoff?.successor);
@@ -184,7 +186,7 @@ export function classifyCallbacks(bundle){
    // Independent replay in tests/custody-commit.mjs covers the five
    // IndexedDB adapters only, on the measured images. The writers
    // and selection logic stay in their application groups.
-   if(custodyCommit&&![reviewedEditorTransaction,...reviewedSuccessorImages,
+   if(custodyCommit&&![reviewedEditorTransaction,reviewedRegistration,reviewedProbeImage,reviewedRuleImage,...reviewedSuccessorImages,
      'cc6c9f96b9987a6790b932ae95aa2777bd2d8461bf5466dd1c90a7b9ed77163e'
    ].includes(sha(JSON.stringify(bundle))))rows.find(r=>r.entry==='openCustodyDb').classification={
      category:'model-target',moveTo:'account key storage (#10)',note:'atomic vault storage pending independent review'

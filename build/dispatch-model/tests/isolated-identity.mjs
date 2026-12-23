@@ -36,6 +36,9 @@ function inspect(text,name,policy){
 export function isolatedIdentity(path){
  const raw=readFileSync(path);
  const parents=new Map([
+   ['63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49',['issuer-browser-checks','5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757']],
+   ['2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520',['issuer-registration','d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56']],
+   ['97d445f62fa89fe761693df4287424f01e9924524571e674145fe7bd732c62bb',['issuer-requests','493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e']],
    ['ad5d42da0af0023104c988e5ae0f1c3a6fc1f2835ff94f5d3fcee07971a1cd1c',['transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
    ['7aed16fbc0b612dfc280ce97622bcde83b25beca3faad01ebc23d7e727593c6d',
     ['handoff-transaction','1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1']],
@@ -70,7 +73,7 @@ export function isolatedIdentity(path){
  assert.throws(()=>runtimeReview(image),/Unreviewed identity policy/);
  // Check the same marker and extraction against the production model in memory.
  assert.deepEqual(identityPart({runtime:{...source.runtime,interop:production}},drivers),[JSON.stringify(production)]);
- if(['custody-commit','handoff-transaction','transaction-editor'].includes(stem)){
+ if(['custody-commit','handoff-transaction','transaction-editor','issuer-requests','issuer-registration','issuer-browser-checks'].includes(stem)){
    const script=image.assets[browser].bodyText;
    assert.equal(verifyHandleBrowser(parse(script,{ecmaVersion:'latest',sourceType:'module'}),script),true);
  }

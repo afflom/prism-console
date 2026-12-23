@@ -221,3 +221,99 @@ The successor consumer refused 37 cases. Both engines reproduced the
 parent readiness change on ff4f333d and refused late changes on the
 combined build. The unchanged fixture passed. The disposable origin
 does not qualify as the reviewed production origin.
+
+### Issuer request policy
+
+The [request model](../../build/dispatch-model/models/issuer-requests.json)
+on 493f4ccd supplies the authorization and exchange fields, reserved
+redirect names, prompts and four size limits. The compiler checks
+the policy independently of the three editable lifetimes and of
+the discovery document used to rebind the isolated origin. The
+verifier checks the source rules, compiler check, worker projection
+and five consuming functions. These checks do not classify those
+functions as generic.
+
+Run after generating transaction-editor. The issuer test uses
+Playwright Chromium and a scratch build directory.
+
+```sh
+node bootstrap/measured-operands.mjs --issuer-requests
+node tests/issuer-requests.mjs
+root=$PWD
+scratch=$(mktemp -d)
+mkdir "$scratch/build"
+ln -s "$root/build/issuer-requests.json" "$scratch/build/bundle.json"
+(cd "$scratch" && node "$root/tests/issuer.mjs")
+node tests/identity-browser.mjs --issuer-requests
+node tests/successor-consumer.mjs --issuer-requests
+node --expose-gc tests/stage.mjs --bundle build/issuer-requests.json
+node bootstrap/testnet-ledger.mjs --issuer-requests build/issuer-requests.json
+node tests/testnet-ledger.mjs --issuer-requests
+node bootstrap/isolated-oauth.mjs --issuer-requests tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-issuer-requests.json
+node tests/identity-browser.mjs --isolated build/isolated-issuer-requests.json
+```
+
+The 8,345,051-byte image leaves 43,556 bytes before evidence. Chromium
+exercised consent with both signing algorithms and rejected 25 invalid
+requests. The comparison against 263051a0 tested blank, duplicate,
+unknown and oversized fields and the 2,048-character boundary.
+Eight changed uses of policy values and a missing compiler guard
+failed verification. Both engines passed 86 stage checks each.
+
+The 54225006 ledger made zero public workspace calls on either engine.
+On isolated installation 97d445f6 Chromium made 1,456 reads and one
+write. Both browser runs suppressed peer requests on 12 local changes
+and refused 21 receipt substitutions. The successor test rejected 37
+changes. This is a disposable installation with no release approval.
+
+Both engines refused accepting client_secret, removing a reserved
+name and increasing the field limit. Editing request, code and session
+lifetimes to 120, 30 and 180 seconds produced byte-identical child
+`31b44d7f683f77b68aaf9d30776492dfead34178f54814cac45045ff02cc52dd`.
+The signed proof still checks nonce length separately on this build.
+
+### Issuer profile and assistant registration installation
+
+Use the [combined build](account-control.md#registration-with-the-issuer-profile)
+and run from build/dispatch-model.
+
+```sh
+node bootstrap/testnet-ledger.mjs --issuer-registration build/issuer-registration.json
+node tests/testnet-ledger.mjs --issuer-registration
+node bootstrap/isolated-oauth.mjs --issuer-registration tests/replay-bound-origin.json \
+  4590ae6f37a84a4e50f97bece3e18c519eba0ba3da54101e3f6880deefd29f90 build/isolated-issuer-registration.json
+node tests/identity-browser.mjs --isolated build/isolated-issuer-registration.json
+node tests/identity-browser.mjs --issuer-registration
+node tests/successor-consumer.mjs --issuer-registration
+```
+
+The 3bd77857 ledger made zero public calls on native and portable.
+The isolated installation is 8,352,664 bytes with SHA-256
+`2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520`.
+Chromium made 1,456 reads and one write and completed recovery.
+Both browser runs suppressed 12 local changes and refused 21 incorrect
+receipts. The independent successor test rejected 37 substitutions.
+The combined registration projection rejected both paired adapter
+changes and four model substitutions.
+
+### Browser summary controls and retained member
+
+On ac6c127e both engines rejected all three weakened issuer policies.
+Changing all three lifetimes gave the same child on each engine,
+`0ffd079a0a9a196ae1c65ede8abd9df8b5753f871113d70efc5a5b1067038b9e`.
+On d119b883 the #27 retained identity test used the disposable
+workspace's setTestIdentityPeer hook to supply a test operator binding
+on a cold start. It used the enrolled browser key. No signing key was
+imported into the page. The two successful launches verified an
+independent peer. Revocation and a bad signature prevented verification.
+
+For the [summary control build](browser-checks.md) run the preceding
+installation commands with `issuer-browser-checks` in place of
+`issuer-registration` throughout. The 5f55d2ca image produced the
+cc963f30 ledger and 8,354,310-byte isolated installation
+`63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49`.
+Both engines passed 86 staging checks each and the ledger made no public
+calls. The isolated browser made 1,456 reads and one write, suppressed
+12 local changes, refused 21 receipt changes and recovered. This
+signed-in check does not change the anonymous J-14 result.

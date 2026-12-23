@@ -1,3 +1,4 @@
+import {priorImage,registrationImage} from './registration-images.mjs';
 // Two tabs for the same account share a ledger but have separate page state.
 // Run the served registration and signing path against the disposable MCP worker.
 import assert from 'node:assert/strict';
@@ -127,6 +128,6 @@ async function run(file,pin,portable,original){
  console.log(file,portable?'portable':'native',after.agents.map(x=>x.agentAlias).join(','));
 }
 for(const portable of [false,true]){
- await run('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e',portable,true);
- await run('assistant-registration','fa54bf64519aa05e8b8da02f3f96afeeff6dd18fb6952ad5df5052d95fe7c0dc',portable,false);
+ await run(...priorImage,portable,true);
+ await run(...registrationImage,portable,false);
 }
