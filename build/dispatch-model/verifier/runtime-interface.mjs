@@ -138,7 +138,12 @@ export function classifyCallbacks(bundle){
    const text=bundle.assets[path].bodyText;
    const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
    if(path==='/artifacts/edge-translator-shim.js')verifyAuthorityHosts(bundle,tree,text);
-   if(path==='/manager-app.js'){verifyIdentityBrowser(tree,text);verifyHandleBrowser(tree,text);verifyProgressBrowser(readDoc(bundle,'prism-workspace-source'),tree,text);}
+   if(path==='/manager-app.js'){
+     const source=readDoc(bundle,'prism-workspace-source');
+     verifyIdentityBrowser(tree,text,source.runtime.interop);
+     verifyHandleBrowser(tree,text);
+     verifyProgressBrowser(source,tree,text);
+   }
    const served=path==='/manager-app.js'&&verifyServedSuccessor(tree,text);
    const ranges=modelRanges(bundle,path);
    const inModel=node=>ranges.some(([a,b])=>node.start>=a&&node.end<=b);

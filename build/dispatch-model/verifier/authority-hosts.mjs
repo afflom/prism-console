@@ -37,6 +37,17 @@ export function verifyAuthorityHosts(bundle,tree,text){
  if(!controls&&!Object.hasOwn(source.runtime.directory??{},'subjectPattern')&&!source.models?.['/artifacts/console-ui-model.json']?.configuration?.accountProfile)return;
  const pending=new Map(Object.entries(measured));
  if(controls)pending.set('readDirectory',controlsDigest);
+ const peer=source.runtime.interop;
+ if(Object.hasOwn(peer??{},'peerPattern')){
+   const checks=source.runtime.services['compiler.edgeHost'].output.checks.filter(c=>c.error==='INVALID_INTEROP_POLICY');
+   assert.equal(pin(checks),'38c9ea46f178886ce0add6104efe0b373df09863cd3bcfcf5717b3f781aca3c7','Changed peer compiler guard');
+   const declarations=tree.body.filter(n=>n.declarations?.[0]?.id?.name==='INTEROP');
+   assert.equal(declarations.length,1);
+   const [node]=declarations;
+   assert.equal(text.slice(node.start,node.end),'const INTEROP='+JSON.stringify(peer)+';','Wrong peer projection');
+   pending.set('projectionActor','d8d1ca8a94e87677b2c031e4e1bfefc1cb7e6677cfc1638c9022e01cdf98eb73');
+   pending.set('projectionRequest','9e7aa361885a05b05647caf4911f8ca6f22bb3bac8a303c2596b897b01f21349');
+ }
  const policy=source.runtime.directory;
  if(Object.hasOwn(policy??{},'subjectPattern')){
    const {legacyClaimsEnabled,grants}=policy;

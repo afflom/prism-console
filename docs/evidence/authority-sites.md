@@ -583,3 +583,45 @@ Both engines reproduced all 42 outputs and isolated generations 79c137b7
 and 375e9121. Chromium submitted 158 forms and 40 direct fields.
 Admission counted 701 application and 166 generic callbacks at this
 revision and refused 21 unresolved groups.
+
+### Common identity projection rules and span table
+
+With build/progress-browser.json available, CHROMIUM set to the browser
+executable and wasm-tools on PATH, run these commands in build/dispatch-model.
+
+```sh
+node bootstrap/measured-operands.mjs --peer-rules
+node tests/identity-projection.mjs --peer-rules
+node tests/identity-browser.mjs --peer-rules
+node tests/identity-browser.mjs --peer-rules --edited
+node tests/peer-rules.mjs
+node bootstrap/measured-operands.mjs --shared-span
+node tests/shared-span.mjs
+```
+
+The existing compiler builds the new guard before the policy changes.
+The two consumers use the same runtime.interop record for the authenticated
+holder, account and resource queries, profile view, peer address pattern
+and active state. The browser also reads the expected contract type there.
+The guard pins these seven fields and still permits the bounded freshness
+edit. Production review checks the guard, policy, emitted declarations
+and exact consumer functions. No helper approval carries over.
+
+Both engines produced the following images. At both lifetimes Chromium
+rejected 16 altered receipts and exercised signed revocation, unavailability
+and recovery. Seven policy substitutions failed in each projection, four
+consumer substitutions failed and a changed compiler guard failed.
+
+| Image | SHA-256 |
+| --- | --- |
+| peer-rules | d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb |
+| peer-rules-edited (15 seconds) | d114e694c3ab7218b310921caf3d6e196382dad5fc99f1b09c7af1cf5c64b821 |
+| shared-span (30 seconds) | 79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7 |
+
+The last build shares the two identical ASCII constants in
+compiler.spanCharacter. It uses 8,356,513 bytes, saving 2,065 and leaving
+32,094 before evidence replacement. Expanding the binding recovers the
+entire parent source and library. The installer refused a changed entry
+in one or both tables. Exposing the existing function slot in memory on
+parent and child returned the right value for every byte from 0 through
+127 and INVALID_SPAN_BYTE for 11 invalid inputs on each engine.

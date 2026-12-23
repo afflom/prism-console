@@ -3,9 +3,11 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-const raw=readFileSync('build/identity-browser.json');
+const shared=process.argv.includes('--peer-rules');
+const stem=shared?'peer-rules':'identity-browser';
+const raw=readFileSync('build/'+stem+'.json');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-assert.equal(sha(raw),'398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449');
+assert.equal(sha(raw),shared?'d238fe2fc521f3d003344a9834a91948c270e78a5a37d0f1a997200ce74fcffb':'398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449');
 const base=JSON.parse(raw),edge='/artifacts/edge-translator-shim.js',browser='/manager-app.js';
 const policy=image=>JSON.parse(image.assets[sourcePath].bodyText).runtime.interop;
 function check(image,seconds){
@@ -35,5 +37,5 @@ for(const portable of [false,true]){
    result=bytes;
  }else assert.ok(result.equals(bytes));
 }
-assert.equal(sha(result),'51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4');
-writeFileSync('build/identity-browser-edited.json',result,{flag:'wx'});
+assert.equal(sha(result),shared?'d114e694c3ab7218b310921caf3d6e196382dad5fc99f1b09c7af1cf5c64b821':'51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4');
+writeFileSync('build/'+stem+'-edited.json',result,{flag:'wx'});

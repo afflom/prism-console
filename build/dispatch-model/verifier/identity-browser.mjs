@@ -25,12 +25,18 @@ export function identityPart(source,drivers){
  assert.ok(parts[i-1].endsWith('const identityPolicy=')&&parts[i+1].startsWith(';async function runCrossOsUserInteropCheck('));
  const model=runtime.interop;
  assert.ok(Number.isSafeInteger(model.maxAgeSeconds)&&model.maxAgeSeconds>=1&&model.maxAgeSeconds<=30);
- assert.equal(sha(canonical({...model,maxAgeSeconds:30})),'9e0b46b32c427f618e5005c1498bb276e4f82e284c89e97f3c5631bac9f00682','Unreviewed identity policy');
+ const expected=Object.hasOwn(model,'peerPattern')?
+   'ca90d6eec90f47140698ab8f69cd0610b45c674fbc9169b0d4d27d571a87b065':'9e0b46b32c427f618e5005c1498bb276e4f82e284c89e97f3c5631bac9f00682';
+ assert.equal(sha(canonical({...model,maxAgeSeconds:30})),expected,'Unreviewed identity policy');
  return [JSON.stringify(model)];
 }
-export function verifyIdentityBrowser(tree,text){
+export function verifyIdentityBrowser(tree,text,model){
  if(!text.includes('identityReceipt(')&&!text.includes('const identityPolicy='))return;
- for(const [name,digest] of [
+ const shared=Object.hasOwn(model??{},'peerPattern');
+ for(const [name,digest] of shared?[
+   ['runCrossOsUserInteropCheck','1a5f91dc68ce30db801e31a593e13a96627bc51858425df7bcaef00608e04da7'],
+   ['identityReceipt','804b2088ef0b4fb58dbf7045068bec21c95ae95fa8084abfd9c8cf0eab1509ea']
+ ]:[
    ['runCrossOsUserInteropCheck','ce7b74246d56c2335c238aa76a626cb5afa22c68a38063da6cd959ecac1044f4'],
    ['identityReceipt','2095b2b7e0f188fdb259970f2ae7eb99f00504ce45b1a9d9e9d36164ba83fb46']
  ]){
