@@ -22,6 +22,7 @@ import {
 } from '../verifier/capability-transcript.mjs';
 
 const subjects={
+ 'installed-successor':'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9',
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
  'routed-headers':'6af1e036a836ba6cbad1ec6377bcf47fd4da8a948703dba3fd55fe464e152be9',
  'successor-policy':'9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a',
@@ -50,7 +51,7 @@ const subjects={
  'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703'
 };
 const image=process.argv[2]??'handoff-files-child';
-const privateLedger=image==='publisher-studio-ownership';
+const privateLedger=['publisher-studio-ownership','installed-successor'].includes(image);
 assert.ok(Object.hasOwn(subjects,image)&&process.argv.length<=(privateLedger?4:3),'Unknown capability review image');
 const prefix=image==='handoff-files-child'?'':image+'-';
 const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
@@ -142,7 +143,7 @@ for(const engine of ['native','portable']){
     issuerBinding:{publisher:'uor://uor.foundation',storage:createStorage()},
   }};
 }
-const origin='https://prism.uor.foundation';
+const origin=image==='installed-successor'?'https://bridge.test':'https://prism.uor.foundation';
 async function http(engine,path,method='GET',headers={},body=null){
   const url=new URL(path.startsWith('http')?path:origin+path);
   const init={method,headers:{...headers}};

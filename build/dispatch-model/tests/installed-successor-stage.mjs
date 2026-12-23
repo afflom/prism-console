@@ -1,0 +1,85 @@
+// Replay only on a newly provisioned disposable installation. Use the
+// installed partitioner and verify ledger writes, including across restart.
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign,verify,createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
+import {stagedBytes} from '../verifier/uorc.mjs';
+import {withDisposableWorkspace} from './disposable-workspace.mjs';
+
+export async function stageInstalledChild(raw){
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const subject='uor://test-review/agents/staging',publicKeyRaw=publicKey.export({format:'jwk'}).x;
+ const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
+ const candidate=JSON.parse(raw);
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9');
+ await withDisposableWorkspace(async slot=>{
+   const {image,installed,workspace}=slot;
+   const text=JSON.parse(image).assets['/manager-app.js'].bodyText;
+   const plan=JSON.parse(text.match(/^const partitionPlan=(.*);$/m)[1]);
+   const parts=Function('partitionPlan',text.slice(text.indexOf('function stageParts('),
+     text.indexOf('async function runCrossOsUserInteropCheck'))+'\nreturn stageParts;')(plan);
+   const db=new DatabaseSync(join(workspace,'ledger.sqlite'),{readOnly:true});
+   const count=()=>db.prepare('SELECT COUNT(*) AS n FROM entries').get().n;
+   let id=0;
+   async function call(name,args){
+     const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+     const msg='uor1.'+claim;
+     const authorization='Bearer '+msg+'.'+sign(null,Buffer.from(msg),privateKey).toString('base64url');
+     const response=await slot.fetch(new Request(installed.origin+'/mcp',{method:'POST',
+       headers:{authorization,'content-type':'application/json',accept:'application/json, text/event-stream'},
+       body:JSON.stringify({jsonrpc:'2.0',id:++id,method:'tools/call',params:{name,arguments:args}})}));
+     assert.equal(response.status,200);
+     assert.equal(response.headers.get('x-prism-installation'),installed.imageSha256);
+     assert.equal(response.headers.get('x-prism-ledger'),installed.ledger.ledgerSha256);
+     const rpc=await response.json();
+     assert.equal(rpc.id,id);
+     assert.ok(rpc.result,'Missing '+name+' result');
+     return rpc.result.structuredContent??rpc.result;
+   }
+   try{
+     const initial=count();
+     const route=await slot.fetch(new Request(installed.origin+'/reviewed-successor',{method:'POST'}));
+     assert.equal(route.status,404);
+     let written=0;
+     for(const [path,asset] of Object.entries(candidate.assets)){
+       const bytes=asset.bodyBase64?Buffer.from(asset.bodyBase64,'base64'):Buffer.from(asset.bodyText);
+       const chunks=parts(path,bytes,plan.limit);
+       assert.ok(Buffer.concat(chunks).equals(bytes));
+       for(const [chunkIndex,part] of chunks.entries()){
+         const stage=await call('prism_encode_uorc_stage',{path,contentType:asset.contentType,
+           chunkIndex,chunkCount:chunks.length,contentBase64:part.toString('base64')});
+         assert.equal(stage.chunks?.length,1);
+         const chunk=stage.chunks[0],pae=Buffer.from(chunk.dssePaeBase64,'base64');
+         const [expected]=stagedBytes(path,asset.contentType,part,38000,chunkIndex,chunks.length).chunks;
+         assert.ok(expected.payloadBase64===chunk.payloadBase64&&expected.dssePaeBase64===chunk.dssePaeBase64,
+           'Partition signing input differs from independently encoded artifact');
+         const sig=sign(null,pae,privateKey);
+         assert.ok(verify(null,pae,publicKey,sig));
+         const d={payloadType:'application/vnd.in-toto+json',payloadBase64:chunk.payloadBase64,
+           publicKeyRaw,signatureBase64:sig.toString('base64')};
+         const result=await call('execute_graphql',{query:'mutation($d:JSON!){stageReleaseArtifact(dsseEnvelope:$d)}',variables:{d}});
+         const error=result.errors?.[0]?.message??result.code;
+         if(error){
+           console.log('First refusal',path,chunkIndex,part.length,written,error.slice(0,150));
+           assert.equal(path,'/artifacts/runtime-capabilities.json');
+           assert.equal(chunkIndex,0);
+           assert.equal(written,97);
+           assert.equal(part.length,4205);
+           assert.match(error,/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN.*Rank 30/);
+           assert.equal(count(),initial+written);
+           return;
+         }
+         assert.ok(result.data?.stageReleaseArtifact);
+         assert.equal(count(),initial+(++written));
+         if(written===1){
+           await slot.restart();
+           assert.equal(count(),initial+1);
+         }
+       }
+       console.log('Staged',path,chunks.length,written);
+     }
+     assert.fail('Expected the installed worker to refuse the runtime declaration');
+   }finally{db.close()}
+ },undefined,[{certificate}]);
+}
