@@ -14,7 +14,11 @@ const doc=JSON.parse(raw),host=await loadHost(doc.assets['/artifacts/edge-transl
 const {assets,wasmBytes}=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const library='/artifacts/prism-runtime-library.json',app='/manager-app.js';
 const [source,lib]=[sourcePath,library].map(p=>JSON.parse(doc.assets[p].bodyText));
-const slots=[8,10,12,14,16,18,19,21],pieces=lib.drivers.controller;
+// Preserve the exact independently reviewed surface helper declarations.
+const preserve=process.argv.includes('--preserve-helpers');
+const slots=[8,10,12,14,16,18,19],pieces=lib.drivers.controller;
+assert.ok(pieces[21].includes('function graphValue'));
+if(!preserve)slots.push(21);
 const {compact,reverse}=compactBrowser(doc.assets[app].bodyText,pieces,helpers.map(([n])=>n),slots);
 const ast=(text,onToken)=>hash(JSON.stringify(parse(text,{ecmaVersion:'latest',sourceType:'module',onToken}),
  (key,value)=>key==='start'||key==='end'?undefined:typeof value==='bigint'?String(value):value));
@@ -45,4 +49,17 @@ assert.ok(!r.isError,JSON.stringify(r.structuredContent).slice(0,255));
 const child=r.structuredContent.bundle;
 assert.ok(child.assets[app].bodyText===after);
 console.log(hash(pack(child)),measureEvidenceCapacity(child),Object.keys(reverse));
-writeFileSync('build/measurement-fit.json',pack(child));
+writeFileSync(preserve?'build/measurement-preserved.json':'build/measurement-fit.json',pack(child));
+if(preserve){
+ const {installStudioOperation}=await import('./studio-operation.mjs');
+ installStudioOperation(source,lib,host);
+ source.library='blake3:'+host.blake3Hex(pack(lib));
+ assets.set(sourcePath,{body:pack(source)});
+ assets.set(library,{body:pack(lib)});
+ const rebuild=await boot(host,wasmBytes,assets);
+ const result=await rebuild({action:'rebuild_workspace',context:{view:'bundle'}});
+ assert.ok(!result.isError,result.structuredContent.code);
+ const combined=result.structuredContent.bundle;
+ console.log(hash(pack(combined)),measureEvidenceCapacity(combined));
+ writeFileSync('build/measurement-combined.json',pack(combined));
+}

@@ -833,3 +833,21 @@ same six negative checks, retaining the unauthenticated J-14 failure.
 The image occupies 8,356,485 bytes. The 32,536 bytes for the evidence pair
 leave 3,001 bytes above the previous estimate. Actual evidence, independent
 callback review and combined installation remain outstanding.
+
+#### Preserving reviewed graph helpers
+
+The earlier bc88f9d9 experiment fails exact surface helper review. Keep it
+as a negative control. Repeat the measurement-fit command with
+`--preserve-helpers` to exclude the complete graph helper slot and produce
+8da9de8e and the combined Studio image b0e2a65d. Run
+`node tests/measurement-helpers.mjs`. Both pass the unchanged helper checks
+with 664 application callbacks and 166 generic callbacks across their new
+module hashes. The previous 16 site approvals have not been transferred.
+
+With FIT set to build/measurement-combined.json's absolute path, repeat
+the two #27 commands above replacing measurement-fit-browser and
+measurement-fit-report with measurement-combined-browser and
+measurement-combined-report. The [combined comparison](measurement-combined-report.json)
+matches all 26 rows including the J-14 refusal. The combined image uses
+8,358,993 bytes, leaving 30,028 bytes for both documents, 493 bytes above
+the historical estimate. Only actual evidence can establish fit.
