@@ -10,7 +10,7 @@ import {recordInstallation,checkRecordInstallation} from './record-authoring.mjs
 import {cursorInstallation,checkCursorInstallation} from './testnet-cursors.mjs';
 import {caseInstallation,checkCaseInstallation,replayEditorCase} from './editor-cases.mjs';
 import {editorInstallation,checkEditorInstallation,replayReceiptComparison} from './testnet-receipt-editor.mjs';
-import {readOriginModel,originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
+import {visibilityReview,readOriginModel,originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
 import {browserGuardProgram} from './interfaces.mjs';
 import {resultInstallation,checkResultInstallation} from './testnet-result-model.mjs';
 import {guardInstallation,checkGuardInstallation} from './testnet-browser-guards.mjs';
@@ -64,9 +64,10 @@ const predecessorPin='b128e16591ba5828421c0ae6bde20f109745647d06c100e6ad6156ec78
 const factorPin='bc2f28619e68a5ad4014500b51c0b098eb3b3840be5b21f79d46b37992c9ca61';
 const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyText);
 // A release at another origin, from its reviewed Studio build and origin model.
-export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject){
+export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,reviewedReplay=false){
  assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
  const origin=readOriginModel(modelBytes,modelSha256);
+ if(reviewedReplay)origin.reviewedReplay=true;
  return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,origin),base:sha(baseBytes),origin:origin.origin,modelSha256};
 }
 export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin){
@@ -251,6 +252,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  if(origin){
    target=originSource(src,origin,lib.kernel.functions);
    originAssets(base.assets,src,target);
+   if(origin.reviewedReplay)visibilityReview(lib,script);
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);

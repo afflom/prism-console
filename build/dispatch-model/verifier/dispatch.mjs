@@ -190,12 +190,14 @@ export function protocolCases(source){
   rows.push({name:'standards.report',args:[{results},contradictions],expected,mode:63,readback:{}});
  }
  const replayNames=['client.document','client.loopback','client.secret','resource.origin','issuer.binding','runtime.accepted','runtime.externalRejected','media.accepted','media.noRefusalRejected','manifest.coverage','observer.coverage'];
- // The replay still names the stable resource and issuer in every known image,
- // so an installation at another origin does not pass those two of its checks.
- const moved=servedOrigin(source)!==stable,passing=moved?[1,2]:[1,2,3];
+ // Exercise both issuer choices. Legacy images still check the stable
+ // issuer and fail the resource check when served elsewhere.
+ const moved=servedOrigin(source)!==stable;
+ const replayAtOrigin=moved&&!JSON.stringify(source.runtime.services['protocol.replay']).includes(stable);
+ const passing=moved&&!replayAtOrigin?[1,2]:[1,2,3];
  for(const [index,document,accept]of [
    [0,{},-1],
-   [0,{authorizationServerMetadata:{issuer:stable}},4],...(moved?[[0,{authorizationServerMetadata:{issuer:servedOrigin(source)}},-1]]:[]),
+   [0,{authorizationServerMetadata:{issuer:stable}},replayAtOrigin?-1:4],...(moved?[[0,{authorizationServerMetadata:{issuer:servedOrigin(source)}},replayAtOrigin?4:-1]]:[]),
    [1,{prisms:Array(12).fill({})},10],
    [3,{tools:Array(28).fill({}),machineJourneys:Array(33).fill({})},9]
  ]){

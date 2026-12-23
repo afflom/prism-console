@@ -67,10 +67,16 @@ export function checkOriginFiles({image,model,request,receipt},pins){
  assert.ok(Buffer.from(canonical(expected)).equals(request),'The request is for another installation');
  return {request:expected,ledger:checkOriginReceipt(expected,pins.requestSha256,receipt,pins.receiptSha256)};
 }
+// Select between two complete reconstructions using the pinned image.
+// No rule or script bytes are taken from that image for reconstruction.
+function reviewedReplay(image){
+ const source=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText);
+ return !JSON.stringify(source.runtime.services['protocol.replay']).includes('https://prism.uor.foundation');
+}
 export function verifyOriginInstallation(files,pins,operations=[],candidate=files.image){
  const {request,ledger}=checkOriginFiles(files,pins);
  // The installed image is rebuilt first, then the release on top of it.
- const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256});
+ const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},reviewedReplay(files.image));
  let assembly=rebuilt([],files.image);
  assert.equal(assembly.bundle,request.imageSha256);
  if(operations.length||candidate!==files.image)assembly=rebuilt(operations,candidate);
@@ -88,7 +94,7 @@ export function originAssembly(image,operations,subject){
  if(!entry)return;
  const {files:{base,model},pins}=entry;
  if(!entry.proved){verifyOriginInstallation({...entry.files,image},pins);entry.proved=true;}
- return verifyOriginDistribution(base,model,pins.modelSha256,operations,subject);
+ return verifyOriginDistribution(base,model,pins.modelSha256,operations,subject,reviewedReplay(image));
 }
 const usage='BASE MODEL REQUEST RECEIPT PINS';
 export function readOriginArguments(paths){

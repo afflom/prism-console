@@ -473,3 +473,26 @@ node verifier/independent-review.mjs verify <record> <trusted-identity> <trusted
 - an authenticated installation receipt in the agreed format
 - the operator's accounts and private references, supplied in [the operator file](#review-with-the-operators-accounts)
 - a report driver that collects the operator's records, and a decision on how the refusal cases apply to a hosted review
+
+### Reviewed replay and visibility
+
+The on-demand images use a second complete reconstruction. The pinned
+image selects that variant through its replay rule. The verifier derives
+both replay operands from the reviewed origin, checks the service layout,
+preserves the OAuth fallback alongside the bound issuer, and reproduces
+the four audience changes in the controller and served script. It tests
+both issuer choices through the kernel. Older images still use their
+original addresses and expected observations.
+
+Use the #35 dispatch-model directory for BRIDGE and the ownership base.
+
+```sh
+base="$BRIDGE/build/publisher-studio-ownership.json"
+node --max-old-space-size=3100 tests/modeled-origin-review.mjs "$base" "$BRIDGE/tests/peer-origin.json" "$BRIDGE/build/replay-fallback/visible.json" unchanged
+node --max-old-space-size=3100 tests/modeled-origin-review.mjs "$base" "$BRIDGE/tests/replay-bound-origin.json" "$BRIDGE/build/replay-bound/visible.json" unchanged refusals altered
+```
+
+The independent distributions matched a33a0f8c and dd10b701. The second
+case refused 149 input changes and an altered image with matching new
+request, receipt and pins. The #30 modeled selector separately reproduced
+child fd443ed6 on a fresh issuer. These are offline checks.

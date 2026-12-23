@@ -15,6 +15,7 @@ const sha=x=>createHash('sha256').update(x).digest('hex'),hex=/^[0-9a-f]{64}$/;
 const places={'oauth.resourceIndicator':2,'oauth.authorize':3,'oauth.exchange':2,'ingress.client':1,'ingress.authorize':2,
  'rpc.authenticationRequired':2,'edge.response':1};
 export const originRules=[...Object.keys(places),'compiler.edgeHost'];
+const reviewedRules=model=>model.reviewedReplay?[...originRules,'protocol.replay']:originRules;
 const issuerPaths={issuer:'',authorization_endpoint:'/oauth/identity/authorize',token_endpoint:'/oauth/identity/token',
  userinfo_endpoint:'/oauth/identity/userinfo',jwks_uri:'/.well-known/jwks.json'};
 
@@ -38,6 +39,7 @@ export function readOriginModel(bytes,expected){
    const {keys,clients}=openid??{};
    assert.ok(Array.isArray(keys)&&keys.length===2&&Array.isArray(clients)&&clients.length>0,'The issuer needs two keys and a client');
    const publicKeys=['RS256','EdDSA'].map((alg,i)=>{
+     assert.ok(!Object.hasOwn(keys[i],'d'),'The issuer key has other fields');
      const key=createPublicKey({key:keys[i],format:'jwk'});
      assert.equal(key.asymmetricKeyType,i?'ed25519':'rsa');
      if(!i)assert.ok(key.asymmetricKeyDetails.modulusLength>=2048,'The issuer key is too short');
@@ -71,7 +73,12 @@ const issuerDiscovery=({origin,openid},prior)=>{
 function originRule(service,rule,model){
  if(service!=='compiler.edgeHost'){
    const next=local(rule,model.origin);
-   assert.equal(next.count,places[service],'Unexpected address in '+service);
+   if(service==='protocol.replay'){
+     const text=JSON.stringify(rule);
+     assert.ok(text.includes('"oauth.resourceIndicator","'+stable+'/mcp/"'));
+     assert.ok(text.includes('"authorizationServerMetadata","issuer"]},"'+stable+'"'));
+   }
+   assert.equal(next.count,service==='protocol.replay'?2:places[service],'Unexpected address in '+service);
    return next.value;
  }
  // The compiler pins the peer audience, and the issuer when there is one.
@@ -88,7 +95,7 @@ function originRule(service,rule,model){
 // and each must match the reviewed rule before it is replaced.
 export function originSource(source,model,...tables){
  const next=structuredClone(source),{runtime}=next,oauth=next.models[oauthPath];
- for(const service of originRules){
+ for(const service of reviewedRules(model)){
    const prior=runtime.services[service],rule=originRule(service,prior,model);
    for(const table of tables){
      const rows=table.filter(row=>row.service===service);
@@ -108,7 +115,7 @@ export function originSource(source,model,...tables){
  if(model.openid){
    assert.equal(runtime.issuer.publisher,publisher);assert.equal(runtime.issuer.binding,'PRISM_OPENID');
    runtime.issuer.discovery=issuerDiscovery(model,runtime.issuer.discovery);
-   oauth.openidConfiguration=structuredClone(runtime.issuer.discovery);
+   if(!model.reviewedReplay)oauth.openidConfiguration=structuredClone(runtime.issuer.discovery);
    if(!model.openid.jwksPath)oauth.jwks={keys:model.openid.keys};
  }
  return next;
@@ -136,7 +143,39 @@ export function originAssets(assets,before,after){
 // everything that the model decides.
 export function checkOriginEdits(before,after,operations,model){
  assert.ok(!JSON.stringify(operations).includes(stable)&&!JSON.stringify(operations).includes(model.origin),'An edit names an origin');
- for(const service of originRules)assert.deepEqual(after.runtime.services[service],before.runtime.services[service],'An edit changes the origin rule '+service);
+ for(const service of reviewedRules(model))assert.deepEqual(after.runtime.services[service],before.runtime.services[service],'An edit changes the origin rule '+service);
  for(const field of ['interop','issuer'])assert.deepEqual(after.runtime[field],before.runtime[field]);
  assert.deepEqual(after.models[oauthPath],before.models[oauthPath]);
+}
+
+// The reviewed replay variant also preserves a pending visibility choice.
+// Reproduce only the four reviewed changes in the ownership controller.
+export function visibilityReview(lib,script){
+ const before=lib.drivers.controller[8];
+ const changes=[
+  ["if(el('onb-visibility-select'))el('onb-visibility-select').value=state.profile.visibility||'everyone';",
+   "if(el('onb-visibility-select'))restoreAudience(el('onb-visibility-select'),state.profile.visibility||'everyone');"],
+  ["if(n)n.value=(k==='handle'", "if(n&&k==='visibility')restoreAudience(n,state.profile[k]||fb);else if(n)n.value=(k==='handle'"],
+  ["if(b.profile)recordAccountAction('profile',upd);","if(b.profile){state.profile.visibility=upd.account.profile.visibility;recordAccountAction('profile',upd);}"],
+  ['function renderOnboardingWizard(){',`const pendingAudience=new WeakMap();
+document.addEventListener('change',event=>{
+ const control=event.target;
+ if(control.id==='onb-visibility-select'||control.id==='prof-visibility-select')pendingAudience.set(control,privateIdentity());
+});
+function restoreAudience(control,value){
+ const owner=privateIdentity();
+ if(owner&&pendingAudience.get(control)===owner&&control.value!==value)return;
+ pendingAudience.delete(control);
+ control.value=value;
+}
+function renderOnboardingWizard(){`]
+ ];
+ let next=before;
+ for(const [from,to] of changes){
+   assert.equal(next.split(from).length,2);
+   next=next.replace(from,()=>to);
+ }
+ assert.equal(script.bodyText.split(before).length,2);
+ script.bodyText=script.bodyText.replace(before,()=>next);
+ lib.drivers.controller[8]=next;
 }
