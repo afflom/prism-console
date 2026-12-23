@@ -47,7 +47,7 @@ const ledger={kind:'publisher-testnet',publisher:'uor://uor.foundation',installa
 report.scope='publisher-testnet';
 report.environment={ledger,origin};
 const raw=Buffer.from(JSON.stringify(report));
-await assert.rejects(reviewPublisherMachine(base,raw,{installation:{origin,imageSha256:sha(base),ledger,receiptSha256:ledger.installationSha256},
+await assert.rejects(reviewPublisherMachine(base,raw,{installation:{origin,jwksSha256:keyPin,imageSha256:sha(base),ledger,receiptSha256:ledger.installationSha256},
   jwksSha256:keyPin,captureSha256:sha(raw)}),/ledger header/);
 reject(()=>requirePublisherReplay({captureSha256:sha(raw)},raw));
 const calls=[...(report.inventory.parts??[report.inventory.calls]).flat(),

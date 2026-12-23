@@ -267,3 +267,33 @@ server and resource projections with the returned documents. The OpenID
 endpoint returned 503 and the supplied JWKS differed from the projected
 set. Both block full machine replay on this diagnostic package. No writes
 or publisher claims were made.
+
+### Capture on a modeled issuer
+
+The two historical fixture runners share discoveryStep and retain the
+three-string comparison. The publisher adapter in tests/publisher-capture.mjs
+calls the same reader with full documents. Supply the verified #35
+installation, a request transport and a monotonically increasing sequence
+allocator to capturePublisherSteps. It observes MJ-19, MJ-20 and MJ-48.
+Each call records actual response ledger, origin, method, HTTP status
+and RPC echo where applicable. Redirects, a foreign ledger or an absent
+header stop capture. The publisher reader requires the key-set digest
+bound to the verified installation.
+
+Run from the #35 model directory with RELEASE set to this absolute
+build/dispatch-model directory.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/issuer-slot.mjs "$RELEASE"
+```
+
+In the disconnected issuer exercise, two cold opens each supplied eight
+calls and rejected both header faults. Each full OpenID document matched
+the isolated issuer policy. The two public signing keys matched the
+compiled projection. The observed four refusal codes agreed with
+independent admission on both engines. These are three isolated journeys
+only. They do not satisfy the full 49-journey publisher gate.
+
+For the historical regression run tests/machine-journeys.mjs with
+`--bundle build/runtime-integration.json --only MJ-19,MJ-20,MJ-48 --part legacy-issuer --mcp-only`.
+The original native and portable outcome digests matched pairwise.

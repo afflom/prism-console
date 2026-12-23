@@ -24,11 +24,18 @@ export function publisherExpectations(bundle,origin,jwksSha256,admission){
  assert.ok(url.protocol==='https:'&&url.origin===origin&&url.hostname.replace(/\.$/,'')!=='prism.uor.foundation');
  const {authorizationServerMetadata:server,openidConfiguration:openid,protectedResourceMetadata:resource,jwks}=
    JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ const active=openid.scopes_supported.includes('openid');
  for(const doc of [server,openid]){
+   const prefix=doc===openid&&active?'/oauth/identity':'/oauth';
    assert.equal(doc.issuer,origin);
-   assert.equal(doc.token_endpoint,origin+'/oauth/token');
+   assert.equal(doc.token_endpoint,origin+prefix+'/token');
    assert.equal(doc.jwks_uri,origin+'/.well-known/jwks.json');
-   assert.equal(doc.authorization_endpoint,origin+'/oauth/authorize');
+   assert.equal(doc.authorization_endpoint,origin+prefix+'/authorize');
+ }
+ if(active){
+   const {issuer}=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
+   assert.deepEqual(openid,issuer.discovery);
+   assert.equal(openid.userinfo_endpoint,origin+'/oauth/identity/userinfo');
  }
  assert.equal(resource.resource,origin+'/mcp');
  assert.deepEqual(resource.authorization_servers,[origin]);
@@ -65,6 +72,7 @@ export async function reviewPublisherMachine(bytes,raw,{installation,jwksSha256,
  assert.equal(sha(bytes),installation.imageSha256);
  const {origin}=installation;
  assert.equal(typeof origin,'string','Missing verified installation origin');
+ assert.equal(installation.jwksSha256,jwksSha256,'Unbound key set');
  const ledger=publisherLedger(installation.ledger);
  assert.equal(ledger.installationSha256,installation.receiptSha256);
  assert.equal(sha(raw),captureSha256,'Unreviewed machine capture');

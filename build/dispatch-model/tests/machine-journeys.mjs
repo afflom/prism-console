@@ -1,3 +1,4 @@
+import {discoveryStep} from './publisher-capture.mjs';
 // Replay every machine journey of the candidate through fresh MCP sessions.
 // One worker process per journey and engine holds the candidate kernel. The
 // parent is the MCP client: it derives the inventory through the protocol,
@@ -361,13 +362,8 @@ async function perform(step,s,st,contract){
  case 'containers.list':return (await s.t('list_containers')).containers.map(p=>p.prism);
  case 'release.list':r=await s.t('list_release_proposals');return [r.revision,r.version];
  case 'causal.absent':r=await s.t('_verify_causal_state',{proposalUuid:'absent'});return [r.proposalUuid,r.found,r.confirmed,r.revision];
- case 'oauth.metadata':r=await s.t('_compile',{action:'project_oauth'});
-  return [r['oauth-authorization-server'].issuer,r['openid-configuration'].token_endpoint,r['oauth-protected-resource'].resource];
- case 'oauth.documents':{
-  const out=[];
-  for(const [path,key] of [['/oauth-authorization-server.json','issuer'],['/.well-known/openid-configuration','token_endpoint'],['/oauth-protected-resource.json','resource']])
-   out.push(JSON.parse((await s.get(path)).text)[key]);
-  return out;}
+ case 'oauth.metadata':case 'oauth.documents':
+   return discoveryStep(step,()=>s.t('_compile',{action:'project_oauth'}),async path=>JSON.parse((await s.get(path)).text));
  case 'keys.project':return (await s.t('_compile',{action:'project_oauth'})).jwks;
  case 'keys.fetch':return JSON.parse((await s.get('/.well-known/jwks.json')).text);
  case 'grant.empty':return (await s.t('_issue_capability_grant',{resources:[],issuerPublicKeyRaw:'test'})).error;
