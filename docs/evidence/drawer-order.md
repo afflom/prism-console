@@ -48,3 +48,41 @@ The verifier refused mutations of the four drawer declarations and three
 model fields. At 73a6454 plus this change, all 528 approvals matched and the
 new owner check increased open callbacks from 348 to 349. Independent review
 and a fresh publisher measurement are still required.
+
+## Together with stream and stage ordering
+
+The three drawer model edits failed on both compilers on abf14aef. An
+[independent replay](https://github.com/afflom/prism-console/pull/8#issuecomment-8004991282)
+reported no wrong results across 20,000 randomized schedules and 141,072
+steps. A [second reviewer](https://github.com/afflom/prism-console/pull/8#issuecomment-8005034765)
+confirmed the populated switch and retry cases.
+
+The same projection on [stage-commit](stage-commit.md) produces
+`8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc`,
+8,354,799 bytes with 33,808 left before evidence. The release page has the
+same guarded refresh as abf14aef. All top-level browser declarations outside
+the browsing model and the two stream and two stage functions match abf14aef,
+as does the worker.
+
+```sh
+node --max-old-space-size=2850 bootstrap/measured-operands.mjs --browser-order
+node --expose-gc --max-old-space-size=2600 tests/stage.mjs --bundle build/browser-order.json
+node tests/browsing.mjs 8000 build/drawer-order.json build/browser-order.json
+export CHROMIUM=/usr/bin/chromium
+for suite in drawer-order stream-collection stage-commit browsing-overlap drawer-collection installed-intents
+do
+  node "tests/$suite.mjs" --browser-order
+done
+for suite in drawer-order stream-collection stage-commit
+do
+  node --max-old-space-size=2700 "tests/$suite.mjs" --browser-order --compiler
+done
+```
+
+Both engines reproduced the same bytes, passed 15 chunks and 86 admission
+controls and refused all 11 model edits each. The 8,000 sequential cases
+matched. Drawer ownership, five subscription races, overlapping launch and
+event checks, 15 navigation schedules, 3,000 drawer cases and the installed
+intent checks passed. At 4704dfa plus this integration the 528 prior approvals
+are unchanged and 353 callbacks remain open. Lock still needs a refresh to
+clear previously displayed rows. This build is for comparison only.

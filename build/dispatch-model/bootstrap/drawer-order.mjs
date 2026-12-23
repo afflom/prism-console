@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse,parseExpressionAt} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
-import {collection,collectionDigests,drawerOrder,drawerOrderDigests} from '../verifier/browsing.mjs';
+import {collection,collectionDigests,drawerOrder,drawerOrderDigests,stageCommit,browserOrder} from '../verifier/browsing.mjs';
 import {refreshDigest,orderedRefreshDigest} from '../verifier/signing-journey.mjs';
 import {shortLocals} from './local-names.mjs';
 import {changer} from './handoff-review.mjs';
@@ -14,7 +14,8 @@ export function installDrawerOrder(source,lib,host){
  const {runtime}=source,parts=lib.drivers.controller;
  const next=structuredClone(runtime.browsing);
  const digest=x=>host.blake3Hex(Buffer.from(canonical(x)));
- assert.equal(digest(next),collection.compiled);
+ const [parent,child]=next.stage.commit?[stageCommit,browserOrder]:[collection,drawerOrder];
+ assert.equal(digest(next),parent.compiled);
  const {order,credential,scope,emptyName}=JSON.parse(local('models/drawer-order.json'));
  Object.assign(next.collection,{order,credential,scope});
  next.records.personal.name.other=emptyName;
@@ -42,11 +43,11 @@ export function installDrawerOrder(source,lib,host){
  parts[index]=text.slice(0,start)+body+text.slice(end);
  assert.equal(sha(body),orderedRefreshDigest);
  assert.deepEqual(hashes(replacement),drawerOrderDigests);
- assert.equal(sha(canonical(next)),drawerOrder.rules);
- assert.equal(digest(next),drawerOrder.compiled);
+ assert.equal(sha(canonical(next)),child.rules);
+ assert.equal(digest(next),child.compiled);
  changer(source,lib,host)('compiler.controller',output=>{
   const equal=output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-4).$equal;
-  assert.equal(equal[1],collection.compiled);
+  assert.equal(equal[1],parent.compiled);
   equal[1]=digest(next);
  });
  return ()=>{runtime.browsing=next};

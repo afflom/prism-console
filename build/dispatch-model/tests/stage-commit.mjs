@@ -1,3 +1,4 @@
+import {browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {browsingPart,matchBrowsingHelpers,stageDigests} from '../verifier/browsing.mjs';
+import {browsingPart,matchBrowsingHelpers,stageDigests,streamDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -20,7 +21,8 @@ function load(name,pin){
  return {config,bundle,source,tree,text,model:source.runtime.browsing,pick};
 }
 const parent=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
-const child=load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
+const joined=process.argv.includes('--browser-order');
+const child=joined?load('browser-order',browserOrderImage):load('stage-commit','a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364');
 const {bundle,source,model}=child;
 const changes=[m=>m.flows.check.splice(-7,1),m=>m.flows.step.splice(3,1),m=>m.stage.commit.clearOnReceiptFailure=false,m=>m.stage.commit.advance.state='other'];
 if(process.argv.includes('--compiler')){
@@ -169,17 +171,17 @@ for(const change of changes){
  assert.throws(()=>browsingPart(different,drivers),/Unreviewed browsing rules/);
 }
 if(!process.argv.includes('--compiler')){
- const fixed=load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+ const fixed=joined?load('drawer-order',orderedRefreshImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
  const refresh=({tree,text,pick})=>{
   const [n]=tree.body.filter(n=>pick(n)==='refreshPersonalNamespacePrisms');
   return sha(text.slice(n.start,n.end));
  };
  assert.equal(refresh(child),refresh(fixed));
  assert.notEqual(refresh(child),refresh(parent));
- const names=Object.keys(stageDigests);
+ const names=Object.keys(joined?{...stageDigests,...streamDigests}:stageDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&!['browse','refreshPersonalNamespacePrisms'].includes(pick(n)))
   .map(n=>sha(text.slice(n.start,n.end)));
- assert.deepEqual(retained(child),retained(parent));
+ assert.deepEqual(retained(child),retained(joined?fixed:parent));
  assert.equal(sha(bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
  for(const name of names){
   const n=child.tree.body.find(n=>child.pick(n)===name);

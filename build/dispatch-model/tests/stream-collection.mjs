@@ -1,3 +1,4 @@
+import {browserOrderImage,orderedRefreshImage} from '../verifier/signing-journey.mjs';
 // Compare actual served functions with synthetic transport, UI and storage.
 // The compiler controls below use the complete image and both engines.
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
-import {browsingPart,matchBrowsingHelpers,streamDigests} from '../verifier/browsing.mjs';
+import {browsingPart,matchBrowsingHelpers,streamDigests,stageDigests} from '../verifier/browsing.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const edge='/artifacts/edge-translator-shim.js',path='/manager-app.js';
@@ -43,7 +44,8 @@ function load(name,pin){
  return {open,source,bundle,model,text,tree,pick};
 }
 const parent=load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb');
-const child=load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
+const joined=process.argv.includes('--browser-order');
+const child=joined?load('browser-order',browserOrderImage):load('stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903');
 const uri='uor://example/thread',other='uor://example/other';
 const answer=id=>({resolveResource:{name:id,items:[{id,embeds:[{id:'nested'}],attachment:[{id:'last'}]}]}});
 async function overlap({open},newerFirst,fail){
@@ -143,10 +145,10 @@ if(process.argv.includes('--compiler')){
  console.log('Five superseded responses, independent addresses, replacement, fallback and changed selectors checked');
 }
 if(!process.argv.includes('--compiler')){
- const names=Object.keys(streamDigests);
+ const names=Object.keys(joined?{...streamDigests,...stageDigests}:streamDigests);
  const retained=({text,tree,pick})=>tree.body.filter(n=>!names.includes(pick(n))&&pick(n)!=='browse')
   .map(n=>sha(text.slice(n.start,n.end)));
- assert.deepEqual(retained(child),retained(parent));
+ assert.deepEqual(retained(child),retained(joined?load('drawer-order',orderedRefreshImage):parent));
  assert.equal(sha(bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
  for(const name of names){
   const n=child.tree.body.find(n=>child.pick(n)===name);

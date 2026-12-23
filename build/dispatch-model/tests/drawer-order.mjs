@@ -1,12 +1,13 @@
 // Reuse the deterministic transport and actual page/drawer functions.
 import assert from 'node:assert/strict';
 import {load,inspect} from './namespace-refresh.mjs';
-import {orderedRefreshImage,namespaceRefresh} from '../verifier/signing-journey.mjs';
+import {browserOrderImage,orderedRefreshImage,namespaceRefresh} from '../verifier/signing-journey.mjs';
 import {matchBrowsingHelpers,browsingPart,drawerOrderDigests} from '../verifier/browsing.mjs';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {parse} from 'acorn';
 const parent=load('namespace-refresh',namespaceRefresh);
-const child=load('drawer-order',orderedRefreshImage);
+const joined=process.argv.includes('--browser-order');
+const child=joined?load('browser-order',browserOrderImage):load('drawer-order',orderedRefreshImage);
 const tick=()=>new Promise(done=>setImmediate(done));
 function response(kind,uri){
  const containers=[{uri}];
@@ -130,6 +131,6 @@ for(const change of changes){
 }
 const before=inspect(parent),after=inspect(child);
 assert.deepEqual(after.approvals,before.approvals);
-assert.equal(after.open,before.open+1);
+assert.equal(after.open,before.open+(joined?5:1));
 console.log(before.open,'open before,',after.open,'after');
 console.log('Unchanged approvals, four changed helpers and three changed models refused',compiler?'on both engines':'by verifier');

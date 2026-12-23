@@ -1,5 +1,5 @@
 import {successorInventory} from '../verifier/served-successor.mjs';
-import {matchSigningHelpers,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {matchSigningHelpers,browserOrderImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the served browser functions, with no access to real credentials
 // or endpoints. Compare all state, requests, storage and redraws in order.
 import assert from 'node:assert/strict';
@@ -54,8 +54,9 @@ export function load(name,pin){
  return {open,bundle:JSON.parse(raw)};
 }
 const before=load('shared-browser','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb');
+const joined=process.argv.includes('--browser-order');
 const staged=process.argv.includes('--stage-commit');
-const after=staged?load('stage-commit',stageImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
+const after=joined?load('browser-order',browserOrderImage):staged?load('stage-commit',stageImage):load('namespace-refresh','b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb');
 const tick=()=>new Promise(done=>setImmediate(done));
 const rows=name=>({containers:[{uri:name}]});
 async function start(t){
@@ -140,5 +141,5 @@ export function inspect({bundle}){
 }
 const old=inspect(before),next=inspect(after);
 assert.deepEqual(next.approvals,old.approvals);
-if(!staged)assert.equal(next.open,old.open);
+if(!staged&&!joined)assert.equal(next.open,old.open);
 console.log(next.approvals.length,'unchanged approvals,',next.open,'callbacks still open');

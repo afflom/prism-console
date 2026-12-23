@@ -1,4 +1,4 @@
-import {orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
@@ -23,6 +23,8 @@ const staged=process.argv.includes('--stage-commit');
 if(staged)images.push(['namespace-refresh',namespaceRefresh],['stage-commit',stageImage]);
 const drawer=process.argv.includes('--drawer-order');
 if(drawer)images.push(['drawer-order',orderedRefreshImage]);
+const combined=process.argv.includes('--browser-order');
+if(combined)images.push(['browser-order',browserOrderImage]);
 for(const [image,pin] of images){
  const bytes=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),pin);
@@ -31,7 +33,7 @@ for(const [image,pin] of images){
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
  const {body}=tree;
  matchBrowsingHelpers(tree,text,browse);
- const guarded=image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order'].includes(image);
+ const guarded=image.startsWith('latest-')||['ordered-readback','namespace-refresh','stage-commit','drawer-order','browser-order'].includes(image);
  if(guarded){
    const changed=text.replaceAll('openBrowserUri.active!==request','false');
    assert.notEqual(sha(changed),sha(text));
@@ -127,6 +129,6 @@ for(const [image,pin] of images){
 }
 assert.deepEqual(observations[0],observations[1],'Guarded builds differ');
 assert.deepEqual(observations[2],observations[3],'Original builds differ');
-if(staged||drawer)for(const result of observations.slice(joined?5:4))assert.deepEqual(result,observations[1],'Stage changes affected navigation');
+if(staged||drawer||combined)for(const result of observations.slice(joined?5:4))assert.deepEqual(result,observations[1],'Stage changes affected navigation');
 if(joined)assert.deepEqual(observations[4],observations[1],'Readback changes affected navigation');
 }finally{await browser.close()}
