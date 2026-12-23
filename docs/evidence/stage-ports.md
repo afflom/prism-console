@@ -307,7 +307,7 @@ separate namespace-page build d2edc577 retained the same approvals.
 These results do not change the runtime declaration or authorize release.
 
 For integration, the same d8319ec2 review has 15 groups with remaining
-sites. Five contain 167 of the 235. Check the existing workflow variants
+sites. The five largest contain 171 of the 235. Check the existing workflow variants
 before writing new handlers. Counts measure sites still to classify,
 including generic helpers, and do not measure features needed for cutover.
 
@@ -317,8 +317,8 @@ including generic helpers, and do not measure features needed for cutover.
 | rebuildWorkspace | 44 |
 | runCrossOsUserInteropCheck | 30 |
 | roleLabel | 20 |
-| renderHome and APP_STREAM_TYPES | 14 each |
 | ISSUER | 18 |
+| renderHome and APP_STREAM_TYPES | 14 each |
 | browserSamples | 9 |
 | renderBootstrapAnchorHtml | 6 |
 | renderBrowserSurface, ensureLocalCustodyKey, delegationResults, INTEROP and serveGraphPreview | 4 each |
