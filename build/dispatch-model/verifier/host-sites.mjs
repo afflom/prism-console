@@ -238,6 +238,12 @@ export const reviewedRuleImages=Object.freeze([
  '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  ...responseImages
 ]);
+// Only these images were compared in tests/queue-controls-review.mjs.
+const queueImages=new Set([
+ '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
+ '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
+ 'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708'
+]);
 // The image with the platform view and the live review steps. The three view
 // functions are reviewed in tests/platform-review.mjs, --combined-live.
 const platformImages=new Set(['6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',...responseImages]);
@@ -273,7 +279,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      ]);
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
-     reviewSigningAdapters(rows,tree);
+     reviewSigningAdapters(rows,tree,queueImages.has(digest));
      if(viewed)reviewPlatformView(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
@@ -428,17 +434,21 @@ function reviewIdentityReaders(path,rows,tree){
 // Review in tests/signing-adapter-review.mjs. Only the shared rule,
 // display and transport adapters. Custody, selection, workflow order
 // and the choice of which action to sign remain application decisions.
-function reviewSigningAdapters(rows,tree){
+function reviewSigningAdapters(rows,tree,queue){
  const group=rows.find(r=>r.entry==='ensureLocalCustodyKey');
  assert.equal(group.classification.category,'model-target');
  const sites=[
    ['journeyIs','generic-interpreter'],['journeyStep','generic-interpreter'],
    ['journeyText','generic-display'],['journeyView','generic-display'],['journeyStatus','generic-display'],
    ['journeyAsk','generic-transport'],['journeyWrite','generic-transport'],['signedEnvelope','generic-crypto'],
-   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport']
+   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport'],
+   // Pagination and numeric version comparison only. Which proposals qualify
+   // and which row can be signed stay with the application.
+   ...queue?[['proposalPage','generic-display'],['cmpSemver','generic-display']]:[]
  ].map(([owner,category])=>[owner,insideOwner(tree,owner,group.callbacks),category]);
  const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   queue?'edbc93a386b78d84f7bbdbecf0629d6b622bd64dfc38586b32675129791dd996':
    '85ff550d84d0e299f3f33894a1234a3a94cf6ca94bca161afeebfd549d3e69e9','Changed signing adapter inventory');
  for(const [owner,hits,category] of sites){
    assert.equal(hits[0]?.name,owner);

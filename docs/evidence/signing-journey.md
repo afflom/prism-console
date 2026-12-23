@@ -157,3 +157,42 @@ node tests/composed-review.mjs
 node tests/composed-review.mjs --issuer-registration
 node tests/composed-review.mjs --issuer-browser-checks
 ```
+
+## Proposal queue review
+
+The queue test compares 22 emitted functions, the signing model and the
+queue display inputs across three builds. It runs their shared code in
+Chromium with disposable records. A stub supplies the query response and
+a test listener forwards the browser event to the emitted row handler.
+A recorder replaces the signing call. No network requests, signatures or
+release writes occurred.
+
+Of 27 records, the three pages showed 12, 12 and 3. After the queue shrank
+to five records, the offset returned to the first page. The test changes
+the page size, labels, order and filter in memory. It also verifies that
+an older response arriving last cannot overwrite the new list.
+
+One unchanged selection reached the recorder. Nine attempts stopped
+before it. The cases cover a signer change, a locked session, a removed
+row, changed operations, a different parent, movement off the current
+page, a changed filter, a failed query and a synthetic click. The checks
+of distinct approvers, quorum values and blockers cover display behavior
+only. Actual approval, custody and promotion require separate evidence.
+
+The independent inventory counts only the page slicer and the numeric
+three-part version comparator, including two nested conversions. Those
+four display callbacks bring the reviewed signing helpers from 20 to 24
+on each pinned build. Proposal eligibility, row selection, queue routing
+and signing remain application responsibilities.
+
+Run from build/dispatch-model with the [three images](browser-probes.md)
+and their comparison parents. The last command checks the earlier build
+keeps its original 20 sites.
+
+```sh
+node tests/queue-controls-review.mjs
+node tests/composed-review.mjs --combined-live
+node tests/composed-review.mjs --combined-response
+node tests/composed-review.mjs --browser-probes
+node tests/composed-review.mjs --browsing-paths
+```

@@ -174,7 +174,7 @@ for(const path of ['/manager-app.js',edge]){
      // the earlier image, including all of its nested function sites.
      const categories={
        'generic-interpreter':['journeyIs','journeyStep'],
-       'generic-display':['journeyText','journeyView','journeyStatus'],
+       'generic-display':['journeyText','journeyView','journeyStatus',...live?['proposalPage','cmpSemver']:[]],
        'generic-transport':['journeyAsk','journeyWrite','draftOptions','waitForCausalWrite'],
        'generic-crypto':['signedEnvelope']
      };
@@ -192,7 +192,7 @@ for(const path of ['/manager-app.js',edge]){
          count++;
        }
      }
-     assert.equal(count,20);
+     assert.equal(count,live?24:20);
    }
    if(ruled&&path===edge&&row.entry==='serveGraphPreview'){
      // Check the preview owner against its live parent and each nested helper against the original.
@@ -271,7 +271,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=probed?195:live?180:browsed?141:ruled?132:126;
+ const browserSites=probed?199:live?184:browsed?141:ruled?132:126;
  const workerSites=answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
@@ -340,7 +340,7 @@ const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
 assert.equal(outstanding('execEffect'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
-assert.equal(outstanding('ensureLocalCustodyKey'),70);
+assert.equal(outstanding('ensureLocalCustodyKey'),live?66:70);
 assert.equal(outstanding('requireMatch'),0);
 if(live)assert.equal(outstanding('loadPlatformData'),0);
 console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);
