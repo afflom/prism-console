@@ -143,6 +143,11 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
 export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256){
  const request=modeledRequest(bytes,modelBytes,pins);
  assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed request');
- return {...verifyReceipt(request,receiptBytes,trustedReceiptSha256),origin:request.authorization.origin,
+ const verified=verifyReceipt(request,receiptBytes,trustedReceiptSha256);
+ const {assets}=JSON.parse(bytes);
+ const bound=request.openid?.jwksPath&&!JSON.parse(assets['/artifacts/oauth-protocol-model.json'].bodyText)
+   .openidConfiguration.scopes_supported.includes('openid');
+ return {...verified,origin:request.authorization.origin,
+   ...(bound?{issuerDiscoverySha256:sha(canonical(JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.issuer.discovery))}:{}),
    ...(request.openid?{jwksSha256:sha(canonical({keys:request.openid.keys}))}:{})};
 }
