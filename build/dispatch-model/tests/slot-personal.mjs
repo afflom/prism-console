@@ -110,7 +110,19 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        await by('dock-pinned-slot').getByRole('button',{name:model.prism}).click();
        const stage=by('browser-stage'),frame=stage.locator('iframe');
        await frame.waitFor();
-       await by('browser-view-app').click();
+       // Require a trusted click on the App control even when the pinned
+       // launch already selected this tab before the iframe finished loading.
+       const app=by('browser-view-app');
+       await app.evaluate(button=>{
+         button.addEventListener('click',event=>{
+           if(event.isTrusted)window.__personalActivation={control:button.id,event:event.type,tag:button.tagName};
+         },{once:true,capture:true});
+       });
+       await app.click();
+       const click=await page.evaluate(()=>window.__personalActivation);
+       assert.ok(click,'App button did not receive a trusted click');
+       rec.recordControl(click.control,click);
+       await page.waitForFunction(()=>document.getElementById('browser-view-app').getAttribute('aria-pressed')==='true');
        await stage.getByRole('button',{name:'bind',exact:true}).click();
        await stage.getByText('State: Bound',{exact:true}).waitFor();
        const rendered=(await (await media).json()).result.structuredContent;

@@ -38,5 +38,21 @@ try{
  }
  assert.equal(rec.evidenceForStep('/mcp#prism_verify_testnet'),null);
  assert.equal(rec.responsesOffLedger,0);
+ const ui=createSessionRecorder({ledger,bundleBytes,captureBodies:false});
+ const diagnostic=await browser.newPage();
+ await ui.attachPage(diagnostic,origin);
+ await diagnostic.route('**/*',route=>{
+   const path=new URL(route.request().url()).pathname;
+   return route.fulfill({contentType:'text/html',body:'<button id="testnet-run-btn">Run</button>',
+     headers:{'x-prism-ledger':path==='/mcp'?sha('different'):ledger.ledgerSha256}});
+ });
+ await diagnostic.goto(origin);
+ await diagnostic.locator('button').click();
+ await diagnostic.evaluate(()=>fetch('/mcp',{method:'POST',body:JSON.stringify({params:{name:'prism_compile'}})}).then(r=>r.text()));
+ await ui.flush();
+ assert.equal(ui.evidenceForStep('testnet-run-btn').event,'click');
+ assert.equal(ui.evidenceForStep('/mcp#prism_compile'),null);
+ assert.equal(ui.responsesOffLedger,1);
+ assert.ok(ui.ledgerError);
  console.log('Seven observed steps and three refusals on intercepted Chromium requests');
 }finally{await browser.close()}

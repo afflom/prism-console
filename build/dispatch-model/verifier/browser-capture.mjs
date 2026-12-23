@@ -144,7 +144,7 @@ function extractRequestedFields(queryText){
   return [...fields];
 }
 
-export function createSessionRecorder({bundleBytes,ledger,label='session',clean=true,id=sha(randomBytes(32))}={}){
+export function createSessionRecorder({bundleBytes,ledger,label='session',captureBodies=true,clean=true,id=sha(randomBytes(32))}={}){
   const verified=publisherLedger(ledger);
   const sessionId=hex64(id);
   const ledgerHeaders=[];
@@ -215,6 +215,9 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',clean=
     const rpc=url.pathname==='/mcp'||url.pathname==='/graphql';
     if(!rpc&&!matching.length)return;
     try{observeHeaders(new Headers(response.headers()))}catch{return}
+    // UI-only diagnostics run in short-lived frames. Playwright may never
+    // resolve response.body() after a frame detaches. Always check its ledger.
+    if(!captureBodies)return;
     const status=response.status();
     let bytes;
     try{bytes=await response.body()}catch{return}

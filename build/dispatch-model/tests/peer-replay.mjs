@@ -55,7 +55,7 @@ export function peerReplay(bundleBytes,origin,ledgerSha256,packaging={}){
      const rec=createSessionRecorder({bundleBytes,ledger});
      sessions.push(rec);
      rec.startDiagnostic=()=>{
-       const fresh=createSessionRecorder({bundleBytes,ledger});
+       const fresh=createSessionRecorder({bundleBytes,ledger,captureBodies:false});
        diagnosticSessions.push(fresh);
        return fresh;
      };
