@@ -1,3 +1,4 @@
+import {opening} from './release-selection.mjs';
 import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 // Inventory edge routing, authorization and response decisions against the
@@ -69,7 +70,7 @@ export function edgeCallbackInventory(bundle){
  const rows=[];let index=0,current=null;
  for(const statement of tree.body){
    const root=statement.declaration??statement,key=root.id?.name??root.declarations?.[0]?.id?.name;
-   if(key===markers[index]?.[0]&&key){
+   if(key&&key===opening(bundle,markers[index]?.[0])){
      const [entry,role]=markers[index],classification=classifications[entry];
      assert.ok(classification,'Unclassified edge entry '+entry);
      current={entry,role,classification,line:statement.loc.start.line,library:0,mixed:0,model:0,callbacks:[]};

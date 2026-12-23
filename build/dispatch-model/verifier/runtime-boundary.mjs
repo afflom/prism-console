@@ -1,3 +1,4 @@
+import {opening} from './release-selection.mjs';
 import {signingParts} from './draft-signing.mjs';
 import {surfaceParts} from './surface-bindings.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
@@ -51,7 +52,7 @@ export function boundary(bundle){
    for(const statement of tree.body){
      const root=statement.declaration??statement;
      const key=root.id?.name??root.declarations?.[0]?.id?.name;
-     if(key===markers[rows.length]?.[0]&&key){
+     if(key&&key===opening(bundle,markers[rows.length]?.[0])){
        const [entry,role]=markers[rows.length];
        rows.push({entry,role,start:statement.start,line:statement.loc.start.line,library:0,mixed:0});
      }

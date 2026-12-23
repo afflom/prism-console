@@ -1,0 +1,32 @@
+{
+ "type":"prism.release.selection.v1",
+ "refreshSeconds":300,
+ "ledger":{
+  "origin":"https://rekor.sigstore.dev",
+  "index":"/api/v1/index/retrieve",
+  "entries":"/api/v1/log/entries/retrieve",
+  "attempts":2,
+  "timeoutMs":10000,
+  "retry":{"status":429,"from":500},
+  "batch":10,
+  "candidates":6
+ },
+ "tags":{
+  "release":"#uor-edge-kernel-v1",
+  "head":"#uor-edge-kernel-head-v1",
+  "package":"#uor-edge-kernel-blob-v1:",
+  "delegation":"#uor-agent-delegations-v1"
+ },
+ "records":{
+  "release":"https://uor.foundation/predicates/edge-kernel/v1",
+  "head":"https://uor.foundation/predicates/edge-kernel-head/v1",
+  "chunk":"https://uor.foundation/predicates/uorc-chunk/v1"
+ },
+ "certificates":{"role":"maintainer","issuers":["https://accounts.google.com","uor://uor"]},
+ "delegation":{"grant":"agent-delegation","revoke":"agent-revocation","role":"operator"},
+ "signers":[
+  {"keys":"maintainer"},
+  {"keys":"operator","version":["same","same","greater"]}
+ ],
+ "sources":["head","release","site"]
+}

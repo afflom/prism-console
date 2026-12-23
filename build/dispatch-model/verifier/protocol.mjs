@@ -1,3 +1,4 @@
+import {releaseModelPart} from './release-selection.mjs';
 import {witnessAssignmentPort,tightenWitness} from './witness-policy-editor.mjs';
 // Independent review of the offline bootstrap and the permitted edge effects.
 import assert from 'node:assert/strict';
@@ -34,7 +35,7 @@ export function edgeProtocol(runtime){
    assert.equal(typeof page.title,'string');
    assert.ok(Buffer.byteLength(page.title)<=64&&page.title.length>0);
  }
- return declarations+';const edgeDisplay='+JSON.stringify(view);
+ return declarations+';const edgeDisplay='+JSON.stringify(view)+releaseModelPart(runtime);
 }
 const words=s=>s.split(' ');
 const identity=words('bundleBlake3 sourceBlake3 kernelSha256 reviewSubjectBlake3');

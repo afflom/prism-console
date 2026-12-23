@@ -1,0 +1,53 @@
+{
+  "type": "prism.release-selection.comparison.v1",
+  "engine": "native",
+  "before": "8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b",
+  "after": "1e957fa77b1eca903dfa34a8d3f783f35127a305454560a2540b16389c8a840b",
+  "bytes": 8350765,
+  "change": 54,
+  "rebuilt": true,
+  "edit": {
+    "op": "setReleaseRefresh",
+    "value": 120,
+    "child": "56c7dd0c219f6d78471d2ca5bc5ad017c20f1d6e1ede4e5cfcd681424dcd2600",
+    "refused": [
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT_FIELD",
+      "UNSUPPORTED_EDIT_FIELD"
+    ]
+  },
+  "refusedModels": {
+    "an operator may publish any version": "INVALID_RELEASE_SELECTION",
+    "another delegated role may publish": "INVALID_RELEASE_SELECTION",
+    "another certificate issuer is trusted": "INVALID_RELEASE_SELECTION",
+    "another ledger": "INVALID_RELEASE_SELECTION",
+    "the unsigned site first": "INVALID_RELEASE_SELECTION",
+    "a refresh above the bound": "INVALID_RELEASE_SELECTION"
+  },
+  "ledgers": 3000,
+  "visits": 12000,
+  "requests": 71923,
+  "firstVisit": {
+    "head, maintainer only, whole": 933,
+    "none": 867,
+    "release ledger": 252,
+    "head, maintainer only, in parts": 109,
+    "site": 554,
+    "head, after a delegation, whole": 278,
+    "head, after a delegation, in parts": 7
+  },
+  "rules": {
+    "decide": 37,
+    "silent": []
+  },
+  "childRefreshedEarlier": 148
+}

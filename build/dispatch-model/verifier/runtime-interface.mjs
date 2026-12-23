@@ -1,3 +1,4 @@
+import {opening,matchReleaseHelpers} from './release-selection.mjs';
 import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
 import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 import {surfaceParts,reviewSurfaceHelpers} from './surface-bindings.mjs';
@@ -135,7 +136,7 @@ export function classifyCallbacks(bundle){
    for(const statement of tree.body){
      const root=statement.declaration??statement;
      const key=root.id?.name??root.declarations?.[0]?.id?.name;
-     if(key===markers[index]?.[0]&&key){
+     if(key&&key===opening(bundle,markers[index]?.[0])){
        const [entry,role]=markers[index];
        const classification=classifications[path]?.[entry];
        assert.ok(classification,'Unclassified module entry '+path+' '+entry);
@@ -163,6 +164,7 @@ export function classifyCallbacks(bundle){
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'));
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree);}
+   if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree);
    reviewPrimitiveSites(bundle,path,rows,tree);
    for(const [rowIndex,row] of rows.entries()){
      const expected=bnd.modules.find(m=>m.path===path).rows[rowIndex];

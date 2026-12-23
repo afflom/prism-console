@@ -12,7 +12,50 @@ import {marker,tables} from '../verifier/handoff-review.mjs';
 const local=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const pack=x=>Buffer.from(JSON.stringify(x)),hash=x=>createHash('sha256').update(x).digest('hex');
 const input=$input=>({$input});
-const op='setReviewPartLimit',label='Largest review part (1024–38500 bytes)';
+const first='setReviewPartLimit',op=first,label='Largest review part (1024–38500 bytes)';
+
+// Change a service and repin its layout.
+export const changer=(source,lib,host)=>(name,apply)=>{
+ const service=source.runtime.services[name],fn=lib.kernel.functions.find(f=>f.service===name);
+ const layout=()=>host.blake3Hex(Buffer.from(canonical(service)));
+ assert.deepEqual(fn.layouts,[layout()]);apply(service.output);fn.layouts=[layout()];
+};
+// Offer one bounded whole number in the graphical editor and in Prism edits.
+export function addLimit(source,change,{op,label,min,max,model,path=[],key,after}){
+ const item=source.graph.contextSchema.properties.edits.items;
+ source.graph.authoring.fields[op]={label,type:'integer',edit:{op}};
+ item.properties.op.enum.push(op);
+ item.allOf.find(x=>x.if?.properties?.op?.const==='defineContract').then.properties.value.items.enum.push(op);
+ let inserted=0;
+ (function visit(nodes){
+   if(!Array.isArray(nodes))return;
+   const i=nodes.findIndex(n=>n?.element==='option'&&n.attributes?.value===after);
+   if(i>=0){nodes.splice(i+1,0,{element:'option',attributes:{value:op},children:[label]});inserted++}
+   for(const n of nodes)visit(n?.children);
+ })(source.models['/artifacts/console-ui-model.json'].document);
+ assert.equal(inserted,1);
+ change('compiler.editDecision',plan=>{
+   const match={$equal:[input('input.op'),op]},value=input('input.value');
+   plan.bindings.find(([key])=>key==='allowed')[1].$get[0].$data[op]=[];
+   const rows=plan.checks.find(c=>c.error==='UNSUPPORTED_EDIT').unless.$all,last=rows.at(-1).$any;
+   if(last?.[0].$not?.$equal?.[1]===first){
+     // One test reads every range, including the signing limit's. With one
+     // test per limit the checks would pass the compiler's size limit.
+     const range=input('limitRange'),bounds=tests=>[tests.at(-2).$atLeast[1],tests.at(-1).$atLeast[0]];
+     const signing=rows.findIndex(r=>r.$any?.[0].$not?.$equal?.[1]==='setDraftFrameLimit');assert.ok(signing>0);
+     const data={[first]:bounds(last[1].$all),setDraftFrameLimit:bounds(rows[signing].$any[1].$all),[op]:[min,max]};
+     rows.pop();rows.splice(signing,1,{$let:[['limitRange',{$get:[{$data:data},input('input.op')]}],{$any:[{$not:{$present:range}},{$all:[input('isUnsigned'),{$atLeast:[value,{$item:[range,0]}]},{$atLeast:[{$item:[range,1]},value]}]}]}]});
+   }else rows.push({$any:[{$not:match},{$all:[input('isUnsigned'),{$atLeast:[value,min]},{$atLeast:[max,value]}]}]});
+   plan.bindings.find(([key])=>key==='nonTextEdit')[1].$any.push(match);
+   const decision=plan.value.$branch;
+   decision[0].$any.push(match);
+   const target={target:{$get:[input('root'),'runtime',model,...path]},key,value},[prior,outcome]=decision[1].$branch;
+   // Join a limit added earlier, so the plan does not get one level deeper
+   // with every limit.
+   decision[1]=prior.$equal?.[1]===first?{$branch:[{$any:[match,prior]},{$branch:[match,target,outcome]},decision[1].$branch[2]]}:
+     {$branch:[match,target,decision[1]]};
+ });
+}
 
 // Decoded source and library in, edited in place. Compose it with the other
 // #8 transforms before the compiler runs.
@@ -30,23 +73,8 @@ export function installHandoffReview(source,lib,host){
  const tree=text=>JSON.stringify(parse(text.replace(marker,'0'),{ecmaVersion:'latest'}),(k,v)=>['start','end'].includes(k)?undefined:v);
  assert.equal(tree(dense),tree(code));
  parts.splice(at,1,text.slice(0,start)+dense.slice(0,slot),marker,dense.slice(slot+marker.length)+text.slice(end));
- const change=(name,apply)=>{
-   const service=source.runtime.services[name],fn=lib.kernel.functions.find(f=>f.service===name);
-   const layout=()=>host.blake3Hex(Buffer.from(canonical(service)));
-   assert.deepEqual(fn.layouts,[layout()]);apply(service.output);fn.layouts=[layout()];
- };
- const item=source.graph.contextSchema.properties.edits.items;
- source.graph.authoring.fields[op]={label,type:'integer',edit:{op}};
- item.properties.op.enum.push(op);
- item.allOf.find(x=>x.if?.properties?.op?.const==='defineContract').then.properties.value.items.enum.push(op);
- let inserted=0;
- (function visit(nodes){
-   if(!Array.isArray(nodes))return;
-   const i=nodes.findIndex(n=>n?.element==='option'&&n.attributes?.value==='setDraftFrameLimit');
-   if(i>=0){nodes.splice(i+1,0,{element:'option',attributes:{value:op},children:[label]});inserted++}
-   for(const n of nodes)visit(n?.children);
- })(source.models['/artifacts/console-ui-model.json'].document);
- assert.equal(inserted,1);
+ const change=changer(source,lib,host);
+ addLimit(source,change,{op,label,min:1024,max:38500,model:'handoffReview',path:['limits'],key:'partBytes',after:'setDraftFrameLimit'});
  // The model reaches the controller through the compiler. The marker is
  // replaced by its JSON and by nothing else.
  const model={$get:[input('root'),'runtime','handoffReview']};let passed=0;
@@ -73,15 +101,6 @@ export function installHandoffReview(source,lib,host){
    let branch=output.value.$map.select.$branch;
    while(branch[0].$equal?.[1]!=='@prism:surfaceBindings@')branch=(branch[0].$equal?.[0]?.$type?branch[1]:branch[2]).$branch;
    branch[2]={$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},branch[2]]};
- });
- change('compiler.editDecision',plan=>{
-   const match={$equal:[input('input.op'),op]},value=input('input.value');
-   plan.bindings.find(([key])=>key==='allowed')[1].$get[0].$data[op]=[];
-   plan.checks.find(c=>c.error==='UNSUPPORTED_EDIT').unless.$all.push({$any:[{$not:match},{$all:[input('isUnsigned'),{$atLeast:[value,1024]},{$atLeast:[38500,value]}]}]});
-   plan.bindings.find(([key])=>key==='nonTextEdit')[1].$any.push(match);
-   const decision=plan.value.$branch;
-   decision[0].$any.push(match);
-   decision[1]={$branch:[match,{target:{$get:[input('root'),'runtime','handoffReview','limits']},key:'partBytes',value},decision[1]]};
  });
 }
 
