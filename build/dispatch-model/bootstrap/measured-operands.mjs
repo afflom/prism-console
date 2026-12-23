@@ -39,6 +39,7 @@ import {installInteractionRules} from './interaction-rules.mjs';
 import {installCompilerParts} from './compiler-parts.mjs';
 import {installMediaLabels} from './media-labels.mjs';
 import {installBrowserProbes} from './browser-probes.mjs';
+import {installLatestNavigation} from './latest-navigation.mjs';
 import {installBrowsingOrder} from './browsing-order.mjs';
 import {installIssuerPages} from './issuer-pages.mjs';
 import {installFlatPaths} from './flat-paths.mjs';
@@ -64,6 +65,10 @@ const variants=new Map([
  ['--live-readback',['live-version','live-readback',installLiveReadback,'4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba','4550c7e6114eeabfa79b86367af5f1ea1d73f6f115a35b49e24f7734ebc0352c']],
  ['--live-version',['issuer-browser-checks','live-version',installLiveVersion,'5f55d2cadc92914e50f63e0b39c9644c5beb0ff7c52db035aba2eaf121c5d757','4381b08108de40760763a26e5b04432b5764419dddb11b37ee9278ce1cee71ba']],
  // The steps for buttons, identity and account setup on the combined image.
+ ['--latest-navigation',['issuer-transport','latest-navigation',installLatestNavigation,
+   'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0']],
+ ['--latest-order',['browsing-order','latest-order',installLatestNavigation,
+   'aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4','0f1db844525f7511227ec4126d2afcd63ac8ea41847ed6488da2811d78318b90']],
  ['--browsing-order',['issuer-transport','browsing-order',installBrowsingOrder,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','aed2bfaa6a19fe76ddde607168ca7fede0e3284c82e9347e4c436f7073502fa4']],
  ['--issuer-transport',['account-transport','issuer-transport',installIssuerPages,

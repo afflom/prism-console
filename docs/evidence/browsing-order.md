@@ -55,11 +55,37 @@ resolutions pending. These were the final states on both images.
 | B then A | B | A | A |
 | B then an error from A | B | A's error | B |
 
-The comparison checks agreement across the builds and a successful control.
-Both images report `currentOnEveryResponse: false`. A fix should let only
-the current navigation change the document, proof and history, including
-on error. Recheck with delayed success and failure and with a repeated URI.
-This comparison does not establish correct handling of concurrent requests.
+The earlier response can also enter the history while the second request
+is still pending. A final screenshot alone misses that change.
+
+### Latest navigation wins
+
+Two optional builds address the race. The common assembly input stays
+at e78f20a3. Each nonempty call to openBrowserUri creates a new object
+on the function itself. A URI alone cannot distinguish the first and
+last calls in A → B → A. The object stays out of serialized state.
+The original reader checks identity before its synchronous commit and
+before showing an error. The ordered reader checks each writing step
+and skips stale local fallback. Outstanding reads can finish.
+
+| Input | Option | Output | Bytes | Library and mixed callbacks |
+| --- | --- | --- | ---: | ---: |
+| e78f20a3 | --latest-navigation | 7e3d14de | 8,317,008 | 978 |
+| aed2bfaa | --latest-order | 0f1db844 | 8,324,488 | 1,029 |
+
+The kernels and edge translators match their respective parents. The
+ordered reader adds one guarded show callback. The verifier binds each
+new function body to its browsing model and rejects removing the guards.
+
+Chromium ran A → B, A → A and A → B → A with an early response, a late
+success, a late failure, a failure of the current request and an already
+available final document. The test compares the address, document,
+visible text, proof, pill, history and cursor before and after each stale
+completion. All 15 cases changed state on each original. None changed
+state on either successor. Separately, 2,000 single-operation sessions
+per pair found no difference, including in the injected failure cases.
+This covers the document reader. Other forms of navigation, such as
+launching an app while a document is loading, were outside the test.
 
 ## Please review
 
@@ -74,7 +100,11 @@ node tests/browsing.mjs 20000 --rules build/issuer-transport.json build/browsing
 node tests/setup-refusals.mjs --browsing-order
 node tests/setup-refusals.mjs --browsing-order --compiler
 node tests/composed-review.mjs --browsing-order
+node bootstrap/measured-operands.mjs --latest-navigation
+node bootstrap/measured-operands.mjs --latest-order
 node tests/browsing-overlap.mjs
+node tests/browsing.mjs 2000 build/issuer-transport.json build/latest-navigation.json
+node tests/browsing.mjs 2000 build/browsing-order.json build/latest-order.json
 ```
 
 `tests/browsing.mjs` takes a part such as `0/4`, so four runs can share the work.

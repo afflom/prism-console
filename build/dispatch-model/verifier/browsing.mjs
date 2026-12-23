@@ -99,14 +99,27 @@ export const orderDigests={
  openPersonalAppStage:'637d181863b8e16795aeb1cc927015c8b37385f66c48713ec698eef5787fef5b',
  stepPersonalAppEvent:'531f1ed0178ce5cbae8ba78cfd846e22bb311df864d74876781430657440af38'
 };
+// Keep each request guard tied to its reviewed browsing model. No
+// similarity check or normalization is applied to the function body.
+const guardedNavigation=new Map([
+ [labelled.rules,'758cf52ec05540b5496a3e2cfed6a8054d30cf2a1713629f4f89c5aed864851f'],
+ [ordered.rules,'903cf4eb27f3f5584d84f73875f09b92d730cd9edd6fcc1cb10caa52da96d358']
+]);
 export function matchBrowsingHelpers(tree,text,browsing){
+ const navigation=tree.body.filter(n=>n.type==='FunctionDeclaration'&&n.id.name==='openBrowserUri');
+ assert.equal(navigation.length,1,'Changed browsing helper openBrowserUri');
+ const [{start,end}]=navigation;
+ const digest=sha(text.slice(start,end));
+ const guarded=browsing&&guardedNavigation.get(sha(canonical(browsing)))===digest;
  if(browsing?.flows){
   const names=[...orderHelpers.slice(0,4),...helpers.map(([name])=>name)],known=new Map([...helpers,...Object.entries(orderDigests)]);
   const found=new Map(tree.body.filter(n=>n.type==='FunctionDeclaration'&&names.includes(n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]));
   assert.equal(found.size,names.length);assert.deepEqual(Object.keys(orderDigests),orderHelpers);
+  if(guarded)known.set('openBrowserUri',digest);
   for(const name of names)assert.equal(found.get(name),known.get(name),'Changed browsing helper '+name);
   return;
  }
  const found=tree.body.filter(n=>n.type==='FunctionDeclaration'&&helpers.some(([name])=>name===n.id.name)).map(n=>[n.id.name,sha(text.slice(n.start,n.end))]);
- assert.deepEqual(found,helpers,'Changed browsing helper');
+ const expected=guarded?helpers.map(row=>row[0]==='openBrowserUri'?[row[0],digest]:row):helpers;
+ assert.deepEqual(found,expected,'Changed browsing helper');
 }
