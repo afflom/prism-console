@@ -7,9 +7,9 @@
   "functions": 831,
   "counts": {
     "modelTargets": 22,
-    "generic": 29,
-    "modelTargetCallbacks": 648,
-    "genericCallbacks": 182
+    "generic": 35,
+    "modelTargetCallbacks": 634,
+    "genericCallbacks": 196
   },
   "generic": [
     {
@@ -88,9 +88,33 @@
       "path": "/manager-app.js",
       "entry": "requireMatch",
       "role": "release handoff and staging",
+      "library": 4,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "requireMatch",
+      "role": "release handoff and staging",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "runCrossOsUserInteropCheck",
+      "role": "identity and onboarding",
       "library": 1,
       "mixed": 0,
       "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "runCrossOsUserInteropCheck",
+      "role": "identity and onboarding",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-host"
     },
     {
       "path": "/manager-app.js",
@@ -115,6 +139,14 @@
       "library": 3,
       "mixed": 0,
       "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "role": "journey observations and handoff",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-host"
     },
     {
       "path": "/manager-app.js",
@@ -192,6 +224,14 @@
       "path": "/artifacts/edge-translator-shim.js",
       "entry": "ISSUER",
       "role": "identity provider and consent",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "ISSUER",
+      "role": "identity provider and consent",
       "library": 4,
       "mixed": 0,
       "category": "generic-crypto"
@@ -227,6 +267,14 @@
       "library": 2,
       "mixed": 0,
       "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "runKernelRequest",
+      "role": "kernel request handling",
+      "library": 4,
+      "mixed": 0,
+      "category": "generic-transport"
     },
     {
       "path": "/artifacts/edge-translator-shim.js",
@@ -313,7 +361,7 @@
       "path": "/manager-app.js",
       "entry": "requireMatch",
       "role": "release handoff and staging",
-      "library": 52,
+      "library": 47,
       "mixed": 0,
       "moveTo": "release handoff models (#4, #29, #30)",
       "note": "staging and handoff acceptance checks"
@@ -322,7 +370,7 @@
       "path": "/manager-app.js",
       "entry": "runCrossOsUserInteropCheck",
       "role": "identity and onboarding",
-      "library": 29,
+      "library": 27,
       "mixed": 0,
       "moveTo": "identity projection models (#21)",
       "note": "cross-OS identity projection decisions"
@@ -340,7 +388,7 @@
       "path": "/manager-app.js",
       "entry": "recordAccountAction",
       "role": "journey observations and handoff",
-      "library": 81,
+      "library": 79,
       "mixed": 0,
       "moveTo": "journey observation models (#27)",
       "note": "journey observation and handoff recording"
@@ -394,7 +442,7 @@
       "path": "/artifacts/edge-translator-shim.js",
       "entry": "ISSUER",
       "role": "identity provider and consent",
-      "library": 42,
+      "library": 41,
       "mixed": 0,
       "moveTo": "issuer and consent models (#9, #12)",
       "note": "identity provider and consent decisions"
@@ -430,7 +478,7 @@
       "path": "/artifacts/edge-translator-shim.js",
       "entry": "runKernelRequest",
       "role": "kernel request handling",
-      "library": 12,
+      "library": 8,
       "mixed": 0,
       "moveTo": "edge request and response models (#3)",
       "note": "kernel request handling"

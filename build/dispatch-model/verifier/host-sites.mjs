@@ -51,7 +51,25 @@ const studioSites=[
 // its four companion sites, independent of the earlier pair approvals.
 const guardedSites=studioSites.map(([entry,name,digest,category,owners])=>
  [entry,name,name==='parseTypedValue'?'9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641':digest,category,owners]);
-export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSites,...studioSites].flatMap(row=>row[4]))];
+// #8 issuecomment-7977406825. Only byte conversions and stream transport.
+// The four export bindings and stream start remain application choices.
+const combinedSites=[
+ ["requireMatch","joinBytes","5e7c7a625a446bee5f61ec1c498242b5b5433103926468f116254b3ba7480f4c","generic-host",["joinBytes"]],
+ ["requireMatch","(anonymous)","e6e6e3bfdf765066af6ae375b2efa24843d1eabfd42e05a16f1404c8fc4f8f95","generic-host",["joinBytes"]],
+ ["requireMatch","sameBytes","8d232867179d43e16cb8c99a5b739b625e2b839e9045e54263d7f7368fb815d1","generic-host",["sameBytes"]],
+ ["requireMatch","(anonymous)","fab50a2cd158d43a197ab3d509c86f437055b5f1de26dafedeaced3b01cbeee4","generic-host",["sameBytes"]],
+ ["requireMatch","digest","fbdbb6a501e967e1434344e6f1d5249b46d5ed1edcdebcef2de6e91ae6d45e29","generic-crypto",["checkedGraphOperations"]],
+ ["runCrossOsUserInteropCheck","(anonymous)","1a0bc77dbfaddca7a817fba05df8f703aedf18fd2d5ecf6d6d3d3119446327e2","generic-crypto",["runCrossOsUserInteropCheck"]],
+ ["runCrossOsUserInteropCheck","b64uD","9eee0189ed7233d0354377028322b3e41283010a2c56220a6f1c819a6ef9e4c1","generic-host",["b64uD"]],
+ ["recordAccountAction","same","aea320ceeea8e2202587a9181b80edf607b41e766ac801cc7324cc38b95a61cf","generic-host",["releaseReview"]],
+ ["recordAccountAction","encode","8b0b39f1c0552fddb4272b4ee8dc592800d9e019cbbe8078e26219bca0769f30","generic-host",["releaseReview"]],
+ ["ISSUER","issuerDecode","0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442","generic-host",["issuerDecode"]],
+ ["runKernelRequest","stop","ae2c05128f4eb659e9c4b5e1c2883a6d60a7cd43b502934520b05dbfc6acc206","generic-transport",["runKernelRequest"]],
+ ["runKernelRequest","(anonymous)","d68d1f80e5a2f5979a060a2bead4f27f45e47c4ec0980fa980069b31799939f4","generic-transport",["runKernelRequest"]],
+ ["runKernelRequest","(anonymous)","e1075168efecd6a390048a65bf4a1b524fced6f2c4ffe4c35f76bcd6dcf3edfb","generic-transport",["runKernelRequest"]],
+ ["runKernelRequest","cancel","2fdffda2fc2eec2c2414e47d494c8e3aaedebc52e7de564847c6934b83f2a4bf","generic-transport",["runKernelRequest"]]
+];
+export const reviewedSiteOwners=[...new Set([...sites,...browserSites,...edgeSites,...studioSites,...combinedSites].flatMap(row=>row[4]))];
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
  const browser=hash('/manager-app.js'),edge=hash('/artifacts/edge-translator-shim.js');
@@ -66,6 +84,8 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
     createHash('sha256').update(JSON.stringify(bundle)).digest('hex')===image){
    if(path==='/manager-app.js')matchSites(rows,tree,[...browserSites,...guardedSites]);
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,edgeSites);
+   if(image==='b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547'&&(path==='/manager-app.js'||path==='/artifacts/edge-translator-shim.js'))
+     matchSites(rows,tree,combinedSites.filter(([entry])=>(path==='/manager-app.js')!==['ISSUER','runKernelRequest'].includes(entry)));
    return;
  }
  if(!reviewedPairs.some(([b,e])=>b===browser&&e===edge))return;
