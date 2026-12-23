@@ -173,3 +173,38 @@ MCP and GraphQL agreed. Both engines refused the two wrong issuers
 and two foreign resources. The runtime declaration remains unaccepted.
 The offline replay supplies no live route, grant or installation receipt.
 Verify the actual service and cross-account isolation separately.
+
+### Two private accounts after restart
+
+Build [the corrected reader installation](browser-journeys.md#session-corrected-offline-installation)
+through `build/publisher-session-review.json` (ce175d47), then run
+
+```sh
+node tests/team-revisions.mjs
+```
+
+The test packages that exact image for the isolated review.test gateway
+with new in-memory issuer keys. These keys change the public model and
+request digests for each run. The published e83c4930 request belongs to
+the static fixture only. All MCP responses must come from the selected
+private ledger.
+
+Two disposable members enroll with separate signing and draft keys.
+The first previews and saves two app compiler projections through MCP.
+After the gateway restarts, a new SDK session must recover the same
+checkpoint and both operations. The second member gets the immutable
+reference and must receive `REVISION_UNAVAILABLE` for both open and build.
+The owner must rebuild the checkpoint with a bundle digest and
+`releaseReady=false`. The test retires the workspace and removes the
+temporary package and ledger.
+
+This tests member sessions within one process against the materialized
+gateway. Remote agent enrollment, delegated maintainer authority and
+publisher acceptance require separate evidence.
+
+On 23 December the ce175d47 run passed both refusals and rebuilt
+`blake3:a23d1bfc3c4f1c79f4db40e5f580f0830db717f6ee03f408487fca4c26234672`
+from the recovered revision. The earlier static review.test image
+a05a62a7 also matched source
+`blake3:30b7c28ebc803cb26f2f5cb708ca9cf15b43715d5d43282d3925f26d4548fa5d`
+through both compiler engines. All six files in its package verified.
