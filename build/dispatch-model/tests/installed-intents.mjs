@@ -1,3 +1,4 @@
+import {editorChoicesImage} from '../verifier/editor-choices.mjs';
 import {readerOptions} from './reader-options.mjs';
 import {sharedEnrollmentImage,streamIssuanceImage,drawerPolicyImage,enrollmentImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
@@ -15,6 +16,7 @@ const pins=new Map([
  ['--shared-enrollment',sharedEnrollmentImage],
  ['--stream-retry',streamRetryImage],
  ['--stream-session',streamSessionImage],
+ ['--editor-choices',editorChoicesImage],
  ['--combined-enrollment',combinedEnrollmentImage],
  ['--enrollment',enrollmentImage],
  ['--cutover',cutoverImage],
@@ -51,7 +53,7 @@ try{
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(image,pin){
- const name=['stream-issuance','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
+ const name=['stream-issuance','editor-choices','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;

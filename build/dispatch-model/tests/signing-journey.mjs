@@ -12,6 +12,8 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {readerSigningImage,readerMediaImage,marker} from '../verifier/signing-journey.mjs';
 import {setupFlowsImage} from '../verifier/setup-flows.mjs';
+import {editorChoicesImage} from '../verifier/editor-choices.mjs';
+import {combinedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {identityParts,setupParts} from './setup-apart.mjs';
 import {child as flowChild,parent as flowParent,signingRules,signingText} from '../bootstrap/signing-flows.mjs';
 const flag=name=>process.argv.includes('--'+name),portable=flag('portable'),engine=portable?'portable':'native',clone=structuredClone;
@@ -21,13 +23,15 @@ const read=name=>fs.readFileSync('build/'+name+'.json'),app=bundle=>bundle.asset
 // --combined takes the integrated #8 image of the day, without and with it.
 // --flows takes the order of work in the model, against the image before it.
 // --setup-flows runs signing on the interpreter after account setup joined it.
-const later=flag('setup-flows'),joint=later||flag('reader-signing');
+// --editor-choices also takes what a signature is checked against, and which
+// edits conflict, against the combined image before it.
+const choices=flag('editor-choices'),later=choices||flag('setup-flows'),joint=later||flag('reader-signing');
 if(joint)assert.ok(!flag('source')&&!flag('combined')&&!flag('flows'),'Choose one signing comparison');
-const early=flag('source'),combined=flag('combined'),flows=joint||flag('flows'),name=later?'setup-flows':joint?'reader-signing':flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
-const priorRaw=read(joint?'reader-media':flows?flowParent:combined?'clock-effects':'release-selection');
+const early=flag('source'),combined=flag('combined'),flows=joint||flag('flows'),name=choices?'editor-choices':later?'setup-flows':joint?'reader-signing':flows?flowChild:combined?'signing-journey-combined':'signing-journey',imageRaw=early?null:read(name);
+const priorRaw=read(choices?'combined-enrollment':joint?'reader-media':flows?flowParent:combined?'clock-effects':'release-selection');
 if(joint){
- assert.equal(sha(priorRaw),readerMediaImage);
- assert.equal(sha(imageRaw),later?setupFlowsImage:readerSigningImage);
+ assert.equal(sha(priorRaw),choices?combinedEnrollmentImage:readerMediaImage);
+ assert.equal(sha(imageRaw),choices?editorChoicesImage:later?setupFlowsImage:readerSigningImage);
 }
 const prior=JSON.parse(priorRaw),declared=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.type==='ExportNamedDeclaration'?n.declaration:n);
 const model=early&&flows?signingRules(JSON.parse(prior.assets[sourcePath].bodyText).runtime.signingJourney):early?JSON.parse(fs.readFileSync('models/signing-journey.json')):JSON.parse(JSON.parse(imageRaw).assets[sourcePath].bodyText).runtime.signingJourney;
@@ -95,6 +99,8 @@ if(!early&&!process.argv.some(a=>a.startsWith('--part='))){
 // their own tests are replaced by recorders.
 const roots=['loadPlatformData','refreshScmDrafts','refreshPersonalNamespacePrisms','setScmNamespaceScope','dismissScmDraft','signAndSubmitDraft','signAndPublishPersonalDraft','signAndPromoteProposal','signReviewedRow','queueControls','reviewDecision',...flows?['ensureLocalCustodyKey','reviewedProposal']:[]];
 const stubs=['el','gql','mcpCall','config','state','document','bindRow','crypto','confirm','setTimeout','console','pushNotification','loadExistingCustody','signPaeB64','reviewHandoff','checkedGraphOperations','assemblyReadback','proposalReview','checkedReviewStatement','finishGraphHandoff','checkPersonalStatement','recordPersonalCommit','mergePersonalPrisms',...flows?['custodyGetAllVaultKeys','renderCustodySummary']:[]];
+// The readback flows name these. Signing reads none of them.
+if(choices)stubs.push('endpoint','accountPage','ROLES');
 // Signing calls none of the acts of account setup and the identity check.
 if(later)stubs.push('localStorage','recordAccountAction',...new Set([...identityParts,...setupParts].filter(name=>![...stubs,'privateIdentity','accountMarker','localStorage','recordAccountAction'].includes(name))));
 function consoleOf(script){
@@ -374,7 +380,9 @@ if(!portable){
  // Drafts on an older parent.
  const hop=(from,to,ops,more={})=>proposal(40+Number(to.slice(1)),{status:'promoted',expectedRevision:from,candidateRevision:to,operations:ops,...more}),free=[{op:'add_node',prism:'otel',payload:{id:'z'}}];
  for(const [name,queue,head] of [['one step',[hop('p0','p1',free)],'p1'],['two steps',[hop('p0','p1',free),hop('p1','p2',free)],'p2'],['conflict',[hop('p0','p1',operations)],'p1'],['later conflict',[hop('p0','p1',free),hop('p1','p2',operations.slice(1))],'p2'],
-  ['unknown parent',[],'p1'],['two parents',[hop('p0','p1',free),hop('px','p1',free)],'p1'],['cycle',[hop('p2','p1',free),hop('p1','p2',free)],'p1'],['no operations',[hop('p0','p1',undefined)],'p1'],['not promoted',[hop('p0','p1',free,{status:'ready_to_sign'})],'p1']])
+  ['unknown parent',[],'p1'],['two parents',[hop('p0','p1',free),hop('px','p1',free)],'p1'],['cycle',[hop('p2','p1',free),hop('p1','p2',free)],'p1'],['no operations',[hop('p0','p1',undefined)],'p1'],['not promoted',[hop('p0','p1',free,{status:'ready_to_sign'})],'p1'],
+  // One thing differs from the edit in the draft, so the two don't conflict.
+  ...choices?[['another Prism',{prism:'other'}],['another change',{op:'remove_node'}],['another link',{uri:'uor://otel/c'},1]].map(([name,more,at=0])=>[name,[hop('p0','p1',[{...operations[at],...more}])],'p1']):[]])
   for(const yes of [true,false])for(const journey of ['submit','build'])await compare({...at(['proposals',queue],['workspace/revision',head],['graph/expectedRevision','p0'],['build/expectedRevision','p0'],['confirm',yes])},journey,'rebase '+name+' '+yes);
  for(const change of [{targetVersion:baseVersion},{targetVersion:'1.60.0'},{operations:[],prismModel:{prism:'x',uri:'uor://x',facets:{a:1}}},{operations:undefined,prismModel:{}},{operations:undefined,prismModel:{},draftId:undefined},{operations:undefined},{summary:undefined},{summary:'',draftId:undefined},{expectedRevision:undefined},{kind:'release'},{stagedDraftArtifacts:[{}]},{targetLayer:'personal'},{targetLayer:'personal',defaultVisibility:'shared'}])
   for(const journey of ['submit','build'])await compare({...facts,graph:{...facts.graph,...change},build:{...facts.build,...change}},journey,'draft '+JSON.stringify(change));

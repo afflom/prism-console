@@ -3,6 +3,7 @@ import {operationImage,grantUiImage} from './operation-review.mjs';
 import {graphVersionImage,grantVersionImage} from './graph-version.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {namespacePage,pageHelpers,compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
+import {choicePageHelpers,editorChoicesImage,signing as choices} from './editor-choices.mjs';
 import {committedCreation,flowCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
@@ -24,7 +25,7 @@ export function signingJourneyPart(source,drivers){
  assert.equal(count,1,'Missing or repeated signing projection');
  const {attempts}=model;
  assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
- assert.equal(sha(canonical({...model,attempts:6})),model.personal?namespacePage.rules:model.flows?flowsRules:rules,'Unreviewed signing rules');
+ assert.equal(sha(canonical({...model,attempts:6})),model.callbacks?choices.rules:model.personal?namespacePage.rules:model.flows?flowsRules:rules,'Unreviewed signing rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -34,7 +35,7 @@ export function signingJourneyPart(source,drivers){
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
  const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
  assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
- assert.equal(check[1],model.personal?namespacePage.compiled:model.flows?flowsCompiled:compiled,'The compiler checks other rules');
+ assert.equal(check[1],model.callbacks?choices.compiled:model.personal?namespacePage.compiled:model.flows?flowsCompiled:compiled,'The compiler checks other rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
  return [JSON.stringify(model)];
@@ -185,7 +186,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===editorChoicesImage?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
