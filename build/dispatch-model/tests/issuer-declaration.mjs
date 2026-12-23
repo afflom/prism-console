@@ -9,13 +9,14 @@ import {canonical} from '../verifier/canonical.mjs';
 
 const args=process.argv.slice(2);
 const indexes=new Map([
+ ['reader-reset','cd6d1fb4487bb8f8fa92effc4ed568fd58a7cef453a3973264415c45c158217b'],
  ['issuer-transport','a3332c8f233aa90f75b6b46f63d658d62781997d38fef63a92f8ba4e6b1be8d5'],
  ['shared-browser','df1a0f4980ccbae7ee4a10133bfa9b123ff0ef81c998369b792554f1da54cb09'],
  ['combined-browser','ea1ed1f199d15a3adbcd87fc52eb9b58059eeca599c00ee7f4da87c6ff302ec4']
 ]);
 const label=args[0]?.startsWith('--')?args.shift().slice(2):'issuer-transport';
 assert.ok(indexes.has(label)&&[1,2].includes(args.length)&&args.every(a=>!a.startsWith('--')),
- 'Supply [--shared-browser | --combined-browser] BRIDGE [REPORTS]');
+ 'Supply [--shared-browser | --combined-browser | --reader-reset] BRIDGE [REPORTS]');
 const [bridge,directory]=args,root=resolve(bridge);
 const load=name=>import(resolve(root,name+'.mjs'));
 const {runtimeReview}=await load('verifier/runtime-interface');
@@ -101,4 +102,37 @@ for(const key of Object.keys(flags)){
 assert.deepEqual(measurement.capability.failed,['runtime.accepted']);
 assert.deepEqual(measurement.admission.engines,generation.engines);
 assert.deepEqual(measurement.admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),[30,32]);
+if(label==='reader-reset'){
+ const saved=name=>readFileSync('../../docs/evidence/reader-reset/'+name+'.json');
+ assert.ok(saved('runtime-capabilities').equals(declaration));
+ assert.equal(table.kappa,'blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a');
+ // Report mismatches against the image's own rules. The disconnected
+ // publisher rehearsal checks the full rules, including the model hash.
+ const caps=JSON.parse(declaration);
+ for(const rank of [30,32]){
+  const {steps}=table.ranks.find(r=>r.rank===rank).ruleExpr;
+  assert.ok(steps.every(s=>['eq','min_len','valid_blake3'].includes(s.op)));
+  const unmet=steps.filter(s=>s.op==='eq'&&caps[s.path]!==s.value).map(s=>s.path);
+  assert.deepEqual(unmet,rank===30?['inPrismRuntimeComplete']:['inPrismRuntimeComplete','graphicalAuthoringOnly']);
+  for(const s of steps.filter(s=>s.op==='min_len'))assert.ok(caps[s.path].length>=s.value);
+ }
+ const review=JSON.parse(evidence('review'));
+ assert.equal(review.sha256,image);
+ assert.equal(review.identified.reviewSubjectBlake3,measurement.anchor.reviewSubjectBlake3);
+ const copy=structuredClone(bundle);
+ for(const name of ['standards-conformance-witness','capability-conformance-transcript']){
+  const key='/artifacts/'+name+'.json',bytes=saved(name);
+  assert.equal(sha(bytes),measurement.anchor.documents[key]);
+  copy.assets[key].bodyText=bytes.toString();
+ }
+ assert.equal(Buffer.byteLength(JSON.stringify(copy)),measurement.withBothBodies);
+ assert.equal(measurement.releaseReady,false);
+ const targets=decisions.modelTargets.filter(t=>t.library+t.mixed);
+ assert.equal(targets.length,15);
+ assert.equal(targets.reduce((n,t)=>n+t.library+t.mixed,0),315);
+ assert.equal(source.runtime.browsing.reader.actions,undefined);
+ assert.ok(bundle.assets['/manager-app.js'].bodyText.includes('if(l===s[e.tabs.launch])'));
+ console.table(targets.map(({entry,library,mixed})=>({entry,open:library+mixed})));
+}
+
 console.log({image,sha256:sha(declaration),bytes:declaration.length,coverage,flags,counts:decisions.counts});

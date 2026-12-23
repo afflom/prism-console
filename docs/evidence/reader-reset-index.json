@@ -1,0 +1,16 @@
+{
+  "imageSha256": "ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241",
+  "edgeSha256": "0e277d9e9e62c785f3f595bd35a9658fa65b6cf00b8963dfc9105246cf9aa727",
+  "reports": {
+    "generation": "c60150e723269bac4e9eebc73a3370c643c180fc2fbae8073342d618ae1edbf0",
+    "bindings": "bb4a3f8be289de8c9b746c6388f20f8ad4d52f61f119507fb02c2f24a16e47d3",
+    "fields": "005b4ee3a3f139625f2a151d00d9957b932962362674edc91509ce6bce868caf",
+    "isolation": "1c389c8dc274fbe1d89a2819d6f60d0517107a016cd6ca7e870d8a013ac0c70d",
+    "lineage": "995349d572140501e22e79fafaf69249b9aea912c85e369761686f70f765eebc",
+    "isolated-generations": "20cdde4bcd4466d9b536ec8230514a8106a4725e5cd8ab19157312ea371aa812"
+  },
+  "requests": {
+    "bindings": "c33ab60b5248d6bdcd0e7f46bacc3977cc682c38b52da0f052c332acceb69e2b",
+    "fields": "ac11af3cce4aba54213b541f01d21c1f3ea78749dadaef1ca8c27e25c6651663"
+  }
+}

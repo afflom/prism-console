@@ -57,6 +57,7 @@ if(scoped){
    const summary={refusedSigned,scope:'Local measurement of a refused candidate. No signing or release approval.',
      reviewedChild,anchor,measurement,capability:fresh,engines:report.engines,withBothBodies:bytes,
      remaining,subjectAfter:materialized.reviewSubjectBlake3,admission,releaseReady:false};
+   writeFileSync('build/'+image+'-standards-conformance-witness.json',body);
    writeFileSync('build/'+image+'-measurement.json',JSON.stringify(summary,null,2)+'\n');
  }
 

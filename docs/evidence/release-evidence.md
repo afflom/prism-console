@@ -1316,3 +1316,122 @@ The declaration remained 4,205 bytes with SHA-256
 Each attempt to assert either flag prematurely failed. The measured
 runtime.accepted result remains false and ranks 30 and 32 still refuse.
 No production installation or new publisher verdict is claimed.
+
+## Enrollment parent measured with both documents
+
+**Refused in isolation.** This is the unbound reader-reset image at
+[432521c](https://github.com/afflom/prism-console/blob/432521c/docs/evidence/stage-ports.md),
+SHA-256 `ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241`.
+No observation from the private revision fixture 4fb5dfd8 or later
+reader variants is included. The following are measured bodies for
+reproducing the refusal, with no publisher signature or release approval.
+
+| Exact document | SHA-256 |
+| --- | --- |
+| [Runtime declaration](reader-reset/runtime-capabilities.json) | `a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672` |
+| [Standards witness](reader-reset/standards-conformance-witness.json) | `1361d6f8f033129ce7aecf794a5c719c69caf9a5cf8d1ba5419e2a41ad51c095` |
+| [Capability transcript](reader-reset/capability-conformance-transcript.json) | `9ffc277d2fa752fbfd8f44bf9e8121b4d65536ea6dd9151e2547012805f2cbba` |
+
+Repeat the combined browser measurement commands above with
+`PRISM_MEASURE_IMAGE=reader-reset` and build/reader-reset.json.
+The witness and transcript are written under build with the image name
+as prefix. The [input](reader-reset-review.json) was 8,032,509 bytes.
+Removing 414 bytes of placeholders and adding 20,943 and 8,592 escaped
+bytes produced the [measured copy](reader-reset-measurement.json) at
+8,061,630 bytes, with 326,977 bytes remaining.
+
+Native and portable agreed on 36 positive and 79 negative standards cases.
+Of 11 capability checks covering 35 advertised capabilities, only
+`runtime.accepted` failed. All 21 mutations were refused. On 40 assets
+the fixture recorded 171 signatures, 170 writes, one refusal and 16
+rejected changes. The two documents cleared rank 28. Ranks 30 and 32
+still refused. All 12 signed local negative cases failed admission.
+
+### Enforced predicates and local evidence
+
+Both ranks require `inPrismRuntimeComplete` to be true. Rank 32 also
+requires `graphicalAuthoringOnly` to be true. These are the only failed
+equality checks in the image's rule table. The minimum lengths pass.
+The error at rank 30 is HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN even though
+`hostToolchainRequired` is already false. Rank 32 returns
+NON_GRAPHICAL_AUTHORING_FORBIDDEN. The publisher imposes no callback count.
+
+The local declaration check blocks both claims while application decisions
+remain unresolved. All observed graphical controls worked. They do not
+cover changing the emitted reader's launch branch. In this image
+`runtime.browsing.reader.launch` supplies a predicate, while
+`renderBrowserSurface` selects the app tab and calls
+`openPersonalAppStage` in JavaScript. The later reader-actions variant
+moves that choice into an ordered model. The unbound parent also predates
+the [reader identity fixes](https://github.com/afflom/prism-console/blob/ac40368/docs/evidence/stage-ports.md#check-the-navigation-owner-independently-of-the-drawer).
+A completed build in isolation does not resolve those display faults.
+
+The replay prints counts for all 15 open groups. The following ownership
+breakdown directs review. Counts include helpers that may be generic.
+
+| Review area | Open sites | Decisions or host interfaces to check |
+| --- | ---: | --- |
+| Home, streams, reader | 72 | Pin ownership, stream normalization, reader launch, app events |
+| Custody, delegation and account | 103 | Local key access, account effects and readback |
+| Editor and rebuild | 48 | Compiler invocation, workspace editing and presentation |
+| Interoperability and browser probes | 39 | Test sequence and sample selection |
+| Interaction handlers | 20 | Event registration and action dispatch |
+| Issuer, interop and edge | 33 | Identity exchange, projection, previews, kernel entry and bootstrap |
+
+### Independent declaration on the enrollment parent
+
+The [index](reader-reset-index.json) binds [six reports](reader-reset/)
+to ae4a084b and its worker 0e277d9e. Use the dispatch-model directory of
+#8 at 432521c as BRIDGE. Restore the candidate using #27 at dff5875 with
+`node tests/shared-browser-fixture.mjs --reader-reset` and place
+reader-reset.json under BRIDGE/build. From this branch's
+build/dispatch-model check the saved reports with
+
+```sh
+node tests/issuer-declaration.mjs --reader-reset "$BRIDGE"
+```
+
+For a fresh replay, use Chromium 156.0.8078.79 and Node 24.22.3. Set GEN to
+tests/self-generation-engines.mjs from #36 at ced7b69, SHA-256
+`feba889df11049f78a3756af0fe0aa96675ea6e838c2c84aab1faf048ff7b844`.
+Use absolute paths for BRIDGE and GEN. Set CHROMIUM to the browser executable.
+
+```sh
+(
+  set -e
+  cd "$BRIDGE"
+  export NODE_OPTIONS=--max-old-space-size=2950
+  image=build/reader-reset.json
+  digest=ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241
+  edge=0e277d9e9e62c785f3f595bd35a9658fa65b6cf00b8963dfc9105246cf9aa727
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge"
+  node tests/compiler-service-browser.mjs --bindings "$@"
+  node tests/compiler-service-browser.mjs --direct "$@"
+  node tests/runtime-isolation.mjs "$@"
+  node tests/runtime-lineage.mjs "$GEN" "$@"
+  node tests/isolated-generations.mjs "$@"
+  for report in bindings fields isolation
+  do
+    pin=$(sha256sum "build/review-$digest-$report.json" | cut -c1-64)
+    set -- "$@" "--$report-pin=$pin"
+  done
+  node tests/integrated-runtime.mjs "$@" --reports=build
+  set -- "--successor=$image" "--image-pin=$digest" "--edge-pin=$edge" --reports=build --index=build/reset-review-index.json
+  node tests/index-successor.mjs "$@"
+  node tests/runtime-admission.mjs "$@" --index-pin=cd6d1fb4487bb8f8fa92effc4ed568fd58a7cef453a3973264415c45c158217b
+)
+node tests/issuer-declaration.mjs --reader-reset "$BRIDGE" "$BRIDGE/build"
+```
+
+The saved and fresh runs matched. Chromium submitted 158 bindings covering
+1,011 options and 42 direct edits. Both engines reproduced 42 outputs,
+nine targets and three generations (ae4a084b, 9c03bff8,d1d8abcb).
+Isolated execution denied three source reads and subprocess execution
+and attempted zero fetches. The inventory had 832 modeled functions,
+no inherited handlers, 717 generic callbacks and 315 open callbacks.
+
+The declaration remained 4,205 bytes with SHA-256
+`a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672`.
+Each attempt to assert either flag prematurely failed. The measured
+runtime.accepted result remains false and ranks 30 and 32 still refuse.
+No production installation or new publisher verdict is claimed.
