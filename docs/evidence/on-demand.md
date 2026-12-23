@@ -80,3 +80,24 @@ The connected 1.51.0 draft and graph operations cannot register a signed
 resolver selection or bind the publisher's private directory and route.
 A publisher run requires those operator capabilities at activation time.
 The included test adapter cannot supply publisher authority.
+
+## Member restart on the new workspace
+
+Build the [reviewed bound image](reviewed-origin.md). Set ENROLLMENT and
+FOUNDING to absolute build/dispatch-model directories from #10 ef143cda
+and #46 0054c142. Run from #35 with CHROMIUM set to the browser executable.
+
+```sh
+node tests/on-demand-member.mjs "$ENROLLMENT" "$FOUNDING"
+```
+
+This test generated fresh keys for dd10b701, started a new workspace,
+checked 63 enrollment responses across three restarts and retained the
+click profile. The same process privately captured the validated member
+public key. The stale steward sequence failed before restart. Applying
+the disposable detached approval to the current gateway changed MCP
+authority from member to maintainer, while GraphQL retained member and
+both reads agreed on the key. The transition checked 12 responses with
+zero off ledger. The workspace was then stopped and retired. Counts can
+vary with browser timing. The installation receipt and approval were test
+inputs only and were never written as publisher evidence.
