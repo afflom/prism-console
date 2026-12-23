@@ -70,3 +70,21 @@ node tests/package-handoff.mjs build/peer-profile build/peer-media build/peer-sh
 All three intended pairs passed. All six cross-pairs failed, as did changing
 pinned.mjs, changing the slot, supplying partial package inputs and trying
 to replace the private output. These checks used disposable receipt data.
+
+## Custody and assistants
+
+With #27 cbbb5a5, use the same shell package and the expanded runner.
+
+```sh
+node tests/slot-peer.mjs build/peer-shell-v2 --browser --capture "$JOURNEYS" --onboarding --profile-fix --media --shell --assistants
+```
+
+The [22-journey run](shell-custody.json) includes both request and
+manifest digests. It used 44 separate contexts, seven slot restarts and
+nine disposable ledger writes. The owner read confirmed the private
+contact and organization and the same 160 by 160 photo in three views.
+Delegated reads worked across restart and failed before grant and after
+revocation. The account export preserved the original owner key. The
+OAuth check required exact errors including four 400 responses and a 410.
+Each missing receipt independently lost its journey. 15 remain incomplete.
+The run used the earlier control image, without the later ownership fix.
