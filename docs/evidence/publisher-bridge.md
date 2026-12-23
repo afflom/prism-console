@@ -706,3 +706,40 @@ all seven discovery headers in addition to the four counted MCP headers.
 The manifests are c6e14abb (OAuth), 0638f7a9 (peer) and 69fb0b5b
 (alternate). verifyModeledInstallation returns origin from the checked
 request alongside the verified ledger for downstream origin checks.
+
+### Isolated OpenID issuer with full discovery
+
+An optional openid section on the reviewed Testnet origin model enables
+a separate issuer package. Its clients array contains client_id,
+redirect_uri and algorithm for each reviewed client. Its keys array
+contains only the RS256 and EdDSA public JWKs in that order, each with
+use sig and kid derived as issuer- followed by the SHA-256 of its public
+SPKI DER. See tests/issuer-slot.mjs for construction. The model, image
+and request review procedure above still applies. The verified result
+also supplies jwksSha256 for the #34 replay.
+
+The compiler projects the same isolated policy into the host guard,
+issuer, protocol discovery and JWKS. Startup requires nonextractable
+holder key pairs in options.openid.keys indexed by algorithm. It checks
+their public halves against the pinned request and verifies a fresh
+signature from each private half. Client selection comes from the request.
+Never include private keys in the package. The inner slot retains the
+ledger check and isolated storage. Packages without the optional section
+keep the previous OpenID refusal.
+
+Run with RELEASE set to #34 at 14cdc1b's absolute build/dispatch-model
+directory, or omit the last argument to run just the issuer checks.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/issuer-slot.mjs "$RELEASE"
+```
+
+Each run creates a temporary package with fresh public keys. A foreign
+origin, absent keys, unrelated keys and a mismatched private half fail.
+Two opens each matched the four documents to project_oauth. Each of
+#34's two captures observed eight calls across MJ-19, MJ-20 and MJ-48
+and rejected two ledger substitutions. Both Chromium consent flows
+verified signed ID tokens and matching user info after cold reopen.
+Wrong verifier, repeated code and ID token as bearer failed for both.
+These are local controls. They supply no external provider credentials,
+publisher receipt or real ChatGPT grant.

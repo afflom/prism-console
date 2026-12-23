@@ -54,12 +54,23 @@ if(peer){
  const required=guard.unless.$equal[1].$canonical.$data;
  assert.deepEqual(required,source.runtime.interop);
  required.audience=peerAudience;
+ if(model.openid){
+   const issuer=plan.output.checks.find(c=>c.error==='INVALID_ISSUER_POLICY');
+   const pinned=issuer.unless.$all.at(-1).$equal[1].$canonical;
+   assert.deepEqual(pinned.$data,source.runtime.issuer.discovery);
+   pinned.$data=local(pinned.$data);
+ }
  if(fn.layouts)fn.layouts=[layout()];
  source.library='blake3:'+host.blake3Hex(pack(lib));
  assets.set(sourcePath,{body:pack(source)});
  assets.set(library,{body:pack(lib)});
  compiler=Buffer.from((await build(wasmBytes)).wasmBase64,'base64');
  source.runtime.interop.audience=peerAudience;
+ if(model.openid){
+   source.runtime.issuer.discovery=local(source.runtime.issuer.discovery);
+   source.models[oauth].openidConfiguration=structuredClone(source.runtime.issuer.discovery);
+   source.models[oauth].jwks={keys:model.openid.keys};
+ }
  assets.set(sourcePath,{body:pack(source)});
 }
 const child=await build(compiler);

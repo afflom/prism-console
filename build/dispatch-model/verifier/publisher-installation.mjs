@@ -88,7 +88,7 @@ export function peerRequest(bytes){
 // Supply the reviewed model and image pins independently of the slot.
 // This path is deliberately separate from the historical operator request.
 export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
- const {origin,peerAudience,client}=readTestnetOrigin(modelBytes,modelSha256);
+ const {origin,peerAudience,client,openid}=readTestnetOrigin(modelBytes,modelSha256);
  assert.match(imageSha256,/^[a-f0-9]{64}$/);
  const request=describe(bytes,imageSha256);
  const {assets}=JSON.parse(bytes);
@@ -104,6 +104,18 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
  assert.deepEqual(oauth.protectedResourceMetadata.authorization_servers,[origin]);
  assert.equal(oauth.protectedResourceMetadata.resource,origin+'/mcp');
  request.bindings[interop.binding]='publisher-anchored identity authorities';
+ if(openid){
+   const {issuer}=read('/artifacts/prism-workspace-source.json').runtime;
+   assert.equal(issuer.binding,'PRISM_OPENID');
+   assert.equal(issuer.publisher,request.publisher);
+   assert.deepEqual(issuer.discovery,oauth.openidConfiguration);
+   assert.deepEqual(oauth.jwks,{keys:openid.keys});
+   assert.deepEqual(read('/.well-known/jwks.json'),oauth.jwks);
+   for(const [field,path] of Object.entries({issuer:'',authorization_endpoint:'/oauth/identity/authorize',
+     token_endpoint:'/oauth/identity/token',userinfo_endpoint:'/oauth/identity/userinfo',jwks_uri:'/.well-known/jwks.json'}))
+     assert.equal(issuer.discovery[field],origin+path);
+   request.openid=openid;
+ }
  return {...request,modelSha256,interop,authorization:{origin,clientId:client.client_id,
    redirectUri:client.redirect_uris[0],resource:oauth.protectedResourceMetadata.resource}};
 }
@@ -111,5 +123,6 @@ export function modeledRequest(bytes,modelBytes,{modelSha256,imageSha256}){
 export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,trustedReceiptSha256){
  const request=modeledRequest(bytes,modelBytes,pins);
  assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed request');
- return {...verifyReceipt(request,receiptBytes,trustedReceiptSha256),origin:request.authorization.origin};
+ return {...verifyReceipt(request,receiptBytes,trustedReceiptSha256),origin:request.authorization.origin,
+   ...(request.openid?{jwksSha256:sha(canonical({keys:request.openid.keys}))}:{})};
 }

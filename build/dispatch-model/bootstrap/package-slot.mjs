@@ -46,6 +46,13 @@ if(peer){
    slot=slot.replace(before,after);
  }
 }
+const issuer=custom&&JSON.parse(request).openid;
+if(issuer){
+ const disabled=slot.indexOf("     if((url.pathname.startsWith('/oauth/identity/')");
+ const dispatch=slot.indexOf('     return worker.fetch(req,env);',disabled);
+ assert.ok(disabled>0&&dispatch>disabled);
+ slot=slot.slice(0,disabled)+slot.slice(dispatch);
+}
 const files={
  'publisher-testnet.json':bytes,'publisher-installation-request.json':request,
  'storage.mjs':readFileSync('publisher/storage.mjs'),'slot.mjs':slot,
@@ -53,7 +60,7 @@ const files={
 };
 if(isolated){
  files['pinned.mjs']=slot;
- files['slot.mjs']=readFileSync('publisher/oauth-slot.mjs');
+ files['slot.mjs']=issuer?readFileSync('publisher/issuer-slot.mjs','utf8').replace('REQUEST_PIN',expected):readFileSync('publisher/oauth-slot.mjs');
 }
 mkdirSync(out,{mode:0o700});
 const hashes=[];
