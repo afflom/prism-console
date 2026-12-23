@@ -1292,3 +1292,28 @@ The receiver rejected runtime-capabilities.json, standards-conformance-witness.j
 and capability-conformance-transcript.json under /artifacts/. The command
 propagated exit 1, the inventory hash was null, the queue was unchanged
 and no submission occurred. A complete publisher inventory remains open.
+
+#### J-29 ordered receiver inputs
+
+With the same BRIDGE and #38 at 132f0f2 as STABLE, use the two
+dispatch-model directories as arguments from the #27 dispatch-model directory.
+
+```sh
+node tests/operator-stage-inputs.mjs "$BRIDGE" "$STABLE" --combined-browser
+```
+
+The browser plan and independent receiver must agree on every path
+and base64 payload in sequence. For each part the SHA-256 input is
+the path, a NUL byte, the base64 text and a newline.
+
+| Input | Parts | Stream SHA-256 |
+| --- | ---: | --- |
+| Candidate 72effce9 | 382 | `fd56a4b79c3c1a184dee26ea387fc7da4f600203cde4e145b4599ae9c6b88dd6` |
+| Installation 433f5b29 | 383 | `d469615d278e369fdcc5524b77db20f9ec2a153cfaec34f0c7dcf76492ec9558` |
+| Four edits df1b9a92 | 383 | `5f6d0c5445d3068ae0a8ce4497bb8372bcbcafeb49b33466fc3b2c95e4233c24` |
+| Title only 4ebba421 | 383 | `16d2be351211ad7cf235e137cc9e43cdeb7c4397142ec9a28deddbaa937f8ad9` |
+
+The test rejects the three other streams paired with the four-edit
+successor. It also rejects a title edit, an absent successor and the
+installed image paired with the correct stream. All inputs are unsigned.
+No parts were sent to a publisher.
