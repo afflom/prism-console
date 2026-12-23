@@ -14,8 +14,11 @@ const sites=[...read('primitive-review').candidates,...previous.sites.map(site=>
  ...site,entry:previous.entry,owner:previous.owner,path:browser
 }))];
 assert.equal(sites.length,16);
-const raw=readFileSync('build/lexical.json');
-assert.equal(sha(raw),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
+const combined=process.argv.includes('--combined');
+const prior=readFileSync('build/lexical.json');
+assert.equal(sha(prior),'4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc');
+const raw=combined?readFileSync('build/measurement-combined.json'):prior;
+if(combined)assert.equal(sha(raw),'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547');
 const bundle=JSON.parse(raw),review=runtimeReview(bundle);
 const report={image:sha(raw),scope:'Exact source matches for independent review only',modules:[]};
 for(const path of [browser,edge]){
@@ -24,7 +27,10 @@ for(const path of [browser,edge]){
  const inventories=[review.callbacks.modules.find(m=>m.path===path).rows];
  if(path===edge)inventories.push(edgeCallbackInventory(bundle).rows);
  const results=[];
- for(const rows of inventories){
+ const original=JSON.parse(prior).assets[path].bodyText;
+ const oldTree=parse(original,{ecmaVersion:'latest',sourceType:'module'});
+ const structural=n=>sha(JSON.stringify(n,(key,value)=>['start','end','loc'].includes(key)?undefined:value));
+ if(!combined)for(const rows of inventories){
    const initial=structuredClone(rows);
    const recorded=read('studio-site-comparison').modules.find(m=>m.path===path).sites;
    const locate=(items,site)=>items.find(r=>r.entry===site.entry).callbacks.find(c=>
@@ -76,8 +82,18 @@ for(const path of [browser,edge]){
    for(const record of matches)assert.deepEqual(record,matches[0]);
    assert.ok(matches[0],owner+" "+name);
    results.push({entry,owner,name,sha256,location:matches[0]});
+   if(combined){
+     assert.ok(matches[0]);
+     const old=oldTree.body.filter(n=>n.id?.name===owner);
+     assert.equal(old.length,1);
+     const before=original.slice(old[0].start,old[0].end),after=text.slice(fn.start,fn.end);
+     assert.equal(structural(fn),structural(old[0]),owner);
+     if(owner==='checkPersonalStatement')assert.equal(before.length-after.length,2);
+     else assert.ok(before===after,owner);
+     results.at(-1).enclosing={prior:sha(before),current:sha(after),tree:structural(fn)};
+   }
    console.log(owner,name,matches[0]);
  }
  report.modules.push({path,sha256:sha(text),inventories:inventories.length,sites:results});
 }
-writeFileSync('build/studio-site-comparison.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(combined?'build/combined-site-comparison.json':'build/studio-site-comparison.json',JSON.stringify(report,null,2)+'\n');

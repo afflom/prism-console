@@ -851,3 +851,9 @@ measurement-combined-report. The [combined comparison](measurement-combined-repo
 matches all 26 rows including the J-14 refusal. The combined image uses
 8,358,993 bytes, leaving 30,028 bytes for both documents, 493 bytes above
 the historical estimate. Only actual evidence can establish fit.
+
+Run `node tests/studio-site-comparison.mjs --combined` for the
+[16 callback comparisons](combined-site-comparison.json) against 4931d293.
+All callback spans match. Fifteen enclosing functions are byte-identical.
+checkPersonalStatement is two bytes shorter with the same syntax tree
+after excluding source positions. The comparison grants no approvals.
