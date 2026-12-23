@@ -1,0 +1,74 @@
+[
+  {
+    "image": "compact-browser",
+    "sha256": "5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d",
+    "controller": "690464f9d0e8b0bfcf236d5e88e702342eb87db6741e83b529e83ee97cfc881e",
+    "entry": "loadPlatformData",
+    "owner": "renderStudioFields",
+    "accepted": 10,
+    "refused": 22,
+    "sites": [
+      {
+        "name": "parseTypedValue",
+        "sha256": "13d9245960fbc16116847723ef2e0d089deee6e9c3483fa6dda208477fa1e584",
+        "source": "(rawStr,origVal)=>{\nif(typeof origVal==='boolean'){\nif(rawStr==='true')return true;\nif(rawStr==='false')return false;\nthrow Error('Boolean value required (true or false).');\n}\nif(typeof origVal==='number'){\nlet n;\ntry{if(rawStr===rawStr.trim())n=JSON.parse(rawStr)}catch{}\nif(!Number.isFinite(n))throw Error('Finite numeric value required.');\nreturn n;\n}\nif(origVal===null){if(rawStr===''||rawStr==='null')return null;throw Error('This field is null. Change its type in the raw JSON.');}if(typeof origVal==='object'){const kind=v=>Array.isArray(v)?'array':v===null?'null':typeof v;const sameTypes=(a,b)=>kind(a)===kind(b)&&(a===null||typeof a!=='object'||\nObject.keys(b).every(key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])));const next=JSON.parse(rawStr);if(!sameTypes(origVal,next))throw Error('Keep the type of every existing nested value.');return next;}return rawStr;}"
+      },
+      {
+        "name": "kind",
+        "sha256": "8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec",
+        "source": "v=>Array.isArray(v)?'array':v===null?'null':typeof v"
+      },
+      {
+        "name": "sameTypes",
+        "sha256": "6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f",
+        "source": "(a,b)=>kind(a)===kind(b)&&(a===null||typeof a!=='object'||\nObject.keys(b).every(key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])))"
+      },
+      {
+        "name": "(anonymous)",
+        "sha256": "08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849",
+        "source": "key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])"
+      },
+      {
+        "name": "visit",
+        "sha256": "409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709",
+        "source": "(v,path)=>{if(v!==null&&typeof v==='object'&&Object.keys(v).length){for(const key of Object.keys(v))if(!h.includes(key))visit(v[key],[...path,Array.isArray(v)?Number(key):key]);}else f.push([path,v]);}"
+      }
+    ]
+  },
+  {
+    "image": "short-scopes",
+    "sha256": "317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584",
+    "controller": "690464f9d0e8b0bfcf236d5e88e702342eb87db6741e83b529e83ee97cfc881e",
+    "entry": "loadPlatformData",
+    "owner": "renderStudioFields",
+    "accepted": 10,
+    "refused": 22,
+    "sites": [
+      {
+        "name": "parseTypedValue",
+        "sha256": "13d9245960fbc16116847723ef2e0d089deee6e9c3483fa6dda208477fa1e584",
+        "source": "(rawStr,origVal)=>{\nif(typeof origVal==='boolean'){\nif(rawStr==='true')return true;\nif(rawStr==='false')return false;\nthrow Error('Boolean value required (true or false).');\n}\nif(typeof origVal==='number'){\nlet n;\ntry{if(rawStr===rawStr.trim())n=JSON.parse(rawStr)}catch{}\nif(!Number.isFinite(n))throw Error('Finite numeric value required.');\nreturn n;\n}\nif(origVal===null){if(rawStr===''||rawStr==='null')return null;throw Error('This field is null. Change its type in the raw JSON.');}if(typeof origVal==='object'){const kind=v=>Array.isArray(v)?'array':v===null?'null':typeof v;const sameTypes=(a,b)=>kind(a)===kind(b)&&(a===null||typeof a!=='object'||\nObject.keys(b).every(key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])));const next=JSON.parse(rawStr);if(!sameTypes(origVal,next))throw Error('Keep the type of every existing nested value.');return next;}return rawStr;}"
+      },
+      {
+        "name": "kind",
+        "sha256": "8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec",
+        "source": "v=>Array.isArray(v)?'array':v===null?'null':typeof v"
+      },
+      {
+        "name": "sameTypes",
+        "sha256": "6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f",
+        "source": "(a,b)=>kind(a)===kind(b)&&(a===null||typeof a!=='object'||\nObject.keys(b).every(key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])))"
+      },
+      {
+        "name": "(anonymous)",
+        "sha256": "08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849",
+        "source": "key=>!Object.hasOwn(a,key)||sameTypes(a[key],b[key])"
+      },
+      {
+        "name": "visit",
+        "sha256": "409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709",
+        "source": "(v,path)=>{if(v!==null&&typeof v==='object'&&Object.keys(v).length){for(const key of Object.keys(v))if(!h.includes(key))visit(v[key],[...path,Array.isArray(v)?Number(key):key]);}else f.push([path,v]);}"
+      }
+    ]
+  }
+]

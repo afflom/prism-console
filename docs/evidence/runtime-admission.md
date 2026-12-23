@@ -503,3 +503,27 @@ the recorded location or digest fails the site check.
 On 5d101955 and 317617da the reviewed counts are 652 application and
 177 generic, with 829 total unchanged. The earlier 663 and 166 counts in
 historical signing reports remain correct for those other images.
+
+### Typed Studio fields on the integrated runtime
+
+```sh
+node tests/studio-primitives.mjs
+CHROMIUM=/usr/bin/chromium node tests/studio-types-browser.mjs --short-scopes
+```
+
+The [five field helpers](studio-primitives.json) come from the same
+renderStudioFields declaration on 5d101955 and 317617da. Only the pinned
+fragment runs in an isolated JavaScript context, with the field policy
+from the installed UI model. It accepted ten conversions and refused 22
+per image. The traversal preserved numeric array positions, empty lists
+and objects, and omitted blocked names. Adding one more blocked name
+removed just that leaf. The parser checks types at retained JSON paths.
+It does not enforce required properties or operation-specific types.
+
+The [Chromium run](short-studio.json) on 317617da exercised the complete
+page with a disposable key and simulated ledger. The kernel refused a
+wrong field type. Editing after preparation produced no submission.
+The final signed operations matched the displayed list plus the Testnet
+signal. No publisher request was made. Operation choice, schema rules,
+label construction, submission and signing remain separate from the five
+helpers. No callback classification changes in this run.

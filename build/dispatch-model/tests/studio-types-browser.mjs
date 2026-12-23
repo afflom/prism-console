@@ -4,6 +4,8 @@
 //   CHROMIUM=<browser executable> node tests/studio-types-browser.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {shortScopes,scopePath,scopePin} from './scope-image.mjs';
 import {chromium} from 'playwright';
 import {mixedBatch,reviewEdit,reviewStage,reviewStatement,semanticDiff} from '../verifier/studio-types.mjs';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
@@ -11,7 +13,9 @@ import {capturedPosts} from './fixtures.mjs';
 
 const here=path=>new URL(path,import.meta.url);
 const expanded=process.argv.includes('--expanded');
-const bundle=JSON.parse(fs.readFileSync(here(expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json')));
+const input=fs.readFileSync(here(shortScopes?'../'+scopePath:expanded?'../build/runtime-expanded.json':'../build/studio-types-bundle.json'));
+if(shortScopes)assert.equal(createHash('sha256').update(input).digest('hex'),scopePin);
+const bundle=JSON.parse(input);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
 const kernel={publisherDirectory:fixtureDirectory(),...decoded,compiled:await host.compileKernel(decoded.wasmBytes)};
@@ -168,7 +172,7 @@ try{
  const signal=reviewStatement(later,statement.predicate);
  assert.equal(Buffer.from(capturedPosts.at(-1).spec.content.envelope.payload,'base64').toString(),envelope.payloadBase64);
  assert.deepEqual(errors,[]);
- const report={environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
+ const report={...(shortScopes?{bundleSha256:scopePin}:{}),environment:'local fixture in Chromium '+browser.version()+', disposable Ed25519 key, simulated ledger',
   bundleSha256:(await import('node:crypto')).createHash('sha256').update(JSON.stringify(bundle)).digest('hex'),
   fields:labels,diff:[change],
   steps:['click Advanced Raw JSON','fill the operation list','click operation #2','click the field, select all, type 45','type yes into sampled (refused)','type none into parent (refused)',
@@ -176,7 +180,7 @@ try{
   lastAccepted:{seconds:keptSeconds,count:keptCount},serverTypeRefusal:serverVerdict.contradictions.map(c=>c.code),
   editAfterPreparation:'Graph changed. Review it again.',submittedWhileEdited:0,finalBatchDiff:semanticDiff(result,later),
   signedStatement:{operationsEqualShownList:true,appendedSignal:signal.payload.prism,candidate:answer.candidateUuid},pageErrors:errors.length};
- fs.writeFileSync(here(expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(here(shortScopes?'../build/short-studio.json':expanded?'../build/expanded-studio.json':'../build/studio-types-browser.json'),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
  console.log('typed Studio fields in Chromium: passed');
 }finally{await browser.close()}
