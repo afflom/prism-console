@@ -25,7 +25,12 @@ export function releaseModelPart(runtime){
  if(Object.hasOwn(runtime,'edgeCalls')){
    const check=output.checks.find(c=>c.error==='INVALID_RELEASE_SELECTION');
    const clock=sha(canonical(check));
-   const editable=clock==='ee07679d5cefed4fd3d5d96693cf20b35307d930ef212a412c24b0c285578eb6';
+   const effects=Object.hasOwn(runtime,'edgeEffectPolicy');
+   if(effects){
+     assert.equal(clock,'52caff1957b91d9491e81d0137fd6b86957579c418e455a2c27e286ea6aa9392','Changed combined release and effect check');
+     tail.unshift(';const edgeEffectPolicy=',{$json:{$get:[input('runtime'),'edgeEffectPolicy']}});
+   }
+   const editable=effects||clock==='ee07679d5cefed4fd3d5d96693cf20b35307d930ef212a412c24b0c285578eb6';
    if(!editable)assert.equal(clock,'9c8dfa90f8d6458c0f898a03c59adc6aeed5de015f05dec41bc601de8d6beb1f');
    const {streamKeepaliveMs}=runtime.edgeCalls;
    assert.ok(Number.isSafeInteger(streamKeepaliveMs)&&streamKeepaliveMs>=15000&&streamKeepaliveMs<=(editable?30000:15000));

@@ -248,7 +248,7 @@ export function installEdgeEffectPolicy(source,lib,host,policy=defaultPolicy){
  installEdgeEffectPolicyDriver(lib);
 }
 
-export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolicy,portable=false}={}){
+export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolicy,portable=false,installProfile}={}){
  const base=JSON.parse(baseBytes);
  const host=await loadHost(base.assets[edgePath].bodyText);
  const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'fixture');
@@ -275,6 +275,7 @@ export async function buildEdgeEffectPolicyBundle(baseBytes,{policy=defaultPolic
  const nextHost=await loadHost(intermediate.assets[edgePath].bodyText);
  const [midSource,midLib]=[sourcePath,libraryPath].map(p=>JSON.parse(intermediate.assets[p].bodyText));
  installEdgeEffectPolicyDriver(midLib);
+ if(installProfile)installProfile(midLib);
  const child=await rebuild(intermediate,midSource,midLib);
  const childBytes=pack(child);
  assert.ok(childBytes.length<8388608,'Child bundle exceeds release size limit');
