@@ -162,7 +162,7 @@ export function classifyCallbacks(bundle){
    const projected=Boolean(handoff?.successor);
    const policy=path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').graph?.authoring?.releasePolicy;
    const inventory=path==='/manager-app.js'&&successorInventory(tree,text,projected,Boolean(handoff?.steps?.commit),
-     Boolean(policy?.version),Boolean(policy?.review));
+     Boolean(policy?.version),Boolean(policy?.review),Boolean(policy?.decision));
    const served=Boolean(inventory);
    if(projected)assert.ok(served,'Missing successor consumer');
    const ranges=modelRanges(bundle,path);

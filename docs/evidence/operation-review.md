@@ -73,3 +73,50 @@ The nine digests above matched the generated wire and checkOperations
 functions and their previously unreviewed nested predicates. The other
 two nested predicates already had reviews. This check does not establish
 receipt admission or approve the enclosing releaseReview function.
+
+## Proposal authorization and countersignatures
+
+The nine independent approvals from [8012779051](https://github.com/afflom/prism-console/pull/8#issuecomment-8012779051)
+are bound to their releaseReview owner. The two previously reviewed
+predicates keep separate pins. Eighteen digest and owner substitutions
+failed on both f68290ec and the successor below. Both engines refused
+all four operation policy mutations. The default issuer UI diagnostic
+5f626c4c retained 741 reviews with 74 open after this update.
+
+```sh
+node bootstrap/measured-operands.mjs --proposal-decisions
+node tests/stage.mjs --bundle build/proposal-decisions.json
+node tests/release-artifact-review.mjs --operation-review
+node tests/release-artifact-review.mjs --proposal-decisions
+node tests/operation-wire-review.mjs --proposal-decisions
+node tests/operation-review.mjs --proposal-decisions
+node tests/operation-review.mjs --proposal-decisions --compiler
+```
+
+The [decision rules](../../build/dispatch-model/models/proposal-decisions.json)
+extend the same guarded release policy. Both engines produced
+`1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73`,
+8,177,829 bytes with 210,778 available. Each passed 17 script chunks and
+86 staging checks. The edge worker is identical to f68290ec. This
+variant is independent of the issuer UI diagnostic.
+
+The installed proposalReview wrapper and releaseReview code matched
+independent graph statements on studio, SCM and MCP at three parent
+versions. Each of the two artifact types and both kernel routes refused
+ten changed inputs. Each kernel route also refused eight changes during
+the parent refresh before reaching the signing callback. Replacing
+an admitted receipt with an identical copy failed. All decision fields
+were read. The independent signing test matched four inputs and refused
+44 altered requests. The 83 operation comparisons and 24 rule checks
+still pass. These tests use a local receipt fixture and signing recorder.
+
+742 reviewed callbacks remain intact, with 73 open. The following five
+remain for independent review under recordAccountAction.
+
+| Callback | SHA-256 |
+| --- | --- |
+| releaseReview | `21cf0b5e6910373be3b91d35300de7b844a6fde6170152dbed7364eeefa2c042` |
+| compare | `ca3a0c0a133995d9ac773e578b019b9c4960ffa392f634ed10877ef61177e6bb` |
+| authorize | `7ea9b1e0cf705e6ab8a52396b3555e95fbf1ac82e8932236bdf713729ad25e67` |
+| countersign | `af577cfc00efcb45f77a11d124253b36bad0f49f999399aaa50a4a41f8d7479e` |
+| proposalReview | `39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf` |

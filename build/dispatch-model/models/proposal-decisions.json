@@ -1,0 +1,19 @@
+{
+ "live":"graph",
+ "versions":{"implicit":"default","explicit":"successor"},
+ "artifacts":"stagedArtifacts",
+ "predicate":{"prefix":"https://uor.foundation/predicates/","suffix":"/v1"},
+ "errors":{
+  "route":"Unsupported proposal route.",
+  "parent":"Refresh the proposal parent.",
+  "version":"Version and release intent disagree.",
+  "field":"Missing proposal field.",
+  "prepared":"Proposal receipt changed.",
+  "stale":"Stale proposal parent.",
+  "receipt":"Release receipt changed.",
+  "draft":"Draft, prepared statement or signer changed.",
+  "selection":"Artifact selection changed.",
+  "content":"Artifact content changed.",
+  "predicate":"Artifact predicate changed."
+ }
+}

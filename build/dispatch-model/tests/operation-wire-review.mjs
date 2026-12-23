@@ -1,3 +1,4 @@
+import {decisionImage,proposalDecisions} from '../verifier/proposal-decisions.mjs';
 // Check the complete emitted authorization path against independently
 // assembled statement bytes. Receipt admission and signing are local spies.
 import assert from 'node:assert/strict';
@@ -12,10 +13,11 @@ import {operationImage,operationReview} from '../verifier/operation-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
 const bytes=x=>Buffer.from(x),base64=x=>bytes(x).toString('base64');
+const decision=process.argv[2]==='--proposal-decisions';
 const parent=process.argv[2]==='--parent';
-assert.equal(process.argv.length,parent?3:2);
-const raw=readFileSync(parent?'build/grant-version.json':'build/operation-review.json');
-assert.equal(sha(raw),parent?grantVersionImage:operationImage);
+assert.equal(process.argv.length,decision||parent?3:2);
+const raw=readFileSync(decision?'build/proposal-decisions.json':parent?'build/grant-version.json':'build/operation-review.json');
+assert.equal(sha(raw),decision?decisionImage:parent?grantVersionImage:operationImage);
 const page=JSON.parse(raw).assets['/manager-app.js'].bodyText;
 const nodes=parse(page,{ecmaVersion:'latest',sourceType:'module'}).body;
 function declaration(name){
@@ -24,7 +26,7 @@ function declaration(name){
  return page.slice(found[0].start,found[0].end);
 }
 const code=declaration('releaseReview');
-assert.equal(sha(code),parent?graphConsumer:operationReview.consumer);
+assert.equal(sha(code),decision?proposalDecisions.consumer:parent?graphConsumer:operationReview.consumer);
 const {protocol,testnet}=Function(declaration('reviewProtocol')+declaration('testnetReview')+
  'return {protocol:reviewProtocol,testnet:testnetReview}')();
 const {namespace,suffix,envelope,candidate,policy}=protocol;
