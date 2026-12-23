@@ -44,3 +44,58 @@ even with matching discovery.
 These are offline checks. The Foundation operator must review the actual
 origin, public keys, clients, image and request independently before
 packaging. No signed resolver, installed slot or receipt is implied.
+
+## Operator gateway
+
+For a modeled issuer package use the [Foundation operator procedure](publisher-bridge.md#foundation-operator-procedure)
+for private storage, backup, resolver configuration and recovery. Use the
+actual reviewed image and its ordered parts in place of the older fixed
+image. After separate review of the three input pins, package it using
+
+```sh
+node bootstrap/package-slot.mjs "$NEW_DIRECTORY" --model-grants \
+  "$PUBLIC_MODEL" "$MODEL_PIN" "$IMAGE" "$IMAGE_PIN" "$REQUEST_PIN"
+```
+
+Have the operator independently authenticate the resulting manifest and
+provision the ledger exactly once. Use one immutable, read-only package
+directory per version. A trusted Node gateway needs
+`publisher/gateway.mjs` and `verifier/slot-package.mjs` in their relative
+locations outside the package. Mount it on the isolated route only.
+
+```js
+import {mountTestnet} from './publisher/gateway.mjs';
+const gateway = await mountTestnet({
+  packageDirectory,
+  pins: {origin, imageSha256, ledgerSha256, slotSha256, requestSha256, packageManifestSha256},
+  resolveActive,
+  bindings: {database, directory, identityPeer, openid: {keys}}
+});
+export default {fetch: request => gateway.fetch(request)};
+```
+
+All variables come from private host configuration. The host supplies
+`resolveActive(origin)` from its authenticated, current signed resolver
+configuration. It must verify the selected image and ordered parts and
+return exactly the six fields shown in `pins` from the active deployment.
+Reject stale, unsigned, unavailable or revoked selections. Echoing the
+expected pins would defeat this check. The adapter consumes the operator's
+verified selection and cannot issue it. No request header, URL parameter
+or data served by the slot may supply that configuration.
+
+The directory is the publisher directory object. The identity peer uses
+the publisher's namespace, local and peer authorities. The issuer keys are
+nonextractable private key pairs matching the reviewed public model.
+Drain requests and call `await gateway.close()` before retiring a worker.
+Use a fresh process for replacement or rollback. Do not publish host
+errors, private directory material, keys, resolver records or raw receipts.
+
+Run `node tests/publisher-gateway.mjs build/replay-bound/visible.json`
+for a disposable exercise. The same test accepts the earlier 2b032237
+control. Each creates a fresh local package and opens the gateway twice.
+It verifies discovery, key publication and MCP ledger identity. It changes
+each selection field before startup and during service, checks a switch
+during startup and exercises missing bindings, a different ledger, invalid
+package pins, resolver errors, cross-origin requests and shutdown.
+The isolated resolver and local observations cannot establish installation
+or recovery on Foundation infrastructure.

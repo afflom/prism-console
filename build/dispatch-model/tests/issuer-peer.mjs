@@ -11,10 +11,7 @@ import {projectVisibility} from '../bootstrap/project-visibility.mjs';
 import {sourcePath} from './runtime.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
-export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false){
- assert.ok(!reviewed||bound);
- assert.ok(!(signing&&bound));
- mkdirSync(dir,{mode:0o700});
+export async function disposableIssuer(){
  const model=JSON.parse(readFileSync('tests/peer-origin.json'));
  const keys={
   RS256:await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']),
@@ -25,6 +22,14 @@ export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bo
   const pub=KeyObject.from(pair.publicKey);
   return {...pub.export({format:'jwk'}),alg,kid:'issuer-'+sha(pub.export({format:'der',type:'spki'})),use:'sig'};
  }),clients};
+ return {model,keys};
+}
+
+export async function buildIssuerPeer(dir,journeys,grants=false,signing=false,bound=false,reviewed=false){
+ assert.ok(!reviewed||bound);
+ assert.ok(!(signing&&bound));
+ mkdirSync(dir,{mode:0o700});
+ const {model,keys}=await disposableIssuer();
  const root=join(dir,'package'),path=join(dir,'origin.json'),image=join(dir,'bundle.json');
  const modelBytes=Buffer.from(canonical(model)),modelSha256=sha(modelBytes);
  writeFileSync(path,modelBytes);
