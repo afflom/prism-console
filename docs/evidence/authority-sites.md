@@ -945,3 +945,21 @@ and five browser substitutions. Native and portable compilation refused
 a missing request, contract or statement condition. Chromium verified
 the holder and refused 16 altered receipts. Revocation failed, a service
 outage returned incomplete and recovery verified the holder again.
+
+### Corrected authority partition inventory
+
+The [91c8d15c index](authority-runtime/91c8d15c1083d7d51454d4a52e81992be7278a6c820269e55419d6dbeabbe4d2-index.json)
+has SHA-256 e8f0fa8d4283d2846310ccd13fff9c367e94a0fc4a4e290980df1005bfbe9350.
+The worker digest is identical to the previous regression case.
+Use the same command with `build/authority-parts.json` and these pins.
+Native and portable execution agreed on all 42 outputs and the isolated
+descendants e6154109 and aef25fc9. Chromium submitted 158 forms and 40
+direct fields. None of 831 Wasm functions were inherited.
+
+After [independent review](routed-handoff.md#projected-successor-and-corrected-authority-partitions)
+619 application and 256 generic callbacks remain. Of 22 model groups,
+21 still have application callbacks. The strict command fails on that
+count. Both engines reproduced the recorded publisher refusal at ranks
+30 and 32, including the counterexamples. The [separate signed staging
+and measurement](https://github.com/afflom/prism-console/blob/3aa23cb/docs/evidence/release-evidence.md#successor-policy-and-authority-staging)
+left 946 bytes available after evidence attachment in the measurement copy.
