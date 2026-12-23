@@ -23,7 +23,20 @@ export function stageCombinedLive(raw){
  return stageUntilRefusal(raw,'6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',96);
 }
 
-async function stageUntilRefusal(raw,pin,expectedWrites){
+export async function stageSharedBrowser(raw){
+ const installation='b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6';
+ const prior=process.env.PRISM_DISPOSABLE_IMAGE_SHA256;
+ assert.equal(prior??installation,installation,'Unexpected shared browser installation');
+ process.env.PRISM_DISPOSABLE_IMAGE_SHA256=installation;
+ try{
+   return await stageUntilRefusal(raw,'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb',97,installation);
+ }finally{
+   if(prior===undefined)delete process.env.PRISM_DISPOSABLE_IMAGE_SHA256;
+   else process.env.PRISM_DISPOSABLE_IMAGE_SHA256=prior;
+ }
+}
+
+async function stageUntilRefusal(raw,pin,expectedWrites,expectedInstallation){
  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
  const subject='uor://test-review/agents/staging',publicKeyRaw=publicKey.export({format:'jwk'}).x;
  const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
@@ -31,6 +44,10 @@ async function stageUntilRefusal(raw,pin,expectedWrites){
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  await withDisposableWorkspace(async slot=>{
    const {image,installed,workspace}=slot;
+   if(expectedInstallation){
+     assert.equal(installed.imageSha256,expectedInstallation);
+     assert.equal(createHash('sha256').update(image).digest('hex'),expectedInstallation);
+   }
    const text=JSON.parse(image).assets['/manager-app.js'].bodyText;
    const plan=JSON.parse(text.match(/^const partitionPlan=(.*);$/m)[1]);
    const parts=Function('partitionPlan',text.slice(text.indexOf('function stageParts('),

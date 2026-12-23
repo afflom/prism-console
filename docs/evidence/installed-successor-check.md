@@ -110,3 +110,30 @@ one write survived restart and the ledger reached 96 writes. The worker
 then refused the 4,205-byte runtime-capabilities.json at part index 0
 with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN (rank 30). The count remained
 96. No later part or signed successor is implied by this result.
+
+## Shared browser staging
+
+This check combines the disposable shared-browser installation from #27
+with the reviewed-successor gateway in #34. It uses the unmodified
+51a56416 candidate and the b2414887 isolated installation as separate
+inputs. The test checks both digests and rejects a different selected
+installation. No holder identity, external publisher or release key is used.
+
+Run from build/dispatch-model in a checkout containing both changes,
+with locked dependencies and the zstd CLI. The shared fixture in #27
+at aa3f211 reconstructs both inputs from the tracked seed.
+
+```sh
+node tests/shared-browser-fixture.mjs
+node tests/combined-live-stage.mjs --shared-browser
+```
+
+The empty gateway refused access to /reviewed-successor with HTTP 404.
+The installed partitioner staged the candidate in asset order. Each
+signing input matched its independent encoding. After a restart the first
+write persisted. The isolated ledger accepted 97 writes and then refused
+the first and only part of /artifacts/runtime-capabilities.json at rank 30
+with HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN. This 4,205-byte part left the
+ledger count unchanged. Its position is 98 in the full inventory because
+index zero is reserved for the kernel head. This run stops at the first
+refusal. It does not claim the head, a completed J-29 or a signed release.
