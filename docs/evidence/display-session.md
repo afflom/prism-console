@@ -29,3 +29,13 @@ releases them before unlocking. It checks the drawer, dock, home, namespace
 list, status, system entries and saved pins, then locks via the second
 button. Identity and transport use fixtures. This test covers display
 lifetime, not key custody or a live issuer.
+
+For the separate replay on 72effce9, build with
+`node bootstrap/measured-operands.mjs --combined-session`, then pass
+`--combined-session` to both test scripts and use
+`build/combined-session.json` for the stage test. SHA-256 is
+`e0206a82b7f809977fc1f3cf8639db1452c6610932b61fb9f645386d618ab5ed`.
+The 549 reviews on the combined browser carry over, with 338 open sites.
+These two lock measurements exercise display clearing only. Changing
+favorites while the personal list is hidden can overwrite the saved list
+on both images. See [the independent reproduction](https://github.com/afflom/prism-console/pull/8#issuecomment-8005727538).

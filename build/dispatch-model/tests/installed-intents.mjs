@@ -1,4 +1,4 @@
-import {displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +11,8 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- const images=process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
+ const images=process.argv.includes('--combined-session')?[['combined-session',combinedSessionImage]]
+  :process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
   :process.argv.includes('--display-session')?[['display-session',displaySessionImage]]
   :process.argv.includes('--browser-order')?[['browser-order',browserOrderImage]]
   :process.argv.includes('--drawer-order')?[['drawer-order',orderedRefreshImage]]
@@ -41,7 +42,7 @@ async function exercise(name,pin){
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
  const module=asset('/manager-app.js')+'\nglobalThis.testTable={installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
-  (name==='display-session'?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
+  (['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin!==origin)return route.abort();
@@ -131,7 +132,7 @@ async function exercise(name,pin){
   }
   assert.deepEqual(results,expected,kind+' '+op);
  }
- if(name==='display-session'){
+ if(['combined-session','display-session'].includes(name)){
   const results=await page.evaluate(()=>globalThis.sessionProbe());
   for(const [mode,result] of Object.entries(results)){
    assert.deepEqual(result,{locked:mode.startsWith('locked')||mode==='late',visible:Array(4).fill(mode==='before'||mode==='after'),

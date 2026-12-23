@@ -77,6 +77,8 @@ function installCombinedBrowser(source,lib,host){
  return installEditorFlows(source,lib,host);
 }
 const variants=new Map([
+ ['--combined-session',['combined-browser','combined-session',installDisplaySession,
+   '72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800','e0206a82b7f809977fc1f3cf8639db1452c6610932b61fb9f645386d618ab5ed']],
  ['--combined-browser',['browser-order','combined-browser',installCombinedBrowser,
    '8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc','72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800']],
  ['--account-flows',['issuer-transport','account-flows',installAccountFlows,

@@ -5,7 +5,7 @@ import {parse} from 'acorn';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {browserOrderImage,displaySessionImage} from '../verifier/signing-journey.mjs';
+import {combinedBrowserImage,combinedSessionImage,browserOrderImage,displaySessionImage} from '../verifier/signing-journey.mjs';
 import {usesDisplaySession} from '../verifier/driver-instructions.mjs';
 import {matchBrowsingHelpers} from '../verifier/browsing.mjs';
 import {matchInteractionHelpers} from '../verifier/interaction-rules.mjs';
@@ -19,7 +19,9 @@ function load(name,pin){
  const driver=source.runtime.services['compiler.driverModule'];
  return {bundle,source,driver,text:asset('/manager-app.js'),worker:sha(asset('/artifacts/edge-translator-shim.js'))};
 }
-const base=load('browser-order',browserOrderImage),next=load('display-session',displaySessionImage);
+const combined=process.argv.includes('--combined-session');
+const base=combined?load('combined-browser',combinedBrowserImage):load('browser-order',browserOrderImage);
+const next=combined?load('combined-session',combinedSessionImage):load('display-session',displaySessionImage);
 assert.equal(next.worker,base.worker);
 assert.ok(!usesDisplaySession(base.driver)&&usesDisplaySession(next.driver));
 const setter=d=>d.output.$let[0][1].$data.stateWrites.find(w=>w.name==='sessionLocked');
