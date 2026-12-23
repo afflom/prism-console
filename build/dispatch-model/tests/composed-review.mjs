@@ -235,6 +235,19 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...old.callbacks[i],reviewed:{owner:name,category}}));
      }
    }
+   if(probed&&row.entry==='browserSamples'){
+     assert.equal(row.callbacks.length,64);
+     for(const [name,count] of Object.entries({probePick:2,probeFetch:1,probeGraph:1,probePort:4,browserSamples:2,probeProject:2,evaluateBrowserProbe:3})){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       const node=tree.body.find(n=>n.id?.name===name);
+       const callbacks=row.callbacks.filter(c=>
+         (c.line>node.loc.start.line||c.line===node.loc.start.line&&c.column>=node.loc.start.column)&&
+         (c.line<node.loc.end.line||c.line===node.loc.end.line&&c.column<node.loc.end.column));
+       assert.equal(callbacks.length,count,name);
+       const category=['probeGraph','probeFetch'].includes(name)?'generic-transport':'generic-interpreter';
+       for(const c of callbacks)expected.push(key({...c,reviewed:{owner:name,category}}));
+     }
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -258,7 +271,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- const browserSites=live?180:browsed?141:ruled?132:126;
+ const browserSites=probed?195:live?180:browsed?141:ruled?132:126;
  const workerSites=answered?70:ruled?72:58;
  assert.equal(sites.length,path===edge?workerSites:browserSites);
  const again=structuredClone(bare);
@@ -270,7 +283,7 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
-   if(entry==='renderHome'||entry==='APP_STREAM_TYPES'){
+   if(entry==='browserSamples'||entry==='renderHome'||entry==='APP_STREAM_TYPES'){
      const changed=structuredClone(bare);
      changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
      assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),new RegExp('Unreviewed host helper '+entry));

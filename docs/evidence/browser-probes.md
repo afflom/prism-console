@@ -109,3 +109,18 @@ persistence, probes and review matched the earlier public peer-persistence
 record. The kernel SHA-256 was
 `ef9d766f013e16e86cd8e283c3187bb265625d8b0a03cee6557c9bbea3394cb1`.
 This is a local publisher storage test. J-29 and J-32 remain unobserved.
+
+## Independent measurement reader review
+
+On b758f28b, probeFetch and probeGraph pass through request inputs and
+select the requested result. The other five owners read paths, sequence
+ports, project values and evaluate supplied conditions. The review covers
+15 of 64 callbacks in browserSamples, including nested functions. Each
+requires the exact image, callback digest and owner location. It excludes
+the source implementations, intent fault injection and Testnet sequence.
+
+Run `node tests/probe-readers.mjs` on that build to exercise the emitted
+readers with synthetic transport responses, missing values, unknown
+sources, ordered and parallel steps, and malformed checks. Run
+`node tests/composed-review.mjs --browser-probes` to check the individual
+locations, rejected substitutions and the remaining inventory.

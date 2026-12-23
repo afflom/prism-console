@@ -174,7 +174,25 @@ const displayReaders=[
  ['APP_STREAM_TYPES','(anonymous)','b89599f9a2b42c425a9b21e6c53169400313bb1864b6bdcf1069b99f3f5d0224','generic-display',['browseLinks']],
  ['APP_STREAM_TYPES','browseCards','1f933636d51731ccad23cf25be764606aa74f1175f125d5bd33422e5bfc46985','generic-display',['browseCards']],
 ];
-export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders,...displayReaders].flatMap(row=>row[4]))];
+// Measurement readers only. Source implementations and test sequencing stay open.
+const probeReaders=[
+ ['browserSamples','probePick','ba61095cb42b8672eb94289945b6434ecd57a4dd0f7bee1034d66f0b0073166f','generic-interpreter',['probePick']],
+ ['browserSamples','(anonymous)','c9dfc26f7788a5ed3799270b5d14a409df40ad1863e51eccacd99ca553919b8e','generic-interpreter',['probePick']],
+ ['browserSamples','probeFetch','986acea3c73576608f22fc0ae9c2f0d7cfbc462b41a97e4f15ab3fa826c9a9e2','generic-transport',['probeFetch']],
+ ['browserSamples','probeGraph','8f987b550b3de69b866e80687eeb1bdc7fafe1550606dbda7211c3c5e4bb2a63','generic-transport',['probeGraph']],
+ ['browserSamples','probePort','73e8c72c4df680ad627868ac1785abe302f79c39b84e5b707c0feea922ded304','generic-interpreter',['probePort']],
+ ['browserSamples','e','1f75cdd057b39217253668e65bbd993ecf44dcc0004f0ac2d50947ca8ab63ac7','generic-interpreter',['probePort']],
+ ['browserSamples','(anonymous)','97addef6ef6c700380e7baa806e9d9b0cfee16220d8235b1691e831a7bc405ca','generic-interpreter',['probePort']],
+ ['browserSamples','(anonymous)','3ac34838f1c34e6d0ac70b694aee382a7c508235ecc407770a13f0340d1cea2e','generic-interpreter',['probePort']],
+ ['browserSamples','browserSamples','0d7d478b361654ec529fce32eb39efc34d9b0a237292ef990214bed995b485dc','generic-interpreter',['browserSamples']],
+ ['browserSamples','j','809f450c49c2bba7c1d5826562d60a9f9e72104d5818db75b80e242d3c38242d','generic-interpreter',['browserSamples']],
+ ['browserSamples','probeProject','01823771159acc8a930c223a76369f1e05aaddd5fc64d27dc038d21279470aea','generic-interpreter',['probeProject']],
+ ['browserSamples','g','b94eff1cb9f56f66a6b437593866c792af537e27fa1c4ea5b0e5ac75ad9b9821','generic-interpreter',['probeProject']],
+ ['browserSamples','evaluateBrowserProbe','30169701cf09ceca62ffa251e8fc28b314beeb806301c70bb7891d804478f9fb','generic-interpreter',['evaluateBrowserProbe']],
+ ['browserSamples','g','f514a97b8b25df058c6c7b2d11276fe5fb240c06a80556b89f48d52a2d47c1b4','generic-interpreter',['evaluateBrowserProbe']],
+ ['browserSamples','(anonymous)','612a14f89a5da03e6394fdc42fc97ebac1d9d11abd16d16067c6b4591180cbfa','generic-interpreter',['evaluateBrowserProbe']],
+];
+export const reviewedSiteOwners=[...new Set([...sites,...accessSites,...browserSites,...edgeSites,...studioSites,...combinedSites,...browsingSites,...workerHelpers,...accountReaders,...displayReaders,...probeReaders].flatMap(row=>row[4]))];
 // docs/evidence/routed-handoff.md covers only the two measured projections.
 // Their complete bytes bind the model inputs and the code calling the adapters.
 // The partition correction was tested separately with the projected
@@ -240,6 +258,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
    if(path==='/artifacts/edge-translator-shim.js')matchSites(rows,tree,live||responseImages.has(digest)?workerHelpers.filter(site=>!site[4].includes('serveGraphPreview')):workerHelpers);
  }
  const viewed=path==='/manager-app.js'&&platformImages.has(digest);
+ if(path==='/manager-app.js'&&digest==='b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708')matchSites(rows,tree,probeReaders);
  if(viewed)matchSites(rows,tree,[...accountReaders,...displayReaders]);
  if(composed){
    const inEdge=([entry])=>['ISSUER','runKernelRequest'].includes(entry);
