@@ -93,8 +93,8 @@ differs from the reviewed one, and that the two documents are read in the order 
 `policy.evidence`. I accept these as protocol, and the eight callbacks as adapters to the model.
 
 The group is recorded as reviewed on three images only: `1b67562f`, `36d25810` and the combined
-`263051a0`. Any other image keeps it open. Open groups go from 23 to 22 on each, counting the
-worker's. This is not runtime admission. Chromium and a live Testnet were not part of it.
+`263051a0`. Any other image keeps it open. On `263051a0` the 14 callbacks that were left are now
+covered: 613 application callbacks remain, was 627, and 20 application groups have any, was 21. This is not runtime admission. Chromium and a live Testnet were not part of it.
 
 ```sh
 node --max-old-space-size=2500 tests/graph-operations-review.mjs 3000 0/4 build/transaction-editor.json

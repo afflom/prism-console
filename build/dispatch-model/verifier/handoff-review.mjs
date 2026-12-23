@@ -138,10 +138,10 @@ const reviewedHandoffs=new Set([
  '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895',
  // The successor attachment, graph commit and partition changes, reviewed in
  // docs/evidence/handoff-transaction.md with tests/graph-operations-review.mjs.
- // The other 50 bodies are those of the review above.
+ // The other 50 bodies are those of the review above. host-sites.mjs holds the
+ // same review for the combined 263051a0, site by site.
  '1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1',
- '36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de',
- '263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e'
+ '36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de'
 ]);
 export function matchHandoffHelpers(row,bundle,served=false){
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);

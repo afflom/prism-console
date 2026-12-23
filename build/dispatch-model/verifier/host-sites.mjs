@@ -107,7 +107,8 @@ const routedImages=new Set([
  'dad17f6fd7b7310f7b06d372998f246dc63bc9b552a41cc4a459b5c1dd2c818f'
 ]);
 // Independent replay in tests/composed-review.mjs. Keep this separate
-// from reviewedSuccessorImages. The two transaction handlers changed.
+// from reviewedSuccessorImages. The two transaction handlers changed and have
+// a review of their own, tests/graph-operations-review.mjs.
 export const reviewedEditorTransaction='263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e';
 export function reviewPrimitiveSites(bundle,path,rows,tree){
  const hash=key=>createHash('sha256').update(bundle.assets[key]?.bodyText??'').digest('hex');
@@ -204,12 +205,14 @@ function reviewRoutedHandoff(rows,tree,successor,composed=false){
  const owners=['requireMatch','isReceipt','handoffRule','reviewStep','measured',
    'checkPrivatePlan','joinBytes','resumePins','saveHandoff','loadHandoffFile',
    'reviewHandoff','sameBytes','displayHandoff','coversStandards',
-   ...(successor?['admittedReceipt','attachSuccessor']:[]),
+   ...(successor||composed?['admittedReceipt','attachSuccessor']:[]),
+   // Reviewed in docs/evidence/handoff-transaction.md, on the combined image.
+   ...(composed?['checkedGraphOperations']:[]),
    'preparedStatement','checkedReviewStatement','stageParts'];
  const sites=owners.map(owner=>[owner,insideOwner(tree,owner,group.callbacks)]);
  const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
-   composed?'e978918fd9c68a815d072630a20b257c23560da6a8c191d1bda7376f30a38a1f':
+   composed?'82df108060ce5074f4ea27417093035f97eda46ced6d2b0443ae99478db7dd1a':
    successor?'f9efe8ebf15193edf8ebe21bba375eeb710be7830d49b6722f9dce2fb69d5315':
    '4bdce00b49a8eb39ace909facbb7bc9ac24081aae82b0a6591b6cac77bd7f9e2','Changed handoff inventory');
  for(const [owner,hits] of sites)for(const hit of hits){

@@ -35,7 +35,11 @@ const editor=load('observed-editor','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8
 const composed=load('transaction-editor','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 const {bundle,decisions}=composed;
 const edge='/artifacts/edge-translator-shim.js';
-const excluded=['checkedGraphOperations','attachSuccessor','admittedReceipt','runCrossOsUserInteropCheck'];
+// These owners changed on the combined image. tests/graph-operations-review.mjs
+// runs them, and verifier/served-successor.mjs pins their bodies.
+const renewed=['checkedGraphOperations','attachSuccessor','admittedReceipt'];
+const excluded=[...renewed,'runCrossOsUserInteropCheck'];
+let renewedSites=0;
 const key=({name,sha256,reviewed})=>[name,sha256,reviewed.owner,reviewed.category].join('/');
 for(const path of ['/manager-app.js',edge]){
  const {rows,tree,owner}=moduleReview(composed,path);
@@ -54,15 +58,15 @@ for(const path of ['/manager-app.js',edge]){
    }
    for(const [index,c] of row.callbacks.entries()){
      if(!c.reviewed)continue;
-     actual.push(key(c));
-     assert.ok(!excluded.includes(c.reviewed.owner));
+     if(renewed.includes(c.reviewed.owner)){assert.equal(row.entry,'requireMatch');renewedSites++}
+     else{actual.push(key(c));assert.ok(!excluded.includes(c.reviewed.owner))}
      if(path===edge&&['browserConsent','runConsentDialog','renderPublisherView','renderBootstrapAnchorHtml'].includes(c.reviewed.owner))continue;
      sites.push([row.entry,index]);
      delete c.reviewed;
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?16:92);
+ assert.equal(sites.length,path===edge?16:106);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -83,5 +87,6 @@ assert.equal(counts.modelTargetCallbacks+counts.genericCallbacks,composed.callba
 assert.equal(decisions.generic.find(r=>r.entry==='openCustodyDb').library,26);
 const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library;
 assert.equal(outstanding('rebuildWorkspace'),57);
-assert.equal(outstanding('requireMatch'),14);
+assert.equal(outstanding('requireMatch'),0);
+assert.equal(renewedSites,14);
 console.log(counts);
