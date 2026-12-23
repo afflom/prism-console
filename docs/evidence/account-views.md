@@ -81,3 +81,27 @@ generic callbacks and 533 application callbacks in 15 nonempty groups.
 Run `CHROMIUM=/usr/bin/chromium node tests/queue-controls-review.mjs`
 for the separate paging and selection check. It compared emitted queue
 code and inputs and stopped at a recorder before any signature.
+
+## Independent Chromium display review
+
+Run `CHROMIUM=/usr/bin/chromium node tests/account-display-review.mjs` from
+build/dispatch-model with the two builds above and their exact parents.
+The test inspects the emitted controller, source models and HTML. It
+compares all 59 callback names, kinds and digests for each pair. The same
+14 positions change in both pairs. They belong to five functions.
+
+| Function | Changed callbacks | Browser observation |
+|---|---:|---|
+| setOnboardingStep | 1 | First and last limits, selected tabs, current step and visible panels agree |
+| renderOnboardingWizard | 1 | The normalized handle fills an empty field and leaves a user's draft intact |
+| renderProfileFields | 3 | The organization and contact lists match. Changing the initials length from two to one, three or four changes only the observed initials |
+| handleAvatarFile | 3 | A rectangular sample with transparent margins produces a centered 160 × 160 WebP. The recorder observes save, render and the modeled notification in order |
+| renderAccountView | 6 | Locking removes the active key label. Provider, unverified contact, linked identity and assistant rows match the prior controller |
+
+The test uses in-memory identities and a generated sample file. Chromium
+executes the selected emitted functions with the page's actual controls.
+Row actions, persistence, notifications and progress updates are replaced
+by local handlers. The initials changes exercise rendering in memory.
+The compiler tests above cover authoring and invalid inputs. These
+observations do not establish identity, grant authority or exercise
+persistence. All 14 stay in the application inventory for this review.
