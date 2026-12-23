@@ -208,7 +208,7 @@ export function classifyCallbacks(bundle){
    }
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.handoffReview)matchHandoffHelpers(rows.find(row=>row.entry==='requireMatch'),bundle,served);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountControl)matchAccountHelpers(rows.find(row=>row.entry==='delegationResults'),tree,readDoc(bundle,'prism-workspace-source').runtime.accountControl);
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree,editorStep(readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor));
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor)matchEditorHelpers(rows.find(row=>row.entry==='rebuildWorkspace'),tree,readDoc(bundle,'prism-workspace-source').runtime.signingJourney?.flows?3:editorStep(readDoc(bundle,'prism-workspace-source').runtime.workspaceEditor));
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.accountSetup)matchSetupHelpers(tree,text);
    if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.browsing){
      const {browsing,services}=readDoc(bundle,'prism-workspace-source').runtime;
@@ -220,7 +220,7 @@ export function classifyCallbacks(bundle){
      const {interactionRules,services}=readDoc(bundle,'prism-workspace-source').runtime;
      matchInteractionHelpers(rows.find(row=>row.entry==='roleLabel'),interactionRules,services['compiler.driverModule']);
    }
-   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant,sha(JSON.stringify(bundle)));
+   if(path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').runtime.signingJourney)matchSigningHelpers(rows.find(row=>row.entry==='ensureLocalCustodyKey'),tree,served,inventory.variant,sha(JSON.stringify(bundle)),Boolean(readDoc(bundle,'prism-workspace-source').runtime.signingJourney.flows));
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,readDoc(bundle,'prism-workspace-source').runtime.edgeDisplay,readDoc(bundle,'prism-workspace-source').runtime.issuer);}
    if(path==='/artifacts/edge-translator-shim.js'&&readDoc(bundle,'prism-workspace-source').runtime.releaseSelection)matchReleaseHelpers(rows,tree,readDoc(bundle,'prism-workspace-source').runtime);
    if(path==='/artifacts/edge-translator-shim.js')verifyEdgeConsumer(readDoc(bundle,'prism-workspace-source').runtime,rows,tree,text);

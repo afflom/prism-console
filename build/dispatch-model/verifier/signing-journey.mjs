@@ -1,5 +1,6 @@
 import {reviewedAs} from './unused-data.mjs';
-import {committedCreation} from './handle-browser.mjs';
+import {compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
+import {committedCreation,flowCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
 // that only reviewed code applies them.
@@ -20,7 +21,7 @@ export function signingJourneyPart(source,drivers){
  assert.equal(count,1,'Missing or repeated signing projection');
  const {attempts}=model;
  assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
- assert.equal(sha(canonical({...model,attempts:6})),rules,'Unreviewed signing rules');
+ assert.equal(sha(canonical({...model,attempts:6})),model.flows?flowsRules:rules,'Unreviewed signing rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -30,7 +31,7 @@ export function signingJourneyPart(source,drivers){
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
  const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
  assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
- assert.equal(check[1],compiled,'The compiler checks other rules');
+ assert.equal(check[1],model.flows?flowsCompiled:compiled,'The compiler checks other rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
  return [JSON.stringify(model)];
@@ -130,7 +131,7 @@ export const helpers=[
 ];
 // The function before them makes and stores a new account key. It is not projected.
 // The same code, before and after the pass that shortens names.
-export const custodyKey=[committedCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
+export const custodyKey=[committedCreation,flowCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
 export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
 export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
 export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
@@ -146,7 +147,7 @@ export const browserOrderImage='8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f
 export const orderedRefreshImage='abf14aef22e6eaf77db281fe3ffb5e394ec03ab35bd0d7197e20baa97e140832';
 export const orderedRefreshDigest='2b838bbbe7b50e5bec550d9509e46a3e400b2763b070bad13af0291cdeeb4daf';
 export const refreshDigest='a4f277ad5652f8a372dd7c814969d625fed9fac07a271787f9b987b0fdb53860';
-export function matchSigningHelpers(row,tree,served=false,variant,image){
+export function matchSigningHelpers(row,tree,served=false,variant,image,flows=false){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
  // Besides functions, the group holds the projected rules and the page state.
@@ -155,6 +156,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image){
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;

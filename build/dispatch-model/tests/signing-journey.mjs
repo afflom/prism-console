@@ -463,7 +463,7 @@ if(!portable){
  }
  assert.equal(decide.changed+decide.silent.length,cases.length);
  // Each of these repeats another check, so leaving one out changes nothing.
- assert.deepEqual(decide.silent.sort(),['steps.actionable: is actionable true','steps.draft: present state.custody.keyPair.privateKey','steps.draft: same state.custody.publicKeyRaw signer','steps.selected: same selected.candidateUuid proposal','terms.system']);
+ assert.deepEqual(decide.silent.sort(),['steps.actionable: is actionable true','steps.draft: present state.custody.keyPair.privateKey','steps.draft: same state.custody.publicKeyRaw signer','steps.selected: same selected.candidateUuid proposal',...flows?[]:['terms.system']]);
 }
 // 5. The edited child stops after its own number of tries, and says so.
 if(!early){
