@@ -1,6 +1,6 @@
 // Differential, substitution, editable-bounds, compiler-guard, and
 // tampered-helper verification for --account-flows (prism.account.control.v5,
-// 2b65ae22) built on issuer-transport (e78f20a3).
+// 201db953) built on issuer-transport (e78f20a3).
 //   node tests/account-flows.mjs [--portable]     CASES=8000
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -11,6 +11,7 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {bounds} from '../bootstrap/account-control.mjs';
 import {accountControlPart} from '../verifier/account-control.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {authorityRequests} from './authority-requests.mjs';
 
 const clone=structuredClone;
@@ -38,23 +39,51 @@ assert.deepEqual(model,{
 });
 assert.deepEqual(authorityRequests(source),authorityRequests(priorSource));
 
-// 1. Callback inventory checks: 59 -> 45, 22 display/transport + listener
-//    callbacks unchanged, all 45 callbacks remain unreviewed on 2b65ae22.
-const cbRow=b=>runtimeReview(b).callbacks.modules.find(m=>m.path==='/manager-app.js').rows.find(r=>r.entry==='delegationResults');
-const beforeRow=cbRow(prior),afterRow=cbRow(image);
+// The worker, unrelated owners and unchanged account helpers keep the
+// exact reviews from the parent. Account flows have a separate review.
+const priorReview=runtimeReview(prior),flowReview=runtimeReview(image);
+const page='/manager-app.js',group='delegationResults';
+const rows=r=>r.callbacks.modules.find(m=>m.path===page).rows;
+const cbRow=r=>rows(r).find(row=>row.entry===group);
+const beforeRow=cbRow(priorReview),afterRow=cbRow(flowReview);
 assert.equal(beforeRow.callbacks.length,59);
 assert.equal(afterRow.callbacks.length,45);
 assert.equal(afterRow.mixed,0);
 assert.equal(afterRow.model,0);
-assert.equal(afterRow.callbacks.filter(c=>c.reviewed).length,0);
+const open=row=>row.callbacks.filter(c=>!c.reviewed);
+assert.equal(open(beforeRow).length,29);
+assert.deepEqual(open(afterRow).map(c=>c.name),['accountPut','accountVal','accountAct','(anonymous)']);
+assert.equal(flowReview.decisions.counts.modelTargetCallbacks,priorReview.decisions.counts.modelTargetCallbacks-25);
+const signature=c=>[c.name,c.kind,c.sha256,c.reviewed];
+const outside=r=>r.callbacks.modules.map(m=>[m.path,m.rows.filter(row=>row.entry!==group)
+ .map(row=>[row.entry,row.callbacks.map(signature)])]);
+assert.deepEqual(outside(flowReview),outside(priorReview));
 const unchangedBefore=[...beforeRow.callbacks.slice(0,13),...beforeRow.callbacks.slice(40,58)];
 const unchangedAfter=[...afterRow.callbacks.slice(0,13),...afterRow.callbacks.slice(26,44)];
-assert.deepEqual(unchangedAfter.map(c=>[c.name,c.sha256]),unchangedBefore.map(c=>[c.name,c.sha256]));
+assert.deepEqual(unchangedAfter.map(signature),unchangedBefore.map(signature));
 assert.deepEqual(
  afterRow.callbacks.slice(13,26).map(c=>c.name),
  ['accountPut','accountVal','accountAct','accountSync','accountRun','readOwnAccount','markContact','markLinked','unlinkOidcIdentity','testTemporaryAssistant','observeDelegation','registerAssistantToAccount','generateAndRegisterAgent']
 );
 assert.equal(afterRow.callbacks[44].name,'loadConnectedAgents');
+
+// Refuse altered and relocated callbacks even if the rest of the parent
+// inventory is present. Exercise the classifier without a cached review.
+const snapshot=primitiveReviewSnapshot(image),bare=clone(rows(flowReview));
+for(const row of bare)for(const cb of row.callbacks)delete cb.reviewed;
+const tree=parse(app(image),{ecmaVersion:'latest',sourceType:'module',locations:true});
+let reviewRefusals=0;
+for(const [i,cb] of afterRow.callbacks.entries()){
+ if(!cb.reviewed)continue;
+ for(const patch of [{sha256:'0'.repeat(64)},{line:0}]){
+  const trial=clone(bare);
+  Object.assign(trial.find(row=>row.entry===group).callbacks[i],patch);
+  assert.throws(()=>snapshot(page,trial,tree),/Unreviewed host helper delegationResults|Moved host helper/);
+  reviewRefusals++;
+ }
+}
+assert.equal(reviewRefusals,82);
+
 
 // 2. Extract console slices for differential testing.
 const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])];
@@ -357,7 +386,7 @@ console.log(JSON.stringify({
  bytes:imageRaw.length,
  headroom:8388607-imageRaw.length,
  deltaBytes:imageRaw.length-priorRaw.length,
- callbacks:{before:beforeRow.callbacks.length,after:afterRow.callbacks.length},
+ callbacks:{before:beforeRow.callbacks.length,after:afterRow.callbacks.length,open:open(afterRow).length,reviewRefusals},
  cases:total,
  kinds,
  mutationsDetected:decided,

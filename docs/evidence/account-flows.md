@@ -24,7 +24,28 @@ Optional composable successor step on `issuer-transport` (`e78f20a35e353aabe5e54
   - All 13 pre-flow helpers (`accountIs` through `delegatedQuery`, including v4 transport).
   - All 18 post-flow helpers (`setOnboardingStep` through `renderAccountView` and the `change` listener).
 - **Callback count (`delegationResults`):** `59 → 45` (`-14` callbacks; `mixed: 0`, `model: 0`). The 9 replaced workflow functions and their 19 nested closures (`28` callbacks total) are replaced by the `14` flat functions above.
-- **Review status:** All `45` callbacks on `201db953` remain **unreviewed / counted** (`reviewed: 0`) until independently reviewed by someone other than the author. None were added to `verifier/host-sites.mjs`.
+## Independent callback review
+
+The reviewer rebuilt the exact child above and checked the emitted
+`/manager-app.js` against the ten flows. The nine entrypoints dispatch
+fixed flow names and arguments. `accountSync` and `accountRun` interpret
+the flow instructions. Those eleven adapters and thirty unchanged
+helpers receive credit on this exact child. The test compares the full
+ordered inventory of the 31 unchanged callbacks, including the open
+listener, and checks the other groups on both assets against the parent.
+
+Four callbacks still need work. `accountPut` accepts dotted write paths,
+`accountVal` chooses identity, proof, role and agent defaults,
+`accountAct` chooses when to trim and clear a field, and the change
+listener decides when to capture an identity. The open count in
+`delegationResults` falls from 29 to 4. Across the distribution it
+falls from 335 to 310. These counts apply only to this comparison.
+The combined browser image `72effce9` needs its own review.
+
+Run `node tests/account-flows.mjs` and repeat with `--portable`.
+For each of 41 reviewed callbacks the test changes the body digest
+and the source location separately, requiring all 82 substitutions to
+fail. This review grants no release or publisher acceptance.
 
 ## Replaced Workflow Functions (9)
 

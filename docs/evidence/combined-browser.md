@@ -28,3 +28,36 @@ The review at 2988284 compares all 557 reviewed callbacks with the three separat
 inputs by module, enclosing row, name, digest, category, owner and count.
 328 model-target callbacks remain open. The image is for capacity and
 assembly checks. It carries no issuer evidence, acceptance or selection.
+
+## Combined reader, editor and account flows
+
+Use the existing combined-browser.json (72effce9) as the only build
+input. The last three commands compare the result with separate inputs.
+The comparison needs issuer-transport.json (e78f20a3) for account-flows.
+Skip generation of outputs already present at the expected digest.
+
+```sh
+node bootstrap/measured-operands.mjs --combined-flows
+node bootstrap/measured-operands.mjs --account-flows
+node bootstrap/measured-operands.mjs --combined-editor
+node tests/combined-flows.mjs
+```
+
+The first command applies display-session and session-pins before the
+reader, editor and account changes. Reader includes stream routing.
+It builds all three compiler guards together, then installs their rule
+sets in one pass. The separate stage-ports change is outside this build.
+
+Native and portable outputs match at 8,025,951 bytes, SHA-256
+`c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613`.
+The worker stays byte-identical. The remaining 362,656 bytes are
+measured before the two evidence documents are regenerated.
+
+At the initial review, 557 callback reviews matched the separate
+inputs and 315 model-target callbacks remained open. Every review
+must have the same asset, group, name, kind, body digest, category,
+owner and multiplicity in a comparison input. The account and editor
+groups also have to preserve every reviewed input. One change to each
+of the three rule sets was refused. The routed stream filter and
+notification capture different local names, so the old stream review
+does not apply unchanged. This build has no publisher verdict.
