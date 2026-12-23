@@ -1776,3 +1776,34 @@ readback exits with an incomplete inventory and deletes its temporary files.
 ```sh
 node tests/shared-receiver-refusal.mjs "$BRIDGE" "$STABLE" "$IMAGE"
 ```
+
+## Proposal and editor boundary checks
+
+Repeat these checks on the unbound #8 models from the dispatch-model
+directory, with wasm-tools on PATH.
+
+```sh
+for image in proposal-decisions proposal-editor; do
+  node tests/reader-boundary.mjs "--$image"
+  node tests/enrollment-boundary.mjs "--$image"
+done
+```
+
+| Input | SHA-256 |
+| --- | --- |
+| proposal-decisions | `1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73` |
+| proposal-editor | `307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73` |
+
+Both engines matched three ordinary graph successors. The browser
+refused an old parent and a malformed version. Both kernel routes
+required explicit targets. The synthetic minor overflow still gives
+`1.-2147483648.0` in the kernel and `1.2147483648.0` in the browser.
+The new model preserves the existing browser decision.
+
+On both images a changed batch, summary, recovery, source or checkpoint
+required renewed review. Each run refused a stale form and an altered
+plan before one simulated send. No signatures or uploads were made.
+The original reader, enrollment and shared enrollment inputs also
+passed. Both commands rejected an unknown fixture and extra arguments.
+This checks the release controls only. Both evidence assets remain
+pending in these inputs.

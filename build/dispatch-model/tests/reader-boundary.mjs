@@ -1,17 +1,14 @@
 // Independent probes of the combined reader. Only the local test copy gains
 // an export. No changed image, declaration or approval is emitted.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {boundaryImage} from './boundary-image.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {parse} from 'acorn';
 import {loadHost} from './runtime.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const shared=process.argv[2]==='--shared-enrollment',combined=shared||process.argv[2]==='--enrollment';
-assert.equal(process.argv.length,combined?3:2);
-const raw=readFileSync(shared?'build/shared-enrollment.json':combined?'build/enrollment.json':'build/reader-signing.json');
-assert.equal(sha(raw),shared?'5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2':combined?'3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1':'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0');
+const raw=boundaryImage();
 const {assets,manifest,wasmBase64}=JSON.parse(raw);
 const {kernel,drivers}=JSON.parse(assets['/artifacts/prism-runtime-library.json'].bodyText);
 const binary=Buffer.from(wasmBase64,'base64');
