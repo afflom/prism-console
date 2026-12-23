@@ -717,3 +717,32 @@ missing, altered or ambiguous helper. It never updates classifications.
 The reviewed image, browser and worker must all match. A change to
 the enclosing image alone removed all 38 approvals, and moving any
 occurrence outside its owner failed in each applicable inventory.
+
+### Optional JSON response header factoring
+
+Starting with 760e202a, reuse one local binding within each of the
+six affected guest services. This replaces 22 copies of the same
+no-store JSON header expression. The kernel version remains a model
+lookup. Neither served JavaScript asset changed. This variant has no
+new runtime admission or approval.
+
+```sh
+node bootstrap/measured-operands.mjs --headers
+node tests/factor-headers.mjs
+node tests/ingress.mjs build/peer-address.json
+node tests/ingress.mjs build/json-headers.json
+```
+
+With wasm-tools on PATH, both engines rebuilt
+`d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a`
+at 8,351,879 bytes. This saves 6,652 bytes and leaves 36,728 before
+attachment. Re-expansion recovered the entire parent source and library.
+Changing a no-cache header with a corresponding layout digest failed in
+each of the six plans. Both builds agreed on 61 ingress and 54 reply
+outputs per engine. The separate response visibility suite passed 48
+cases on each engine and image.
+
+The old standalone ingress runner passed the entire workspace object
+as an origin, producing an invalid authorization target at case 19 on
+both images. Passing the served origin also verified all 65 cases on
+the isolated f440024d image, including the four stable-origin refusals.

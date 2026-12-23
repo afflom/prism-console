@@ -11,6 +11,7 @@ import {installProgressBrowser} from './progress-browser.mjs';
 import {installTextTest} from './named-text-test.mjs';
 import {installPeerRules} from './peer-rules.mjs';
 import {factorSpan} from './factor-span.mjs';
+import {factorHeaders} from './factor-headers.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
@@ -20,6 +21,8 @@ const variants=new Map([
    '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
  ['--peer-text',['peer-address','peer-text',installTextTest,
    '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','2fa6b5253f8d9c39a81b751850ebd2ab356a723bf357660ca2e9ea5703d92f2b']],
+ ['--headers',['peer-address','json-headers',factorHeaders,
+   '760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65','d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a']],
  ['--peer-address',['shared-span','peer-address',installPeerAddress,
    '79e31cf6fd1429e9ab4f91385c7fbea2695a8f424e1c5d64211274cd25af75b7','760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65']],
  ['--shared-span',['peer-rules','shared-span',factorSpan,
