@@ -437,3 +437,53 @@ The measured transcript takes 8,592 escaped bytes on 1b420669, leaving
 command checks the freshly projected witness and independently rechecked
 transcript on a copy in memory. It does not save a distribution or issue
 an approval. The transcript still reports runtime.accepted as failed.
+
+## Prepare and verify a selected generation
+
+From build/dispatch-model select the generation by a separately reviewed
+digest. Inspection needs no private inputs. The final argument can be
+followed by a fresh standards-report.json for this exact subject.
+
+```sh
+pin=1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef
+node verifier/release-handoff.mjs inspect "$pin" build/owner-fixed.json build/owner-fixed-capability-transcript-report.json
+node tests/release-handoff.mjs
+```
+
+[This inspection](owner-handoff-inspection.json) found runtime.accepted
+false and ranks 28, 30 and 32 refused. It has no local witness because
+the installed validator differs from the catalog. Use Node 22.23.2 and
+the matching native wasm-tools for factor-observe. The
+[independent workstation run](https://github.com/afflom/prism-console/pull/8#issuecomment-7982379355)
+verified all 36 profiles. The escaped projection was 20,943 bytes and the
+transcript 8,592. The total would be 8,388,292 bytes, leaving 315.
+Neither run produced a reviewer request or a candidate.
+
+The following commands take a trusted local operator module, never code
+from a submission. Its default export supplies the inputs below. Paths
+to other branches refer to trusted build/dispatch-model directories.
+
+| Property | Input |
+| --- | --- |
+| workspace | #31 root, authenticated draft and compile functions, trustedRoot, reference, selection, lineageReference and policy for reviewWorkspaceRevision |
+| bridge, journeys | #35 and #27 roots |
+| installation | #35 config with packageDirectory, modelBytes and trusted authorizationKey, active pins, and handoff with canonical receipt and recovery Buffers and detached signature |
+| browser | #27 indexBytes, independently pinned reviewPin, private load function and any successorBytes |
+| machine | Raw machine capture bytes and independent captureSha256 |
+| observations | Private directory with the five observationFiles defined in evidence-review.mjs |
+| capabilityReport | The independently regenerated transcript report's report field |
+| directory, reviewer, publicKey | Trusted publisher directory, maintainer URI and Ed25519 public KeyObject |
+
+```sh
+node verifier/release-handoff.mjs request "$pin" "$OPERATOR" "$NEW_DIR"
+node verifier/release-handoff.mjs verify "$pin" "$OPERATOR" "$NEW_DIR" "$DETACHED_ENVELOPE"
+```
+
+Request reproduces the workspace and reviews both journey inventories
+and final admission before writing anything. It saves the two attached
+bodies, final.json, the canonical statement.json and the corresponding
+DSSE request.pae. Keep the directory private. The independent reviewer
+provides the envelope externally. Verification reruns the inputs, compares
+the regenerated sealed bytes and statement, and calls verifySubmission.
+The #38 command calls verifiedRelease in process to consume exactly those
+bytes and review. No command submits a release.

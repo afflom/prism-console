@@ -1,0 +1,36 @@
+{
+  "imageSha256": "1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef",
+  "capacity": {
+    "bundleBytes": 8359171,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 29850,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "capability": {
+    "sha256": "d9fd87577a6d6ceed3f752e44f7fcd4406c8e5c0b2786830b999b4148b0dc708",
+    "escaped": 8592,
+    "remaining": 21258,
+    "failed": [
+      "runtime.accepted"
+    ],
+    "allChecksPassed": false
+  },
+  "witness": null,
+  "refusedRanks": [
+    28,
+    30,
+    32
+  ],
+  "missing": [
+    "independent workspace reproduction",
+    "authenticated browser and machine observations",
+    "publisher directory and reviewer",
+    "independent observation files",
+    "detached review signature",
+    "standards witness observations"
+  ],
+  "releaseReady": false
+}

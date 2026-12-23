@@ -1,0 +1,123 @@
+// Private, read-only inputs come from the operator, never from the submitted
+// archive. Verification repeats the workspace and journey reviews in process.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {canonical} from './canonical.mjs';
+import {assembleComponent} from './component.mjs';
+import {identify} from './subject.mjs';
+import {buildCapabilityTranscript,capabilitySubject,extractProtocolChecks,deriveAdvertisedCapabilities} from './capability-transcript.mjs';
+import {checkTranscript,projectWitness,releaseBinding,verifySubmission} from './release-evidence.mjs';
+import {readObservationFiles,reviewEvidence,statementFor,runAdmission} from './evidence-review.mjs';
+import {measureEvidenceCapacity} from './evidence-capacity.mjs';
+import {reviewPublisherMachine} from './publisher-machine.mjs';
+import {requireJourneys} from './release-journeys.mjs';
+
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const pack=value=>Buffer.from(canonical(value));
+const load=(root,file)=>import(pathToFileURL(resolve(root,'verifier',file+'.mjs')));
+function selected(raw,pin){
+ assert.equal(sha(raw),pin,'Different selected generation');
+ const bundle=JSON.parse(raw);
+ assert.ok(raw.equals(Buffer.from(JSON.stringify(bundle))),'Expected exact serialized distribution');
+ return bundle;
+}
+function transcript(context,raw,report){
+ const {candidate}=context;
+ const {protocolObservations,checkMatrix}=report;
+ const body=JSON.stringify(buildCapabilityTranscript({subject:capabilitySubject(candidate,raw),
+   definitions:extractProtocolChecks(candidate),advertised:deriveAdvertisedCapabilities(candidate),
+   protocolObservations,checkMatrix}));
+ return {body,checked:checkTranscript(context,raw,report,body)};
+}
+
+export async function inspectGeneration(raw,pin,report,standards){
+ const candidate=selected(raw,pin);
+ const asset=n=>JSON.parse(candidate.assets['/artifacts/'+n+'.json'].bodyText);
+ const component=assembleComponent(asset('prism-runtime-library').kernel,asset('prism-workspace-source'),Buffer.from(candidate.wasmBase64,'base64'));
+ const identified=identify(raw.toString(),component);
+ const context={candidate,identified,assembly:{reviewedChild:pin},catalog:asset('standards-catalog')};
+ const capacity=measureEvidenceCapacity(candidate);
+ const capability=report?transcript(context,raw,report).checked:null;
+ const witness=standards?projectWitness(context,standards).measurement:null;
+ const admission=await runAdmission(candidate,identified.reviewSubject);
+ const refusedRanks=admission.evaluations.filter(row=>!row.admissible).map(row=>row.rank);
+ const missing=['independent workspace reproduction','authenticated browser and machine observations',
+   'publisher directory and reviewer','independent observation files','detached review signature'];
+ if(!capability)missing.push('capability transcript observations');
+ if(!witness)missing.push('standards witness observations');
+ return {imageSha256:pin,capacity,capability,witness,refusedRanks,missing,releaseReady:false};
+}
+
+async function replay(config,raw){
+ const {bridge,journeys,installation,browser,machine}=config;
+ const {verifyHandoff}=await import(pathToFileURL(resolve(bridge,'publisher/installation.mjs')));
+ const verified=verifyHandoff(installation.config,installation.pins,installation.handoff);
+ assert.equal(verified.imageSha256,sha(raw));
+ const {reviewHostedBrowser}=await load(journeys,'hosted-browser');
+ const result=reviewHostedBrowser({...browser,bytes:raw,installation:verified});
+ assert.equal(result.releaseReady,true,'Incomplete browser observations');
+ const {proof,result:machineBytes}=await reviewPublisherMachine(raw,machine.bytes,{
+   installation:verified,captureSha256:machine.captureSha256,jwksSha256:verified.jwksSha256});
+ return {journeyReports:{browser:pack(result),machine:machineBytes},machineProof:proof,authenticatedLedger:verified.ledger};
+}
+
+export async function handoff(config,pin,submission){
+ const {workspace,observations,reviewer,publicKey,directory,capabilityReport}=config;
+ const {reviewWorkspaceRevision}=await load(workspace.root,'workspace-revision');
+ const {draft,compile,trustedRoot,reference,selection,lineageReference,policy}=workspace;
+ const {raw,context}=await reviewWorkspaceRevision(draft,compile,trustedRoot,reference,selection,lineageReference,policy);
+ const candidate=selected(raw,pin);
+ assert.equal(context.assembly.reviewedChild,pin);
+ const files=readObservationFiles(observations);
+ const capability=transcript(context,raw,capabilityReport);
+ assert.ok(capability.checked.allChecksPassed&&!capability.checked.failed.length,'Failed capability transcript');
+ const witness=projectWitness(context,JSON.parse(files.standards));
+ const [w,t]=context.identified.reviewSubject.evidence;
+ candidate.assets[w].bodyText=witness.body;
+ candidate.assets[t].bodyText=capability.body;
+ const final=Buffer.from(JSON.stringify(candidate));
+ assert.equal(final.length,raw.length+witness.measurement.projectedEscaped+capability.checked.escaped-
+   measureEvidenceCapacity(context.candidate).pendingBodiesEscapedBytes);
+ assert.ok(final.length<8388608,'Evidence exceeds bundle capacity');
+ const trust={directory,reviewer,publicKey,capabilityReport,...await replay(config,raw)};
+ const binding=releaseBinding(context,trust);
+ requireJourneys(context.candidate,pin,trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof);
+ const payload=pack(statementFor(context,raw,files,final,binding));
+ if(submission){
+   assert.ok(final.equals(submission.final),'Different sealed distribution');
+   assert.ok(payload.equals(submission.payload),'Different reviewer request');
+   const {review}=await verifySubmission(context,raw,trust,{files,final,envelope:submission.envelope});
+   return {raw:final,review,directory};
+ }
+ const checked=await reviewEvidence(context,raw,files,final);
+ assert.deepEqual(checked.capabilities.failed,[]);
+ const type='application/vnd.in-toto+json';
+ const pae=Buffer.concat([Buffer.from('DSSEv1 '+type.length+' '+type+' '+payload.length+' '),payload]);
+ return {'final.json':final,'statement.json':payload,'request.pae':pae,
+   'witness.json':Buffer.from(witness.body),'transcript.json':Buffer.from(capability.body)};
+}
+
+export async function verifiedRelease(config,pin,dir,envelope){
+ return handoff(config,pin,{final:readFileSync(join(dir,'final.json')),payload:readFileSync(join(dir,'statement.json')),
+   envelope:JSON.parse(readFileSync(envelope))});
+}
+if(import.meta.filename===process.argv[1]){
+ const [action,pin,input,output,file,...extra]=process.argv.slice(2);
+ assert.ok(!extra.length&&input&&/^[a-f0-9]{64}$/.test(pin));
+ if(action==='inspect'){
+   const report=output?JSON.parse(readFileSync(output)).report:null;
+   console.log(JSON.stringify(await inspectGeneration(readFileSync(input),pin,report,file&&JSON.parse(readFileSync(file))),null,2));
+ }else{
+   assert.ok(output&&(action==='request'&&!file||action==='verify'&&file));
+   const {default:config}=await import(pathToFileURL(resolve(input)));
+   if(action==='request'){
+     const artifacts=await handoff(config,pin);
+     mkdirSync(output,{mode:0o700});
+     for(const [name,data] of Object.entries(artifacts))writeFileSync(join(output,name),data,{mode:0o600,flag:'wx'});
+     console.log(JSON.stringify({bytes:artifacts['final.json'].length,sha256:sha(artifacts['final.json']),signed:false}));
+   }else console.log(JSON.stringify((await verifiedRelease(config,pin,output,file)).review));
+ }
+}
