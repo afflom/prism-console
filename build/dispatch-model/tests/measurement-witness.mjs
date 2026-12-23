@@ -50,7 +50,11 @@ if(scoped){
    assert.deepEqual(refused,[30,32]);
    assert.equal(admission.allPassed,false);
    assert.deepEqual(admission.contradictions.map(c=>c.code),['HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);
-   const summary={scope:'Local measurement of a refused candidate. No signing or release approval.',
+   const {refuseMeasurement}=await import('./measurement-submission.mjs');
+   const refusedSigned=await refuseMeasurement({context:{...context,component,admission:review.admission},
+     raw,copy,image,capabilityReport:JSON.parse(read(image+'-capability-transcript-report')).report});
+   console.log('Signed local refusals with success telemetry',refusedSigned.length);
+   const summary={refusedSigned,scope:'Local measurement of a refused candidate. No signing or release approval.',
      reviewedChild,anchor,measurement,capability:fresh,engines:report.engines,withBothBodies:bytes,
      remaining,subjectAfter:materialized.reviewSubjectBlake3,admission,releaseReady:false};
    writeFileSync('build/'+image+'-measurement.json',JSON.stringify(summary,null,2)+'\n');

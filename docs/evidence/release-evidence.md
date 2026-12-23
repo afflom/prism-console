@@ -723,3 +723,19 @@ two pending evidence bodies. The escaped witness and transcript used
 20,943 and 8,592 bytes. The 8,381,000-byte copy left 7,607 bytes free.
 This is 6,652 more than on the parent. Both engines still refused
 ranks 30 and 32 with zero admitted profiles. No distribution was signed.
+
+### Signed negative submissions on both measured builds
+
+The measurement runner also exercises verifySubmission on the original
+peer-address image and the shared-header image. A fresh disposable
+maintainer signs each final byte sequence and its observation digests.
+The test authenticates the signature before checking the expected
+refusal with allPassed telemetry set to true. Each report lists all
+12 refusals under refusedSigned. For each body the tests cover an
+empty object, pending evidence, a failed check, a stale kernel and a
+contradiction. The other two cases use an explicit failed capability
+count and the exact measured pair with runtime.accepted false.
+
+The local directory and capability replay input do not establish
+publisher trust or independent hosted vector coverage. No private key,
+signature or signed distribution is retained.

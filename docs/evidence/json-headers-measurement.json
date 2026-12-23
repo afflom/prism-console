@@ -1,4 +1,18 @@
 {
+  "refusedSigned": [
+    "measured pair",
+    "witness empty",
+    "witness pending",
+    "witness failed",
+    "witness stale",
+    "witness contradictory",
+    "transcript empty",
+    "transcript pending",
+    "transcript failed",
+    "transcript stale",
+    "transcript contradictory",
+    "failed capability check"
+  ],
   "scope": "Local measurement of a refused candidate. No signing or release approval.",
   "reviewedChild": "d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a",
   "anchor": {
