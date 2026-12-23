@@ -124,3 +124,21 @@ readers with synthetic transport responses, missing values, unknown
 sources, ordered and parallel steps, and malformed checks. Run
 `node tests/composed-review.mjs --browser-probes` to check the individual
 locations, rejected substitutions and the remaining inventory.
+
+## Independent measurement source review
+
+Run `CHROMIUM=/usr/bin/chromium node tests/probe-sources-review.mjs` on
+browser-probes, combined-account-views and account-transport. The test
+checks all three distributions and the emitted source object, then runs
+the identical code with a Chromium document and local responses. It
+checks ordered requests, failures, invalid JSON, denied replies, field
+selection, missing elements, attribute lists, styles and feature checks.
+There are no external requests.
+
+The review covers 15 object members and their four nested callbacks.
+The verifier checks each callback within its named property and pins the
+image and callback bytes. The members for trials, stream extraction,
+compilation, written output, cross-OS checks, navigation, schema loading
+and storage remain open, as do fault injection and Testnet execution.
+Use tests/composed-review.mjs with each of the three build flags to
+replay the callback substitutions and location checks.
