@@ -1,15 +1,16 @@
 // List every remaining callback of three release groups in #8, with its place,
 // its enclosing function and the constants that function still holds. The list
 // records the outcome of the independent review on both measured images.
-//   node tests/release-sites.mjs [--update]
+//   node tests/release-sites.mjs [--trust] [--update]
+// --trust lists the two edge groups with the rules of release-trust.mjs.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-const sha=x=>createHash('sha256').update(x).digest('hex'),evidence='../../docs/evidence/release-sites.json';
-const groups=['rekorPostJson','DELEGATION_LEDGER_SUFFIX','requireMatch'];
-const images={'measured-owner':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef','measured-wide':'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'};
+const sha=x=>createHash('sha256').update(x).digest('hex'),trust=process.argv.includes('--trust'),evidence='../../docs/evidence/release-'+(trust?'trust-':'')+'sites.json';
+const groups=['rekorPostJson','DELEGATION_LEDGER_SUFFIX',...trust?[]:['requireMatch']];
+const images=trust?{'release-trust':'312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062'}:{'measured-owner':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef','measured-wide':'823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895'};
 const functions=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>n.declaration??n).filter(n=>n.type==='FunctionDeclaration');
 // Zero, one, booleans, null and empty text are left out. They count or reset.
 function constants(node){
@@ -43,17 +44,20 @@ function list(bundle){
  assert.deepEqual(out.map(x=>x.group).sort(),[...groups].sort());
  for(const row of out)assert.equal(row.category,row.group==='requireMatch'?'generic-interpreter':'model-target',row.group);
  const interpreted=review.decisions.generic.find(row=>row.entry==='requireMatch');
- assert.equal(interpreted?.library,53);
- assert.equal(review.decisions.modelTargets.some(row=>row.entry==='requireMatch'),false);
+ // That review covers the two measured images and no other.
+ assert.equal(interpreted?.library,trust?undefined:53);
+ assert.equal(review.decisions.modelTargets.some(row=>row.entry==='requireMatch'),trust);
  assert.equal(review.decisions.counts.genericCallbacks+review.decisions.counts.modelTargetCallbacks,review.callbacks.totals.libraryAndMixed);
  return out;
 }
 const lists=[],bundles=[];
 for(const [name,want] of Object.entries(images)){const raw=fs.readFileSync('build/'+name+'.json');assert.equal(sha(raw),want);bundles.push(JSON.parse(raw));lists.push(list(bundles.at(-1)))}
 // Both images hold the same functions, so one review can cover them.
-assert.deepEqual(lists[0],lists[1]);
+if(!trust)assert.deepEqual(lists[0],lists[1]);
+// Say which functions are still the ones listed for the first two images.
+if(trust){const known=new Set(JSON.parse(fs.readFileSync('../../docs/evidence/release-sites.json')).groups.flatMap(g=>g.functions).map(f=>f.sha256));for(const f of lists[0].flatMap(g=>g.functions))f.sameAsBefore=known.has(f.sha256)}
 // An unrelated byte change preserves all 53 functions but loses the review.
-for(const bundle of bundles){
+if(!trust)for(const bundle of bundles){
  const path='/index.html',html=bundle.assets[path];
  const other={...bundle,assets:{...bundle.assets,[path]:{...html,bodyText:html.bodyText+' '}}};
  const {decisions}=runtimeReview(other);
@@ -70,7 +74,7 @@ for(const {module,functions:all} of lists[0])for(const {name} of all){
  const altered={...bundle,assets:{...bundle.assets,[module]:{...bundle.assets[module],bodyText:swap(text)},[libraryPath]:{...bundle.assets[libraryPath],bodyText:JSON.stringify(lib)}}};
  assert.throws(()=>runtimeReview(altered),error=>{refused[name]=error.message.split('\n')[0];return true},name);
 }
-const report={type:'prism.release-sites.v1',approved:false,reviewedGroups:['requireMatch'],images:Object.values(images),groups:lists[0],changedFunctionsRefused:refused};
+const report={type:'prism.release-sites.v1',approved:false,reviewedGroups:trust?[]:['requireMatch'],images:Object.values(images),groups:lists[0],changedFunctionsRefused:refused};
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');
 else assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 for(const g of report.groups)console.log(g.group,g.sites,'callbacks in',g.functions.length,'functions');
