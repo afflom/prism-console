@@ -10,7 +10,8 @@ import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
-const materialized=process.argv[3]==='--model-materialized';
+const governance=process.argv[3]==='--model-governance';
+const materialized=governance||process.argv[3]==='--model-materialized';
 const grants=materialized||process.argv[3]==='--model-grants';
 const shell=grants||process.argv[3]==='--model-shell';
 const media=shell||process.argv[3]==='--model-media';
@@ -103,7 +104,17 @@ if(materialized){
  for(const needle of [worker,probe])assert.equal(slot.split(needle).length,2);
  slot=slot.replace(worker,'await openMaterialized(image,edge,imageSha256)')
    .replace(probe,"res.headers.get('x-prism-installation')===imageSha256");
- slot+='\n'+readFileSync('publisher/materialized.mjs','utf8');
+ let adapter=readFileSync('publisher/materialized.mjs','utf8');
+ if(governance){
+   // Delegate a single read-only preview to the installed kernel. Keep the
+   // original private directory refusal and fail closed on any other shape.
+   const guard="(url.pathname==='/'&&url.searchParams.has('candidate'))";
+   assert.equal(adapter.split(guard).length,2);
+   assert.equal(JSON.parse(bytes).manifest.previewParam,'candidate');
+   adapter=adapter.replace(guard,guard.slice(0,-1)+
+     "&&(!['GET','HEAD'].includes(req.method)||!/^\\?candidate=[a-f0-9]{80}$/.test(url.search)))");
+ }
+ slot+='\n'+adapter;
 }
 const files={
  'publisher-testnet.json':bytes,'publisher-installation-request.json':request,
