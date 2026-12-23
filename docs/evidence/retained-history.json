@@ -1,0 +1,212 @@
+{
+  "type": "prism.testnet-lifecycle.disposable.v1",
+  "scope": "disposable-loopback",
+  "environment": {
+    "origin": "https://bridge.test",
+    "imageSha256": "dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6",
+    "receiptSha256": "3151ae17f0a14ddca4c1d1d783c7941921baf1e9a81147322ffffd3971fc21ad",
+    "expectedSource": "blake3:e86dfb8752e0b83f2bce8921739390ba41e4616c0f1127642eb48f5e84b5bf85",
+    "slotSha256": "fdb1385f7d169b4d73f49159127894987764dec60babcdb4940afc3f52d12640",
+    "requestSha256": "61dd35428426b08ab56db721247c923290c33e07f667e407bf2b846740c21dbd",
+    "packageManifestSha256": "c80253019b8686b6960572878805195aabf7626473b6183d31321760b0f29cc4",
+    "ledger": {
+      "kind": "publisher-testnet",
+      "publisher": "uor://uor.foundation",
+      "installationSha256": "3151ae17f0a14ddca4c1d1d783c7941921baf1e9a81147322ffffd3971fc21ad",
+      "ledgerSha256": "888d0b9bd796305f77a3841926b77abf83841241d51823736c562ba82c4ec29d"
+    },
+    "responsesChecked": 202,
+    "responsesOffLedger": 0
+  },
+  "ownerSha256": "sha256:04496397741ab50dc516961536cc482e2c96f9ff0473fa2845c079af99c5c269",
+  "prefix": "run-1258c6244234",
+  "chromium": "156.0.8078.79",
+  "sessions": [
+    {
+      "authenticated": true,
+      "source": "blake3:e86dfb8752e0b83f2bce8921739390ba41e4616c0f1127642eb48f5e84b5bf85",
+      "checkpointBlake3": "blake3:6f03cb16bb204c5d952461b3fb0bdfb66d2a070e9e5d3b9dba1ae697290b29fa",
+      "refused": 9
+    },
+    {
+      "authenticated": true,
+      "source": "blake3:e86dfb8752e0b83f2bce8921739390ba41e4616c0f1127642eb48f5e84b5bf85",
+      "checkpointBlake3": "blake3:6f03cb16bb204c5d952461b3fb0bdfb66d2a070e9e5d3b9dba1ae697290b29fa",
+      "refused": 9
+    }
+  ],
+  "history": [
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "provision",
+      "state": "Provisioned",
+      "head": "6ec1fc01506df2bb",
+      "selection": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835"
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "start",
+      "state": "Running",
+      "head": "ede0fabc9b974a21",
+      "selection": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835"
+    },
+    {
+      "name": "run-1258c6244234-beta",
+      "event": "provision",
+      "state": "Provisioned",
+      "head": "d6683650c9b49ed1",
+      "selection": "blake3:5fa4c2eb514ad6c00d7760b5f87afe7b9dd48e1998c06313eb7cc09ccc477cdc"
+    },
+    {
+      "name": "run-1258c6244234-beta",
+      "event": "start",
+      "state": "Running",
+      "head": "c13da4193709f865",
+      "selection": "blake3:5fa4c2eb514ad6c00d7760b5f87afe7b9dd48e1998c06313eb7cc09ccc477cdc"
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "upgrade",
+      "state": "Running",
+      "head": "7320243cfd26aa46",
+      "selection": "blake3:acb9b2e1e065ce97460edbf2ebd9ab401a8439c2f0abf7d4b2484148e6b117db"
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "rollback",
+      "state": "Running",
+      "head": "b11724b0862a0449",
+      "selection": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835"
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "stop",
+      "state": "Stopped",
+      "head": "cee8b48c3a027321",
+      "selection": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835"
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "event": "retire",
+      "state": "Retired",
+      "head": "2fbbdc4b6dbd0e37",
+      "selection": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835"
+    },
+    {
+      "name": "run-1258c6244234-replacement",
+      "event": "provision",
+      "state": "Provisioned",
+      "head": "b7f7aa6d26c3fded",
+      "selection": "blake3:acb9b2e1e065ce97460edbf2ebd9ab401a8439c2f0abf7d4b2484148e6b117db"
+    },
+    {
+      "name": "run-1258c6244234-replacement",
+      "event": "start",
+      "state": "Running",
+      "head": "31b042fcee5af2d0",
+      "selection": "blake3:acb9b2e1e065ce97460edbf2ebd9ab401a8439c2f0abf7d4b2484148e6b117db"
+    }
+  ],
+  "observations": [
+    {
+      "name": "run-1258c6244234-alpha",
+      "head": "ede0fabc9b974a21",
+      "nextState": "Active",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "8c832a5505c6fe29d5f7d4e5b54bc22bb93c1af91d901b6fd39362a070763486",
+      "source": "blake3:85d7bdae4eb57a93261b5b8e2ac782d342b759fcb47b7b40e00d172f48ebd423",
+      "bundle": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835",
+      "assets": "ecf3fe84fd055171c1e81a86c5cfda2fd0f1c159be161f2c9cc88618c804a2ab",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-beta",
+      "head": "c13da4193709f865",
+      "nextState": "OfflineReady",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "03aa8167aa110bd39b8a0f21dc4352e45f88efb5e69303244794563e60189829",
+      "source": "blake3:fcf1d3bdc623396fbd8015285015299f707aff90518bc615ec606465864436a7",
+      "bundle": "blake3:5fa4c2eb514ad6c00d7760b5f87afe7b9dd48e1998c06313eb7cc09ccc477cdc",
+      "assets": "a703933d86abe9de0e62f16f27cdb88124b1d753f3c3e91b425b45076e6bd01a",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "head": "7320243cfd26aa46",
+      "nextState": "Active",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "8c832a5505c6fe29d5f7d4e5b54bc22bb93c1af91d901b6fd39362a070763486",
+      "source": "blake3:7d4ef913f2dc0b4fa3163e5daabd1b242ef8a53ee0b2e76a2c6ebe976c42f796",
+      "bundle": "blake3:acb9b2e1e065ce97460edbf2ebd9ab401a8439c2f0abf7d4b2484148e6b117db",
+      "assets": "a33ee75bfedc264daf24060eb110722869e41c97fd51c894d5f517287d4feb0f",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-beta",
+      "head": "c13da4193709f865",
+      "nextState": "OfflineReady",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "03aa8167aa110bd39b8a0f21dc4352e45f88efb5e69303244794563e60189829",
+      "source": "blake3:fcf1d3bdc623396fbd8015285015299f707aff90518bc615ec606465864436a7",
+      "bundle": "blake3:5fa4c2eb514ad6c00d7760b5f87afe7b9dd48e1998c06313eb7cc09ccc477cdc",
+      "assets": "a703933d86abe9de0e62f16f27cdb88124b1d753f3c3e91b425b45076e6bd01a",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-alpha",
+      "head": "b11724b0862a0449",
+      "nextState": "Active",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "8c832a5505c6fe29d5f7d4e5b54bc22bb93c1af91d901b6fd39362a070763486",
+      "source": "blake3:85d7bdae4eb57a93261b5b8e2ac782d342b759fcb47b7b40e00d172f48ebd423",
+      "bundle": "blake3:12cc9a4a36879694fdee61fa013a1c56eb9c9ac4043fe157c8ce51f0b5876835",
+      "assets": "ecf3fe84fd055171c1e81a86c5cfda2fd0f1c159be161f2c9cc88618c804a2ab",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-replacement",
+      "head": "31b042fcee5af2d0",
+      "nextState": "Active",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "8c832a5505c6fe29d5f7d4e5b54bc22bb93c1af91d901b6fd39362a070763486",
+      "source": "blake3:7d4ef913f2dc0b4fa3163e5daabd1b242ef8a53ee0b2e76a2c6ebe976c42f796",
+      "bundle": "blake3:acb9b2e1e065ce97460edbf2ebd9ab401a8439c2f0abf7d4b2484148e6b117db",
+      "assets": "a33ee75bfedc264daf24060eb110722869e41c97fd51c894d5f517287d4feb0f",
+      "assetCount": 42
+    },
+    {
+      "name": "run-1258c6244234-beta",
+      "head": "c13da4193709f865",
+      "nextState": "OfflineReady",
+      "interfaces": [
+        "browser",
+        "MCP"
+      ],
+      "kernel": "03aa8167aa110bd39b8a0f21dc4352e45f88efb5e69303244794563e60189829",
+      "source": "blake3:fcf1d3bdc623396fbd8015285015299f707aff90518bc615ec606465864436a7",
+      "bundle": "blake3:5fa4c2eb514ad6c00d7760b5f87afe7b9dd48e1998c06313eb7cc09ccc477cdc",
+      "assets": "a703933d86abe9de0e62f16f27cdb88124b1d753f3c3e91b425b45076e6bd01a",
+      "assetCount": 42
+    }
+  ],
+  "retiredStartRejected": true,
+  "unchangedPeer": true
+}
