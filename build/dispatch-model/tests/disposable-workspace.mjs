@@ -14,7 +14,7 @@ import {materializedOperator} from '../publisher/adapter.mjs';
 import {exportInstallation} from '../publisher/export-installation.mjs';
 import {interruptAndRecover,checkExport} from './interrupted-activation.mjs';
 import {disposableIssuer} from './disposable-issuer.mjs';
-export async function withDisposableWorkspace(exercise,stewardControl){
+export async function withDisposableWorkspace(exercise,stewardControl,issuedCertificates=[],governance=false){
 const dir=mkdtempSync(join(tmpdir(),'private-member-'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 let running,server,failed;
@@ -29,9 +29,9 @@ try{
  const request=modeledRequest(image,modelBytes,{modelSha256,imageSha256});
  const requestSha256=sha(canonical(request));
  const packageManifestSha256=execFileSync(process.execPath,['bootstrap/package-slot.mjs',packageDirectory,
-   '--model-materialized',path,modelSha256,imagePath,imageSha256,requestSha256],{encoding:'utf8',cwd:root}).trim();
+   governance?'--model-governance':'--model-materialized',path,modelSha256,imagePath,imageSha256,requestSha256],{encoding:'utf8',cwd:root}).trim();
  const review={origin:model.origin,imageSha256,requestSha256,packageManifestSha256};
- const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:[]};
+ const directory={type:'prism.publisher.directory.v1',publisher:'uor://uor.foundation',issuedCertificates:structuredClone(issuedCertificates)};
  const pair=generateKeyPairSync('ed25519');
  const config={stewardControl,modelBytes,review,packageDirectory,bindings:()=>({directory,openid:{keys}}),
    authorizationKey:pair.publicKey.export({format:'jwk'}),

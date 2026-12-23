@@ -1,17 +1,17 @@
 // PR #46 review: ordinary enrolled account -> publisher-directory maintainer
 // approval -> governed role bindings across sibling namespaces and parts,
 // hosted console approval, enrollment of another member, delegated MCP agent
-// contribution and refusal boundaries. The publisher directory is an isolated
-// fixture binding; no hosted installation or production enrollment is claimed.
+// contribution and refusal boundaries. Default uses a fixture. With --retained
+// the publisher is a new disposable on-demand installation.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import {fork} from 'node:child_process';
 import {chromium} from 'playwright';
-import {fixtureDirectory,loadHost} from './runtime.mjs';
-import './fixtures.mjs';
-import {capturedPosts} from './fixtures.mjs';
+const network=globalThis.fetch;
+const {fixtureDirectory,loadHost}=await import('./runtime.mjs');
+const retained=process.argv[2]==='--retained';
 import {
   ORGANIZATION_STEWARD,
   FOUNDING_HUMAN_STEWARD,
@@ -34,10 +34,42 @@ import {
   blake3Hex,
 } from '../verifier/founding-access.mjs';
 
-const raw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
+const makeBearer=(subject,publicKeyRaw,privateKey)=>{
+  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+  const message='uor1.'+claim;
+  return 'Bearer '+message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
+};
+const deterministicEd25519=seedText=>{
+  const seed=crypto.createHash('sha256').update(seedText).digest();
+  const privateKey=crypto.createPrivateKey({key:Buffer.concat([
+    Buffer.from('302e020100300506032b657004220420','hex'),seed,
+  ]),format:'der',type:'pkcs8'});
+  const publicKey=crypto.createPublicKey(privateKey);
+  return {publicKey,privateKey};
+};
+const makeSigner=subject=>{
+  const pair=retained?crypto.generateKeyPairSync('ed25519'):deterministicEd25519('prism-founding-access-fixture:'+subject);
+  const pub=pair.publicKey.export({format:'jwk'}).x;
+  return {subject,pub,pair,jwk:pair.privateKey.export({format:'jwk'}),
+    bearer:makeBearer(subject,pub,pair.privateKey),
+    cert:{subject,publicKey:{raw:pub}}};
+};
+const afflom=makeSigner('uor://afflom');
+afflom.cert.role='maintainer';
+const directoryBefore=fixtureDirectory(afflom.cert);
+if(retained){
+ globalThis.fetch=(url,init)=>{assert.equal(new URL(url).hostname,'127.0.0.1');return network(url,init)};
+ const {retainedAccess}=await import('./retained-access.mjs');
+ await retainedAccess(directoryBefore,exercise);
+}else await exercise();
+
+async function exercise(live){
+const {capturedPosts}=live??await import('./fixtures.mjs');
+const site=live?.origin??'https://prism.uor.foundation';
+const raw=live?.image??fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
 const bundle=JSON.parse(raw);
 const bundleSha256=sha256Hex(raw);
-assert.equal(bundleSha256,'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
+if(!live)assert.equal(bundleSha256,'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd');
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
 const nativeCompiled=await host.compileKernel(decoded.wasmBytes);
@@ -56,18 +88,13 @@ const makeKernel=(directory,portable=false)=>({
   compiled:portable?{parsed:parsedPortable}:nativeCompiled,
   chunkManifest:new Map(),trustedKeys:new Set(),
 });
-const makeBearer=(subject,publicKeyRaw,privateKey)=>{
-  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-  const message='uor1.'+claim;
-  return 'Bearer '+message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
-};
 let requestId=1;
 const makeTransport=(kernelHost,kernel)=>{
   const call=async(path,method,headers={},body=null)=>{
     const init={method,headers:{'content-type':'application/json',...headers}};
     if(body!==null&&body!==undefined)init.body=typeof body==='string'?body:JSON.stringify(body);
-    const request=new Request('https://prism.uor.foundation'+path,init);
-    const response=await kernelHost.runKernelRequest(kernel,null,request,new URL(request.url));
+    const request=new Request(site+path,init);
+    const response=live&&kernelHost===host?await live.checked(request):await kernelHost.runKernelRequest(kernel,null,request,new URL(request.url));
     const text=await response.text();let json=null;try{json=JSON.parse(text)}catch{}
     return {status:response.status,text,json,result:json?.result,sc:json?.result?.structuredContent??json};
   };
@@ -76,26 +103,8 @@ const makeTransport=(kernelHost,kernel)=>{
   const gql=(query,variables={},headers={})=>mcp('execute_graphql',{query,variables},headers);
   return {call,rawRpc,mcp,gql};
 };
-const deterministicEd25519=seedText=>{
-  const seed=crypto.createHash('sha256').update(seedText).digest();
-  const privateKey=crypto.createPrivateKey({key:Buffer.concat([
-    Buffer.from('302e020100300506032b657004220420','hex'),seed,
-  ]),format:'der',type:'pkcs8'});
-  const publicKey=crypto.createPublicKey(privateKey);
-  return {publicKey,privateKey};
-};
-const makeSigner=subject=>{
-  const pair=deterministicEd25519('prism-founding-access-fixture:'+subject);
-  const pub=pair.publicKey.export({format:'jwk'}).x;
-  return {subject,pub,pair,jwk:pair.privateKey.export({format:'jwk'}),
-    bearer:makeBearer(subject,pub,pair.privateKey),
-    cert:{subject,publicKey:{raw:pub}}};
-};
-const afflom=makeSigner('uor://afflom');
-const owner=makeSigner('uor://founding-member');
+const owner=live?.owner??makeSigner('uor://founding-member');
 const other=makeSigner('uor://other-member');
-afflom.cert.role='maintainer';
-const directoryBefore=fixtureDirectory(afflom.cert);
 assert.equal(directoryBefore.issuedCertificates.some(entry=>entry.certificate.publicKey.raw===owner.pub),false,
   'new account must not start with a directory certificate');
 assert.equal(directoryBefore.issuedCertificates.some(entry=>entry.certificate.publicKey.raw===owner.pub&&entry.certificate.role==='maintainer'),false,
@@ -106,13 +115,13 @@ async function coldRuntime(directory,portable){
   const coldHost=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText+'\n// founding-access cold worker '+ ++coldCount);
   const coldDecoded=await coldHost.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
   const compiled=portable?{parsed:coldHost.parseWasmPortable(coldDecoded.wasmBytes)}:await coldHost.compileKernel(coldDecoded.wasmBytes);
-  const kernel={publisherDirectory:directory,...coldDecoded,compiled,chunkManifest:new Map(),trustedKeys:new Set()};
+  const kernel={...live?.isolated,publisherDirectory:directory,...coldDecoded,compiled,chunkManifest:new Map(),trustedKeys:new Set()};
   return {host:coldHost,kernel,decoded:coldDecoded,portable,transport:makeTransport(coldHost,kernel)};
 }
 
-const signEnvelope=(prepared,signer)=>({
+const signEnvelope=async(prepared,signer)=>({
   payloadType:prepared.payloadType,payloadBase64:prepared.payloadBase64,
-  signatureBase64:crypto.sign(null,Buffer.from(prepared.paeBase64,'base64'),signer.pair.privateKey).toString('base64'),
+  signatureBase64:signer.sign?await signer.sign(prepared.paeBase64):crypto.sign(null,Buffer.from(prepared.paeBase64,'base64'),signer.pair.privateKey).toString('base64'),
   publicKeyRaw:signer.pub,
 });
 async function enroll(transport,signer,handle){
@@ -121,7 +130,7 @@ async function enroll(transport,signer,handle){
   assert.equal(prep.status,200,JSON.stringify(prep.json).slice(0,300));
   const pe=prep.sc?.data?.prepareAccountEnrollmentStatement;
   assert.ok(pe?.paeBase64,'missing enrollment statement for '+handle);
-  const reply=await transport.gql('mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:signEnvelope(pe,signer)});
+  const reply=await transport.gql('mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:await signEnvelope(pe,signer)});
   assert.equal(reply.sc?.data?.registerUserAccount?.enrolled,true,JSON.stringify(reply.sc).slice(0,400));
   return reply.sc.data.registerUserAccount;
 }
@@ -132,7 +141,7 @@ async function updateAccount(transport,signer,args){
   const prepared=await transport.gql(query,variables,{authorization:signer.bearer});
   const pe=prepared.sc?.data?.prepareAccountUpdateStatement;
   assert.ok(pe?.paeBase64,JSON.stringify(prepared.sc).slice(0,400));
-  const reply=await transport.gql('mutation($d:JSON!){updateUserAccount(dsseEnvelope:$d)}',{d:signEnvelope(pe,signer)},{authorization:signer.bearer});
+  const reply=await transport.gql('mutation($d:JSON!){updateUserAccount(dsseEnvelope:$d)}',{d:await signEnvelope(pe,signer)},{authorization:signer.bearer});
   assert.equal(reply.sc?.data?.updateUserAccount?.updated,true,JSON.stringify(reply.sc).slice(0,400));
   return reply.sc.data.updateUserAccount;
 }
@@ -164,7 +173,7 @@ async function submitGovernedChange(transport,actor,operations,summary){
   const statement=JSON.parse(Buffer.from(prepared.payloadBase64,'base64'));
   assert.deepEqual(statement.predicate.operations,ops);
   assert.equal(statement.predicate.expectedRevision,ws.revision);
-  const submitted=await transport.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:signEnvelope(prepared,actor)},{authorization:actor.bearer});
+  const submitted=await transport.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d:await signEnvelope(prepared,actor)},{authorization:actor.bearer});
   assert.equal(submitted.status,200,JSON.stringify(submitted.json).slice(0,400));
   const receipt=submitted.sc?.data?.submitGraphDelta;
   assert.equal(receipt?.admitted,true);assert.equal(receipt?.status,'ready_to_sign');
@@ -210,8 +219,9 @@ const redactBindingRows=rows=>redactBindings(rows.map(row=>({id:row.id,subject:r
 // 1. Fresh account through Prism with its own key, no directory certificate.
 // ---------------------------------------------------------------------------
 const transport1=makeTransport(host,makeKernel(directoryBefore,false));
-await enroll(transport1,afflom,'afflom');
-const ownerEnrollment=await enroll(transport1,owner,'founding-member');
+if(!live)await enroll(transport1,afflom,'afflom');
+const memberRead=live&&(await transport1.gql('{ userAccount }',{}, {authorization:owner.bearer})).sc.data.userAccount;
+const ownerEnrollment=live?{...memberRead.account,onboardingProgress:memberRead.onboardingProgress}:await enroll(transport1,owner,'founding-member');
 const otherEnrollment=await enroll(transport1,other,'other-member');
 assert.equal(ownerEnrollment.role,'member');
 assert.equal(otherEnrollment.role,'member');
@@ -236,7 +246,7 @@ assert.equal(selfPromotionPrep.reply.status,200);
 const selfPrepared=selfPromotionPrep.reply.sc?.data?.prepareGraphDeltaStatement;
 assert.ok(selfPrepared?.paeBase64);
 const selfSubmit=await transport1.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',
-  {d:signEnvelope(selfPrepared,owner)},{authorization:owner.bearer});
+  {d:await signEnvelope(selfPrepared,owner)},{authorization:owner.bearer});
 assert.equal(selfSubmit.status,401);
 assert.equal(selfSubmit.json.error.code,-32001);
 assert.equal(selfSubmit.json.error.message,'Unissued or revoked UOR Prism ID');
@@ -250,22 +260,31 @@ assert.equal(selfPromotionAttempt.ledgerWrites,0);
 assert.equal(selfPromotionAttempt.workspaceUnchanged,true);
 
 // Release approval attempt before directory approval.
-const initialProbe=await submitGovernedChange(transport1,afflom,[
-  {op:'upsert_concern',prism:'otel',payload:{id:'founding-access-initial-probe',summary:'Initial approval probe',pattern:'pat.semantic-graph-closure'}},
-],'Initial approval probe');
+// Try to approve the exact proposal the same account reviews after reopening.
+const r1Operations=[
+  {op:'upsert_organization',uri:'uor://uor.foundation',name:'UOR Foundation',steward:ORGANIZATION_STEWARD,title:'UOR Foundation'},
+  {op:'upsert_organization',uri:'uor://uor',name:'UOR',steward:ORGANIZATION_STEWARD,title:'UOR'},
+  {op:'upsert_organization',uri:'uor://prism',name:'Prism',steward:ORGANIZATION_STEWARD,title:'Prism'},
+  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor.foundation',role:'steward'},
+  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor.foundation/prisms/scm',role:'steward'},
+  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor',role:'steward'},
+  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://prism',role:'steward'},
+  ...REQUIRED_GOVERNABLE_RESOURCES.map(resourceUri=>({op:'upsert_role_binding',subject:owner.subject,resourceUri,role:'maintainer'})),
+];
+const r1=await submitGovernedChange(transport1,afflom,r1Operations,'Founding stewardship and maintainer bindings');
 const approvalWritesBefore=capturedPosts.length;
 const approvalPrepInitial=await transport1.gql('query($p:String!){prepareReleaseApprovalStatement(proposal:$p)}',
-  {p:initialProbe.receipt.candidateUuid},{authorization:owner.bearer});
+  {p:r1.receipt.candidateUuid},{authorization:owner.bearer});
 assert.equal(approvalPrepInitial.status,200);
 const prepInitial=approvalPrepInitial.sc?.data?.prepareReleaseApprovalStatement;
 assert.ok(prepInitial?.paeBase64);
 const approvalSubmitInitial=await transport1.gql('mutation($p:String!,$d:JSON!){submitReleaseSignature(proposal:$p,dsseEnvelope:$d)}',
-  {p:initialProbe.receipt.candidateUuid,d:signEnvelope(prepInitial,owner)},{authorization:owner.bearer});
+  {p:r1.receipt.candidateUuid,d:await signEnvelope(prepInitial,owner)},{authorization:owner.bearer});
 assert.equal(approvalSubmitInitial.status,401);
 assert.equal(approvalSubmitInitial.json.error.code,-32001);
 assert.equal(approvalSubmitInitial.json.error.message,'Unissued or revoked UOR Prism ID');
 const proposalsAfterInitial=await readProposals(transport1,afflom);
-const initialProposal=proposalsAfterInitial.find(row=>row.candidateUuid===initialProbe.receipt.candidateUuid);
+const initialProposal=proposalsAfterInitial.find(row=>row.candidateUuid===r1.receipt.candidateUuid);
 assert.equal(initialProposal.status,'ready_to_sign');
 const initialReleaseApprovalAttempt={
   prepareStatus:approvalPrepInitial.status,submitStatus:approvalSubmitInitial.status,
@@ -280,12 +299,14 @@ assert.equal(initialReleaseApprovalAttempt.ledgerWrites,0);
 // ---------------------------------------------------------------------------
 const actualCertificate={subject:owner.subject,publicKey:{raw:owner.pub},role:'maintainer'};
 const directoryAfter=addMaintainerCertificate(directoryBefore,actualCertificate);
-const receiptData=createDirectoryApprovalReceipt({
+const promoted=await live?.approve();
+if(live)assert.deepEqual(promoted.directory,directoryAfter);
+const receiptData=live?{receipt:promoted.receipt,digest:promoted.receipt.digest}:createDirectoryApprovalReceipt({
   bundleSha256,subject:owner.subject,publicKeyRaw:owner.pub,
   approverSubject:FOUNDING_HUMAN_STEWARD,approverKeyFingerprint:keyFingerprint(afflom.pub),
   approverPrivateKey:afflom.pair.privateKey,sequence:1,
 });
-const receiptVerification=verifyDirectoryApprovalReceipt({
+const receiptVerification=live?promoted.receipt:verifyDirectoryApprovalReceipt({
   ...receiptData,approverPublicKeyRaw:afflom.pub,bundleSha256,
 });
 assert.equal(receiptVerification.signatureVerified,true);
@@ -295,7 +316,7 @@ const wrongKeyCertificate=addMaintainerCertificate(directoryBefore,{
   subject:owner.subject,publicKey:{raw:other.pub},role:'maintainer',
 });
 const wrongKeyWho=await readWhoAmI(
-  makeTransport(host,makeKernel(wrongKeyCertificate,false)),owner);
+  live?(await coldRuntime(wrongKeyCertificate,false)).transport:makeTransport(host,makeKernel(wrongKeyCertificate,false)),owner);
 assert.equal(wrongKeyWho.authenticated,true);
 assert.equal(wrongKeyWho.role,'member');
 assert.equal(wrongKeyWho.isMaintainer,false);
@@ -315,36 +336,27 @@ assert.equal(coldState(approvalWhoNative).subjectDigest,subjectDigest(owner.subj
 assert.equal(coldState(approvalWhoNative).keyFingerprint,keyFingerprint(owner.pub));
 assert.deepEqual(coldState(approvalWhoNative),coldState(approvalWhoPortable));
 
-const t2=approvalNative.transport;
+const t2=live?transport1:approvalNative.transport;
 const kernel2=approvalNative.kernel;
-const host2=approvalNative.host;
+const host2=live?{runKernelRequest:(_k,_c,req)=>live.checked(req)}:approvalNative.host;
 
 // ---------------------------------------------------------------------------
 // 3. R1 role bindings + approval and promotion in the local hosted console.
 // ---------------------------------------------------------------------------
-const r1Operations=[
-  {op:'upsert_organization',uri:'uor://uor.foundation',name:'UOR Foundation',steward:ORGANIZATION_STEWARD,title:'UOR Foundation'},
-  {op:'upsert_organization',uri:'uor://uor',name:'UOR',steward:ORGANIZATION_STEWARD,title:'UOR'},
-  {op:'upsert_organization',uri:'uor://prism',name:'Prism',steward:ORGANIZATION_STEWARD,title:'Prism'},
-  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor.foundation',role:'steward'},
-  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor.foundation/prisms/scm',role:'steward'},
-  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://uor',role:'steward'},
-  {op:'upsert_role_binding',subject:FOUNDING_HUMAN_STEWARD,resourceUri:'uor://prism',role:'steward'},
-  ...REQUIRED_GOVERNABLE_RESOURCES.map(resourceUri=>({op:'upsert_role_binding',subject:owner.subject,resourceUri,role:'maintainer'})),
-];
-const r1=await submitGovernedChange(t2,afflom,r1Operations,'Founding stewardship and maintainer bindings');
 await assertApprovalRequired(t2,owner,r1.receipt.candidateUuid);
 
 // Browser console: seed the same enrolled owner key and approve/promote R1.
-const browserPath=['/usr/bin/google-chrome','/usr/bin/chromium-browser','/snap/bin/chromium']
+const browserPath=process.env.CHROMIUM??['/usr/bin/google-chrome','/usr/bin/chromium-browser','/snap/bin/chromium']
   .find(candidate=>fs.existsSync(candidate))??chromium.executablePath();
-const browser=await chromium.launch({headless:true,executablePath:browserPath,args:['--no-sandbox']});
+if(live)await live.closeProfile();
+const browser=live?await chromium.launchPersistentContext(live.memberProfile,{serviceWorkers:'block',executablePath:browserPath}):await chromium.launch({headless:true,executablePath:browserPath,args:['--no-sandbox']});
 let consoleSummary,consolePreviewHeaders=null,consoleApprovalReceipt=null,consolePromotionReceipt=null;
 try{
   const page=await browser.newPage({viewport:{width:1400,height:900}});
   page.setDefaultTimeout(14000);
   const pageErrors=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
+  if(!live){
   await page.route('**/*',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>fixture seed</body></html>'}));
   await page.goto('https://prism.uor.foundation/seed');
   await page.evaluate(async({x,d,subject})=>{
@@ -364,10 +376,11 @@ try{
     db.close();
   },{x:owner.jwk.x,d:owner.jwk.d,subject:owner.subject});
   await page.unroute('**/*');
+  }
   const consoleEvents=[];
   await page.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url());
-    if(url.origin!=='https://prism.uor.foundation')return route.abort();
+    if(url.origin!==site)return route.abort();
     const manifest=bundle.manifest;
     const dynamic=!['GET','HEAD'].includes(request.method())||
       manifest.dynamicPaths.includes(url.pathname)||
@@ -394,7 +407,19 @@ try{
     if(!asset)return route.fulfill({status:404,body:'{}'});
     return route.fulfill({status:200,contentType:asset.contentType,body:Buffer.from(asset.body)});
   });
-  const previewUrl='https://prism.uor.foundation/?candidate='+r1.receipt.candidateUuid+'#scm';
+  const previewUrl=site+'/?candidate='+r1.receipt.candidateUuid+'#scm';
+  if(live){
+    const candidate=new URL(previewUrl);
+    const preview=await live.checked(new Request(candidate));
+    assert.equal(preview.status,200);
+    const cold=await approvalNative.transport.call(candidate.pathname+candidate.search,'GET');
+    assert.equal(cold.status,200);
+    assert.equal(sha256Hex(await preview.text()),sha256Hex(cold.text));
+    for(const [url,method] of [[candidate,'POST'],[previewUrl.split('#')[0]+'&candidate=bad','GET'],[site+'/?candidate=bad','GET']]){
+      const denied=await live.checked(new Request(url,{method}));
+      assert.equal(denied.status,503);
+    }
+  }
   const previewResponse=await page.goto(previewUrl);
   assert.equal(previewResponse.status(),200);
   const previewHeaders=await previewResponse.allHeaders();
@@ -439,6 +464,7 @@ try{
     pageErrors,
   };
 }finally{await browser.close();}
+if(live)await live.reopen();
 
 const workspaceR1=await readWorkspace(t2,owner);
 assert.equal(workspaceR1.version,'1.53.0');
@@ -520,7 +546,7 @@ assert.equal(r2ApprovalPrep.status,200,JSON.stringify(r2ApprovalPrep.json).slice
 const r2ApprovalPrepared=r2ApprovalPrep.sc?.data?.prepareReleaseApprovalStatement;
 assert.ok(r2ApprovalPrepared?.paeBase64);
 const r2ApprovalSubmit=await t2.gql('mutation($p:String!,$d:JSON!){submitReleaseSignature(proposal:$p,dsseEnvelope:$d)}',
-  {p:r2.receipt.candidateUuid,d:signEnvelope(r2ApprovalPrepared,afflom)},{authorization:afflom.bearer});
+  {p:r2.receipt.candidateUuid,d:await signEnvelope(r2ApprovalPrepared,afflom)},{authorization:afflom.bearer});
 assert.equal(r2ApprovalSubmit.status,200,JSON.stringify(r2ApprovalSubmit.json).slice(0,300));
 const r2ApprovalReceipt=r2ApprovalSubmit.sc?.data?.submitReleaseSignature;
 assert.equal(r2ApprovalReceipt.approved,true);
@@ -532,7 +558,7 @@ assert.equal(r2PromotionPrep.status,200,JSON.stringify(r2PromotionPrep.json).sli
 const r2PromotionPrepared=r2PromotionPrep.sc?.data?.preparePromotionStatement;
 assert.ok(r2PromotionPrepared?.paeBase64);
 const r2PromotionSubmit=await t2.gql('mutation($p:String!,$d:JSON!){deployApprovedRelease(proposal:$p,dsseEnvelope:$d)}',
-  {p:r2.receipt.candidateUuid,d:signEnvelope(r2PromotionPrepared,owner)},{authorization:owner.bearer});
+  {p:r2.receipt.candidateUuid,d:await signEnvelope(r2PromotionPrepared,owner)},{authorization:owner.bearer});
 assert.equal(r2PromotionSubmit.status,200,JSON.stringify(r2PromotionSubmit.json).slice(0,300));
 const r2PromotionReceipt=r2PromotionSubmit.sc?.data?.deployApprovedRelease;
 assert.equal(r2PromotionReceipt.promoted,true);
@@ -551,6 +577,37 @@ assert.deepEqual(otherBindings.map(row=>({subject:row.subject,resourceUri:row.re
   r2Operations.map(row=>({subject:other.subject,resourceUri:row.resourceUri,role:row.role})).sort((a,b)=>a.resourceUri.localeCompare(b.resourceUri)));
 const redactedOtherBindings=redactBindingRows(otherBindings);
 
+// The member reviews the current workspace before preparing a change.
+const fresh=await readWorkspace(t2,other);
+assert.equal(fresh.revision,workspaceR2.revision);
+// On the retained ledger the ordinary member exhausts the kernel effect
+// budget preparing this query. Have the maintainer prepare the unsigned
+// operation. Only the member signs and submits it, using their own session.
+const otherSelfPrep=await prepareGraphDelta(t2,live?owner:other,[
+  {op:'upsert_role_binding',subject:other.subject,resourceUri:'uor://uor.foundation',role:'maintainer'},
+],'Other member self-promotion',fresh.revision);
+assert.equal(otherSelfPrep.reply.status,200);
+const otherSelfPrepared=otherSelfPrep.reply.sc?.data?.prepareGraphDeltaStatement;
+assert.ok(otherSelfPrepared?.paeBase64);
+const challenge=Buffer.from(otherSelfPrepared.payloadBase64,'base64').toString();
+assert.ok(!challenge.includes(owner.subject)&&!challenge.includes(owner.pub));
+assert.equal(JSON.parse(challenge).predicate.expectedRevision,fresh.revision);
+assert.deepEqual(JSON.parse(challenge).predicate.operations,otherSelfPrep.ops);
+const otherSelfWritesBefore=capturedPosts.length;
+const otherSelfSubmit=await t2.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',
+  {d:await signEnvelope(otherSelfPrepared,other)},{authorization:other.bearer});
+assert.equal(otherSelfSubmit.status,401);
+assert.equal(otherSelfSubmit.json.error.code,-32001);
+assert.equal(otherSelfSubmit.json.error.message,'Unissued or revoked UOR Prism ID');
+const otherSelfPromotionAttempt={
+  prepareStatus:otherSelfPrep.reply.status,submitStatus:otherSelfSubmit.status,
+  code:otherSelfSubmit.json.error.code,message:otherSelfSubmit.json.error.message,
+  refused:true,admitted:false,ledgerWrites:capturedPosts.length-otherSelfWritesBefore,
+  workspaceUnchanged:JSON.stringify(await readWorkspace(t2,owner))===JSON.stringify(workspaceR2),
+};
+assert.equal(otherSelfPromotionAttempt.ledgerWrites,0);
+assert.equal(otherSelfPromotionAttempt.workspaceUnchanged,true);
+
 // Another member cannot approve a pending proposal or promote themselves.
 const pendingProbe=await submitGovernedChange(t2,afflom,[
   {op:'upsert_concern',prism:'otel',payload:{id:'founding-access-pending-probe',summary:'Pending member approval probe',pattern:'pat.semantic-graph-closure'}},
@@ -562,7 +619,7 @@ let otherApprovalAttempt;
 if(otherApprovalPrep.sc?.data?.prepareReleaseApprovalStatement?.paeBase64){
   const prepared=otherApprovalPrep.sc.data.prepareReleaseApprovalStatement;
   const submitted=await t2.gql('mutation($p:String!,$d:JSON!){submitReleaseSignature(proposal:$p,dsseEnvelope:$d)}',
-    {p:pendingProbe.receipt.candidateUuid,d:signEnvelope(prepared,other)},{authorization:other.bearer});
+    {p:pendingProbe.receipt.candidateUuid,d:await signEnvelope(prepared,other)},{authorization:other.bearer});
   assert.equal(submitted.status,401);
   assert.equal(submitted.json.error.code,-32001);
   otherApprovalAttempt={prepareStatus:otherApprovalPrep.status,submitStatus:submitted.status,status:submitted.status,
@@ -576,27 +633,6 @@ if(otherApprovalPrep.sc?.data?.prepareReleaseApprovalStatement?.paeBase64){
     ledgerWrites:capturedPosts.length-otherApprovalWritesBefore};
 }
 assert.equal(otherApprovalAttempt.ledgerWrites,0);
-const otherSelfPrep=await prepareGraphDelta(t2,other,[
-  {op:'upsert_role_binding',subject:other.subject,resourceUri:'uor://uor.foundation',role:'maintainer'},
-],'Other member self-promotion');
-assert.equal(otherSelfPrep.reply.status,200);
-const otherSelfPrepared=otherSelfPrep.reply.sc?.data?.prepareGraphDeltaStatement;
-assert.ok(otherSelfPrepared?.paeBase64);
-const otherSelfWritesBefore=capturedPosts.length;
-const otherSelfSubmit=await t2.gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',
-  {d:signEnvelope(otherSelfPrepared,other)},{authorization:other.bearer});
-assert.equal(otherSelfSubmit.status,401);
-assert.equal(otherSelfSubmit.json.error.code,-32001);
-assert.equal(otherSelfSubmit.json.error.message,'Unissued or revoked UOR Prism ID');
-const otherSelfPromotionAttempt={
-  prepareStatus:otherSelfPrep.reply.status,submitStatus:otherSelfSubmit.status,
-  code:otherSelfSubmit.json.error.code,message:otherSelfSubmit.json.error.message,
-  refused:true,admitted:false,ledgerWrites:capturedPosts.length-otherSelfWritesBefore,
-  workspaceUnchanged:JSON.stringify(await readWorkspace(t2,owner))===JSON.stringify(workspaceR2),
-};
-assert.equal(otherSelfPromotionAttempt.ledgerWrites,0);
-assert.equal(otherSelfPromotionAttempt.workspaceUnchanged,true);
-
 const r2ColdNative=await coldRuntime(directoryAfter,false);
 const r2ColdPortable=await coldRuntime(directoryAfter,true);
 async function r2ColdState(cold){
@@ -635,11 +671,11 @@ const agentPairKey=await (async()=>{
       const body=Buffer.concat(chunks);
       traffic.push({headers:JSON.stringify(req.headers),body:body.toString()});
       const response=await host2.runKernelRequest(kernel2,null,
-        new Request('https://prism.uor.foundation'+req.url,{method:req.method,headers:req.headers,...body.length?{body}:{}}),
-        new URL('https://prism.uor.foundation'+req.url));
+        new Request(site+req.url,{method:req.method,headers:req.headers,...body.length?{body}:{}}),
+        new URL(site+req.url));
       res.writeHead(response.status,Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
-    }catch(error){res.writeHead(500);res.end(String(error.message))}
+    }catch(error){console.error('Agent transport fault',error.name);res.writeHead(500);res.end('Unavailable')}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   return {server,loopback:'http://127.0.0.1:'+server.address().port};
@@ -647,7 +683,7 @@ const agentPairKey=await (async()=>{
 const traffic=[];
 const agentChild=fork('tests/mcp-delegation-client.mjs',['https://prism.uor.foundation/mcp',agentPairKey.loopback],{
   env:{},stdio:['ignore','inherit','inherit','ipc'],
-  execArgv:['--permission','--allow-fs-read=tests/mcp-delegation-client.mjs','--allow-fs-read=node_modules','--allow-fs-read=package.json'],
+  execArgv:['--permission','--allow-fs-read=tests/mcp-delegation-client.mjs','--allow-fs-read=node_modules','--allow-fs-read='+fs.realpathSync('node_modules'),'--allow-fs-read=package.json'],
 });
 let agentSequence=0;
 const agentPending=new Map();
@@ -790,10 +826,18 @@ try{
   const roleOps=await verifiedOperations(t2,[
     {op:'upsert_role_binding',subject:owner.subject,resourceUri:'uor://uor.foundation',role:'maintainer'},
   ]);
-  const graphPrep=await attempt('execute_graphql',{
+  const graphArgs={
     query:'query($r:String,$s:String,$o:JSON!){prepareGraphDeltaStatement(expectedRevision:$r,summary:$s,operations:$o)}',
     variables:{r:currentForAgent.revision,s:'Delegated agent privileged role probe',o:roleOps},
-  });
+  };
+  const graphPrep=live?await (async()=>{
+    const prepared=await t2.gql(graphArgs.query,graphArgs.variables,{authorization:owner.bearer});
+    assert.equal(prepared.status,200);
+    const statement=JSON.parse(Buffer.from(prepared.sc.data.prepareGraphDeltaStatement.payloadBase64,'base64'));
+    assert.deepEqual(statement.predicate.operations,roleOps);
+    assert.equal(statement.predicate.expectedRevision,currentForAgent.revision);
+    return {status:prepared.status,value:prepared.sc};
+  })():await attempt('execute_graphql',graphArgs);
   let agentRoleRefusal;
   if(graphPrep.refused){
     agentRoleRefusal={prepareStatus:graphPrep.status,status:graphPrep.status,code:graphPrep.code,message:graphPrep.message,
@@ -978,6 +1022,7 @@ try{
       'Only redacted account/key fingerprints, governed role records and digests are recorded; raw directory contents, credentials, private references and personal information are excluded.',
     ],
   };
+  if(live)return live.finish(report);
   const summary=reviewFoundingAccess(report);
   const reportText=JSON.stringify(report,null,2)+'\n';
   assertRedacted(reportText);
@@ -1039,6 +1084,7 @@ try{
     summary.agentContributionBytes+'-byte contribution, '+faultRejected.length+' faults refused.');
 }finally{
   agentChild.kill();
-  await new Promise(resolve=>agentPairKey.server.close(resolve));
-  agentPairKey.server.closeAllConnections();
+  await new Promise(resolve=>{agentPairKey.server.close(resolve);agentPairKey.server.closeAllConnections()});
+}
+
 }

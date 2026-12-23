@@ -32,7 +32,8 @@ await withDisposableWorkspace(async slot=>{
  const verifiedPackage={...pins,receiptSha256:sha(receipt),kernelSha256:JSON.parse(image).manifest.sha256,
    entryPointSha256:request.entryPointSha256};
  const trust={verifiedPackage,installationSha256:sha(receipt),stewardKey,sequence:1,enrollment:report};
- let enrolledKey,approval;
+ async function approve(){
+ let enrolledKey,approval,signature;
  const observations=await observeMemberAcrossRestart({origin,profile:memberProfile,identity:installation.ledger,
    expectedHandle:member.handle,expectedKeyFingerprint:member.keyFingerprint,
    observeSession(account,who,enrolled){
@@ -45,6 +46,7 @@ await withDisposableWorkspace(async slot=>{
      const change={installationBytes:receipt,directory,subject:'uor://'+member.handle,publicKeyRaw:enrolledKey};
      const payload=prepareStewardApproval(change,trust);
      const sig=sign(null,payload,steward.privateKey).toString('base64url');
+     signature=sig;
      await assert.rejects(reopenApprovedMember(slot.gateway,change,{...trust,sequence:2},sig),/Invalid steward signature/);
      slot.gateway.assertCurrent(verifiedPackage,directory);
      const input={enrollment:report,subject:change.subject,publicKeyRaw:enrolledKey};
@@ -76,7 +78,15 @@ await withDisposableWorkspace(async slot=>{
  console.log('Resumed approval',retained.readback.responsesChecked,'checked');
  console.log('Disposable enrollment',run.responsesChecked,'responses,',restarts,'restarts, member transition',
    before.readback.responsesChecked+after.readback.responsesChecked,'checked, zero off ledger');
- await exercise?.(slot,report);
-},stewardControl(stewardKey));
+ return {trust,signature,receipt:approval.receipt,before,after,retained};
+ }
+ if(exercise?.governance){
+   await exercise.governance(slot,report,approve);
+   assert.equal(slot.gateway.nextSequence,2);
+ }else{
+   const proof=await approve();
+   await exercise?.(slot,report,proof);
+ }
+},stewardControl(stewardKey),exercise?.issuedCertificates,Boolean(exercise?.governance));
 }
 if(process.argv[1]===import.meta.filename)await withApprovedMember(resolve(process.argv[2]),resolve(process.argv[3]),process.argv[4]);
