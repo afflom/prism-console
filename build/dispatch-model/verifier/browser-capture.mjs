@@ -228,7 +228,14 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       if(spec.kind==='model'){
         if(spec.responseDigest===responseDigest&&status===200)extra.set(key,{...spec,httpStatus:status});
       }else{
-        if(key.endsWith('#semverIsPatch')&&!bodyText.includes('semverIsPatch'))continue;
+        if(key.endsWith('#semverIsPatch')){
+          const selection=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.releaseSelection;
+          if(bodyText!==bundle.assets[spec.path].bodyText)continue;
+          if(selection){
+            if(!bodyText.includes('function versionAllows(')||
+               !bodyText.includes('const releaseModel='+JSON.stringify(selection)+';'))continue;
+          }else if(!bodyText.includes('function semverIsPatch('))continue;
+        }
         extra.set(key,{...spec,...meta,method,operation:key,ok:status>=200&&status<400});
       }
     }

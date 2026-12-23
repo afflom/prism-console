@@ -363,3 +363,18 @@ reviewed parent, matching operations in the queue and absence after dismissal.
 The disconnected paired review refused 399 altered inputs, including a
 false value for each graph readback assertion. These controls do not
 demonstrate a hosted rebase.
+
+### Operator patch check
+
+The historical `#semverIsPatch` step uses the exact installed translator.
+On images with a release selection model, capture records the actual
+`versionAllows` operation and the operator's version comparison fields.
+The helper must accept a greater patch and reject minor, major, unchanged
+and malformed versions. A helper from another image cannot supply the step.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/patch-step-capture.mjs "$LEGACY_IMAGE" "$MODELED_IMAGE"
+```
+
+Chromium captured each matching response and refused both substitutions
+on 2b032237 and 3ebc4732. This test checks asset capture only.
