@@ -31,13 +31,15 @@ function inspect(name,pin){
 const base=inspect('browser-probes','b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708');
 const account=inspect('combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8');
 assert.deepEqual(account.input,base.input);
+const transport=inspect('account-transport','d9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d');
+assert.deepEqual(transport.input,base.input);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
  const requests=[],errors=[];
  await page.route('**/*',r=>{requests.push(r.request().url());return r.abort()});
  page.on('pageerror',e=>errors.push(e.message));
- for(const build of [base,account])await page.evaluate(({html,input:{readers,code,browse,config}})=>{
+ for(const build of [base,account,transport])await page.evaluate(({html,input:{readers,code,browse,config}})=>{
    const check=(actual,expected)=>{
      if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({actual,expected}));
    };
@@ -137,5 +139,5 @@ try{
  },build);
  assert.deepEqual(errors,[]);
  assert.deepEqual(requests,[]);
- console.log('Checked home, dock, drawer, resource indexes, media and state labels on both images');
+ console.log('Checked home, dock, drawer, resource indexes, media and state labels on three images');
 }finally{await browser.close()}

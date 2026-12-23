@@ -151,8 +151,9 @@ const accountReaders=[
  ['delegationResults','(anonymous)','e8cde6a230bdea306c3733ff76a520624b80d57e4d64519826d9c887bf69f35d','generic-display',['accountList']],
 ];
 // Home, dock, drawer, resource indexes, media presentation and state names.
-// tests/browsing-views.mjs checks both exact inputs. No launch or fetch decisions.
+// tests/browsing-views.mjs checks the exact inputs. No launch or fetch decisions.
 const viewImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
  '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'
 ]);

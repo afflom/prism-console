@@ -19,6 +19,7 @@ node tests/account-control.mjs --account-transport
 node tests/account-transport.mjs
 node tests/account-transport.mjs --portable
 CHROMIUM=/usr/bin/chromium node tests/queue-controls-review.mjs
+CHROMIUM=/usr/bin/chromium node tests/browsing-views.mjs
 node tests/composed-review.mjs --account-transport
 ```
 
@@ -34,6 +35,6 @@ bytes. The default requests and outcomes matched in 8,000 comparisons,
 including 435 direct queries checked for the RPC body, destination and
 credential policy. All 17 transport substitutions affected an observation.
 The worker was byte-identical. Only the account model and delegatedQuery
-changed in the manager. The composed review verified 199 browser and 70
+changed in the manager. The composed review verified 220 browser and 70
 worker sites, and refused all relocations. The changed callback remains
 in the application inventory pending independent review.
