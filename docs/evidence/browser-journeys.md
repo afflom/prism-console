@@ -1140,3 +1140,15 @@ all other fields for markers and all original bytes for forbidden values.
 After restoring the fixture, run `node tests/provider-capture-redaction.mjs`
 to verify unchanged action, readback and observation bytes and 20 refusal
 controls. The test uses synthetic values. It does not reproduce live consent.
+
+The [account holder's clean replay](https://github.com/afflom/prism-console/pull/27#issuecomment-8004233270)
+at 3897555 checked all 17 saved records, including the three that contain the
+postcondition. The review and recovery digests above matched, J-32 remained
+observed and the session passed. The holder kept the records private and
+performed no new sign-in.
+
+The [namespace refresh correction](https://github.com/afflom/prism-console/pull/8#issuecomment-8004520408)
+changes the browser code after this run. Treat 51a56416 and the corresponding
+b2414887 installation as historical observations. Rebuild the installation
+and repeat the journey checks for a new release subject. The previous
+holder's evidence is bound to the old installation.
