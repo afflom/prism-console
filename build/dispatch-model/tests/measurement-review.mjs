@@ -20,10 +20,29 @@ const names=new Set(journeys.flatMap(j=>j.probe.sample));
 assert.equal(names.size,21);
 assert.deepEqual(new Set(Object.keys(model.browserMeasurements)),names);
 assert.deepEqual(model.browserMeasurements,JSON.parse(readFileSync('models/browser-measurements.json')));
-const code=readFileSync('src/browser-probes.js','utf8');
-const sample=code.slice(code.indexOf('function browserSamples'),code.indexOf('async function runInPrismTestnet'));
+// Only evaluate code from the exact reviewed distributions. Replay the
+// emitted reader, including its compacted local bindings.
+assert.ok([
+ '9be5f4e2f9d6a18726a7908887a902a3e613a2209e8e32c57a38011675f5e5ec',
+ 'bc88f9d9a9864acb38b17f4965fa78efde705745b2beae1f5234c16c4a93ad18',
+ 'b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547'
+].includes(after.image),'Unknown emitted reader');
+const code=doc.assets['/manager-app.js'].bodyText;
+const start=code.indexOf('function browserSamples('),end=code.indexOf('async function runInPrismTestnet(');
+assert.ok(start>=0&&end>start);
+const sample=code.slice(start,end);
 const {browserSamples,evaluateBrowserProbe}=runInNewContext(sample+';({browserSamples,evaluateBrowserProbe})',
  {state:{installedPrisms:Array(8)}});
+for(const [index,row] of after.results.entries()){
+ const journey=journeys[index],seen=row.evidence.values;
+ const replay=values=>evaluateBrowserProbe(journey,values,id=>values['element.'+id]);
+ assert.deepEqual(JSON.parse(JSON.stringify(replay(seen))),row);
+ const [name]=journey.probe.checks[0];
+ const altered={...seen};
+ delete altered[name];
+ if(name.startsWith('element.'))assert.equal(replay(altered).pass,false);
+ else assert.throws(()=>replay(altered),/Missing measurement/);
+}
 const drawer=journeys.find(j=>j.probe.sample.includes('drawer'));
 const observe=async projection=>browserSamples({browserMeasurements:{drawer:projection}},{}).drawer();
 const chosen=model.browserMeasurements.drawer;
