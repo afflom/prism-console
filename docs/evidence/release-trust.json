@@ -7,7 +7,7 @@
  "ledgers": 2250,
  "sameAsTheTestsOwnDecision": 2250,
  "sameWithTheRuleOff": 2250,
- "otherAnswerThanBefore": 40,
+ "otherAnswerThanBefore": 44,
  "releaseBeforeAndAfter": {
   "grant": [
    [
@@ -305,8 +305,10 @@
   ]
  },
  "rules": {
-  "decide": 40,
-  "silent": []
+  "decide": 39,
+  "onlyInANamedCase": [
+   "site.digestRequired"
+  ]
  },
  "refusedModels": [
   "an incomplete read counts",

@@ -9,7 +9,7 @@ import {promisify} from 'node:util';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {caches,releaseLedgers} from './release-ledgers.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),b64=x=>Buffer.from(x).toString('base64'),edge='/artifacts/edge-translator-shim.js';
-const parts=3,part=Number(process.argv[process.argv.indexOf('--part')+1]||0);
+const parts=3,part=Number(process.argv[process.argv.indexOf('--part')+1])||0;
 const others=part?[]:Array.from({length:parts-1},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,process.argv[1],'--part',String(i+1)],{maxBuffer:1e7}));
 const raws=['identity-fields','release-trust'].map(n=>fs.readFileSync('build/'+n+'.json')),[prior,image]=raws.map(r=>JSON.parse(r)),texts=[prior,image].map(b=>b.assets[edge].bodyText);
 const names=['resolveEdgeKernel',...caches],load=text=>loadHost(text+'\nexport {'+names.join(',')+'};');
@@ -158,8 +158,10 @@ const [s,t]=[prior,image].map(b=>JSON.parse(b.assets[sourcePath].bodyText)),serv
 assert.deepEqual(services,['compiler.edgeHost']);assert.equal(image.assets['/manager-app.js'].bodyText,prior.assets['/manager-app.js'].bodyText);
 let cases2;for(const {stdout} of await Promise.all(others)){const seen=JSON.parse(stdout);stricter+=seen.stricter;silent.push(...seen.silent);cases2??=seen.cases}
 assert.ok(stricter>total/60&&stricter<all.length/2,String(stricter));
+// Every random site manifest has a digest. The named case above has none.
+assert.deepEqual(silent,['site.digestRequired']);
 const report={type:'prism.release-trust.v1',before:sha(raws[0]),after:sha(raws[1]),bytes:raws[1].length,change:raws[1].length-raws[0].length,ledgers:all.length,sameAsTheTestsOwnDecision:all.length,sameWithTheRuleOff:all.length,otherAnswerThanBefore:stricter,
- releaseBeforeAndAfter:cases2,modelChoices:choices,rules:{decide:rules.length-silent.length,silent:silent.sort()},refusedModels:Object.keys(refused)};
+ releaseBeforeAndAfter:cases2,modelChoices:choices,rules:{decide:rules.length-silent.length,onlyInANamedCase:silent.sort()},refusedModels:Object.keys(refused)};
 const evidence='../../docs/evidence/release-trust.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!process.env.WORLDS)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

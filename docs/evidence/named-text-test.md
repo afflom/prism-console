@@ -1,0 +1,64 @@
+# One name for the test “is non-empty text”
+
+Many runtime services ask whether a value is text with at least one character. Each had its own
+copy of the same two comparisons. This [step](../../build/dispatch-model/bootstrap/named-text-test.mjs)
+adds one service, `text.present`, and the others use it.
+
+| Image | SHA-256 | Bytes | Left |
+|---|---|---|---|
+| Before, `--progress-browser` | `70a6db96…` | 8,356,814 | 31,793 |
+| After, `--text-present` | `f7b8c7a8…` | 8,309,973 | **78,634** |
+
+It frees 46,841 bytes. The two evidence documents need about 29,100, so about 49,500 are left for
+the parts of #8 that are still open.
+
+## What it changes
+
+297 copies in 107 services become `{"$project":["text.present",value]}`. The value is now read
+once instead of twice, so the step only takes a value that is a plain lookup: an input, a field, an
+item or a cell of the state. A call or an observation stays as it is. `account.progress` keeps its
+copies, because [its review](../../build/dispatch-model/verifier/progress-browser.mjs) compares the
+whole rule.
+
+The library has one more function. It is last, so no other function moves. The console and the edge
+translator stay the same, byte for byte.
+
+**One visible difference:** the operating context lists every service that can be edited. It now
+lists `text.present` too, so the context has another digest. Editing that service changes the test
+for all 107 at once.
+
+## Proof
+
+[Test](../../build/dispatch-model/tests/named-text-test.mjs) and [report](named-text-test.json):
+
+- **Nothing else changed:** writing the copies out again gives back the whole source and library.
+- **The new service is right:** 21 values of every type, on both engines.
+- **Same answers:** each of the 107 services ran on the kernels before and after with at least 300
+  inputs, built from the fields and values that it compares. Every answer and every cell of the
+  state was equal, apart from the list above.
+- **How far that reaches:** with a broken test in the new service, 52 of the 107 services gave
+  another answer. For the others these inputs do not reach the difference, so only the first
+  two points cover them. The report names them.
+- **The release still works:** both engines reproduce the image and pass 86 staging checks each.
+  #31's ownership checks (37 and 26, at `a945f6c5`) pass.
+- **#30's journey** at `d1c7c07d` completes on both engines on a private copy (`d123c051…`): upload,
+  resume, cold rebuild, 393 staged records and every refusal. One recorded text differs. The
+  journey expects “Independent verification pending”, but the controller from #34 asks for
+  `/reviewed-successor` first, and Node can't open a relative address. The console is the same
+  before and after this step. With that text replaced, the journey's own review passes.
+- **Counts are the same:** 22 open groups, 701 application and 166 generic callbacks. No review
+  approval carries over to this image.
+- **Not run:** Chromium, since the console is the same.
+
+## Reproduce
+
+From `build/dispatch-model`, after the steps up to `--progress-browser` in
+[authority-sites](authority-sites.md):
+
+```sh
+node --max-old-space-size=2400 bootstrap/measured-operands.mjs --text-present
+node --max-old-space-size=2600 tests/named-text-test.mjs
+```
+
+The test runs four parts at once and needs about 8 GB. `installTextTest(source,lib,host)` also works
+on a later image, so it can go last. On `d2d1f9b2` it left 87,969 bytes.

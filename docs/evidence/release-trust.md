@@ -56,7 +56,7 @@ The [test](../../build/dispatch-model/tests/release-trust.mjs) wrote this
 [report](release-trust.json):
 
 - 2,250 random signed ledgers with faults, four visits each. Every request and release equals
-  that of the old translator with the test's own decision on what was complete. 40 ledgers
+  that of the old translator with the test's own decision on what was complete. 44 ledgers
   give another answer than before.
 - With `complete` turned off, all 2,250 equal the old translator.
 - 28 named ledgers, among them a grant with its revocation in a second batch. That batch
@@ -65,6 +65,7 @@ The [test](../../build/dispatch-model/tests/release-trust.mjs) wrote this
   the maintainer's.
 - A failure followed by a complete refresh, and the other way around.
 - Each of the 40 values in the model matters: change one, and some ledger gives another answer.
+  For `site.digestRequired` that is a named one, because every random manifest has a digest.
 - The compiler refuses nine changed rule sets, among them the first version.
 - Both engines reproduce the image and pass 86 staging checks each. #31's ownership checks
   (37 and 26, at `a945f6c5`) pass. #30's journey passes on both engines on a private copy

@@ -8,10 +8,13 @@ import {installIssuerControls} from './authority-controls.mjs';
 import {installIdentityBrowser} from './identity-browser.mjs';
 import {installHandleBrowser} from './handle-browser.mjs';
 import {installProgressBrowser} from './progress-browser.mjs';
+import {installTextTest} from './named-text-test.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--text-present',['progress-browser','text-present',installTextTest,
+   '70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266','f7b8c7a815e5755e7757caba6cb668eba684f51225d7fa45ebc4b1f40a189995']],
  ['--progress-browser',['handle-browser','progress-browser',installProgressBrowser,
    'fcbc698585dca99b1952f0257a6666efd80722f675c971a809c5585b90d3cac6','70a6db96e7b252d434dce465c52b07983d093a59ab40f5d9f506389146cc8266']],
  [undefined,['served-directory','factored-directory',factorOperands,
@@ -50,7 +53,7 @@ assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
 const unchanged=['/artifacts/edge-translator-shim.js'];
-if(install===factorOperands)unchanged.push('/manager-app.js');
+if([factorOperands,installTextTest].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 assert.ok(child.length<8388608);
 console.log(sha(child),child.length,8388607-child.length);
