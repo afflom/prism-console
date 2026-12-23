@@ -262,6 +262,7 @@ const liveImages=new Set([
 // tests/composed-review.mjs compares all declarations and the complete
 // worker against the probe image. Changed account views remain unclassified.
 const probeImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
  'b758f28b790325862095517dd5e28c0ed40b21789695fa9e3eefd6fcdf5cd708',
  '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8'
 ]);
@@ -277,6 +278,7 @@ export const reviewedRuleImages=Object.freeze([
 ]);
 // Only these images were compared in tests/queue-controls-review.mjs.
 const queueImages=new Set([
+ 'd9ba3c6fff5b801f009492400f43cf9b8ea8f0416109d1c65023471b6b1f3e2d',
  '5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8',
  '6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be',
  '515d805dd84e15a9c847812a1dc30bbca80bd7c26a8c1a9afe200f41d53b0e7e',
