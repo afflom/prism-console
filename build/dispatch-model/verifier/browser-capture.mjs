@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {draftReader} from './browser-handoff.mjs';
 import {browserSteps} from './browser-steps.mjs';
 import {canonical} from './canonical.mjs';
 import {publisherLedger,observePublisherLedger} from './publisher-ledger.mjs';
@@ -155,6 +156,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   const controls=new Map();
   const operations=new Map();
   const rawResults=new Map();
+  let draftParts,draftQueue;
   const pending=new Set();
   const navigation=new WeakMap(),selectors=new WeakMap();
   // Keep bearer fingerprints private to the recorder. Only export an
@@ -291,6 +293,21 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       if(specs.get(key)?.kind==='operation')recordOperation(key,{operation:key,...meta,
         ok:status===200&&!!json?.result&&!json.result.isError,summary:{}});
     }
+    if(url.pathname==='/mcp'&&method==='POST'&&req.method==='tools/call'&&
+       tool==='prism_workspace_draft'&&action==='get_artifact'&&specs.has('workspaceDraftArtifact')){
+      if(draftParts===undefined)draftParts=draftReader(JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText));
+      // Successful graph submission dismisses the draft. Keep the queue
+      // used for this read, before the subsequent empty refresh arrives.
+      const args=req.params.arguments;
+      if(draftParts&&args.recordUuid&&!draftQueue){
+        const queue=rawResults.get('workspaceDrafts'),proof=operations.get('workspaceDrafts');
+        if(proof?.ok&&Array.isArray(queue?.data?.drafts)&&queue.data.drafts.some(d=>d?.draftId===args.draftId)){
+          draftQueue={queue,proof};
+        }
+      }
+      const row=json?.error||json?.result?.isError?null:json?.result?.structuredContent;
+      await draftParts?.observe(args,row,meta);
+    }
     const payload=json?.result?.structuredContent??json;
     const data=payload?.data??null;
     const errors=payload?.errors??null;
@@ -393,7 +410,11 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
         await Promise.allSettled([...pending]);
       }
     },
-    evidenceForStep(control){
+    evidenceForStep(control,journey){
+      if(control==='workspaceDraftArtifact'&&draftParts)return draftParts.evidence(draftQueue?.queue);
+      if(control==='workspaceDrafts'&&draftQueue&&journey==='J-29-zero-host-web-agent-release-handoff'){
+        return {kind:'operation',...draftQueue.proof};
+      }
       if(extra.has(control))return extra.get(control);
       if(controls.has(control))return {kind:'control',...controls.get(control)};
       if(operations.has(control))return {kind:'operation',...operations.get(control)};
@@ -420,7 +441,7 @@ export function sealJourneyObservation({store,subject,spec,sessionRec,readbackRe
   const missing=[];
   const steps=[];
   for(const control of spec.steps){
-    const ev=sessionRec.evidenceForStep(control);
+    const ev=sessionRec.evidenceForStep(control,spec.id);
     if(!ev){missing.push(control);continue}
     const evRecord=store.writeCanonical({
       type:'prism.browser.step-evidence.v1',

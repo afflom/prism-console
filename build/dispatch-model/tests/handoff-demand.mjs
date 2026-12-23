@@ -1,0 +1,79 @@
+// Verify the first four J-29 steps on a disposable installation. A retained
+// member uploads from Chromium and reopens SCM across a worker restart.
+// This does not perform the web-agent upload or submit a release.
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {chromium} from 'playwright';
+import {canonical} from '../verifier/canonical.mjs';
+import {createSessionRecorder,journeySpec,sha,assertRedacted} from '../verifier/browser-capture.mjs';
+const root=resolve(process.argv[2]);
+const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
+const {loadHostedDocument,waitForRestoredCustody,ensureEditorOpen}=await import(resolve(root,'tests/named-hosted.mjs'));
+await withApprovedMember(root,root,root,async slot=>{
+ const {origin,memberProfile,image:bundleBytes,installed:installation}=slot;
+ const spec=journeySpec(bundleBytes,'J-29-zero-host-web-agent-release-handoff');
+ const ctx=await chromium.launchPersistentContext(memberProfile,{executablePath:process.env.CHROMIUM,serviceWorkers:'block',viewport:{width:1400,height:900}});
+ try{
+   const rec=createSessionRecorder({bundleBytes,ledger:installation.ledger});
+   const page=await ctx.newPage();
+   page.setDefaultTimeout(180000);
+   await rec.attachPage(page,origin);
+   await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+   let header;
+   page.on('request',r=>{
+     if(r.url()!==origin+'/mcp'||r.method()!=='POST')return;
+     const p=r.postDataJSON()?.params;
+     if(p?.name==='prism_workspace_draft'&&p.arguments?.action==='put')header=p.arguments;
+   });
+   await loadHostedDocument(page,origin,false);
+   await waitForRestoredCustody(page);
+   await ensureEditorOpen(page);
+   const field=id=>page.locator('#workspace-'+id);
+   const action=async(id,expected)=>{
+     await field(id).click();
+     await page.waitForFunction(()=>!/^Checking|^Saving encrypted/.test(document.getElementById('workspace-status').textContent));
+     const result=await field('status').textContent();
+     console.log(id,expected.test(result));
+     assert.match(result,expected);
+   };
+   await field('value').fill('SCM Δ');
+   await action('preview',/^Previewed/);
+   const edit=JSON.parse(await page.locator('#comp-output').textContent());
+   await field('summary').fill('Review a Testnet model edit');
+   await field('operations').fill(JSON.stringify([{op:'upsert_concern',prism:'otel',payload:{id:'review-handoff',summary:'Review the compiler preview',pattern:'pat.independent-verifier-evidence-closure'}}]));
+   await action('handoff',/^Review the changes/);
+   await action('handoff',/^Saved SCM draft/);
+   assert.ok(header?.artifactManifest);
+   assert.equal(header.releaseKappa,edit.bundle);
+   await rec.flush();
+   assert.equal(rec.evidenceForStep('workspaceDraftArtifact'),null);
+   await slot.restart();
+   await page.goto(origin+'/#scm');
+   await page.reload();
+   await waitForRestoredCustody(page);
+   await page.locator('#scm-drafts-refresh-btn').click();
+   const card=page.locator('#scm-drafts-panel .card').filter({hasText:header.draftId});
+   const review=card.getByRole('button',{name:'Review build'});
+   await review.click();
+   await page.waitForFunction(()=>[...document.querySelectorAll('#scm-drafts-panel button')].some(b=>b.textContent==='Review build'&&!b.disabled));
+   const output=await card.locator(':scope > pre').textContent();
+   assert.match(output,/^Reproduced/);
+   assert.ok(output.includes(edit.bundle)&&output.includes(edit.kernel));
+   await rec.flush();
+   assert.equal(rec.responsesOffLedger,0);
+   assert.equal(rec.pageErrors.length,0);
+   const [upload,put,list,read,submit]=spec.steps;
+   assert.equal(submit,'submitGraphDelta');
+   for(const key of [upload,put,list,read])assert.equal(rec.evidenceForStep(key,spec.id)?.ok,true,key);
+   assert.equal(rec.evidenceForStep(submit),null);
+   const proof=rec.evidenceForStep(read,spec.id);
+   const files=header.artifactManifest;
+   assert.equal(proof.summary.via,'prism_workspace_draft(get_artifact)');
+   assert.equal(proof.summary.files,files.length);
+   assert.equal(proof.summary.parts,files.reduce((sum,f)=>sum+f.chunks.length,0));
+   assert.equal(proof.summary.manifestSha256,sha(canonical(files)));
+   assertRedacted(canonical(proof),[header.draftId,...files.flatMap(f=>f.chunks.map(c=>c.recordUuid))]);
+   console.log('J-29 private readback',files.length,'files,',proof.summary.parts,'parts,',
+     rec.ledgerHeaders.length,'ledger responses. No submission observed.');
+ }finally{await ctx.close()}
+});

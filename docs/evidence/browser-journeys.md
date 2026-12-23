@@ -504,3 +504,34 @@ PRISM_DISPOSABLE_IMAGE_SHA256=9de86d5cdcd97990484b010545d31aa02bd75be8677eb99745
 The first test uses intercepted Chromium requests and synthetic recovery
 events. The second uses the actual onboarding UI and a temporary ledger,
 ending after the unverified contact. Neither run establishes a live sign-in.
+
+### J-29 private draft readback in Chromium
+
+The graph calls the read step `workspaceDraftArtifact`. The current SCM
+uses the installed handoff model's `prism_workspace_draft(get_artifact)`
+operation. The recorder matches each pinned response to the private
+manifest from `workspaceDrafts` in the same session. It checks the receipt,
+position, private storage flags, lengths, part digests and reconstructed
+file digests. The step reports counts and digests. A later queue refresh
+after submission may omit the dismissed draft, so J-29 keeps the queue
+response used for the read. J-26 still observes its own refresh.
+
+From `build/dispatch-model`, run the first command after the contributor
+build. For the second, set `BRIDGE` to the absolute `build/dispatch-model`
+directory on the runtime branch with the [isolated handle image](isolated-identity.md)
+built there. Set `CHROMIUM` if needed.
+
+```sh
+node tests/browser-handoff-read.mjs
+PRISM_DISPOSABLE_IMAGE_SHA256=9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27 \
+  node tests/handoff-demand.mjs "$BRIDGE"
+```
+
+The disconnected checks reject 24 altered inputs and use intercepted
+Chromium requests to exercise dismissal, incomplete reads and damaged
+bytes. The disposable run uses a new member and steward approval, saves
+a title edit through the graphical compiler, restarts the worker and
+checks that SCM reproduces the previewed bundle and kernel. This covers
+the first four steps only. The web agent upload, independent successor
+comparison, complete staging inventory and graph submission still need
+to be demonstrated together on the release candidate.
