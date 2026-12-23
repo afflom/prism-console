@@ -5,24 +5,33 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {workerReviewImage,readerSigningImage} from '../verifier/signing-journey.mjs';
-import {workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
+import {projectionReviewImage,workerReviewImage,readerSigningImage} from '../verifier/signing-journey.mjs';
+import {projectionReview,workerReview,dispatchPart,matchDispatchHelpers,priorCheck} from '../verifier/edge-dispatch.mjs';
 const edge='/artifacts/edge-translator-shim.js',sha=x=>createHash('sha256').update(x).digest('hex');
 const read=(name,pin)=>{
  const raw=readFileSync('build/'+name+'.json');
  assert.equal(sha(raw),pin);
  return JSON.parse(raw);
 };
-const parent=read('reader-signing',readerSigningImage),child=read('worker-review',workerReviewImage);
+const projection=process.argv.includes('--projection-review');
+const selected=projection?projectionReview:workerReview;
+const parent=read('reader-signing',readerSigningImage),child=projection?read('projection-review',projectionReviewImage):read('worker-review',workerReviewImage);
 const source=JSON.parse(child.assets[sourcePath].bodyText),{runtime}=source,text=child.assets[edge].bodyText;
-const controls=[
+const controls=projection?[
+ p=>p.projection.actor[1].active=true,
+ p=>p.projection.steps.splice(4,1),
+ p=>p.projection.lookahead=0,
+ p=>p.projection.missing.answer='verified',
+ p=>p.projection.reply.principal='nonce'
+]:[
  p=>p.preview.operation='other',
  p=>p.comparison.eligible.releaseReady=true,
  p=>p.flow.maximumWrites=2,
  p=>p.flow.key.length=42
 ];
-assert.equal(process.argv.length,process.argv[2]==='--compiler'?3:2);
-if(process.argv[2]){
+const compiler=process.argv.includes('--compiler');
+assert.equal(process.argv.length,2+Number(projection)+Number(compiler));
+if(compiler){
  const host=await loadHost(text);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');
  for(const edit of controls){
@@ -59,10 +68,10 @@ for(const edit of controls){
  assert.throws(()=>dispatchPart(copy),/Unreviewed dispatch/);
 }
 assert.throws(()=>priorCheck(runtime,check(old)),/compiler does not check/);
-const untouched=t=>tree(t).body.filter(n=>!Object.hasOwn(workerReview.helpers,n.id?.name)&&n.declarations?.[0]?.id.name!=='edgeDispatch').map(n=>sha(t.slice(n.start,n.end)));
+const untouched=t=>tree(t).body.filter(n=>!Object.hasOwn(selected.helpers,n.id?.name)&&n.declarations?.[0]?.id.name!=='edgeDispatch').map(n=>sha(t.slice(n.start,n.end)));
 assert.deepEqual(untouched(text),untouched(parent.assets[edge].bodyText));
 matchDispatchHelpers(runtime,tree(text),text);
-for(const name of Object.keys(workerReview.helpers)){
+for(const name of Object.keys(selected.helpers)){
  const n=tree(text).body.find(node=>node.id?.name===name);
  const changed=text.slice(0,n.end-1)+' '+text.slice(n.end-1);
  assert.throws(()=>matchDispatchHelpers(runtime,tree(changed),changed),/Changed dispatch helper/);
@@ -76,4 +85,4 @@ function inspect(image){
 const before=inspect(parent),after=inspect(child);
 assert.deepEqual(after,before);
 assert.deepEqual(after.pending,['serveGraphPreview','compareIsolated','runWorkspaceFlow','I']);
-console.log('Three altered helpers, four model changes and stale compiler guard refused',after.reviewed.length,'retained,',after.open,'open');
+console.log(Object.keys(selected.helpers).length,'altered helpers,',controls.length,'model changes and stale compiler guard refused',after.reviewed.length,'retained,',after.open,'open');
