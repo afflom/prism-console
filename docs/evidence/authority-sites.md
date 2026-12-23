@@ -526,3 +526,27 @@ and subprocess access and recorded zero fetch attempts. Chromium submitted
 158 of 158 forms and 40 of 40 direct fields. The inventory at 06eea4c
 counts 701 application and 166 generic callbacks. Strict admission
 refused 21 unresolved groups and runtime.accepted remained false.
+
+### Isolated identity rehearsal
+
+Run `node tests/identity-browser.mjs --isolated <image>` with CHROMIUM
+set and the corresponding production input under build/. The test accepts
+only these reviewed-origin workspace builds for tests/replay-bound-origin.json.
+
+| Input | Ledger | Isolated SHA-256 |
+| --- | --- | --- |
+| identity-browser (398d347a) | 462058db | bc92b613bd00f0468b122da0e476d741ca1d4003d95ed5408566c22f7f276951 |
+| handle-browser (fcbc6985) | 2937da59 | 9de86d5cdcd97990484b010545d31aa02bd75be8677eb9974561fb69f0768b27 |
+
+For each pair the compiler guard retained its editable lifetime and only
+the peer audience changed in the identity policy. The emitted browser
+and worker declarations matched that policy. The worker's three projection
+functions matched the parent byte for byte. The production runtime review
+rejected both installations with an unreviewed identity policy.
+
+The test bound a disposable SQLite ledger to the decoded kernel. Each
+run enrolled a holder with one ledger write, rejected 16 altered replies
+in Chromium and observed signed revocation, an unavailable peer and
+successful recovery. Requests ran through runKernelRequest on the isolated
+origin with fixture peer authorities. This test does not exercise a
+deployed resolver or authorize a release.

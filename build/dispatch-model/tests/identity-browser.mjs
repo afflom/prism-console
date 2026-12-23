@@ -8,87 +8,101 @@ import './fixtures.mjs';
 import {observe} from './slot-peer-browser.mjs';
 import {createHash} from 'node:crypto';
 const edited=process.argv.includes('--edited');
-const raw=readFileSync(edited?'build/identity-browser-edited.json':'build/identity-browser.json');
-assert.equal(createHash('sha256').update(raw).digest('hex'),edited?'51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4':'398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449');
-const image=JSON.parse(raw);
+const isolated=process.argv.indexOf('--isolated');
+assert.ok(!edited||isolated===-1);
+function standardImage(){
+ const raw=readFileSync(edited?'build/identity-browser-edited.json':'build/identity-browser.json');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),edited?'51a392e35584b2e0ba03c81766ea4a8cc902026c143263b912a543637ef259c4':'398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449');
+ return JSON.parse(raw);
+}
+const workspace=isolated===-1?null:await import('./isolated-identity.mjs');
+const image=workspace?workspace.isolatedIdentity(process.argv[isolated+1]):standardImage();
 const host=await loadHost(image.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const kernel=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'test');
 const {audience,route,maxAgeSeconds,observations}=JSON.parse(image.assets[sourcePath].bodyText).runtime.interop;
 kernel.publisherDirectory=fixtureDirectory();
 kernel.compiled=await host.compileKernel(kernel.wasmBytes);
-const {publicKey,privateKey}=generateKeyPairSync('ed25519');
-const key=publicKey.export({format:'jwk'}).x,subject='uor://fixture-holder';
-function send(path,data,headers={}){
- const url=new URL(path,audience);
- return host.runKernelRequest(kernel,null,new Request(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)}),url);
-}
-async function ask(query,variables){
- const r=await send('/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables}}});
- const {data,errors}=(await r.json()).result.structuredContent;
- assert.ok(!errors,JSON.stringify(errors));
- return data;
-}
-const {prepareAccountEnrollmentStatement:p}=await ask('query($h:String!,$pk:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk)}',{h:'fixture-holder',pk:key});
-const d={payloadType:p.payloadType,payloadBase64:p.payloadBase64,publicKeyRaw:key,
- signatureBase64:sign(null,Buffer.from(p.paeBase64,'base64'),privateKey).toString('base64')};
-const {registerUserAccount}=await ask('mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d});
-assert.equal(registerUserAccount.enrolled,true);
-assert.equal(maxAgeSeconds,edited?15:30);
-const {binding,calls}=testAuthorities({subject,key,lifetime:maxAgeSeconds});
-kernel.identityPeer=binding;
-let change,page;
-const slot={async send(path,init){
- const url=new URL(path,audience);
- const asset=kernel.assets.get(url.pathname==='/'?'/index.html':url.pathname);
- if(init.method==='GET'&&asset)return new Response(asset.body,{headers:{'content-type':asset.contentType}});
- const response=await host.runKernelRequest(kernel,null,new Request(url,init),url);
- if(url.pathname!==route||!change)return response;
- assert.ok(response.ok);
- const result=await response.json();
- change(result);
- return Response.json(result);
-}};
-const cases={
- nonce:r=>r.nonce='other',
- principal:r=>r.principal='0'.repeat(64),
- revision:r=>r.revision='0'.repeat(64),
- future:r=>r.verifiedAt+=120,
- partial:r=>r.statements.pop(),
- challenge:r=>r.statements[3].payload[6]='other',
- namespace:r=>r.statements[0].payload[2]=r.peer,
- audience:r=>r.statements[1].payload[1]='https://other.example',
- local:r=>r.statements[1].payload[3]=r.peer,
- revisionChange:r=>r.statements[3].payload[8]='0'.repeat(64),
- sequence:r=>r.statements.reverse(),
- inactive:r=>r.statements[2].payload[9]='revoked',
- signature:r=>r.statements[2].signature='',
- expired:r=>r.statements[2].payload[11]=r.verifiedAt,
- duration:r=>r.statements[2].payload[11]++,
- reflected:r=>r.peer=r.statements[2].payload[3]='uor://prism/user'
-};
-const recorder={
- async attachPage(p){page=p;page.setDefaultTimeout(15000)},
- async flush(){
-   assert.deepEqual(calls,observations);
-   async function check(name,expected){
-     await page.locator('#prof-interop-out').evaluate(n=>n.textContent='');
-     await page.locator('#prof-interop-btn').click();
-     await page.waitForFunction(()=>document.getElementById('prof-interop-out').textContent.includes('samePrincipalInvariant'));
-     const result=JSON.parse(await page.locator('#prof-interop-out').textContent());
-     assert.equal(result.verdict,expected,name);
-     assert.equal(result.samePrincipalInvariant,expected==='verified',name);
-     if(expected!=='verified')assert.equal(result.signedPeer,null,name);
-   }
-   for(const [name,mutate] of Object.entries(cases)){
-     change=mutate;
-     await check(name,'failed');
-   }
-   change=null;
-   for(const [fault,status] of [['revoked-2','failed'],['unavailable','incomplete'],[null,'verified']]){
-     binding.fault=fault;
-     await check(fault,status);
-   }
+if(workspace)await workspace.withLedger(kernel,exercise);
+else await exercise();
+
+async function exercise(){
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const key=publicKey.export({format:'jwk'}).x,subject='uor://fixture-holder';
+ function send(path,data,headers={}){
+  const url=new URL(path,audience);
+  return host.runKernelRequest(kernel,null,new Request(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)}),url);
  }
-};
-await observe(slot,{}, {privateKey,publicKey},subject,recorder);
-console.log('Chromium refused',Object.keys(cases).length,'receipt substitutions and handled revocation, unavailability and recovery');
+ async function ask(query,variables){
+  const r=await send('/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables}}});
+  const {data,errors}=(await r.json()).result.structuredContent;
+  assert.ok(!errors,JSON.stringify(errors));
+  return data;
+ }
+ const {prepareAccountEnrollmentStatement:p}=await ask('query($h:String!,$pk:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk)}',{h:'fixture-holder',pk:key});
+ const d={payloadType:p.payloadType,payloadBase64:p.payloadBase64,publicKeyRaw:key,
+  signatureBase64:sign(null,Buffer.from(p.paeBase64,'base64'),privateKey).toString('base64')};
+ const {registerUserAccount}=await ask('mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d});
+ assert.equal(registerUserAccount.enrolled,true);
+ assert.equal(maxAgeSeconds,edited?15:30);
+ const {binding,calls}=testAuthorities({subject,key,lifetime:maxAgeSeconds});
+ kernel.identityPeer=binding;
+ let change,page;
+ const slot={async send(path,init){
+  const url=new URL(path,audience);
+  const asset=kernel.assets.get(url.pathname==='/'?'/index.html':url.pathname);
+  if(init.method==='GET'&&asset)return new Response(asset.body,{headers:{'content-type':asset.contentType}});
+  const response=await host.runKernelRequest(kernel,null,new Request(url,init),url);
+  if(url.pathname!==route||!change)return response;
+  assert.ok(response.ok);
+  const result=await response.json();
+  change(result);
+  return Response.json(result);
+ }};
+ const cases={
+  nonce:r=>r.nonce='other',
+  principal:r=>r.principal='0'.repeat(64),
+  revision:r=>r.revision='0'.repeat(64),
+  future:r=>r.verifiedAt+=120,
+  partial:r=>r.statements.pop(),
+  challenge:r=>r.statements[3].payload[6]='other',
+  namespace:r=>r.statements[0].payload[2]=r.peer,
+  audience:r=>r.statements[1].payload[1]='https://other.example',
+  local:r=>r.statements[1].payload[3]=r.peer,
+  revisionChange:r=>r.statements[3].payload[8]='0'.repeat(64),
+  sequence:r=>r.statements.reverse(),
+  inactive:r=>r.statements[2].payload[9]='revoked',
+  signature:r=>r.statements[2].signature='',
+  expired:r=>r.statements[2].payload[11]=r.verifiedAt,
+  duration:r=>r.statements[2].payload[11]++,
+  reflected:r=>r.peer=r.statements[2].payload[3]='uor://prism/user'
+ };
+ const recorder={
+  async attachPage(p,origin){
+    if(isolated!==-1)assert.equal(origin,audience);
+    page=p;page.setDefaultTimeout(15000);
+  },
+  async flush(){
+    assert.deepEqual(calls,observations);
+    async function check(name,expected){
+      await page.locator('#prof-interop-out').evaluate(n=>n.textContent='');
+      await page.locator('#prof-interop-btn').click();
+      await page.waitForFunction(()=>document.getElementById('prof-interop-out').textContent.includes('samePrincipalInvariant'));
+      const result=JSON.parse(await page.locator('#prof-interop-out').textContent());
+      assert.equal(result.verdict,expected,name);
+      assert.equal(result.samePrincipalInvariant,expected==='verified',name);
+      if(expected!=='verified')assert.equal(result.signedPeer,null,name);
+    }
+    for(const [name,mutate] of Object.entries(cases)){
+      change=mutate;
+      await check(name,'failed');
+    }
+    change=null;
+    for(const [fault,status] of [['revoked-2','failed'],['unavailable','incomplete'],[null,'verified']]){
+      binding.fault=fault;
+      await check(fault,status);
+    }
+  }
+ };
+ await observe(slot,{}, {privateKey,publicKey},subject,recorder);
+ console.log('Chromium refused',Object.keys(cases).length,'receipt substitutions and handled revocation, unavailability and recovery');
+}
