@@ -666,3 +666,13 @@ The pre-correction build reproduced 42 outputs and both descendants
 (030e3b42 and 2c7c37e6) on both engines, and submitted all 158 forms
 and 40 fields. Strict admission refused 21 groups. These checks do not
 cover the separate JS admission failure during signed staging.
+
+The [corrected address index](authority-runtime/760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65-index.json)
+has SHA-256 ab412efef496d4776e8c033d87dce6baca6f455c12f3b565aba5973a4c69d26c
+and worker SHA-256 66e61d78fd8615c78c19d6746ba798183c330dcfad0b178aa07491621d08526f.
+Both engines regenerated 42 outputs and the same two isolated descendants
+(312b66ad and eaf6b9fd). Chromium submitted all 158 forms and 40 direct
+fields. Before further independent review the count was 703 application
+and 166 generic callbacks. Strict admission refused 21 groups. In the
+#34 signed staging fixture all nine browser parts passed. Of 173 parts
+over 40 non-evidence assets only runtime-capabilities.json failed, at rank 30.
