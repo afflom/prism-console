@@ -7,9 +7,9 @@
   "functions": 832,
   "counts": {
     "modelTargets": 22,
-    "generic": 48,
-    "modelTargetCallbacks": 571,
-    "genericCallbacks": 338
+    "generic": 52,
+    "modelTargetCallbacks": 551,
+    "genericCallbacks": 358
   },
   "generic": [
     {
@@ -67,6 +67,38 @@
       "library": 20,
       "mixed": 0,
       "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "ensureLocalCustodyKey",
+      "role": "release, namespace and signature workflows",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-interpreter"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "ensureLocalCustodyKey",
+      "role": "release, namespace and signature workflows",
+      "library": 9,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "ensureLocalCustodyKey",
+      "role": "release, namespace and signature workflows",
+      "library": 7,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "ensureLocalCustodyKey",
+      "role": "release, namespace and signature workflows",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-crypto"
     },
     {
       "path": "/manager-app.js",
@@ -429,7 +461,7 @@
       "path": "/manager-app.js",
       "entry": "ensureLocalCustodyKey",
       "role": "release, namespace and signature workflows",
-      "library": 90,
+      "library": 70,
       "mixed": 0,
       "moveTo": "release and account statement models (#4, #10)",
       "note": "release, namespace and signature workflow decisions"

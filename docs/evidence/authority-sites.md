@@ -1141,17 +1141,17 @@ relocation of each and rejected 38 altered release fields. The command
 accepted 449 sessions and refused 2,563. These runs use the same
 application bytes as the #34 transaction-editor measurement.
 
-### Issuer registration with dispatcher review
+### Issuer registration with dispatcher and signing adapter reviews
 
 The [six-report index](authority-runtime/d119b88375a4621b1b078d1a2154fb44acb9e9c80c495f823471eed1d3c90f56-index.json)
 has SHA-256 538269885c83f59799a7b862a1a97a7afee8a7f8b034eb46b6dc18450a58d2a7.
 The [admission report](authority-runtime/issuer-registration-admission.json)
 records 832 generated functions with zero inherited Wasm, 158 browser
 bindings and 40 direct controls. Both engines reproduced 3515c02b and
-5ead3938. Strict admission refused 16 groups with 571 application
-callbacks remaining. The 338 generic callbacks include the reviewed
-dispatcher. Ranks 30 and 32 remain open.
+5ead3938. Strict admission refused 16 groups with 551 application
+callbacks remaining. The 358 generic callbacks include the reviewed
+dispatcher and the [20 signing adapters](signing-journey.md#independent-review-of-shared-signing-adapters). Ranks 30 and 32 remain open.
 
 Run `node tests/composed-review.mjs --issuer-registration` and repeat
 with `--issuer-browser-checks`. Both runs refused moves of each of the
-106 browser and 58 worker sites and 38 fixed release substitutions.
+126 browser and 58 worker sites and 38 fixed release substitutions.

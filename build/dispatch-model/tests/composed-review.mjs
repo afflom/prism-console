@@ -90,6 +90,31 @@ for(const path of ['/manager-app.js',edge]){
        expected.push(key({...callback,reviewed:{owner:name,category}}));
      }
    }
+   if(row.entry==='ensureLocalCustodyKey'){
+     // Independent of the inventory pin, match each emitted function in
+     // the earlier image, including all of its nested function sites.
+     const categories={
+       'generic-interpreter':['journeyIs','journeyStep'],
+       'generic-display':['journeyText','journeyView','journeyStatus'],
+       'generic-transport':['journeyAsk','journeyWrite','draftOptions','waitForCausalWrite'],
+       'generic-crypto':['signedEnvelope']
+     };
+     let count=0;
+     for(const [category,names] of Object.entries(categories))for(const name of names){
+       assert.ok(reviewedOwners(bundle).includes(name));
+       assert.equal(owner(name),prior.owner(name),name);
+       const index=old.callbacks.findIndex(c=>c.name===name);
+       assert.ok(index>=0);
+       const node=prior.tree.body.find(n=>n.id?.name===name);
+       for(const c of old.callbacks.slice(index)){
+         if(c.line>node.loc.end.line||c.line===node.loc.end.line&&c.column>=node.loc.end.column)break;
+         assert.ok(!c.reviewed);
+         expected.push(key({...c,reviewed:{owner:name,category}}));
+         count++;
+       }
+     }
+     assert.equal(count,20);
+   }
    if(row.entry==='execEffect'){
      // One dispatcher, reviewed in tests/effect-dispatch-review.mjs.
      assert.equal(row.callbacks.length,1);
@@ -112,7 +137,7 @@ for(const path of ['/manager-app.js',edge]){
    }
  }
  assert.deepEqual(actual.sort(),expected.sort(),path);
- assert.equal(sites.length,path===edge?58:106);
+ assert.equal(sites.length,path===edge?58:126);
  const again=structuredClone(bare);
  reviewPrimitiveSites(bundle,path,again,tree);
  assert.deepEqual(again,rows);
@@ -122,6 +147,11 @@ for(const path of ['/manager-app.js',edge]){
  }
  // Relocating a callback while preserving its bytes invalidates the review.
  for(const [entry,index] of sites){
+   if(entry==='ensureLocalCustodyKey'){
+     const changed=structuredClone(bare);
+     changed.find(row=>row.entry===entry).callbacks[index].sha256='0'.repeat(64);
+     assert.throws(()=>reviewPrimitiveSites(bundle,path,changed,tree),/Changed signing adapter inventory/);
+   }
    const moved=structuredClone(bare);
    moved.find(row=>row.entry===entry).callbacks[index].line=0;
    assert.throws(()=>reviewPrimitiveSites(bundle,path,moved,tree),assert.AssertionError,entry);
@@ -159,6 +189,7 @@ const outstanding=entry=>decisions.modelTargets.find(r=>r.entry===entry).library
 assert.equal(outstanding('PRIVATE_DIRECTORY'),0);
 assert.equal(outstanding('execEffect'),0);
 assert.equal(outstanding('rebuildWorkspace'),57);
+assert.equal(outstanding('ensureLocalCustodyKey'),70);
 assert.equal(outstanding('requireMatch'),0);
 console.log('Nonempty groups',decisions.modelTargets.filter(r=>r.library+r.mixed>0).length);
 assert.equal(outstanding('rekorPostJson'),0);

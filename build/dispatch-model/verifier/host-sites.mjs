@@ -158,6 +158,7 @@ export function reviewPrimitiveSites(bundle,path,rows,tree){
      ]);
      // The 17 older owners have the new stageParts from authority-text.
      reviewRoutedHandoff(rows,tree,false,true);
+     reviewSigningAdapters(rows,tree);
    }
    if(path==='/artifacts/edge-translator-shim.js'){
      matchSites(rows,tree,[...edgeSites,...combinedSites.filter(inEdge),...callSites,...accessSites,...directorySites,...(dispatcherImages.has(digest)?effectSites:[])]);
@@ -279,6 +280,29 @@ function reviewSelection(bundle,rows,tree){
      return hits;
    });
    assert.deepEqual(located,row.callbacks,'Moved release helper in '+entry);
+ }
+}
+// Review in tests/signing-adapter-review.mjs. Only the shared rule,
+// display and transport adapters. Custody, selection, workflow order
+// and the choice of which action to sign remain application decisions.
+function reviewSigningAdapters(rows,tree){
+ const group=rows.find(r=>r.entry==='ensureLocalCustodyKey');
+ assert.equal(group.classification.category,'model-target');
+ const sites=[
+   ['journeyIs','generic-interpreter'],['journeyStep','generic-interpreter'],
+   ['journeyText','generic-display'],['journeyView','generic-display'],['journeyStatus','generic-display'],
+   ['journeyAsk','generic-transport'],['journeyWrite','generic-transport'],['signedEnvelope','generic-crypto'],
+   ['draftOptions','generic-transport'],['waitForCausalWrite','generic-transport']
+ ].map(([owner,category])=>[owner,insideOwner(tree,owner,group.callbacks),category]);
+ const inventory=sites.map(([owner,hits])=>[owner,hits.map(c=>[c.name,c.sha256])]);
+ assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'),
+   '85ff550d84d0e299f3f33894a1234a3a94cf6ca94bca161afeebfd549d3e69e9','Changed signing adapter inventory');
+ for(const [owner,hits,category] of sites){
+   assert.equal(hits[0]?.name,owner);
+   for(const hit of hits){
+     assert.ok(hit.kind==='library'&&!hit.reviewed);
+     hit.reviewed={owner,category};
+   }
  }
 }
 function reviewEditor(rows,tree){

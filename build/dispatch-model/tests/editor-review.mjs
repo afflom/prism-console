@@ -69,5 +69,10 @@ assert.deepEqual(counts,{'generic-display':19,'generic-interpreter':17});
 const html=bundle.assets['/index.html'];
 const fallback=runtimeReview({...bundle,assets:{...bundle.assets,'/index.html':{...html,bodyText:html.bodyText+' '}}});
 assert.equal(remaining(fallback),93);
-assert.equal(fallback.decisions.counts.modelTargetCallbacks-report.decisions.counts.modelTargetCallbacks,composed?190:36);
+if(composed){
+ const signing=r=>r.decisions.modelTargets.find(m=>m.entry==='ensureLocalCustodyKey').library;
+ assert.equal(signing(report),70);
+ assert.equal(signing(fallback),90);
+}
+assert.equal(fallback.decisions.counts.modelTargetCallbacks-report.decisions.counts.modelTargetCallbacks,composed?210:36);
 console.log('Editor review passed. 36 reviewed callbacks, 57 remaining, 93 on an unreviewed image.');
