@@ -443,7 +443,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
        sessions.get(run.id).add(id);
      }
      if(id==='J-33-onboarding-assistant-connect'&&record.facts.assistant==='disposable-sdk'){
-       return {...result,reason:'Disposable SDK checks passed. Live assistant required.'};
+       return {...result,reason:'Disposable SDK checks passed. Publisher run required.'};
      }
      return {...result,...provider,status:'observed',steps:steps.map(control=>({control,observed:true})),receipt,sessionPassed:true};
    }catch{

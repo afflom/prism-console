@@ -27,12 +27,13 @@ function agentProcess(loopback,endpoint){
 }
 // The account owner. The private key stays inside this closure.
 export function account(handle,privateKey=generateKeyPairSync('ed25519').privateKey){
- const publicKeyRaw=createPublicKey(privateKey).export({format:'jwk'}).x;
+ const retained=typeof privateKey==='function';
+ const publicKeyRaw=retained?privateKey().publicKeyRaw:createPublicKey(privateKey).export({format:'jwk'}).x;
  const subject='uor://'+handle,draftKey=randomBytes(32).toString('base64url');
  const request=worker=>async(name,args,authenticated=true)=>{
    const payload='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:now()})).toString('base64url');
    const response=await worker.current(new Request(worker.authorization?.resource??legacy+'/mcp',{method:'POST',headers:{'content-type':'application/json','x-uor-draft-key':draftKey,
-     ...authenticated?{authorization:'Bearer '+payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url')}:{}},
+     ...authenticated?{authorization:retained?privateKey().authorization:'Bearer '+payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url')}:{}},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
    const {result,error}=await response.json();
    assert.ok(!error&&!result.isError,JSON.stringify(error??result.structuredContent));
@@ -40,7 +41,7 @@ export function account(handle,privateKey=generateKeyPairSync('ed25519').private
  };
  const approve=p=>({payloadType:p.payloadType,payloadBase64:p.payloadBase64,publicKeyRaw,
    signatureBase64:sign(null,Buffer.from(p.paeBase64,'base64'),privateKey).toString('base64')});
- return {subject,handle,publicKeyRaw,draftKey,use(worker){
+ return {subject,handle,publicKeyRaw,draftKey,retained,use(worker){
    const call=request(worker);
    const gql=async(query,variables,authenticated)=>{
      const {data,errors}=await call('execute_graphql',{query,variables},authenticated);
@@ -99,7 +100,15 @@ export async function delegationJourney({engine,manifest,alice,bob,worker,restar
  try{
    await agent.ready;await restart();
    const owner=alice.use(worker),unrelated=bob.use(worker);
-   await owner.enroll();await unrelated.enroll();
+   if(!alice.retained)await owner.enroll();
+   else{
+     const current=await owner.call('who_am_i',{});
+     assert.equal(current.uri,alice.subject);
+     assert.equal(current.publicKeyRaw,alice.publicKeyRaw);
+     assert.ok(!(await owner.agents()).some(a=>!a.revoked||['sample','helper'].includes(a.agentAlias)));
+     assert.equal((await owner.call('prism_workspace_draft',{action:'list'})).count,0);
+   }
+   await unrelated.enroll();
    const {publicKeyRaw}=await agent.send('key');
    const alias='helper',grant={agentAlias:alias,agentPublicKeyRaw:publicKeyRaw,role:'contributor',revoked:false};
    const out={engine,account:alice.subject,otherAccount:bob.subject,agent:alice.subject+'/agents/'+alias,

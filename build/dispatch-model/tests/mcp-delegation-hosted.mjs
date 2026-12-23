@@ -1,13 +1,9 @@
-// J-33 against a running installation, over the network. The reviewed request supplies the origin.
-//
-//   node tests/mcp-delegation-hosted.mjs \
-//     --image <bundle.json> --request <installation-request.json> --receipt <receipt.json> \
-//     --receipt-digest <file> --ledger-digest <file> --identities <identities.json> [--write <report.json>]
-//
-// Standard output is the report. tests/mcp-delegation-rehearsal.mjs runs this
-// command against a local server; that report is refused as a publisher observation.
+// Publisher CLI uses a verified #35 installation and retained #10 member.
+// See docs/evidence/mcp-delegation.md. The legacy file-based identity
+// form is restricted to local SDK rehearsal.
 import assert from 'node:assert/strict';
-import {createPrivateKey} from 'node:crypto';
+import {resolve} from 'node:path';
+import {createPrivateKey,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {account,delegationJourney} from './mcp-delegation-journey.mjs';
@@ -80,7 +76,7 @@ export async function hostedDelegation({base,scope,installed,alice,bob,manifest,
  try{
    // The first request is anonymous and read-only. It checks the ledger before
    // any account record or bearer is sent.
-   for(const person of [alice,bob]){
+   for(const person of alice.retained?[bob]:[alice,bob]){
      const {checkHandleAvailability:handle}=await person.use(worker).gql('query($h:String!){checkHandleAvailability(handle:$h)}',{h:person.handle},false);
      assert.equal(handle.available,true,'Test identity '+person.handle+' is already used. Supply new ones');
    }
@@ -96,10 +92,53 @@ export async function hostedDelegation({base,scope,installed,alice,bob,manifest,
  for(const secret of secrets)assert.ok(!text.includes(secret),'Report holds a secret');
  return text;
 }
+export async function retainedConfiguration(option,loopback){
+ const required=name=>{const value=option(name);assert.ok(value,'Missing --'+name);return value};
+ const read=name=>fs.readFileSync(required(name));
+ const bridge=required('bridge'),packageDirectory=required('package');
+ const {verifyHandoff}=await import(resolve(bridge,'publisher/installation.mjs'));
+ const {canonical}=await import('../verifier/canonical.mjs');
+ const {verifiedInstallation,checkHostedReport}=await import(resolve(required('enrollment'),'verifier/enrollment-journey.mjs'));
+ const {receipt:doc,recovery,signature,installed:claimed}=JSON.parse(read('installation'));
+ const {origin,imageSha256,slotSha256,requestSha256,packageManifestSha256,ledger}=claimed;
+ const pins={origin,imageSha256,slotSha256,requestSha256,packageManifestSha256,ledgerSha256:ledger.ledgerSha256};
+ const receipt=Buffer.from(canonical(doc));
+ const verified=verifyHandoff({packageDirectory,modelBytes:read('model'),authorizationKey:JSON.parse(read('authorization-key'))},
+   pins,{receipt,recovery:Buffer.from(canonical(recovery)),signature});
+ assert.deepEqual(verified,claimed);
+ const image=fs.readFileSync(resolve(packageDirectory,'publisher-testnet.json'));
+ const request=fs.readFileSync(resolve(packageDirectory,'publisher-installation-request.json'));
+ const installed=verifyReceipt({image,request,receipt,receiptSha256:verified.receiptSha256,ledgerSha256:pins.ledgerSha256});
+ const report=JSON.parse(read('member-report'));
+ assert.equal(checkHostedReport(report,verifiedInstallation(verified)),true);
+ const member=report.browser.find(b=>b.finish==='click');
+ assert.ok(member);
+ assert.equal(target(origin).scope,'publisher-testnet');
+ const where=target(loopback??origin);
+ if(loopback)assert.equal(where.scope,'local-rehearsal');
+ if(option('base-url'))assert.equal(option('base-url'),origin);
+ const manifest=JSON.parse(JSON.parse(image).assets['/mcp-manifest.json'].bodyText);
+ const {createEvidenceStore}=await import('../verifier/browser-capture.mjs');
+ const {assistantBrowser}=await import('./delegation-browser.mjs');
+ const memberProfile=required('member-profile');
+ assert.ok(!fs.existsSync(required('evidence')),'Use a new evidence directory');
+ const store=createEvidenceStore(required('evidence'),{checkoutRoot:resolve(import.meta.dirname,'../../..'),forbid:[member.handle,memberProfile]});
+ const browser=await assistantBrowser({image,installed:verified,origin:where.base,disposable:!!loopback,memberProfile,store},member);
+ const {alice}=browser,bob=account('other-'+randomBytes(6).toString('hex'));
+ return {...where,installed,alice,bob,manifest,browser,secrets:[alice.draftKey,bob.draftKey]};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const option=name=>{const at=process.argv.indexOf('--'+name),value=at<0?undefined:process.argv[at+1];return value?.startsWith('--')?undefined:value};
- const text=await hostedDelegation(configuration(option));
- process.stdout.write(text);
- if(option('write'))fs.writeFileSync(option('write'),text);
- console.error('J-33 passed over the network. Scope: '+JSON.parse(text).scope+'.');
+ const options=option('member-profile')?await retainedConfiguration(option):configuration(option);
+ try{
+   if(options.scope==='publisher-testnet')assert.ok(options.browser,'Publisher run requires --member-profile');
+   const text=await hostedDelegation(options);
+   if(options.browser){
+     const outcome=options.browser.review(JSON.parse(text));
+     assert.equal(outcome.status,'observed');
+     console.log(JSON.stringify({id:outcome.id,status:outcome.status,reviewPin:outcome.reviewPin}));
+   }else process.stdout.write(text);
+   if(option('write'))fs.writeFileSync(option('write'),text,{mode:0o600,flag:'wx'});
+   console.error('J-33 passed over the network. Scope: '+JSON.parse(text).scope+'.');
+ }finally{await options.browser?.close()}
 }

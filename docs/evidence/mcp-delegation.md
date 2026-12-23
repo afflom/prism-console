@@ -144,7 +144,7 @@ Build dd10b701 as described in #35 at 45417c9. From build/dispatch-model
 on #27, set BRIDGE to the absolute #35 build/dispatch-model directory.
 
 ```sh
-CHROMIUM=/usr/bin/chromium node tests/delegation-demand.mjs "$BRIDGE"
+CHROMIUM=/usr/bin/chromium node tests/delegation-demand.mjs "$BRIDGE" "$ENROLLMENT"
 node tests/mcp-delegation-rehearsal.mjs
 ```
 
@@ -158,5 +158,39 @@ it. The independent SDK process used its own key, edited the owner's draft,
 failed to edit an unrelated draft and lost access on reconnect after
 revocation. The disposable run checked 92 ledger headers. Re-sealed receipts
 with a different delegation or a missing denial failed review. The browser
-reviewer still reports J-33 incomplete pending a live assistant connection.
+reviewer still reports J-33 incomplete pending a publisher run.
 No live identity or private session material is included here.
+
+### Retained member on a recovered Testnet
+
+Use #35 at b96f237 for BRIDGE and #10 at ef143cda for ENROLLMENT.
+Both variables name absolute build/dispatch-model directories. The
+disposable command above now enrolls through #10 and retains its click
+profile. It runs the publisher input checks on the signed export, rejects
+a substituted recovery report, then uses only the private loopback service.
+The two Chromium processes reopened the same member key and the SDK
+checked 92 ledger responses. The owner key stays in browser custody.
+
+To run against a publisher installation, select the #35 active package
+and reviewed origin model, its private export and the operator's
+independently trusted Ed25519 public JWK. Use the #10 enrollment report
+and retained click profile from this installation. Close other instances
+of this profile. EVIDENCE must be a new private directory outside the
+checkout. This journey registers a separate test identity and edits the
+member's briefing draft. It requires an empty draft listing and no active
+agents or earlier sample/helper aliases.
+
+```sh
+node tests/mcp-delegation-hosted.mjs --bridge "$BRIDGE" --enrollment "$ENROLLMENT" \
+  --package "$PACKAGE" --model "$MODEL" --installation "$EXPORT/installation.json" \
+  --authorization-key "$PUBLIC_JWK" --member-report "$ENROLLMENT_REPORT" \
+  --member-profile "$PROFILE" --evidence "$EVIDENCE"
+```
+
+The command verifies the active package handoff and member report before
+using the profile. The served account and key fingerprint must match on
+both connections. The SDK process registers through the onboarding UI
+using its public key, demonstrates authorized editing and cross-account
+denial, then loses access after browser revocation, including on reconnect.
+Standard output identifies the private review index. The optional --write
+file contains account identifiers and must remain private.

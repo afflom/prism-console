@@ -1,15 +1,23 @@
-// Disposable SDK client with two fresh Chromium contexts. The generated
+// Persistent #10 custody in two separate Chromium processes. The generated
 // onboarding sample is removed before the independent SDK key is enrolled.
 import assert from 'node:assert/strict';
+import {lstatSync} from 'node:fs';
+import {isAbsolute} from 'node:path';
+import {account} from './mcp-delegation-journey.mjs';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,writeReviewIndex,sha} from '../verifier/browser-capture.mjs';
 import {reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 const id='J-33-onboarding-assistant-connect';
-export async function assistantBrowser(slot,alice,privateKey){
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+export async function assistantBrowser(slot,member){
+ const profile=slot.memberProfile,stat=lstatSync(profile);
+ assert.ok(isAbsolute(profile)&&stat.isDirectory()&&stat.uid===process.getuid()&&!(stat.mode&0o077));
+ let context,alice,authorization,publicKeyRaw,version;
+ const retained=()=>({authorization,publicKeyRaw});
  const {image:bundleBytes,installed:installation}=slot;
- const {origin,ledger}=installation;
+ const {ledger}=installation;
+ const origin=slot.origin;
+ if(!slot.disposable)assert.equal(origin,installation.origin);
  const spec=journeySpec(bundleBytes,id),subject=captureSubject(installation);
  const records=[],files=new Map();
  const save=value=>{
@@ -21,33 +29,42 @@ export async function assistantBrowser(slot,alice,privateKey){
  let page,rec,attached,reconnected,revoked;
  const by=key=>page.locator('#'+key);
  async function open(){
-   const context=await browser.newContext({serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
-   page=await context.newPage();
-   page.setDefaultTimeout(15000);
+   authorization=null;
+   context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM,
+     serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
+   version=context.browser().version();
+   page=context.pages()[0]??await context.newPage();
+   page.setDefaultTimeout(40000);
    rec=createSessionRecorder({bundleBytes,ledger});
    records.push(rec);
    await rec.attachPage(page,origin);
-   await page.route('**/*',async route=>{
+   await context.route('**/*',async route=>{
      const req=route.request(),url=new URL(req.url());
      if(url.origin!==origin)return route.abort();
-     const response=await slot.fetch(new Request(url,{method:req.method(),headers:req.headers(),body:req.postData()??undefined}));
-     await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+     if(url.pathname==='/mcp')authorization=req.headers().authorization??authorization;
+     const response=await route.fetch({maxRedirects:0});
+     if(['/mcp','/graphql'].includes(url.pathname)&&response.headers()['x-prism-ledger']!==ledger.ledgerSha256){
+       authorization=null;
+       return route.abort();
+     }
+     await route.fulfill({response});
    });
    await page.goto(origin+'/#home');
-   await page.evaluate(async ({jwk,subject})=>{
-     const publicKeyRaw=jwk.x;
-     const keyPair={privateKey:await crypto.subtle.importKey('jwk',jwk,'Ed25519',false,['sign']),
-       publicKey:await crypto.subtle.importKey('jwk',{kty:'OKP',crv:'Ed25519',x:jwk.x},'Ed25519',true,['verify'])};
-     const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('uor-identity-custody-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject});
-     const tx=db.transaction('keys','readwrite'),keys=tx.objectStore('keys');
-     keys.put({keyPair,publicKeyRaw},'vault:'+publicKeyRaw);
-     keys.put([publicKeyRaw],'vault-index');
-     keys.put({certificate:{subject,publicKey:{raw:publicKeyRaw}}},'vault-issuance:'+publicKeyRaw);
-     await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=reject});
-     db.close();
-   },{jwk:privateKey.export({format:'jwk'}),subject:alice.subject});
-   await page.reload();
-   await page.waitForFunction(h=>document.getElementById('noti-custody-text').textContent.includes(h),alice.handle);
+   await page.waitForFunction(h=>document.getElementById('noti-custody-text').textContent.includes(h),member.handle);
+   await page.goto(origin+'/#account');
+   await page.waitForFunction(()=>document.getElementById('acct-agents-list'));
+   await page.waitForRequest(req=>new URL(req.url()).pathname==='/mcp'&&!!req.headers().authorization,
+     {timeout:5000}).catch(()=>{});
+   assert.ok(authorization,'No signed-in member');
+   const response=await context.request.post(origin+'/mcp',{maxRedirects:0,headers:{authorization},
+     data:{jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'who_am_i',arguments:{}}}});
+   assert.equal(response.headers()['x-prism-ledger'],ledger.ledgerSha256);
+   const identity=(await response.json()).result.structuredContent;
+   assert.equal(identity.uri,'uor://'+member.handle);
+   assert.equal(identity.authenticated,true);
+   publicKeyRaw=identity.publicKeyRaw;
+   assert.equal('sha256:'+sha(Buffer.from(publicKeyRaw,'base64url')),member.keyFingerprint);
+   alice??=account(member.handle,retained);
  }
  async function remove(alias){
    await page.goto(origin+'/#account');
@@ -68,9 +85,10 @@ export async function assistantBrowser(slot,alice,privateKey){
    assert.ok(!entry.revoked);
    return digest(entry);
  }
+ try{await open()}catch(error){await context?.close();throw error}
  return {
+   alice,
    async register(grant,owner){
-     await open();
      await page.goto(origin+'/#onboarding');
      await by('onb-tab-4').click();
      await by('onb-copy-mcp-btn').click();
@@ -108,26 +126,37 @@ export async function assistantBrowser(slot,alice,privateKey){
      assert.equal(revoked,attached);
      await rec.flush();
    },
-   async close(){await browser.close()},
+   async close(){await context.close()},
    review(report){
      const r=report.result;
      const facts={owner:sha(r.account),agent:sha(r.agent),other:sha(r.otherAccount),
        delegation:attached,reconnectedDelegation:reconnected,revokedDelegation:revoked,
        ownerAllowed:r.allowed.edit.status===200&&r.allowed.ownerReadback.exact,
        crossUserDenied:r.unrelated.writeDraft.status===403,revokedDenied:r.revoked.reconnected.edit.status===401,
-       assistant:'disposable-sdk'};
+       assistant:slot.disposable?'disposable-sdk':'live'};
      const [sessionRec,readbackRec]=records;
-     function check(facts){
-       const {row}=sealJourneyObservation({store,subject,spec,sessionRec,readbackRec,facts,observed:{facts}});
-       const {bytes:indexBytes,reviewPin}=writeReviewIndex({store,subject,engine:'Chromium '+browser.version(),rows:[row]});
+     function check(facts,storeOverride=store){
+       const {row}=sealJourneyObservation({store:storeOverride,subject,spec,sessionRec,readbackRec,facts,observed:{facts}});
+       const {bytes:indexBytes,reviewPin}=writeReviewIndex({store:storeOverride,subject,engine:'Chromium '+version,rows:[row]});
        const result=reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load:key=>files.get(key)});
-       assert.ok(result.incomplete.includes(id));
-       return result.outcomes.find(o=>o.id===id);
+       if(slot.disposable)assert.ok(result.incomplete.includes(id));
+       return {...result.outcomes.find(o=>o.id===id),reviewPin};
      }
      for(const change of [{crossUserDenied:false},{revokedDenied:false},{reconnectedDelegation:sha('other')}]){
        assert.equal(check({...facts,...change}).reason,'Receipt, action or clean-session verification failed');
      }
-     return check(facts);
+     const outcome=check(facts);
+     if(slot.store){
+       assert.equal(outcome.status,slot.disposable?'incomplete':'observed');
+       // Only the successful observation leaves memory.
+       const saved=check(facts,{
+         writeCanonical(value){const result=slot.store.writeCanonical(value);files.set(result.hash,result.bytes);return result},
+         writeNamed:(name,value)=>slot.store.writeNamed(name,value)
+       });
+       assert.equal(saved.status,outcome.status);
+       return saved;
+     }
+     return outcome;
    }
  };
 }
