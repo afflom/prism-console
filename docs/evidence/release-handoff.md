@@ -220,6 +220,19 @@ check only.** The results are in
   revision, and one of several controller parts. The head coverage from #48 does this.
 - A wrong receipt is refused too, but for the missing head, before the receipt is read.
   So this run does not show the receipt check on its own.
+- **Isolated receipt check:** [`tests/release-handoff-receipt.mjs`](../../build/dispatch-model/tests/release-handoff-receipt.mjs)
+  stages an otherwise complete disposable inventory (1 kernel head, 4 bundle parts and 11 required assets —
+  16 records total) on `574b3a3e` with isolated fixture keys and ledger
+  ([`release-handoff-receipt.json`](release-handoff-receipt.json)). On both `native` and `portable` engines:
+  - `receipt_absent_from_ledger` and `head_receipt_absent_from_ledger` fail at `submit` with
+    `OUT_OF_BAND_STAGING_FORBIDDEN` (`Staged artifactUuid not anchored in Rekor transparency log`, `0` writes).
+  - `receipt_for_another_file` fails at `submit` with `OUT_OF_BAND_STAGING_FORBIDDEN`
+    (`Rekor chunk payload digest or path does not match stagedArtifact`, `0` writes).
+  - The unisolated single-file `headless_control_masked` case fails at `prepare` with
+    `INCOMPLETE_RELEASE_ARTIFACT_CLOSURE` (`0` writes), confirming why the earlier check was masked.
+  - The healthy `complete_disposable_control` inventory is admitted (`1` write).
+  Reproduce with `node --max-old-space-size=2400 tests/release-handoff-receipt.mjs --bundle /path/to/publisher-studio-review.json --out ../../docs/evidence/release-handoff-receipt.json`.
+  No hosted publisher was contacted and live pins stay on `f200541f`.
 - 36 altered copies of the report were refused.
 
 The [local network rehearsal](release-handoff-replacement-network.json) uses request
