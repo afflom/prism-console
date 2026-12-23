@@ -214,7 +214,7 @@ function makeLedgerHarness(target=archive){
     );
     assert.ok(headPrep.data?.prepareKernelHead,'prepareKernelHead failed: '+JSON.stringify(headPrep).slice(0,220));
     let hp=headPrep.data.prepareKernelHead;
-    if(batches){
+    if(batches||process.argv.includes('--chain')){
       const {manifest}=JSON.parse(target);
       const request={action:'assemble_kernel_bundle',version:'1.52.0',targetVersion:'1.52.0',
         kernelSha256:sha(targetWasm),kernelBlake3:b3(targetWasm),kernelBundleBlake3:b3(target),
@@ -274,10 +274,10 @@ function makeLedgerHarness(target=archive){
     return {operations:[...draft.operations,signal],witnessSummary:{allPassed:witness.allPassed,plantedDefectsCaught:witness.plantedDefectsCaught,admissionKernelVersion:witness.admissionKernelVersion}};
   }
 
-  async function submitPermutation(label,operations,before,artifacts){
+  async function submitPermutation(label,operations,before,artifacts,targetVersion='1.52.0'){
     const prepared=await gql(
       'query($targetVersion:String,$expectedRevision:String,$summary:String,$operations:JSON!,$stagedArtifacts:JSON){prepareGraphDeltaStatement(targetVersion:$targetVersion,expectedRevision:$expectedRevision,summary:$summary,operations:$operations,stagedArtifacts:$stagedArtifacts)}',
-      {targetVersion:'1.52.0',expectedRevision:before.workspace.revision,summary:draft.summary,operations,stagedArtifacts:artifacts},
+      {targetVersion,expectedRevision:before.workspace.revision,summary:draft.summary,operations,stagedArtifacts:artifacts},
     );
     const prep=prepared.data?.prepareGraphDeltaStatement;
     assert.ok(prep,'prepareGraphDeltaStatement failed: '+JSON.stringify(prepared).slice(0,240));

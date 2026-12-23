@@ -287,3 +287,32 @@ fixture continued serving 96567226. All 40 fixture asset digests matched
 the baseline, including the disposable directory. The recorded aggregate
 excludes that randomized directory. These results rule out executing the
 four original candidates sequentially against one parent on this receiver.
+
+#### Early activation in a fresh proposal chain
+
+**This sequence is unsafe for stable deployment.** Run the offline regression
+with `node tests/parent-receiver-control.mjs "$LEXICAL" --detached --chain --write`.
+It uses only the archived receiver, disposable credentials and in-memory
+ledger. The historical document substitutions and synthetic witness make
+the subject ineligible for release. No resolver entries are injected.
+
+The [17 cold resolver observations](parent-chain.json) cover distinct
+proposals for 1.51.1, 1.51.2, 1.51.3 and 1.52.0. Each preparation rereads
+the current revision and regenerates its Testnet witness. All previously
+countersigned references are verified after each promotion, reaching 238.
+All interim proposals retain the archived serving kernel and 40 fixture
+asset digests. The archive checksum excludes the randomized directory.
+
+| Final checkpoint | Workspace | Status | Cold resolver |
+| --- | --- | --- | --- |
+| Before head countersign | 1.51.3 | ready_to_sign | 96567226, 40 assets |
+| After head countersign | 1.51.3 | ready_to_sign | 78614c1c, 42 assets |
+| After approval | 1.51.3 | approved_ready_to_promote | 78614c1c, 42 assets |
+| After promotion | 1.52.0 | promoted | 78614c1c, 42 assets |
+
+All 42 resolved assets matched the detached fixture. The cold resolver
+switched on the countersign alone, while the archived control plane still
+reported the old revision. An approval check at promotion time would be
+too late for this receiver. The regression records the early switch and
+explicitly sets eligibleForStable to false. It does not authorize any
+intermediate release, head countersign or change to stable.

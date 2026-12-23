@@ -91,6 +91,11 @@ export async function compareDetached(makeLedgerHarness,host){
      bytes:index,chunkIndex:0,chunkCount:1});
    const inline=assets.filter(r=>required.includes(r.path));
    assert.deepEqual(new Set(inline.map(r=>r.path)),new Set(required));
+   if(process.argv.includes('--chain')){
+     assert.ok(!batches);
+     const {chain}=await import('./parent-chain.mjs');
+     return await chain(h,assets.filter(r=>!inline.includes(r)),[...kernelRows,...inline,ref,headRow],doc,host);
+   }
    const outcome=await h.submitPermutation('detached',operations,before,[headRow,...kernelRows,...inline,ref]);
    assert.equal(outcome.accepted,true);
    assert.equal(outcome.admittedStatus,'ready_to_sign');

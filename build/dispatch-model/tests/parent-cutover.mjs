@@ -25,13 +25,7 @@ export async function cutover(h,pinned,head,initial,final){
    snapshots.push({stage,version,revision,statuses,stale,unchangedServingAssets:true,source:current.source});
    return stale;
  }
- async function invoke(field,q,variables){
-   const query='mutation($p:String!'+(variables.u?',$u:String!':'')+(variables.d?',$d:JSON!':'')+'){'+field+'(proposal:$p'+q+')}';
-   const r=await h.gql(query,variables);
-   const value=r.data?.[field];
-   assert.ok(value,field+' '+JSON.stringify(r.rpcError??r.errors??{}).slice(0,180));
-   return value;
- }
+ const invoke=fixtureMutations(h);
  assert.equal(await capture('queued',final,proposals),0);
  assert.deepEqual(snapshots[0].statuses,['superseded','superseded','superseded','ready_to_sign']);
  // Observe what the archived mutations actually enforce, separately from
@@ -65,4 +59,14 @@ export async function cutover(h,pinned,head,initial,final){
    countersigned:entries.length,snapshots,stopped:'stale parent',headCountersigned:false};
  console.log(JSON.stringify(report));
  if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/parent-cutover.json',JSON.stringify(report,null,2)+'\n');
+}
+export function fixtureMutations(h){
+ async function invoke(field,q,variables){
+   const query='mutation($p:String!'+(variables.u?',$u:String!':'')+(variables.d?',$d:JSON!':'')+'){'+field+'(proposal:$p'+q+')}';
+   const r=await h.gql(query,variables);
+   const value=r.data?.[field];
+   assert.ok(value,field+' '+JSON.stringify(r.rpcError??r.errors??{}).slice(0,180));
+   return value;
+ }
+ return invoke;
 }
