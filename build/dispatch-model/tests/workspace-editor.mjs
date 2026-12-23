@@ -1,7 +1,7 @@
 // Compare the workspace editor and the compiler controls that read the source
 // model with the code they replace. Both get the same page, clicks, replies
 // and faults. They must send, check, show and keep the same things.
-//   node tests/workspace-editor.mjs [--source] [--update]        CASES=8000
+//   node tests/workspace-editor.mjs [--source] [--update] [--editor-flows]   CASES=8000
 // It runs in four parts, about 1.5 GB each. To run them yourself, use
 // --part 0 to 3 and then --from with the four files that hold their answers.
 import fs from 'node:fs';
@@ -15,21 +15,28 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {smallPage} from './small-page.mjs';
 import {bounds,parent,child} from '../bootstrap/workspace-editor.mjs';
 import {marker} from '../verifier/workspace-editor.mjs';
+import {parent as flowParent,child as flowChild,flowRules,flowText} from '../bootstrap/editor-flows.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 const clone=structuredClone,sha=x=>createHash('sha256').update(x).digest('hex'),early=process.argv.includes('--source');
 const parts=4,at=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]},part=at('--part')===null?null:Number(at('--part')),total=Number(process.env.CASES??8000);
 assert.ok(part===null||Number.isInteger(part)&&part>=0&&part<parts,'Bad part');
 const uiPath='/artifacts/console-ui-model.json',app=b=>b.assets['/manager-app.js'].bodyText,raw=name=>fs.readFileSync('build/'+name+'.json');
-const transaction=process.argv.includes('--transaction-editor');
-assert.ok(!transaction||!early);
-const priorRaw=raw(transaction?'directory-transaction':parent),prior=JSON.parse(priorRaw);
-const imageRaw=early?null:raw(transaction?'transaction-editor':child),image=early?null:JSON.parse(imageRaw);
+const transaction=process.argv.includes('--transaction-editor'),flows=process.argv.includes('--editor-flows');
+assert.ok(!transaction||!early&&!flows);
+const priorRaw=raw(transaction?'directory-transaction':flows?flowParent:parent),prior=JSON.parse(priorRaw);
+const imageRaw=early?null:raw(transaction?'transaction-editor':flows?flowChild:child),image=early?null:JSON.parse(imageRaw);
 if(transaction){
  assert.equal(sha(priorRaw),'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de');
  assert.equal(sha(imageRaw),'263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e');
 }
-const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior)),written=()=>JSON.parse(fs.readFileSync('models/workspace-editor.json'));
-const texts=[app(prior),early?app(prior).slice(0,start)+fs.readFileSync('src/workspace-editor.js','utf8').replace(marker,()=>JSON.stringify(written()))+app(prior).slice(end):app(image)];
+const cut=text=>[text.indexOf(bounds[0]),text.indexOf(bounds[1])],[start,end]=cut(app(prior)),written=()=>{const rules=JSON.parse(fs.readFileSync('models/workspace-editor.json'));return flows?flowRules(rules):rules};
+// The new functions in the console that they will replace, before a build.
+function flowed(){
+ const inlined=JSON.stringify(JSON.parse(prior.assets[sourcePath].bodyText).runtime.workspaceEditor),halves=app(prior).split(inlined);
+ assert.equal(halves.length,2);
+ return flowText([halves[0],marker,halves[1]]).join('').replace(marker,()=>JSON.stringify(written()));
+}
+const texts=[app(prior),early&&flows?flowed():early?app(prior).slice(0,start)+fs.readFileSync('src/workspace-editor.js','utf8').replace(marker,()=>JSON.stringify(written()))+app(prior).slice(end):app(image)];
 const ui=JSON.parse(prior.assets[uiPath].bodyText),model=early?written():JSON.parse(image.assets[sourcePath].bodyText).runtime.workspaceEditor;
 const body=text=>parse(text,{ecmaVersion:'latest',sourceType:'module'}).body;
 
@@ -104,6 +111,7 @@ function release(source,wrong,which){
  const assets=Object.fromEntries(Object.entries(files).map(([p,t])=>[p,{contentType:'text/plain',bodyText:t}])),picture=Buffer.from('picture'+which);
  assets['/icon.png']={contentType:'image/png',bodyBase64:picture.toString('base64'),...wrong==='binaryMixed'?{bodyText:''}:{}};
  const outputs=Object.fromEntries(Object.entries(files).map(([p,t])=>[p,mark(t)]));outputs['/icon.png']=mark(wrong==='binaryDigest'?'other':picture);
+ if(wrong==='binaryEntry')assets['/sw.js']={contentType:'text/plain',bodyBase64:Buffer.from(files['/sw.js']).toString('base64')};
  if(wrong==='binaryEmpty'){assets['/icon.png'].bodyBase64=' ';outputs['/icon.png']=mark(Buffer.alloc(0))}
  if(wrong==='textMissing'){assets['/extra.txt']={bodyText:''};outputs['/extra.txt']=mark('')}
  if(wrong==='textDigest'){assets['/extra.txt']={bodyText:'x'};if(which%2)outputs['/extra.txt']=mark('y')}
@@ -177,7 +185,7 @@ async function observe(factory,w,stop=null){
    case 'list':return clone(registry);
    case 'open_revision':return {...clone(saved&&args.reference.startsWith('edit-'+saved.checkpointBlake3.slice(7))?saved:args.reference.startsWith(savedId())?stored:{...stored,checkpointBlake3:'blake3:'+args.reference.slice(5,69)}),reference:args.reference};
    case 'get_artifact':return {found:true,contentBase64:Buffer.from(args.draftId===savedId()?canon(stored.checkpoint):'other').toString('base64'),rekorUuid:record};
-   case 'save_revision':{saved=clone(lastEdit);return {...w.confirmLater?{code:'REVISION_PENDING'}:{},reference:'edit-'+args.expectedCheckpoint.slice(7)+'@'+record,stored:true,sealed:true,durable:true,sourceBlake3:lastEdit?.sourceBlake3,checkpointBlake3:args.expectedCheckpoint}}
+   case 'save_revision':{saved=clone(lastEdit);return {...w.confirmLater?{code:'REVISION_PENDING'}:{},reference:'edit-'+args.expectedCheckpoint.slice(7)+'@'+(w.recordAs??record),stored:true,sealed:true,durable:true,sourceBlake3:lastEdit?.sourceBlake3,checkpointBlake3:args.expectedCheckpoint}}
    case 'put':{const {event}=args.operations[0];if(current)Object.assign(current,{head:'receipt-1',state:event});else registry.instances.push({name:args.draftId,head:'receipt-1',state:event,rejected:[],availableCommands:{stop:{}}});return {rekorUuid:'receipt-1'}}
    case 'run_testnet':{
     const v={...view(current,args.draftId),releaseReady:false};
@@ -204,12 +212,12 @@ async function observe(factory,w,stop=null){
  const world={document,Option,config:ui.configuration,state,uorBlake3Hex:x=>hash(x),uorSha256Hex:async x=>sha(x),pushNotification:(...a)=>notes.push(a),
   sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{store.set(k,String(v));log.push(['store',k,v])},removeItem:k=>{store.delete(k);log.push(['forget',k])}},
   deriveDraftKey:async()=>w.key,
-  WebAssembly:{validate:()=>w.wrong!=='invalid',compile:async bytes=>({bytes}),instantiate:async(module,imports)=>{
+  WebAssembly:{validate:bytes=>bytes?.length>0&&w.wrong!=='invalid',compile:async bytes=>({bytes}),instantiate:async(module,imports)=>{
    if(w.machineFault==='host')imports.uor_host.anything();
    const machines=[[2,{'0,0':1,'1,1':0}],[3,{'0,0':1,'1,1':2}]];
    return {exports:{workspace_transition:(s,e)=>{const i=s>>8,to=machines[i]?.[1][(s&255)+','+e];if(w.machineFault==='edge'&&i===1)return 256;return to===undefined?-1:256*i+to}}};
   }},
-  checkedGraphOperations:async o=>{log.push(['checked',clone(o)]);if(w.handoffFault&&w.which<3)throw Error('INVALID_FORM')},checkPrivatePlan:(p,plan,summary,o)=>{log.push(['plan',sha(JSON.stringify([p.result,p.form,p.edits,plan,summary,o]))])},resumePins:(text,plan)=>{log.push(['pins',text]);return text?['rec']:[]},
+  checkedGraphOperations:async o=>{log.push(['checked',clone(o)]);if(w.handoffFault&&w.which<3)throw Error('INVALID_FORM')},checkPrivatePlan:(p,plan,summary,o)=>{log.push(['plan',sha(JSON.stringify([p.result,p.form,p.edits,plan,summary,o]))])},resumePins:(text,plan)=>{log.push(['pins',text,sha(JSON.stringify(plan))]);return text?['rec']:[]},
   saveHandoff:async(p,plan,summary,operations,status,recovery)=>{log.push(['handoff',sha(JSON.stringify([p.form,plan,p.handoff,p.contracts])),summary,clone(operations),status.attributes.id,recovery]);if(w.handoffFault)throw Error('Upload stopped');return {id:'draft-1',count:7}},
   mcpCall:async(method,call,options)=>{
    const n=calls++,{name,arguments:args}=clone(call),kind=args.action==='rebuild_workspace'?args.context.view:args.action??name,named=kind==='list'&&putDone?'put list':kind,times=seenKinds[named]=(seenKinds[named]??0)+1,fault=w.aim?.on===named&&times>(w.aim.nth??0)?w.aim.fault:w.faults[n];if(kind==='put')putDone=true;log.push([method,call.name,sha(canon(call)),canon(call).slice(0,160),options,seen()]);
@@ -227,14 +235,16 @@ async function observe(factory,w,stop=null){
   let out;try{out=await console_.compileLiveBundlesInPrism()}catch(error){out='refused '+(typeErrors.test(error.message)?'type':error.message)}
   results.push([out,state,seen()]);
  }
- for(const s of w.steps){
+ for(const [n,s] of w.steps.entries()){
+  if(w.turn?.before===n){if(w.turn.to==='owner')registry.owner='uor://acme/people/lee';else for(const row of registry.instances)row.head='head-9'}
+  if(s.direct){results.push([await console_.draftRequest(s.direct).catch(error=>error.message),log.length]);continue}
   // What the member picked in the page before this click.
   const field=el('workspace-field'),next=el('workspace-next-state');
   if(field.multiple)field.options.forEach((o,i)=>{o.selected=s.choose.some(r=>Math.floor(r*field.options.length)===i)});else if(field.options.length&&s.choose.length)field.selectedIndex=Math.floor(s.choose[0]*field.options.length);
   const free=next.options.filter(o=>!o.disabled);if(free.length&&s.name!=='choose')next.value=free[Math.floor(s.next*free.length)].value;
   const machine=console_.editor.machine,index=machine&&s.index!=='x'?String(Number(s.index)%Math.max(1,machine.uml.transitions.length)):s.index;
   el('workspace-net-name').value=s.net;const events=el('workspace-net-event').options.find(o=>o.value===s.event);if(events&&!events.disabled)el('workspace-net-event').value=s.event;
-  const draft=s.draft==='last'?el('workspace-draft').value:s.draft==='saved'?savedId()+(w.which%2?'@'+record:''):s.draft;
+  const draft=s.draft==='last'?el('workspace-draft').value:s.draft==='saved'?savedId()+(w.which%2?'@'+record:''):typeof s.draft==='object'?savedId().replace(...s.draft.change)+s.draft.end:s.draft;
   if(w.tamper&&console_.editor.review)console_.editor.review.plan.parentRevision='other';
   let out='done';try{out=await console_.editWorkspace(s.name,s.form,s.raw,draft,index,s.summary,s.operations,w.stray?s.to:next.value||s.to,s.recovery,s.event)??'done'}catch(error){out='refused '+(typeErrors.test(error.message)?'type':error.message)}
   const status=el('workspace-status').textContent,loose=typeErrors.test(status);if(loose)el('workspace-status').textContent='type';
@@ -249,10 +259,26 @@ function smallPageCopy(){return smallPage(small.document,'prism-viewport-compile
 const small={document:clone(ui.document)};
 (function visit(nodes){for(const n of nodes??[])if(typeof n==='object'){if(n.attributes?.id==='workspace-target'){n.children=[...n.children.slice(0,2),{element:'optgroup',attributes:{label:'Kept','data-interface':'kept'},children:[]}]}else visit(n.children)}})(small.document);
 
+// Named orders of clicks that a random session hardly ever reaches.
+const digits=/[0-9a-f]{64}$/;
+const orders=[
+ {wrong:'binaryEntry',steps:['choose','preview']},
+ {steps:['restore','choose','preview','save'],draft:'saved'},
+ ...['owner','head'].flatMap(to=>[{turn:{before:3,to},steps:['choose','preview','net-refresh','net-build']},{turn:{before:1,to},steps:['net-refresh','net-apply']}]),
+ ...[[/^edit-/,'edix-',''],[digits,d=>d.toUpperCase(),''],[digits,d=>d.slice(1),''],['','','@short'],['','','@'+record+'@x'],['','','@']].map(([from,to,end])=>({steps:['restore'],draft:{change:[from,to],end}})),
+ ...['short',record+'@x'].map(recordAs=>({recordAs,steps:['choose','preview','save']})),
+ {steps:[{direct:{name:'prism_workspace_draft',arguments:{action:'list'}}}]}
+];
+function ordered(i){
+ seed=1e6+i;const w=world(),{steps,draft,...rest}=orders[i%orders.length],form='setTitle',first=w.steps[0]??{form,choose:[],next:0,raw:'Value',index:'0',to:'',summary:'',operations:'[]',recovery:'',event:'stop'};
+ const registry={...w.registry,instances:[{name:'alpha',head:'head-1',state:'Running',rejected:[],selected:{reference:'edit-1@'+record,instance:mark('instance')},availableCommands:{stop:{}}}]};
+ return {...w,plan:'ordered',registry,wrong:null,machineFault:null,faults:{},mutate:null,aim:null,tamper:false,stray:false,busy:false,handoffFault:false,confirmLater:false,key:'draft-key',session:{},operation:{op:'setTitle',value:'x'},startForm:form,...rest,
+  steps:steps.map(step=>step.direct?step:{...first,name:step,form,raw:'Value',net:'alpha',event:'stop',draft:step==='restore'?draft:''})};
+}
 async function runPart(){
  const worlds=[],expected=[],kinds={},outcomes={};let reworded=0,shown=0;
- for(let i=part;i<total;i+=parts){
-  seed=i;const w=world(),old=await observe(before,w),want=JSON.stringify(old),got=await observe(after,w),text=JSON.stringify(got);
+ for(let i=part;i<total+(flows?orders.length*4:0);i+=parts){
+  seed=i;const w=i<total?world():ordered(i-total),old=await observe(before,w),want=JSON.stringify(old),got=await observe(after,w),text=JSON.stringify(got);
   // The old code could fail on a broken reply with an error of the language.
   // The new code may name the reason there. It must stop at the same click,
   // after the same requests, and what follows is not compared.
@@ -276,7 +302,9 @@ async function runPart(){
  const changes=leaves.filter(p=>p[0]!=='type').flatMap(path=>{
   const text=path.join('.'),value=path.reduce((v,k)=>v[k],model),m=clone(model),owner=path.slice(0,-1).reduce((x,k)=>x[k],m),key=path.at(-1);
   const rule=path[0]==='steps'&&path[2]!=='0'||path[0]==='models'||path[0]==='inputs'||path[0]==='layouts'||path.at(-2)==='when';
-  if(!rule)owner[key]=typeof value==='number'?value+1:typeof value==='boolean'?!value:path[0]==='reports'&&value[0]==='='?'="other"':path[0]==='reports'?'none':value+'x';
+  // A row that returns nothing only ends its flow, so let it go on.
+  if(path.at(-1)==='return'&&value==='')delete owner.return;
+  else if(!rule)owner[key]=typeof value==='number'?value+1:typeof value==='boolean'?!value:path[0]==='reports'&&value[0]==='='?'="other"':path[0]==='reports'?'none':value+'x';
   else if(path[0]==='steps')owner.splice(Number(key),1,'!present none');
   else owner[key]=value.startsWith('!')?value.slice(1):'!'+value;
   return [[text+(rule?' '+value:''),m,'.'+text]];
@@ -299,7 +327,7 @@ async function runPart(){
 if(part!==null){console.log(JSON.stringify(await runPart()));process.exit()}
 const files=at('--from')?.split(',').map(f=>fs.readFileSync(f,'utf8'))??await Promise.all(Array.from({length:parts},(_,i)=>promisify(execFile)(process.execPath,[...process.execArgv,...process.argv.slice(1).filter(a=>a!=='--update'),'--part',String(i)],{maxBuffer:1e8}).then(r=>r.stdout)));
 const done=files.map(f=>JSON.parse(f)),sum=key=>done.reduce((all,d)=>{for(const [k,n] of Object.entries(d[key]))all[k]=(all[k]??0)+n;return all},{}),sorted=o=>Object.fromEntries(Object.entries(o).sort());
-assert.equal(done.length,parts);assert.equal(done.reduce((n,d)=>n+d.cases,0),total,'A part is missing');
+assert.equal(done.length,parts);assert.equal(done.reduce((n,d)=>n+d.cases,0),total+(flows?orders.length*4:0),'A part is missing');
 const silent=done.flatMap(d=>d.silent).sort();
 let built=null;
 if(!early){
@@ -320,7 +348,7 @@ if(!early){
  assert.deepEqual(seen[1],seen[0]);
  // The compiler refuses every other rule set.
  const refusedModels={};
- for(const [name,change] of Object.entries({'no check of the generated kernel':m=>{m.steps.kernel=['x','is valid true']},'a public draft':m=>{m.registry.put.visibility='public'},'another publisher':m=>{m.reports.subject.publisher='="uor://other"'},'another message':m=>{m.texts.idle+=' '},'one more field':m=>{m.extra=true}})){
+ for(const [name,change] of Object.entries({'no check of the generated kernel':m=>{m.steps.kernel=['x','is valid true']},'a public draft':m=>{m.registry.put.visibility='public'},'another publisher':m=>{m.reports.subject.publisher='="uor://other"'},'another message':m=>{m.texts.idle+=' '},'one more field':m=>{m.extra=true},...flows?{'a save without the check of its receipt':m=>{m.flows.save=m.flows.save.filter(row=>row.check!=='durable')},'a request before the draft key':m=>{m.flows.draft[1]={do:m.flows.draft[1].do,as:'reply'}},'an edit that keeps an old review':m=>{m.flows.failed.shift()}}:{}})){
   const source=JSON.parse(image.assets[sourcePath].bodyText);change(source.runtime.workspaceEditor);
   const r=await (await boot(host,wasmBytes,new Map(assets).set(sourcePath,{body:Buffer.from(JSON.stringify(source))})))({action:'rebuild_workspace',context:{view:'bundle'}});
   assert.equal(r.structuredContent.code,'BAD_CONTROLLER_PROJECTION',name);refusedModels[name]=r.structuredContent.code;
@@ -336,10 +364,10 @@ if(!early){
   lib.drivers.controller[i]=lib.drivers.controller[i].replace(head,()=>head+'void 7;');
   assert.throws(()=>runtimeReview({...image,assets:{...image.assets,'/manager-app.js':{...image.assets['/manager-app.js'],bodyText:text.replace(head,()=>head+'void 7;')},[libraryPath]:{...image.assets[libraryPath],bodyText:JSON.stringify(lib)}}}),/Changed editor helper/,n.id.name);guarded++;
  }
- built={bytes:imageRaw.length,change:imageRaw.length-priorRaw.length,realPreview:seen[1],refusedModels,callbacks:{before:61,after:row.callbacks.length},functions,changedFunctionsRefused:guarded};
+ built={bytes:imageRaw.length,change:imageRaw.length-priorRaw.length,realPreview:seen[1],refusedModels,callbacks:{before:flows?runtimeReview(prior).callbacks.modules.flatMap(m=>m.rows).find(r=>r.entry==='rebuildWorkspace').callbacks.length:61,after:row.callbacks.length},functions,changedFunctionsRefused:guarded};
 }
 const report={type:'prism.workspace-editor.comparison.v1',before:sha(priorRaw),after:early?null:sha(imageRaw),cases:total,reworded:done.reduce((n,d)=>n+d.reworded,0),kinds:sorted(sum('kinds')),outcomes:sorted(sum('outcomes')),rules:{decide:done.reduce((n,d)=>n+d.decide,0),silent},...built};
 if(!process.env.CASES)assert.deepEqual(silent,[]);
-const evidence='../../docs/evidence/'+(transaction?'transaction-editor':'workspace-editor')+'.json';
+const evidence='../../docs/evidence/'+(transaction?'transaction-editor':flows?'editor-flows':'workspace-editor')+'.json';
 if(process.argv.includes('--update'))fs.writeFileSync(evidence,JSON.stringify(report,null,1)+'\n');else if(!early&&!process.env.CASES)assert.deepEqual(report,JSON.parse(fs.readFileSync(evidence)));
 console.log(JSON.stringify(report,null,1));

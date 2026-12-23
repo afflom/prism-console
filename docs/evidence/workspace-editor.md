@@ -220,3 +220,80 @@ saved, restored after reload and previewed again in Chromium. The
 kernel revision moved from 85b01332 to 67d049a4. Both guest engines
 passed 86 stage checks each and refused the weakened handoff commit
 during rebuild. These observations concern private authoring only.
+
+## The order of work in the model (--editor-flows)
+
+The review of 06738e0 listed what the editor's own code still decided:
+the order of the release checks, the draft key, the stale workspace
+check, when an edit clears its review, the order of the Testnet reads,
+the two clicks of the handoff and the form of a revision ID. This step
+moves those into `runtime.workspaceEditor.flows`. It installs on
+e78f20a3 and changes nothing else.
+
+| | |
+|---|---|
+| Image | `e74f6a43b5b8954b63e5af6eb864df5ebc02ffbd7b242de21b82ea29eb54c451` |
+| Bytes | 8,336,618, which is 19,856 more. 51,989 are left before evidence |
+| Rules | [models/editor-flows.json](../../build/dispatch-model/models/editor-flows.json) |
+| Code | [src/editor-flows.js](../../build/dispatch-model/src/editor-flows.js) |
+
+A flow is a list of rows. A row can hold `if`, `each`, `let`, `check`,
+`do`, `as`, `caught`, `refuse` and `return`, in the order in which they
+run. `by` and `of` run the flow that the clicked action names. A text
+value is a path into the facts, `'` starts a plain text and `=` starts
+JSON. `check` names one of the steps that the model already had.
+
+Twelve functions are gone: `editTestnet`, `applyCommand`,
+`inspectTestnet`, `prepareHandoff`, `saveRevision`, `openRevision`,
+`previewRevision`, `readRegistry`, `pinWorkspace`, `savedDraft`,
+`clearReview` and `deskCall`. `rebuildWorkspace`, `workspaceRequest`,
+`draftRequest` and `editWorkspace` each start one flow.
+
+### What was run
+
+- 8,000 random sessions and 60 chosen ones on both consoles: the same
+  requests, replies, stored values, page and messages. One session names
+  a reason where the old code failed on a broken reply. The chosen ones
+  cover a changed owner or head between two clicks, six malformed edit
+  IDs, two malformed record IDs and a binary file where a page is due.
+- Each of the 1,110 rules and values was changed on its own. Every
+  change gave another result in some session.
+- The compiler refused eight other rule sets. Changing any of the 38
+  functions of the group fails the review.
+- Both engines build the same bytes. All 15 script parts pass the
+  staging check and 86 checks pass on each engine.
+- The worker is byte for byte that of e78f20a3. The 431 reviews of the
+  other functions stay. That of `deskCall` goes with the function.
+
+Not run: Chromium, a live client, and the independent assembly of this
+image.
+
+### For the reviewer
+
+I wrote these functions, so all 22 of their callbacks stay open:
+
+- `deskRun`, `deskValue`, `deskPut` and `deskAct` (12) apply a flow. An
+  unknown value or act stops the click.
+- `rebuildWorkspace`, `workspaceRequest`, `draftRequest`,
+  `editWorkspace` and `sendHandoff` (5) start a flow or pass values on.
+- `lockEditor` and `showCommands` (5) bind the page. `showCommands`
+  still decides that a command is offered only if the registry lists it.
+
+32 callbacks with decisions are gone, so the group has 47 open where it
+had 57. The other 25 fill the forms (`select*`, `listFields`,
+`restoreMenus`) and start the compiler.
+
+### Room
+
+This image has room for it. The shared browser 51a56416 has 39,578
+bytes left, and the earlier evidence took 29,121 of 41,440. The step
+does not fit there until about 10,000 bytes are freed.
+
+### Reproduce
+
+```sh
+node --max-old-space-size=3000 bootstrap/measured-operands.mjs --editor-flows
+node tests/workspace-editor.mjs --editor-flows
+node tests/editor-flows.mjs
+node tests/stage.mjs --bundle build/editor-flows.json
+```
