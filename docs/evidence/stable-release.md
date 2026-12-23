@@ -655,3 +655,50 @@ serving and two activation counterexamples failed as expected.
 The [installed worker](https://github.com/afflom/prism-console/blob/18f0af4/docs/evidence/installed-successor-check.md#issuer-transport-staging)
 refused the actual runtime declaration after 96 writes. No proposal,
 approval or change to stable resulted from this rehearsal.
+
+## Shared browser receiver comparison
+
+Run from build/dispatch-model with the contributor build available.
+The [browser fixture](https://github.com/afflom/prism-console/blob/aa3f211/docs/evidence/browser-journeys.md#shared-browser-installation-and-provider-checks)
+in #27 restores build/shared-browser.json from the tracked seed. Copy
+that file to the same location on this branch or use the integrated tree.
+
+```sh
+node tests/stable-release.mjs build/shared-browser.json
+```
+
+Both the standalone receiver and the combination with #8 at 840ed7e,
+#27 at aa3f211 and #34 at c18dc20 produced the following stream. The test
+pins SHA-256 over the ordered concatenation of each path, NUL, base64
+payload and newline. The digest covers chunks only. It excludes the
+version-specific head and disposable signatures.
+
+| 51a56416 distribution | Observed |
+| --- | --- |
+| Ordered chunk digest | `ea605e315128f210c02b5dc4278cce5e7279d1d16592c81bc615e31adf977b88` |
+| Asset parts | 176 including 10 controller parts |
+| Distribution parts | 220 |
+| Full inventory | 397 entries including the head |
+| Compact inventory | 12 inline entries |
+| Runtime declaration index | 98 full, 4 compact |
+
+Independent comparison against the browser handoff plan matched the
+path and payload of all 396 chunks on 51a56416. The b2414887 installation
+also had 396 chunks and matched its own plan. Its digest was
+`001f3c1910cd21e6a8a888ff45e749ddc7505ee95234570cace7aff0a513641c`.
+The [independent J-29 replay](https://github.com/afflom/prism-console/blob/448989e/build/dispatch-model/tests/operator-stage-inputs.mjs)
+also matched all 396 paths and payloads for the four-edit successor and
+the title-only control. Each stream had its own distinct digest. A separate
+negative run changing only the final payload failed at zero-based index
+395 even though the stream length stayed the same.
+
+Both receiver formats refused removal of the runtime declaration.
+[The installed replay](https://github.com/afflom/prism-console/blob/618959a/docs/evidence/installed-successor-check.md#shared-browser-staging)
+retained 97 writes and refused that declaration before any further write.
+The offline receiver checked all 42 assets and restored the archived
+1.51.0 bytes with SHA-256
+`4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+The activation and serving tests used a separate fixture with disposable
+signatures and simulated promotion. Seven serving controls and two
+activation controls failed as expected. No publisher approval or change
+to stable resulted from these checks.

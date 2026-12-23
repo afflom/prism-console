@@ -17,7 +17,9 @@ const installed='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982c
 const installedChild='821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9';
 const combinedLive='6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32cb0be';
 const issuerTransport='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536';
+const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const measured=new Map([
+ [sharedBrowser,[10,176,220]],
  [installedChild,[9,176,221]],
  [combinedLive,[10,176,219]],
  [issuerTransport,[10,176,219]],
@@ -48,6 +50,12 @@ for(const part of stageInputs(raw)){
  paths.push(part.path);
  receipts.push({artifactUuid:uuid(part.payloadBase64),envelope:signed(Buffer.from(part.payloadBase64,'base64'))});
  if(part.path==='/kernel/uor-kernel-bundle.json')kc.push({blake3:part.blake3,tagSha256:part.tagSha256});
+}
+if(sha(raw)===sharedBrowser){
+ // The isolated installation and both edits also have 396 parts.
+ // Only the unmodified distribution has this ordered payload digest.
+ assert.equal(receipts.length,396);
+ assert.equal(stagingDigest.digest('hex'),'ea605e315128f210c02b5dc4278cce5e7279d1d16592c81bc615e31adf977b88');
 }
 if(sha(raw)===issuerTransport){
  assert.equal(receipts.length,395);
@@ -356,9 +364,9 @@ const parentCompact=compactRows(raw,parentStagedArtifacts,directory,parentTransp
 assert.equal(parentCompact.length,12);
 // #34's first rejected asset on a disposable installation. Synthetic
 // signatures here test transport requirements only. No publisher receipts.
-if([installedChild,combinedLive,issuerTransport].includes(sha(raw))){
+if([installedChild,combinedLive,issuerTransport,sharedBrowser].includes(sha(raw))){
  const path='/artifacts/runtime-capabilities.json';
- const position=sha(raw)===installedChild?98:97;
+ const position=[installedChild,sharedBrowser].includes(sha(raw))?98:97;
  const row=parentStagedArtifacts[position];
  assert.equal(row.path,path);
  assert.equal(row.blake3,'blake3:d7f0f1c5624833e00d7d7697c4a6c7d09a07616c65aad0eb91847f712f2b89a1');
