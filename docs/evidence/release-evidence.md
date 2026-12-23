@@ -854,3 +854,14 @@ failed runtime.accepted, and the copy failed ranks 30 and 32 with
 zero verified results. All 12 signed negative submissions failed.
 The disposable browser rehearsal refused 21 of 23 attachment requests
 and six receipt changes. The 398-record queue was synthetic.
+
+### Issuer profile with assistant registration
+
+Select `issuer-registration` for the [d119b883 review](issuer-registration-review.json)
+and [measurement](issuer-registration-measurement.json). Both engines
+passed 36 positive and 79 negative checks each. The combined copy
+used 8,376,356 bytes, leaving 12,251. Staging wrote 173 of 174 parts
+and refused the runtime declaration. The transcript failed runtime.accepted.
+The copy failed ranks 30 and 32, with zero verified results. All 12
+signed negatives failed. The synthetic browser rehearsal rejected
+21 of 23 attachment requests and six substituted receipts.
