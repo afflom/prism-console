@@ -794,3 +794,22 @@ Independent reconstruction matched the SDK's 8,354,314 bytes and rejected
 posts and refused runtime, standards and capability evidence at positions
 98, 175 and 176. No proposal was submitted. These disposable runs do
 not establish hosted acceptance.
+
+### All public probes with the retained member
+
+Use the [client-bound isolated build](https://github.com/afflom/prism-console/blob/810c811/docs/evidence/isolated-identity.md) from #8
+at 810c811. The retained-profile control uses that branch's BRIDGE
+directory and the SHA-256 of its disposable image.
+
+```sh
+export PRISM_DISPOSABLE_IMAGE_SHA256=f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1
+node tests/retained-identity.mjs "$BRIDGE" --browser-checks --all-probes
+```
+
+The enrollment run made 63 responses across three restarts with no
+off-ledger responses. All 26 public probes passed in order, including
+J-14's four authority reads and J-23's metadata check. The earlier
+63210fd1 image failed J-23 because the client ID still named production.
+The disposable driver checks the bound origin and verifies the remainder
+against the production inventory digest. It does not seal these results
+as production observations or count them as all 37 journeys.

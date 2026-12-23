@@ -18,7 +18,7 @@ export async function assistantBrowser(slot,member){
  const {ledger}=installation;
  const origin=slot.origin;
  if(!slot.disposable)assert.equal(origin,installation.origin);
- const spec=journeySpec(bundleBytes,id),subject=captureSubject(installation);
+ const spec=slot.disposable&&slot.probes?null:journeySpec(bundleBytes,id),subject=captureSubject(installation);
  const records=[],files=new Map();
  const save=value=>{
    const bytes=Buffer.from(canonical(value)),hash=sha(bytes);
@@ -41,12 +41,12 @@ export async function assistantBrowser(slot,member){
    page.setDefaultTimeout(40000);
    rec=slot.disposable&&slot.identityReplay?slot.identityReplay.start():createSessionRecorder({bundleBytes,ledger});
    records.push(rec);
-   await rec.attachPage(page,origin);
+   if(!(slot.disposable&&slot.probes))await rec.attachPage(page,origin);
    await context.route('**/*',async route=>{
      const req=route.request(),url=new URL(req.url());
      if(url.origin!==origin)return route.abort();
      if(url.pathname==='/mcp')authorization=req.headers().authorization??authorization;
-     const response=await route.fetch({maxRedirects:0});
+     const response=await route.fetch({maxRedirects:0,...(slot.disposable&&slot.probes?{timeout:360000}:{})});
      if(['/mcp','/graphql'].includes(url.pathname)&&response.headers()['x-prism-ledger']!==ledger.ledgerSha256){
        authorization=null;
        return route.abort();
@@ -92,6 +92,26 @@ export async function assistantBrowser(slot,member){
  try{await open()}catch(error){await context?.close();throw error}
  return {
    alice,
+   async disposableProbes(){
+     assert.ok(slot.disposable&&/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(origin));
+     const ui=JSON.parse(JSON.parse(bundleBytes).assets['/artifacts/console-ui-model.json'].bodyText);
+     const ids=ui.userJourneys.filter(j=>j.probe).map(j=>j.id);
+     assert.equal(ids.length,26);
+     const errors=[];
+     page.on('pageerror',e=>errors.push(e.name));
+     await page.goto(origin+'/#testnet');
+     await by('testnet-run-btn').click();
+     await page.waitForFunction(()=>document.getElementById('testnet-output')?.textContent.includes('uor.testnet.attestation'),null,{timeout:360000});
+     const report=JSON.parse(await by('testnet-output').textContent());
+     const results=report.results.filter(row=>ids.includes(row.id));
+     assert.deepEqual(results.map(row=>row.id),ids);
+     assert.deepEqual(errors,[]);
+     console.log('Retained public probes',results.filter(row=>row.pass===true).length,'of',ids.length);
+     const cimd=results.find(r=>r.id==='J-23-mcp-oauth-cimd-compliance');
+     assert.equal(cimd.evidence.values.clientId,ui.userJourneys.find(r=>r.id===cimd.id).probe.checks[0][2]);
+     console.log('Failed probe IDs',results.filter(row=>!row.pass).map(row=>row.id));
+     assert.deepEqual(results.filter(row=>row.pass!==true).map(row=>row.id),[]);
+   },
    engine:"Chromium "+version,
    async closeAfterReads(){
      try{
