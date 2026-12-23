@@ -702,3 +702,24 @@ still refused non-graphical authoring. Consequently prism_verify_standards
 returned allPassed false and verifiedCount zero out of 36, despite the
 independent profile results. The measurement does not issue a reviewer
 request, save a distribution or change the release gate.
+
+### Shared response headers on the peer-address image
+
+For the [optional guest header change](https://github.com/afflom/prism-console/blob/0f1f59c8/docs/evidence/authority-sites.md#optional-json-response-header-factoring),
+repeat the measurement commands above with `json-headers` in place
+of `peer-address` in the image filename, environment and both CLI
+arguments. This run covers the header change alone. It does not include
+the later effect routing or text service changes.
+
+The [pending review](json-headers-review.json) refused ranks 28, 30 and
+32. Only runtime.accepted failed the 11 capability checks. Both engines
+passed 36 independent standards profiles and 79 negative cases each.
+In the local signed staging fixture 172 of 173 chunks across 40 assets
+were written. Rank 30 refused runtime-capabilities.json. The integrity
+checks rejected truncation and 16 other changes.
+
+The [attachment replay](json-headers-measurement.json) replaced only the
+two pending evidence bodies. The escaped witness and transcript used
+20,943 and 8,592 bytes. The 8,381,000-byte copy left 7,607 bytes free.
+This is 6,652 more than on the parent. Both engines still refused
+ranks 30 and 32 with zero admitted profiles. No distribution was signed.

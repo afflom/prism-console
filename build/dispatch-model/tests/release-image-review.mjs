@@ -11,6 +11,7 @@ import {runAdmission} from '../verifier/evidence-review.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const read=name=>readFileSync('build/'+name+'.json');
 const pins={
+ 'json-headers':'d0642aacef920c2a114235d15f6934acc8d3c6435942f8497bdeef6456c3d93a',
  'peer-address':'760e202a5e771d90e69f9edaf839b7b3f66e96750ed856b47fb3395e01253a65',
  'owner-fixed':'1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
  'authority-trust':'a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1',
