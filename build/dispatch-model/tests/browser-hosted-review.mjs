@@ -73,6 +73,8 @@ const facts={
 };
 const specs=browserSteps(bundle,graph);
 const results={
+ 'MJ-38':{parity:true,workspace:sha('workspace'),checkpoint:sha('first'),resumed:sha('first'),
+   elapsedMs:3100,tamper:'FLOW_CHECKPOINT_SEAL_MISMATCH',verified:true},
  'J-14':{verdict:'verified',samePrincipalInvariant:true,signedPeer:'uor://test-peer/prisms/user'},
  'J-30':{canonicalSubjectDigest:sha('fixture'),handleClaimed:true,duplicateHandleCode:'HANDLE_ALREADY_CLAIMED',duplicateAuthDenied:true},
  'J-31':{published:true,ownerMatches:true,snapshotMatches:true,anonymousStatus:403}
@@ -91,7 +93,7 @@ function stepProof(id,session,control){
  }
 }
 function row({id,steps,postcondition},detail={},sessions={},patch={}){
- const observed={result:sha(id),facts:detail,...results[id.slice(0,4)],...patch};
+ const observed={result:sha(id),facts:detail,...(results[id]??results[id.slice(0,4)]),...patch};
  function session(label){
    const key=sessions[label]??sha(id+label);
    return {id:key,clean:true,ledgerHeaders:[ledgerSha256],passed:true,
@@ -191,6 +193,8 @@ for(const [control,patches] of [
    incomplete({...r,receipt:save(record)});
  }
 }
+for(const patch of [{parity:false},{workspace:'bad'},{resumed:sha('else')},{elapsedMs:3000},{tamper:'ok'},{verified:false}])
+ incomplete(row(graph.find(g=>g.id==='MJ-38'),{},{},patch));
 incomplete({...rows[0],expectedOutcome:sha('another')});
 incomplete({...rows[0],receipt:rows[1].receipt});
 for(const [key,patch] of [

@@ -35,7 +35,10 @@ try{
    executablePath:process.env.CHROMIUM});
  assert.equal(profile.engine,result.engine);
  for(const [id,data] of profile.files)files.set(id,data);
- parentPort.postMessage({rows:[...JSON.parse(indexBytes).rows,profile.row],engine:result.engine,files});
+ const {slotFlow}=await import("./slot-flow.mjs");
+ const flow=await slotFlow({bundleBytes,origin,installation,restart,files});
+ assert.equal(flow.engine,result.engine);
+ parentPort.postMessage({rows:[flow.row,...JSON.parse(indexBytes).rows,profile.row],engine:result.engine,files});
  console.log('J-30 enrollment and J-31 private profile on the peer slot passed');
 }finally{
  rmSync(memberDir,{recursive:true,force:true});

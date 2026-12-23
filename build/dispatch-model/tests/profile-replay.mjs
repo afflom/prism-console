@@ -31,20 +31,37 @@ export async function profileReplay({bundleBytes,installation,origin,memberDir,m
        await page.locator('#onb-save-profile-btn').click();
        await page.waitForFunction(()=>/published/i.test(document.querySelector('#onb-profile-status').textContent));
        await page.evaluate(()=>localStorage.clear());
-     }else{
-       await page.goto(origin+'/#profile');
-       await page.waitForFunction(text=>document.querySelector('#prof-bio-input').value===text,bio);
+       await page.reload();
      }
+     await page.goto(origin+'/#profile');
+     await page.waitForFunction(text=>document.querySelector('#prof-bio-input').value===text,bio);
      await page.goto(origin+'/#home');
      await page.locator('#noti-profile-btn').click();
      await page.locator('#pdrawer-nav-profile').click();
      const disclosure=page.locator('details:has(#prof-interop-btn)');
      if(!await disclosure.evaluate(el=>el.open))await disclosure.locator('summary').click();
+     // Interop also resolves two public resources. Pair the owner result
+     // with this click instead of taking the last response for the field.
+     const responses=[];
+     page.on('request',request=>{
+       if(request.method()!=='POST'||!request.url().startsWith(origin+'/'))return;
+       let body;
+       try{body=request.postDataJSON()}catch{return}
+       const args=body?.params?.arguments??body;
+       if(args?.variables?.u===owner+'/profile'||args?.query?.includes('userAccount'))responses.push(request);
+     });
      await page.locator('#prof-interop-btn').click();
      await page.waitForFunction(()=>document.querySelector('#prof-interop-out').textContent.includes('samePrincipalInvariant'));
      await rec.flush();
-     const view=rec.rawResults.get('resolveResource')?.data;
-     const account=rec.rawResults.get('userAccount')?.data?.account;
+     let view,account;
+     for(const req of responses){
+       const response=await req.response();
+       assert.equal(response.status(),200);
+       rec.observeHeaders(new Headers(response.headers()));
+       const raw=await response.json(),data=(raw.result?.structuredContent??raw).data;
+       if(data?.resolveResource)view=data.resolveResource;
+       if(data?.userAccount)account=data.userAccount.account;
+     }
      assert.ok(account?.profile?.bio===bio&&account.profile.visibility==='private','Stored profile differs');
      assert.ok(view?.subject===owner&&view.uri===owner+'/profile'&&view.visibility==='private'&&view.bio===bio&&
        !!account.publicKeyRaw&&account.publicKeyRaw===view.publicKeyRaw,'Owner projection differs');

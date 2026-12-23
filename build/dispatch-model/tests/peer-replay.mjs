@@ -27,9 +27,9 @@ export function peerReplay(bundleBytes,origin,ledgerSha256){
      const {bytes:indexBytes,reviewPin}=writeReviewIndex({store,subject,engine,rows:[peer.row,...rows]});
      const run=load=>reviewHostedBrowser({bytes:bundleBytes,installation,indexBytes,reviewPin,load});
      const report=run(id=>files.get(id));
-     const ids=[spec.id,'J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
+     const ids=[spec.id,'MJ-38','J-30-guided-onboarding-account-creation','J-31-onboarding-profile-publish'];
      assert.deepEqual(report.observed,ids);
-     assert.equal(report.incomplete.length,34);
+     assert.equal(report.incomplete.length,33);
      assert.equal(report.releaseReady,false);
      for(const row of [peer.row,...rows]){
        const changed=run(id=>id===row.receipt?Buffer.from('{}'):files.get(id));

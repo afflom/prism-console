@@ -25,6 +25,14 @@ function same(a,b){assert.ok(canonical(a)===canonical(b))}
 function distinct(...values){assert.equal(new Set(values.map(digest)).size,values.length)}
 function verifyOutcome(id,observed){
  switch(id){
+ case 'MJ-38':
+   assert.equal(observed.parity,true);
+   digest(observed.workspace);
+   assert.equal(digest(observed.checkpoint),digest(observed.resumed));
+   assert.ok(Number.isSafeInteger(observed.elapsedMs)&&observed.elapsedMs>3000);
+   assert.equal(observed.tamper,'FLOW_CHECKPOINT_SEAL_MISMATCH');
+   assert.equal(observed.verified,true);
+   break;
  case 'J-14-cross-os-user-interop':
    assert.equal(observed.verdict,'verified');
    assert.equal(observed.samePrincipalInvariant,true);
