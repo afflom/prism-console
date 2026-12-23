@@ -55,6 +55,13 @@ function installCombinedPreview(source,lib){
  for(const step of [installLiveVersion,installLiveReadback,installLiveContinuity,installLiveApproval,installLivePreview])
    step(source,lib);
 }
+// The reviewed ordered browser supplies its own readback rules. Apply
+// only the drawer projection and the offline worker correction here.
+function installSharedBrowser(source,lib,host){
+ const finish=installDrawerCollection(source,lib,host);
+ installRecoveryPage(source,lib);
+ return finish;
+}
 const variants=new Map([
  ['--interaction-dispatch',['issuer-transport','interaction-dispatch',installInteractionDispatch,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','bc231cc76dceaf6a84c3d0ce9962103de7544b70a3533fda628f0d3153128ede']],
@@ -77,8 +84,10 @@ const variants=new Map([
  // The steps for buttons, identity and account setup on the combined image.
  ['--recovery-page',['issuer-transport','recovery-page',installRecoveryPage,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e']],
+ ['--shared-browser',['ordered-readback','shared-browser',installSharedBrowser,
+   'c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67','51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb']],
  ['--drawer-collection',['ordered-readback','drawer-collection',installDrawerCollection,
-   'd020162a93734437037da6b54ad51d3985309a2ca98d3cd55132b029b1254b96','9caff52fa51ad91ff4dadeda11fe4c6c295d0a062e183a73cec6f4e24935d482']],
+   'c02bcefee12c3dc36fbf6e6d3a67e1fb11be19d2017995dac7f4f64c5bb43f67','207ce1816ffd020e7525606e9cde2b71f9ef29321e1c957c5b888336d940a69d']],
  ['--latest-navigation',['issuer-transport','latest-navigation',installLatestNavigation,
    'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','7e3d14de5b98caa6b5a0ef841c596f64a3b1b36d697355d25f33d44d6a2993b0']],
  ['--latest-order',['browsing-order','latest-order',installLatestNavigation,
@@ -199,7 +208,7 @@ async function build(bytes,portable=false){
  return r.structuredContent.bundle;
 }
 let compiler=wasmBytes;
-const bridge=install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
+const bridge=install===installSharedBrowser||install===installInteractionDispatch||install===installDrawerCollection||install===installBrowsingOrder||install===installIssuerPages||install===installAccountTransport||install===installAccountViews||install===installIdentityExchange||install===installIssuerProfile||install===installIssuerRequests||install===installAssistantRegistration||install===installDirectoryDecisions||install===installIdentityObservations||install===installEffectRoutes||install===installPeerRules||install===installPeerAddress||install===installCompilerParts||install===installMediaLabels;
 if(bridge){
  compiler=Buffer.from((await build(compiler)).wasmBase64,'base64');
  finish();
@@ -212,7 +221,7 @@ const bundle=await build(kernel);
 assert.ok(first.wasmBase64===bundle.wasmBase64);
 const child=pack(bundle);
 assert.equal(sha(child),childPin);
-const unchanged=[installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
+const unchanged=[installSharedBrowser,installRecoveryPage,installEdgeResponse,installCombinedPreview,installLivePreview,installLiveVersion].includes(install)||bridge&&![installInteractionDispatch,installDrawerCollection,installBrowsingOrder,installAssistantRegistration,installAccountViews,installAccountTransport].includes(install)?[]:['/artifacts/edge-translator-shim.js'];
 if([factorOperands,installTextTest,installFlatPaths,installCatalogLocals,installCompilerParts].includes(install))unchanged.push('/manager-app.js');
 for(const path of unchanged)assert.equal(sha(bundle.assets[path].bodyText),sha(base.assets[path].bodyText));
 // Naming the repeated steps changes nothing that is compiled.
