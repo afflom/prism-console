@@ -20,11 +20,14 @@ import {installPeerRules} from './peer-rules.mjs';
 import {factorSpan} from './factor-span.mjs';
 import {factorHeaders} from './factor-headers.mjs';
 import {installWorkspaceEditor} from './workspace-editor.mjs';
+import {installInteractionRules} from './interaction-rules.mjs';
 import {installPeerAddress} from './peer-address.mjs';
 const identity='398d347aa93b5d06d0267db416c1855e2b5f94f21ad8af137a85faf676461449';
 const factored='d49cef419ad9de26dd403e7655065b448498704b1fb7c3a50cb5f251b5dd4c89';
 const issuer='d2d1f9b2dcb109e0d8d370a6dd80f304e73a004e06262054140fe8c2a0427d08';
 const variants=new Map([
+ ['--interaction-rules',['transaction-editor','interaction-rules',installInteractionRules,
+   '263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e','9ad31f1b0a415c702a71ad504f8ba3b960ed344885f83a72abcc8e5e3430e8d6']],
  ['--transaction-editor',['directory-transaction','transaction-editor',installWorkspaceEditor,'36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de','263051a093f38553c5b80d1f3bb0e7d92a5f92b941faa404d9b2ff418b07b18e']],
  ['--observed-editor',['identity-observations','observed-editor',installWorkspaceEditor,
    '99642ea559f4c67878e933c57453c80f0af94618533f884b0b6d368f5f24c354','9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773']],
