@@ -8,7 +8,7 @@ import {parse} from 'acorn';
 import {classifyCallbacks} from '../verifier/runtime-interface.mjs';
 import {readerDisplaySites,primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {orderDigests} from '../verifier/browsing.mjs';
-import {browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const path='/manager-app.js',entry='renderBrowserSurface';
 const images=[
@@ -20,6 +20,7 @@ const images=[
  ['stream-collection','2a91b5dac45233af73586435b9cf8dd63fdcfe8ad3d86ad0cdb319d02ff3c903'],
  ['namespace-refresh',namespaceRefresh],['stage-commit',stageImage],['drawer-order',orderedRefreshImage],['browser-order',browserOrderImage]
 ];
+if(process.argv.includes("--combined-browser"))images.push(["combined-browser",combinedBrowserImage]);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});

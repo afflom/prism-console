@@ -1,4 +1,4 @@
-import {browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +11,8 @@ import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contr
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
- const images=process.argv.includes('--browser-order')?[['browser-order',browserOrderImage]]
+ const images=process.argv.includes('--combined-browser')?[['combined-browser',combinedBrowserImage]]
+  :process.argv.includes('--browser-order')?[['browser-order',browserOrderImage]]
   :process.argv.includes('--drawer-order')?[['drawer-order',orderedRefreshImage]]
   :process.argv.includes('--stage-commit')
   ?[['namespace-refresh',namespaceRefresh],['stage-commit',stageImage]]:[
