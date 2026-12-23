@@ -5,23 +5,34 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
-import {installationRequest,rehearsalRequest,isolatedRequest} from '../verifier/publisher-installation.mjs';
+import {installationRequest,rehearsalRequest,isolatedRequest,peerRequest} from '../verifier/publisher-installation.mjs';
 import {recoverParent} from '../verifier/publisher-parent.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const out=process.argv[2];
 assert.ok(out,'Supply a new output directory');
 const review=process.argv.includes('--studio-review');
-const isolated=process.argv.includes('--isolated-oauth');
+const peer=process.argv.includes('--peer');
+const isolated=peer||process.argv.includes('--isolated-oauth');
 assert.ok(!(isolated&&review));
-const bytes=readFileSync(isolated?'build/isolated-oauth.json':review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
-const request=Buffer.from(canonical(isolated?isolatedRequest(bytes):review?rehearsalRequest(bytes):installationRequest(bytes)));
+const bytes=readFileSync(peer?'build/isolated-peer.json':isolated?'build/isolated-oauth.json':review?'build/publisher-studio-review.json':'build/publisher-testnet.json');
+const request=Buffer.from(canonical(peer?peerRequest(bytes):isolated?isolatedRequest(bytes):review?rehearsalRequest(bytes):installationRequest(bytes)));
 const currentRequest='5ef3fdc3482310ce72baffc33553a024fbc500eaee122d45a3c46eea77116594';
-const expected=isolated?'5619c6acf25a9afa5c17b02942dc91b519fd9d4867f439a0414d390ef2fe3061':review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
+const expected=peer?'a64a393ceb854105394207fedfff308d7ff9e8e7c11c3af4e5389c5e68bce6f5':isolated?'5619c6acf25a9afa5c17b02942dc91b519fd9d4867f439a0414d390ef2fe3061':review?'e7f782475d9f8d0c964a6755aad2b30deff25492a910557baa3eeaa5e468eb90':currentRequest;
 assert.equal(sha(request),expected);
 let slot=readFileSync('publisher/slot.mjs','utf8');
 if(review||isolated){
  const currentImage='f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e';
  for(const [before,after] of [[currentRequest,expected],[currentImage,sha(bytes)]]){
+   assert.equal(slot.split(before).length,2);
+   slot=slot.replace(before,after);
+ }
+}
+if(peer){
+ for(const [before,after] of [
+   ['directory,openid}', 'directory,openid,identityPeer}'],
+   ['PRISM_DIRECTORY:structuredClone(directory),','PRISM_DIRECTORY:structuredClone(directory),PRISM_IDENTITY_PEER:identityPeer,'],
+   ["url.pathname.startsWith('/oauth/identity/')","(url.pathname.startsWith('/oauth/identity/')&&url.pathname!==spec.interop.route)"]
+ ]){
    assert.equal(slot.split(before).length,2);
    slot=slot.replace(before,after);
  }

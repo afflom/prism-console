@@ -628,3 +628,29 @@ the stable resource. No workspace ledger writes occurred. This uses the
 actual isolated kernel with fixture credentials and locally supplied
 signed records. It does not establish a deployed issuer or the two
 live ChatGPT authorizations required by J-28.
+
+### Isolated cross-OS identity peer
+
+```sh
+node bootstrap/isolated-oauth.mjs --peer
+node bootstrap/package-slot.mjs build/peer-v1 --peer
+node tests/slot-oauth.mjs build/peer-v1 --peer
+CHROMIUM=/usr/bin/chromium node tests/slot-peer.mjs build/peer-v1 --browser
+```
+
+The first compiler projects the isolated audience check. Its successor
+uses the matching interop policy and reproduces b8160a92. The unsigned
+a64a393c request names PRISM_IDENTITY_PEER, the bridge.test audience and
+the projection route. Package c42ff659 admits only that identity route
+when authorization is configured. The stable OpenID issuer remains
+unavailable. The [OAuth checks](slot-peer-report.json) still pass.
+
+The [projection exercise](slot-peer-projections.json) uses one local
+enrollment write and three independently keyed authority processes on
+loopback. It checks the namespace, local, peer and namespace signatures
+against the challenge, holder and isolated audience. Two fresh workers
+and Chromium contexts saw the same enrolled holder. Anonymous requests
+returned 401, a missing binding returned 503, and holder, expiration,
+signer and revocation faults returned 403 on each worker. Header counts
+may vary with browser refreshes. No live account, endpoint or release
+authorization is represented.

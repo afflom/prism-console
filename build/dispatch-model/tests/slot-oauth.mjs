@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {fixtureDirectory} from './runtime.mjs';
 import {slotProbe} from './slot-probe.mjs';
 import {origin,publisherResolver} from './publisher-resolver.mjs';
+const variant=process.argv.includes('--peer')?'peer':'oauth';
 const control=process.argv.includes('--legacy-control');
 const root=process.argv[2],read=name=>readFileSync(join(root,name));
 const raw=read('publisher-testnet.json');
@@ -19,14 +20,14 @@ const env={PRISM_DIRECTORY:fixtureDirectory(...accounts.map(a=>({subject:a.sub,p
 const key={...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture'};
 const binding={...model,key};
 const dir=mkdtempSync(join(tmpdir(),'oauth-'));
-const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,control?'review':'oauth');
+const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,control?'review':variant);
 const paths=['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp',
  '/.well-known/oauth-authorization-server','/oauth/client-metadata.json','/oauth-protected-resource.json',
  '/oauth-authorization-server.json','/.well-known/jwks.json'];
 const {clientId:client_id,redirectUri:redirect_uri,resource}=model??{};
 const tokens=[];
 try{
- const probe=await slotProbe(root,dir,origin,raw,control?true:'oauth');
+ const probe=await slotProbe(root,dir,origin,raw,control?true:variant);
  if(control){
    for(let n=0;n<2;n++){
      const slot=probe.connection();
@@ -115,7 +116,7 @@ try{
  const report={scope:'Isolated OAuth fixture only',image:JSON.parse(read('publisher-installation-request.json')).imageSha256,
    ...probe.evidence,discoveryPaths:paths,disabledRefusals:9,wrongBindings:5,accountSubjects:2,replayRefusals:2,
    stableResourceRefusals:2,ledgerWrites:probe.writes(),liveChatGPTVerified:false};
- writeFileSync('build/slot-oauth-report.json',JSON.stringify(report,null,2)+'\n');
+ writeFileSync('build/slot-'+variant+'-report.json',JSON.stringify(report,null,2)+'\n');
  console.log(report);
  }
 }finally{rmSync(dir,{recursive:true,force:true})}

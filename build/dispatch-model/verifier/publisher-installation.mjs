@@ -70,3 +70,14 @@ export function isolatedRequest(bytes){
  return {...request,authorization:{origin,clientId:origin+'/oauth/client-metadata.json',
    redirectUri:origin+'/oauth/callback',resource:origin+'/mcp'}};
 }
+
+export function peerRequest(bytes){
+ const request=describe(bytes,'b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa');
+ const origin='https://bridge.test';
+ const {interop}=JSON.parse(JSON.parse(bytes).assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
+ assert.equal(interop.audience,origin);
+ assert.equal(interop.binding,'PRISM_IDENTITY_PEER');
+ request.bindings[interop.binding]='publisher-anchored identity authorities';
+ return {...request,interop,authorization:{origin,clientId:origin+'/oauth/client-metadata.json',
+   redirectUri:origin+'/oauth/callback',resource:origin+'/mcp'}};
+}

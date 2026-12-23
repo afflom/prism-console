@@ -1,0 +1,98 @@
+import {generateKeyPairSync,randomBytes,sign,verify,createPublicKey,createHash} from 'node:crypto';
+import {fork} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {fixtureDirectory} from './runtime.mjs';
+import {slotProbe} from './slot-probe.mjs';
+import {origin,publisherResolver} from './publisher-resolver.mjs';
+const root=process.argv[2],read=name=>readFileSync(join(root,name));
+const raw=read('publisher-testnet.json'),model=JSON.parse(read('publisher-installation-request.json'));
+const pair=generateKeyPairSync('ed25519'),subject='uor://fixture-holder',key=pair.publicKey.export({format:'jwk'}).x;
+const env={PRISM_DIRECTORY:fixtureDirectory({subject,publicKey:{raw:key},role:'contributor'})};
+const authorization={...model.authorization,key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture'}};
+const dir=mkdtempSync(join(tmpdir(),'peer-'));
+const resolver=await publisherResolver(raw,async()=>{throw Error('External request')},false,undefined,false,undefined,'peer');
+const probe=await slotProbe(root,dir,origin,raw,'peer');
+const uris={namespace:'uor://uor/prisms/namespace-identity',local:'uor://prism/prisms/user',peer:'uor://test-peer/prisms/user'};
+const start=role=>new Promise((resolve,reject)=>{
+ const child=fork('tests/cross-os-identity-endpoint.mjs',[role,uris[role]],{stdio:['ignore','ignore','inherit','ipc']});
+ child.once('error',reject);
+ child.once('message',({port,key})=>resolve({role,uri:uris[role],port,key,child,
+   tell:message=>new Promise(done=>{child.once('message',done);child.send(message)})}));
+});
+const ends=Object.fromEntries((await Promise.all(Object.keys(uris).map(start))).map(end=>[end.role,end]));
+const peer={publisher:model.publisher};
+const matrix=[];
+try{
+ for(const [role,end] of Object.entries(ends)){
+   peer[role]={uri:end.uri,key:end.key,port:end.port};
+   await end.tell({grant:{subject,key}});
+ }
+ for(const binding of [undefined,peer,peer]){
+   const slot=probe.connection(authorization,binding);
+   const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   const bearer='Bearer '+msg+'.'+sign(null,Buffer.from(msg),pair.privateKey).toString('base64url');
+   async function exercise(scenario,status){
+     const nonce=randomBytes(32).toString('base64url');
+     const headers={'content-type':'application/json'};
+     if(scenario!=='anonymous')headers.authorization=bearer;
+     const response=await slot.send(model.interop.route,{method:'POST',headers,body:JSON.stringify({nonce})},env);
+     const result=await response.json();
+     console.log(scenario,response.status,result.verdict,result.error);
+     assert.equal(response.status,status,scenario);
+     if(status===200){
+       assert.equal(result.verdict,'verified');
+       assert.equal(result.statements.length,4);
+       const holder=createHash('sha256').update(JSON.stringify([nonce,result.challenge,subject,key])).digest('hex');
+       for(const [i,{payload,signature}] of result.statements.entries()){
+         const authority=peer[model.interop.observations[i]];
+         assert.equal(payload[1],origin);
+         assert.equal(payload[3],authority.uri);
+         assert.equal(payload[4],i);
+         assert.equal(payload[7],holder);
+         const pub=createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:authority.key}});
+         assert.ok(verify(null,Buffer.from(JSON.stringify(payload)),pub,Buffer.from(signature,'base64url')));
+       }
+     }else assert.ok(!result.statements);
+     matrix.push({scenario,status});
+   }
+   try{
+     await exercise('anonymous',401);
+     if(!binding){
+       await exercise('unbound',503);
+       const gql=async(query,variables)=>{
+         const r=await slot.send('/mcp',{method:'POST',headers:{'content-type':'application/json'},
+           body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables}}})},env);
+         return (await r.json()).result.structuredContent.data;
+       };
+       const {prepareAccountEnrollmentStatement:prep}=await gql(
+         'query($h:String!,$pk:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk)}',{h:'fixture-holder',pk:key});
+       const d={payloadType:prep.payloadType,payloadBase64:prep.payloadBase64,publicKeyRaw:key,
+         signatureBase64:sign(null,Buffer.from(prep.paeBase64,'base64'),pair.privateKey).toString('base64')};
+       const {registerUserAccount:account}=await gql('mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d});
+       assert.equal(account.enrolled,true);
+       assert.equal(account.subject,subject);
+       continue;
+     }
+     await exercise('verified',200);
+     if(process.argv.includes('--browser')){
+       const {observe}=await import('./slot-peer-browser.mjs');
+       await observe(slot,env,pair,subject);
+     }
+     for(const fault of ['key','expired','signer','revoked']){
+       await ends.peer.tell({fault});
+       await exercise(fault,403);
+     }
+     await ends.peer.tell({fault:null});
+   }finally{await slot.close()}
+ }
+ assert.equal(probe.writes(),1);
+ assert.deepEqual(resolver.unknown,[]);
+ writeFileSync('build/slot-peer-projections.json',JSON.stringify({scope:'Disposable signed authorities only',image:model.imageSha256,
+   ...probe.evidence,matrix,browserChecks:process.argv.includes('--browser')?2:0,ledgerWrites:probe.writes(),publisherVerified:false},null,2)+'\n');
+}finally{
+ for(const end of Object.values(ends))end.child.kill();
+ rmSync(dir,{recursive:true,force:true});
+}
