@@ -10,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assemble} from './delivery/prepare.mjs';
+import {offline} from './verification/offline.mjs';
 import {canonical} from '../../verifier/canonical.mjs';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
@@ -90,6 +91,19 @@ test('installed attestation reader binds exact directory bytes, issuer, lease an
    assert.equal(sha(body),head.directorySha256);
    assert.equal(body.toString('utf8'),statement.predicate.directory);
    assert.deepEqual(JSON.parse(body),directory);
+   const ledger=offline(t);
+   const {initialize,openRuntime}=await installed(production,'runtime.mjs');
+   const {publicReadiness}=await installed(production,'readiness.mjs');
+   const databasePath=join(work,'grants.sqlite'),databaseId=initialize({databasePath});
+   const issuerSource={current:()=>read(pointer).head,
+     readDirectory:async h=>read(join(target,h.directorySha256+'.json'))};
+   const service=await openRuntime({hostPath:join(production,'host.mjs'),databasePath,databaseId,issuerSource});
+   try{
+     const status=await publicReadiness(service);
+     for(const key of ['manifest','anonymousWhoAmI','workspace'])
+       assert.deepEqual(status[key],{status:200,ok:true},key);
+     assert.ok(ledger.lookups()>0,'Expected the populated workspace ledger');
+   }finally{await service.close()}
    assert.throws(()=>importProjection(proof,target),/attestation refused/);
    assert.deepEqual(readFileSync(pointer),prior);
  }finally{fs.lstatSync=stat;syncBuiltinESMExports()}
