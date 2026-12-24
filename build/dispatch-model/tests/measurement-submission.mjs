@@ -5,7 +5,7 @@ import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {authenticateReview,observationFiles,statementFor} from '../verifier/evidence-review.mjs';
-import {releaseBinding,verifySubmission} from '../verifier/release-evidence.mjs';
+import {releaseBinding,verifyReleaseSignature,verifySubmission} from '../verifier/release-evidence.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 
 export async function refuseMeasurement({context,raw,copy,image,capabilityReport}){
@@ -40,6 +40,22 @@ export async function refuseMeasurement({context,raw,copy,image,capabilityReport
    const envelope={payloadType,publicKeyRaw,payloadBase64:payload.toString('base64'),
      signatureBase64:sign(null,bytes,privateKey).toString('base64')};
    authenticateReview(envelope,expected,publicKey);
+   if(name==='measured pair'&&image==='declared-runtime'){
+     const submission={files,final,envelope};
+     const checkSignature=(authority=trust,data=submission)=>verifyReleaseSignature(context,raw,authority,data);
+     const fingerprint=createHash('sha256').update(publicKey.export({format:'der',type:'spki'})).digest('hex');
+     assert.deepEqual(checkSignature(),{binding,statement:expected,signer:fingerprint});
+     for(const directory of [fixtureDirectory(),fixtureDirectory(certificate,certificate),
+       fixtureDirectory({...certificate,revoked:true}),fixtureDirectory({...certificate,role:'contributor'}),
+       fixtureDirectory({...certificate,issuer:'uor://other'})]){
+       assert.throws(()=>checkSignature({...trust,directory}),/unique in publisher directory|lacks active publisher authority/);
+     }
+     const invalid=Buffer.from(envelope.signatureBase64,'base64');
+     invalid[0]^=1;
+     assert.throws(()=>checkSignature(trust,{...submission,envelope:{...envelope,signatureBase64:invalid.toString('base64')}}),/Invalid review signature/);
+     assert.throws(()=>checkSignature(trust,{...submission,final:Buffer.concat([final,Buffer.from(' ')])}),/Signed review differs/);
+     console.log('Disposable directory recognized reviewer, seven substitutions refused');
+   }
    await assert.rejects(verifySubmission(context,raw,trust,{files,final,envelope,telemetry:{allPassed:true}}),reason,name);
    results.push(name);
  }

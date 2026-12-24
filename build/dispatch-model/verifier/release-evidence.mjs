@@ -35,11 +35,18 @@ export function releaseBinding(context,{directory,reviewer,publicKey,capabilityR
    subject:context.identified.reviewSubject};
 }
 
-export async function verifySubmission(context,raw,trust,{files,final,envelope}){
+// Authenticate the review against the publisher trust supplied by the
+// operator. This step alone grants neither submission nor SCM approval.
+export function verifyReleaseSignature(context,raw,trust,{files,final,envelope}){
  assert.ok(Buffer.isBuffer(final),'Missing final distribution');
  const binding=releaseBinding(context,trust);
  const statement=statementFor(context,raw,files,final,binding);
- authenticateReview(envelope,statement,trust.publicKey);
+ const signer=authenticateReview(envelope,statement,trust.publicKey);
+ return {binding,statement,signer};
+}
+
+export async function verifySubmission(context,raw,trust,{files,final,envelope}){
+ const {binding,statement}=verifyReleaseSignature(context,raw,trust,{files,final,envelope});
  const documents={};
  for(const path of binding.subject.evidence){
    const body=JSON.parse(JSON.parse(final).assets[path].bodyText);

@@ -47,6 +47,21 @@ if(scoped){
    const refused=admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank);
    console.log({refused,verifiedCount:admission.verifiedCount,allPassed:admission.allPassed});
    const declared=image==='declared-runtime';
+   if(declared){
+     const table=copy.assets['/artifacts/uorc-rule-table-v1.json'].bodyText;
+     assert.equal(createHash('sha256').update(table).digest('hex'),'d706f2377d44e39201bf1849602fb7788ade04a824b8f5a5613da9d505d6616a');
+     const {ranks}=JSON.parse(table);
+     assert.deepEqual(ranks.map(r=>r.rank),Array.from({length:42},(_,i)=>i+1));
+     assert.deepEqual(admission.evaluations.map(r=>r.rank),[27,28,29,30,31,32,33,34,38,39,40,41,42]);
+     assert.deepEqual([admission.verifiedCount,admission.catalogCount,admission.plantedDefectsCaught],[36,36,52]);
+     // Keep the passing transcript and change only the witness catalog link.
+     const changed=structuredClone(copy);
+     changed.assets[w].bodyText=JSON.stringify({...JSON.parse(body),catalogKappa:'blake3:'+'0'.repeat(64)});
+     const fault=await runAdmission(changed,materialized.reviewSubject);
+     assert.equal(fault.allPassed,false);
+     assert.ok(fault.contradictions.some(c=>c.code===ranks[24].violationId&&c.message.includes('catalogKappa')));
+     console.log('Both engines rejected broken rank 25 catalog binding');
+   }
    assert.deepEqual(fresh.failed,declared?[]:['runtime.accepted']);
    assert.deepEqual(refused,declared?[]:[30,32]);
    assert.equal(admission.allPassed,declared);

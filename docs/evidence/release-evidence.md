@@ -1839,8 +1839,9 @@ node tests/enrollment-boundary.mjs --declared-runtime
 node tests/shared-receiver-refusal.mjs "$BRIDGE" "$STABLE" build/declared-runtime.json
 ```
 
-The [input](declared-runtime-review.json) failed only rank 28 with the two
-pending bodies. Both engines passed all 11 capability checks for 35 advertised
+With both bodies pending, the [input](declared-runtime-review.json) failed
+rank 28 among the targeted expressions and reported two rank 25 standards
+contradictions. No catalog entries verified. Both engines passed all 11 capability checks for 35 advertised
 capabilities. The staging fixture verified all 174 writes across 40 assets
 and rejected 16 mutations. The browser and kernel still differ on synthetic
 minor overflow as described above.
@@ -1857,7 +1858,8 @@ minor overflow as described above.
 Only those two bodyText values changed. The measurement records both document
 digests and the original and resulting subject digests. The distribution now
 hashes to `497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb`.
-All 36 applicable rules passed, including 25, 27, 28, 30 and 32. The archived
+Both engines verified all 36 standards catalog entries without contradictions.
+The archived
 1.51.0 receiver verified 395 of 395 posts including 218 bundle parts. The
 ordered inventory SHA-256 was
 `26d2c241ae3fdb7f9d5a3395d39043d49b41e9bf6b5a590930dc7e93ffe36917`.
@@ -1868,3 +1870,32 @@ For each document we tested deletion, empty content, pending status, failure,
 a stale kernel and a contradiction. A failed capability check was also refused.
 The intact pair stopped at missing independent journey reviews. Publisher
 recognition, approved evidence and signed final submission remain outstanding.
+
+#### Checks on 497f1c97
+
+The 42-row rule table has SHA-256
+`d706f2377d44e39201bf1849602fb7788ade04a824b8f5a5613da9d505d6616a`.
+The native and portable handlers agreed on all three checks below.
+
+* `eval_rule` accepted all 13 rows with a target path and expression.
+  Ranks 27–29 checked the OAuth protocol, capability transcript and admission
+  observer. Rank 31 checked media projections. Ranks 33–34 checked emission
+  policy and flow control. Ranks 30, 32 and 38–42 checked runtime capabilities.
+* `prism_verify_standards` checked the witness against the catalog for rank 25.
+  Changing only catalogKappa on the witness produced
+  `UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN` on both engines.
+* `prism_verify_testnet` caught all 52 planted defects. The separate
+  dynamic-rule inventory entry reports zero tests. This local battery
+  does not provide a named hosted Testnet verdict.
+
+Ranks 1–26 have no standalone target expressions. Ranks 35–37 have no
+target path. Their portable checkpoint, staging seal and semantic graph
+predicates require additional context. We do not derive individual approvals
+for those rows from the catalog count or the archived staging readback.
+
+The measurement test calls `verifyReleaseSignature` on a DSSE statement for
+the intact pair and verifies the signing key fingerprint. The disposable
+directory rejects missing, duplicate, revoked, contributor and wrong-issuer
+entries. A corrupted signature and a trailing byte on the distribution also
+fail. This tests reviewer recognition independently of submission. The
+fixture has no authority over the live publisher or SCM.
