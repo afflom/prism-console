@@ -474,6 +474,16 @@ to other branches refer to trusted build/dispatch-model directories.
 | capabilityReport | The independently regenerated transcript report's report field |
 | directory, reviewer, publicKey | Trusted publisher directory, maintainer URI and Ed25519 public KeyObject |
 
+Keep the two capability inputs distinct. The private observations directory
+needs `capability-report.json` from the independent MCP and GraphQL vector
+replay. The operator's `capabilityReport` is the transcript report's
+`report` field. For a local check of the former run
+`PRISM_MEASURE_IMAGE=consent-inventory node tests/factor-probes.mjs --measurement capability-replay`
+and inspect `build/consent-inventory-probes/capability-report.json`. Repeat
+with `consent-successor` for the four-edit build. Both pinned distributions
+require all 11 checks and the four negative cases on both engines. These
+isolated observations do not supply a publisher receipt.
+
 For captures from separate holders on the same installation, pass
 `browser: {parts, reviewPin, successorBytes}`. Each part supplies its own
 `{indexBytes, reviewPin, load}` as above. Use the independently reviewed

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
+import {declaredDigest} from './measurement-images.mjs';
 import {boot,loadHost} from './runtime.mjs';
 import {clientFixtureSha256,reviewCapabilityVectors} from '../verifier/capability-vectors.mjs';
 const workspace=process.argv.includes('--workspace');
@@ -17,6 +18,7 @@ const d=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new S
 const client=JSON.parse(read('tests/chatgpt-client.json')),previous=globalThis.fetch;
 const engines=[];
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const declared=declaredDigest(sha(raw));
 let metadata,requests=[];
 globalThis.fetch=async url=>{
  requests.push(String(url));
@@ -44,7 +46,8 @@ try{
    const result=(await call({},'prism_replay_vectors')).structuredContent;
    const failed=result.checks.filter(x=>!x.pass).map(x=>x.id).sort();
    assert.deepEqual(result.checks.map(x=>x.id),ids);
-   if(workspace)assert.deepEqual(failed.filter(id=>id!=='runtime.accepted'),[...extra].sort(),label);
+   if(declared)assert.deepEqual(failed,[...extra].sort(),label);
+   else if(workspace)assert.deepEqual(failed.filter(id=>id!=='runtime.accepted'),[...extra].sort(),label);
    else assert.deepEqual(failed,[...extra,'runtime.accepted'].sort(),label);
    assert.equal(result.replayedChecksPassed,ids.length-failed.length);
    assert.equal(result.allPassed,failed.length===0,'Overall result differs from the named checks');
@@ -61,6 +64,11 @@ try{
 assert.deepEqual(engines[0].cases,engines[1].cases);
 const report={bundleSha256:sha(raw),kernelSha256:sha(d.wasmBytes),clientSha256:sha(read('tests/chatgpt-client.json')),
  scope:'Isolated metadata fixture and candidate vectors',engines};
-if(workspace)reviewCapabilityVectors(report,{bundleSha256:reviewed.reviewedChild,kernelSha256:reviewed.kernel},clientFixtureSha256);
+if(workspace||declared){
+ const subject=workspace?{bundleSha256:reviewed.reviewedChild,kernelSha256:reviewed.kernel}
+   :{bundleSha256:sha(raw),kernelSha256:sha(d.wasmBytes)};
+ const replay=reviewCapabilityVectors(report,subject,clientFixtureSha256);
+ if(declared)assert.deepEqual(replay.failed,[]);
+}
 fs.writeFileSync(profile?'build/'+profile+'-capability.json':'build/capability-report.json',JSON.stringify(report,null,2)+'\n');
 console.log('Bundle SHA-256',report.bundleSha256);
