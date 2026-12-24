@@ -986,3 +986,61 @@ The test uses individual receiver actions. The 1.51.0 SCM button would
 also approve and promote each supporting proposal, and countersigns the
 head before approval. The [split signer result](measured-handoff-split.json)
 cannot authorize that button sequence, a live vote or a release.
+
+## Archive serving after detached activation
+
+Use the measured 497f1c97 file above as build/measured-runtime.json.
+From build/dispatch-model on Node 24.22.3 run the following offline.
+
+```sh
+node --max-old-space-size=4000 tests/parent-receiver-control.mjs --measured-runtime --split-signers --rollback
+node tests/archive-preflight.mjs
+```
+
+The first command retains the 1.51.0 parent before the companion
+proposals. After promotion and the last head countersign it verifies
+all 233 active records against the signed staging records. It rebuilds
+the exact measured distribution and compares its kernel and 42 asset
+digests with a cold resolver.
+
+The archived queue started at revision `391ff139`, while the measured
+file names parent `daafc388`. Recovery verification against the captured
+queue snapshot correctly failed with `STALE_PARENT_REVISION`. The slot
+audit passes separately against the file's intended parent. Do not reuse
+that audit as publisher evidence for the disposable ledger.
+
+The isolated deployment slot recovers from an interrupted write, activates
+the measured file and restores the original 1.51.0 archive with SHA-256
+`4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+A stale rollback, a second rollback, changed archive bytes and an edited
+audit log fail. Two fresh publisher workers serve the restored index and
+29 anonymous MCP tools. After warming, both return 503 when given the
+wrong archive and resume only when the correct bytes return.
+
+The disposable ledger stays at 1.52.0 and the queue is unchanged. A
+cold resolver still selects the signed 1.52.0 head. The archive route
+must remain in control for the restored installation to keep serving.
+This rehearsal does not reverse a ledger promotion or establish that
+the production publisher controls the route.
+
+### Read-only check of the public archive route
+
+Only the following command contacts the public origin. It makes two
+anonymous GET requests and one anonymous MCP tools/list request.
+It sends no signing request, follows no redirects and makes no writes.
+
+```sh
+node tests/archive-preflight.mjs --live
+```
+
+The check compares the exact index and manifest bytes, anonymous tool
+names and workspace draft actions. It requires the pinned installation
+digest and no-store on each response. The offline test rejected twelve
+changes across the three routes.
+
+On 23 December 2026 the live command exited 1. The index, manifest and
+tool comparison matched, but none of the three responses carried the
+expected installation header. The two GET responses also failed the
+cache check. Even a match is a point-in-time observation. It cannot
+establish continued pinning, authority to change the route or permission
+to countersign the head.

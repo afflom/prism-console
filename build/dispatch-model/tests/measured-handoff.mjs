@@ -194,7 +194,9 @@ export async function measuredHandoff(make,host){
    const s=await setup(split),{h,headRow}=s,invoke=fixtureMutations({gql:h.reviewGql});
    if(split)assert.notEqual(h.servingKey,h.publicKeyRaw);
    try{
+     const recovery=process.argv.includes('--rollback')?await import('./detached-rollback.mjs'):null;
      const start=await h.queue(),baseline=await h.serving('baseline'),steps=[];
+     const retained=recovery?.retainParent(h.directory,start.workspace);
      assert.equal(baseline.source,'archive');
      const target=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,sha(body(a))]));
      async function capture(stage,p,source){
@@ -289,6 +291,13 @@ export async function measuredHandoff(make,host){
      assert.equal(end.releaseProposals.filter(r=>r.status==='promoted').length,1);
      report.companions={proposals,activeBeforeApproval:verified,steps,promotions:1,servedFiles:42,eligibleForStable:false};
      console.log(JSON.stringify(report.companions));
+     if(recovery){
+       assert.equal(await requireActive(s.rows),233);
+       const recovered=materialize(await recover(host,h,h.rekorDb,s.rows,s.ref));
+       assert.ok(recovered.equals(raw));
+       report.rollback=await recovery.testRollback(h,retained,recovered,start,end);
+       console.log(JSON.stringify(report.rollback));
+     }
    }finally{h.close()}
  }
  const name=report.signers?'measured-handoff-split':'measured-handoff';
