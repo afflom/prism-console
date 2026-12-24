@@ -2763,7 +2763,18 @@ PKCE `uor1.` bearers match `tests/chatgpt-client.json` (`client_id`,
 confirmations, and emits `provider: 'live'` only when both distinct
 subjects have distinct verified Google `providerSubjectSha256` hashes.
 
-`tests/j28-hosted-capture.mjs --verify-part` prefers `receipt.json`
+On a fresh operator workspace, install a forwarding `config.onExchange`
+before constructing `materializedOperator`. Leave the active recorder unset
+and the external route closed during initial activation. After recovery,
+use the resumed `config.attach` to read and export the signed installation.
+Pass the exported `receipt.json` bytes, independent installation inputs and
+a fresh private output directory outside the checkout to `attachRetainedJ28`.
+Set the active recorder before opening the HTTPS route. Run the operator
+preflight before inviting holders. Keep the recorder and browser control
+in the same process. See `tests/j28-gateway-capture.mjs` for this ordering.
+
+`tests/j28-hosted-capture.mjs --verify-part` requires `--pin` with the
+independently verified review digest. It prefers `receipt.json`
 (raw canonical receipt bytes written by `exportInstallation`) and falls
 back to `installation.json`. Verified on `505676f6` via
 `tests/j28-gateway-capture.mjs` (derives `disposable/disposable`,

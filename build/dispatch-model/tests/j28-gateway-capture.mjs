@@ -17,6 +17,7 @@ import {
 } from '../verifier/browser-capture.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {createJ28Handoff,deriveJ28Facts} from '../verifier/j28-handoff.mjs';
+import {attachRetainedJ28} from './j28-hosted-capture.mjs';
 import {browserTransport} from './installed-browser.mjs';
 
 const releaseRoot=process.argv[2];
@@ -108,7 +109,33 @@ try{
     {subject:one.subject,publicKey:{raw:one.publicKeyRaw},role:'contributor'},
     {subject:two.subject,publicKey:{raw:two.publicKeyRaw},role:'contributor'},
   );
+  const modelPath=join(dir,'model.json');
+  const oauthPath=join(dir,'oauth-jwks.json');
+  writeFileSync(modelPath,modelBytes,{mode:0o600});
+  writeFileSync(oauthPath,JSON.stringify(oauthKeys),{mode:0o600});
+  let reviewEnv,resuming=false;
   const config={
+    async attach(){
+      // The first activation has no signed receipt. Keep the holder route closed.
+      if(!resuming)return;
+      const read=readInstallation(workspace,config);
+      exportInstallation(workspace,config,exportDir);
+      reviewEnv={
+        PRISM_TESTNET_IMAGE:bundlePath,
+        PRISM_TESTNET_MODEL:modelPath,
+        PRISM_OAUTH_JWKS:oauthPath,
+        PRISM_IMAGE_PIN:imageSha256,
+        PRISM_MODEL_PIN:modelSha256,
+        PRISM_REQUEST_PIN:requestSha256,
+        PRISM_RECEIPT_PIN:read.installed.receiptSha256,
+        PRISM_PACKAGE_DIR:packageDirectory,
+        PRISM_PACKAGE_PIN:review.packageManifestSha256,
+        PRISM_SLOT_PIN:read.installed.slotSha256,
+      };
+      handoff=await attachRetainedJ28({bridgeRoot:releaseRoot,installationDir:exportDir,
+        receiptBytes:readFileSync(join(exportDir,'receipt.json')),env:reviewEnv,outDir});
+      activeHandoff=handoff;
+    },
     packageDirectory,review,modelBytes,oauthKeys,
     authorizationKey:authKey.publicKey.export({format:'jwk'}),
     authorize:message=>sign(null,message,authKey.privateKey).toString('base64url'),
@@ -121,14 +148,16 @@ try{
   const op=materializedOperator(workspace,config);
   await op.activate(pins,packageDirectory);
   await recoverWorkspace(workspace,op);
+  assert.equal(activeHandoff,null);
+  resuming=true;
   running=await startWorkspace(workspace,op);
   const sockPath=join(workspace,'testnet.sock');
   const hostHeader=new URL(origin).host;
   const read=readInstallation(workspace,config);
   const installation=discoveryForHandoff(bytes,read.installed,config);
   const transport=browserTransport({origin,installation,gateway:req=>running.route.fetch(req)});
-  handoff=createJ28Handoff({bundleBytes:bytes,installation,outDir});
-  activeHandoff=handoff;
+  assert.ok(handoff&&activeHandoff===handoff);
+  assert.equal(reviewEnv.PRISM_RECEIPT_PIN,read.installed.receiptSha256);
   const {sessionRec,readbackRec}=handoff;
 
   const mcpPost=async(bearer,tool,args={})=>{
@@ -296,34 +325,21 @@ try{
     }
 
     // Independently verify the private review part via tests/j28-hosted-capture.mjs CLI.
-    const modelPath=join(dir,'model.json');
-    const oauthPath=join(dir,'oauth-jwks.json');
-    writeFileSync(modelPath,modelBytes,{mode:0o600});
-    writeFileSync(oauthPath,JSON.stringify(oauthKeys),{mode:0o600});
-    exportInstallation(workspace,config,exportDir);
-    const cliOut=execFileSync(process.execPath,[
+    const verifyPart=(...pin)=>execFileSync(process.execPath,[
       'tests/j28-hosted-capture.mjs',
       '--verify-part',outDir,
       '--installation',exportDir,
       '--bridge',releaseRoot,
-      '--pin',result.reviewPin,
+      ...pin,
     ],{
       encoding:'utf8',
-      env:{
-        ...process.env,
-        PRISM_TESTNET_IMAGE:bundlePath,
-        PRISM_TESTNET_MODEL:modelPath,
-        PRISM_OAUTH_JWKS:oauthPath,
-        PRISM_IMAGE_PIN:imageSha256,
-        PRISM_MODEL_PIN:modelSha256,
-        PRISM_REQUEST_PIN:requestSha256,
-        PRISM_RECEIPT_PIN:read.installed.receiptSha256,
-        PRISM_PACKAGE_DIR:packageDirectory,
-        PRISM_PACKAGE_PIN:review.packageManifestSha256,
-        PRISM_SLOT_PIN:read.installed.slotSha256,
-      },
+      env:{...process.env,...reviewEnv},stdio:'pipe',
     });
-    const verified=JSON.parse(cliOut);
+    for(const args of [[],['--pin','0'.repeat(64)]]){
+      assert.throws(()=>verifyPart(...args),err=>err.status===1&&err.stdout===''&&
+        err.stderr.trim()==='J-28 review refused. Check --pin, private inputs and installation.');
+    }
+    const verified=JSON.parse(verifyPart('--pin',result.reviewPin));
     assert.equal(verified.reviewPin,result.reviewPin);
     assert.deepEqual(verified.observed,[]);
     assert.equal(verified.incomplete,37);
