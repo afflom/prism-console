@@ -1502,3 +1502,25 @@ and the kernel matched. The fresh MCP reply included rebuild_workspace
 on prism_compile and save_revision, open_revision, build_revision,
 preview_revision and run_testnet on prism_workspace_draft. This checks
 discovery only. No public switch, live signature or enrollment occurred.
+
+### Live check of the unsigned detached head
+
+The [24 December 2026 observation](checkpoint-browser-detached-head.json)
+uses the combined browser image 07fe94c2 before evidence attachment. The
+1.51.0 receiver prepared the 1.52.0 head for a 2,100,845-byte archive
+with 56 parts. Its descriptor, statement, payload and DSSE signing input
+matched the independent calculation. The revision, serving executable
+and policy matched the pinned parent before and after the call.
+
+Run from build/dispatch-model with the reviewed image and its SHA-256.
+
+```sh
+node tests/parent-head.mjs . "$IMAGE" "$PIN" --live --detached
+```
+
+This checks the original 42 assets and derives the archive with their
+ordered references before calling prism_compile. The command sends
+hashes and metadata. The 234 local inventory rows include the head and
+exclude the separate inventory index. No rows were staged. No signature,
+proposal or promotion was requested. Repeat with the final distribution
+after attachment because its file commitments change.

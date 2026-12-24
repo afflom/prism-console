@@ -8,18 +8,27 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
-import {parentStatements} from '../verifier/stable-release.mjs';
+import {parentStatements,detachedArchive,detachedStatements} from '../verifier/stable-release.mjs';
 
-const [bridge,image,pin,mode]=process.argv.slice(2);
-assert.equal(process.argv.length,6);
+const [bridge,image,pin,mode,form,...extra]=process.argv.slice(2);
+assert.ok(mode&&extra.length===0&&(form===undefined||form==='--detached'),'Unexpected arguments');
+const detached=form==='--detached';
 assert.match(pin,/^[0-9a-f]{64}$/);
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const bytes=readFileSync(image);
 assert.equal(sha(bytes),pin,'Image differs from independent selection');
 const load=file=>import(pathToFileURL(resolve(bridge,'verifier',file)));
-const {headRequests}=await load('publisher-head.mjs');
+const {headRequests,bundleReferences}=await load('publisher-head.mjs');
 const {parent}=await load('publisher-parent.mjs');
+// Validate all 42 source assets before constructing the smaller wire archive.
 const {assembly,manifest}=headRequests(bytes,pin);
+const wire=detached?detachedArchive(bytes):bytes;
+if(detached){
+ const parts=bundleReferences(wire);
+ assembly.kernelChunks=parts;
+ assembly.requiredChunkTags=parts.map(part=>part.tagSha256);
+ assembly.kernelBundleBlake3='blake3:'+Buffer.from(blake3(wire)).toString('hex');
+}
 const source=JSON.parse(JSON.parse(bytes).assets['/artifacts/prism-workspace-source.json'].bodyText);
 assert.equal(source.version,'1.52.0');
 assert.equal(manifest.admissionKernelVersion,'7.9.0');
@@ -27,13 +36,14 @@ assert.equal(assembly.action,'assemble_kernel_bundle');
 assert.equal(assembly.version,source.version);
 assert.equal(assembly.targetVersion,source.version);
 let expected,count=0;
-for(const row of parentStatements(bytes)){expected=row;count++}
+for(const row of (detached?detachedStatements:parentStatements)(bytes)){expected=row;count++}
 assert.equal(expected.path,'kernel-head.json');
 const payload=Buffer.from(JSON.stringify(expected.statement));
 const pae=Buffer.concat([Buffer.from('DSSEv1 28 application/vnd.in-toto+json '+payload.length+' '),payload]);
 const p=expected.statement.predicate;
 const descriptor={type:'uor.kernel-bundle.v1',kernelSha256:p.kernelSha256,kernelBlake3:p.kernelBlake3,bytes:p.bytes,
  kernelBundleBlake3:p.kernelBundleBlake3,requiredChunkTags:p.requiredChunkTags,kernelChunks:p.kernelChunks,chunkManifest:{}};
+assert.equal(assembly.kernelBundleBlake3,p.kernelBundleBlake3);
 assert.deepEqual(assembly.kernelChunks,p.kernelChunks);
 assert.deepEqual(assembly.requiredChunkTags,p.requiredChunkTags);
 
@@ -89,7 +99,8 @@ for(const change of [
  assert.throws(()=>check(altered),assert.AssertionError);
 }
 console.log(JSON.stringify({scope:mode==='--live'?'Live unsigned MCP assembly':'Recorded unsigned MCP assembly',
- parentRevision:parent.revision,bundleSha256:pin,kernelSha256:p.kernelSha256,controller:reply.admissionKernelVersion,
+ parentRevision:parent.revision,bundleSha256:pin,
+ ...(detached?{form:'detached',archiveSha256:sha(wire),archiveBytes:wire.length}:{}),kernelSha256:p.kernelSha256,controller:reply.admissionKernelVersion,
  targetVersion:p.version,kernelBytes:p.bytes,bundleParts:p.kernelChunks.length,inventoryRows:count,
  descriptorBlake3:reply.descriptorBlake3,payloadSha256:sha(payload),dssePaeSha256:sha(pae),
  signed:false,staged:false,submitted:false},null,2));
