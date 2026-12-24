@@ -1,0 +1,43 @@
+{
+  "queue": {
+    "query": "{ workspace { uri version revision } releaseProposals signingDecisionContext }",
+    "version": ["scm-rev-pill", "v{version} · rev {revision:10}"],
+    "list": "scm-proposals-list",
+    "ready": "approved_ready_to_promote",
+    "allowed": ["is actionable true", "is decision.blocked false"],
+    "promote": "is decision.promotable true",
+    "card": ["article", {"className":"card"},
+      ["h3", {"text":"v{p.targetVersion} · {p.status}"}],
+      ["p", {"className":"mono muted","text":[
+        "UUID: {p.candidateUuid} · logIndex {index?pending} · proposer={p.proposerUri|anon} · ps={patch} · quorum={decision.count}/{quorum}",
+        {"when":"present rebase","then":" · [NEEDS REBASE]"},
+        " · σ+={scale} · σ-={p.admission.antiPatternHits?0} · ",
+        {"when":"present artifacts","then":"artifacts={artifacts}","else":"ops={operations}"}
+      ]}],
+      ["p", {"className":"muted","text":"{p.summary|}"}],
+      ["details", {},
+        ["summary", {"text":"Review patchset {patch}"}],
+        ["pre", {"json":{"author":"p.proposerUri","parent":"p.expectedRevision","revision":"p.candidateRevision","release":"p.releaseKappa","operations":"p.operations","blocked":"decision.blocked","promoted":"decision.promoted"}}]
+      ],
+      ["button", {"id":"button","when":"present visible","type":"button","className":"btn-primary","text":"Sign & Deploy v{p.targetVersion}"}]
+    ],
+    "action": ["review","SignAndPromoteRelease->PromotedStable","Candidate->Promoted","uor://uor.foundation/prisms/scm","uor://uor/patterns/validated/artifact-closure-verification","deployApprovedRelease","J-10-install-scm-stakeholder-app","maintainer"]
+  },
+  "studio": {
+    "query":"{ consoleSchema workspace { version revision } }",
+    "select":"studio-op-select",
+    "hint":"studio-schema-hint",
+    "input":"studio-payload-input",
+    "fields":"studio-schema-fields",
+    "missing":"No graph operations available.",
+    "option":["option",{"text":"{op} (req: {required})"}],
+    "help":"Required fields: {required} | Facets: {count}",
+    "bar":["div",{"className":"row-wrap"}],
+    "tab":["button",{"type":"button","text":"#{number} {op|op}"}],
+    "classes":["pill","pill pill-ok"],
+    "action":["operation","SelectStudioOperation->FieldEditorUpdated","Studio->OpSelected","uor://prism/prisms/compiler","uor://uor/patterns/validated/schema-generated-forms","none","J-12-schema-generated-forms","anonymous"],
+    "row":["label",{"className":"reader-card"},["span",{"className":"muted kv-key","text":"{label} ({type})"}],["input",{"id":"control","className":"field-input"}]],
+    "types":{"number":"number","default":"text"},
+    "binding":"typedField"
+  }
+}

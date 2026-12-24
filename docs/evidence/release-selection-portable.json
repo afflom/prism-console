@@ -1,0 +1,39 @@
+{
+  "type": "prism.release-selection.comparison.v1",
+  "engine": "portable",
+  "before": "8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b",
+  "after": "63d0e43f2fce3c48a431e393a7bfe8b09a521b1c754b864f4909a9553acb377b",
+  "bytes": 8348415,
+  "change": -2296,
+  "rebuilt": true,
+  "edit": {
+    "op": "setReleaseRefresh",
+    "value": 120,
+    "child": "df1e4da1527918b41167b0df5cb1331bf74ba6b77027fd4e2ffade92afa7c8e6",
+    "refused": [
+      "UNSUPPORTED_EDIT",
+      "UNSUPPORTED_EDIT"
+    ]
+  },
+  "refusedModels": {
+    "an operator may publish any version": "INVALID_RELEASE_SELECTION",
+    "another delegated role may publish": "INVALID_RELEASE_SELECTION"
+  },
+  "ledgers": 60,
+  "visits": 240,
+  "requests": 1436,
+  "firstVisit": {
+    "head, maintainer only, whole": 23,
+    "none": 13,
+    "release ledger": 10,
+    "head, maintainer only, in parts": 2,
+    "site": 8,
+    "head, after a delegation, whole": 3,
+    "head, after a delegation, in parts": 1
+  },
+  "rules": {
+    "decide": 0,
+    "silent": []
+  },
+  "childRefreshedEarlier": 47
+}

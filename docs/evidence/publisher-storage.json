@@ -1,0 +1,23 @@
+{
+  "scope": "Offline signed resolver, disposable directory and private SQLite storage",
+  "node": "v24.22.3",
+  "manifestSha256": "4f1e2280022f8b9024c9d8fdde804e8dc833d3d57f2fbf8c3b808cabfd6798dd",
+  "requestSha256": "60d67de0d4e46ccd44e42e1cc72cac9565d03da32484b4798a879d1b0a8c3d44",
+  "imageSha256": "5195b768d1210087aaacdbec62b2df4c1b24043fdfc8c5e440ee1c0144d52d3b",
+  "recoverySha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+  "ledgerBypasses": 0,
+  "observations": [
+    "cold sealed draft",
+    "cold list",
+    "failed closed on damaged storage",
+    "restored draft and spent record",
+    "atomic single redemption",
+    "rollback",
+    "idempotent signed append",
+    "mismatched ledger refused",
+    "altered signatures refused",
+    "stable origin refused",
+    "isolated issuer unavailable"
+  ],
+  "hostedInstallationVerified": false
+}

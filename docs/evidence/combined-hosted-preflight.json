@@ -1,0 +1,17 @@
+{
+  "type": "prism.self-generation.preflight.v1",
+  "endpoint": "https://prism.uor.foundation/mcp",
+  "observedAt": "2026-12-23T16:07:04.028Z",
+  "server": {
+    "name": "uor/containers",
+    "version": "1.51.0"
+  },
+  "tools": 29,
+  "missing": [
+    "prism_compile.rebuild_workspace",
+    "prism_workspace_draft.save_revision",
+    "prism_workspace_draft.open_revision",
+    "prism_workspace_draft.run_testnet"
+  ],
+  "ready": false
+}

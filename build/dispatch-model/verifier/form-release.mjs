@@ -1,3 +1,13 @@
+import {declaredParent,selfTestParent,selfTestParents,sharedEnrollmentParent,combinedEnrollmentParent,enrollmentParent,signingParent} from './combined-image.mjs';
+const declaredSlot='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
+const selfTestSlot='1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c';
+const sharedEnrollmentSlot='e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac';
+const combinedEnrollmentSlot='9f5fe4e917bc1ae7415590a79a3d4cae12d88faae2a6f208ed555ca0613c3c95';
+const enrollmentSlot='f57cd66fc0484dbfad343d9dedc5bc23eb9d638223954d7cc6a046f123135403';
+const signingSlot='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
+import {combinedOriginModels} from './combined-origin-models.mjs';
+import {testnetImage,replayPublisherTitle} from './testnet-image.mjs';
+import {browserParent,sharedImage,isCombined,compactImage,studioBuild,restoreNames,surfaceText,surfaceMarker} from './compact-image.mjs';
 import {handoffFilesInstallation,checkHandoffFilesInstallation,replayHandoffFile} from './handoff-files.mjs';
 import {partReadInstallation,checkPartReadInstallation} from './handoff-part-read.mjs';
 import {onboardingInstallation,checkOnboardingInstallation} from './onboarding-receipts.mjs';
@@ -8,6 +18,8 @@ import {recordInstallation,checkRecordInstallation} from './record-authoring.mjs
 import {cursorInstallation,checkCursorInstallation} from './testnet-cursors.mjs';
 import {caseInstallation,checkCaseInstallation,replayEditorCase} from './editor-cases.mjs';
 import {editorInstallation,checkEditorInstallation,replayReceiptComparison} from './testnet-receipt-editor.mjs';
+import {readOriginModel,originSource,originAssets,checkOriginEdits} from './modeled-origin.mjs';
+import {keepAudience} from './kept-audience.mjs';
 import {browserGuardProgram} from './interfaces.mjs';
 import {resultInstallation,checkResultInstallation} from './testnet-result-model.mjs';
 import {guardInstallation,checkGuardInstallation} from './testnet-browser-guards.mjs';
@@ -36,7 +48,8 @@ import {fileURLToPath} from 'node:url';
 import {compositionProfile} from './check.mjs';
 import {rebuild} from './kernel.mjs';
 import {transportFromModels} from './authoring.mjs';
-import {reviewAdapters} from './adapters.mjs';
+import {edgeProtocol} from './protocol.mjs';
+import {reviewAdapters,reviewBridgeAdapters} from './adapters.mjs';
 import {replayFormWorkspace} from './form-workspace.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const seedPin='da0c07eb8b8f3ef17dc887d5147981f5794e286b5d526eef891c1226763fc8c6';
@@ -59,10 +72,71 @@ const pagePin='03d2deb3ed23542681465f3765255ba7482c22bf69730ac6f757a3eeaeffca49'
 const predecessorPin='b128e16591ba5828421c0ae6bde20f109745647d06c100e6ad6156ec78d28ad9';
 const factorPin='bc2f28619e68a5ad4014500b51c0b098eb3b3840be5b21f79d46b37992c9ca61';
 const asset=(doc,name)=>JSON.parse(doc.assets['/artifacts/'+name+'.json'].bodyText);
-export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes){
- assert.match(subject.bundle,/^[0-9a-f]{64}$/);assert.match(subject.kernel,/^[0-9a-f]{64}$/);
+// A release at another origin, from its reviewed Studio build and origin model.
+export function verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
+ assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ return {...verifyFormDistribution(baseBytes,undefined,operations,subject,undefined,{model,changes}),base:sha(baseBytes),origin:model.origin,modelSha256,...changes.length?{changes}:{}};
+}
+// Only the pinned disposable installation can supply this adapter.
+// Keep the ordinary origin verifier strict for installations that use
+// the base adapter. Never take a driver from a proposed successor.
+export function verifyInstalledOrigin(image,baseBytes,modelBytes,modelSha256,operations,subject,changes=[]){
+ const base=sha(baseBytes);
+ if(base===browserParent||selfTestParents.includes(base)||base===sharedEnrollmentParent||base===combinedEnrollmentParent||base===enrollmentParent||base===signingParent){
+  assert.equal(sha(image),base===declaredParent?declaredSlot:base===selfTestParent?selfTestSlot:base===sharedEnrollmentParent?sharedEnrollmentSlot:base===combinedEnrollmentParent?combinedEnrollmentSlot:base===enrollmentParent?enrollmentSlot:base===signingParent?signingSlot:browserSlot,'No reviewed browser installation');
+  assert.equal(sha(canonical(operations)),browserEdits,'Unreviewed browser successor edits');
+ }
+ if(!isCombined(base))return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
+ const installed=sha(image);
+ if(installed===(base===sharedImage?'54f8874a15f21cccdc577811a4ed6652f7938b863472f9e38972ce47e17b1841':'c6a19fc96ca360e2a5276d0a53de9aef9d479cd5e11dca6ddbfcecd1fa734485'))
+   return verifyOriginDistribution(baseBytes,modelBytes,modelSha256,operations,subject,changes);
+ assert.equal(installed,base===declaredParent?declaredSlot:base===selfTestParent?selfTestSlot:base===sharedEnrollmentParent?sharedEnrollmentSlot:base===combinedEnrollmentParent?combinedEnrollmentSlot:base===enrollmentParent?enrollmentSlot:base===signingParent?signingSlot:base===browserParent?browserSlot:base===sharedImage?'b2414887ea4a2577dd863eb065844b8b6afe5712bb3cfa847da7731fc9a0ebc6':'d5e40d055a6745ce37864b92fa5153b54459ef51deb4f9492848ce4cac774fde','Unknown isolated installation');
+ if(!operations.length)assert.equal(subject.bundle,installed,'Installation subject differs');
+ const adapter=asset(JSON.parse(image),'prism-runtime-library').drivers.edgeHost[3];
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ const replay=combinedOriginModels(baseBytes,adapter,model,changes,operations);
+ let details;
+ const core=assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,subject.kernel,changes,result=>{details=result});
+ assert.deepEqual(details.added,replay.added);
+ assert.deepEqual(details.bindings,replay.recordBindings);
+ const expected=replay.pack(core);
+ checkDistribution(expected,subject,replay.lib,model,baseBytes);
+ return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:details.functions,transitions:details.transitions,
+   assets:Object.keys(expected.assets).length,base,origin:model.origin,modelSha256,changes,
+   ...(details.bindings.length?{recordBindings:details.bindings}:{})};
+}
+// Assemble only the kernel of a revision, from the reviewed base, the operator's
+// edits and origin model. No installed kernel is read and this is no verdict:
+// the caller still packages the bytes and compares the whole distribution.
+const browserSlot='433f5b29623504bf87271cf7913281c75d7112aa610333360ffa51247e1ba89f';
+const browserEdits='02cd96b688de3135ff4e3909367bfed43f5c53b75bfd494e945a696ab94e8267';
+const browserReplay=Symbol('combined browser replay');
+export function assembleOriginKernel(baseBytes,modelBytes,modelSha256,operations,kernelSha256,changes=[],inspect){
+ const signing=[...selfTestParents,sharedEnrollmentParent,combinedEnrollmentParent,enrollmentParent,signingParent].includes(sha(baseBytes));
+ const browser=signing||sha(baseBytes)===browserParent;
+ if(browser){
+  assert.equal(sha(canonical(operations)),browserEdits,'The origin image has no reviewed base for these edits');
+  assert.deepEqual(changes,['modeled-replay','separate-issuer']);
+ }else assert.ok(studioBuild(sha(baseBytes)),'The origin image has no reviewed base');
+ const model=readOriginModel(modelBytes,modelSha256,changes);
+ if(browser)assert.equal(model.origin,signing?'https://review.test':'https://bridge.test');
+ return verifyFormDistribution(baseBytes,undefined,operations,{kernel:kernelSha256},undefined,{model,changes},true,inspect,browser?browserReplay:undefined);
+}
+export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,predecessorBytes,origin,kernelOnly=false,inspect,originProfile){
+ if(!kernelOnly)assert.match(subject.bundle,/^[0-9a-f]{64}$/);
+ assert.match(subject.kernel,/^[0-9a-f]{64}$/);
  const installation=sha(seedBytes);
- const handoffFiles=installation===handoffFilesInstallation;
+ // Direct parent verification never admits edits. Only the exact four
+ // reviewed operations enter the independent isolated kernel path.
+ if(selfTestParents.includes(installation)||installation===sharedEnrollmentParent||installation===combinedEnrollmentParent||installation===enrollmentParent||installation===signingParent)assert.ok(originProfile===browserReplay&&kernelOnly,'Expected isolated signing reader replay');
+ if(installation===browserParent&&originProfile!==browserReplay){
+   assert.deepEqual(operations,[],'Unexpected browser parent edit');
+   assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
+ }
+ const studio=selfTestParents.includes(installation)?installation:installation===sharedEnrollmentParent?sharedEnrollmentParent:installation===combinedEnrollmentParent?combinedEnrollmentParent:installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
+ const image=compact||installation===testnetImage;
+ const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
  const onboarding=partRead||installation===onboardingInstallation;
  const witnessEditor=onboarding||installation===witnessEditorInstallation;
@@ -100,7 +174,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  const seed=JSON.parse(seedBytes),base=JSON.parse(predecessorBytes??seedBytes);
  const src=asset(seed,'prism-workspace-source'),lib=asset(seed,'prism-runtime-library');
- if(handoffFiles&&predecessorBytes)checkHandoffFilesInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
+ if(installation===handoffFilesInstallation&&predecessorBytes)checkHandoffFilesInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===partReadInstallation&&predecessorBytes)checkPartReadInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===onboardingInstallation&&predecessorBytes)checkOnboardingInstallation(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
  if(installation===witnessEditorInstallation&&predecessorBytes)checkWitnessEditor(asset(base,'prism-workspace-source'),src,asset(base,'prism-runtime-library'),lib);
@@ -125,6 +199,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  const pageOps=new Set(['definePage','defineRoute','setRoute','setPageTitle','setPageText']);
  let exactSelection=inputRequirements;
  const {added,forms,definitions,recordChanges}=replayFormWorkspace(src,lib,operations,defaults,(edit,forms)=>{
+   if(image&&['setPublisherTitle','setBootstrapTitle'].includes(edit.op)){replayPublisherTitle(src,edit);return true;}
    if(handoffFiles&&edit.op==='setHandoffFile'){replayHandoffFile(src,edit);return true;}
    if(witnessEditor&&edit.op==='tightenWitnessPolicy'){
      tightenWitness(src.graph.authoring.verification.verification,src.models['/artifacts/standards-catalog.json'].standards,edit);return true;
@@ -159,10 +234,10 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    }
    if(!pages||!pageOps.has(edit.op))return false;
    replayPageEdits(src,[edit]);return true;
- },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles);
+ },testnetPolicy,namedRun,machineAuthoring,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact,studio);
  const profile=compositionProfile(factorBytes?.toString(),definitions,'protocol');
  Object.assign(profile.factor,{recordChanges,namedRoutes:true,rebind:true,formContract:true,pages,instances,draftArgument,sharedRange,registry,
-   privateCommands,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
+   privateCommands,testnetImage:image,compactImage:compact,studioImage:studio,handoffFiles,partRead,witnessEditor,standardsCoverage,recordAuthoring,editorCases,receiptEditor,resultModel,browserGuards,recordingInput,lifecycleModel,testnetBuild,commandRegistry,inputRequirements,standardsRecords:records,compactDrivers,exactSelection,proposalReview,machineAuthoring,namedRun,testnetPolicy,testnetSelection,testnetReceipts,rangeOperators,operatorAuthoring,operators:src.graph.authoring.composition.operators});
  const script=base.assets['/manager-app.js'];
  if(pages){
    assert.equal(script.bodyText.split(before).length,2);
@@ -194,8 +269,14 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    assert.equal(script.bodyText.split(prior).length,2);
    script.bodyText=script.bodyText.replace(prior,()=>uploadProgram(src));
  }
+ if(image){
+   const edge=base.assets['/artifacts/edge-translator-shim.js'];
+   const prior=edgeProtocol(asset(base,'prism-workspace-source').runtime);
+   assert.equal(edge.bodyText.split(prior).length,2);
+   edge.bodyText=edge.bodyText.replace(prior,()=>edgeProtocol(src.runtime));
+ }
  if(receiptEditor&&!predecessorBytes){
-   const guardsFrom=author=>browserGuardProgram(author,author.browserGuards.upload);
+   const guardsFrom=author=>browserGuardProgram(author,author.browserGuards.upload,!!src.runtime.handoffReview);
    const before=guardsFrom(asset(base,'prism-workspace-source').graph.authoring);
    assert.equal(script.bodyText.split(before).length,2);
    script.bodyText=script.bodyText.replace(before,()=>guardsFrom(src.graph.authoring));
@@ -221,17 +302,51 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  script.bodyText=script.bodyText.replace(line(defaults),()=>line(forms));
  const reviewed=structuredClone(src);
  reviewed.graph.contextSchema.properties.edits.items.properties.service.enum=Object.keys(src.runtime.services);
- let wasm;
- const report=rebuild(lib.kernel,ui.builtInPrisms,src.graph.transport.partBytes,
+ const kernel=structuredClone(lib.kernel);
+ const combined=compact&&restoreNames(reviewed,kernel,studio,asset(seed,'prism-workspace-source'));
+ if(combined)profile.factor.combined=combined;
+ let built;
+ if(origin)checkOriginEdits(asset(seed,'prism-workspace-source'),src,operations,origin.model);
+ const report=rebuild(kernel,ui.builtInPrisms,src.graph.transport.partBytes,
    subject.kernel,asset(seed,'runtime-capabilities'),JSON.parse(seed.assets['/simd-lowering-manifest.json'].bodyText),
-   src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{wasm=bytes},profile);
+   src.graph.identityKeys,seed.manifest.admissionKernelVersion,reviewed,bytes=>{built=bytes},origin?{...profile,factor:{...profile.factor,origin}}:profile);
+ if(kernelOnly){
+   assert.ok(report.byteIdentical);
+   inspect?.({functions:report.functions,transitions:report.transitionCases,added,bindings:recordChanges.map(recordBindingReview)});
+   return Buffer.from(built);
+ }
+ let target=src;
+ if(origin){
+   target=originSource(src,origin,lib.kernel.functions);
+   originAssets(base.assets,src,target);
+   if(isCombined(studio)){
+     // Here the console carries the identity policy too.
+     const [prior,next]=[src,target].map(source=>JSON.stringify(source.runtime.interop));
+     assert.equal(script.bodyText.split(prior).length,2,'Missing or repeated identity policy');
+     script.bodyText=script.bodyText.replace(prior,()=>next);
+   }
+   if(origin.changes.includes('kept-audience')){
+     const [prior,next]=keepAudience(lib.drivers);
+     assert.equal(script.bodyText.split(prior).length,2);
+     script.bodyText=script.bodyText.replace(prior,()=>next);
+   }
+ }
  assert.ok(report.byteIdentical);
- const expected=transportFromModels(base,src,lib,last,added,wasm,true);
- assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
- assert.equal(reviewAdapters(expected).bundleSha256,subject.bundle);
+ const expected=transportFromModels(base,target,lib,last,added,built,true);
+ checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
+}
+function checkDistribution(expected,subject,lib,bridge,parentBytes){
+ assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
+ // Compare the served UI independently of the adapter's source projection.
+ const servedUi=asset(expected,'console-ui-model');
+ const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
+ assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
+ if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
+ const adapters=bridge?reviewBridgeAdapters(expected,bridge,parentBytes):reviewAdapters(expected);
+ assert.equal(adapters.bundleSha256,subject.bundle);
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [seed,factor,edits,candidate]=process.argv.slice(2);

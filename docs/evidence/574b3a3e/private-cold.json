@@ -1,0 +1,467 @@
+{
+  "type": "prism.staging-inventory.v1",
+  "installedBundleSha256": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+  "reviewedCandidateSha256": "b01e5cd9e2edb0b45e86f66d2c34c415752e14a0fd160e582ba4c95774d15f54",
+  "reviewedCandidateBlake3": "blake3:318a4641ec0314be6cc61e3b79d385a782216b27112386cd5dc409d6c5c4a6eb",
+  "scope": "isolated private SQLite storage, disposable Ed25519 keys, global fetch disabled",
+  "engines": [
+    {
+      "engine": "native",
+      "resumable": {
+        "jsPart0Accepted": true,
+        "bundlePart0Accepted": true,
+        "writes": 2,
+        "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+        "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "expectedParts": 398,
+      "bundleParts": 221,
+      "staleChunkIndex": 3,
+      "cases": [
+        {
+          "case": "head-missing-final-part",
+          "expectedParts": 221,
+          "observedParts": 220,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "head-exchanged-parts-orig-tags",
+          "expectedParts": 221,
+          "observedParts": 221,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Empty kernelChunks or requiredChunkTags",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "head-exchanged-parts-updated-tags",
+          "expectedParts": 221,
+          "observedParts": 221,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "stale-interface-part-alone",
+          "expectedParts": 398,
+          "observedParts": 1,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "stale-interface-part-in-full-inventory",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Asset mismatch",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-alone",
+          "expectedParts": 398,
+          "observedParts": 1,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-with-head",
+          "expectedParts": 398,
+          "observedParts": 2,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-in-full-inventory",
+          "expectedParts": 398,
+          "observedParts": 390,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "missing-second-mcp-snapshot-part",
+          "expectedParts": 398,
+          "observedParts": 397,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "control-oversize-with-bad-operation",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "PAYLOAD_EXCEEDS_85KB_CAP",
+          "reason": "Payload >= 85 KB",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "control-full-399-passes-inventory-audit-hits-rekor-85kb-cap",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "PAYLOAD_EXCEEDS_85KB_CAP",
+          "reason": "Payload >= 85 KB",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-missing",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-duplicate",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-reorder",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-substitute",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-digest",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-inline",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-full-size",
+          "coldReopen": true,
+          "status": "ready_to_sign",
+          "accepted": true,
+          "closureVerified": true,
+          "ledgerWrites": 1,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "inventorySha256": "db090e47bd3af75ad13c666da0f3f6ffcdbc19aa7196b0998dac633066629e78",
+          "inline": 12,
+          "documentBytes": 33356,
+          "payload": 15482,
+          "envelope": 20879
+        },
+        {
+          "case": "control-matching-complete-inventory-end-to-end",
+          "compactBundleSha256": "0d3087dd98207f4f3eadc1e0f11f1b8cef7ff0cb51ac3f679d8c50502859ee9a",
+          "compactBundleBlake3": "blake3:e17e7cf1067a873a7bf3cb901163f75030ff07fef0ed42864e40766219e66c47",
+          "expectedParts": 14,
+          "observedParts": 14,
+          "accepted": true,
+          "status": "ready_to_sign",
+          "closureVerified": true,
+          "ledgerWrites": 1,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        }
+      ]
+    },
+    {
+      "engine": "portable",
+      "resumable": {
+        "jsPart0Accepted": true,
+        "bundlePart0Accepted": true,
+        "writes": 2,
+        "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+        "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+      },
+      "expectedParts": 398,
+      "bundleParts": 221,
+      "staleChunkIndex": 3,
+      "cases": [
+        {
+          "case": "head-missing-final-part",
+          "expectedParts": 221,
+          "observedParts": 220,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "head-exchanged-parts-orig-tags",
+          "expectedParts": 221,
+          "observedParts": 221,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Empty kernelChunks or requiredChunkTags",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "head-exchanged-parts-updated-tags",
+          "expectedParts": 221,
+          "observedParts": 221,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Head refs incomplete/unordered",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "stale-interface-part-alone",
+          "expectedParts": 398,
+          "observedParts": 1,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "stale-interface-part-in-full-inventory",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Asset mismatch",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-alone",
+          "expectedParts": 398,
+          "observedParts": 1,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-with-head",
+          "expectedParts": 398,
+          "observedParts": 2,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "closureVerified": false,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "controller-1-of-9-in-full-inventory",
+          "expectedParts": 398,
+          "observedParts": 390,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "missing-second-mcp-snapshot-part",
+          "expectedParts": 398,
+          "observedParts": 397,
+          "accepted": false,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "reason": "ADMISSION_REJECTED [INCOMPLETE_RELEASE_ARTIFACT_CLOSURE]: Missing chunk",
+          "directEntryRejected": true,
+          "closureVerified": null,
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "control-oversize-with-bad-operation",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "PAYLOAD_EXCEEDS_85KB_CAP",
+          "reason": "Payload >= 85 KB",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "control-full-399-passes-inventory-audit-hits-rekor-85kb-cap",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "accepted": false,
+          "refusalCode": "PAYLOAD_EXCEEDS_85KB_CAP",
+          "reason": "Payload >= 85 KB",
+          "ledgerWrites": 0,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-missing",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-duplicate",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-reorder",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-substitute",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-digest",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-inline",
+          "accepted": false,
+          "ledgerWrites": 0,
+          "refusalCode": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+          "stagedUnchanged": true,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        },
+        {
+          "case": "compact-full-size",
+          "coldReopen": true,
+          "status": "ready_to_sign",
+          "accepted": true,
+          "closureVerified": true,
+          "ledgerWrites": 1,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "expectedParts": 398,
+          "observedParts": 398,
+          "inventorySha256": "db090e47bd3af75ad13c666da0f3f6ffcdbc19aa7196b0998dac633066629e78",
+          "inline": 12,
+          "documentBytes": 33356,
+          "payload": 15482,
+          "envelope": 20879
+        },
+        {
+          "case": "control-matching-complete-inventory-end-to-end",
+          "compactBundleSha256": "0d3087dd98207f4f3eadc1e0f11f1b8cef7ff0cb51ac3f679d8c50502859ee9a",
+          "compactBundleBlake3": "blake3:e17e7cf1067a873a7bf3cb901163f75030ff07fef0ed42864e40766219e66c47",
+          "expectedParts": 14,
+          "observedParts": 14,
+          "accepted": true,
+          "status": "ready_to_sign",
+          "closureVerified": true,
+          "ledgerWrites": 1,
+          "activeBefore": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+          "activeAfter": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+        }
+      ]
+    }
+  ]
+}

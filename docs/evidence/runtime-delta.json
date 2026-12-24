@@ -1,0 +1,927 @@
+[
+  {
+    "entry": "cfgEl",
+    "category": "generic-host",
+    "before": 2,
+    "after": 2,
+    "unchanged": 2,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "UOR_TE",
+    "category": "generic-host",
+    "before": 12,
+    "after": 12,
+    "unchanged": 12,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "el",
+    "category": "generic-display",
+    "before": 5,
+    "after": 5,
+    "unchanged": 5,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "openCustodyDb",
+    "category": "generic-storage",
+    "before": 18,
+    "after": 18,
+    "unchanged": 18,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "ROLES",
+    "category": "model-target",
+    "before": 19,
+    "after": 19,
+    "unchanged": 19,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "buildBearer",
+    "category": "generic-crypto",
+    "before": 2,
+    "after": 2,
+    "unchanged": 2,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "mcpCall",
+    "category": "generic-transport",
+    "before": 5,
+    "after": 5,
+    "unchanged": 5,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "pushNotification",
+    "category": "generic-display",
+    "before": 20,
+    "after": 20,
+    "unchanged": 20,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "renderHome",
+    "category": "model-target",
+    "before": 27,
+    "after": 28,
+    "unchanged": 24,
+    "removedOrChanged": [
+      {
+        "name": "renderHome",
+        "kind": "library",
+        "hash": "50b2e8151b227a14c89fc5ef2693ab8977d984adf49607a7bf6832271aa6f280"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "b405728571f4a295afb0979b03d2afe1b931e14d83f5f3686b3174b0dc594615"
+      },
+      {
+        "name": "renderDockPinned",
+        "kind": "library",
+        "hash": "216f8af0cd4498805573a8ddd9634e4b37de061852e0c3712458c93455912b38"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "renderHome",
+        "kind": "library",
+        "hash": "8a6e28e06db06a2b2aacbce92ac5d83934905eb2ec1f73fd39d96c26abfdca25"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "76646d71806541da94e8f7b2fe133817b8c3aa6ccc449d495c14b6cf29607cb8"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "1fd6c0d0bd133d3e2f1e4670492ec1c0f85443889247effc6c034d98c2917c5b"
+      },
+      {
+        "name": "renderDockPinned",
+        "kind": "library",
+        "hash": "dd70c55e98600cf4b5e4fc26aac18b2e0b03b4d95c5b078d45786fb73ed03fc0"
+      }
+    ]
+  },
+  {
+    "entry": "APP_STREAM_TYPES",
+    "category": "model-target",
+    "before": 16,
+    "after": 16,
+    "unchanged": 12,
+    "removedOrChanged": [
+      {
+        "name": "normalizeTypedItem",
+        "kind": "library",
+        "hash": "9d67f49bb350dbfa2212d1c63b7b3af40537088286162d9a5040e2d8b40d5e87"
+      },
+      {
+        "name": "renderMediaStage",
+        "kind": "library",
+        "hash": "d65d5c5d1968365a34e3b87c67e82d3a914bd649c97cdeaf8eeedbfd5dfc19b9"
+      },
+      {
+        "name": "renderExplorer",
+        "kind": "library",
+        "hash": "08e7c86e5cbc686a35c9cfb062a683e35e9fff6a335b9485c28a9ec8c7ce4be6"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "e14a73ed0174025bc97dfc7b3fcfb89626c14517b2034e1004afc91d5562279f"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "normalizeTypedItem",
+        "kind": "library",
+        "hash": "525df8ae10092d12ad43052c6aa6d5542395ffb1ff1e2b66bfed157f46e4b8fe"
+      },
+      {
+        "name": "renderMediaStage",
+        "kind": "library",
+        "hash": "f6eb7420e9aef87f396be44824f4af80b30d1874fe88ed499bdef80850a004c6"
+      },
+      {
+        "name": "renderExplorer",
+        "kind": "library",
+        "hash": "36d2d83ecea55dfc0c2fd001ae804193bdc5e330e984a8fa2b28f0c71f610a14"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "7be5899efa603f76d234d4bcb0d9b731989aa83b31ae177817c86641aa40b383"
+      }
+    ]
+  },
+  {
+    "entry": "renderBrowserSurface",
+    "category": "model-target",
+    "before": 18,
+    "after": 19,
+    "unchanged": 15,
+    "removedOrChanged": [
+      {
+        "name": "renderBrowserSurface",
+        "kind": "library",
+        "hash": "b62a8cd13a6083892654fd71819b6461d6dfdb12ba8aad085b098365036de61a"
+      },
+      {
+        "name": "openBrowserUri",
+        "kind": "library",
+        "hash": "5b5871b271b22948832f3c0fc65bbfaa4769c93c74e8848ecfe7d7db51b3a286"
+      },
+      {
+        "name": "openPersonalAppStage",
+        "kind": "library",
+        "hash": "eec9c3aa8187f8628094448adc3896036f8d986e2d9539e605d42f28df8ee2e4"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "renderBrowserSurface",
+        "kind": "library",
+        "hash": "54dbefd81006c25e9e7cead2f67fe1c0782bb1df870ecb08ae2e7a84fe505a36"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "63a2b18019eb6b9f9160800de56237a699aabe1d1ae084fcdc6146a3b202a536"
+      },
+      {
+        "name": "openBrowserUri",
+        "kind": "library",
+        "hash": "6fd9fb54ca93c639a6e1eb5406ba320ed967cb3169e28b5395a7ee1184d7fa58"
+      },
+      {
+        "name": "openPersonalAppStage",
+        "kind": "library",
+        "hash": "f3fa9e57d291dc39b07f34238bb08877a3876584f9e4f12c3dc472e823db0156"
+      }
+    ]
+  },
+  {
+    "entry": "ensureLocalCustodyKey",
+    "category": "model-target",
+    "before": 54,
+    "after": 70,
+    "unchanged": 48,
+    "removedOrChanged": [
+      {
+        "name": "signAndPromoteProposal",
+        "kind": "library",
+        "hash": "672564fdbd1b79f3268d0f5bca1979734f563e8404771dc31f7ff33a782dd570"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "db253ea18c1cd180dd9750008bdda1d1ab868af41a6c28feb3570332ff5cbf8e"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "f2ef6a5f69c9e50f62b1b8e627ba055e439c5d9801d73d013378bbd3acc7d621"
+      },
+      {
+        "name": "visibleProposals",
+        "kind": "library",
+        "hash": "b401fe3cee6c06ab5cce1ca976be47efa163519c6d2cc768e42d41e8a5904567"
+      },
+      {
+        "name": "signAndSubmitDraft",
+        "kind": "library",
+        "hash": "fca7c60708fd283cac35e9b9e2c3b52f28bda773d4af524977d39774a7aedb0d"
+      },
+      {
+        "name": "stageOneAsset",
+        "kind": "library",
+        "hash": "f0f0aa996f2324148f3d88eaa1101f3617cdfe636128c04fc8acac5484e05a94"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "signAndPromoteProposal",
+        "kind": "library",
+        "hash": "f67682e22d9ad1ca5d3d0cd3d8f484e09a447ff1b744fa3913445f9cd79bc618"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "44232c28438f4d5125849c59907dd980152e4915522d5f00dccbfd83959329c2"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "d31fba5068de3701fe722594516091737ec8f14bd31aafc9136cc2a7aae4145f"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "830d4ed590e2031953bda8a01ee6729d95c4da028896735ec5bf13359db399b4"
+      },
+      {
+        "name": "changeKey",
+        "kind": "library",
+        "hash": "838ae426d027d9c8cf3caee0499ebbb712b9c9b6d6b6f89808c5aeeb9922990f"
+      },
+      {
+        "name": "patchSeries",
+        "kind": "library",
+        "hash": "18fa493187b82c422b7ec23ed0a51d8f15715913fec6322277e09c70cbad735e"
+      },
+      {
+        "name": "patchNumber",
+        "kind": "library",
+        "hash": "0993f27e46cd759dbefaba27040762a67084ea5d90d004f9408c846adb5bcd8d"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "7ba99176e165e102a49960b966d3b5e6c342e558725b773f8fd8d197ad3b8a50"
+      },
+      {
+        "name": "reviewDecision",
+        "kind": "library",
+        "hash": "838d1a5019581d616b3aefac150d43b2f99519b081e85500af77d195f291b048"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "8a4260f6a476772ed1109f27b4d60a14a517bc98da3dfa56577440e935277494"
+      },
+      {
+        "name": "changedTargets",
+        "kind": "library",
+        "hash": "39f828f72808639496a3960b23a8c69b5e66bd1eeebcbd75b734daa369f88472"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "fec1a359774edd25a9bd20d01622f1a8e74729487f3ac84eb67a3d19e8edccdd"
+      },
+      {
+        "name": "reviewRebase",
+        "kind": "library",
+        "hash": "1de48c4e144dc9a3d2d829e45fa1facf6d9cae32bdc02afb1341f31bfef83c48"
+      },
+      {
+        "name": "proposalPage",
+        "kind": "library",
+        "hash": "e0b54b24ac42eb26db5bc31e4bf9c539ddc9859ae193c9abe1773edcd161068a"
+      },
+      {
+        "name": "queueControls",
+        "kind": "library",
+        "hash": "44067df507eace60c16ba5b5bbeb06a75868ee1e58d6454f5890bc6654161972"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "733eab7a00a5697e06ed87fdaa3f21359aca01e0b885e941a457a17c4f86b991"
+      },
+      {
+        "name": "visibleProposals",
+        "kind": "library",
+        "hash": "4fa6f1a5b4c97f2a672c4aa221fa6b1c9ffcea625b513ebfbf115cb1d8a6ba25"
+      },
+      {
+        "name": "signAndSubmitDraft",
+        "kind": "library",
+        "hash": "bc76c23b8fa97e7fc3e2f2aeeda5183b7a8d8470c031b96ab577fdb42c1a8269"
+      },
+      {
+        "name": "stageOneAsset",
+        "kind": "library",
+        "hash": "32545d663be0afba1bfaca54dbdff7cfcf01a2cbd3a686f43db452ac3734282d"
+      },
+      {
+        "name": "requireDraft",
+        "kind": "library",
+        "hash": "2fb51c07a503898e00e45906237f7e8a1bf489ac0f4db2a15df187fe825835ee"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "beae8099d129a1370eeec539d1e4d54b04805ddd400e6cf5e96edb08b6b0fd2a"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "4506fc32eb30efe2c819c48cf51a26e6bb7b0dc94a98449d7f1c4d4fcac3799e"
+      }
+    ]
+  },
+  {
+    "entry": "loadPlatformData",
+    "category": "model-target",
+    "before": 12,
+    "after": 10,
+    "unchanged": 6,
+    "removedOrChanged": [
+      {
+        "name": "loadPlatformData",
+        "kind": "library",
+        "hash": "3e02846a1f3617c2633080d6fadcab0c740c2b3597a02597f228a788bb734fd1"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "2a1c2ae6b850b73b336b35bbd78fa07ebd9eef1ea95e01d1a0f37c027aee4043"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "2451340f3a797d802416299b379ab23e72348c58ab28306342b777975e342736"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "7182967860fef4bb8f55b5c5f36b529dcf4317a1d94577582949abd17783c41c"
+      },
+      {
+        "name": "loadSchemaStudio",
+        "kind": "library",
+        "hash": "81104a48b72cbb4b5f3b42566212a463aea155047c2a42ac95f25d0a7bb31f9a"
+      },
+      {
+        "name": "renderStudioFields",
+        "kind": "library",
+        "hash": "577855afa1e559568685d42137b3d211d8bb9657b08d3117c7be81f04676e42f"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "loadPlatformData",
+        "kind": "library",
+        "hash": "ef58cd616471378979461b814e79fee6a2c05c9a8c005dae033e3e9c5d9ae147"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "f100e9d39603d060433072d59bc948587a18a30b73211fc34d6b04e550cc3f9b"
+      },
+      {
+        "name": "loadSchemaStudio",
+        "kind": "library",
+        "hash": "9472de9ad96558eb1bbf72041e120ee61d655e479f9c684f7e18e032107ea685"
+      },
+      {
+        "name": "renderStudioFields",
+        "kind": "library",
+        "hash": "90377ab2b516d1ebc157974ee23a337212fa88eee9fca00766a91a21e7d16af2"
+      }
+    ]
+  },
+  {
+    "entry": "rebuildWorkspace",
+    "category": "model-target",
+    "before": 61,
+    "after": 61,
+    "unchanged": 58,
+    "removedOrChanged": [
+      {
+        "name": "selectService",
+        "kind": "library",
+        "hash": "bd86b80e6ece5ef355c2b2af2ea6474184897c707d5785bb2fc31dc9ead1bb64"
+      },
+      {
+        "name": "editWorkspace",
+        "kind": "library",
+        "hash": "d6d05f80ea9c4a15e25dbddf7e6daf4462b76903e8e52a8541b1500afe18879f"
+      },
+      {
+        "name": "oninput",
+        "kind": "library",
+        "hash": "d44f6360eae66291bbcfc007d10808c18c91100b575a8692ada4fe5580fc1c0a"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "selectService",
+        "kind": "library",
+        "hash": "db4052ecab9c78baa360b255c7561a9f9ee0aab6222892cf26bca527c4e05d19"
+      },
+      {
+        "name": "editWorkspace",
+        "kind": "library",
+        "hash": "e5ff010318c520d232b10e62a1014f191f6c564833e55a9984544052bdb38197"
+      },
+      {
+        "name": "updateCommands",
+        "kind": "library",
+        "hash": "d44f6360eae66291bbcfc007d10808c18c91100b575a8692ada4fe5580fc1c0a"
+      }
+    ]
+  },
+  {
+    "entry": "requireMatch",
+    "category": "model-target",
+    "before": 45,
+    "after": 45,
+    "unchanged": 45,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "runCrossOsUserInteropCheck",
+    "category": "model-target",
+    "before": 29,
+    "after": 29,
+    "unchanged": 28,
+    "removedOrChanged": [
+      {
+        "name": "enrollNewUserAccount",
+        "kind": "library",
+        "hash": "49b4185de481e8c75085fa3c9ef3eae99e9cfe9e77750d7f2c9df8cce4e437e0"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "enrollNewUserAccount",
+        "kind": "library",
+        "hash": "c24de9bb765d8a4ccafe9418b2a58f49c09c7fe4711921d4a01ec152ba495586"
+      }
+    ]
+  },
+  {
+    "entry": "delegationResults",
+    "category": "model-target",
+    "before": 41,
+    "after": 41,
+    "unchanged": 39,
+    "removedOrChanged": [
+      {
+        "name": "setOnboardingStep",
+        "kind": "library",
+        "hash": "bdf0fed969b5fac80bc1f5d75c274629f47c228cdea0c4ce3462ea4d83ad2f6b"
+      },
+      {
+        "name": "renderOnboardingWizard",
+        "kind": "library",
+        "hash": "5d34a0c0f4dac2ba956e6411d0972ca08df5e3a618a0797320f3c9471066909c"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "setOnboardingStep",
+        "kind": "library",
+        "hash": "5cf89d544aa1c12ff75abd9c23db3040b013c95cad09c3b6cd73151f24f1e96c"
+      },
+      {
+        "name": "renderOnboardingWizard",
+        "kind": "library",
+        "hash": "a5871bca5eb2effe5cdc66cc53e5cedf0b05eed10885214cf6e68f5b04850288"
+      }
+    ]
+  },
+  {
+    "entry": "measureContrast",
+    "category": "generic-display",
+    "before": 17,
+    "after": 17,
+    "unchanged": 17,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "localPasskey",
+    "category": "generic-crypto",
+    "before": 10,
+    "after": 10,
+    "unchanged": 10,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "recordAccountAction",
+    "category": "model-target",
+    "before": 57,
+    "after": 85,
+    "unchanged": 56,
+    "removedOrChanged": [
+      {
+        "name": "graphPredicate",
+        "kind": "library",
+        "hash": "535666df5c4fa761c68da78cb563c2331f492b62d1298d90dfb9e1327a62f934"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "releaseReview",
+        "kind": "library",
+        "hash": "2c28ec90dc6598c771c81e103832c0459ef3c03ed14f78e9df562913ab2ce369"
+      },
+      {
+        "name": "check",
+        "kind": "library",
+        "hash": "a36e949627b4268faed36b489a329fe81643d0b326b9f47c3784c8632a254ba2"
+      },
+      {
+        "name": "same",
+        "kind": "library",
+        "hash": "20dd43b5e9404b493532e9cc97a53d6beed38fa0752366c9792a4cb4d7c53d2d"
+      },
+      {
+        "name": "encode",
+        "kind": "library",
+        "hash": "33bf5fa2f6b67b8be8adbe2bcf04b643b58e4271033efcf110979d87a725eba5"
+      },
+      {
+        "name": "wire",
+        "kind": "library",
+        "hash": "8a8fa99620301edabace7846784b60c8e7aa20e5cf7bb1fbd4bb9617f7563e33"
+      },
+      {
+        "name": "checkVersion",
+        "kind": "library",
+        "hash": "ad0395be9aee9ba219794a9cf004266e34cf59c588ea79775d08dfc9224a97cc"
+      },
+      {
+        "name": "parse",
+        "kind": "library",
+        "hash": "c98b95794d66057692a396bc09e7a36afe4068d1ca4b35dff8c6cb1bcd2bb858"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "f4ce2864c42df12fcf7b31a516b5e3479d8c74101c6432c089885f23e5737c29"
+      },
+      {
+        "name": "checkOperations",
+        "kind": "library",
+        "hash": "ff34fc212d12b98f02330bc15ef23630a404d21123e6c13d2f9f7124018932f4"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "7208ecd781594450b5cff8d51fb87e047fe07f6ad0fbd4b5116c664891f26edd"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "9d396793991452e8290991e85b556e2a538458022117872a2b8b22ce34f1ae7e"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "30f73173111bb3bc72a44806d228cdcb804078aeb878c4f2835b3d38c81fb040"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "8f5ea479e5f8152e2ea5cad51b43191702395773c0e027aa2a94cf9cce8ca834"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "6169c1a220021cf5f4c39102ada52f323aff3ad5d142560f931005d927c84185"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "2bdaac18ed4709adcfa87f926cd1b64dbd057c5f71803c91da9d54a320e09e88"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "354492d93f493a2321a5a92b4316ef15b8dd8b25721ac45f0179ecab90322444"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "010c9ef0209ac5686771e82c340c64310faa3f93af8e6d9780e07d94ce8a58b2"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "22bae2c307bfadbb6097bda1852b3d14ba1e75460a96ba0572e138b0b7b57ce3"
+      },
+      {
+        "name": "compare",
+        "kind": "library",
+        "hash": "9ea7c8f9864ab3ef655596b8584d15b8ffb2ff9c2d0940063ebaf36dce82c353"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "e964c593a5026d9af2072c425d402871a59f418a1475194c28f70d621821f6e1"
+      },
+      {
+        "name": "authorize",
+        "kind": "library",
+        "hash": "9a7e85d21c816546adeff726195487e9af7001a77296017a940a32277620b8d3"
+      },
+      {
+        "name": "countersign",
+        "kind": "library",
+        "hash": "1381f812c71dd7eaa6efbfa646c2a84d6932e2689da5a6c2e962a19a62a83724"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "f5986725b0812b52616cc8e18efdf265e82d66f634fcafab53567abfb134629e"
+      },
+      {
+        "name": "proposalReview",
+        "kind": "library",
+        "hash": "daab0e66c8edabbc3199d0c6786e4db87b2f7523c20978dc4c1028881fcdd45e"
+      },
+      {
+        "name": "digest",
+        "kind": "library",
+        "hash": "80c2592cb3a1e7a8ac6d9de0d6e02fbc52261657b04c3af8beb6544f1d351616"
+      },
+      {
+        "name": "bytes",
+        "kind": "library",
+        "hash": "3e321e8aeff1222fe69f3eef36387758b84207aff66d6eee527a7120093b3ab6"
+      },
+      {
+        "name": "proposalHead",
+        "kind": "library",
+        "hash": "1ecb0ebec18625b53e11bc48b4e6164d7e3156e4cba2c2f6e2af9b9d448f7052"
+      },
+      {
+        "name": "requireCurrentReview",
+        "kind": "library",
+        "hash": "9555012e773b1eb556c065cc329bbf33ca662e7c272d028ae8ee63f18755c9f9"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "b328526d69f26ec36424b839f153aea8b6c24cdc5a50bb5f67f32df70219974b"
+      }
+    ]
+  },
+  {
+    "entry": "browserSamples",
+    "category": "model-target",
+    "before": 48,
+    "after": 48,
+    "unchanged": 48,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "roleLabel",
+    "category": "model-target",
+    "before": 43,
+    "after": 44,
+    "unchanged": 40,
+    "removedOrChanged": [
+      {
+        "name": "installInteractions",
+        "kind": "mixed",
+        "hash": "d73b0d0c4077c9244bd18ed7cc813f05c57a43ec44fcef2802e60878b7b68969"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "mixed",
+        "hash": "bee1f8be3f30463574812e0496746ab4d0b28e8ff73183cc5abd61519477be74"
+      },
+      {
+        "name": "execute",
+        "kind": "library",
+        "hash": "f0de04ab5819640a548bc68a1599c86a5ba959558e06107317e47aad7d843302"
+      }
+    ],
+    "addedOrChanged": [
+      {
+        "name": "installInteractions",
+        "kind": "mixed",
+        "hash": "c8c566506ae909f0b14cc1ab5ff2ad4810577b1a7a6d8267a72bc4bf76f555c5"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "mixed",
+        "hash": "36dd539ccced8f9a9620fdf3e59f511833648760fea64210276ff47c8501ff49"
+      },
+      {
+        "name": "execute",
+        "kind": "library",
+        "hash": "beef13e1f62f60cb3f44fcd45e1d2865b2fff79c9897a8e2ea735b25d14c87d8"
+      },
+      {
+        "name": "(anonymous)",
+        "kind": "library",
+        "hash": "0e26ace15c49c3bd6afc810b01e60720533626e8dc55b9cf6e749afe5fe1e288"
+      }
+    ]
+  },
+  {
+    "entry": "verifyEmissionBeforeRender",
+    "category": "model-target",
+    "before": 5,
+    "after": 5,
+    "unchanged": 5,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "IPNS_FALLBACK",
+    "category": "generic-host",
+    "before": 0,
+    "after": 0,
+    "unchanged": 0,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "cancelBody",
+    "category": "generic-transport",
+    "before": 3,
+    "after": 3,
+    "unchanged": 3,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "B3_IV",
+    "category": "generic-crypto",
+    "before": 17,
+    "after": 17,
+    "unchanged": 17,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "parseWasmPortable",
+    "category": "generic-host",
+    "before": 17,
+    "after": 17,
+    "unchanged": 17,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "queryDohTxt",
+    "category": "generic-transport",
+    "before": 13,
+    "after": 13,
+    "unchanged": 13,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "compileKernel",
+    "category": "generic-host",
+    "before": 2,
+    "after": 2,
+    "unchanged": 2,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "rekorPostJson",
+    "category": "model-target",
+    "before": 7,
+    "after": 7,
+    "unchanged": 7,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "DELEGATION_LEDGER_SUFFIX",
+    "category": "model-target",
+    "before": 12,
+    "after": 12,
+    "unchanged": 12,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "createHostEnv",
+    "category": "generic-host",
+    "before": 4,
+    "after": 4,
+    "unchanged": 4,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "PRIVATE_DIRECTORY",
+    "category": "model-target",
+    "before": 7,
+    "after": 7,
+    "unchanged": 7,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "ISSUER",
+    "category": "model-target",
+    "before": 54,
+    "after": 54,
+    "unchanged": 54,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "signDraftContent",
+    "category": "model-target",
+    "before": 2,
+    "after": 2,
+    "unchanged": 2,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "INTEROP",
+    "category": "model-target",
+    "before": 9,
+    "after": 9,
+    "unchanged": 9,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "execEffect",
+    "category": "model-target",
+    "before": 4,
+    "after": 4,
+    "unchanged": 4,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "serveGraphPreview",
+    "category": "model-target",
+    "before": 24,
+    "after": 24,
+    "unchanged": 24,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "runKernelRequest",
+    "category": "model-target",
+    "before": 11,
+    "after": 11,
+    "unchanged": 11,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  },
+  {
+    "entry": "renderBootstrapAnchorHtml",
+    "category": "model-target",
+    "before": 5,
+    "after": 5,
+    "unchanged": 5,
+    "removedOrChanged": [],
+    "addedOrChanged": []
+  }
+]

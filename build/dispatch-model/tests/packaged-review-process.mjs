@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 
 // A fresh reader can only call the fixture endpoint. Each caller specifies
 // the permitted MCP operations independently of the CLI under test.
 export async function runPackagedReview(pkg,cwd,{token,draftKey,url,transport,executablePath=process.env.PATH},args,authorize,observe,input){
  const calls=[];
  const child=fork(join(pkg,'verifier','workspace-revision.mjs'),args,{
-   cwd,execArgv:['--max-old-space-size=1400','--import',fileURLToPath(new URL('./review-fetch.mjs',import.meta.url))],
+   cwd,execArgv:['--max-old-space-size=1400','--import',new URL('./review-fetch.mjs',import.meta.url).href],
    env:{PATH:executablePath,PRISM_ACCESS_TOKEN:token,PRISM_DRAFT_KEY:draftKey,PRISM_MCP_URL:url.href},
    serialization:'advanced',stdio:[input===undefined?'ignore':'pipe','pipe','pipe','ipc']
  });

@@ -1,0 +1,214 @@
+{
+  "engines": [
+    "native",
+    "portable"
+  ],
+  "node": "v24.22.3",
+  "denied": [
+    "fs.read",
+    "fs.write",
+    "child",
+    "worker",
+    "addons",
+    "wasi"
+  ],
+  "sourceReadsRefused": 3,
+  "subprocessRefused": true,
+  "fetchAttempts": 0,
+  "parentRefusals": [
+    "STALE_PROJECTION_TARGET",
+    "INVALID_PROJECTION_PATH",
+    "STALE_PROJECTION_TARGET"
+  ],
+  "generations": [
+    {
+      "generation": "parent",
+      "bundleSha256": "a73709835045b131faa1153fe7d20b42389c3fd53f17d9ad537c9ebb9599dbf1",
+      "kernelSha256": "db2743d2246c61ecde5ea7dcd3e57118370f24e50fea9f1ee5a4cebcd6535eb2",
+      "widths": [
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        }
+      ]
+    },
+    {
+      "generation": "first",
+      "bundleSha256": "f27c35a1deeaf186fd87a6f5eb7d4d2e2c200cd452fa9796680072c1a45b594a",
+      "kernelSha256": "9cf13c46f733744d43c9734e41d2ace73cf9c3aeda28617b6079ae2d6257eecf",
+      "widths": [
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 32768,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 32768,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        }
+      ]
+    },
+    {
+      "generation": "second",
+      "bundleSha256": "d209072ccde95ab6c4d17c5c34f98c3d3030a034bf88f8ff314bbfe32b5e89ba",
+      "kernelSha256": "0c3f2ffd35b80d8b6c2564c9784d5c716189ec4d27452459eb58fb88a1c0e888",
+      "widths": [
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 24576,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": null,
+          "used": 24576,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk",
+          "path": "/index.html",
+          "requested": null,
+          "used": 46000,
+          "chunks": 2
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 1024,
+          "used": 1024,
+          "chunks": 45
+        },
+        {
+          "action": "chunk_plan",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        },
+        {
+          "action": "chunk",
+          "path": "/artifacts/prism-workspace-source.json",
+          "requested": 60001,
+          "used": 60000,
+          "chunks": 1
+        }
+      ]
+    }
+  ]
+}

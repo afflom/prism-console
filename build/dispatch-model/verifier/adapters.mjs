@@ -1,3 +1,18 @@
+import {selfTestImages} from './proposal-decisions.mjs';
+import {readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage} from './signing-journey.mjs';
+import {handlePart,marker as handleMarker} from './handle-browser.mjs';
+import {identityPart,marker as identityMarker} from './identity-browser.mjs';
+import {marker,surfaceParts} from './surface-bindings.mjs';
+import {marker as handoffMarker,handoffPart} from './handoff-review.mjs';
+import {marker as signingMarker,signingJourneyPart} from './signing-journey.mjs';
+import {marker as accountControlMarker,accountControlPart} from './account-control.mjs';
+import {marker as editorMarker,workspaceEditorPart} from './workspace-editor.mjs';
+import {marker as browsingMarker,browsingPart} from './browsing.mjs';
+import {marker as probesMarker,probesPart} from './browser-probes.mjs';
+import {marker as readbackMarker,readbackPart} from './journey-readback.mjs';
+import {marker as setupMarker,accountSetupPart} from './account-setup.mjs';
+import {marker as interactionMarker,interactionRulesPart} from './interaction-rules.mjs';
+import {marker as accountProfileMarker,accountProfilePart} from './account-profile.mjs';
 import {manifestProgram} from './manifest-rules.mjs';
 // Attribute module text to its actual input, independently of handler counts.
 // Byte counts include comments and data. Function counts include callbacks
@@ -43,14 +58,24 @@ function analyze(text,parts){
    largest:functions.sort((a,b)=>b.bytes-a.bytes).slice(0,12)};
 }
 export function reviewAdapters(bundle){
+ return audit(bundle);
+}
+// Only the disposable origin changes the peer audience. Require its exact
+// model value, then check the unchanged policy against the stable digest.
+export function reviewBridgeAdapters(bundle,model,parentBytes){
+ assert.equal(model.origin,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage,...selfTestImages].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
+ assert.equal(model.peerAudience,model.origin);
+ return audit(bundle,model.peerAudience,parentBytes);
+}
+function audit(bundle,audience,parentBytes){
  const body=path=>bundle.assets[path].bodyText;
  const {drivers}=JSON.parse(body('/artifacts/prism-runtime-library.json'));
  const source=JSON.parse(body('/artifacts/prism-workspace-source.json')), {runtime}=source;
  const ui=JSON.parse(body('/artifacts/console-ui-model.json'));
  const blocks=sections(source,drivers);
- const controller=projectController(source,drivers,ui,blocks);
+ const controller=projectController(source,drivers,ui,blocks,audience,parentBytes);
  const host=edgePieces(drivers,runtime,blocks);
- assert.equal(host.length,11);
+ assert.equal(host.length,runtime.draftSigning?13:11);
  const worker=body('/sw.js'),workerPrefix=worker.slice(0,worker.indexOf('\n')+1);
  assert.equal(workerPrefix,'/* Source Model Kappa: '+ui.modelKappa+' */\n');
  const [header,bodyCode]=workerParts(ui.serviceWorker,bundle.manifest.sourceBlake3,blocks.worker);
@@ -64,18 +89,46 @@ export function reviewAdapters(bundle){
   scope:'Static module attribution. Library literals include comments and data. Worker behavior is derived from the same sealed driver language.'};
 }
 
-export function projectController(source,drivers,ui,blocks=sections(source,drivers)){
+export function projectController(source,drivers,ui,blocks=sections(source,drivers),audience,parentBytes){
  const render='function wireEvents() {\n  installInteractions('+JSON.stringify(ui.interactions)+', '+JSON.stringify(ui.interactionFlows)+');\n}\nconst rowControls='+JSON.stringify(ui.dynamicControls)+';\n';
 
- const controller=drivers.controller.map(row=>{
-   if(row==='@prism:browserBindings@')return ['driverModel',blocks.browserBindings+manifestProgram(source)];
-   if(row==='@prism:rowEffects@')return ['driverModel',blocks.rowEffects];
-   if(row==='@prism:eventInputs@')return ['driverModel',blocks.eventInputs];
-   if(row==='@prism:stateWrites@')return ['driverModel',blocks.stateWrites];
-   if(typeof row==='string')return ['library',row];
-   if(row.field==='ui')return ['modelKappa',ui.modelKappa];
+ const [bindings]=surfaceParts(source,drivers),[rules]=handoffPart(source,drivers),[signing]=signingJourneyPart(source,drivers);
+ const [handle]=handlePart(source,drivers);
+ let identity;
+ if(audience!==undefined){
+   assert.equal(audience,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage,...selfTestImages].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
+   const {runtime}=source;
+   assert.equal(runtime.interop.audience,audience);
+   const interop={...runtime.interop,audience:'https://prism.uor.foundation'};
+   assert.deepEqual(identityPart({runtime:{...runtime,interop}},drivers),[JSON.stringify(interop)]);
+   identity=JSON.stringify(runtime.interop);
+ }else [identity]=identityPart(source,drivers);
+ const [accountProfile]=accountProfilePart(source,drivers),[accountControl]=accountControlPart(source,drivers),[workspaceEditor]=workspaceEditorPart(source,drivers),[interactionRules]=interactionRulesPart(source,drivers),[accountSetup]=accountSetupPart(source,drivers),[browsing]=browsingPart(source,drivers),[browserProbes]=probesPart(source,drivers),[journeyReadback]=readbackPart(source,drivers);
+ const controller=drivers.controller.flatMap(row=>{
+   if(row===marker)return [['surfaceBindings',bindings]];
+   if(row===handleMarker)return [['handlePolicy',handle]];
+   if(row===identityMarker)return [['identityPolicy',identity]];
+   if(row===handoffMarker)return [['handoffReview',rules]];
+   if(row===signingMarker)return [['signingJourney',signing]];
+   if(row===accountControlMarker)return [['accountControl',accountControl]];
+   if(row===editorMarker)return [['workspaceEditor',workspaceEditor]];
+   if(row===probesMarker)return [['browserProbes',browserProbes]];
+   if(row===readbackMarker)return [['journeyReadback',journeyReadback]];
+   if(row===browsingMarker)return [['browsing',browsing]];
+   if(row===setupMarker)return [['accountSetup',accountSetup]];
+   if(row===interactionMarker)return [['interactionRules',interactionRules]];
+   if(row===accountProfileMarker){
+     assert.ok(accountProfile);
+     return [['accountProfile',accountProfile]];
+   }
+   if(row==='@prism:browserBindings@')return [['driverModel',blocks.browserBindings+manifestProgram(source)]];
+   if(row==='@prism:rowEffects@')return [['driverModel',blocks.rowEffects]];
+   if(row==='@prism:eventInputs@')return [['driverModel',blocks.eventInputs]];
+   if(row==='@prism:stateWrites@')return [['driverModel',blocks.stateWrites]];
+   if(typeof row==='string')return [['library',row]];
+   if(row.field==='ui')return [['modelKappa',ui.modelKappa]];
    assert.deepEqual(row,{field:'interactionGraph'});
-   return ['interactionGraph',render];
+   return [['interactionGraph',render]];
  });
  assert.equal(controller.filter(([key])=>key==='interactionGraph').length,1);
  return controller;

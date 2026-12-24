@@ -1,7 +1,7 @@
 // Use fixed expected public and per-account views, independently of the compiled
 // field selectors and the recorded output of the migration baseline.
 import assert from 'node:assert/strict';
-export function responses({invoke,memory,store,get}){
+export function responses({invoke,memory,store,get,origin='https://prism.uor.foundation'}){
  const bytes=new Uint8Array(memory.buffer),words=new DataView(memory.buffer);
  const write=(n,v)=>words.setUint32(n,store(v),true);
  const read=n=>get(words.getUint32(n,true));
@@ -19,7 +19,7 @@ export function responses({invoke,memory,store,get}){
  const msg=i=>'edge.response observation '+i;
  for(const h of [null,'bad',{}, {vary:'Authorization'}]){
    const input={op:'respond',status:401,headers:h};
-   const expected={...input,headers:{...h&&typeof h==='object'?h:{},'www-authenticate':'Bearer resource_metadata="https://prism.uor.foundation/.well-known/oauth-protected-resource/mcp"'}};
+   const expected={...input,headers:{...h&&typeof h==='object'?h:{},'www-authenticate':'Bearer resource_metadata="'+origin+'/.well-known/oauth-protected-resource/mcp"'}};
    assert.deepEqual(run(input),expected,msg(result.length));
    assert.equal(result.at(-1).mode,0);
  }

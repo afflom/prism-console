@@ -1,0 +1,30 @@
+{
+  "publisher": "uor://uor.foundation",
+  "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "9eef5ae1c8b410e52f6f29e15026f87b4aafb45d1c6a18dc3a486d45398bcad3",
+  "kernelSha256": "3b0ffba848fa5321b0a7e9e257cc2f952344c3afd1243665faf87c1c262135cf",
+  "assets": 42,
+  "chunks": 217,
+  "inventoryDigest": "206526d1e0d8a7e2ec50359d1d4c7806a37737f9d10bed5d0e9b32d9321c2ca9",
+  "parentTranslator": "8de5976ea52c43a7d31b2887e655ab0f7eef752c9125e407ed498d84c59a9625",
+  "candidateTranslator": "f6b2369d28d4b46889823c68bed05d789aa2ffc56ad11eb00ff60f2e724241cd",
+  "scope": "Offline signed resolver records, disposable directory, SQLite grants and simulated ledger",
+  "engines": [
+    {
+      "entry": "archived",
+      "tools": 33,
+      "authenticated": true,
+      "checkpointBlake3": "blake3:c4c71ba7ec790c42985c71a2f90c80a345d08edb81994b4076914e68aeb24e2f",
+      "preview": "draftId required"
+    },
+    {
+      "entry": "generated",
+      "tools": 33,
+      "authenticated": true,
+      "checkpointBlake3": "blake3:c4c71ba7ec790c42985c71a2f90c80a345d08edb81994b4076914e68aeb24e2f",
+      "preview": "blake3:c4c71ba7ec790c42985c71a2f90c80a345d08edb81994b4076914e68aeb24e2f"
+    }
+  ],
+  "hostedInstallationVerified": false,
+  "ledgerWrites": 0
+}

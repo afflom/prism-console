@@ -1,0 +1,18 @@
+{
+  "items": "installedPrisms",
+  "key": "uri",
+  "selection": "personalPins",
+  "store": "pins",
+  "keep": "kept",
+  "retain": ["!present personal"],
+  "record": "personal",
+  "flag": "pinned",
+  "ready": "member",
+  "subject": "subject",
+  "separator": "/",
+  "query": "personal",
+  "variables": ["ns", "dk"],
+  "result": "namespacePrisms.containers",
+  "refresh": "merged",
+  "clear": ["drawer"]
+}

@@ -1,0 +1,295 @@
+{
+  "type": "prism.self-generation.slot-rehearsal.v1",
+  "scope": "Packaged SQLite slot rehearsal — not a hosted publisher run",
+  "hostedInstallationVerified": false,
+  "releaseReady": false,
+  "node": "v22.23.2",
+  "browser": "Chrome 151.0.7922.34",
+  "package": {
+    "manifestSha256": "6d4f63efd243b6b1d592ae5d4107a4a3c0d1c74b9b9a5ee155d02e8ba35bfd99",
+    "managerBundleSha256": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+    "managerSourceBlake3": "blake3:10aeb2c97727958359ebdd8804c3f1b6802975aebfc65000ce489810c117475a",
+    "slotOpens": 9,
+    "resolverReads": 4013,
+    "escapedReads": 0,
+    "totalLedgerWrites": 125,
+    "reviewerLedgerWrites": {
+      "first": 0,
+      "second": 0
+    }
+  },
+  "ledgerSha256": "2072fafa67044873a43106464c1708155cab72114653d760f9dba4dcf340175c",
+  "identities": {
+    "account": "sha256:738948f618f033d2314de586275fc425857d0bef14f22b5ab6e501fa4ee7e4a0",
+    "agent": "sha256:1888b5a0914e7812eee3769ca563f05c457e7b2e78bebf792f70ae8292837b61",
+    "reviewer": "sha256:3c40979b95b6476a091f66b4e68b4c1607fd690575e1dc19bdf0302b15c48a30",
+    "agentRole": "contributor",
+    "agentDelegated": true
+  },
+  "protocolCheck": {
+    "authenticated": true,
+    "source": "blake3:10aeb2c97727958359ebdd8804c3f1b6802975aebfc65000ce489810c117475a",
+    "checkpointBlake3": "blake3:c10f25d88a36ee599c02298ec5c5f8edf51a994794c4be20a4a999854b7930b3",
+    "refused": 9
+  },
+  "agent": {
+    "processes": 3,
+    "readableFiles": [
+      "tests/self-generation-agent.mjs",
+      "tests/chunk-policy-inputs.mjs"
+    ],
+    "requests": 25,
+    "ownerKeySeen": false,
+    "trustedPinsSeen": false
+  },
+  "handoff": {
+    "outsideRepository": true,
+    "mode": "0600"
+  },
+  "reviewMode": "independent-review",
+  "readerPackageFiles": 240,
+  "reconfirmed": {
+    "head": "bdce40c9b3c021c3",
+    "state": "Running",
+    "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948"
+  },
+  "sessions": [
+    {
+      "step": "agent",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "ledgerSha256": "2072fafa67044873a43106464c1708155cab72114653d760f9dba4dcf340175c",
+      "responses": 25
+    },
+    {
+      "step": "browser",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "ledgerSha256": "2072fafa67044873a43106464c1708155cab72114653d760f9dba4dcf340175c",
+      "responses": 28
+    },
+    {
+      "step": "first-review",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "ledgerSha256": "2072fafa67044873a43106464c1708155cab72114653d760f9dba4dcf340175c",
+      "responses": 123
+    },
+    {
+      "step": "second-review",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "ledgerSha256": "2072fafa67044873a43106464c1708155cab72114653d760f9dba4dcf340175c",
+      "responses": 128
+    }
+  ],
+  "first": {
+    "referencePrefix": "edit-abc404a7289",
+    "sealed": true,
+    "checkpointBlake3": "blake3:abc404a7289f182edb8c3db7b5bedaa61de1cf54f4f7e6cfa116e2ef591a9464",
+    "edits": [
+      {
+        "op": "defineProjection",
+        "name": "CompilerIdentity",
+        "source": "compiler.record.BuildLineage",
+        "sha256": "feeab66f2400097037e89a05cc7dc6337f24e2f74b3b1b2083c16e1f96e803cb"
+      },
+      {
+        "op": "setProjection",
+        "service": "compiler.chunks",
+        "sha256": "957eca5cd0be6fb826f0a273bb029ae30fa097047d760049ce6a7c0290edf477"
+      }
+    ],
+    "bundleSha256": "adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66",
+    "bundleBytes": 8358638,
+    "bundleBlake3": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948",
+    "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9"
+  },
+  "second": {
+    "referencePrefix": "edit-52c527f1bdd",
+    "parentRefusals": [
+      "STALE_PROJECTION_TARGET",
+      "INVALID_PROJECTION_PATH",
+      "STALE_PROJECTION_TARGET"
+    ],
+    "edits": [
+      {
+        "op": "defineProjection",
+        "name": "KernelIdentity",
+        "source": "compiler.record.CompilerIdentity",
+        "sha256": "fc4653c46bd306853bab8937bfdf84deb4602edd4cf23f9daf873dd604ffc2c0"
+      },
+      {
+        "op": "setProjection",
+        "service": "compiler.chunks",
+        "path": [
+          "$branch",
+          1,
+          "$let",
+          1,
+          1,
+          "$let",
+          0,
+          1,
+          "artifacts",
+          "/artifacts/prism-workspace-source.json"
+        ],
+        "value": 24576,
+        "sha256": "8c2bd034cd0f45a07a4cd263e0b2d7b8d940a18bd68b870a425648faf1e3e0ee"
+      }
+    ],
+    "staleHead": "TESTNET_HEAD_CHANGED",
+    "builtOn": {
+      "head": "f8ed520f0c4192bc",
+      "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948",
+      "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9"
+    },
+    "upgraded": {
+      "head": "bb96760d30f43c7f",
+      "instance": "blake3:deb73bb758ffdd0f40e8c826b6739ee406d57b9e42ef5d0f560e0e2b2d9113b1",
+      "kernelSha256": "818e35ea1b8f46bbee0186308a3a3d18441eaa8e92a88c0b3bfb9706a409d90d"
+    },
+    "recovered": {
+      "head": "bdce40c9b3c021c3",
+      "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948",
+      "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9"
+    },
+    "successor": {
+      "bundleBlake3": "blake3:deb73bb758ffdd0f40e8c826b6739ee406d57b9e42ef5d0f560e0e2b2d9113b1",
+      "sourceBlake3": "blake3:6576fce50806c9a04fb11d56dbedd2b29ff2b832eec62556adfefebdcb7679f4",
+      "baseSource": "blake3:dc5b97078939a59a2f317d35b31c65b5c2b6b6ae833a961f053735967e1b49e3",
+      "kernelSha256": "818e35ea1b8f46bbee0186308a3a3d18441eaa8e92a88c0b3bfb9706a409d90d"
+    }
+  },
+  "testnet": {
+    "name": "self-generation",
+    "started": {
+      "head": "f8ed520f0c4192bc",
+      "state": "Running",
+      "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948"
+    },
+    "readback": {
+      "head": "bdce40c9b3c021c3",
+      "state": "Running",
+      "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948"
+    },
+    "graphicalRun": {
+      "head": "bdce40c9b3c021c3",
+      "instance": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948",
+      "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9",
+      "startup": "Active"
+    }
+  },
+  "reviews": [
+    {
+      "generation": "first",
+      "trustedRoot": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "reviewerKey": "sha256:3c40979b95b6476a091f66b4e68b4c1607fd690575e1dc19bdf0302b15c48a30",
+      "referencePrefix": "edit-abc404a7289",
+      "checkpointBlake3": "blake3:abc404a7289f182edb8c3db7b5bedaa61de1cf54f4f7e6cfa116e2ef591a9464",
+      "assembler": {
+        "tool": "wasm-tools",
+        "version": "1.258.0",
+        "target": "wasm32-wasip1",
+        "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+        "referencePrefix": "assembler-d026a5725b9ce9"
+      },
+      "bundleSha256": "adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66",
+      "returnedSha256": "adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66",
+      "bundleBlake3": "blake3:74c0525fced7421a2bef3b40eecc3a52e29a024b12442105bc51adc54099b948",
+      "bundleBytes": 8358638,
+      "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9",
+      "functions": 831,
+      "assets": 42,
+      "operations": 2,
+      "recordBindings": [
+        {
+          "source": "compiler.record.BuildLineage",
+          "columns": [
+            "sourceBlake3",
+            "kernelSha256"
+          ],
+          "previousLayout": "93c5036037b3447a3d143516107f2d4967007d258d32879d0ded3288dd28bb5a",
+          "callerLayout": "0a5a5153342a3deb3f565963d6a976b2a5169764e6ca08d50a43ce03980cc072",
+          "newDependency": "compiler.record.CompilerIdentity",
+          "dependencyLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08"
+        }
+      ],
+      "reads": 120,
+      "trace": {
+        "get_artifact": 117,
+        "rebuild_workspace": 2,
+        "open_revision": 1
+      },
+      "ledgerWrites": 0,
+      "workingDirectoryFiles": 0,
+      "admissionPassed": false,
+      "releaseReady": false
+    },
+    {
+      "generation": "second",
+      "trustedRoot": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "installation": "f200541f6506ee6ee498f0af9d3e78f1ddbe520646674adc326b71ac68a1a63e",
+      "reviewerKey": "sha256:3c40979b95b6476a091f66b4e68b4c1607fd690575e1dc19bdf0302b15c48a30",
+      "referencePrefix": "edit-52c527f1bdd",
+      "checkpointBlake3": "blake3:52c527f1bdd96989da9ef0998f4d656f41b02a7b232f500f611c9ea0f20a29fe",
+      "assembler": {
+        "tool": "wasm-tools",
+        "version": "1.258.0",
+        "target": "wasm32-wasip1",
+        "sha256": "d026a5725b9ce99ac0c3a5540830f49ced20394d1972acc72f6c886472ca85e5",
+        "referencePrefix": "assembler-d026a5725b9ce9"
+      },
+      "bundleSha256": "4253ec16f4dca2ce484cdf47a248356664d47c64fa4d3629103f11c2c16209d4",
+      "returnedSha256": "4253ec16f4dca2ce484cdf47a248356664d47c64fa4d3629103f11c2c16209d4",
+      "bundleBlake3": "blake3:deb73bb758ffdd0f40e8c826b6739ee406d57b9e42ef5d0f560e0e2b2d9113b1",
+      "bundleBytes": 8359540,
+      "kernelSha256": "818e35ea1b8f46bbee0186308a3a3d18441eaa8e92a88c0b3bfb9706a409d90d",
+      "functions": 832,
+      "assets": 42,
+      "operations": 4,
+      "recordBindings": [
+        {
+          "source": "compiler.record.BuildLineage",
+          "columns": [
+            "sourceBlake3",
+            "kernelSha256"
+          ],
+          "previousLayout": "93c5036037b3447a3d143516107f2d4967007d258d32879d0ded3288dd28bb5a",
+          "callerLayout": "0a5a5153342a3deb3f565963d6a976b2a5169764e6ca08d50a43ce03980cc072",
+          "newDependency": "compiler.record.CompilerIdentity",
+          "dependencyLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08"
+        },
+        {
+          "source": "compiler.record.CompilerIdentity",
+          "columns": [
+            "kernelSha256"
+          ],
+          "previousLayout": "62d7ca13a806c32ee7cf298e052332fedf7feeb2ef22a7dd8f7b9b0759bf8c08",
+          "callerLayout": "67232926dfcac158b55f15d4eed99ceb561e94db1839b7591a250cde620cdc80",
+          "newDependency": "compiler.record.KernelIdentity",
+          "dependencyLayout": "53864c459f875d369f2c1bcf58af381b570dc47da8c5ae5eb109202a35c7d86b"
+        }
+      ],
+      "reads": 125,
+      "trace": {
+        "get_artifact": 117,
+        "rebuild_workspace": 3,
+        "open_revision": 2,
+        "list": 2,
+        "run_testnet": 1
+      },
+      "ledgerWrites": 0,
+      "workingDirectoryFiles": 0,
+      "admissionPassed": false,
+      "testnet": {
+        "name": "self-generation",
+        "head": "bdce40c9b3c021c3",
+        "compiler": {
+          "sha256": "adfadb5e859b253edb98bfd489a0ee61c31ca8daf8df82a277610ab1db50cb66",
+          "kernelSha256": "23da8c3fcfc0f9d84f4253b699bda9f8db956cef961451b3a600ceff2af772f9",
+          "sourceBlake3": "blake3:dc5b97078939a59a2f317d35b31c65b5c2b6b6ae833a961f053735967e1b49e3"
+        },
+        "successorEdits": 2
+      },
+      "releaseReady": false
+    }
+  ]
+}

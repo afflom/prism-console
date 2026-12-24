@@ -7,7 +7,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {fixtureDirectory,loadHost} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
-const raw=readFileSync('build/collaborative-scm.json'),doc=JSON.parse(raw);
+const releaseModels=process.argv.includes('--release-models');
+const raw=readFileSync(releaseModels?'build/release-models.json':'build/collaborative-scm.json'),doc=JSON.parse(raw);
 const sha=v=>createHash('sha256').update(v).digest('hex');
 const origin='https://prism.uor.foundation';
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -42,6 +43,7 @@ async function author(name){
      }
      const res=await host.runKernelRequest(kernel,null,new Request(url,{method:'POST',headers:r.headers(),body:r.postData()}),url);
      const body=await res.json(),data=body.result?.structuredContent?.data;
+     if(actor.probe)await actor.probe(data,q);
      if(data?.releaseProposals){
        if(simulated.length)data.releaseProposals.push(...simulated);
        if(mutation==='hide'&&actor.submission)data.releaseProposals=data.releaseProposals.filter(x=>x.candidateUuid!==actor.submission);
@@ -126,7 +128,7 @@ async function submit({actor,id,operation,card,receipt},failure){
  history.push({draft:receipt,proposal:sha(row.candidateUuid).slice(0,14),log:row.logIndex,author:sha(actor.raw).slice(0,8),readBeforeDismiss:true});
  return row;
 }
-try{
+async function collaboration(){
  const alice=await author('author-one'),bob=await author('author-two');
  const first=await seal(alice,'first-change',op('shared','first'));
  const privateDrafts=await gql('query($dk:String){workspaceDrafts(draftKey:$dk)}',{dk:bob.headers['x-uor-draft-key']},bob.headers);
@@ -203,8 +205,14 @@ try{
  await card(row(14)).waitFor();
  assert.equal(await list.locator('article').count(),12);
  assert.deepEqual(errors,[]);
- writeFileSync('build/scm-collaboration.json',JSON.stringify({journey:'J-26',bundle:sha(raw),chromium:browser.version(),
+ writeFileSync(releaseModels?'build/release-collaboration.json':'build/scm-collaboration.json',JSON.stringify({journey:'J-26',bundle:sha(raw),chromium:browser.version(),
    history,series:[1,1,2],reproduced:true,cleanRebase:true,conflictRefused:true,resolutionSubmitted:true,
    alteredSigningBytesRefused:true,missingReadbackRetained:true,distinctApprovalCheck:true,blockerRefused:true,
    pagesChecked:2,refreshAfterInsert:true},null,2)+'\n');
+}
+try{
+ if(releaseModels&&!process.argv.includes('--collaboration')){
+   const {reviewInBrowser}=await import('./release-models-browser.mjs');
+   await reviewInBrowser({author,seal,submit,op,parent,errors});
+ }else await collaboration();
 }finally{await browser.close()}

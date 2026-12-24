@@ -2,6 +2,7 @@ import {releasePartGuards} from './handoff-part-read.mjs';
 import {editedGuards} from './testnet-receipt-editor.mjs';
 import {sharedGuards} from './testnet-result-model.mjs';
 import {namedGuards} from './testnet-browser-guards.mjs';
+import {tableText} from './handoff-review.mjs';
 // Reviewed development installation. Only sanctioned input bindings can
 // introduce draft or release data into a read-only calculation.
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ export function inputsFor(scope,original){
  if(scope==='handoff'){select('integer','edits','parts','files','operations');select('text','summary','target','version')}
  return fields;
 }
-export function browserGuardProgram(catalog,upload){
+export function browserGuardProgram(catalog,upload,compact=false){
  const guards={upload,
   handoff:[['equal','name','prism_workspace_draft'],['equal','arity',12],['equal','hasUploads',true],['equal','hasRecords',true],
     ['same','records','parts'],['same','count','parts'],['greater','count',0]],
@@ -43,6 +44,7 @@ export function browserGuardProgram(catalog,upload){
  if(Object.hasOwn(catalog.browserGuards,'releasePart'))Object.assign(guards,releasePartGuards());
  assert.deepEqual(catalog.browserGuards,guards);
  assert.ok(!Object.hasOwn(catalog,'uploadChecks'));
+ if(compact)return tableText('guards',catalog.browserGuards);
  const field=k=>Array.isArray(k)?'facts'+k.map(part=>'?.['+JSON.stringify(part)+']').join(''):'facts['+JSON.stringify(k)+']';
  const signs={same:'===',equal:'===',greater:'>',maximum:'<='};
  return 'const workspaceGuards={'+Object.entries(guards).map(([name,tests])=>

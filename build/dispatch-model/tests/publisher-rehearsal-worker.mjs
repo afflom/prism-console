@@ -15,65 +15,9 @@ const raw = fs.readFileSync(bundlePath);
 const bundle = JSON.parse(raw);
 const directory = JSON.parse(fs.readFileSync(dirJsonPath, 'utf8'));
 
-const ledger = new DatabaseSync(ledgerDbPath);
-ledger.exec(`
-  CREATE TABLE IF NOT EXISTS entries(uuid TEXT PRIMARY KEY, log_index INTEGER NOT NULL, entry_json TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS idx(tag TEXT NOT NULL, uuid TEXT NOT NULL, PRIMARY KEY(tag, uuid));
-  CREATE TABLE IF NOT EXISTS seq(k TEXT PRIMARY KEY, v INTEGER NOT NULL);
-  INSERT OR IGNORE INTO seq(k, v) VALUES('log_index', 4500000000);
-`);
-
-globalThis.fetch = async (url, init = {}) => {
-  const uStr = String(url);
-  if (uStr.startsWith('https://rekor.sigstore.dev/api/v1/index/retrieve')) {
-    const reqB = JSON.parse(init.body || '{}');
-    const rows = ledger.prepare('SELECT uuid FROM idx WHERE tag=? ORDER BY uuid').all(reqB.hash);
-    return new Response(JSON.stringify(rows.map(r => r.uuid)), { status: 200, headers: { 'content-type': 'application/json' } });
-  }
-  if (uStr.startsWith('https://rekor.sigstore.dev/api/v1/log/entries/retrieve')) {
-    const reqB = JSON.parse(init.body || '{}');
-    const rows = (reqB.entryUUIDs || []).flatMap(u => {
-      const hit = ledger.prepare('SELECT entry_json FROM entries WHERE uuid=?').get(u);
-      return hit ? [{ [u]: JSON.parse(hit.entry_json) }] : [];
-    });
-    return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
-  }
-  if (uStr === 'https://rekor.sigstore.dev/api/v1/log/entries' && init.method === 'POST') {
-    const bodyObj = JSON.parse(init.body || '{}');
-    const pl1 = Buffer.from(bodyObj.spec.content.envelope.payload, 'base64').toString('utf8');
-    const stmtStr = Buffer.from(pl1, 'base64').toString('utf8');
-    const stmt = JSON.parse(stmtStr);
-    const uuid = '3f28651b144fe93c' + sha256(stmtStr);
-    ledger.exec('BEGIN IMMEDIATE');
-    let entry;
-    try {
-      const existing = ledger.prepare('SELECT entry_json FROM entries WHERE uuid=?').get(uuid);
-      if (existing) {
-        entry = JSON.parse(existing.entry_json);
-      } else {
-        const li = ledger.prepare("SELECT v FROM seq WHERE k='log_index'").get().v;
-        ledger.prepare("UPDATE seq SET v=? WHERE k='log_index'").run(li + 1);
-        entry = {
-          logIndex: li,
-          integratedTime: Math.floor(Date.now() / 1000),
-          body: Buffer.from(JSON.stringify(bodyObj)).toString('base64'),
-          attestation: { data: Buffer.from(stmtStr).toString('base64') }
-        };
-        ledger.prepare('INSERT INTO entries(uuid, log_index, entry_json) VALUES(?, ?, ?)').run(uuid, li, JSON.stringify(entry));
-        for (const s of stmt.subject || []) {
-          const dg = s?.digest?.sha256;
-          if (dg) ledger.prepare('INSERT OR IGNORE INTO idx(tag, uuid) VALUES(?, ?)').run('sha256:' + dg, uuid);
-        }
-      }
-      ledger.exec('COMMIT');
-    } catch (err) {
-      ledger.exec('ROLLBACK');
-      throw err;
-    }
-    return new Response(JSON.stringify({ [uuid]: entry }), { status: 201, headers: { 'content-type': 'application/json' } });
-  }
-  throw new Error('Unexpected outbound fetch blocked in cold worker: ' + uStr);
-};
+import {openLedger} from './rehearsal-ledger.mjs';
+const {ledger,fetch}=openLedger(ledgerDbPath);
+globalThis.fetch=fetch;
 
 // Persistent disk-backed OAuth 2.1 grant store (shared only via SQLite file).
 {

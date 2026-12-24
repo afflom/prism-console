@@ -1,0 +1,105 @@
+{
+  "type": "prism.account-profile.review.v1",
+  "input": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+  "image": "32ea416e75320c6fed7fe4451a466c566cd7620b5bbeda86c49f49b935f11baa",
+  "edited": "0a1f44a2f6831fc62344eb8035f31ebe816137ddab12621a415b0e148afcf0bc",
+  "sizes": {
+    "parent": 8353263,
+    "image": 8373204,
+    "edited": 8373214
+  },
+  "counts": {
+    "parent": {
+      "modelTargets": 22,
+      "generic": 22,
+      "modelTargetCallbacks": 663,
+      "genericCallbacks": 166
+    },
+    "image": {
+      "modelTargets": 22,
+      "generic": 22,
+      "modelTargetCallbacks": 645,
+      "genericCallbacks": 166
+    },
+    "edited": {
+      "modelTargets": 22,
+      "generic": 22,
+      "modelTargetCallbacks": 645,
+      "genericCallbacks": 166
+    }
+  },
+  "roles": {
+    "parent": {
+      "library": 18,
+      "mixed": 0,
+      "model": 0,
+      "callbacks": 18
+    },
+    "image": {
+      "library": 0,
+      "mixed": 0,
+      "model": 23,
+      "callbacks": 0
+    },
+    "edited": {
+      "library": 0,
+      "mixed": 0,
+      "model": 23,
+      "callbacks": 0
+    }
+  },
+  "totals": {
+    "parent": {
+      "libraryAndMixed": 829,
+      "library": 826,
+      "mixed": 3,
+      "modelDerived": 130,
+      "reported": 829
+    },
+    "image": {
+      "libraryAndMixed": 811,
+      "library": 808,
+      "mixed": 3,
+      "modelDerived": 153,
+      "reported": 811
+    },
+    "edited": {
+      "libraryAndMixed": 811,
+      "library": 808,
+      "mixed": 3,
+      "modelDerived": 153,
+      "reported": 811
+    }
+  },
+  "browser": {
+    "image": "32ea416e75320c6fed7fe4451a466c566cd7620b5bbeda86c49f49b935f11baa",
+    "chromium": "159.0.8154.107",
+    "edits": [
+      {
+        "op": "setAccountSelectionPolicy",
+        "value": "certificate-first"
+      },
+      {
+        "op": "setAccountGuestLabel",
+        "value": "Visitor"
+      }
+    ],
+    "refused": "INVALID_EDIT_TEXT"
+  },
+  "refused": {
+    "a changed storage key": "Expected values to be strictly deep-equal:",
+    "an unknown selection policy": "Unknown account selection policy",
+    "a reordered selection policy": "Expected values to be strictly deep-equal:",
+    "a changed locked label": "Unexpected account display default lockedPill",
+    "a markup guest label": "Invalid guest display label",
+    "an empty account label": "Invalid account label text dnd",
+    "a marker without a model": "Expected values to be strictly equal:",
+    "a second marker": "Missing or repeated account profile projection",
+    "the program pasted in place of the marker": "Missing or repeated account profile projection",
+    "a changed program binding": "Account profile program does not come from the model binding",
+    "a controller that does not project the profile": "Account profile program does not come from the model binding",
+    "a marker moved outside the account segment": "Account profile marker must follow the role label binding",
+    "a changed adapter in the served page only": "Mismatch in accountProfile at 8639",
+    "a changed authorization write in the served page only": "Mismatch in accountProfile at 8639"
+  }
+}

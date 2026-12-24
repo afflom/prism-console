@@ -1,0 +1,12 @@
+{
+  "actor": [
+    {"read":"holderQuery","field":"whoAmI","subject":"uri"},
+    {"read":"accountQuery","field":"userAccount","record":"account","key":"publicKeyRaw","revoked":"revoked","active":false},
+    {"read":"resourceQuery","field":"resolveResource","view":"profileView","revoked":"revoked"}
+  ],
+  "steps":["call","binding","body","anchors","attest","recheck","reply"],
+  "missing":{"answer":"missing","field":"missing"},
+  "lookahead":1,
+  "peer":"peer",
+  "reply":{"answer":"verified","nonce":"nonce","challenge":"challenge","peer":"peer","principal":"principal","revision":"revision","statements":"statements","time":"verifiedAt"}
+}

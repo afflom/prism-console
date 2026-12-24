@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
 import {assembleComponent} from './component.mjs';
+import {compileCoverage} from './compile-coverage.mjs';
 import {identify} from './subject.mjs';
 
 const sha=value=>createHash('sha256').update(value).digest('hex');
@@ -13,7 +14,7 @@ const b3=value=>'blake3:'+Buffer.from(blake3(Buffer.from(value))).toString('hex'
 const assetBytes=item=>item.bodyText!==undefined?Buffer.from(item.bodyText,'utf8'):Buffer.from(item.bodyBase64,'base64');
 const modelKappa=doc=>{const copy=structuredClone(doc);delete copy.modelKappa;return b3(canonical(copy));};
 
-export function reviewCompileTargets(raw,receipt){
+export function reviewCompileTargets(raw,receipt,evidence){
  assert.equal(typeof raw,'string');
  const bundle=JSON.parse(raw);
  assert.deepEqual(Object.keys(bundle),['manifest','assets','chunkManifest','wasmBase64']);
@@ -119,12 +120,8 @@ export function reviewCompileTargets(raw,receipt){
  assert.equal(emission.modelKappa,modelKappa(emission));
  assert.equal(emission.specVersion,source.version);
  assert.equal(emission.admissionKernelVersion,bundle.manifest.admissionKernelVersion);
- const modeled=library.kernel.functions.filter(row=>row.derive).length;
- const inherited=library.kernel.functions.filter(row=>!row.derive||row.body||row.fragments).length;
- const coverage={modeledFunctions:modeled,importedOrMixed:inherited,inheritedHandlers:Object.keys(library.handlers??{}).length,
-   inPrismRuntimeComplete:false,graphicalAuthoringOnly:false};
- assert.deepEqual(receipt.runtimeCoverage,coverage);
- assert.equal(modeled,library.kernel.functions.length);
+ const coverage=compileCoverage(raw,source,library,doc('/artifacts/runtime-capabilities.json'),ruleTable,receipt.runtimeCoverage,evidence);
+
 
  // Release subject and parent lineage.
  const identified=identify(raw,component);

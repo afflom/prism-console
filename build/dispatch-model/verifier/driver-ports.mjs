@@ -1,5 +1,7 @@
-import {expandDriverGroups} from './driver-instructions.mjs';
+import {marker as signingMarker,signingParts} from './draft-signing.mjs';
+import {expandDriverGroups,usesDisplaySession} from './driver-instructions.mjs';
 import {edgeProtocol} from './protocol.mjs';
+import {signedPieces} from './compact-image.mjs';
 import {recoveryBinding} from './recovery.mjs';
 // Independent reference printer. Resolve only operands defined earlier in the
 // same function. Never load or execute the candidate's translator here.
@@ -116,7 +118,9 @@ export function sections(source,drivers){
        else if(op==='parameter'){
          assert.ok(Number.isInteger(value)&&value>=0&&value<arity);terms.push('p'+value);
        }else if(op==='reference'){
-         assert.ok(refs.includes(value));terms.push(value==='memory'?'u8m':value);
+         const session=value==='drawerRequest'&&key==='stateWrites'&&name==='sessionLocked'&&
+          usesDisplaySession(source.runtime.services['compiler.driverModule']);
+         assert.ok(session||refs.includes(value));terms.push(value==='memory'?'u8m':value);
        }else{
          assert.ok(Object.hasOwn(words,op),op);
          const form=words[op],inputs=[...form.matchAll(/@(\d)/g)];
@@ -188,8 +192,13 @@ export function edgePieces(drivers,runtime,blocks){
    else{
      const fragments=host[i+1].split('@prism:issuerBindings@');
      assert.equal(fragments.length,2);
-     result.push(['library',fragments[0]],['driverModel',blocks.issuerBindings],['library',fragments[1]]);
+     result.push(['library',fragments[0]],['driverModel',blocks.issuerBindings]);
+     const [projection]=signingParts(runtime,drivers);
+     if(projection){
+       const [left,right]=fragments[1].split(signingMarker);
+       result.push(['library',left],['driverModel',projection],['library',right]);
+     }else result.push(['library',fragments[1]]);
    }
  }
- return result;
+ return signedPieces(result,runtime);
 }

@@ -1,0 +1,36 @@
+{
+  "type": "prism.handoff-review.comparison.v1",
+  "engine": "portable",
+  "prior": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+  "image": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "edited": "5b9729a24f2f0f853895030aa616f9308cce3fce6490bd52761196a95076cfe1",
+  "refusedEdits": [
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT_FIELD",
+    "UNSUPPORTED_EDIT_FIELD"
+  ],
+  "comparison": "valid records and stated cases",
+  "compared": 187,
+  "accepted": 30,
+  "refused": 157,
+  "refusedInOtherWords": 0,
+  "limits": {
+    "installed": [
+      38500,
+      38501
+    ],
+    "edited": [
+      30000,
+      30001
+    ]
+  }
+}

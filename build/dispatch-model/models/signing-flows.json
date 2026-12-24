@@ -1,0 +1,308 @@
+{
+ "type":"prism.signing.flows.v1",
+ "method":"tools/call",
+ "custody":{"algorithm":"Ed25519","uses":["sign","verify"],"channel":"custody"},
+ "messages":{"keyAdded":"New key appended to custody vault (enrolled key preserved): {made.publicKeyRaw:12}"},
+ "steps":{"readable":"Unreadable draft entry.|is broken 0","kernel":"Unreadable release kernel.|present kernel"},
+ "gone":["open","empty"],
+ "writes":["state.custody","state.custodyUnissued","state.issuance","state.vaultKeys"],
+ "finds":{"proposal":["same row.candidateUuid proposal","same row.proposal proposal"],"candidate":["same row.candidateUuid proposal"],"stored":["present row.artifactUuid"],"made":[["same row.status desk.terms.promoted","same row.candidateRevision head"]],"reviewed":[["is fresh true","is actionable true","!present id"],["is fresh true","is actionable true","same row.candidateUuid id"]],"open":[["is row.admission.eligible true","is row.admission.admissible true","!present row.admission.contradictions.length","!present row.blockers.length"]],"promotable":[["is open true","within quorum count","same row.status desk.terms.ready"]],"build":["model needsBuild draft"],"personal":["same row.targetLayer desk.terms.personal"],"shared":["!same row.targetLayer desk.terms.personal"],"partial":["!present row.complete"],"absent":["!present row"]},
+ "values":{"ruling":["with",{"count":["size",["unique",["pluck",["else","row.approvals","=[]"],"'approverUri"]]],"open":["holds","desk.finds.open"]},{"count":"count","blocked":["not","open"],"promotable":["holds","desk.finds.promotable"],"promoted":["not",["differs","row.status","desk.terms.promoted"]]}],"visible":["with",{"filter":["or",["entry","'scm-validity-filter"],"desk.queue.filter"],"order":["entry","'scm-sort"],"query":["lower",["entry","'scm-search"]]},{"way":["or",["at","desk.queue.orders","order"],["at","desk.queue.orders","desk.queue.order"]],"ways":["list",["concat",["or",["at","desk.queue.filters","filter"],"=[]"],"=[\"is hit true\"]"]]},{"rows":["sorted",["rows","state.lastProposals","ways",{"terms":"desk.terms","actionable":["actionable","row"],"hit":["includes",["lower",["json","row"]],"query"]}],["at","way","=0"],["at","way","=1"]],"key":["json",["list","filter","order","query"]]}],"reviewed":["with",{"rows":["visible"]},{"fresh":["same","rows","shown"]},["or",["at",["rows","rows","desk.finds.reviewed",{"actionable":["actionable","row"]}],"=0"],"=null"]]},
+ "flows":{
+  "none":[],
+  "ensureKey":[
+   {"do":"custody","as":"found"},
+   {"if":[["present found.publicKeyRaw","!present state.custodyUnissued"]],"return":"found"},
+   {"do":["newKey","desk.custody.algorithm","desk.custody.uses"],"as":"made"},
+   {"let":{"active":["or",["not","state.custody"],"state.custodyUnissued"]},"do":["saveKey","made","active"],"as":"state.vaultKeys"},
+   {"if":"present active","let":{"state.custody":"made","state.issuance":"=null","state.custodyUnissued":"=true"}},
+   {"if":"!present active","do":["notice","desk.custody.channel",["message","'keyAdded"]]},
+   {"do":"summary"},
+   {"return":"made"}
+  ],
+  "promote":[
+   {"let":{"status":"'scm-sign-status","selected":["copy",["reviewed","proposal"]]},"do":"promoting","failed":"signingFailed"},
+   {"return":"out"}
+  ],
+  "signingFailed":[
+   {"do":["note","status","'signingFailed"]}
+  ],
+  "promoting":[
+   {"do":"custody"},
+   {"let":{"custody":"state.custody"},"check":"maintainer"},
+   {"let":{"signer":"custody.publicKeyRaw"},"do":["note","status","'loading"]},
+   {"do":"head","as":"parent"},
+   {"do":["request","'signing",{"p":"proposal","r":"desk.terms.role"}],"as":"payloads"},
+   {"check":"payloads"},
+   {"let":{"current":["reviewed","proposal"],"listed":["or","payloads.stagedArtifacts","=[]"],"staged":["or","selected.stagedArtifacts","=[]"],"split":["isList","payloads.stagedArtifacts"]},"check":"selected"},
+   {"if":"is split true","do":"countersign"},
+   {"let":{"row":["at",["rows","state.lastProposals","desk.finds.proposal"],"=0"]}},
+   {"if":"present row","let":{"ruling":["ruling","row"]}},
+   {"let":{"waits":["differs","row.status","desk.terms.ready"]},"check":"open"},
+   {"if":"is waits false","check":"promotable"},
+   {"let":{"actionable":["actionable","row"],"current":["reviewed","proposal"]},"check":"actionable","do":["confirmReview","=null"]},
+   {"if":"is waits true","do":"approve"},
+   {"do":["note","status","'visible"]},
+   {"do":["settle","'promotion",{"p":"proposal"},"'awaitApproval"],"as":"wire"},
+   {"let":{"prepared":["frozen","wire"]},"check":"promotion","do":["checkReview","prepared","row","'promotion"],"as":"promotion"},
+   {"if":"is waits true","do":"approved"},
+   {"let":{"current":["reviewed","proposal"]},"check":"stable","do":["request","'queue",{},{}],"as":"queue"},
+   {"let":{"found":["or",["rows","queue.releaseProposals","desk.finds.candidate"],"=[]"],"count":"found.length","fresh":["at","found","=0"],"unchanged":["same","fresh.operations","row.operations"]}},
+   {"if":"present fresh","let":{"ruling":["ruling","fresh"]}},
+   {"check":"quorum","do":["requireCurrent","selected","signer","parent"]},
+   {"do":["sign","prepared","prepared.paeBase64","signer"],"as":"envelope"},
+   {"do":["settle","'deploy",{"p":"proposal","d":"envelope"},"'awaitDeploy"],"as":"out"},
+   {"do":["note","status","'promoted"]},
+   {"do":["notice","desk.terms.channel",["message","'live"]]},
+   {"do":"reload"}
+  ],
+  "approve":[
+   {"do":["note","status","'approve"]},
+   {"do":["settle","'approval",{"p":"proposal"},"'awaitCountersign"],"as":"wire"},
+   {"let":{"prepared":["frozen","wire"]}},
+   {"if":"present prepared.paeBase64","do":"approving"}
+  ],
+  "approving":[
+   {"do":["checkReview","prepared","row","'approval"]},
+   {"let":{"current":["reviewed","proposal"]},"check":"unchanged"},
+   {"check":"signer","do":["requireCurrent","selected","signer","parent"]},
+   {"do":["sign","prepared","prepared.paeBase64","signer"],"as":"envelope"},
+   {"do":["request","'approve",{"p":"proposal","d":"envelope"}],"as":"approval"}
+  ],
+  "approved":[
+   {"let":{"receipt":["spelled","approval.approvalUuid","=80","'0123456789abcdef"],"indexed":["integer","approval.rekorLogIndex"]},"check":"approved"},
+   {"do":["confirmReview",{"candidateUuid":"proposal","releaseKappa":"promotion.releaseKappa","approvalUuid":"approval.approvalUuid","logIndex":"approval.rekorLogIndex","parent":"promotion.predecessorRevision","target":"promotion.targetRevision","targetVersion":"promotion.targetVersion","operations":["digest",["canon","row.operations"]]}]}
+  ],
+  "countersign":[
+   {"let":{"waiting":["ranked",["rows","payloads.stagedArtifacts","desk.finds.stored"],"'kind","desk.staging.last"],"total":"waiting.length","done":"=0","credits":"desk.staging.credits","controller":{"credits":["at","credits","=0"],"minCredits":["at","credits","=1"],"maxCredits":["at","credits","=2"],"consecutiveFailures":"=0"}},"do":"countersigning"}
+  ],
+  "countersigning":[
+   {"if":"!present waiting.length","return":""},
+   {"let":{"window":["most","controller.minCredits","controller.credits"],"batch":["after","waiting","=0","window"],"waiting":["after","waiting","window"],"done":["sum","done","batch.length"]},"do":["note","status","'countersign"]},
+   {"do":["together","'countersignOne","batch",["these","proposal","selected","signer","controller"]]},
+   {"do":"countersigning"}
+  ],
+  "countersignOne":[
+   {"let":{"ask":{"p":"proposal","u":"item.artifactUuid"}},"do":["request","'countersign","ask"],"as":"wire"},
+   {"let":{"prepared":["frozen","wire"]},"check":"countersign","at":"ask.u","do":["checkPart","prepared","selected","item"]},
+   {"do":["requireCurrent","selected","signer"]},
+   {"do":["sign","prepared","prepared.paeBase64","signer"],"as":"envelope"},
+   {"do":["request","'countersigned",["join","ask",{"d":"envelope"}]]}
+  ],
+  "signRow":[
+   {"let":{"actionable":["actionable","row"]}},
+   {"if":["!present trusted","is actionable false","present state.sessionLocked","present button.disabled"],"return":""},
+   {"let":{"held":["list","button"]},"do":["hold","held","=true"]},
+   {"let":{"signer":"state.custody.publicKeyRaw"},"do":"signingRow","caught":"rowFailed","after":"rowDone"}
+  ],
+  "signingRow":[
+   {"do":"reload"},
+   {"let":{"current":["reviewed","row.candidateUuid"]},"check":"row","do":["promote",{"proposal":"row.candidateUuid"}]}
+  ],
+  "rowFailed":[
+   {"do":["write","'scm-sign-status","error"]}
+  ],
+  "rowDone":[
+   {"do":["hold","held","=false"]}
+  ],
+  "dismiss":[
+   {"let":{"status":"'scm-drafts-status"},"do":"dismissing","failed":"dismissFailed"}
+  ],
+  "dismissFailed":[
+   {"do":["note","status","'dismissFailed"]}
+  ],
+  "dismissing":[
+   {"do":"custody"},
+   {"if":"present sealed","do":"key","as":"dk","caught":"none"},
+   {"let":{"dk":["or","dk","=null"]},"do":["note","status","'dismissing"]},
+   {"do":["request","'dismiss",{"id":"id","dk":"dk"},["headers","dk"]]},
+   {"do":["drafts",{"opts":{}}]}
+  ],
+  "setScope":[
+   {"let":{"shared":["differs","scope","desk.terms.personal"],"owner":["owner"],"label":"'systemScope"}},
+   {"if":"is shared true","let":{"scope":"desk.terms.system"}},
+   {"if":"is shared false","let":{"label":"'personalScope"}},
+   {"do":["keepScope","scope"]},
+   {"do":["hide","'scm-personal-panel","shared"]},
+   {"do":["mark","'scm-scope-personal-btn",["not","shared"]]},
+   {"do":["mark","'scm-scope-system-btn","shared"]},
+   {"do":["note","'scm-scope-label","label"]},
+   {"if":"is shared false","do":"startPrisms"}
+  ],
+  "rebase":[
+   {"do":["request","'history",{},{}],"as":"history"},
+   {"let":{"head":"live.revision","walked":"=[]","conflicts":"=[]"},"do":"walk"},
+   {"if":"present conflicts.length","let":{"operations":["json","conflicts"]},"do":["stop",["worded","desk.errors.conflict"]]},
+   {"let":{"head":"live.revision","kept":"operations","operations":["json","draft.operations","=2"]}},
+   {"let":{"text":["worded","desk.errors.rebase"],"operations":"kept"}},
+   {"do":["confirm","text"],"as":"agreed"},
+   {"if":"!present agreed","do":["stop","desk.errors.cancelled"]}
+  ],
+  "walk":[
+   {"let":{"moved":["differs","head","draft.expectedRevision"]}},
+   {"if":"is moved false","return":""},
+   {"let":{"seen":["includes","walked","head"]},"check":"acyclic"},
+   {"let":{"walked":["concat","walked",["list","head"]],"found":["rows","history","desk.finds.made"],"count":"found.length","listed":["isList","found.0.operations"]},"check":"parent"},
+   {"let":{"conflicts":["concat","conflicts",["touching","found.0.operations","draft.operations"]],"head":"found.0.expectedRevision"},"do":"walk"}
+  ],
+  "publish":[
+   {"let":{"status":["shown","'scm-personal-status","'scm-drafts-status"]},"do":"publishing","failed":"publishFailed"},
+   {"return":"reply"}
+  ],
+  "publishFailed":[
+   {"do":["log","'error","'Personal publish failed:"]},
+   {"do":["note","status","'publishFailed"]}
+  ],
+  "publishing":[
+   {"do":"custody"},
+   {"let":{"custody":"state.custody"},"check":"publisher"},
+   {"let":{"visibility":["or","visibility","draft.defaultVisibility","desk.terms.private"],"namespace":["or","draft.targetNamespace",["owner"]],"pm":["or","draft.prismModel","=null"]}},
+   {"do":"key","as":"dk","caught":"none"},
+   {"let":{"dk":["or","dk","=null"]}},
+   {"if":"same visibility desk.terms.private","let":{"key":"dk"},"check":"sealed"},
+   {"do":["note","status","'personalPrepare"]},
+   {"let":{"ops":"=null","bare":["isList","draft.operations"]}},
+   {"if":[["!present pm","is bare true"]],"let":{"ops":"draft.operations"}},
+   {"let":{"ask":{"ns":"namespace","pm":"pm","ops":"ops","ver":["or","draft.targetVersion","pm.version","=null"],"sum":["or","draft.summary","draft.title","=null"],"vis":"visibility","dk":"dk"}},"do":"head","as":"before"},
+   {"do":["request","'commit","ask",["headers","dk"]],"as":"prepared"},
+   {"if":"!present prepared.dssePaeBase64","do":["stop",["or","prepared.error","desk.errors.commit"]]},
+   {"do":["note","status","'personalSign"]},
+   {"do":["checkCommit","prepared","ask"],"as":"owner"},
+   {"do":["sign","prepared","prepared.dssePaeBase64","state.custody.publicKeyRaw"],"as":"envelope"},
+   {"let":{"current":["identity"]},"check":"owner","do":["note","status","'personalPublish"]},
+   {"do":["request","'publish",{"d":"envelope","ns":"namespace","did":["or","draft.draftId","=null"]},["headers","dk"]],"as":"reply"},
+   {"if":"!present reply.published","do":["stop",["or","reply.error","desk.errors.publish"]]},
+   {"do":["recordCommit","owner","prepared","reply","before"]},
+   {"if":"present draft.draftId","do":"dropDraft"},
+   {"do":["note","status","'personalPublished"]},
+   {"do":["notice","desk.terms.channel",["message","'personalNotice"]]},
+   {"do":["drafts",{"opts":{"preservePersonalStatus":"=true"}}]},
+   {"do":["prisms",{"preserveStatus":"=true"}],"as":"listed"},
+   {"if":"present draft.draftId","do":["dropCards","'scm-personal-drafts-list","'h4",["text","draft.draftId","' "]]},
+   {"let":{"known":["find","listed","'uri","reply.uri"]}},
+   {"if":"!present known","do":["addCard","'scm-personal-prisms-list","'published",{"item":"reply","visibility":"visibility"}]}
+  ],
+  "dropDraft":[
+   {"let":{"old":"=null"}},
+   {"if":"present draft.sealed","let":{"old":"dk"}},
+   {"do":["request","'dismiss",{"id":"draft.draftId","dk":"old"},["headers","old"]],"caught":"dropFailed"}
+  ],
+  "dropFailed":[
+   {"do":["log","'warn","'Draft dismiss warning:"]}
+  ],
+  "stageAsset":[
+   {"let":{"limit":["partLimit"],"pieces":["pieces","path","bytes","limit"],"count":"pieces.length","chunks":"=[]","index":"=0"}},
+   {"each":"pieces","do":"stagePart"},
+   {"return":{"blake3":["digest","bytes"],"chunks":"chunks"}}
+  ],
+  "stagePart":[
+   {"let":{"at":["text","path","'#","index"]},"do":["call",{"name":"desk.staging.tool","arguments":{"path":"path","contentType":"contentType","contentBase64":["base64","item"],"maxChunkBytes":"limit","chunkIndex":"index","chunkCount":"count"}},{"requireAuth":"=true"}],"as":"reply"},
+   {"let":{"body":["or","reply.structuredContent","reply"],"chunk":"body.chunks.0"},"check":"chunk","at":"at"},
+   {"let":{"document":["statement",["join","chunk",{"payloadType":"desk.staging.payloadType"}]],"subject":"document.subject","part":"document.predicate","own":["measured","item"],"size":"own.size","digest":"own.digest"},"check":"part","do":"ready"},
+   {"do":["sign",{"payloadType":"desk.staging.payloadType","payloadBase64":"chunk.payloadBase64"},"chunk.dssePaeBase64","signer"],"as":"envelope"},
+   {"do":["settle","'stage",{"d":"envelope"}],"as":"reply"},
+   {"check":"stored","at":"at","do":["sha256",["encoded",["canon","part"]]],"as":"hash"},
+   {"let":{"made":["concat","made",["list",{"kind":"desk.staging.part","artifactUuid":"reply.artifactUuid","predicateSha256":"hash","label":"chunk.path","path":"chunk.path","blake3":"chunk.blake3","tagSha256":"chunk.tagSha256","emissionReceipt":"chunk.emissionReceipt","admissionSealSha256":"chunk.admissionSealSha256"}]],"chunks":["concat","chunks",["list",{"tagSha256":"chunk.tagSha256","blake3":"chunk.blake3"}]],"index":["sum","index","=1"]}}
+  ],
+  "ready":[
+   {"let":{"current":["identity"]},"check":"draft"}
+  ],
+  "stageRelease":[
+   {"let":{"bundle":"release.bundle","kernel":"receipt.kernel","wasm":["bytes","bundle.wasmBase64"],"files":["entries","bundle.assets"]},"check":"kernel"},
+   {"each":"files","do":"stageFile"},
+   {"let":{"path":["at","desk.staging.bundle","=0"],"contentType":["at","desk.staging.bundle","=1"],"bytes":["encoded",["json","bundle"]]},"do":"stageAsset","as":"staged"},
+   {"let":{"expected":"receipt.bundleBlake3"},"check":"bundle","do":["sha256",["encoded",["text","desk.staging.package","kernel.sha256"]]],"as":"blob"},
+   {"let":{"tags":["pluck","staged.chunks","'tagSha256"],"facts":{"kernelSha256":"kernel.sha256","kernelBlake3":"kernel.blake3","kernelBundleBlake3":"receipt.bundleBlake3","bytes":"wasm.length","version":"version","blobTagSha256":"blob","kernelChunks":"staged.chunks","requiredChunkTags":"tags"}},"do":["request","'head",{"ks":"kernel.sha256","kb":"kernel.blake3","kbb":"receipt.bundleBlake3","b":"wasm.length","kc":"staged.chunks","rt":"tags","bt":"blob","mk":["or","bundle.manifest.modelKappa","kernel.blake3"],"cmk":["or","bundle.manifest.compressionModelKappa","kernel.blake3"],"v":"version"}],"as":"wire"},
+   {"let":{"pae":["else","wire.dssePaeBase64","wire.paeBase64"],"prepared":["frozen",["join","wire",{"payloadType":["else","wire.payloadType","protocol.policy.payloadType"],"paeBase64":"pae"}]],"matching":["or",["not","wire"],["not",["has","wire","'paeBase64"]],["not",["differs","wire.paeBase64","pae"]]]},"check":"headInput"},
+   {"check":"headReady"},
+   {"let":{"document":["statement","prepared"]},"check":"headStatement"},
+   {"let":{"expected":"facts","head":["only","document.predicate","facts"]},"check":"head","do":"ready"},
+   {"do":["sign","prepared","pae","signer"],"as":"envelope"},
+   {"do":["request","'stage",{"d":"envelope"}],"as":"reply"},
+   {"check":"stored","at":["at","desk.staging.head","=1"]},
+   {"do":["sha256",["encoded",["canon","document.predicate"]]],"as":"hash"},
+   {"let":{"made":["concat",["list",{"kind":["at","desk.staging.head","=0"],"artifactUuid":"reply.artifactUuid","predicateSha256":"hash","label":["at","desk.staging.head","=1"],"path":["at","desk.staging.head","=1"],"sha256":"kernel.sha256","blake3":"kernel.blake3","tagSha256":"document.subject.0.digest.sha256","emissionReceipt":"document.predicate.emissionReceipt","admissionSealSha256":"document.predicate.admissionSealSha256"}],"made"]}}
+  ],
+  "stageFile":[
+   {"let":{"path":"item.0","asset":"item.1","contentType":"asset.contentType"},"do":["note","status","'asset"]},
+   {"if":"present asset.bodyBase64","let":{"bytes":["bytes","asset.bodyBase64"]}},
+   {"if":"!present asset.bodyBase64","let":{"bytes":["encoded","asset.bodyText"]}},
+   {"do":"stageAsset","as":"staged"},
+   {"let":{"expected":["at","receipt.outputs","path"]},"check":"asset","at":"path"}
+  ],
+  "submit":[
+   {"let":{"selected":["copy","draft"],"status":"'scm-drafts-status"},"do":"submitting","failed":"submitFailed"},
+   {"return":"reply"}
+  ],
+  "submitFailed":[
+   {"do":["note","status","'submitFailed"]}
+  ],
+  "submitting":[
+   {"do":"custody"},
+   {"let":{"custody":"state.custody","shared":["differs","draft.targetLayer","desk.terms.personal"]},"check":"submitter"},
+   {"if":"is shared false","do":["publish",{"draft":"draft"}],"as":"reply"},
+   {"if":"is shared false","return":""},
+   {"let":{"signer":"custody.publicKeyRaw"},"do":["note","status","'revision"]},
+   {"do":["request","'workspace",{},{}],"as":"live"},
+   {"let":{"live":["or","live","={}"]},"check":["live",{"draft":"selected"}]},
+   {"if":"present draft.bundleRebuild","check":["current",{"draft":"selected"}]},
+   {"let":{"operations":["many","draft.operations"],"model":"draft.prismModel"}},
+   {"if":[["!present operations.length","present model"]],"let":{"prism":["or","model.prism","draft.draftId","desk.terms.name"],"operations":["list",{"op":"desk.terms.create","prism":"prism","uri":["or","model.uri",["text","desk.terms.address","prism"]],"facets":["or","model.facets","={}"]}]}},
+   {"let":{"empty":["not","operations.length"],"moved":["differs","draft.expectedRevision","live.revision"],"build":["holds","desk.finds.build"],"version":"draft.targetVersion","made":"=[]"},"check":"operations"},
+   {"if":[["present draft.expectedRevision","is moved true"]],"do":"rebase"},
+   {"if":[["is build false","present draft.targetVersion"]],"check":"version"},
+   {"let":{"owner":["identity"]},"check":"account"},
+   {"let":{"release":"=null"}},
+   {"if":"is build true","do":["handoff","draft"],"as":"release"},
+   {"if":"present release","do":["readback","draft","release"]},
+   {"do":["note","status","'testnet"]},
+   {"do":["checkGraph","operations","release"],"as":"operations"},
+   {"if":"present release","do":["readback","draft","release"]},
+   {"if":"present release","let":{"receipt":"release.receipt","newer":["newer","version","live.version"]},"check":"release","do":"stageRelease"},
+   {"let":{"vars":{"expectedRevision":"live.revision","summary":["or","draft.summary",["message","'summary"]],"operations":"operations"},"ask":"'delta"}},
+   {"if":"present made.length","let":{"vars":["join","vars",{"stagedArtifacts":"made"}]}},
+   {"if":"is build true","let":{"vars":["join","vars",{"targetVersion":"version"}]}},
+   {"do":["note","status","'delta"]},
+   {"if":"present vars.targetVersion","let":{"ask":"'versionedDelta"}},
+   {"let":{"intent":{"route":"desk.terms.route","kind":["at","desk.terms.kinds",["number","build"]],"vars":["copy","vars"],"version":"live.version","signer":"owner","receipt":"receipt"}},"do":["request","ask","vars"],"as":"wire"},
+   {"let":{"prepared":["frozen","wire"]},"check":"delta","do":["authorize","prepared","intent","vars","'draft"],"as":"signature"},
+   {"let":{"current":["identity"]},"check":"owner","do":["note","status","'submit"]},
+   {"do":["settle","'submit",{"d":{"payloadType":"prepared.payloadType","payloadBase64":"prepared.payloadBase64","signatureBase64":"signature","publicKeyRaw":"signer"}},"'awaitSubmit"],"as":"reply"},
+   {"do":["finish","draft","proved","reply","owner","release"]},
+   {"do":["note","status","'submitted"]},
+   {"do":["notice","desk.terms.channel",["message","'submittedNotice"]]},
+   {"do":"reload"}
+  ],
+  "drafts":[
+   {"let":{"status":"'scm-drafts-status","list":["shown","'scm-drafts-list"],"allowed":["holds",["list","desk.access"],"state"]}},
+   {"if":"!present list","return":"=[]"},
+   {"if":"is allowed false","do":"signedOut","return":"=[]"},
+   {"do":"listing","caught":"draftsFailed"},
+   {"return":["or","drafts","=[]"]}
+  ],
+  "signedOut":[
+   {"do":["note","status","'draftSignIn"]},
+   {"do":["views","list"]}
+  ],
+  "draftsFailed":[
+   {"let":{"drafts":"=null"},"do":["note","status","'draftsFailed"]}
+  ],
+  "listing":[
+   {"do":"key","as":"dk","caught":"none"},
+   {"let":{"dk":["or","dk","=null"]}},
+   {"do":["note","status","'draftQuery"]},
+   {"do":["request","'drafts",{"dk":"dk"},["headers","dk"]],"as":"result"},
+   {"let":{"result":["or","result","={}"],"every":["many","result.drafts"],"own":["rows","every","desk.finds.personal"],"drafts":["rows","every","desk.finds.shared"],"personal":"own.length","count":"drafts.length","ownList":["shown","'scm-personal-drafts-list"]},"do":["note","'scm-scope-personal-btn","'personalButton"]},
+   {"if":"present ownList","do":"listPersonal"},
+   {"do":["note","status","'draftList"]},
+   {"let":{"broken":["size",["rows",["concat","drafts",["flat",["map","drafts",["many","row.stagedDraftArtifacts"]]]],"desk.finds.absent"]]},"check":"readable"},
+   {"do":["views","list","'draft",["map","drafts",{"draft":"row","files":["size",["many","row.stagedDraftArtifacts"]],"complete":["not",["size",["rows",["many","row.stagedDraftArtifacts"],"desk.finds.partial"]]],"build":["flag",["or","row.bundleRebuild",["size",["many","row.stagedDraftArtifacts"]]]],"listed":["isList","row.operations"]}]]}
+  ],
+  "listPersonal":[
+   {"do":["views","ownList","'personalDraft",["map","own",{"draft":"row"}]]},
+   {"let":{"kept":["keeps","'scm-personal-status","desk.keep"],"scope":["scope"]}},
+   {"if":[["present personal","!present opts.preservePersonalStatus","is kept false"]],"do":["note","'scm-personal-status","'personalReady"]},
+   {"if":[["present personal","!present count","same scope desk.terms.system"]],"do":["setScope",{"scope":"desk.terms.personal"}]}
+  ]
+ }
+}

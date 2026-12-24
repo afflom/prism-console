@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {runtimeReview} from '../verifier/runtime-interface.mjs';
+import {edgeCallbackInventory} from '../verifier/edge-decisions.mjs';
+import {sourcePath} from './runtime.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const raw=readFileSync('build/edge-calls.json');
+assert.equal(sha(raw),'378ec355e89e3c733bc616e11cfff44bc0ecbb9e707fb81eee28e28298673408');
+const bundle=JSON.parse(raw),edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
+const text=bundle.assets[edge].bodyText;
+const review=runtimeReview(bundle);
+const group=rows=>rows.find(r=>r.entry==='runKernelRequest').callbacks;
+const rows=group(edgeCallbackInventory(bundle).rows);
+const other=group(review.callbacks.modules.find(m=>m.path===edge).rows);
+const sites=[];
+const targets=['claims','session','permits','finalize','start'];
+for(const name of targets){
+ const hits=rows.filter(c=>c.name===name);
+ assert.equal(hits.length,1);
+ const [row]=hits;
+ assert.deepEqual(row.reviewed,{owner:'runKernelRequest',category:name==='start'?'generic-transport':'generic-host'});
+ assert.deepEqual(other.filter(c=>c.name===name),hits);
+ const at=text.split('\n').slice(0,row.line-1).reduce((n,s)=>n+s.length+1,0)+row.column;
+ const source=Buffer.from(text.slice(at)).subarray(0,row.bytes).toString();
+ assert.equal(sha(source),row.sha256);
+ sites.push({...row,source});
+ const changed=structuredClone(bundle),lib=JSON.parse(changed.assets[library].bodyText);
+ const token=name==='start'?'edgeCalls.streamKeepaliveMs':'edgeCalls.exports.'+name;
+ const replacement=name==='start'?'15000':name==='claims'?'edgeCalls.exports.session':'edgeCalls.exports.claims';
+ const replace=x=>{
+   assert.equal(x.split(token).length,2);
+   return x.replace(token,replacement);
+ };
+ lib.drivers.edgeHost[3]=replace(lib.drivers.edgeHost[3]);
+ changed.assets[edge].bodyText=replace(text);
+ changed.assets[library].bodyText=JSON.stringify(lib);
+ for(const inspect of [edgeCallbackInventory,runtimeReview])assert.throws(()=>inspect(changed),/Changed edge call consumer/);
+}
+const model=JSON.parse(bundle.assets[sourcePath].bodyText).runtime.edgeCalls;
+const report={image:sha(raw),module:sha(text),model,sites,refused:10,counts:review.decisions.counts};
+if(process.argv.includes('--update'))writeFileSync('../../docs/evidence/edge-calls.json',JSON.stringify(report,null,2)+'\n');
+console.log(report.image,report.counts);

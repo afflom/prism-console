@@ -1,0 +1,43 @@
+{
+  "added": {
+    "pin": {
+      "emptyText": "select"
+    },
+    "bookmark": {
+      "titleFields": ["title", "name"]
+    },
+    "download": {
+      "contentType": "application/json",
+      "indent": 2
+    }
+  },
+  "extended": {
+    "template": {
+      "key": "op",
+      "vocabulary": "operationVocabulary",
+      "required": "required",
+      "missingText": "operation",
+      "batchText": "batch",
+      "indexField": "_studioIdx"
+    },
+    "queries": {
+      "revisionRoot": "workspace",
+      "revisionField": "revision",
+      "versionField": "version"
+    },
+    "profile": {
+      "patch": {
+        "root": "profile",
+        "display": "displayName",
+        "fallback": "handle",
+        "copy": ["bio", "link", "visibility"],
+        "emptyText": ["avatarDataUrl"],
+        "emptyLists": ["orgs", "contacts"]
+      }
+    },
+    "focus": {
+      "selector": "button,input,textarea,select,a[href],summary,[tabindex]",
+      "disabled": ":disabled"
+    }
+  }
+}

@@ -1,0 +1,591 @@
+{
+  "environment": "local fixture, disposable Ed25519 key, simulated ledger",
+  "node": "v24.22.3",
+  "seedSha256": "41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d",
+  "bundleSha256": "6b55ba69f7c5bb2d704910cd9a8f3b591a7d08c5ebf6582d96240e392499f464",
+  "controllerSha256": "a7fe01e4da54220a36252ea79da10a64ec1b681c57e4baae0b7a7159a3e4bc94",
+  "kernelSha256": "9f9ca91e4d6c895ba70a0adb3b879821a46ba348b0622876dcb95564750579df",
+  "original": [
+    {
+      "op": "upsert_concern",
+      "prism": "console-ui",
+      "payload": {
+        "id": "typed-first",
+        "pattern": "pat.schema-generated-forms",
+        "summary": "First operation"
+      }
+    },
+    {
+      "op": "upsert_concern",
+      "prism": "console-ui",
+      "payload": {
+        "id": "typed-middle",
+        "pattern": "pat.schema-generated-forms",
+        "summary": "Middle operation",
+        "sampled": true,
+        "count": 3,
+        "ratio": 0.5,
+        "tags": [
+          "alpha",
+          "beta"
+        ],
+        "parent": null,
+        "limits": {
+          "retries": 2,
+          "enabled": false,
+          "window": {
+            "seconds": 30,
+            "label": "short"
+          },
+          "steps": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "op": "record_otel_signal",
+      "prism": "otel",
+      "payload": {
+        "id": "typed-last",
+        "severity": "INFO",
+        "status": "reconciled",
+        "standard": "opentelemetry.otel-1.0"
+      }
+    }
+  ],
+  "result": [
+    {
+      "op": "upsert_concern",
+      "prism": "console-ui",
+      "payload": {
+        "id": "typed-first",
+        "pattern": "pat.schema-generated-forms",
+        "summary": "First operation"
+      }
+    },
+    {
+      "op": "upsert_concern",
+      "prism": "console-ui",
+      "payload": {
+        "id": "typed-middle",
+        "pattern": "pat.schema-generated-forms",
+        "summary": "Middle operation",
+        "sampled": true,
+        "count": 3,
+        "ratio": 0.5,
+        "tags": [
+          "alpha",
+          "beta"
+        ],
+        "parent": null,
+        "limits": {
+          "retries": 2,
+          "enabled": false,
+          "window": {
+            "seconds": 45,
+            "label": "short"
+          },
+          "steps": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "op": "record_otel_signal",
+      "prism": "otel",
+      "payload": {
+        "id": "typed-last",
+        "severity": "INFO",
+        "status": "reconciled",
+        "standard": "opentelemetry.otel-1.0"
+      }
+    }
+  ],
+  "diff": [
+    {
+      "path": [
+        1,
+        "payload",
+        "limits",
+        "window",
+        "seconds"
+      ],
+      "before": 30,
+      "after": 45
+    }
+  ],
+  "types": {
+    "[]": "object",
+    "[\"op\"]": "string",
+    "[\"prism\"]": "string",
+    "[\"payload\"]": "object",
+    "[\"payload\",\"id\"]": "string",
+    "[\"payload\",\"pattern\"]": "string",
+    "[\"payload\",\"summary\"]": "string",
+    "[\"payload\",\"sampled\"]": "boolean",
+    "[\"payload\",\"count\"]": "number",
+    "[\"payload\",\"ratio\"]": "number",
+    "[\"payload\",\"tags\"]": "array",
+    "[\"payload\",\"tags\",0]": "string",
+    "[\"payload\",\"tags\",1]": "string",
+    "[\"payload\",\"parent\"]": "null",
+    "[\"payload\",\"limits\"]": "object",
+    "[\"payload\",\"limits\",\"retries\"]": "number",
+    "[\"payload\",\"limits\",\"enabled\"]": "boolean",
+    "[\"payload\",\"limits\",\"window\"]": "object",
+    "[\"payload\",\"limits\",\"window\",\"seconds\"]": "number",
+    "[\"payload\",\"limits\",\"window\",\"label\"]": "string",
+    "[\"payload\",\"limits\",\"steps\"]": "array",
+    "[\"payload\",\"limits\",\"steps\",0]": "number",
+    "[\"payload\",\"limits\",\"steps\",1]": "number",
+    "[\"payload\",\"limits\",\"steps\",2]": "number"
+  },
+  "lastAccepted": [
+    {
+      "field": "count",
+      "typed": [
+        "9",
+        "900719925474099"
+      ],
+      "refused": "9007199254740993",
+      "reason": "Enter a whole number that fits without rounding. The list keeps 900719925474099.",
+      "listHolds": 900719925474099
+    },
+    {
+      "field": "sampled",
+      "typed": [
+        "false"
+      ],
+      "refused": "falsey",
+      "reason": "Boolean value required (true or false). The list keeps false.",
+      "listHolds": false
+    },
+    {
+      "field": "limits › window › seconds",
+      "typed": [
+        "4",
+        "45"
+      ],
+      "refused": "45x",
+      "reason": "Finite numeric value required. The list keeps 45.",
+      "listHolds": 45
+    },
+    {
+      "field": "limits › window › seconds",
+      "typed": [
+        "45"
+      ],
+      "refused": "",
+      "reason": "Finite numeric value required. The list keeps 45.",
+      "listHolds": 45
+    }
+  ],
+  "localRefusals": [
+    {
+      "field": "extra",
+      "entered": "{\"count\":1e999}",
+      "refused": "Finite numeric value required. The list keeps {}."
+    },
+    {
+      "field": "extra",
+      "entered": "[{\"deep\":[-1e999]}]",
+      "refused": "Finite numeric value required. The list keeps []."
+    },
+    {
+      "field": "sampled",
+      "entered": "yes",
+      "refused": "Boolean value required (true or false). The list keeps true."
+    },
+    {
+      "field": "sampled",
+      "entered": "1",
+      "refused": "Boolean value required (true or false). The list keeps true."
+    },
+    {
+      "field": "sampled",
+      "entered": "TRUE",
+      "refused": "Boolean value required (true or false). The list keeps true."
+    },
+    {
+      "field": "sampled",
+      "entered": "",
+      "refused": "Boolean value required (true or false). The list keeps true."
+    },
+    {
+      "field": "limits › enabled",
+      "entered": "0",
+      "refused": "Boolean value required (true or false). The list keeps false."
+    },
+    {
+      "field": "count",
+      "entered": "",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "abc",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "0x10",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": " 3",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "3 ",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "1e999",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "01",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": ".5",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "count",
+      "entered": "Infinity",
+      "refused": "Finite numeric value required. The list keeps 3."
+    },
+    {
+      "field": "limits › window › seconds",
+      "entered": "thirty",
+      "refused": "Finite numeric value required. The list keeps 30."
+    },
+    {
+      "field": "limits › steps › 1",
+      "entered": "\"2\"",
+      "refused": "Finite numeric value required. The list keeps 2."
+    },
+    {
+      "field": "count",
+      "entered": "9007199254740993",
+      "refused": "Enter a whole number that fits without rounding. The list keeps 3."
+    },
+    {
+      "field": "parent",
+      "entered": "x",
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
+    },
+    {
+      "field": "parent",
+      "entered": "0",
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
+    },
+    {
+      "field": "parent",
+      "entered": "false",
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
+    },
+    {
+      "field": "parent",
+      "entered": "{}",
+      "refused": "This field is null. Change its type in the raw JSON. The list keeps null."
+    },
+    {
+      "field": "spec › limits",
+      "entered": "[]",
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
+    },
+    {
+      "field": "spec › limits",
+      "entered": "7",
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
+    },
+    {
+      "field": "spec › limits",
+      "entered": "\"x\"",
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
+    },
+    {
+      "field": "spec › limits",
+      "entered": "null",
+      "refused": "Keep the type of every existing nested value. The list keeps {}."
+    },
+    {
+      "field": "spec › limits",
+      "entered": "{\"depth\":",
+      "refused": "Unexpected end of JSON input The list keeps {}."
+    },
+    {
+      "field": "count",
+      "entered": "4",
+      "refused": "Operation changed. Reload its fields."
+    },
+    {
+      "field": "count",
+      "entered": "4",
+      "refused": "Operation changed. Reload its fields."
+    },
+    {
+      "field": "limits › window › seconds",
+      "entered": "45",
+      "refused": "Operation changed. Reload its fields."
+    },
+    {
+      "field": "count",
+      "entered": "4",
+      "refused": "Refresh the operation list."
+    },
+    {
+      "field": "count",
+      "entered": "4",
+      "refused": "Refresh the operation list."
+    }
+  ],
+  "invalidation": {
+    "editedPath": [
+      1,
+      "payload",
+      "limits",
+      "window",
+      "seconds"
+    ],
+    "earlierStatementMatchesEditedBatch": false,
+    "statementsDiffer": true,
+    "earlierSignatureOnNewStatement": "{\"jsonrpc\":\"2.0\",\"id\":10,\"error\":{\"code\":-32001,\"message\":\"Bad DSSE sig\"}}"
+  },
+  "serverTypeCheck": {
+    "declared": {
+      "upsert_concern": [
+        {
+          "field": "count",
+          "type": "number"
+        },
+        {
+          "field": "sampled",
+          "type": "boolean"
+        }
+      ]
+    },
+    "code": "OPERATION_FIELD_TYPE_FORBIDDEN",
+    "refused": [
+      {
+        "case": "count sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count and sampled sent as text",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as a boolean",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as a number",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as a list",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "count sent as text at the top level",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      },
+      {
+        "case": "sampled sent as text at the top level",
+        "admissible": false,
+        "preview": [
+          "OPERATION_FIELD_TYPE_FORBIDDEN"
+        ],
+        "prepared": false
+      }
+    ],
+    "controls": [
+      {
+        "case": "count 3 and sampled true",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "count 0.5 and sampled false",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "count -7 and sampled false at the top level",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "neither field",
+        "admissible": true,
+        "prepared": true
+      },
+      {
+        "case": "text in the same field names of an operation without declared types",
+        "admissible": true,
+        "prepared": true
+      }
+    ]
+  },
+  "serverRefusals": [
+    {
+      "case": "unknown operation",
+      "preview": [
+        "UNKNOWN_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "missing required payload",
+      "preview": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "empty payload",
+      "preview": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN",
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "missing required prism",
+      "preview": [
+        "UNKNOWN_TARGET_PRISM",
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "text where a record is required",
+      "preview": [
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN",
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "operation is not a record",
+      "preview": [
+        "UNKNOWN_TARGET_PRISM",
+        "EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "decision record with an invalid claim",
+      "preview": [
+        "INVALID_STE100_LEXLEAN_ADR"
+      ],
+      "prepared": false
+    },
+    {
+      "case": "signed statement with an unknown operation",
+      "submitted": false,
+      "reply": "{\"jsonrpc\":\"2.0\",\"id\":25,\"result\":{\"_meta\":{},\"structuredContent\":{\"errors\":[{\"message\":\"ADMISSION_REJECTED [UNKNOWN_OPERATION_FORBIDDEN]: Operation is not in the declared GraphQL operationVocabulary "
+    }
+  ],
+  "controller": {
+    "steps": [
+      "typed field edit",
+      "refused field entries",
+      "operation select",
+      "Evaluate",
+      "edit after review",
+      "edit after preparation",
+      "Verify & Submit"
+    ],
+    "editAfterReview": "Graph review required.",
+    "editAfterPreparation": "Graph changed. Review it again.",
+    "submittedWhileEdited": 0,
+    "finalBatchDiff": [
+      {
+        "path": [
+          1,
+          "payload",
+          "limits",
+          "window",
+          "seconds"
+        ],
+        "before": 45,
+        "after": 60
+      }
+    ],
+    "candidate": "3f28651b144fe93c5ccc29ae8beab72c49ba1d87d2957ff26fc2887d1fbaad8b7c22841ca3ab841c",
+    "calls": [
+      "workspace",
+      "prism_verify_testnet",
+      "prepareGraphDeltaStatement",
+      "submitGraphDelta"
+    ]
+  },
+  "stages": [
+    "preview input",
+    "reloaded private draft",
+    "prepared statement",
+    "signed statement"
+  ],
+  "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "candidate": {
+    "uuid": "3f28651b144fe93c2e69ab578b1b59efa0775683c5636cc24eacd9552977f5a6312d45d33940a228",
+    "status": "ready_to_sign",
+    "admitted": true
+  },
+  "statement": {
+    "predicateType": "https://uor.foundation/predicates/release-candidate/v1",
+    "expectedRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+    "operationsEqualEditedBatch": true,
+    "appendedSignal": "testnet",
+    "operationsKappa": "blake3:f56cddbae3cbede35fae74dddc06b245ed1ef655b952e8bb04dbb6a74892fab6"
+  },
+  "ledgerWrites": 3,
+  "checks": 114
+}

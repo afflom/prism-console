@@ -1,3 +1,7 @@
+import {verifyEdgeConsumer} from './release-selection.mjs';
+import {opening} from './release-selection.mjs';
+import {reviewPrimitiveSites,reviewHostSites,decisionRows} from './host-sites.mjs';
+import {signingParts,reviewSigningHelpers} from './draft-signing.mjs';
 // Inventory edge routing, authorization and response decisions against the
 // emitted host interface. Pure inventory + observation harness; no candidate
 // receipt is trusted and no publisher admission is implied.
@@ -62,12 +66,13 @@ export function edgeCallbackInventory(bundle){
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
  const lib=JSON.parse(bundle.assets['/artifacts/prism-runtime-library.json'].bodyText);
  const parts=sections(source,lib.drivers);
- const ranges=[parts.host,parts.issuerBindings].map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
+ const ranges=[parts.host,parts.issuerBindings,...signingParts(source.runtime,lib.drivers)].map(piece=>{const start=text.indexOf(piece);assert.ok(start>=0);return [start,start+piece.length]});
  const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
+ const starts=markers.map(([entry])=>opening(bundle,entry));
  const rows=[];let index=0,current=null;
  for(const statement of tree.body){
    const root=statement.declaration??statement,key=root.id?.name??root.declarations?.[0]?.id?.name;
-   if(key===markers[index]?.[0]&&key){
+   if(key&&key===starts[index]){
      const [entry,role]=markers[index],classification=classifications[entry];
      assert.ok(classification,'Unclassified edge entry '+entry);
      current={entry,role,classification,line:statement.loc.start.line,library:0,mixed:0,model:0,callbacks:[]};
@@ -82,7 +87,7 @@ export function edgeCallbackInventory(bundle){
          overlap=ranges.some(([a,b])=>node.start<b&&node.end>a),kind=inside?'model':overlap?'mixed':'library';
        if(inside){row.model++;}else{
          if(kind==='mixed')row.mixed++;else row.library++;
-         row.callbacks.push({name,kind,line:node.loc.start.line,bytes:Buffer.byteLength(text.slice(node.start,node.end)),
+         row.callbacks.push({name,kind,line:node.loc.start.line,column:node.loc.start.column,bytes:Buffer.byteLength(text.slice(node.start,node.end)),
            sha256:sha(text.slice(node.start,node.end))});
        }
      }
@@ -93,6 +98,9 @@ export function edgeCallbackInventory(bundle){
    })(statement,null);
  }
  assert.equal(index,markers.length);
+ if(source.runtime.draftSigning){reviewSigningHelpers(rows,tree);reviewHostSites(rows,tree,source.runtime.edgeDisplay,source.runtime.issuer);}
+ verifyEdgeConsumer(source.runtime,rows,tree,text);
+ reviewPrimitiveSites(bundle,edgeModule,rows,tree);
  const expected=bnd.modules.find(module=>module.path===edgeModule).rows;
  for(const [i,row]of rows.entries()){assert.equal(row.library,expected[i].library);assert.equal(row.mixed,expected[i].mixed);}
  return {type:'prism.edge.callback-inventory.v1',path:edgeModule,sha256:sha(text),
@@ -134,7 +142,7 @@ export function edgeInventory(bundle){
      sources:adapters.scripts[edgeModule].sources,functionOrigins:adapters.scripts[edgeModule].functionOrigins},
    module:{path:edgeModule,sha256:callbacks.sha256,callbacks:callbacks.library+callbacks.mixed,
      library:callbacks.library,mixed:callbacks.mixed,model:callbacks.model,
-     entries:callbacks.rows.map(row=>({entry:row.entry,role:row.role,category:row.classification.category,
+     entries:decisionRows(callbacks.rows).map(row=>({entry:row.entry,role:row.role,category:row.classification.category,
        moveTo:row.classification.moveTo,library:row.library,mixed:row.mixed,callbacks:row.callbacks.length}))},
    decisions:{count:rows.length,byPrefix,pinned:rows.filter(row=>row.layoutPinned).length,
      editable:rows.filter(row=>!row.layoutPinned).map(row=>row.service),services:rows},

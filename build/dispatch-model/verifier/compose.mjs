@@ -1,3 +1,4 @@
+import {inventoryPort} from './compact-image.mjs';
 import {handoffFilePort} from './handoff-files.mjs';
 import {witnessAssignmentPort} from './witness-policy-editor.mjs';
 import {witnessPolicyPort} from './standards-coverage.mjs';
@@ -108,15 +109,15 @@ export function installCompositions(source,library,edits,scoped=false){
  if(scoped==='route')installRoutes(source,routeInputs(edits,fields).routes);
  return installCompositionRules(source,library,program);
 }
-export function installCompositionRules(source,library,program,namedRun=false,machineAuthoring=false,recordCount=0,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false){
+export function installCompositionRules(source,library,program,namedRun=false,machineAuthoring=false,recordCount=0,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false,compact=false){
  const rules=source.runtime.services,rows=library.kernel.functions,empty=composeModel([]);
- assert.equal(rows.length,(handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824)+recordCount);assert.deepEqual(rows[821],empty.root);assert.deepEqual(rules[catalog],empty.table);
+ assert.equal(rows.length,(compact?compact:handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824)+recordCount);assert.deepEqual(rows[821],empty.root);assert.deepEqual(rules[catalog],empty.table);
  for(const key of Object.keys(program.rules))assert.ok(!Object.hasOwn(rules,key));
  rules[catalog]=program.table;rows[821]=program.root;
  Object.assign(rules,program.rules);rows.push(...program.ports);
  return Object.keys(program.rules);
 }
-export function compositionPorts(declared,kernel,rules,edits,scoped=false,composePin,extensions,previewPin,testnetPolicy=false,namedRun=false,machineAuthoring=false,testnetBuild=false,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false){
+export function compositionPorts(declared,kernel,rules,edits,scoped=false,composePin,extensions,previewPin,testnetPolicy=false,namedRun=false,machineAuthoring=false,testnetBuild=false,editorCases=false,standardsCoverage=false,witnessEditor=false,handoffFiles=false,compact=false){
  const pins=scoped==='route'?routePins:scoped?interfacePins:composePins;
  if(scoped){
    const port=declared['extension:agent.compiled'];
@@ -135,6 +136,7 @@ export function compositionPorts(declared,kernel,rules,edits,scoped=false,compos
  if(standardsCoverage)expected.push(witnessPolicyPort);
  if(witnessEditor)expected.push(witnessAssignmentPort);
  if(handoffFiles)expected.push(handoffFilePort);
+ if(compact)expected.push(inventoryPort);
  expected.push(...program.ports);
  assert.deepEqual(rules[catalog],program.table);
  for(const [k,value] of Object.entries(program.rules))assert.deepEqual(rules[k],value);

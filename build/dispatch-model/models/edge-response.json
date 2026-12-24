@@ -1,0 +1,25 @@
+{
+  "preview": {
+    "headers": {
+      "cache-control": "private, no-store",
+      "content-type": "text/html; charset=utf-8",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff"
+    },
+    "status": {"method":405,"candidate":400,"unavailable":503,"absent":404},
+    "parameter": "candidate",
+    "shell": "/index.html",
+    "revision": "x-uor-candidate-revision",
+    "uuid": "x-uor-candidate-uuid"
+  },
+  "offline": {
+    "name": "IPNS",
+    "tag": "Ledger Tag",
+    "keys": "DNS _uor Auth Keys",
+    "empty": "none",
+    "diagnostic": "Substrate Diag",
+    "key": "Browser IndexedDB Ed25519 Key",
+    "pending": "checking...",
+    "anchor": "Sign & Anchor Kernel to Sigstore Rekor"
+  }
+}

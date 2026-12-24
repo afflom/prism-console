@@ -1,0 +1,22 @@
+{
+  "package": {
+    "manifestSha256": "112b7e2915bbf7d9028b97151b28a53ae594c47aacccc8440d4d2470d6ce1f7f",
+    "slotOpens": 2,
+    "ledgerHeaders": 20
+  },
+  "bundleSha256": "574b3a3e86670c20c8a132b7dc3a34cd826d56224df8d4ae915dddb9759d8660",
+  "selected": [
+    {
+      "draftId": "alpha",
+      "instance": "blake3:819662a81e4bcecc46300e8ee832a7bf5682d6f9f098cb68ba2ec9ec5cec59fe",
+      "kernelSha256": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d"
+    },
+    {
+      "draftId": "beta",
+      "instance": "blake3:503a785f5ae4554a890c602b183d9eeeb199e703480f71e8607b235548917fd1",
+      "kernelSha256": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d"
+    }
+  ],
+  "ledgerWrites": 6,
+  "hostedInstallationVerified": false
+}

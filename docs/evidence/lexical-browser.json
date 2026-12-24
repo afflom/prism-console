@@ -1,0 +1,22 @@
+{
+  "image": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "chromium": "156.0.8078.79",
+  "edits": [
+    {
+      "op": "setStudioPaths",
+      "value": "full"
+    },
+    {
+      "op": "setReviewPartLimit",
+      "value": 30000
+    },
+    {
+      "op": "setAccountReads",
+      "value": 3
+    },
+    {
+      "op": "setDraftFrameLimit",
+      "value": 65536
+    }
+  ]
+}

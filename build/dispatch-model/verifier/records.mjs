@@ -1,3 +1,6 @@
+import {signingPolicy,ownedImage} from './compact-image.mjs';
+import {inspectInventory} from './compact-inventory.mjs';
+import {inspectOwnership} from './account-ownership.mjs';
 import {edgeProtocol} from './protocol.mjs';
 import {expectedRecords} from './upload-records.mjs';
 import {linkedPins} from './linked.mjs';
@@ -37,6 +40,7 @@ import {inspectClientUrls} from './client-url.mjs';
 import {inspectSeals,readDraft} from './draft-seal.mjs';
 import {inspectDispatch} from './dispatch.mjs';
 import {responses} from './response.mjs';
+import {servedOrigin} from './modeled-origin.mjs';
 import {deltaExamples} from './delta.mjs';
 import {stagedBytes,unsignedLength} from './uorc.mjs';
 import {parse as parseModule} from 'acorn';
@@ -48,9 +52,9 @@ import assert from 'node:assert/strict';
 import {parseWat} from './wat.mjs';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
-export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false){
+export function openInspector(wat,slots,baseImports){
  const outputs=Object.entries(slots).map(([name,index])=>'(export "inspect.'+name+'" (func '+index+'))');
- const bytes=parseWat(wat.slice(0,-1)+outputs.join('\n')+')');
+ const bytes=parseWat(wat.trimEnd().slice(0,-1)+'\n'+outputs.join('\n')+')');
  const table=[null],store=v=>v==null?0:table.push(v)-1,get=i=>table[i];
  const string=i=>String(get(i)??'');
  const type=i=>{
@@ -90,7 +94,12 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  };
  const exports=new WebAssembly.Instance(new WebAssembly.Module(bytes),{uor_host:host}).exports;
  memory=exports.memory;
+ return {exports,memory,store,get,decode};
+}
+export function inspectRecords(wat,slots,baseImports,source,documents=false,parts=false,records=false,machineAuthoring=false,exactSelection=false,recordingInput=false,testnetImage=false,compactImage=false,studioImage=false){
+ const {exports,memory,store,get,decode}=openInspector(wat,slots,baseImports);
  let cases=0;
+ const origin=servedOrigin(source);
  cases+=inspectPlans(memory,store,get,name=>exports['inspect.'+name],source);
  cases+=inspectOperands(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectDomains(store,get,name=>exports['inspect.'+name],source);
@@ -99,10 +108,12 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectDispatcher(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectExchange(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectResponses(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name]);
+ cases+=inspectAudit(memory,store,get,name=>exports['inspect.'+name],{deferred:testnetImage});
+ cases+=inspectIngress(memory,store,get,name=>exports['inspect.'+name],origin);
  cases+=inspectNamespace(memory,store,get,name=>exports['inspect.'+name]);
- cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name]);
+ cases+=inspectLedger(memory,store,get,name=>exports['inspect.'+name],testnetImage?{ruleTable:source.models['/artifacts/uorc-rule-table-v1.json'],batched:compactImage}:{});
+ if(compactImage)cases+=inspectInventory(memory,store,get,name=>exports['inspect.'+name]);
+  if(studioImage)cases+=inspectOwnership(memory,store,get,name=>exports['inspect.'+name],handle=>createHash('sha256').update(source.graph.identityKeys.accountHandle.domain+handle).digest('hex'),studioImage===ownedImage);
  cases+=inspectGateway(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectArtifact(memory,store,get,name=>exports['inspect.'+name]);
  cases+=inspectRestore(memory,store,get,name=>exports['inspect.'+name]);
@@ -114,7 +125,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  cases+=inspectClientUrls(memory,store,name=>exports['inspect.'+name],source.runtime.diagnostics.clientId);
  cases+=inspectSeals((key,doc)=>get(exports['inspect.draft.seal'](store(key),store(doc))));
  cases+=inspectDispatch(source,{invoke:(name,args)=>get(exports['inspect.'+name](...args.map(store))),memory,store,get});
- cases+=responses({invoke:input=>get(exports['inspect.edge.response'](store(input))),memory,store,get}).length;
+ cases+=responses({invoke:input=>get(exports['inspect.edge.response'](store(input))),memory,store,get,origin}).length;
  {
    const fields=source.models['/mcp-manifest.json'].graphqlSchema.mandatoryFacets;
    const create=(document,title='Test',uri='uor://prism/prisms/test')=>{
@@ -460,7 +471,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  }
 }
  {
-   const iss='https://prism.uor.foundation',sub='uor://user',pub='abc';
+   const iss=source.runtime.issuer?.discovery.issuer??origin,sub='uor://user',pub='abc';
    const proof={issuer:iss,client_id:'private-app',scope:'openid',now:1001,issued:942,key:pub,nonce:'n',keyDigest:'h',accessId:'j'};
    const directory={issuedCertificates:[{certificate:{issuer:'uor://uor.foundation',revoked:false,publicKey:{raw:pub},subject:sub}}]};
    check('oidc.issueClaims',[proof,directory],{
@@ -734,7 +745,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
        'content-type':'application/json','access-control-allow-origin':'*',
        'access-control-expose-headers':'Mcp-Session-Id, MCP-Protocol-Version, WWW-Authenticate, X-UOR-Admission-Kernel',
        'cache-control':'no-store',pragma:'no-cache',
-       'www-authenticate':'Bearer '+(invalid?'error="invalid_token", ':'')+'resource_metadata="https://prism.uor.foundation/.well-known/oauth-protected-resource/mcp"',
+       'www-authenticate':'Bearer '+(invalid?'error="invalid_token", ':'')+'resource_metadata="'+origin+'/.well-known/oauth-protected-resource/mcp"',
        'x-uor-admission-kernel':source.models['/artifacts/edge-kernel-manifest.json'].admissionKernelVersion
      },body:JSON.stringify({jsonrpc:'2.0',id:'req-5',error:{code:-32001,message:'Required'}})});
    }
@@ -1312,7 +1323,7 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
  }
  {
    const t=1700000000,client_id='https://consumer.example/metadata',redirect_uri='http://127.0.0.1:3456/callback';
-   const resource='https://prism.uor.foundation/mcp';
+   const resource=origin+'/mcp';
    const metadata={client_id,redirect_uris:[redirect_uri],client_name:'Verifier'};
    const verifier='d._~-'.repeat(14),sha=body=>createHash('sha256').update(body).digest('hex');
    const code_challenge=createHash('sha256').update(verifier).digest('base64url');
@@ -1643,7 +1654,10 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
      }
      {
        const {directory,issuer,interop}=source.runtime;
-       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop};
+       const own=(...keys)=>Object.fromEntries(keys.filter(key=>source.runtime[key]).map(key=>[key,source.runtime[key]]));
+       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop,...(compactImage?{draftSigning:signingPolicy(source.runtime)}:{}),
+         // The combined image reads three more models here.
+         ...own('releaseSelection','edgeCalls','edgeEffectPolicy','edgeDispatch')};
        const extra=source.runtime.workspaceProtocol?edgeProtocol(source.runtime):'';
        if(extra){
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
@@ -1651,12 +1665,22 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
          policies.workspaceProtocol.channels.inbox.auth=false;
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
          policies.workspaceProtocol=source.runtime.workspaceProtocol;
+         if(source.runtime.edgeDisplay?.running){
+           policies.edgeDisplay={type:'unknown'};
+           check('edgeHost',[template,policies],'INVALID_PUBLISHER_VIEW');
+           policies.edgeDisplay=source.runtime.edgeDisplay;
+         }
        }
        check('edgeHost',[template,policies],['1',JSON.stringify(directory),'2',JSON.stringify(issuer),'3',JSON.stringify(interop),extra+'4']);
        for(const [field,patch,failure]of [['directory',{binding:'OTHER'},'INVALID_DIRECTORY_POLICY'],
          ['issuer',{codeSeconds:91},'INVALID_ISSUER_POLICY'],['issuer',{publisher:'uor://bad'},'INVALID_ISSUER_POLICY'],
          ['interop',{namespace:'uor://bad'},'INVALID_INTEROP_POLICY']])
          check('edgeHost',[template,{...policies,[field]:{...policies[field],...patch}}],failure);
+       if(compactImage){
+         const signing=policies.draftSigning;
+         for(const draftSigning of [undefined,...[{operation:'sign'},{destination:{...signing.destination,url:'https://example.test/'}},{extra:1},{maxBytes:65535},{maxBytes:98305},{maxBytes:'98304'}].map(patch=>({...signing,...patch}))])
+           check('edgeHost',[template,{...policies,draftSigning}],'INVALID_DRAFT_SIGNING_POLICY');
+       }
        const ui=source.models['/artifacts/console-ui-model.json'];
        const rowPorts=Object.fromEntries(Object.entries(ui.dynamicControls).map(([k,{event,consent,exclusive,steps}])=>[k,{event,consent,exclusive,allowed:steps}]));
        const token={field:'interactionGraph'},options={rowPorts,controller:[token,{field:'ui'}]};
@@ -1668,13 +1692,26 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    for(const [key,args,want] of rangeExamples())check(key,args,want);
    for(const [key,args,want] of contextExamples())check(key,args,want);
    for(const [args,want] of cacheExamples(source))check('cacheParts',args,want);
-       check('controller',[options,ui,'Δ'],[text,'Δ']);
-       check('controller',[{...options,controller:[token,token]},ui,'Δ'],'BAD_CONTROLLER_PROJECTION');
-       check('controller',[{...options,controller:[]},ui,'Δ'],'MISSING_INTERACTION_GRAPH');
-       check('controller',[options,{dynamicControls:{}},'Δ'],'INCOMPLETE_ROW_BINDINGS');
+       // Supply exactly the controller models present in this source.
+       const programs=own('handoffReview','browserProbes','interactionRules','accountSetup','browsing','workspaceEditor','accountControl','signingJourney','journeyReadback');
+       const guards=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+       if(guards?.unless.$all.some(c=>c.$equal?.[0]?.$blake3?.$canonical?.$get?.[0]?.$get?.[1]==='statementChecks')){
+         check('controller',[options,{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,statementChecks:{policy:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         programs.statementChecks={policy:source.graph.authoring.releasePolicy};
+       }
+       check('controller',[options,{...programs,...ui},'Δ'],[text,'Δ']);
+       if(programs.journeyReadback){
+         const {journeyReadback,...missing}=programs;
+         check('controller',[options,{...missing,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,journeyReadback:{...journeyReadback,shapes:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+       }
+       check('controller',[{...options,controller:[token,token]},{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+       check('controller',[{...options,controller:[]},{...programs,...ui},'Δ'],'MISSING_INTERACTION_GRAPH');
+       check('controller',[options,{...programs,dynamicControls:{}},'Δ'],'INCOMPLETE_ROW_BINDINGS');
        for(const [patch,message] of [[{consent:!controls.submit.consent},'INVALID_ROW_BINDING'],[{steps:[]},'INCOMPLETE_ROW_EFFECTS'],
          [{steps:controls.submit.steps.map(()=>'unlisted')},'INVALID_ROW_EFFECT']])
-         check('controller',[options,{dynamicControls:{...controls,submit:{...controls.submit,...patch}}},'Δ'],message);
+         check('controller',[options,{...programs,dynamicControls:{...controls,submit:{...controls.submit,...patch}}},'Δ'],message);
      }
      {
        for(const [args,want] of layoutExamples())check('projectionBindings',args,want);
@@ -2438,7 +2475,8 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    const [unbound]=invoke(65,{});
    assert.equal(JSON.parse(unbound.body).result.structuredContent.verified,false);
    assert.equal(read(1462436),0);cases++;
-   for(const n of [68,99]){
+   // The compact image uses 68 to 70. inspectInventory checks them.
+   for(const n of compactImage?[71,99]:[68,99]){
      assert.equal(invoke(n,{ok:true}),null);
      assert.equal(read(1462436),n);cases++;
    }

@@ -1,0 +1,339 @@
+{
+  "image": "cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f",
+  "reviewed": true,
+  "counts": {
+    "modelTargets": 22,
+    "generic": 36,
+    "modelTargetCallbacks": 638,
+    "genericCallbacks": 201
+  },
+  "modules": [
+    {
+      "path": "/manager-app.js",
+      "sha256": "182a2cb4063d3675f11e5b0c6dddb4a8b7e3a3623c25c6f76d8a9521a7ada41e",
+      "sites": [
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "digest",
+          "sha256": "e54d26b47b773029d92f76397a4b56b35a6e6cc332d930db9ae3931c35d8ebe4",
+          "line": 102,
+          "column": 112,
+          "enclosing": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074"
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "textHash",
+          "sha256": "0f2fcf05279c2739901166ba3efa4146f78bfe9b21aa33f5f04a3428586f524c",
+          "line": 102,
+          "column": 165,
+          "enclosing": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074"
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "editWorkspace",
+          "name": "hash",
+          "sha256": "0bbd6f4bd2b0530e44fd39f47f49530f5da50069c5cc7fb35ce228298fc6422d",
+          "line": 121,
+          "column": 1324,
+          "enclosing": "60d589606301d66df7288c884e429802f8846b7dcbf8730e363ff8fb51bb3e46"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "checkedReviewStatement",
+          "name": "(anonymous)",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "line": 127,
+          "column": 19899,
+          "enclosing": "959eddca817cd07b82ab9f8df3104ab2ef968a5c00b22a3163d5d361d86f63a6"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "checkPersonalStatement",
+          "name": "hash",
+          "sha256": "9f3dccce08e6638ba65148b5577f26892d3bb689e4902e1c3d39635051bff1ee",
+          "line": 159,
+          "column": 1580,
+          "enclosing": "e8b4df6b959ccc6ced8a2ae74fdc6961c4ec8b1dba4290e3f6397f6ecf646184"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "sha",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "line": 195,
+          "column": 825,
+          "enclosing": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "digest",
+          "sha256": "b5562afb8a6589e79ed52a7a8bf8eb26fff7a3da124ea362f9cbb351aaa71f40",
+          "line": 195,
+          "column": 872,
+          "enclosing": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "bytes",
+          "sha256": "383f78b5b9b6c1f6bfb803951ce7aec9196f863262828abbd91b8bd61775e056",
+          "line": 195,
+          "column": 931,
+          "enclosing": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf"
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "parseTypedValue",
+          "sha256": "9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641",
+          "line": 79,
+          "column": 22,
+          "enclosing": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008"
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "kind",
+          "sha256": "8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec",
+          "line": 91,
+          "column": 173,
+          "enclosing": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008"
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "sameTypes",
+          "sha256": "6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f",
+          "line": 91,
+          "column": 242,
+          "enclosing": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008"
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "(anonymous)",
+          "sha256": "08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849",
+          "line": 92,
+          "column": 21,
+          "enclosing": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008"
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "visit",
+          "sha256": "409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709",
+          "line": 99,
+          "column": 164,
+          "enclosing": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "joinBytes",
+          "name": "joinBytes",
+          "sha256": "5e7c7a625a446bee5f61ec1c498242b5b5433103926468f116254b3ba7480f4c",
+          "line": 127,
+          "column": 10301,
+          "enclosing": "5e7c7a625a446bee5f61ec1c498242b5b5433103926468f116254b3ba7480f4c"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "joinBytes",
+          "name": "(anonymous)",
+          "sha256": "e6e6e3bfdf765066af6ae375b2efa24843d1eabfd42e05a16f1404c8fc4f8f95",
+          "line": 127,
+          "column": 10367,
+          "enclosing": "5e7c7a625a446bee5f61ec1c498242b5b5433103926468f116254b3ba7480f4c"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "sameBytes",
+          "name": "sameBytes",
+          "sha256": "8d232867179d43e16cb8c99a5b739b625e2b839e9045e54263d7f7368fb815d1",
+          "line": 127,
+          "column": 15264,
+          "enclosing": "8d232867179d43e16cb8c99a5b739b625e2b839e9045e54263d7f7368fb815d1"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "sameBytes",
+          "name": "(anonymous)",
+          "sha256": "fab50a2cd158d43a197ab3d509c86f437055b5f1de26dafedeaced3b01cbeee4",
+          "line": 127,
+          "column": 15324,
+          "enclosing": "8d232867179d43e16cb8c99a5b739b625e2b839e9045e54263d7f7368fb815d1"
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "checkedGraphOperations",
+          "name": "digest",
+          "sha256": "fbdbb6a501e967e1434344e6f1d5249b46d5ed1edcdebcef2de6e91ae6d45e29",
+          "line": 127,
+          "column": 16992,
+          "enclosing": "632a0d9bf868625f70ed6bea3ee6d00ee1a22c83ba82f940385f0f727452aec9"
+        },
+        {
+          "entry": "runCrossOsUserInteropCheck",
+          "owner": "runCrossOsUserInteropCheck",
+          "name": "(anonymous)",
+          "sha256": "1a0bc77dbfaddca7a817fba05df8f703aedf18fd2d5ecf6d6d3d3119446327e2",
+          "line": 131,
+          "column": 774,
+          "enclosing": "150ec62785fd9a746e3165ebfd77330c34e4d98f10a55bbb6e1cd3631ef221d2"
+        },
+        {
+          "entry": "runCrossOsUserInteropCheck",
+          "owner": "b64uD",
+          "name": "b64uD",
+          "sha256": "9eee0189ed7233d0354377028322b3e41283010a2c56220a6f1c819a6ef9e4c1",
+          "line": 137,
+          "column": 3759,
+          "enclosing": "9eee0189ed7233d0354377028322b3e41283010a2c56220a6f1c819a6ef9e4c1"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "releaseReview",
+          "name": "same",
+          "sha256": "aea320ceeea8e2202587a9181b80edf607b41e766ac801cc7324cc38b95a61cf",
+          "line": 178,
+          "column": 972,
+          "enclosing": "42989b6bedb2affb142a931bf9661f265eca4a0a644f315848429aadb6a727e6"
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "releaseReview",
+          "name": "encode",
+          "sha256": "8b0b39f1c0552fddb4272b4ee8dc592800d9e019cbbe8078e26219bca0769f30",
+          "line": 178,
+          "column": 1020,
+          "enclosing": "42989b6bedb2affb142a931bf9661f265eca4a0a644f315848429aadb6a727e6"
+        }
+      ]
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "sha256": "d0cbc5e88ae4469b384e0e625f1121f39b03483f1d9c1b3ba58759b70e2bf76e",
+      "sites": [
+        {
+          "entry": "serveGraphPreview",
+          "owner": "runSavedMachine",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "line": 91,
+          "column": 1309,
+          "enclosing": "451937c8e0826ab643c136ffc050ee54ec034a014fa10c23654a449e0474eefe"
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "compareIsolated",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "line": 96,
+          "column": 602,
+          "enclosing": "56dc9b9dc8937dfd245fb7c15c6ccbda4b975a16e2018fb265145e6f8ed199a9"
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "serveGraphPreview",
+          "name": "escape",
+          "sha256": "da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8",
+          "line": 89,
+          "column": 5915,
+          "enclosing": "a6c0d74f8b71fdd8d631cb4f26b4aa8924b6888233450b7ee6d729a246955c03"
+        },
+        {
+          "entry": "ISSUER",
+          "owner": "issuerDecode",
+          "name": "issuerDecode",
+          "sha256": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442",
+          "line": 53,
+          "column": 289,
+          "enclosing": "0322452c7f8b5138020b443f020a43f8b90e72cbcf8e5a466c4cbbc7dbf51442"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "stop",
+          "sha256": "ae2c05128f4eb659e9c4b5e1c2883a6d60a7cd43b502934520b05dbfc6acc206",
+          "line": 103,
+          "column": 2691,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "(anonymous)",
+          "sha256": "d68d1f80e5a2f5979a060a2bead4f27f45e47c4ec0980fa980069b31799939f4",
+          "line": 103,
+          "column": 2874,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "(anonymous)",
+          "sha256": "e1075168efecd6a390048a65bf4a1b524fced6f2c4ffe4c35f76bcd6dcf3edfb",
+          "line": 103,
+          "column": 3009,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "cancel",
+          "sha256": "2fdffda2fc2eec2c2414e47d494c8e3aaedebc52e7de564847c6934b83f2a4bf",
+          "line": 103,
+          "column": 3069,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "claims",
+          "sha256": "0a293a8177de2c1caa7823adee19daff2a7da8fec0b5323c920e4fc4516a1702",
+          "line": 103,
+          "column": 431,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "session",
+          "sha256": "a70bbf4f8b1eb87d0d2098043cd57b32150a5904869d925804eb24ec8bdf1f8d",
+          "line": 103,
+          "column": 1077,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "permits",
+          "sha256": "32fd45cc76ce3851211f2dbe9551682b65f1244a0fc141863f08c6e39d90cd79",
+          "line": 103,
+          "column": 1179,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "finalize",
+          "sha256": "48e9ac524c043d97dff08b2cba186194d921903c3cad19622125d4c9e131b208",
+          "line": 103,
+          "column": 1623,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        },
+        {
+          "entry": "runKernelRequest",
+          "owner": "runKernelRequest",
+          "name": "start",
+          "sha256": "5a4b07ae05a97dff3b94a529ca3ffa9c72a9f34649b1c7ef4c980c03976502cf",
+          "line": 103,
+          "column": 2777,
+          "enclosing": "549a898a4403c0abe3f31aad7d85fb52e163c2bcb4fc342a6bbe2223e5638b58"
+        }
+      ]
+    }
+  ]
+}

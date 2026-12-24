@@ -1,0 +1,45 @@
+{
+  "spent": {
+    "spentPrefix": "oidc-spent:",
+    "expiryPrefix": "oidc-expiry:",
+    "padLength": 12,
+    "padChar": "0"
+  },
+  "exchange": {
+    "contentType": "application/x-www-form-urlencoded",
+    "forbidHeader": "authorization",
+    "codeSegments": 3,
+    "codePrefix": "prism_oidc1",
+    "hashAlgorithm": "SHA-256",
+    "scope": "openid",
+    "idKeys": 6,
+    "accessKeys": 9,
+    "idType": "JWT",
+    "accessType": "at+jwt",
+    "tokenType": "Bearer",
+    "verifier": {
+      "min": 43,
+      "max": 128,
+      "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-"
+    },
+    "jti": {
+      "length": 43,
+      "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+    },
+    "errors": {
+      "invalidRequest": "invalid_request",
+      "unsupportedGrant": "unsupported_grant_type",
+      "invalidClient": "invalid_client",
+      "invalidGrant": "invalid_grant"
+    }
+  },
+  "request": {
+    "unavailableError": "temporarily_unavailable",
+    "unavailableStatus": 503,
+    "methodNotAllowedError": "invalid_request",
+    "methodNotAllowedStatus": 405,
+    "invalidRequestError": "invalid_request",
+    "readMethod": "GET",
+    "tokenMethod": "POST"
+  }
+}

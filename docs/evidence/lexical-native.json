@@ -1,0 +1,55 @@
+{
+  "type": "prism.handoff-review.comparison.v1",
+  "engine": "native",
+  "prior": "663412174e1e19c1db38825b7628ac9345ee9972c15fc28dc45998503ea5db73",
+  "image": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "edited": "5b9729a24f2f0f853895030aa616f9308cce3fce6490bd52761196a95076cfe1",
+  "refusedEdits": [
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT",
+    "UNSUPPORTED_EDIT_FIELD",
+    "UNSUPPORTED_EDIT_FIELD"
+  ],
+  "comparison": "every record",
+  "compared": 69591,
+  "accepted": 66161,
+  "refused": 3430,
+  "refusedInOtherWords": 13,
+  "rules": {
+    "deciding": 76,
+    "repeatedElsewhere": [
+      "plan: same binding.operations operations",
+      "part: same size chunk.rawBytes",
+      "whole: same file.rawBytes size",
+      "receipt: is assigned false",
+      "row: receipt facts.row.rekorUuid",
+      "bytes: same size chunk.rawBytes",
+      "parent: present state.graph.parentRevision",
+      "testnet: same batch operations",
+      "testnet: within policy.cases count",
+      "testnet: same count required",
+      "testnet: same definitions policy.definitions",
+      "bundle: same revision current.revision",
+      "bundle: same links current.links",
+      "bundle: present reply.standards"
+    ]
+  },
+  "limits": {
+    "installed": [
+      38500,
+      38501
+    ],
+    "edited": [
+      30000,
+      30001
+    ]
+  }
+}

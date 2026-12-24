@@ -1,0 +1,79 @@
+{
+  "environment": "local fixture in Chromium 156.0.8078.79, disposable Ed25519 key, simulated ledger",
+  "bundleSha256": "89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236",
+  "fields": [
+    "prism",
+    "id",
+    "pattern",
+    "summary",
+    "sampled",
+    "count",
+    "ratio",
+    "tags › 0",
+    "tags › 1",
+    "parent",
+    "limits › retries",
+    "limits › enabled",
+    "limits › window › seconds",
+    "limits › window › label",
+    "limits › steps › 0",
+    "limits › steps › 1",
+    "limits › steps › 2"
+  ],
+  "diff": [
+    {
+      "path": [
+        1,
+        "payload",
+        "limits",
+        "window",
+        "seconds"
+      ],
+      "before": 30,
+      "after": 45
+    }
+  ],
+  "steps": [
+    "click Advanced Raw JSON",
+    "fill the operation list",
+    "click operation #2",
+    "click the field, select all, type 45",
+    "type yes into sampled (refused)",
+    "type none into parent (refused)",
+    "type 46e into the field (refused, 46 kept), type 45",
+    "type 9007199254740993 into count (refused, 900719925474099 kept), type 3",
+    "Evaluate the raw list with count and sampled as text (server refuses)",
+    "choose archive_resource in the select",
+    "Enter on Evaluate",
+    "click Verify & Submit, field edited after preparation",
+    "click Verify & Submit"
+  ],
+  "lastAccepted": {
+    "seconds": 46,
+    "count": 900719925474099
+  },
+  "serverTypeRefusal": [
+    "OPERATION_FIELD_TYPE_FORBIDDEN"
+  ],
+  "editAfterPreparation": "Graph changed. Review it again.",
+  "submittedWhileEdited": 0,
+  "finalBatchDiff": [
+    {
+      "path": [
+        1,
+        "payload",
+        "limits",
+        "window",
+        "seconds"
+      ],
+      "before": 45,
+      "after": 60
+    }
+  ],
+  "signedStatement": {
+    "operationsEqualShownList": true,
+    "appendedSignal": "testnet",
+    "candidate": "3f28651b144fe93c5ccc29ae8beab72c49ba1d87d2957ff26fc2887d1fbaad8b7c22841ca3ab841c"
+  },
+  "pageErrors": 0
+}
