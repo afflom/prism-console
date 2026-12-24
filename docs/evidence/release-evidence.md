@@ -1979,3 +1979,29 @@ The archived 1.51.0 receiver verified all 395 individual records including
 The queue stayed unchanged. This does not show that an inline proposal
 fits the receiver, supply the detached receipts or authorize a browser
 submission. Independent journey evidence and publisher approval remain open.
+
+### Staging on 1.52.0 and the browser version check
+
+After generating measured-successor.json above, use the browser branch at
+da6b9ed9 and the release branch at 3083d01e. The test provisions and
+retires a disposable installation with a private SQLite ledger.
+
+```sh
+node --max-old-space-size=2520 tests/sdk-installed-stage.mjs "$BROWSER" "$STABLE"
+```
+
+The installed 23d751bf compiler reproduced the 98ab664e handoff. Its
+parent matched the workspace revision daafc388, but the browser requires
+the target version to be newer. The emitted comparator returned zero
+for target 1.52.0 against workspace 1.52.0. Even with a separate approved
+review, this handoff would fail before the browser started staging.
+
+A separate direct exercise of the installation's staging API used disposable
+signatures over the measured 5b1bcc27 file. The installed encoder matched
+every independently reconstructed part. After restarts at the first part
+and the head, the verifier read back and authenticated 395 records including
+218 kernel parts. The 7.9.0 inventory SHA-256 was
+`72bdd0779deaa346243372b5cc546e24406dc0d18186e882e5780f51750a2ec0`.
+A missing head and a duplicated part were refused. The queue did not change.
+These local writes cannot count as browser submission, independent review
+or 7.8.0 publisher receipts.
