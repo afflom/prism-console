@@ -1,0 +1,90 @@
+{
+  "scope": "disposable-loopback",
+  "imageSha256": "2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402",
+  "observations": {
+    "addition": {
+      "version": "1.54.0",
+      "revision": "8f01081651f8b817212ac7af48a4b2771c437ca14e63feb87d00b79b26623526",
+      "operations": 1
+    },
+    "exercise": {
+      "version": "1.55.0",
+      "revision": "5904ac8a0b6a1010c2f5b794eb0eeca908fceb1953e570ac8e8bd5d07689106f",
+      "operations": 1
+    },
+    "first": [
+      {
+        "resourceUri": "uor://prism",
+        "role": "steward"
+      },
+      {
+        "resourceUri": "uor://uor",
+        "role": "steward"
+      },
+      {
+        "resourceUri": "uor://uor.foundation",
+        "role": "steward"
+      },
+      {
+        "resourceUri": "uor://uor.foundation/prisms/scm",
+        "role": "steward"
+      }
+    ],
+    "second": [
+      {
+        "resourceUri": "uor://prism",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://prism/prisms/shell",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor.foundation",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor.foundation/prisms/scm",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor/prisms/patterns",
+        "role": "maintainer"
+      }
+    ],
+    "after": [
+      {
+        "resourceUri": "uor://prism",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://prism/prisms/shell",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor.foundation",
+        "role": "steward"
+      },
+      {
+        "resourceUri": "uor://uor.foundation/prisms/scm",
+        "role": "maintainer"
+      },
+      {
+        "resourceUri": "uor://uor/prisms/patterns",
+        "role": "maintainer"
+      }
+    ],
+    "memberAccountRole": "member",
+    "memberGraphRole": "contributor",
+    "directoryUnchanged": true,
+    "organizationSteward": "uor://uor.foundation"
+  }
+}

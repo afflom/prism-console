@@ -18,7 +18,7 @@ const progress=process.argv.includes('--progress')?progressResponses():null;
 const delegationRun=process.argv.includes('--delegation');
 const passkeyRun=process.argv.includes('--passkey');
 const memberRun=process.argv.includes('--testnet');
-const fullJourney=process.argv.includes('--replay')&&!passkeyRun&&!memberRun&&!delegationRun;
+const fullJourney=(process.argv.includes('--migration')||process.argv.includes('--replay'))&&!passkeyRun&&!memberRun&&!delegationRun;
 const observed=new Set();
 function recordOperations(data){
  if(fullJourney)for(const key of Object.keys(data??{}))if(data[key]!=null)observed.add(key);

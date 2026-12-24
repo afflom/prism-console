@@ -420,7 +420,7 @@ async function fetchInstalledBundle({probeConn,verified,operator}){
  const auth=operator.agent.keyFile
    ?(()=>{
      const jwk=JSON.parse(fs.readFileSync(operator.agent.keyFile,'utf8'));
-     const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+     const claim='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,aud:verified.origin+'/mcp',iat:Math.floor(Date.now()/1000)})).toString('base64url');
      return 'Bearer '+claim+'.'+sign(null,Buffer.from(claim),createPrivateKey({key:jwk,format:'jwk'})).toString('base64url');
    })()
    :'Bearer '+operator.agent.token;

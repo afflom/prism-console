@@ -21,6 +21,7 @@
 // using an existing supported provider client and its registered origin and
 // redirect rules. Keep both files private (mode 0600). Nothing in this runner
 // mocks tokeninfo or seeds provider claims.
+import {providerTarget} from './provider-target.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -39,12 +40,19 @@ const browserPath=process.env.CHROMIUM??['/usr/bin/google-chrome','/usr/bin/chro
   .find(file=>fs.existsSync(file))??chromium.executablePath();
 const rejectReason='Google account link was revoked or is not verified';
 const randomDigest=()=>crypto.randomBytes(32).toString('hex');
-const bearerToken=(subject,publicKeyRaw,privateKey)=>{
-  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+const bearerToken=(origin,subject,publicKeyRaw,privateKey)=>{
+  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(origin?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
   const message='uor1.'+claim;
   return message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
 };
-const childRaw=fs.readFileSync(new URL('../build/handoff-files-child.json',import.meta.url));
+const evidence=option('browser-evidence');
+if(flag('browser-evidence')){
+  assert.ok(evidence&&option('installation')&&option('image')&&option('origin')&&!flag('local')&&!flag('prepare'),
+    'Browser capture requires --origin, --installation, --image and a new --browser-evidence directory');
+  assert.ok(!fs.existsSync(evidence),'Use a new evidence directory');
+}
+if(flag('image'))assert.ok(option('image'),'Missing --image path');
+const childRaw=fs.readFileSync(option('image')??new URL('../build/handoff-files-child.json',import.meta.url));
 const childBundle=JSON.parse(childRaw);
 const oauthModel=JSON.parse(childBundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
 const providerPolicy=oauthModel.externalIdentityProviders?.find(row=>row.issuer===googleIssuer);
@@ -84,6 +92,26 @@ const checkProviderClaims=(claims,{label,nonce})=>{
   if(nonce!==undefined)assert.ok(claims.nonce===nonce,label+' nonce does not bind the Prism account and key');
 };
 
+if(flag('preflight')){
+  assert.ok(!flag('loopback-port')&&!flag('loopback-cert'),'Temporary TLS is checked during the hosted run');
+  if(flag('operator-root')||flag('workspace')){
+    assert.ok(option('operator-root')&&option('workspace')&&option('image')&&process.env.PRISM_OPERATOR_CONFIG,
+      'Operator preflight needs a private workspace, operator root, config and reviewed image');
+    assert.ok(['origin','candidate','ledger','installation','local'].every(k=>!flag(k)),'Do not override operator pins');
+    try{
+      const {pathToFileURL}=await import('node:url');
+      const load=file=>import(pathToFileURL(path.resolve(file)));
+      const {checkHolderRoute}=await load(path.join(option('operator-root'),'publisher/holder-preflight.mjs'));
+      const {default:config}=await load(process.env.PRISM_OPERATOR_CONFIG);
+      await checkHolderRoute(path.resolve(option('workspace')),config,childRaw,
+        target=>providerTarget({...target,send:network}));
+    }catch{
+      throw Error('Operator preflight failed. Check the active installation, signed handoff, HTTPS route and pins privately.');
+    }
+  }else await providerTarget({origin:option('origin'),candidate:option('candidate'),ledger:option('ledger'),bytes:childRaw,send:network});
+  console.log('Account page, MCP installation, ledger and invalid bearer refusal checked. No account or provider credentials used.');
+  process.exit(0);
+}
 const preparePath=option('prepare');
 if(preparePath){
   const handle=option('handle')??'j32-h-'+crypto.randomBytes(4).toString('hex');
@@ -96,7 +124,7 @@ if(preparePath){
     type:'prism.provider-link.hosted-state.v1',
     handle,subject,publicKeyRaw,
     privateKeyPkcs8:privateKey.export({format:'der',type:'pkcs8'}).toString('base64'),
-    nonce,enrolled:false,createdAt:new Date().toISOString()
+    nonce,bundleSha256:sha256(childRaw),enrolled:false,createdAt:new Date().toISOString()
   };
   writePrivate(preparePath,JSON.stringify(state,null,2)+'\n');
   console.log(JSON.stringify({
@@ -115,6 +143,7 @@ assert.ok(statePath&&linkToken&&freshToken,
   'Usage: --prepare <private-state.json>, or --state <state.json> --local|--origin <url> --link-token <file> --fresh-token <file>');
 const state=JSON.parse(privateFile(statePath));
 assert.equal(state.type,'prism.provider-link.hosted-state.v1');
+if(state.bundleSha256||option('image'))assert.equal(state.bundleSha256,sha256(childRaw),'Prepare and run with the same reviewed bundle');
 assert.equal(state.subject,'uor://'+state.handle);
 assert.equal(state.nonce,sha256Hex(Buffer.from(providerPolicy.bindingNoncePrefix+state.subject+':'+state.publicKeyRaw)));
 const privateKey=crypto.createPrivateKey({key:Buffer.from(state.privateKeyPkcs8,'base64'),format:'der',type:'pkcs8'});
@@ -126,7 +155,7 @@ const freshClaims=tokenClaims(freshToken,'Fresh token');
 checkProviderClaims(freshClaims,{label:'Fresh token'});
 assert.ok(freshClaims.sub===linkClaims.sub,'Fresh token is for another Google subject');
 assert.ok(freshClaims.email===linkClaims.email,'Fresh token is for another verified Google email');
-assert.notEqual(freshToken,linkToken,'Fresh sign-in must use a new provider proof');
+assert.ok(freshToken!==linkToken,'Fresh sign-in must use a new provider proof');
 const initialProof=providerProofDigest(linkToken),freshProof=providerProofDigest(freshToken);
 assert.notEqual(initialProof,freshProof);
 
@@ -135,11 +164,11 @@ const originOption=option('origin');
 assert.ok(local!==Boolean(originOption),'Choose either --local or --origin <url>');
 let origin,scope,mode,expectedLedger,candidateSha256,ledgerReport,localRuntime=null;
 const opened=[];
-let server=null;
+let server=null,capture,store;
 const seen={checked:0,off:0};
 const observeHeaders=headers=>{
   seen.checked++;
-  if(headers.get('x-prism-ledger')!==expectedLedger)seen.off++;
+  if(headers.get('x-prism-ledger')!==expectedLedger||(!local&&headers.get('x-prism-installation')!==candidateSha256))seen.off++;
 };
 try{
   if(local){
@@ -241,6 +270,15 @@ try{
       assert.equal(ledger.installationSha256,verified.receiptSha256,'Ledger identity names another receipt');
       assert.notEqual(ledger.installationSha256,ledger.ledgerSha256);
       if(option('candidate'))assert.equal(option('candidate'),verified.imageSha256,'Candidate differs from verified image');
+      if(verified.origin!==undefined)assert.equal(verified.origin,origin,'Different installation origin');
+      if(option('image'))assert.equal(sha256(childRaw),verified.imageSha256,'Different installation image');
+      if(evidence){
+        const {providerBrowser}=await import('./provider-browser.mjs');
+        const {createEvidenceStore}=await import('../verifier/browser-capture.mjs');
+        capture=providerBrowser({installation:verified,origin,bytes:childRaw});
+        store=createEvidenceStore(evidence,{checkoutRoot:path.resolve(import.meta.dirname,'../../..'),
+          forbid:[linkToken,freshToken,state.subject,state.publicKeyRaw,state.privateKeyPkcs8,linkClaims.email]});
+      }
       candidateSha256=verified.imageSha256;
       expectedLedger=ledger.ledgerSha256;
       ledgerReport={...ledger};
@@ -254,11 +292,25 @@ try{
       scope='isolated-live-provider';
     }
   }
+  let transport;
+  if(flag('loopback-port')||flag('loopback-cert')){
+    assert.ok(capture&&!local,'Temporary HTTPS requires a verified installation and browser capture');
+    const {loopback}=await import('./provider-loopback.mjs');
+    transport=loopback(origin,Number(option('loopback-port')),option('loopback-cert'),candidateSha256);
+    const probe=await transport.post(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})});
+    assert.equal(probe.status,200);
+    assert.equal(probe.headers.get('x-prism-ledger'),expectedLedger);
+    assert.equal(probe.headers.get('x-prism-installation'),candidateSha256);
+    assert.ok((await probe.json()).result.tools.length);
+  }
+  if(!local)await providerTarget({origin:originOption,candidate:candidateSha256,ledger:expectedLedger,bytes:childRaw,send:transport?.send??network});
   const api=async (name,args,headers={})=>{
-    const response=await network(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
+    const response=await (transport?.post??network)(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
       headers:{'content-type':'application/json',accept:'application/json, text/event-stream',...headers},
       body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name,arguments:args}})});
     observeHeaders(response.headers);
+    assert.equal(seen.off,0,'Installation or ledger changed');
     const text=await response.text();let json=null;try{json=JSON.parse(text);}catch{}
     return {status:response.status,json,sc:json?.result?.structuredContent??json};
   };
@@ -269,7 +321,7 @@ try{
     assert.ok(reply.sc?.data?.userAccount,'Account readback failed');
     return reply.sc.data.userAccount;
   };
-  const ownerToken=bearerToken(state.subject,state.publicKeyRaw,privateKey);
+  const ownerToken=bearerToken(local?null:origin,state.subject,state.publicKeyRaw,privateKey);
   if(!state.enrolled){
     const prepared=await gql('query($h:String!,$pk:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk)}',
       {h:state.handle,pk:state.publicKeyRaw});
@@ -289,10 +341,10 @@ try{
   const enrolledAccount=await readAccount(ownerToken);
   assert.equal(enrolledAccount?.handle,state.handle,'Enrolled handle differs from the prepared state');
   assert.equal(enrolledAccount?.account?.publicKeyRaw,state.publicKeyRaw,'Enrolled key differs from the prepared state');
-  const openBrowser=async seed=>{
+  const openBrowser=async (seed,id)=>{
     const profile=fs.mkdtempSync(path.join(os.tmpdir(),'j32-profile-'));
     const context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:browserPath,
-      args:['--no-sandbox'],serviceWorkers:'block'});
+      args:['--no-sandbox',...transport?.args??[]],serviceWorkers:'block'});
     const page=context.pages()[0]??await context.newPage();
     page.setDefaultTimeout(60000);
     const errors=[];
@@ -306,8 +358,18 @@ try{
     });
     const entry={profile,context,page,errors};
     opened.push(entry);
+    const navigate=async suffix=>{
+      const response=await page.goto(origin+suffix);
+      assert.ok(response?.ok()&&!response.request().redirectedFrom()&&new URL(page.url()).origin===origin,'Unexpected provider navigation');
+      if(!local){
+        assert.equal(response.headers()['x-prism-installation'],candidateSha256);
+        assert.equal(sha256(await response.body()),sha256(childBundle.assets['/index.html'].bodyText));
+      }
+      assert.equal(seen.off,0,'Installation or ledger changed');
+    };
+    if(capture)await capture.attach(page,id);
     if(seed){
-      await page.goto(origin+'/');
+      await navigate('/');
       await page.evaluate(async ({privateKeyPkcs8,publicKeyRaw})=>{
         const bytes=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
         const privateKey=await crypto.subtle.importKey('pkcs8',bytes(privateKeyPkcs8).buffer,{name:'Ed25519'},false,['sign']);
@@ -331,10 +393,10 @@ try{
         db.close();
       },{privateKeyPkcs8:state.privateKeyPkcs8,publicKeyRaw:state.publicKeyRaw});
       await page.goto('about:blank');
-      await page.goto(origin+'/#account');
+      await navigate('/#account');
       await page.waitForFunction(handle=>document.querySelector('#noti-custody-text')?.textContent.includes(handle),state.handle);
     }else{
-      await page.goto(origin+'/');
+      await navigate('/');
     }
     return entry;
   };
@@ -354,12 +416,15 @@ try{
     linkedSession,freshSession,initialAttempt,freshAttempt,initialProof,freshProof]).size,9);
 
   // Original browser: save contact as a typed entry, then link the live proof.
-  const first=await openBrowser(true);
-  await first.page.locator('#acct-oidc-email').fill(contactEmail);
-  const contactWrite=first.page.waitForResponse(response=>response.url()===origin+'/mcp'&&
-    response.request().postData()?.includes('updateUserAccount('));
-  await first.page.locator('#acct-oidc-link-btn').click();
-  assert.equal((await contactWrite).status(),200);
+  const first=await openBrowser(true,browserDigest.initial);
+  if(capture)await capture.contact(first.page,contactEmail);
+  else{
+    await first.page.locator('#acct-oidc-email').fill(contactEmail);
+    const contactWrite=first.page.waitForResponse(response=>response.url()===origin+'/mcp'&&
+      response.request().postData()?.includes('updateUserAccount('));
+    await first.page.locator('#acct-oidc-link-btn').click();
+    assert.equal((await contactWrite).status(),200);
+  }
   await first.page.locator('#acct-providers-list').getByText(/Contact \(unverified\)/).waitFor();
   let account=await readAccount(ownerToken);
   let counts=checkLinkedIdentities({...account.account,onboardingProgress:account.onboardingProgress});
@@ -393,7 +458,7 @@ try{
   assert.equal(loginLookup.sc?.oidcIssuer,googleIssuer);
 
   // Separate clean browser recovers the same verified identity and contact.
-  const second=await openBrowser(true);
+  const second=await openBrowser(true,browserDigest.recovery);
   await second.page.locator('#acct-providers-list').getByText(/Verified ×/).waitFor();
   await second.page.locator('#acct-providers-list').getByText(/Contact \(unverified\)/).waitFor();
   const recovered=await readAccount(ownerToken);
@@ -426,7 +491,7 @@ try{
   assert.equal(revoked.status,401);
   assert.match(JSON.stringify(revoked.json),new RegExp(rejectReason));
   // A fresh provider sign-in using a new proof in a third browser is denied too.
-  const third=await openBrowser(false);
+  const third=await openBrowser(false,browserDigest.fresh);
   const fresh=await pageMcp(third.page,freshToken);
   assert.equal(fresh.status,401);
   assert.match(JSON.stringify(fresh.json),new RegExp(rejectReason));
@@ -474,6 +539,11 @@ try{
     redaction:'No provider tokens, bearer tokens, raw provider subjects, email addresses or personal contact data are recorded.'
   };
   checkProviderLinkReport(report);
+  if(capture){
+    store.addForbidden(contactEmail,ownerToken,...opened.map(b=>b.profile));
+    const reviewPin=await capture.finish(report,store);
+    console.error('J-32 private browser review SHA-256 '+reviewPin);
+  }
   const text=JSON.stringify(report,null,2)+'\n';
   if(option('write')){
     fs.writeFileSync(option('write'),text);

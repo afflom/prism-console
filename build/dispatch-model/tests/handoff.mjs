@@ -14,7 +14,7 @@ const receipts=sealed||recovery||process.argv.includes('--receipts'),replay=rece
 const plans=[],resumed=[];
 let lost=false;
 const recoveryEdit=recovery?(await import('./recovery-inputs.mjs')).define:null;
-const path=handoffFiles?'build/handoff-files-seed.json':partRead?'build/handoff-part-read-seed.json':proposalReview?'build/proposal-review-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':recovery?'build/recovery-seed.json':receipts?'build/receipts-seed.json':replay?'build/replay-seed.json':'build/bundle.json';
+const path=process.argv.includes('--migration')?'build/bundle.json':handoffFiles?'build/handoff-files-seed.json':partRead?'build/handoff-part-read-seed.json':proposalReview?'build/proposal-review-seed.json':protocol?'build/protocol-seed.json':sealed?'build/sealed-seed.json':recovery?'build/recovery-seed.json':receipts?'build/receipts-seed.json':replay?'build/replay-seed.json':'build/bundle.json';
 const doc=JSON.parse(fs.readFileSync(path,'utf8'));
 const replays=[];
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
@@ -29,6 +29,7 @@ trial: try {
  page.setDefaultTimeout(120000);
 
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,160))});
+ let simulatedParent;
  await page.route('**/*',async route=>{
   const request=route.request();const url=new URL(request.url());
   if(url.origin!=='https://prism.uor.foundation')return route.abort();
@@ -47,6 +48,11 @@ trial: try {
       const {name,arguments:args}=request.postDataJSON().params||{};
       const r=JSON.parse(body).result?.structuredContent;
       const q=args?.query||'';
+      if(simulatedParent&&q==='{ releaseProposals }'){
+        const payload=JSON.parse(body);
+        payload.result.structuredContent.data.releaseProposals.push(simulatedParent);
+        body=JSON.stringify(payload);
+      }
       if(partRead&&q.includes('workspaceDrafts(')&&legacy){
         const payload=JSON.parse(body),drafts=payload.result.structuredContent.data.workspaceDrafts.drafts;
         const d=drafts.find(d=>d.draftId===header.draftId);
@@ -297,7 +303,22 @@ trial: try {
  await refresh.click();
  const small=page.locator('#scm-drafts-panel .card').filter({hasText:graphId});
  await small.waitFor();
+ // Rebase against an explicit prior promotion, as in the #29 queue fixture.
+ const {integrated}=await import('./migration-inputs.mjs');
+ let confirmed=false;
+ if(integrated){
+   const parent=doc.manifest.parentRevision||requireParent();
+   simulatedParent={status:'promoted',candidateRevision:parent,expectedRevision:initial,
+     operations:[{...operations[0],payload:{...operations[0].payload,id:'unrelated-change'}}],
+     proposerUri:'uor://other',targetVersion:'1.52.0',logIndex:1,candidateUuid:'e'.repeat(80)};
+   page.once('dialog',async dialog=>{
+     confirmed=dialog.type()==='confirm'&&dialog.message().includes(initial)&&dialog.message().includes(parent);
+     if(confirmed)await dialog.accept();else await dialog.dismiss();
+   });
+ }
  const submitted=await sign(small);
+ simulatedParent=undefined;
+ if(integrated)assert.ok(confirmed,'Expected explicit rebase confirmation');
  assert.match(submitted,/^Submitted/);
  assert.ok(proposal);
  assert.notEqual(initial,graph.expectedRevision);

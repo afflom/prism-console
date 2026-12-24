@@ -1,0 +1,431 @@
+{
+  "bundleSha256": "352aa7f31b7ddfb61dbd8fbfa22680b70b646aa9e228a2c2a1080f0e8bf225c8",
+  "kernelSha256": "9b4e137a0535fc9f5536e9c9cedc92826ec109cde2ee9fe40cb1da5d7df09d09",
+  "scope": "Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.",
+  "browserEngine": "Chromium 151.0.7922.34",
+  "node": "v22.23.2",
+  "probes": {
+    "expected": [
+      "J-01-cold-home-boot",
+      "J-02-address-bar-resolve",
+      "J-03-hiding-app-drawer",
+      "J-04-explorer-zero-default-discovery",
+      "J-05-install-and-pin-favorites",
+      "J-06-media-playback-light-dark-a11y",
+      "J-07-profile-custody-onboarding",
+      "J-08-agent-delegation-settings",
+      "J-09-pwa-offline-sovereignty",
+      "J-10-install-scm-stakeholder-app",
+      "J-11-in-prism-compiler",
+      "J-12-schema-generated-forms",
+      "J-13-in-prism-testnet-j01-j14",
+      "J-14-cross-os-user-interop",
+      "J-15-profile-drawer-quick-controls",
+      "J-16-account-custody-and-assistants",
+      "J-17-profile-photo-and-humane-ux",
+      "J-18-semantic-browser-rendering",
+      "J-19-no-redundant-launcher-chrome",
+      "J-20-admission-stub-and-component-intent",
+      "J-21-hoare-triple-persistence-and-protocol-closure",
+      "J-22-wasm-admission-planted-defect-rejection",
+      "J-23-mcp-oauth-cimd-compliance",
+      "J-24-race-free-causal-consistency-and-preview",
+      "J-25-self-hosted-mcp-runtime-and-jwks",
+      "J-26-zero-trust-user-isolation-and-threat-model",
+      "J-27-capability-grant-and-stream-sharing",
+      "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+      "MJ-38",
+      "J-26-durable-rekor-draft-scm-handoff",
+      "J-27-namespace-sovereign-personal-scm",
+      "J-28-personal-prism-app-launch",
+      "J-29-zero-host-web-agent-release-handoff",
+      "J-30-guided-onboarding-account-creation",
+      "J-31-onboarding-profile-publish",
+      "J-32-onboarding-oidc-link-and-verify",
+      "J-33-onboarding-assistant-connect"
+    ],
+    "active": {
+      "probes": 26,
+      "measurements": 86,
+      "passed": 26,
+      "observed": [
+        "J-01-cold-home-boot",
+        "J-02-address-bar-resolve",
+        "J-03-hiding-app-drawer",
+        "J-04-explorer-zero-default-discovery",
+        "J-05-install-and-pin-favorites",
+        "J-06-media-playback-light-dark-a11y",
+        "J-07-profile-custody-onboarding",
+        "J-08-agent-delegation-settings",
+        "J-09-pwa-offline-sovereignty",
+        "J-10-install-scm-stakeholder-app",
+        "J-11-in-prism-compiler",
+        "J-12-schema-generated-forms",
+        "J-14-cross-os-user-interop",
+        "J-15-profile-drawer-quick-controls",
+        "J-16-account-custody-and-assistants",
+        "J-17-profile-photo-and-humane-ux",
+        "J-18-semantic-browser-rendering",
+        "J-19-no-redundant-launcher-chrome",
+        "J-20-admission-stub-and-component-intent",
+        "J-21-hoare-triple-persistence-and-protocol-closure",
+        "J-22-wasm-admission-planted-defect-rejection",
+        "J-23-mcp-oauth-cimd-compliance",
+        "J-25-self-hosted-mcp-runtime-and-jwks",
+        "J-26-zero-trust-user-isolation-and-threat-model",
+        "J-27-capability-grant-and-stream-sharing",
+        "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+        "J-24-race-free-causal-consistency-and-preview",
+        "MJ-38",
+        "J-27-namespace-sovereign-personal-scm",
+        "J-28-personal-prism-app-launch",
+        "J-30-guided-onboarding-account-creation",
+        "J-31-onboarding-profile-publish",
+        "J-33-onboarding-assistant-connect",
+        "J-13-in-prism-testnet-j01-j14"
+      ],
+      "steps": {
+        "J-30-guided-onboarding-account-creation": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "account",
+            "holderMatches": true
+          },
+          {
+            "step": "claimed",
+            "code": "HANDLE_ALREADY_CLAIMED"
+          },
+          {
+            "step": "sameKey",
+            "authenticated": true,
+            "unchanged": true
+          }
+        ],
+        "J-31-onboarding-profile-publish": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "account",
+            "holderMatches": true
+          },
+          {
+            "step": "published",
+            "snapshotMatches": true,
+            "ownerMatches": true
+          },
+          {
+            "step": "visibility",
+            "anonymousStatus": 403
+          }
+        ],
+        "J-33-onboarding-assistant-connect": [
+          {
+            "step": "register",
+            "role": "contributor"
+          },
+          {
+            "step": "authorized",
+            "ownList": true
+          },
+          {
+            "step": "isolation",
+            "status": 403
+          },
+          {
+            "step": "revoked",
+            "status": 401,
+            "inactive": true
+          }
+        ],
+        "J-27-namespace-sovereign-personal-scm": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "private",
+            "sameCommit": true,
+            "sealed": true
+          },
+          {
+            "step": "system",
+            "sameRevision": true
+          }
+        ],
+        "J-28-personal-prism-app-launch": [
+          {
+            "step": "pin",
+            "pinned": true
+          },
+          {
+            "step": "media",
+            "sandboxed": true,
+            "receiptVerified": true
+          },
+          {
+            "step": "transition",
+            "sameModule": true,
+            "sameTransition": true
+          }
+        ],
+        "J-24-race-free-causal-consistency-and-preview": [
+          {
+            "step": "queue",
+            "candidateUuid": "3f28651b144fe93cb3bdfc06065deddd7cbc397781a6f505b052addf9bd82d487bb09c8b8754acbc",
+            "revision": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09",
+            "releaseKappa": "blake3:265ab2f5111d6f05fa54eba76591ce3b3a2fa422724b69cdae55e963bd2a1b7d",
+            "status": "approved_ready_to_promote"
+          },
+          {
+            "step": "preview",
+            "status": 200,
+            "revision": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09"
+          },
+          {
+            "step": "approval",
+            "approvalUuid": "3f28651b144fe93ca7b9c280281168e90ae4aefd5f64e1ff3838e0a5b1313c0897bd1b7e4e245274",
+            "logIndex": 4456000008
+          },
+          {
+            "step": "promotion",
+            "parent": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+            "target": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09",
+            "targetVersion": "1.53.0",
+            "operations": "blake3:becdc5e5e0a0a1e10dc3f4a8d36bf3d639e5accc29302e8385849dabd03c14f5"
+          }
+        ]
+      },
+      "total": 37,
+      "executed": 34,
+      "journeysPassed": 34,
+      "allPassed": false,
+      "identity": true,
+      "diagnostic": true,
+      "authorities": [
+        "namespace",
+        "local",
+        "peer",
+        "namespace"
+      ],
+      "failed": [],
+      "missing": [
+        "J-26-durable-rekor-draft-scm-handoff",
+        "J-29-zero-host-web-agent-release-handoff",
+        "J-32-onboarding-oidc-link-and-verify"
+      ],
+      "alterationsCaught": 13
+    },
+    "revoked": {
+      "probes": 26,
+      "measurements": 85,
+      "passed": 25,
+      "observed": [
+        "J-01-cold-home-boot",
+        "J-02-address-bar-resolve",
+        "J-03-hiding-app-drawer",
+        "J-04-explorer-zero-default-discovery",
+        "J-05-install-and-pin-favorites",
+        "J-06-media-playback-light-dark-a11y",
+        "J-07-profile-custody-onboarding",
+        "J-08-agent-delegation-settings",
+        "J-09-pwa-offline-sovereignty",
+        "J-10-install-scm-stakeholder-app",
+        "J-11-in-prism-compiler",
+        "J-12-schema-generated-forms",
+        "J-14-cross-os-user-interop",
+        "J-15-profile-drawer-quick-controls",
+        "J-16-account-custody-and-assistants",
+        "J-17-profile-photo-and-humane-ux",
+        "J-18-semantic-browser-rendering",
+        "J-19-no-redundant-launcher-chrome",
+        "J-20-admission-stub-and-component-intent",
+        "J-21-hoare-triple-persistence-and-protocol-closure",
+        "J-22-wasm-admission-planted-defect-rejection",
+        "J-23-mcp-oauth-cimd-compliance",
+        "J-25-self-hosted-mcp-runtime-and-jwks",
+        "J-26-zero-trust-user-isolation-and-threat-model",
+        "J-27-capability-grant-and-stream-sharing",
+        "J-28-multi-account-oidc-and-chatgpt-mcp-auth",
+        "J-24-race-free-causal-consistency-and-preview",
+        "MJ-38",
+        "J-27-namespace-sovereign-personal-scm",
+        "J-28-personal-prism-app-launch",
+        "J-30-guided-onboarding-account-creation",
+        "J-31-onboarding-profile-publish",
+        "J-33-onboarding-assistant-connect",
+        "J-13-in-prism-testnet-j01-j14"
+      ],
+      "steps": {
+        "J-30-guided-onboarding-account-creation": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "account",
+            "holderMatches": true
+          },
+          {
+            "step": "claimed",
+            "code": "HANDLE_ALREADY_CLAIMED"
+          },
+          {
+            "step": "sameKey",
+            "authenticated": true,
+            "unchanged": true
+          }
+        ],
+        "J-31-onboarding-profile-publish": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "account",
+            "holderMatches": true
+          },
+          {
+            "step": "published",
+            "snapshotMatches": true,
+            "ownerMatches": true
+          },
+          {
+            "step": "visibility",
+            "anonymousStatus": 403
+          }
+        ],
+        "J-33-onboarding-assistant-connect": [
+          {
+            "step": "register",
+            "role": "contributor"
+          },
+          {
+            "step": "authorized",
+            "ownList": true
+          },
+          {
+            "step": "isolation",
+            "status": 403
+          },
+          {
+            "step": "revoked",
+            "status": 401,
+            "inactive": true
+          }
+        ],
+        "J-27-namespace-sovereign-personal-scm": [
+          {
+            "step": "reload",
+            "priorPage": true
+          },
+          {
+            "step": "private",
+            "sameCommit": true,
+            "sealed": true
+          },
+          {
+            "step": "system",
+            "sameRevision": true
+          }
+        ],
+        "J-28-personal-prism-app-launch": [
+          {
+            "step": "pin",
+            "pinned": true
+          },
+          {
+            "step": "media",
+            "sandboxed": true,
+            "receiptVerified": true
+          },
+          {
+            "step": "transition",
+            "sameModule": true,
+            "sameTransition": true
+          }
+        ],
+        "J-24-race-free-causal-consistency-and-preview": [
+          {
+            "step": "queue",
+            "candidateUuid": "3f28651b144fe93cb3bdfc06065deddd7cbc397781a6f505b052addf9bd82d487bb09c8b8754acbc",
+            "revision": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09",
+            "releaseKappa": "blake3:265ab2f5111d6f05fa54eba76591ce3b3a2fa422724b69cdae55e963bd2a1b7d",
+            "status": "approved_ready_to_promote"
+          },
+          {
+            "step": "preview",
+            "status": 200,
+            "revision": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09"
+          },
+          {
+            "step": "approval",
+            "approvalUuid": "3f28651b144fe93ca7b9c280281168e90ae4aefd5f64e1ff3838e0a5b1313c0897bd1b7e4e245274",
+            "logIndex": 4456000008
+          },
+          {
+            "step": "promotion",
+            "parent": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+            "target": "e142b20d8f88e504c9345ddf0390d57840ce3605083748d58eb6e218820c9a09",
+            "targetVersion": "1.53.0",
+            "operations": "blake3:becdc5e5e0a0a1e10dc3f4a8d36bf3d639e5accc29302e8385849dabd03c14f5"
+          }
+        ]
+      },
+      "total": 37,
+      "executed": 34,
+      "journeysPassed": 32,
+      "allPassed": false,
+      "identity": false,
+      "diagnostic": false,
+      "authorities": [
+        "namespace",
+        "local",
+        "peer"
+      ],
+      "failed": [
+        "J-14-cross-os-user-interop",
+        "J-13-in-prism-testnet-j01-j14"
+      ],
+      "missing": [
+        "J-26-durable-rekor-draft-scm-handoff",
+        "J-29-zero-host-web-agent-release-handoff",
+        "J-32-onboarding-oidc-link-and-verify"
+      ],
+      "alterationsCaught": 13
+    },
+    "approval": {
+      "order": [
+        "submitGraphDelta",
+        "releaseSigningPayloads",
+        "prepareReleaseApprovalStatement",
+        "submitReleaseSignature",
+        "preparePromotionStatement",
+        "Approval required",
+        "preparePromotionStatement"
+      ],
+      "hiddenReads": 1,
+      "signaturesVerified": 2,
+      "interceptedDeployments": 1
+    }
+  },
+  "review": {
+    "items": {
+      "1": {
+        "met": true
+      },
+      "2": {
+        "met": true
+      },
+      "3": {
+        "met": true
+      }
+    },
+    "open": [],
+    "changedRecordsCaught": "8 of 8"
+  }
+}

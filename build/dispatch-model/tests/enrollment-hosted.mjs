@@ -41,8 +41,8 @@ const memberReopen=process.argv.includes('--member-reopen');
 const memberObserve=process.argv.includes('--member-observe');
 const isMain=Boolean(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url));
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
-const bearerFor=(subject,publicKeyRaw,privateKey)=>{
-  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+const bearerFor=(origin,subject,publicKeyRaw,privateKey)=>{
+  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(origin.startsWith('https:')?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
   const message='uor1.'+claim;
   return 'Bearer '+message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
 };
@@ -299,7 +299,7 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{},mem
   assert.ok(Number.isSafeInteger(registered.rekorLogIndex));
   const initial=checkProgress(registered.onboardingProgress);
   assert.deepEqual([initial.flags.accountCreated,initial.verifiedSteps,initial.completedSteps],[true,1,1]);
-  const bearer=bearerFor('uor://'+handle,mine.publicKeyRaw,accountKey.privateKey);
+  const bearer=bearerFor(origin,'uor://'+handle,mine.publicKeyRaw,accountKey.privateKey);
 
   const other=await first.enrollment(handle,duplicateKey);
   const duplicateOutcomes=[];
@@ -309,7 +309,7 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{},mem
     duplicateOutcomes.push(reply.sc?.errors?.[0]?.extensions?.code);
   }
   assert.deepEqual(duplicateOutcomes,['HANDLE_ALREADY_CLAIMED','HANDLE_ALREADY_CLAIMED']);
-  const intruder=await first.gql('{ whoAmI }',{},{authorization:bearerFor('uor://'+handle,other.publicKeyRaw,duplicateKey.privateKey)});
+  const intruder=await first.gql('{ whoAmI }',{},{authorization:bearerFor(origin,'uor://'+handle,other.publicKeyRaw,duplicateKey.privateKey)});
   assert.ok(intruder.status===401||intruder.sc?.data?.whoAmI?.authenticated===false,'The second key reads as the account');
   const retried=(await first.register(mine.envelope)).sc?.data?.registerUserAccount;
   assert.equal(retried?.enrolled,true);
@@ -326,7 +326,7 @@ export async function enrollmentJourney({origin,identity,restart=async()=>{},mem
 
   await restart();
   const second=session();
-  const durable=(await second.gql('{ userAccount }',{},{authorization:bearerFor('uor://'+handle,mine.publicKeyRaw,accountKey.privateKey)})).sc?.data?.userAccount;
+  const durable=(await second.gql('{ userAccount }',{},{authorization:bearerFor(origin,'uor://'+handle,mine.publicKeyRaw,accountKey.privateKey)})).sc?.data?.userAccount;
   assert.equal(durable?.found,true);
   assert.equal(durable.handle,handle);
   assert.equal(durable.account.publicKeyRaw,mine.publicKeyRaw);

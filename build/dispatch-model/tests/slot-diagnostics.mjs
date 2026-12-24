@@ -1,14 +1,14 @@
 // Only the enrolled loopback holder runs these browser controls. A passing
 // baseline does not authorize a reconciliation when the full suite fails.
 import assert from 'node:assert/strict';
-export async function diagnostics(page){
+export async function diagnostics(page,origin='https://bridge.test'){
  const attempts=[];
  const watch=req=>{
    if(/testnet-reconciliation|submitGraphDelta|submitReleaseSignature/.test(req.postData()||''))attempts.push(req.method());
  };
  page.on('request',watch);
  try{
-   await page.goto('https://bridge.test/#testnet');
+   await page.goto(origin+'/#testnet');
    await page.locator('#testnet-run-btn').click();
    await page.waitForFunction(()=>document.getElementById('testnet-output')?.textContent.includes('uor.testnet.attestation'),null,{timeout:240000});
    const suite=JSON.parse(await page.locator('#testnet-output').textContent());

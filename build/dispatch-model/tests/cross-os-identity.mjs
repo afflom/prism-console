@@ -1,3 +1,5 @@
+import {providerImages} from '../verifier/combined-origin.mjs';
+import {candidate,projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // Outcome matrix for the identity projection route (J-14). Three identity
 // authorities run as separate processes with their own keys and loopback HTTP
 // endpoints. Every scenario is observed by an MCP-authenticated client on the
@@ -14,14 +16,37 @@ import './fixtures.mjs';
 import {expected,reviewCrossOsIdentity} from '../verifier/cross-os-identity.mjs';
 
 const option=(name,fallback)=>{const at=process.argv.indexOf(name);return at<0?fallback:process.argv[at+1]};
+const measurements=process.argv.includes('--measurements');
+const promotion=process.argv.includes('--graph')?(await import('./peer-promotion.mjs')).peerPromotion():null;
+const durable=process.argv.includes('--durable');
+if(durable)assert.ok(promotion&&process.argv.includes('--approval')&&process.argv.includes('--personal')&&measurements);
+const bound=process.argv.includes('--combined-live-origin');
+const storage=durable?(await import('./peer-storage.mjs')).peerStorage(bound):null;
+const personal=process.argv.includes('--personal')?(await import('./peer-personal.mjs')).peerPersonal(promotion,storage):null;
+if(personal)assert.ok(measurements);
+const approval=process.argv.includes('--approval')?(await import('./peer-approval.mjs')).peerApproval(storage?.delay):null;
+if(approval)assert.ok(measurements,'--approval requires --measurements');
+if(promotion)assert.ok(personal);
 const bundlePath=option('--bundle','build/cross-os-identity.json'),evidence=option('--evidence','build/cross-os-identity-report.json');
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const raw=readFileSync(bundlePath),doc=JSON.parse(raw);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
-const origin='https://prism.uor.foundation',route='/oauth/identity/projections';
+const providers=new Map(providerImages.map(p=>[p.projected,p.candidate]));
+const expectedOrigin=providers.has(sha(raw))?'https://review.test':'https://bridge.test';
+const installedParents=new Map([...providers,
+ [projected,candidate],[issuerTransport.projected,issuerTransport.candidate],
+ [combinedBrowser.projected,combinedBrowser.candidate], [sharedBrowser.projected,sharedBrowser.candidate]]);
+const candidateSha256=installedParents.get(sha(raw));
+if(bound){
+ assert.ok(candidateSha256,'Unknown disposable installation');
+ assert.ok(durable);
+ assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.interop.audience,expectedOrigin);
+}else assert.equal(candidateSha256,undefined,'Use --combined-live-origin');
+const origin=bound?expectedOrigin:'https://prism.uor.foundation',route='/oauth/identity/projections';
+if(bound)Object.assign(decoded,storage.binding);
 const kernels={
- native:{...decoded,publisherDirectory:fixtureDirectory(),compiled:await host.compileKernel(decoded.wasmBytes)},
+ native:{...decoded,publisherDirectory:fixtureDirectory(...(promotion?.certs??[])),compiled:await host.compileKernel(decoded.wasmBytes)},
  portable:{...decoded,publisherDirectory:fixtureDirectory(),compiled:{parsed:host.parseWasmPortable(decoded.wasmBytes)}}
 };
 const request=(engine,path,init)=>host.runKernelRequest(kernels[engine],null,new Request(origin+path,init),new URL(origin+path));
@@ -74,17 +99,31 @@ const fault=(role,kind)=>ends[role].tell({fault:kind});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const errors=[],matrix=[];
 let auth,subject;
-const page=await browser.newPage({serviceWorkers:'block'});
+// Playwright's block init script reads navigator.serviceWorker even in opaque
+// sandbox frames. Refuse worker scripts at the context boundary instead.
+const page=await browser.newPage(personal?{}:{serviceWorkers:'block'});
+if(personal)await page.context().route('**/*',item=>item.abort());
 page.setDefaultTimeout(12000);
 const by=id=>page.locator('#'+id);
 page.on('pageerror',error=>errors.push(error.message));
-await page.route('**/*',async item=>{
+const serve=reviewer=>async item=>{
  const r=item.request(),u=new URL(r.url());
- if(u.origin!==origin)return item.abort();
- if(u.pathname==='/mcp'||u.pathname==='/graphql'||u.pathname===route){
-   const reply=await request('native',u.pathname,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
+ if(u.origin!==origin||r.headers()['service-worker']==='script')return item.abort();
+ const dynamic=measurements&&(!['GET','HEAD'].includes(r.method())||
+   (doc.manifest.previewParam&&u.searchParams.has(doc.manifest.previewParam))||
+   doc.manifest.dynamicPaths.includes(u.pathname)||doc.manifest.dynamicPrefixes.some(p=>u.pathname.startsWith(p)));
+ if(u.pathname==='/mcp'||u.pathname==='/graphql'||u.pathname===route||dynamic){
+   const args=approval&&u.pathname==='/mcp'&&r.method()==='POST'?r.postDataJSON()?.params?.arguments:null;
+   if(args&&approval.before(args,reviewer))return item.fulfill({status:403,body:'{}'});
+   const reply=await request('native',u.pathname+u.search,{method:r.method(),headers:r.headers(),body:r.postData()??undefined});
    const text=await reply.text();
-   if(u.pathname!==route){
+   if(args)approval.after(args,JSON.parse(text),reviewer);
+   if(approval&&u.pathname==='/'&&u.searchParams.has('candidate')){
+     if(reviewer)approval.preview(u,reply);
+     return item.fulfill({status:reply.status,headers:Object.fromEntries(reply.headers),body:text});
+   }
+   if(reviewer&&(u.pathname==='/mcp'||u.pathname==='/graphql')){
+     if(personal&&u.pathname==='/mcp'&&r.method()==='POST')personal.observe(r,JSON.parse(text));
      const data=JSON.parse(text).result?.structuredContent?.data;
      if(data?.userAccount?.account&&r.headers().authorization)auth=r.headers().authorization;
      if(data?.registerUserAccount?.enrolled)subject=data.registerUserAccount.subject;
@@ -94,7 +133,8 @@ await page.route('**/*',async item=>{
  const asset=decoded.assets.get(u.pathname==='/'?'/index.html':u.pathname);
  if(!asset)return item.fulfill({status:404,body:'{}'});
  return item.fulfill({contentType:asset.contentType,body:Buffer.from(asset.body)});
-});
+};
+await page.route('**/*',serve(true));
 const graphql=async(engine,query)=>{
  const reply=await request(engine,'/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:auth},
    body:JSON.stringify({jsonrpc:'2.0',id:21,method:'tools/call',params:{name:'execute_graphql',arguments:{query,variables:{}}}})});
@@ -156,9 +196,20 @@ try{
  assert.ok(auth);
  await by('onb-tab-2').click();
  await by('onb-bio-input').fill(bio);
+ if(measurements)await by('onb-visibility-select').selectOption('private');
  await by('onb-save-profile-btn').click();
  await page.waitForFunction(()=>/published/i.test(document.getElementById('onb-profile-status').textContent));
+ if(measurements){
+   await page.evaluate(()=>localStorage.clear());
+   await page.goto(origin+'/#profile');await page.reload();
+   await page.waitForFunction(v=>document.getElementById('prof-bio-input')?.value===v,bio);
+ }
  accountKey=(await graphql('native','{ userAccount }')).userAccount.account.publicKeyRaw;
+ // The isolated directory must issue the enrolled public key before SCM writes.
+ if(promotion){
+   assert.ok(accountKey&&subject==='uor://'+handle);
+   for(const kernel of Object.values(kernels))kernel.publisherDirectory=fixtureDirectory(...promotion.certs,{subject,publicKey:{raw:accountKey},role:'contributor'});
+ }
  await page.goto(origin+'/#home');
  await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
  const detail=page.locator('details:has(#prof-interop-btn)');
@@ -180,16 +231,27 @@ try{
    await fault('peer','revoked');
    return {priorSuccess};
  },()=>fault('peer',null));
+ let probes;
+ if(measurements){
+   const {peerMeasurements}=await import('./peer-measurements.mjs');
+   const review=approval?workspace=>approval.exercise({workspace,browser,page,origin,subject,accountKey,kernels,serve}):null;
+   probes=await peerMeasurements({review,page,doc,raw,origin,subject,calls,fault,personal,request,workspace:async()=>(await graphql('native','{ workspace { version revision } }')).workspace});
+   await page.goto(origin+'/#home');
+   await by('noti-profile-btn').click();await by('pdrawer-nav-profile').click();
+   if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();
+ }
+ await storage?.restart();
+ const peerServed=(await ends.peer.tell({})).served;
  await observe('unavailable-peer',()=>new Promise(done=>{ends.peer.child.once('exit',done);ends.peer.child.kill()}));
 
  const endpoints=[];
  for(const end of Object.values(ends)){
-   const served=end.role==='peer'?matrix.flatMap(row=>[...Object.values(row.route),row.browser].flatMap(seen=>seen.endpointResponses))
-     .filter(call=>call.role==='peer'&&call.status).length:(await end.tell({})).served;
+   const served=end.role==='peer'?peerServed:(await end.tell({})).served;
    endpoints.push({role:end.role,uri:end.uri,address:'127.0.0.1:'+end.port,pid:end.child.pid,publicKey:end.key,served});
  }
- const record={journey:'J-14',bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
-   scope:'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
+ const record={journey:'J-14',probes,...bound?{candidateSha256,origin}:{},bundle:bundlePath,bundleSha256:sha(raw),kernelSha256:sha(Buffer.from(decoded.wasmBytes)),
+   ...storage?{persistence:storage.evidence}:{},
+   scope:bound?'Disposable HTTPS projection, local SQLite service binding, intercepted browser transport and three loopback authorities. No hosted verdict.':storage?'Local SQLite publisher storage, intercepted transport, disposable keys and three loopback authorities. No hosted verdict.':'Fixture: in-memory ledger, disposable account key, three disposable authorities on loopback. No publisher endpoint was queried.',
    mcpClient:'No separate MCP tool; the MCP row is an MCP-authenticated client on the same route.',
    browserEngine:'Chromium '+browser.version(),node:process.version,endpoints,matrix,pageErrors:errors};
  const save=()=>{
@@ -215,6 +277,7 @@ try{
  assert.ok(changed.every(Boolean),'A changed record passed review');
  assert.deepEqual(errors,[]);
 }finally{
+ await storage?.close();
  await browser.close();
  for(const end of Object.values(ends))end.child.kill();
 }

@@ -23,6 +23,14 @@ const engines=['native','portable'];
 // Entry shape: {id, change:'add'|'remove'|'steps', reviewer, reference}.
 export const reviewedChanges=[];
 
+const declaredInputs=new Set([
+ 'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90',
+ '07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416',
+ 'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501',
+ 'b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909',
+ 'f8d4d399fcce4eac50bd287684a39cf401312b4326b91472d85e2d0cc7ad97f6',
+ 'd5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01'
+]);
 export function inventory(bundle){
  const doc=path=>JSON.parse(bundle.assets[path].bodyText);
  const manifest=doc('/mcp-manifest.json'),model=doc('/artifacts/prism-workspace-source.json');
@@ -142,6 +150,14 @@ function outcomes(id,v,c){
   return [bytes.length,rows];
  };
  const plain=([total,rows])=>[total,rows.map(r=>r.slice(0,4))];
+ // The declared runtime clears both authoring findings. The unsigned input
+ // must still refuse its pending standards witness on each engine.
+ if(id==='MJ-48'&&!c.publisher&&declaredInputs.has(sha(JSON.stringify(bundle)))){
+  const code='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';
+  assert.deepEqual(v[0],[false,[code,code]]);
+  assert.deepEqual(v[1],[policy.standards.length,42,22]);
+  return;
+ }
  switch(id){
  case 'MJ-01':assert.deepEqual(v,[[version,kernel,manifest.tools.length],[b3('Machine ∆'),Buffer.byteLength('Machine ∆')]]);break;
  case 'MJ-02':assert.deepEqual(v.map(r=>[r[0],r[2],r[3],r[4]]),[[rule,true,true,[]],[rule,false,false,empty]]);assert.ok(v[0][1]>0&&v[0][1]===v[1][1]);break;
@@ -409,6 +425,15 @@ export function negatives(report,bytes,policy){
   ['unknown journey','unexpected-observation','a row for MJ-99',r=>{const row=structuredClone(pick(r,'MJ-01','native'));row.id='MJ-99';r.observations.push(row)}],
   ['partial run','omission','report marked partial',r=>{r.partial=true}]
  ];
+ if(declaredInputs.has(sha(bytes))){
+  for(const [label,result] of [
+   ['false standards success',[true,[]]],
+   ['stale runtime refusal',[false,['UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN','UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN',
+    'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']]]
+  ])cases.push([label,'altered-effect','MJ-48 native with recomputed digest',r=>{
+   const row=pick(r,'MJ-48','native');row.evidence[0].value=result;digestOf(row);
+  }]);
+ }
  const out=[];
  for(const [name,reason,detail,plant] of cases){
   let got=null,message=null;

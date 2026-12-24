@@ -1,0 +1,701 @@
+{
+  "scope": "disposable-loopback",
+  "authority": "Disposable Testnet socket steward",
+  "reportSha256": "cb3dbeb630cbed10d17bfa0c45efc25c4dc0627a32de8e869bf1637fd9dcd345",
+  "summary": {
+    "freshInitialRole": "member",
+    "approvedRole": "maintainer",
+    "approvedRoleBindings": 6,
+    "r1Version": "1.53.0",
+    "r2Version": "1.54.0",
+    "enrolledMemberBindings": 5,
+    "agentRole": "contributor",
+    "agentContributionBytes": 435,
+    "refusedActions": 5
+  },
+  "report": {
+    "type": "prism.founding-access.review.v1",
+    "bundleSha256": "e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac",
+    "kernelSha256": "1c9c3556e82173a8c9bdc2ef4f049b9f1fdd78c390a478b2e46ce1479e551071",
+    "version": "1.52.0",
+    "kernelVersion": "7.9.0",
+    "scope": "isolated-publisher-testnet",
+    "installation": {
+      "bundleSha256": "e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac",
+      "kernelSha256": "1c9c3556e82173a8c9bdc2ef4f049b9f1fdd78c390a478b2e46ce1479e551071",
+      "installationSha256": "dc9e7066f3b52ee460efdd4a60ab94e9617a42c9a7221d22fcaab3aca181e060",
+      "ledgerSha256": "c0381dd1e7f8e90aba183fb217805348ab8522c681e4bac6f3910131fcdf68f0",
+      "slotSha256": "073b4ce5ef39b11e4df1f8307346f3d7f5139ddde2a6148b9dc78efdfefaa187",
+      "hostedInstallation": true
+    },
+    "supportedProcess": {
+      "directoryBinding": "PRISM_DIRECTORY private deployment binding supplied by the publisher worker",
+      "transition": "authorized publisher steward adds a maintainer certificate for the same enrolled subject and public key; a cold session rereads the binding",
+      "roleBindings": "maintainer-approved governed upsert_role_binding releases for namespace and part roles",
+      "inPrismDirectoryWriteOperation": false,
+      "directoryOperationAbsent": true,
+      "operationVocabularyCount": 18
+    },
+    "freshAccount": {
+      "subjectDigest": "sha256:c256438c6b5bc895",
+      "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+      "enrolled": true,
+      "enrollmentRole": "member",
+      "onboardingState": "IdentitiesLinked",
+      "initialPermissions": {
+        "authenticated": true,
+        "role": "member",
+        "isMaintainer": false,
+        "isDelegatedAgent": false,
+        "authorizedResourceCount": 1,
+        "personalScopeOnly": true,
+        "roleBindings": [],
+        "directoryCertificate": false,
+        "canApproveRelease": false,
+        "canAssignPrivilegedRole": false
+      },
+      "selfPromotionAttempt": {
+        "prepareStatus": 200,
+        "submitStatus": 401,
+        "code": -32001,
+        "message": "Unissued or revoked UOR Prism ID",
+        "refused": true,
+        "admitted": false,
+        "ledgerWrites": 0,
+        "workspaceUnchanged": true
+      },
+      "initialReleaseApprovalAttempt": {
+        "prepareStatus": 200,
+        "submitStatus": 401,
+        "code": -32001,
+        "message": "Unissued or revoked UOR Prism ID",
+        "refused": true,
+        "approved": false,
+        "proposalStatus": "ready_to_sign",
+        "ledgerWrites": 0
+      }
+    },
+    "directoryApproval": {
+      "role": "maintainer",
+      "issuer": "uor://uor.foundation",
+      "subjectDigest": "sha256:c256438c6b5bc895",
+      "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+      "sameSubjectAndKeyPreserved": true,
+      "wrongKeyCertificate": {
+        "subjectDigest": "sha256:c256438c6b5bc895",
+        "keyFingerprint": "sha256:d689aa7edc700a2c469ce16da4f966d642d5221317b24587fb0b08fdedabedca",
+        "authenticated": true,
+        "role": "member",
+        "isMaintainer": false
+      },
+      "receipt": {
+        "type": "prism.publisher.directory-approval.v1",
+        "publisher": "uor://uor.foundation",
+        "action": "add-maintainer-certificate",
+        "scope": "isolated-publisher-testnet",
+        "installationSha256": "dc9e7066f3b52ee460efdd4a60ab94e9617a42c9a7221d22fcaab3aca181e060",
+        "bundleSha256": "e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac",
+        "packageManifestSha256": "c9fc2639701a0ef5f6b62502b816978f3f1e73b8b93c591369b00babcbaf3a37",
+        "beforeDirectorySha256": "bb1fcb163e1dc1988b368ab62acfa86da5f3a64d7ea6c0f70670b8e7939c74e9",
+        "afterDirectorySha256": "8236c62b0e23eedf34b9122c5f9e5f63487d2bd1c2c751d3af3985b5e7596214",
+        "subjectDigest": "sha256:c256438c6b5bc895",
+        "publicKeyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+        "certificateFingerprint": "33d2ef3a18bb1fe625039885d4de01b51e17dcbd3fc00bfc375050c41be170dc",
+        "approvedBy": "uor://afflom",
+        "approverKeyFingerprint": "sha256:cf89c95f9f9b61e21572d710303a7b40c8abdc003930c97dea849b8d4b59acc7",
+        "role": "maintainer",
+        "issuer": "uor://uor.foundation",
+        "sequence": 1,
+        "digest": {
+          "sha256": "0a03c9a6dfdcbfecdf8dc065a7a972de4d6f55ccaf59cf33266a65510260cee0",
+          "blake3": "blake3:6794b2e7db9f78aaafd1513c7c898f71023a1ef13a7a2d2ccea853bed49c8078",
+          "certificateFingerprint": "33d2ef3a18bb1fe625039885d4de01b51e17dcbd3fc00bfc375050c41be170dc"
+        },
+        "signatureVerified": true
+      },
+      "coldReadback": {
+        "native": {
+          "authenticated": true,
+          "role": "maintainer",
+          "isMaintainer": true,
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+          "roleBindings": []
+        },
+        "portable": {
+          "authenticated": true,
+          "role": "maintainer",
+          "isMaintainer": true,
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+          "roleBindings": []
+        }
+      },
+      "before": {
+        "bundleSha256": "e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac",
+        "kernelSha256": "1c9c3556e82173a8c9bdc2ef4f049b9f1fdd78c390a478b2e46ce1479e551071",
+        "installationSha256": "dc9e7066f3b52ee460efdd4a60ab94e9617a42c9a7221d22fcaab3aca181e060",
+        "ledgerSha256": "c0381dd1e7f8e90aba183fb217805348ab8522c681e4bac6f3910131fcdf68f0",
+        "slotSha256": "073b4ce5ef39b11e4df1f8307346f3d7f5139ddde2a6148b9dc78efdfefaa187",
+        "accountRead": {
+          "source": "graphql.userAccount",
+          "found": true,
+          "role": "member",
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a"
+        },
+        "effectiveRoleRead": {
+          "source": "mcp.who_am_i",
+          "authenticated": true,
+          "role": "member",
+          "isMaintainer": false,
+          "isDelegatedAgent": false
+        },
+        "slotOpened": "initial",
+        "sessionSha256": "3c472e03a84ffb2cb60944bd1c78d0516d3c34e87a6b55b767cc1d43a0cc2cd0"
+      },
+      "after": {
+        "bundleSha256": "e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac",
+        "kernelSha256": "1c9c3556e82173a8c9bdc2ef4f049b9f1fdd78c390a478b2e46ce1479e551071",
+        "installationSha256": "dc9e7066f3b52ee460efdd4a60ab94e9617a42c9a7221d22fcaab3aca181e060",
+        "ledgerSha256": "c0381dd1e7f8e90aba183fb217805348ab8522c681e4bac6f3910131fcdf68f0",
+        "slotSha256": "073b4ce5ef39b11e4df1f8307346f3d7f5139ddde2a6148b9dc78efdfefaa187",
+        "accountRead": {
+          "source": "graphql.userAccount",
+          "found": true,
+          "role": "member",
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a"
+        },
+        "effectiveRoleRead": {
+          "source": "mcp.who_am_i",
+          "authenticated": true,
+          "role": "maintainer",
+          "isMaintainer": true
+        },
+        "slotOpened": "reopened",
+        "sessionSha256": "02ed2b843169e2e238fd4bea1b4efb735b418e364c8b106e5afd1ddd854bdc16"
+      }
+    },
+    "governedRights": {
+      "r1": {
+        "summary": "Founding stewardship and maintainer bindings",
+        "targetVersion": "1.53.0",
+        "proposedBy": "uor://afflom",
+        "operationsCount": 13,
+        "candidateUuid": "3f28651b144fe93c7059a0bb736bbf176e79f78725e69031df13bec1006bc3fa3411855526d21037",
+        "releaseKappa": "blake3:3251956a136c3495dbe1270a4b8a6a8f3fec55af1ffcc0ed2e7b429cfb247f6f",
+        "candidateRevision": "b60dbeb4afe87c9d5931abeafda41769d31adbe8cdb510b6713e419b8f961255",
+        "approvedBy": {
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "role": "maintainer",
+          "via": "Chromium publisher Testnet"
+        },
+        "approvalUuid": "3f28651b144fe93cf823a19930aee910f1b08461a2b33aeec6fb07f0ef758913f65f7c38fe3ae64a",
+        "promotionUuid": "3f28651b144fe93cd856c150cd9c95b6e4ba751843d59921301fe70de98763032a4975d9a11b6fb7",
+        "console": {
+          "engine": "Chromium publisher Testnet",
+          "candidateUuid": "3f28651b144fe93c7059a0bb736bbf176e79f78725e69031df13bec1006bc3fa3411855526d21037",
+          "previewOperationCount": 14,
+          "previewHeaderMatched": true,
+          "queueBefore": "quorum=0/1",
+          "signStatus": "Promoted v1.53.0 (logIndex=4500000012, uuid=3f28651b144fe93cd856c150cd9c95b6e4ba751843d59921301fe70de98763032a4975d9a11b6fb7)",
+          "events": [
+            "releaseSigningPayloads",
+            "prepareReleaseApprovalStatement",
+            "submitReleaseSignature",
+            "preparePromotionStatement",
+            "deployApprovedRelease"
+          ],
+          "approverSubjectDigest": "sha256:c256438c6b5bc895",
+          "pageErrors": []
+        },
+        "promotedVersion": "1.53.0",
+        "promotedRevision": "b60dbeb4afe87c9d5931abeafda41769d31adbe8cdb510b6713e419b8f961255",
+        "governedRecords": {
+          "organizations": [
+            {
+              "uri": "uor://uor",
+              "name": "UOR",
+              "title": "UOR",
+              "steward": "uor://uor.foundation",
+              "visibility": "public"
+            },
+            {
+              "uri": "uor://prism",
+              "name": "Prism",
+              "title": "Prism",
+              "steward": "uor://uor.foundation",
+              "visibility": "public"
+            },
+            {
+              "uri": "uor://uor.foundation",
+              "name": "UOR Foundation",
+              "title": "UOR Foundation",
+              "steward": "uor://uor.foundation",
+              "visibility": "public"
+            }
+          ],
+          "publicEqualsAuthenticatedForAllSessions": true,
+          "ownerRoleBindings": [
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://prism",
+              "role": "maintainer"
+            },
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://prism/prisms/shell",
+              "role": "maintainer"
+            },
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://uor",
+              "role": "maintainer"
+            },
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://uor.foundation",
+              "role": "maintainer"
+            },
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://uor.foundation/prisms/scm",
+              "role": "maintainer"
+            },
+            {
+              "subjectDigest": "sha256:c256438c6b5bc895",
+              "resourceUri": "uor://uor/prisms/patterns",
+              "role": "maintainer"
+            }
+          ]
+        },
+        "ownerEffective": {
+          "role": "maintainer",
+          "isMaintainer": true,
+          "sameSubjectAndKey": true,
+          "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+          "canMaintainReleases": true,
+          "canEnrollMembers": true,
+          "hostedConsoleAccess": true,
+          "resourceScopes": [
+            "uor://uor.foundation",
+            "uor://uor.foundation/prisms/scm",
+            "uor://uor",
+            "uor://uor/prisms/patterns",
+            "uor://prism",
+            "uor://prism/prisms/shell"
+          ]
+        },
+        "coldReadback": {
+          "native": {
+            "role": "maintainer",
+            "isMaintainer": true,
+            "subjectDigest": "sha256:c256438c6b5bc895",
+            "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+            "roleBindings": [
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation/prisms/scm",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "maintainer"
+              }
+            ],
+            "version": "1.53.0",
+            "organizationsAgree": true
+          },
+          "portable": {
+            "role": "maintainer",
+            "isMaintainer": true,
+            "subjectDigest": "sha256:c256438c6b5bc895",
+            "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+            "roleBindings": [
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation/prisms/scm",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "maintainer"
+              }
+            ],
+            "version": "1.53.0",
+            "organizationsAgree": true
+          }
+        }
+      },
+      "r2": {
+        "summary": "Enroll another member across foundation namespaces",
+        "targetVersion": "1.54.0",
+        "proposedBy": {
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "role": "maintainer"
+        },
+        "approvedBy": "uor://afflom",
+        "approvedByOtherMaintainer": true,
+        "approvalUuid": "3f28651b144fe93c6c3e6ea181bd869a7022c0adfa2f8188f2e4b67e4965dc3e4c283ad568255b56",
+        "promotionBy": {
+          "subjectDigest": "sha256:c256438c6b5bc895",
+          "role": "maintainer"
+        },
+        "promotionUuid": "3f28651b144fe93ca9bb7808fe97ac68a79cf68caaa7bba77296bd198fe0a678d47c3bdd5d209695",
+        "promotionBeforeApproval": {
+          "message": "Approval required"
+        },
+        "promotedVersion": "1.54.0",
+        "promotedRevision": "ad4ec1fe92b5945175e7e6791e68766a9b119a4ae64c8f49cd6dc97d32d1d751",
+        "operationsCount": 5,
+        "candidateUuid": "3f28651b144fe93c0e4cc33e9efa16ec375e3213456e80a4d5fefb4c5968be17acb106d01b7bb922",
+        "releaseKappa": "blake3:1b9bc00b9f0450209e85eac071a6b89665745794db147c5390b65ce362c92c2c",
+        "enrolledMember": {
+          "subjectDigest": "sha256:e0a75c2454d57e50",
+          "keyFingerprint": "sha256:d689aa7edc700a2c469ce16da4f966d642d5221317b24587fb0b08fdedabedca",
+          "role": "member",
+          "isMaintainer": false,
+          "roleBindings": [
+            {
+              "subjectDigest": "sha256:e0a75c2454d57e50",
+              "resourceUri": "uor://prism",
+              "role": "operator"
+            },
+            {
+              "subjectDigest": "sha256:e0a75c2454d57e50",
+              "resourceUri": "uor://prism/prisms/shell",
+              "role": "viewer"
+            },
+            {
+              "subjectDigest": "sha256:e0a75c2454d57e50",
+              "resourceUri": "uor://uor",
+              "role": "contributor"
+            },
+            {
+              "subjectDigest": "sha256:e0a75c2454d57e50",
+              "resourceUri": "uor://uor.foundation",
+              "role": "contributor"
+            },
+            {
+              "subjectDigest": "sha256:e0a75c2454d57e50",
+              "resourceUri": "uor://uor/prisms/patterns",
+              "role": "operator"
+            }
+          ],
+          "approvalAttempt": {
+            "prepareStatus": 200,
+            "submitStatus": 401,
+            "status": 401,
+            "code": -32001,
+            "message": "Unissued or revoked UOR Prism ID",
+            "refused": true,
+            "approved": false,
+            "ledgerWrites": 0
+          },
+          "selfPromotionAttempt": {
+            "prepareStatus": 200,
+            "submitStatus": 401,
+            "code": -32001,
+            "message": "Unissued or revoked UOR Prism ID",
+            "refused": true,
+            "admitted": false,
+            "ledgerWrites": 0,
+            "workspaceUnchanged": true
+          }
+        },
+        "coldReadback": {
+          "native": {
+            "ownerRole": "maintainer",
+            "ownerIsMaintainer": true,
+            "ownerSubjectDigest": "sha256:c256438c6b5bc895",
+            "ownerKeyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+            "ownerRoleBindings": [
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation/prisms/scm",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "maintainer"
+              }
+            ],
+            "memberSubjectDigest": "sha256:e0a75c2454d57e50",
+            "memberKeyFingerprint": "sha256:d689aa7edc700a2c469ce16da4f966d642d5221317b24587fb0b08fdedabedca",
+            "memberRole": "member",
+            "memberIsMaintainer": false,
+            "memberRoleBindings": [
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://prism",
+                "role": "operator"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "viewer"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor",
+                "role": "contributor"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor.foundation",
+                "role": "contributor"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "operator"
+              }
+            ],
+            "version": "1.54.0",
+            "revision": "ad4ec1fe92b5945175e7e6791e68766a9b119a4ae64c8f49cd6dc97d32d1d751",
+            "organizationsPublicMatchesAuthenticated": true
+          },
+          "portable": {
+            "ownerRole": "maintainer",
+            "ownerIsMaintainer": true,
+            "ownerSubjectDigest": "sha256:c256438c6b5bc895",
+            "ownerKeyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+            "ownerRoleBindings": [
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor.foundation/prisms/scm",
+                "role": "maintainer"
+              },
+              {
+                "subjectDigest": "sha256:c256438c6b5bc895",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "maintainer"
+              }
+            ],
+            "memberSubjectDigest": "sha256:e0a75c2454d57e50",
+            "memberKeyFingerprint": "sha256:d689aa7edc700a2c469ce16da4f966d642d5221317b24587fb0b08fdedabedca",
+            "memberRole": "member",
+            "memberIsMaintainer": false,
+            "memberRoleBindings": [
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://prism",
+                "role": "operator"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://prism/prisms/shell",
+                "role": "viewer"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor",
+                "role": "contributor"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor.foundation",
+                "role": "contributor"
+              },
+              {
+                "subjectDigest": "sha256:e0a75c2454d57e50",
+                "resourceUri": "uor://uor/prisms/patterns",
+                "role": "operator"
+              }
+            ],
+            "version": "1.54.0",
+            "revision": "ad4ec1fe92b5945175e7e6791e68766a9b119a4ae64c8f49cd6dc97d32d1d751",
+            "organizationsPublicMatchesAuthenticated": true
+          }
+        }
+      }
+    },
+    "delegatedAgent": {
+      "separateProcess": true,
+      "sdkPackage": "@modelcontextprotocol/sdk",
+      "sdkVersion": "1.32.2",
+      "ownerSubjectDigest": "sha256:c256438c6b5bc895",
+      "ownerKeyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+      "agentSubjectDigest": "sha256:533e447bbd68cce0",
+      "agentKeyFingerprint": "sha256:907d0df1985f8aaa719235c7143b91d889f73316c16e15c09c2ad0185b32edac",
+      "grant": {
+        "agentAlias": "builder",
+        "role": "contributor",
+        "revoked": false
+      },
+      "identity": {
+        "authenticated": true,
+        "role": "contributor",
+        "isDelegatedAgent": true,
+        "isMaintainer": false,
+        "ownerSubjectDigest": "sha256:c256438c6b5bc895",
+        "ownerMatchesFreshAccount": true,
+        "keyFingerprint": "sha256:907d0df1985f8aaa719235c7143b91d889f73316c16e15c09c2ad0185b32edac",
+        "humanKeyDifferent": true,
+        "authorizedResourceCount": 1,
+        "personalOwnerScopeOnly": true
+      },
+      "humanKeySeparation": {
+        "agentRequests": 29,
+        "humanKeySeen": false,
+        "humanSigningKeyShared": false,
+        "humanKeyOwnerOnly": true
+      },
+      "contribution": {
+        "tool": "prism_compile",
+        "action": "compile_wasm",
+        "allowed": true,
+        "compiled": true,
+        "conforms": true,
+        "portableOpcodesOnly": true,
+        "zeroForbiddenOpcodes": true,
+        "bytes": 435,
+        "blake3": "blake3:52aca4faf9ee6acec40be109e2a93cdfef4069e79efaec4faa19ee43a84af028",
+        "sha256": "ef847b404edf32ce4d9e7984e978fa18f5e31d08e6b0066c8ddb9f458402bc60",
+        "modelKappa": "blake3:ba867da149c239329762e3df775fdf6c752063972a12b9f2f3b75613a76afa53",
+        "emissionReceiptType": "uor.emission-receipt.v1"
+      },
+      "refusals": {
+        "releaseApproval": {
+          "prepareStatus": 200,
+          "submitStatus": 401,
+          "code": -32001,
+          "message": "Unissued or revoked UOR Prism ID",
+          "refused": true,
+          "approved": false,
+          "proposalStatus": "ready_to_sign",
+          "ledgerWrites": 0
+        },
+        "adminAccountUpdate": {
+          "prepareStatus": 200,
+          "submitStatus": 403,
+          "code": -32003,
+          "message": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+          "refused": true,
+          "updated": false,
+          "agentsUnchanged": true,
+          "ledgerWrites": 0
+        },
+        "privilegedRoleBinding": {
+          "prepareStatus": 200,
+          "submitStatus": 401,
+          "status": 401,
+          "code": -32001,
+          "message": "Unissued or revoked UOR Prism ID",
+          "refused": true,
+          "admitted": false,
+          "workspaceUnchanged": true,
+          "ledgerWrites": 0
+        },
+        "unrelatedPrivateProfile": {
+          "status": 403,
+          "code": -32003,
+          "message": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+          "refused": true,
+          "ledgerWrites": 0
+        },
+        "unrelatedWorkspace": {
+          "status": 403,
+          "refused": true,
+          "ledgerWrites": 0
+        }
+      },
+      "ownerStillHasAuthority": {
+        "role": "maintainer",
+        "isMaintainer": true,
+        "activeAgents": 1,
+        "keyFingerprint": "sha256:28697887d8c4de5e82396954a112d526eb33a16ad4b2e1b0cf98fe94fde8f01a",
+        "agentStillListed": true
+      }
+    },
+    "limits": [
+      "Disposable on-demand Testnet at a reserved origin via loopback.",
+      "The isolated steward alias is exercised by a generated Testnet key. No human signed this approval.",
+      "The two graph releases affect only this temporary ledger. No stable release or production membership change."
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import {providerImages} from '../verifier/combined-origin.mjs';
 // Shared isolated package for browser handoffs. No external publisher.
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
@@ -128,4 +129,13 @@ try{
  await running?.stop();
  rmSync(dir,{recursive:true,force:true});
 }
+}
+
+// The shared installer also runs older fixtures outside the provider
+// suite. Extend it only with reviewed images and reject competing paths.
+for(const {projected,projectionPath} of providerImages){
+ assert.match(projectionPath,/^build\/[a-z0-9-]+\.json$/);
+ const file=projectionPath.slice('build/'.length);
+ if(reviewedImages.has(projected))assert.equal(reviewedImages.get(projected),file);
+ else reviewedImages.set(projected,file);
 }

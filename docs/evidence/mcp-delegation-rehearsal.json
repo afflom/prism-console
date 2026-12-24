@@ -1,0 +1,768 @@
+{
+  "type": "prism.mcp-delegation.rehearsal.v1",
+  "scope": "local-rehearsal",
+  "note": "Local HTTP server, fixture ledger and a simulated receipt. No publisher installation was contacted.",
+  "runs": [
+    {
+      "engine": "native",
+      "ledgerWrites": 6,
+      "report": {
+        "type": "prism.mcp-delegation.hosted.v1",
+        "scope": "local-rehearsal",
+        "note": "Local server, fixture ledger and a simulated receipt. No publisher installation was contacted.",
+        "environment": {
+          "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+          "responsesChecked": 88,
+          "responsesOffLedger": 0
+        },
+        "client": {
+          "name": "@modelcontextprotocol/sdk",
+          "version": "1.32.2",
+          "separateProcess": true
+        },
+        "result": {
+          "engine": "network",
+          "account": "uor://j33-owner-e5028c79",
+          "unrelated": {
+            "readWorkspace": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "listDrafts": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "writeDraft": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "commit": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "ownDraftCount": 0
+          },
+          "agent": "uor://j33-owner-e5028c79/agents/helper",
+          "agentKey": "sha256:a9ce490daf135cc0fce4d286fecd75ed89168ae9b57872d897e538729ae6d4be",
+          "accountKey": "sha256:0055805a4f92ca44545231f7140da3b1f5a17d9660297935b22147b62e4593fc",
+          "discovery": {
+            "server": {
+              "name": "uor/containers",
+              "version": "1.52.0"
+            },
+            "protocolVersion": "2025-11-25",
+            "anonymousTools": 29,
+            "delegatedTools": 33,
+            "manifestTools": 33,
+            "matchesManifest": true,
+            "sameServer": true
+          },
+          "identity": {
+            "beforeDelegation": {
+              "authenticated": false,
+              "uri": null,
+              "owner": null,
+              "role": "anonymous",
+              "isDelegatedAgent": false,
+              "isMaintainer": false,
+              "authMethod": null,
+              "authorizedResources": [],
+              "keyFingerprint": null
+            },
+            "delegated": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-e5028c79/agents/helper",
+              "owner": "uor://j33-owner-e5028c79",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-e5028c79/*"
+              ],
+              "keyFingerprint": "sha256:a9ce490daf135cc0fce4d286fecd75ed89168ae9b57872d897e538729ae6d4be"
+            },
+            "claimedOwner": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-e5028c79/agents/helper",
+              "owner": "uor://j33-owner-e5028c79",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-e5028c79/*"
+              ],
+              "keyFingerprint": "sha256:a9ce490daf135cc0fce4d286fecd75ed89168ae9b57872d897e538729ae6d4be"
+            }
+          },
+          "oauth": {
+            "scope": "uor:read",
+            "identity": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-e5028c79/agents/helper",
+              "owner": "uor://j33-owner-e5028c79",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "oauth2-cimd-pkce",
+              "authorizedResources": [
+                "uor://j33-owner-e5028c79/*"
+              ],
+              "keyFingerprint": "sha256:a9ce490daf135cc0fce4d286fecd75ed89168ae9b57872d897e538729ae6d4be"
+            },
+            "edit": {
+              "status": 403,
+              "refused": true,
+              "code": "insufficient_scope",
+              "reason": null,
+              "ledgerWrites": null
+            }
+          },
+          "allowed": {
+            "edit": {
+              "status": 200,
+              "refused": false,
+              "code": null,
+              "reason": null,
+              "ledgerWrites": null
+            },
+            "ownerReadback": {
+              "title": "Edited by the delegated agent",
+              "uri": "uor://j33-owner-e5028c79/prisms/briefing",
+              "facetBitmask": 4095,
+              "modelKappa": "blake3:6ff0a5c33617c7aa25949e23236178cd0d726c79d57db5f93382c89e3bd37650",
+              "exact": true
+            }
+          },
+          "administrative": {
+            "promoteSelf": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "enrollAnother": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "reconcileRelease": {
+              "status": 401,
+              "refused": true,
+              "code": -32001,
+              "reason": "Unissued or revoked UOR Prism ID",
+              "ledgerWrites": null
+            },
+            "agentsUnchanged": true
+          },
+          "revoked": {
+            "openSession": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "reconnected": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "listedTools": 33,
+            "replayedBearer": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "oauthAccess": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "oauthRefresh": {
+              "status": 200,
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            }
+          },
+          "accountAfterRevocation": {
+            "whoAmI": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-e5028c79",
+              "owner": null,
+              "role": "member",
+              "isDelegatedAgent": false,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-e5028c79/*"
+              ],
+              "keyFingerprint": "sha256:0055805a4f92ca44545231f7140da3b1f5a17d9660297935b22147b62e4593fc"
+            },
+            "saved": true,
+            "title": "Edited by the account",
+            "activeAgents": 0,
+            "draftCount": 1
+          },
+          "separation": {
+            "agentRequests": 69,
+            "distinctKeys": true,
+            "humanKeySeen": false
+          }
+        }
+      }
+    },
+    {
+      "engine": "portable",
+      "ledgerWrites": 6,
+      "report": {
+        "type": "prism.mcp-delegation.hosted.v1",
+        "scope": "local-rehearsal",
+        "note": "Local server, fixture ledger and a simulated receipt. No publisher installation was contacted.",
+        "environment": {
+          "bundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+          "responsesChecked": 88,
+          "responsesOffLedger": 0
+        },
+        "client": {
+          "name": "@modelcontextprotocol/sdk",
+          "version": "1.32.2",
+          "separateProcess": true
+        },
+        "result": {
+          "engine": "network",
+          "account": "uor://j33-owner-98a877a5",
+          "unrelated": {
+            "readWorkspace": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "listDrafts": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "writeDraft": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "commit": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "ownDraftCount": 0
+          },
+          "agent": "uor://j33-owner-98a877a5/agents/helper",
+          "agentKey": "sha256:b1da0c22b84a86f4d2533b41cfdcb1f53edfc8b2d90437d7dfbce7ccb2e8103a",
+          "accountKey": "sha256:97eaa4cac4cc1ac121ebbac28fb19b1d3a22e72975d6c83fb72101e9a0049dc8",
+          "discovery": {
+            "server": {
+              "name": "uor/containers",
+              "version": "1.52.0"
+            },
+            "protocolVersion": "2025-11-25",
+            "anonymousTools": 29,
+            "delegatedTools": 33,
+            "manifestTools": 33,
+            "matchesManifest": true,
+            "sameServer": true
+          },
+          "identity": {
+            "beforeDelegation": {
+              "authenticated": false,
+              "uri": null,
+              "owner": null,
+              "role": "anonymous",
+              "isDelegatedAgent": false,
+              "isMaintainer": false,
+              "authMethod": null,
+              "authorizedResources": [],
+              "keyFingerprint": null
+            },
+            "delegated": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-98a877a5/agents/helper",
+              "owner": "uor://j33-owner-98a877a5",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-98a877a5/*"
+              ],
+              "keyFingerprint": "sha256:b1da0c22b84a86f4d2533b41cfdcb1f53edfc8b2d90437d7dfbce7ccb2e8103a"
+            },
+            "claimedOwner": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-98a877a5/agents/helper",
+              "owner": "uor://j33-owner-98a877a5",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-98a877a5/*"
+              ],
+              "keyFingerprint": "sha256:b1da0c22b84a86f4d2533b41cfdcb1f53edfc8b2d90437d7dfbce7ccb2e8103a"
+            }
+          },
+          "oauth": {
+            "scope": "uor:read",
+            "identity": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-98a877a5/agents/helper",
+              "owner": "uor://j33-owner-98a877a5",
+              "role": "contributor",
+              "isDelegatedAgent": true,
+              "isMaintainer": false,
+              "authMethod": "oauth2-cimd-pkce",
+              "authorizedResources": [
+                "uor://j33-owner-98a877a5/*"
+              ],
+              "keyFingerprint": "sha256:b1da0c22b84a86f4d2533b41cfdcb1f53edfc8b2d90437d7dfbce7ccb2e8103a"
+            },
+            "edit": {
+              "status": 403,
+              "refused": true,
+              "code": "insufficient_scope",
+              "reason": null,
+              "ledgerWrites": null
+            }
+          },
+          "allowed": {
+            "edit": {
+              "status": 200,
+              "refused": false,
+              "code": null,
+              "reason": null,
+              "ledgerWrites": null
+            },
+            "ownerReadback": {
+              "title": "Edited by the delegated agent",
+              "uri": "uor://j33-owner-98a877a5/prisms/briefing",
+              "facetBitmask": 4095,
+              "modelKappa": "blake3:24845349e7e36ed8769372143f62b84c8442d598b832e0eda092c4d698efabc7",
+              "exact": true
+            }
+          },
+          "administrative": {
+            "promoteSelf": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "enrollAnother": {
+              "status": 403,
+              "refused": true,
+              "code": -32003,
+              "reason": "UNAUTHORIZED_USER_DISCOVERY_FORBIDDEN",
+              "ledgerWrites": null
+            },
+            "reconcileRelease": {
+              "status": 401,
+              "refused": true,
+              "code": -32001,
+              "reason": "Unissued or revoked UOR Prism ID",
+              "ledgerWrites": null
+            },
+            "agentsUnchanged": true
+          },
+          "revoked": {
+            "openSession": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "reconnected": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "listedTools": 33,
+            "replayedBearer": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "workspace": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "privileged": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              },
+              "edit": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "oauthAccess": {
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            },
+            "oauthRefresh": {
+              "status": 200,
+              "whoAmI": {
+                "authenticated": false,
+                "uri": null,
+                "owner": null,
+                "role": "anonymous",
+                "isDelegatedAgent": false,
+                "isMaintainer": false,
+                "authMethod": null,
+                "authorizedResources": [],
+                "keyFingerprint": null
+              },
+              "read": {
+                "status": 401,
+                "refused": true,
+                "code": -32001,
+                "reason": "Invalid or unverified bearer token",
+                "ledgerWrites": null
+              }
+            }
+          },
+          "accountAfterRevocation": {
+            "whoAmI": {
+              "authenticated": true,
+              "uri": "uor://j33-owner-98a877a5",
+              "owner": null,
+              "role": "member",
+              "isDelegatedAgent": false,
+              "isMaintainer": false,
+              "authMethod": "uor1-ed25519-sovereign",
+              "authorizedResources": [
+                "uor://j33-owner-98a877a5/*"
+              ],
+              "keyFingerprint": "sha256:97eaa4cac4cc1ac121ebbac28fb19b1d3a22e72975d6c83fb72101e9a0049dc8"
+            },
+            "saved": true,
+            "title": "Edited by the account",
+            "activeAgents": 0,
+            "draftCount": 1
+          },
+          "separation": {
+            "agentRequests": 69,
+            "distinctKeys": true,
+            "humanKeySeen": false
+          }
+        }
+      }
+    }
+  ],
+  "refused": [
+    "used identities",
+    "stable host",
+    "missing base URL",
+    "missing image",
+    "missing request",
+    "missing receipt",
+    "missing receipt-digest",
+    "missing ledger-digest",
+    "missing identities",
+    "absent file",
+    "empty digest",
+    "plain http",
+    "address with a path",
+    "wrong receipt digest",
+    "wrong ledger digest",
+    "altered receipt",
+    "staged receipt",
+    "other image",
+    "other request",
+    "one identity twice",
+    "other ledger",
+    "no ledger header",
+    "ledger change during the run"
+  ],
+  "alteredReportsRefused": [
+    "rehearsal scope",
+    "no installation",
+    "fixture ledger",
+    "other installation",
+    "other reported image",
+    "response off the ledger",
+    "credential in the report",
+    "claimed write count",
+    "refused draft stored",
+    "agent after revocation"
+  ]
+}

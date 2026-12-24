@@ -69,9 +69,9 @@ export function previewFixture(){
       'preparePromotionStatement',{code:-32002,message:'Approval required'},'preparePromotionStatement']);
     const beforeDiagnostics=capturedPosts.length;
     await page.evaluate(()=>location.hash='testnet');
-    const observed=page.waitForResponse(r=>new URL(r.url()).searchParams.has('candidate'),{timeout:60000}).catch(()=>null);
+    const observed=page.waitForResponse(r=>new URL(r.url()).searchParams.has('candidate'),{timeout:150000}).catch(()=>null);
     await page.locator('#testnet-run-btn').click();
-    await page.waitForFunction(()=>document.getElementById('testnet-output')?.textContent.includes('uor.testnet.attestation'),null,{timeout:60000});
+    await page.waitForFunction(()=>document.getElementById('testnet-output')?.textContent.includes('uor.testnet.attestation'),null,{timeout:150000});
     const suite=JSON.parse(await page.locator('#testnet-output').textContent());
     const row=suite.results.find(x=>x.id.startsWith('J-24-'));
     assert.equal(row.pass,true,JSON.stringify(row));

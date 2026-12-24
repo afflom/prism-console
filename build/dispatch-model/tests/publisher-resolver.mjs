@@ -1,3 +1,4 @@
+import {combinedBrowser} from '../verifier/combined-origin.mjs';
 import {effectLedgers} from '../verifier/effect-ledgers.mjs';
 // Replay the two unmodified fetch entry points against a disconnected DNS
 // and transparency-log fixture. Active records model resolver inputs only.
@@ -34,6 +35,7 @@ export async function publisherResolver(raw,fixtureLedger,recovery,legacyCertifi
  const reference=parentOnly==='fixture-directory'&&process.argv.includes('--parent-control')?controlPin:pinnedImage;
  const pins=new Map([['profile-fix','c20e5ee75a3d5b0e4c9d822d28be4d544ca39c08006cb75b3850fffb2af9745e'],['edge-calls',edgeCallsPin],['alternate','6dec2709385b40d13271df05cbdcbcbff8735a12accbd8e0c424747ee38f6998'],[false,reference],[true,studioPin],['owned',ownedPin],['review',reviewPin],['peer','b8160a9262c1143399ca4800c1548e92aeb99275c10914ac459c1198bc8150aa'],['oauth','d404262ad19ae9902bb29e83da6165f1837590f7dd4567c43fb9511af1fe7d91']]);
  for(const [,label,,output] of effectLedgers)pins.set(label,output);
+ pins.set('combined-browser-bound',combinedBrowser.projected);
  pins.set('issuer-bound','2b0322378581f74030ed89302dee1c676ede0bb971afc9bac57ddbb3ab59c211');
  pins.set('issuer-reviewed','dd10b70172628177746a221727efc2beaf82ec2873084f0966b8bade42de24f6');
  pins.set('reviewed-fallback','a33a0f8cfe04a848704cd51427541db6d14675ffda0afcc89d10e1e60d6d6385');
