@@ -1211,3 +1211,71 @@ the page holds and uses only inside its fixed flows. The signing tool for
 that order is still open. The [result](page-button.json) comes from the page's
 function in Node with its network and key access replaced. No browser, live
 queue or real key was used.
+
+## Signing the detached release in #scm
+
+publisher/signing-action.mjs adds one card to #scm on the 1.51.0 page. The
+maintainer signs there with the key that page already holds. It is not
+exported and there is no second key. The card calls the receiver's existing
+actions only.
+
+The operator first writes the plan from the request and groups prepared
+above. It holds the exact digest of all 234 records the maintainer may sign.
+
+```sh
+node verifier/stable-command.mjs signing-plan "$pin" "$OPERATOR" "$REQUEST" "$GROUPS_FILE" "$SIGNING_PLAN"
+```
+
+1. The operator submits file group 1. The maintainer compares the release
+   values on the card with the review, types the first 12 characters of the
+   file digest and signs that group. Repeat for groups 2, 3 and the release.
+   A group that a later one supersedes can still be finished.
+2. When all 233 records without the head are read back from the ledger, run
+   the `queue` review. It must pass before anyone approves.
+3. The maintainer types the first 12 characters of the release digest. The
+   card approves, promotes and signs the head, in that order, for one pinned
+   proposal. Keep the page open until it says the version is switched on.
+
+Before each write the card rebuilds the expected statement, compares it with
+the receiver's payload and exact signing input, and refuses any difference.
+It rereads the queue every ten records and before each decision. It stops on
+a stale parent, a changed or repeated group, an approved file group, an
+early head, another approved proposal, a superseded release and a proposer
+who is also the signer. After an interruption it starts from the ledger and
+the queue, never from memory, and signs only what is missing.
+
+While the card is open it blocks the page's own Sign & Deploy buttons and
+the Testnet patch button, which would break this order.
+
+Run the offline exercise from build/dispatch-model. The second command needs
+CHROMIUM set to the browser executable.
+
+```sh
+node --max-old-space-size=4500 tests/parent-receiver-control.mjs --measured-runtime --review --signing
+node --max-old-space-size=4500 tests/parent-receiver-control.mjs --measured-runtime --review --signing --signing-browser
+```
+
+The [first run](signing-action.json) uses a stand-in for the page. It lost
+the connection during group 1, after approval and after promotion, resumed
+each time, and left one signature per record. The archived resolver stayed
+on 1.51.0 until the head was signed. The independent review then accepted
+the records. The Chromium run has not been executed yet.
+
+### Delivery on the existing origin
+
+The key belongs to https://prism.uor.foundation, so the card has to be served
+there. publisher/signing-route.mjs wraps the origin's request handler. While
+a plan is open it adds one script tag, with an integrity digest, to the exact
+archived index page and serves the action and plan at paths that contain
+their digests. All other replies are unchanged. The page's current content
+security policy already allows both the script and the ledger reads. Once
+another version serves the index, nothing is added.
+
+Whoever runs that origin has to deploy the wrapper before signing and remove
+it afterwards. The release queue cannot deliver it, because #scm is part of
+the version being replaced. The same access is needed to pin the archived
+route for recovery, so do both in one change.
+
+A person with two maintainer keys, the real ledger's timing and rate limits,
+the signing-plan command with a real operator module and any live use are
+not covered.

@@ -155,13 +155,13 @@ export async function inspect(root,raw,pin,report){
 }
 if(process.argv[1]===import.meta.filename){
  const [mode,pin,input,path,extra,groupsPath,...rest]=process.argv.slice(2);
- assert.ok(!groupsPath||mode==='prepare','Only prepare accepts a group output');
+ assert.ok(!groupsPath||['prepare','signing-plan'].includes(mode),'Only prepare and signing-plan accept a group path');
  assert.ok(input&&path&&!rest.length&&/^[a-f0-9]{64}$/.test(pin));
  if(mode==='inspect'){
    const report=extra?JSON.parse(readFileSync(extra)).report:undefined;
    console.log(JSON.stringify(await inspect(input,readFileSync(path),pin,report),null,2));
  }else{
-   assert.ok(['prepare','queue','compare'].includes(mode));
+   assert.ok(['prepare','queue','compare','signing-plan'].includes(mode));
    const {default:config}=await import(pathToFileURL(resolve(input)));
    if(mode==='compare'){
      assert.ok(extra,'Missing pre-activation parent pin');
@@ -188,15 +188,24 @@ if(process.argv[1]===import.meta.filename){
      }
      console.log(JSON.stringify(result));
    }else{
-     assert.ok(!extra);
+     const signing=mode==='signing-plan';
+     assert.equal(Boolean(extra&&groupsPath),signing,signing?'Missing prepared groups or output':'Unexpected argument');
      const inputs=await verifiedInputs(config,pin);
      const {request}=await replayPrepared({...inputs,config});
      const bytes=Buffer.from(canonical(request));
      assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
-     const queue=await config.readQueue();
      const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(inputs.raw),request):undefined;
-     const result=await reviewSelected({raw:inputs.raw,request,directory:config.reviewInputs.directory,queue,transport,config,activated:false});
-     console.log(JSON.stringify(result));
+     if(signing){
+       const {signingPlan}=await import('./signing-plan.mjs');
+       const plan=Buffer.from(JSON.stringify(signingPlan(inputs.raw,request,inputs.directory,transport,
+         JSON.parse(readFileSync(extra)),config.resolverKeys)));
+       writeFileSync(groupsPath,plan,{mode:0o600,flag:'wx',flush:true});
+       console.log(JSON.stringify({signingPlanSha256:sha(plan),records:request.stagedArtifacts.length+1}));
+     }else{
+       const queue=await config.readQueue();
+       const result=await reviewSelected({raw:inputs.raw,request,directory:config.reviewInputs.directory,queue,transport,config,activated:false});
+       console.log(JSON.stringify(result));
+     }
    }
  }
 }

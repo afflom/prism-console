@@ -1,0 +1,74 @@
+{
+  "scope": "Signing action with a stand-in page, archived 1.51.0 receiver, exact 497f1c97 parts, disposable identities and in-memory ledger. No Chromium and no live submission.",
+  "bundleSha256": "497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb",
+  "groups": [
+    60,
+    60,
+    47,
+    67
+  ],
+  "planBytes": 73037,
+  "actionBytes": 19249,
+  "signatures": {
+    "records": 234,
+    "approval": 1,
+    "promotion": 1
+  },
+  "stages": [
+    {
+      "stage": "file groups signed",
+      "version": "1.51.0",
+      "browser": "archive",
+      "files": 40
+    },
+    {
+      "stage": "release files signed",
+      "version": "1.51.0",
+      "browser": "archive",
+      "files": 40
+    },
+    {
+      "stage": "approved, connection lost",
+      "version": "1.51.0",
+      "browser": "archive",
+      "files": 40
+    },
+    {
+      "stage": "promoted, connection lost",
+      "version": "1.52.0",
+      "browser": "archive",
+      "files": 40
+    },
+    {
+      "stage": "head signed",
+      "version": "1.52.0",
+      "browser": "resolved",
+      "files": 42
+    }
+  ],
+  "refused": [
+    "exportable key",
+    "operator key",
+    "changed record",
+    "head offered for a file",
+    "changed signing input",
+    "stale parent",
+    "newer version",
+    "changed group revision",
+    "approved file group",
+    "repeated group",
+    "another approved proposal",
+    "not a maintainer",
+    "proposer signs own release",
+    "changed ledger proposal",
+    "early approval",
+    "file code for release",
+    "ledger unavailable",
+    "changed approval",
+    "approval for a file group",
+    "superseded release",
+    "release proposal exchanged",
+    "changed promotion",
+    "finished release"
+  ]
+}

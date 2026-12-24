@@ -66,7 +66,7 @@ export function reviewCompanions(raw,request,directory,transport,queues){
 // exist before approval. The resolver reads only records signed by its own
 // keys, so those keys are pinned separately from whoever staged the parts.
 const namespace='uor://uor/containers';
-function activeStatement(staged,row){
+export function activeStatement(staged,row){
  const head=row.kind==='kernel-head';
  return {_type:staged._type,predicate:staged.predicate,predicateType:staged.predicateType.replace('/staged-','/'),
    subject:[{name:namespace,digest:{sha256:row.tagSha256}},

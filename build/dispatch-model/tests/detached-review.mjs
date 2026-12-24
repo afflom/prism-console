@@ -75,6 +75,10 @@ export async function measuredHandoff(make,host){
    assert.equal(extra.length,0);
    return {p:candidateUuid,outcome:show(outcome)};
  }
+ if(process.argv.includes('--signing')){
+   const {signingAction}=await import('./signing-action.mjs');
+   return signingAction(raw,{setup,propose,receipt});
+ }
  const order=process.argv.find(x=>x.startsWith('--button='))?.slice(9);
  if(order){
    assert.ok(['companion','release-first','release-last'].includes(order));

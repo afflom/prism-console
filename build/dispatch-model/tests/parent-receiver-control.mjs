@@ -369,6 +369,8 @@ function makeLedgerHarness(target=archive,{split=false}={}){
 
   return {
     prepareProposal,stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,call,gql,queue,signed,directory,summary:draft.summary,
+    maintainerJwk:()=>approver.privateKey.export({format:'jwk'}),
+    fetch:req=>host.runKernelRequest(kernel,null,req,new URL(req.url)),
     servingKey,reviewGql:(query,variables)=>gql(query,variables,split),
     async serving(step,authKey=servingKey){
       const fresh=await loadHost(shimText+'\nexport {resolveEdgeKernel,resolveChunkedAsset};\n// cold '+step);
