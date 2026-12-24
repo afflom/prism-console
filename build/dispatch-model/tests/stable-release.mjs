@@ -20,6 +20,7 @@ const issuerTransport='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8ed
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const combinedBrowser='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
 const measured=new Map([
+ ['497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb',[12,176,218]],
  [combinedBrowser,[10,171,211]],
  [sharedBrowser,[10,176,220]],
  [installedChild,[9,176,221]],

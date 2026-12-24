@@ -788,3 +788,49 @@ node tests/parent-head.mjs "$BRIDGE" "$IMAGE" "$pin" --live
 The 394 rows describe the expected inventory. No rows were posted
 or signed. The two pending evidence assets still need replacement.
 Recompute the head on the final bytes before checking staging receipts.
+
+## Live head and rollback for the measured evidence pair
+
+On 23 December 2026 the [live unsigned head](measured-runtime-head.json)
+for 497f1c97 matched the archived 1.51.0 receiver. The parent remained
+daafc388. The evidence pair changed the signing input and raised the
+bundle count from 217 to 218. Seven changed responses failed.
+
+I reconstructed the distribution from the unsigned runtime and the
+[two recorded evidence bodies](https://github.com/afflom/prism-console/tree/f2a19d7d/docs/evidence/declared-runtime).
+Use BRIDGE from 4bea3f5e, EVIDENCE from f2a19d7d, both absolute
+dispatch-model paths, and the original 197b975a stale input. Run from
+this branch’s dispatch-model. Only the last command contacts Prism.
+It sends public metadata and digests for unsigned assembly.
+
+```sh
+pin=497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb
+image=build/measured-runtime.json
+node - "$BRIDGE/build/unsigned.json" "$EVIDENCE/../../docs/evidence/declared-runtime" "$image" "$pin" <<'JS'
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const [source,dir,out,pin]=process.argv.slice(2);
+const sha=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+const raw=fs.readFileSync(source);
+assert.equal(sha(raw),'b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909');
+const bundle=JSON.parse(raw);
+for(const name of ['standards-conformance-witness','capability-conformance-transcript']){
+ bundle.assets['/artifacts/'+name+'.json'].bodyText=fs.readFileSync(dir+'/'+name+'.json','utf8');
+}
+const final=JSON.stringify(bundle);
+assert.equal(sha(final),pin);
+fs.writeFileSync(out,final,{flag:'wx',mode:0o600});
+JS
+node tests/stable-release.mjs "$image" build/handoff-files-child.json
+node tests/parent-head.mjs "$BRIDGE" "$image" "$pin" --live
+```
+
+The offline run used disposable keys and checked 176 asset parts
+(including all 12 manager parts), 218 bundle parts and the head.
+It exercised both full and compact receipts, compared all 42 assets,
+refused a stale part and missing receipts, simulated interruption,
+activated the measured distribution in an isolated slot and restored
+the complete 1.51.0 archive with SHA-256
+`4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01`.
+The separate transition test uses synthetic review data and replacement
+evidence bodies. No publisher receipts, review signature, live queue
+entry or authorization to deploy follow from this rehearsal.
