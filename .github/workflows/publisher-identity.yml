@@ -117,7 +117,11 @@ jobs:
           set -euo pipefail
           export PRISM_INSTALLATION_OUTPUT="$RUNNER_TEMP/prism-installation"
           export PRISM_INSTALLATION_RECEIPT_OUTPUT="$RUNNER_TEMP/prism-installation-seal.json"
+          export PRISM_DEVICE_OUTPUT="$RUNNER_TEMP/prism-device"
+          export PRISM_DEVICE_SEAL_OUTPUT="$RUNNER_TEMP/prism-device-seal.json"
           node --test --test-concurrency=1 publisher/ledger/*.test.mjs
+          (cd "$PRISM_DEVICE_OUTPUT" && sha256sum --quiet -c SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/prism-device-review.tar.gz" -C "$RUNNER_TEMP" prism-device prism-device-seal.json
           (cd "$PRISM_INSTALLATION_OUTPUT" && sha256sum --quiet -c SHA256SUMS)
           tar -czf "$RUNNER_TEMP/prism-installation-review.tar.gz" -C "$RUNNER_TEMP" prism-installation prism-installation-seal.json
           out="$RUNNER_TEMP/ledger-translator-review.mjs"
@@ -133,6 +137,7 @@ jobs:
             ${{ runner.temp }}/ledger-transition-delta.json
             ${{ runner.temp }}/ledger-translator-review.mjs
             ${{ runner.temp }}/prism-installation-review.tar.gz
+            ${{ runner.temp }}/prism-device-review.tar.gz
           if-no-files-found: error
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model

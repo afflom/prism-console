@@ -1,0 +1,38 @@
+{
+  "type": "uor.prism.ledger-placement.v1",
+  "publisher": "uor://uor.foundation",
+  "service": "oauth.session",
+  "primitive": "uor.ledger.transition.v1",
+  "visibility": "private",
+  "selection": "session-digest-u32be-mod-v1",
+  "authority": "approved-issuer-layout",
+  "scope": "one-private-key",
+  "writersPerRecord": 1,
+  "offline": "unavailable",
+  "reassignOnFailure": false,
+  "delivery": {
+    "protocol": "uor.prism.ledger-transition.v1",
+    "mode": "private-capability",
+    "maxInflight": 32,
+    "timeoutMs": 10000,
+    "retry": false
+  },
+  "storage": {
+    "session": "oauth-session:",
+    "expiry": "oauth-expiry:",
+    "width": 12
+  },
+  "admission": {
+    "op": "compose",
+    "steps": [
+      {"op":"eq","path":"visibility","value":"private"},
+      {"op":"eq","path":"writersPerRecord","value":1},
+      {"op":"eq","path":"offline","value":"unavailable"},
+      {"op":"eq","path":"reassignOnFailure","value":false},
+      {"op":"eq","path":"current","value":true},
+      {"op":"eq","path":"layoutMatches","value":true},
+      {"op":"eq","path":"authorized","value":true}
+    ]
+  },
+  "public": {"fields":[],"events":[]}
+}

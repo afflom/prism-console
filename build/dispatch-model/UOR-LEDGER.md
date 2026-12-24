@@ -49,3 +49,24 @@ The [installation model](models/ledger-installation.json) declares two explicit 
 - **Continuity.** Open the same verified storage layout in either phase. Only an explicit first-use call can commission new partitions in a fresh private directory. Preserve the original pin separately from the writable layout. Never commission on startup, after a failed open, or to replace a lost store. The packaged adapter uses Node 22.23.2 with built-in SQLite and durable local files on the runtime. A standalone edge script cannot supply those file operations. The package has no public listener.
 
 The [cutover test](publisher/ledger/cutover.test.mjs) uses a disposable publisher in an isolated copy. It enrolls a separate disposable human, verifies the original 1.52 guest accepts the appointment, and prepares the application graph change without any staged artifacts. The unmodified production trust pin rejects this simulated approval. The [installation test](publisher/ledger/package.test.mjs) regenerates all digests and independently reconstructs the UORC frames before accepting the receipt. Production verification still requires the real authorized publisher, private effect, authenticated MCP client and live SCM preparation.
+
+## Private device participants
+
+Prism's record contract is independent of the earlier file adapter. The [placement model](models/ledger-placement.json) selects one authorized writer for each digest using the same partition rule and ordered layout pin. Different records can belong to different participating devices. Only the approved layout determines that placement. Selecting the nearest responsive device on a retry would allow a second redemption if the first writer committed and its acknowledgment was lost.
+
+The [browser entry point](publisher/ledger/device-runtime.mjs) separates initial storage creation from reopening a device. It requires an independent permission check, current placement, writer authority for that store and persistent browser storage. It exposes no public route for selecting writers. A store identifier is a routing label. Possessing one grants no authority.
+
+The [private channel](publisher/ledger/device-channel.mjs) transmits the session digest, validated operation fields and an acknowledgment over an already authorized capability. The runtime accepts a local MessagePort or a [reliable ordered peer channel](publisher/ledger/device-link.mjs). The writer executes the measured 1.52 OAuth guest against a strict IndexedDB transaction. Only the selected writer holds the session record. Expiry and access decisions use the same model as the file adapter. The client receives a decision only after transaction completion. Disconnection, a missing store, stale authorization or an ambiguous timeout cannot trigger a retry against a second writer.
+
+Use sealed personal namespace commits and private drafts for owner-scoped configuration where appropriate. They do not by themselves establish exclusive grant writers. Ordinary device enrollment also cannot confer publisher authority. The public package contains the policy, hashes and implementation. It includes no runtime placement, grant records, account secrets or deployments. Browser origin isolation does not protect against other code trusted on that origin. The browser can lose data through explicit clearing or device loss.
+
+### Verification scope
+
+The publisher workflow reproduces the participant inventory, exercises the placement policy and verifies the UORC receipt. The following additional tests use disposable Chromium state. Run from the dispatch model directory with the pinned test inputs and project Playwright browser installed.
+
+```sh
+node publisher/ledger/device-browser.mjs
+node publisher/ledger/device-peer.mjs
+```
+
+The second test uses a private Linux network namespace with no uplink and two isolated contexts on one machine. It exchanges signaling in memory for the test only. Browser tests use synthetic permissions and exercise the underlying store, the measured kernel, the client binding and channel transport. They do not demonstrate a live publisher authorization, browser persistence permission prompt, distinct physical devices, replication, safe writer migration or a production rendezvous path. An active authoritative participant must be reachable at decision time. The live MCP endpoint still needs a trusted binding, including current publisher approval and a way to reach that participant.
