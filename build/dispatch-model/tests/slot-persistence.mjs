@@ -1,5 +1,6 @@
 // Exercise the Google provider selector without submitting live credentials.
 // The live token and account-link journeys require their own receipts.
+import {browserTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {blake3} from '@noble/hashes/blake3';
@@ -7,9 +8,8 @@ import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export async function slotPersistence({bundleBytes,origin,installation,files,engine}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
- assert.equal(installation.receiptSha256,sha('disconnected peer fixture'));
+export async function slotPersistence({bundleBytes,origin,installation,files,engine,gateway}){
+ const transport=browserTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const spec=journeySpec(bundleBytes,'J-21-hoare-triple-persistence-and-protocol-closure');
@@ -27,7 +27,7 @@ export async function slotPersistence({bundleBytes,origin,installation,files,eng
      try{
        const page=await ctx.newPage(),by=id=>page.locator('#'+id),errors=[];
        page.on('pageerror',e=>errors.push(e.message));
-       await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+       await page.route('**/*',r=>new URL(r.request().url()).origin===origin?transport.route(r):r.abort());
        await rec.attachPage(page,origin);
        await page.goto(origin+'/#home');
        await by('home-start-onboarding-btn').click();

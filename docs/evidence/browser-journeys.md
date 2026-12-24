@@ -2651,3 +2651,27 @@ returned 404. Six alterations were refused. The common browser index
 verified J-24 and J-29 together, leaving 35 incomplete. The J-33 SDK
 check does not replace a live assistant session. No public change or
 private receipt export occurred.
+
+### Signed private account and Studio checks
+
+From #34 append either `--account-root "$JOURNEYS"` or
+`--actor-root "$JOURNEYS"` to the common-package command above.
+Both used the e5be4969 package source with f2d080a8. The browser
+transport checks each installation and ledger header and blocks
+external page requests. The original loopback tests retain their
+disconnected fixture checks.
+
+* Account replay verified J-21, J-27 personal SCM and J-28 personal
+  launch. Blocking workers at browser launch initially caused an
+  error in the sandboxed app frame. Routing the whole persistent
+  context through the gateway preserved the sandbox and passed.
+  The Google control only selects a provider.
+* Studio replay verified J-12 with two signed contributors, J-10 with
+  two independent queue reviewers and J-27 grant and stream scope.
+  The ten disposable public certificates were enrolled on the isolated
+  directory. Subsequent opens retain the package and SQLite ledger.
+  Queue signing was exercised only with an empty filter result.
+  No release signature was submitted.
+
+Each three-row review was run separately and returned releaseReady
+false. These checks cannot be summed across installations.

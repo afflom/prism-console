@@ -1,14 +1,14 @@
 // Disposable scope checks. The owner signs the grant returned by the slot.
 // Only the HTTP status matrix and non-identifying outcomes enter the review.
+import {browserTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export async function slotGrants({bundleBytes,origin,installation,files,engine,enroll}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
- assert.equal(installation.receiptSha256,sha('disconnected peer fixture'));
+export async function slotGrants({bundleBytes,origin,installation,files,engine,gateway,enroll}){
+ const transport=browserTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const spec=journeySpec(bundleBytes,'J-27-capability-grant-and-stream-sharing');
@@ -24,7 +24,7 @@ export async function slotGrants({bundleBytes,origin,installation,files,engine,e
      const rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
      try{
        const page=await ctx.newPage();
-       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?transport.route(route):route.abort());
        await rec.attachPage(page,origin);
        await page.goto(origin+'/mcp-manifest.json');
        const path='/artifacts/edge-translator-shim.js';
@@ -55,7 +55,7 @@ export async function slotGrants({bundleBytes,origin,installation,files,engine,e
         const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
         const key=publicKey.export({format:'jwk'}).x;
         const sign=data=>data+'.'+crypto.sign(null,Buffer.from(data),privateKey).toString('base64url');
-        const token=sign('uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,iat:Math.floor(Date.now()/1000)})).toString('base64url'));
+        const token=sign('uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:key,...(gateway?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url'));
         return {subject,key,sign,signature:data=>crypto.sign(null,data,privateKey).toString('base64'),bearer:'Bearer '+token,certificate:{subject,publicKey:{raw:key}}};
        };
        const owner=signer('uor://stream-owner-'+n),peer=signer('uor://reader-'+n),another=signer('uor://other-reader-'+n);

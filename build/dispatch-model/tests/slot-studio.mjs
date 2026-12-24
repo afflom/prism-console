@@ -1,5 +1,6 @@
 // Two independent contributors, a disposable publisher directory and real
 // slot writes. Neither the private keys nor the signed payloads enter reports.
+import {browserTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {createPublicKey,verify} from 'node:crypto';
 import {chromium} from 'playwright';
@@ -24,10 +25,9 @@ async function fixtureKey(page,name){
  },name);
 }
 
-export async function slotStudio({bundleBytes,origin,installation,files,engine,enroll,queue}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotStudio({bundleBytes,origin,installation,files,engine,gateway,enroll,queue}){
+ const transport=browserTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
- assert.equal(installation.receiptSha256,sha('disconnected peer fixture'));
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const spec=journeySpec(bundleBytes,'J-12-schema-generated-forms');
  const store={writeCanonical:value=>{
@@ -43,7 +43,7 @@ export async function slotStudio({bundleBytes,origin,installation,files,engine,e
      try{
        const page=await ctx.newPage(),errors=[];
        page.on('pageerror',e=>errors.push(e.message));
-       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+       await page.route('**/*',route=>new URL(route.request().url()).origin===origin?transport.route(route):route.abort());
        await rec.attachPage(page,origin);
        await page.goto(origin+'/mcp-manifest.json');
        const name='studio-reviewer-'+n;

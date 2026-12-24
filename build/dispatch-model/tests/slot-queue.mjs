@@ -1,10 +1,12 @@
 // Observe the two disposable Studio proposals. An empty filter is the only
 // state in which this test presses the signing control. Never submit a signature.
+import {browserTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {createSessionRecorder,journeySpec,sealJourneyObservation} from '../verifier/browser-capture.mjs';
 
-export async function slotQueue({browser,first,second,fixtureKey,store,subject,bundleBytes,origin,enroll}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotQueue({browser,first,second,fixtureKey,store,subject,bundleBytes,origin,enroll,installation,gateway}){
+ const transport=gateway?browserTransport({origin,installation,gateway}):null;
+ if(!gateway)assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
  const spec=journeySpec(bundleBytes,'J-10-install-scm-stakeholder-app');
  const doc=JSON.parse(bundleBytes);
  const feed=JSON.parse(doc.assets['/catalog/uor-foundation.json'].bodyText);
@@ -22,7 +24,7 @@ export async function slotQueue({browser,first,second,fixtureKey,store,subject,b
          attempts.push(url.pathname);
          return route.abort();
        }
-       return route.continue();
+       return transport?transport.route(route):route.continue();
      });
      await rec.attachPage(page,origin);
      await page.goto(origin+'/mcp-manifest.json');

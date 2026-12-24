@@ -1,5 +1,6 @@
 // Both sessions start empty and enroll separate disposable owners. Keep the
 // draft key, identity, bearer and decrypted model out of persisted receipts.
+import {browserTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -10,9 +11,8 @@ import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {personalFixture} from './personal-fixture.mjs';
 
-export async function slotPersonal({bundleBytes,origin,installation,files,engine}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
- assert.equal(installation.receiptSha256,sha('disconnected peer fixture'));
+export async function slotPersonal({bundleBytes,origin,installation,files,engine,gateway}){
+ const transport=browserTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const store={writeCanonical:value=>{
@@ -34,19 +34,19 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        page=ctx.pages()[0];
        page.on('pageerror',e=>errors.push(e.message));
        await rec.attachPage(page,origin);
-       await page.route('**/*',route=>{
+       await ctx.route('**/*',route=>{
          const req=route.request(),url=new URL(req.url());
          if(url.origin!==origin)return route.abort();
          if(/submitGraphDelta|submitReleaseSignature/.test(req.postData()??'')){
            blocked.push(url.pathname);return route.abort();
          }
-         return route.continue();
+         return transport.route(route);
        });
      };
      try{
        await open();
        const workspace=async()=>{
-         const r=await page.request.post(origin+'/mcp',{data:{jsonrpc:'2.0',id:33,method:'tools/call',
+         const r=await transport.post(page,{data:{jsonrpc:'2.0',id:33,method:'tools/call',
            params:{name:'execute_graphql',arguments:{query:'{ workspace { version revision } }'}}}});
          rec.observeHeaders(new Headers(r.headers()));
          return (await r.json()).result.structuredContent.data.workspace;
@@ -67,7 +67,7 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        await by('scm-scope-personal-btn').click();
        await by('scm-personal-refresh-btn').click();
        const headers=(await read).headers();
-       const res=await page.request.post(origin+'/mcp',{headers:{authorization:headers.authorization,
+       const res=await transport.post(page,{headers:{authorization:headers.authorization,
          'x-uor-draft-key':headers['x-uor-draft-key']},data:{jsonrpc:'2.0',id:33,method:'tools/call',
            params:{name:'prism_workspace_draft',arguments:{action:'put',draftId:'hd-v020',prismModel:model,summary:'Personal Prism test'}}}});
        rec.observeHeaders(new Headers(res.headers()));
