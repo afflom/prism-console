@@ -22,6 +22,7 @@ const file=selected<0?'build/bound-browser.json':process.argv[selected+1];
 const bytes=readFileSync(file),imageSha256=sha(bytes);
 assert.ok(['07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416',
  'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90',
+ '505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e',
  'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9'].includes(imageSha256),'Unreviewed machine image');
 const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer(),{origin}=model,modelBytes=Buffer.from(JSON.stringify(model));

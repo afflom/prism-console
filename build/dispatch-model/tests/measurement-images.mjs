@@ -1,7 +1,9 @@
 // Local measurements only. A row binds both the exact bundle and its source.
 // The two historical size-only runs predate signed refusal replays.
 const images=new Map([
+ ['consent-successor',['2c01749b5000e5d21494ef4cb479b810e802d10246f8386663a3d7c9ffafcd0c','blake3:63db3ebecb517adb4e2e9e04a338f6b16151ff3ccc7ac19b9b8259e7a27cc083']],
  ['peer-successor',['ee481a58e072ccccbd32a97353abec9b388495f23e89793392750e97932ad789','blake3:e8aaadda5719af7555aa3f3e6c86a0eb3bcbd91c8756cf5b0572e689b369b291']],
+ ['consent-inventory',['505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e','blake3:b60a7e38c24bc3ca8cc4620e2b1b3cd8d06cd4f786e275605d1c84ef1de06e70']],
  ['peer-inventory',['ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9','blake3:c3cf428a0f772ae438437fe9ee8656d5a76b80be4e861b227e0e61b785bc448d']],
  ['inventory-browser',['f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','blake3:8a2e8896931d1314f2b2587b09c9aa8d2a043b824a861a1ecb29dbd1a39144c9']],
  ['compact-successor',['b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03','blake3:3e51266fdfe3626d03ac1632acafb6c3bea53081dc374b0d5e8d06a066ea2d23']],
@@ -65,6 +67,6 @@ export const reviewPins=Object.freeze({
 });
 
 // Expect all capabilities to pass only for these exact reviewed inputs.
-const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor','parent-successor','bound-browser','bound-successor','compact-successor','peer-successor','inventory-browser','peer-inventory'];
+const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor','parent-successor','bound-browser','bound-successor','compact-successor','consent-successor','peer-successor','inventory-browser','peer-inventory','consent-inventory'];
 export const declaredImage=name=>declared.includes(name);
 export const declaredDigest=digest=>declared.some(name=>reviewPins[name]===digest);

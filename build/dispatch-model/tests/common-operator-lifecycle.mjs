@@ -23,10 +23,12 @@ import {fixtureDirectory} from './runtime.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
+const consent=process.argv.includes('--consent-inventory');
 const peer=process.argv.includes('--peer-inventory');
-const bytes=readFileSync(peer?'build/peer-inventory.json':'build/inventory-browser.json');
+assert.ok(!(consent&&peer));
+const bytes=readFileSync(consent?'build/consent-inventory.json':peer?'build/peer-inventory.json':'build/inventory-browser.json');
 const imageSha256=sha(bytes);
-assert.equal(imageSha256,peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
+assert.equal(imageSha256,consent?'505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e':peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
 const archive=reconstructParent151();
 const parentSha256=sha(archive);
 const {model,keys}=await disposableIssuer();
