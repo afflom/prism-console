@@ -1,3 +1,4 @@
+import {replayAdmission} from './admission.mjs'
 import {Miniflare} from 'miniflare'
 import fs from 'node:fs'
 import c from 'node:crypto'
@@ -46,6 +47,7 @@ const authorization='Bearer uor1.'+proof+'.'+c.sign(null,Buffer.from('uor1.'+pro
 const lookup=()=>req('/graphql',JSON.stringify({query:'{ whoAmI }'}),{'content-type':'application/json',authorization});
 const req=async(path,body,headers={})=>{const r=await mf.dispatchFetch(origin+path,{method:body?'POST':'GET',headers:{accept:'text/html',...headers},body});let text=await r.text(),s;try{s=JSON.parse(text)}catch{}return {status:r.status,s,text,headers:r.headers}}
 try {
+if(!resident)await replayAdmission(req);
 if(resident){
  const down=await req(start);
  assert.equal(down.status,503);assert.match(down.text,/directory is unavailable/);
