@@ -1,0 +1,63 @@
+{
+  "type":"uor.foundation.issuer-projection.v1",
+  "version":"1.0.0",
+  "deploymentVersion":"1.52.0",
+  "publisher":"uor://uor.foundation",
+  "authorityKappa":"blake3:61588d19c21f3e8102a921ea8b0ebc53f3a264ad3cd9b83c65aa3a26560ea57f",
+  "certificateSha256":"e5ee44234793ca7141696e3fc86c3264a17186091427b1c18e2532e74dfc73fe",
+  "scope":["uor://uor.foundation","uor://uor","uor://prism"],
+  "roles":["maintainer","contributor"],
+  "grantContinuity":"prior-authorizations-excluded",
+  "payloadType":"application/vnd.in-toto+json",
+  "statementType":"https://in-toto.io/Statement/v1",
+  "predicateType":"https://uor.foundation/predicates/issuer-projection/v1",
+  "subject":"uor://uor.foundation/issuer-projection",
+  "envelopeFields":["payloadType","payloadBase64","publicKeyRaw","signatureBase64"],
+  "statementFields":["_type","predicateType","subject","predicate"],
+  "predicateFields":["head","issuedAt","expiresAt","directory"],
+  "headFields":["publisher","authorityKappa","bindingHead","revision","logIndex","receipt","directorySha256","grantContinuity"],
+  "receiptFields":["databaseId","sequence","digest"],
+  "directoryEncoding":"json-text",
+  "directoryType":"prism.publisher.directory.v1",
+  "maxDirectoryBytes":4194304,
+  "directoryFields":["type","publisher","issuedCertificates"],
+  "certificateFields":["issuer","subject","role","publicKey","revoked"],
+  "optionalCertificateFields":["attestedClaims"],
+  "proof":{
+    "algorithm":"Ed25519",
+    "preAuthenticationEncoding":"DSSEv1",
+    "payloadEncoding":"UTF-8",
+    "canonicalization":"verifier/canonical.mjs",
+    "authority":"models/authority-root.json",
+    "signer":"publisherCertificate.publicKey.raw",
+    "subjectCount":1,
+    "subjectDigest":{"sha256":"predicate.head.directorySha256"},
+    "directorySha256":"sha256(utf8(predicate.directory))",
+    "directoryRoundTrip":"JSON.stringify(JSON.parse(predicate.directory)) === predicate.directory"
+  },
+  "membership":{
+    "source":"uor://uor.foundation/prisms/membership",
+    "issuer":"uor://uor.foundation",
+    "revoked":false,
+    "subjectPattern":"^uor://[a-z0-9][a-z0-9.-]*$",
+    "excludeSubjects":["uor://uor.foundation","uor://uor","uor://prism"],
+    "unique":["subject","publicKey.raw"],
+    "orderBy":"publicKey.raw",
+    "order":"utf8-ascending",
+    "allowNewAppointments":false
+  },
+  "ordering":{
+    "immutable":["publisher","authorityKappa","receipt.databaseId"],
+    "nondecreasing":["logIndex","receipt.sequence"],
+    "unchangedAtEqualLogIndex":["revision","bindingHead"],
+    "unchangedAtEqualSequence":["receipt.digest"],
+    "unchangedAtEqualPosition":["directorySha256","grantContinuity"]
+  },
+  "lease":{
+    "unit":"unix-seconds",
+    "integer":"nonnegative-safe",
+    "valid":["issuedAt <= now","now < expiresAt"],
+    "renewal":["issuedAt >= previous.issuedAt"],
+    "sameHeadAfterWithdrawal":["issuedAt > previous.withdrawnAt"]
+  }
+}

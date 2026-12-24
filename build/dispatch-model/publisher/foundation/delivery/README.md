@@ -1,6 +1,6 @@
-# Prism 1.52.0 Foundation issuer · revision 2
+# Prism 1.52.0 Foundation issuer · revision 3 candidate
 
-Revision 2 adds a reader for signed account enrollment records and the 1.52 model fragments that define their ledger lookups. The released host and signed guest remain unchanged. An enrollment identifies a person. Foundation appointments and the authority to approve them still come from the issuer.
+Revision 3 adds a signed feed for the complete Foundation membership projection and retains the reader for signed account enrollment records and the 1.52 model fragments that define their ledger lookups. The released host and signed guest remain unchanged. An enrollment identifies a person. Foundation appointments and the authority to approve them still come from the issuer.
 
 This package supplies the byte-identical published host, a read-only issuer projection reader, a durable grant adapter and a private Unix HTTP socket. Linux with Node 22.23.2 and its built-in SQLite is the tested runtime. The host resolves the signed kernel and public content through the existing UOR resolver. The package contains no account data, appointment seeds, provisioning credentials, embedded private state or network routing configuration.
 
@@ -32,6 +32,20 @@ The projection directory must be canonical and absolute, owned by the trusted is
 | grantContinuity | prior-authorizations-excluded, issued only after checking the history of all included grants |
 
 The signed guest cannot distinguish appointment epochs for the same key. The issuer must withhold each affected key while an earlier code, session or delegation could revive authority after elevation or reappointment. Other approved members can remain active. A manually inserted continuity marker cannot establish safety. Maintain an independent current checkpoint across disasters so simultaneous rollback of publisher and grant state cannot reset the floor.
+
+## Receive confirmed changes through a private signed feed
+
+Use this mode when the issuer and the service are separate processes with independent storage. A colocated issuer can continue using the journal mode below. Choose a single source of updates for each projection root. Both paths preserve the same head, receipt and expiry rules.
+
+The issuer computes the complete projection from the approved journal, checks its currency, and assigns its validity interval. The installed `attested.mjs` exports `makeStatement({head,issuedAt,expiresAt,directory})`. The result is the in-toto statement defined in `issuer/models/issuer-projection.json`. It binds the exact JSON directory bytes to the publisher, receipt and verified grant history. The issuer must attest the canonical statement through its authorized DSSE process and recheck currency before delivery. Use the four fields `payloadType`, `payloadBase64`, `signatureBase64` and `publicKeyRaw`. The verifier pins the Foundation public certificate from the 1.52 release. The package has no signer and creates no appointments. This is a candidate interface. Verify the issuer can deliver it before enabling this mode.
+
+For each confirmed change or renewal, have the issuer process deliver one complete envelope on standard input to this command. Keep the pipe private. Never print, publish or store membership payloads in build logs.
+
+```sh
+node "$RELEASE/import.mjs" "$PROJECTION"
+```
+
+Each invocation accepts at most 12 MiB. The issuer account owns the projection root. Serialize delivery on one local filesystem. Cooperating writers use the dedicated issuer-owned mode 0600 file `.projection-writer.sqlite` for an exclusive write transaction. Keep this file in place. A failed import must be reported to the issuer and reconciled before acknowledging delivery. Invalid input does not withdraw a previously verified lease. It expires at its signed deadline. Deliver revocations immediately and stop private service if the issuer cannot guarantee currency. The first import or disaster recovery needs an independent current checkpoint. A signed snapshot by itself cannot prove that a later revocation does not exist.
 
 ## Connect the trusted issuer process
 

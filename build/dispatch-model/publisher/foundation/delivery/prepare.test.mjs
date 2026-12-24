@@ -10,7 +10,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assemble} from './prepare.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-test('issuer revision 2 includes the enrollment reader and pinned model in the installed package',async t=>{
+test('issuer revision 3 includes the signed projection interface and enrollment reader in the installed package',async t=>{
  const work=mkdtempSync(join(tmpdir(),'issuer-delivery-'));
  t.after(()=>rmSync(work,{recursive:true,force:true}));
  const folder=join(work,'Prism-Foundation-1.52.0-Issuer');
@@ -23,11 +23,17 @@ test('issuer revision 2 includes the enrollment reader and pinned model in the i
    assert.equal(sha(readFileSync(join(folder,name))),hash);
    return [name,hash];
  }));
- assert.equal(files.size,22);
+ assert.equal(files.size,26);
+ assert.equal(sha(readFileSync(join(folder,'issuer/models/issuer-certificate.json'),'utf8').trim()),
+   'e5ee44234793ca7141696e3fc86c3264a17186091427b1c18e2532e74dfc73fe');
+ for(const path of ['import.mjs','attested.mjs','issuer/models/issuer-projection.json'])assert.ok(files.has(path));
  assert.equal(files.get('host.mjs'),sha(readFileSync(host)));
  assert.equal(files.get('issuer/models/authority-enrollment.json'),
    'd06de010f3bbb8c235b560f0d1319bbd249118b6390b55f72a514acd44bccc60');
  const installed=path=>import(pathToFileURL(join(folder,path)).href);
+ const {readAttestation,makeStatement}=await installed('attested.mjs');
+ assert.equal(typeof readAttestation,'function');
+ assert.equal(typeof makeStatement,'function');
  const {createEnrollmentReader}=await installed('issuer/verifier/authority-enrollment.mjs');
  assert.equal(typeof (await installed('issuer/verifier/authority-checkpoint.mjs')).openMembershipAuthority,'function');
  assert.equal(typeof (await installed('publish.mjs')).connectPublisher,'function');
