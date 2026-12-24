@@ -47,5 +47,25 @@ try{
    }}),assert.AssertionError);
    assert.equal(index,n+1);
  }
+ const readStatic=method=>worker.fetch(new Request(origin+'/mcp-manifest.json',{method}),env);
+ for(const method of ['GET','HEAD']){
+   const response=await readStatic(method);
+   assert.equal(response.status,200);
+   assert.equal(response.headers.get('x-prism-installation'),candidate);
+   assert.equal(response.headers.get('x-prism-ledger'),ledger);
+   assert.equal(await response.text(),method==='HEAD'?'':image.assets['/mcp-manifest.json'].bodyText);
+ }
+ const sendLedger=db.service.fetch;
+ try{
+   const headers={'x-prism-ledger':ledger};
+   for(const fail of [()=>Response.json({ledgerSha256:candidate},{headers}),()=>new Response(null,{status:503,headers})]){
+     db.service.fetch=fail;
+     const response=await readStatic('GET');
+     assert.equal(response.status,503);
+     assert.equal(response.headers.get('x-prism-ledger'),null);
+     assert.equal(await response.text(),'');
+   }
+ }finally{db.service.fetch=sendLedger}
+ console.log('Static GET and HEAD bound to the selected ledger, wrong and unavailable ledger refused');
  console.log('Isolated J-32 preflight and 12 refusals passed without provider credentials');
 }finally{db.close();rmSync(folder,{recursive:true,force:true})}

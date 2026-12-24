@@ -2442,3 +2442,15 @@ separate disposable publisher replay of the first pair, all 235 staged
 records were signed across four groups. The runner verified the kernel
 and 42 files through retirement and rollback. The bound-browser
 measurement verified 36 standards and 14 signed refusal cases.
+
+### Static file ledger identity
+
+A signed package handshake followed by GET /mcp-manifest.json returned
+the right image but omitted the ledger identity. The materialized adapter
+now consults the same private ledger identity endpoint before both static
+and dynamic responses. GET and HEAD carry the installation and ledger
+hashes. The test `node tests/provider-target-review.mjs` checks both
+methods and refuses a foreign identity or an unavailable ledger before
+any file body is served. The J-32 preflight and twelve refusal controls
+also passed. This changes newly built package manifests. Existing signed
+package approvals cannot be reused for changed bytes.

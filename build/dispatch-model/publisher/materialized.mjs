@@ -14,6 +14,9 @@ export async function openMaterialized(image,edge,imageSha256,binding){
       binding.workspaceLedger!==env.PRISM_WORKSPACE_LEDGER))return new Response(null,{status:403});
    if(url.pathname===host.PRIVATE_DIRECTORY.path||(url.pathname==='/'&&url.searchParams.has('candidate')))
      return new Response(null,{status:503});
+   const isolated={workspaceLedger:env.PRISM_WORKSPACE_LEDGER,ledgerId:env.PRISM_LEDGER_ID};
+   const probe=await host.workspaceLedger(isolated,'https://ledger.invalid/identity',{});
+   if(!probe.ok||(await probe.json()).ledgerSha256!==isolated.ledgerId)return new Response(null,{status:503});
    const dynamic=!['GET','HEAD'].includes(req.method)||manifest.dynamicPaths?.includes(url.pathname)||
      manifest.dynamicPrefixes?.some(prefix=>url.pathname.startsWith(prefix))||
      (manifest.previewParam&&url.searchParams.has(manifest.previewParam));
@@ -21,11 +24,8 @@ export async function openMaterialized(image,edge,imageSha256,binding){
      const asset=decoded.assets.get(url.pathname==='/'?'/index.html':url.pathname);
      if(!asset)return new Response(null,{status:404});
      return new Response(req.method==='HEAD'?null:asset.body,{headers:{...manifest.staticHeaders,
-       'content-type':asset.contentType,'cache-control':'no-cache','x-prism-installation':imageSha256}});
+       'content-type':asset.contentType,'cache-control':'no-cache','x-prism-installation':imageSha256,'x-prism-ledger':isolated.ledgerId}});
    }
-   const isolated={workspaceLedger:env.PRISM_WORKSPACE_LEDGER,ledgerId:env.PRISM_LEDGER_ID};
-   const probe=await host.workspaceLedger(isolated,'https://ledger.invalid/identity',{});
-   if(!probe.ok||(await probe.json()).ledgerSha256!==isolated.ledgerId)return new Response(null,{status:503});
    const reply=await host.runKernelRequest({...decoded,compiled,manifest,...isolated,
      publisherDirectory:env[host.PRIVATE_DIRECTORY.binding],issuerBinding:env[host.ISSUER.binding],
      identityPeer:env[host.INTEROP.binding]},'',req,url);
