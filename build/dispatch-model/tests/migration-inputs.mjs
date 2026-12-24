@@ -1,5 +1,7 @@
 // Each approved input has its own reports. Never fall back on a misspelled name.
 const images={
+  'common-replay':['migration-replay-d5bd7593','d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01','5c480c23ba8d1de071154785d1f24c2b6cc1737f4406bd84a50c89c325e591c6'],
+  'common-host':['migration-common-f8d4d399','f8d4d399fcce4eac50bd287684a39cf401312b4326b91472d85e2d0cc7ad97f6','f10c5d57d9ac371fa2926ebdd3160b9a4331c8434a90bb1eb5716c3c5b8b2cb2'],
   'unsigned':['migration-unsigned-b65ab7b1','b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909','27d92e8bd10b2b442a1b453cf4f24a1623950395cca15f9e8f3a8d4415822fea'],
   'combined-handoff':['migration-combined-1497af91','1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b','79ff343c435c0eb808762cf69f186b368d204f0d27c8ae28d8d27d48fbf950c9'],
   'studio-handoff':['migration-studio-6e22e126','6e22e12603411e93ac0a787d2b4b6f42de2c00018cd8a7a0917226c1f634f962','5c7c79c3e976633b69d9a67ad16eabee8a201a0f84810399e982900e183eb97c'],
@@ -12,6 +14,8 @@ if(!Object.hasOwn(images,name))throw new Error('Unknown PRISM_REVIEW_IMAGE');
 const [directory,digest,source]=images[name];
 export const integrated=name!=='handoff-files-child';
 export const summaryName={
+ 'common-replay':'common-replay',
+ 'common-host':'common-host',
  'handoff-files-child':'journeys',
  'runtime-integration':'integrated',
  'combined-handoff':'combined'
