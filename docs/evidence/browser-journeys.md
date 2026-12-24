@@ -2358,3 +2358,26 @@ There were zero staging, countersign or graph submission requests.
 This is the negative control before independent staging. It uses an
 ephemeral direct maintainer in an isolated materialized worker. It
 does not prove delegated upload, publisher approval or a signed release.
+
+### Browser inventory across the replay change
+
+| Chromium 156.0.8078.79, Node 22.23.2 | Suites passed | Observed | Incomplete | Negative controls |
+| --- | ---: | ---: | ---: | ---: |
+| [Common publisher image](browser-common-host.json) | 10 | 32 | 5 | 9 |
+| [Checkpoint replay image](browser-common-replay.json) | 10 | 32 | 5 | 9 |
+
+Use the exact builds above. From build/dispatch-model set CHROMIUM to the
+executable and run each inventory independently.
+
+```sh
+for image in common-host common-replay
+do
+  PRISM_REVIEW_IMAGE="$image" node tests/reviewed-browser.mjs &&
+    PRISM_REVIEW_IMAGE="$image" node tests/browser-inventory-review.mjs --diagnostic
+done
+```
+
+Both runs used the fixture ledger. Both still lack the full outcomes
+for J-24, J-28, J-29, J-32 and J-33. The checkpoint control above does
+not replace an end-to-end publisher journey. Without the diagnostic flag
+the incomplete inventories return a failure status.
