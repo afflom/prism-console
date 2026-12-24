@@ -63,20 +63,7 @@ test('1.52 directory restores signed account and SCM preparation without OAuth g
    assert.equal(identity.isMaintainer,false);
  }
  assert.equal((await tool('get_workspace')).revision,evidence.parent.revision);
- const prepared=await json('/graphql',{
-   query:'query($h:String!,$k:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$k)}',
-   variables:{h:subject.slice(6),k:publicKeyRaw}});
- const {payloadType,payloadBase64,paeBase64}=prepared.data.prepareAccountEnrollmentStatement;
- const payload=Buffer.from(payloadBase64,'base64'),account=JSON.parse(payload);
- assert.equal(account.predicateType,'https://uor.foundation/predicates/user-account/v1');
- assert.equal(account.predicate.subject,subject);
- assert.equal(account.predicate.publicKeyRaw,publicKeyRaw);
- const pae=Buffer.concat([Buffer.from('DSSEv1 '+payloadType.length+' '+payloadType+' '+payload.length+' '),payload]);
- assert.ok(pae.equals(Buffer.from(paeBase64,'base64')));
- const dsse={payloadType,payloadBase64,publicKeyRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
- allowed=payloadBase64;
- const enrollment=await json('/graphql',{query:'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',variables:{d:dsse}});
- assert.equal(enrollment.data.registerUserAccount.enrolled,true);
+ // An existing signer can use the appointment before creating any new account.
  const signed=(prefix,claims)=>{
    const encoded=Buffer.from(JSON.stringify(claims)).toString('base64url');
    return prefix+encoded+'.'+sign(null,Buffer.from('uor1.'+encoded),privateKey).toString('base64url');
@@ -87,6 +74,7 @@ test('1.52 directory restores signed account and SCM preparation without OAuth g
    assert.equal(identity.uri,subject);
    assert.equal(identity.isMaintainer,true);
  }
+ assert.equal(capturedPosts.length,0);
  const site=await tool('get_workspace',proof);
  for(const [field,value] of Object.entries(evidence.parent))assert.equal(site[field],value);
  const queue=await tool('list_release_proposals',proof);
@@ -103,6 +91,21 @@ test('1.52 directory restores signed account and SCM preparation without OAuth g
  assert.equal((await who()).authenticated,false);
  assert.ok(replay.lookups()>=2);
 
+ assert.equal(capturedPosts.length,0);
+ const prepared=await json('/graphql',{
+   query:'query($h:String!,$k:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$k)}',
+   variables:{h:subject.slice(6),k:publicKeyRaw}});
+ const {payloadType,payloadBase64,paeBase64}=prepared.data.prepareAccountEnrollmentStatement;
+ const payload=Buffer.from(payloadBase64,'base64'),account=JSON.parse(payload);
+ assert.equal(account.predicateType,'https://uor.foundation/predicates/user-account/v1');
+ assert.equal(account.predicate.subject,subject);
+ assert.equal(account.predicate.publicKeyRaw,publicKeyRaw);
+ const pae=Buffer.concat([Buffer.from('DSSEv1 '+payloadType.length+' '+payloadType+' '+payload.length+' '),payload]);
+ assert.ok(pae.equals(Buffer.from(paeBase64,'base64')));
+ const dsse={payloadType,payloadBase64,publicKeyRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
+ allowed=payloadBase64;
+ const enrollment=await json('/graphql',{query:'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',variables:{d:dsse}});
+ assert.equal(enrollment.data.registerUserAccount.enrolled,true);
  const scope='uor:read uor:mutate uor:publish uor:admin';
  const verifier=randomBytes(45).toString('base64url'),code_challenge=sha(verifier).digest('base64url');
  const consent=await service(new Request(origin+'/oauth/authorize?'+new URLSearchParams({
