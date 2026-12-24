@@ -2455,6 +2455,57 @@ any file body is served. The J-32 preflight and twelve refusal controls
 also passed. This changes newly built package manifests. Existing signed
 package approvals cannot be reused for changed bytes.
 
+### Signed gateway machine replay
+
+```sh
+node tests/common-package.mjs --machine --engine native --only MJ-01,MJ-19,MJ-20,MJ-48
+node tests/common-package.mjs --machine
+```
+
+The targeted run observed all four journeys on the signed 07fe94c2
+package. Its static manifest and console model came from the same
+ledger-bound gateway as MCP. The default fixture path separately passed
+MJ-01, MJ-19 and MJ-20. The full command reopens the package for each
+session and uses the signed handoff and authenticated discovery model.
+It reads both response identities from each transport call and checks
+the actual private ledger entries for writes and leaks. Portable sessions
+reopen with native compilation unavailable. Only a complete run invokes
+reviewPublisherMachine. All signed captures stay in process and use
+disposable credentials and an isolated database. A partial run provides
+no evidence of full coverage or a hosted installation.
+
+### Four edits on the audience-bound parent
+
+The first observation timed out. Repeating factor-observe alone with
+the original timeout and the same prerequisites completed successfully.
+The successor 8664246e passed 36 standards, seven directory substitution
+controls and 14 signed refusal controls. The browser staging reviewer and
+`node tests/sdk-measurement-pair.mjs bound-successor` independently
+produced e285aa5687e0e8bf2db20853b95a7e93b5561198812a3b32b408673f0024c75d.
+The attached image is 8,289,659 bytes. Its releaseReady flag remains false.
+
+### Four edits with compact staging
+
+On the f2d080a8 browser, the four edits produced
+b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03.
+Both engines passed the capability checks. The 36 standards checks,
+seven reviewer substitution controls and 14 signed refusal controls
+passed. The independent staging attachment and
+`node tests/sdk-measurement-pair.mjs compact-successor` reproduced
+ce7fcacdb7e45a832418c19b08820582bdfae9b78de6a276bfdce91c2eca3469.
+The measured successor occupies 8,293,683 bytes and is not release ready.
+These observations cover the reviewed bytes only. Submission and a
+cold queue read require a separate browser run.
+
+The signed runner reads publisher-testnet.json from the verified package
+and checks its hash before starting a session. Substituting the recovery
+image failed before the first call. The following targeted check passed
+on f2d080a8, including the static inventory and separate issuer keys.
+
+```sh
+node tests/common-package.mjs --bundle build/inventory-browser.json --machine --engine native --only MJ-01,MJ-19,MJ-20,MJ-48
+```
+
 ### Independent assembly for `checkpoint-mcp-browser.json` (`07fe94c2` → `8664246e`)
 
 The transition from `declared-runtime.json` (`b65ab7b1`) to
