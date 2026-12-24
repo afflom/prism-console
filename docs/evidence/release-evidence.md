@@ -2199,12 +2199,12 @@ fallback were tested on the installed d5bd7593 image.
 
 ### Private provider handoff on the shared image
 
-Before scheduling J-32, check the selected private origin without a real
+On the combined #27 and #34 tree, before scheduling J-32, check the selected private origin without a real
 account. From build/dispatch-model, use the independently reviewed bundle,
 its SHA-256 and the private ledger digest from the installation review.
 
 ```sh
-node tests/provider-link-hosted.mjs --preflight --bundle "$BUNDLE" \
+node tests/provider-link-hosted.mjs --preflight --image "$BUNDLE" \
   --origin "$ORIGIN" --candidate "$IMAGE_SHA256" --ledger "$LEDGER_SHA256"
 ```
 
@@ -2217,7 +2217,7 @@ using `node tests/common-slot.mjs --signal` and
 `node tests/cutover-identity.mjs --signal`.
 
 Once the publisher and account holder are ready, pass the same
-`--bundle "$BUNDLE"` to both the existing J-32 prepare and hosted commands.
+`--image "$BUNDLE"` to both the existing J-32 prepare and hosted commands.
 The private state records its digest. The hosted run repeats the preflight
 before enrollment and checks both headers throughout. The holder must keep
 state and both distinct Google proofs private. Only the reviewed redacted
