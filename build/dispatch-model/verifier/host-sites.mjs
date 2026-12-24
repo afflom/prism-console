@@ -1,4 +1,5 @@
-import {sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
+import {recoveryConsumer} from './recovery-policy.mjs';
+import {recoveryPolicyImage,sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
 import {readbackContextImage,readbackContext} from './journey-readback.mjs';
 import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choiceEditor,removed as choiceGone,rewritten as choiceAnew} from './editor-choices.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
@@ -628,6 +629,9 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
     matchSites(rows,tree,[['recordAccountAction','readbackIs',readbackContext.consumer,'generic-interpreter',['readbackIs']]]);
    }
    if(path==='/artifacts/edge-translator-shim.js'){matchSites(rows,tree,sharedWorkerSites);matchSites(rows,tree,reviewedEntrySites);}
+   if(path==='/artifacts/edge-translator-shim.js'&&digest===recoveryPolicyImage){
+    matchSites(rows,tree,[['renderBootstrapAnchorHtml','renderBootstrapAnchorHtml',recoveryConsumer,'generic-display',['renderBootstrapAnchorHtml']]]);
+   }
  }
  if(path==='/manager-app.js'&&(composed||digest==='9bea3a7a8d4649511762bc1c4c8df4518e9d71463a8c33a17127897ba6fe9773')){
    reviewEditor(rows,tree,chosen?5:setupModel?4:signingModel?3:policyImages.has(digest)?2:flowImages.has(digest)?1:0);

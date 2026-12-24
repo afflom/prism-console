@@ -37,7 +37,7 @@ const origin='https://offline.test',url=origin+'/recovery',ledger=releaseModel.l
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
  const page=await browser.newPage({serviceWorkers:'block'});
- const errors=[],unexpected=[],posts=[];
+ const errors=[],unexpected=[],posts=[],replies=[];
  page.on('pageerror',e=>errors.push(e.message));
  let html='<html></html>';
  await page.route('**/*',async route=>{
@@ -47,7 +47,7 @@ try{
   const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'POST','access-control-allow-headers':'content-type'};
   if(r.method()==='OPTIONS')return route.fulfill({status:204,headers});
   posts.push(r.postDataJSON());
-  return route.fulfill({status:201,headers,body:'{}'});
+  return route.fulfill({status:replies.shift()??201,headers,body:'{}'});
  });
  await page.goto(url);
  const key=await page.evaluate(async()=>{
@@ -98,6 +98,37 @@ try{
  assert.equal(sig.keyid,key);
  assert.equal(pub.export({format:'jwk'}).x,Buffer.from(key,'base64').toString('base64url'));
  assert.ok(verify(null,pae,pub,Buffer.from(atob(sig.sig),'base64')));
+ if(modeled){
+  // A recorded entry can be followed by the head. A failed chunk must
+  // stop the sequence before the head, even with a valid signing key.
+  const head=Buffer.from('{"label":"head"}');
+  const headPae=Buffer.concat([Buffer.from('DSSEv1 '+Buffer.byteLength(type)+' '+type+' '+head.length+' '),head]);
+  const bundle={...item,chunkStatements:[item],kernelHeadStatement:{
+   payloadBase64:head.toString('base64'),paeBase64:headPae.toString('base64')}};
+  async function send(statuses,expected){
+   await show([dns,key]);
+   replies.push(...statuses);
+   const start=posts.length;
+   await input.fill(JSON.stringify(bundle));
+   await button.click({timeout:3000});
+   await page.waitForFunction(msg=>document.getElementById('out').textContent.includes(msg),expected,{timeout:5000});
+   assert.equal(replies.length,0);
+   return posts.slice(start);
+  }
+  const accepted=await send([409,201],'Anchored');
+  assert.equal(accepted.length,2);
+  for(const [i,bytes] of [pae,headPae].entries()){
+   const entry=accepted[i].spec.content;
+   assert.equal(entry.payloadHash.value,sha(i?head:body));
+   const [signature]=entry.envelope.signatures;
+   assert.equal(signature.keyid,key);
+   assert.ok(verify(null,bytes,pub,Buffer.from(atob(signature.sig),'base64')));
+  }
+  const failed=await send([503],'HTTP 503');
+  assert.equal(failed.length,1);
+  assert.equal(failed[0].spec.content.payloadHash.value,sha(body));
+  console.log('Chromium confirmed chunk before head, duplicate accepted and failed chunk stopped the head');
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(unexpected,[]);
  console.log('Chromium verified one disposable entry, unauthorized key and changed chunk refused');

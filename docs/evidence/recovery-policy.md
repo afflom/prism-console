@@ -29,3 +29,17 @@ any signature or post. The suite checked Unicode statements, the existing-entry
 response, ordering and a failed submission. Chromium verified a disposable
 signature and both hashes and refused an unlisted key and altered chunk.
 All ledger requests were intercepted.
+
+## Independent verification
+
+Both engines reproduced the image and passed staging. The independent
+4,000-case entry replay found no differences. The expanded Chromium
+test uses a disposable key and intercepts every ledger request. It checks
+the signature and payload digest for both a chunk and a distinct kernel
+head. An existing chunk (409) allowed the head to follow (201). When
+the same chunk received 503, the head was never posted.
+
+The review binds only the measured renderer on this image. The tests
+reject a changed callback digest and location in addition to the eight
+policy and renderer checks. The image has 763 reviewed and 35 open
+callbacks. Its issuer is still the earlier implementation.

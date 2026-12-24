@@ -5,6 +5,7 @@ import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {verifyRecoveryPolicy,recoveryConsumer} from '../verifier/recovery-policy.mjs';
 import {sharedFormsImage,recoveryPolicyImage} from '../verifier/proposal-decisions.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
 const edge='/artifacts/edge-translator-shim.js';
@@ -15,7 +16,7 @@ function load(name,pin){
 }
 const child=load('recovery-policy',recoveryPolicyImage);
 const source=JSON.parse(child.assets[sourcePath].bodyText),text=child.assets[edge].bodyText;
-const tree=parse(text,{ecmaVersion:'latest',sourceType:'module'});
+const tree=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});
 const edits=[
  p=>p.view.present='recovery',
  p=>p.package.sequence.reverse(),
@@ -61,8 +62,10 @@ for(const [from,to] of [['q.accepted.includes','q.accepted.excludes'],['"accepte
  assert.notEqual(edited,text);
  assert.throws(()=>verifyRecoveryPolicy(source.runtime,tree,edited),/Changed recovery renderer|Recovery display differs/);
 }
+let rows;
 function inventory(bundle){
  const report=runtimeReview(bundle);
+ if(bundle===child)rows=report.callbacks.modules.find(m=>m.path===edge).rows;
  return report.callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
 }
 const a=inventory(old),b=inventory(child);
@@ -76,4 +79,15 @@ for(const [i,row] of b.entries()){
  }
 }
 assert.deepEqual(changed,[['renderBootstrapAnchorHtml',recoveryConsumer]]);
-console.log('One renderer changed, eight refusals,',b.filter(row=>row[4]).length,'reviewed');
+const find=rs=>rs.find(r=>r.entry==='renderBootstrapAnchorHtml').callbacks.find(c=>c.name==='renderBootstrapAnchorHtml');
+assert.equal(find(rows).sha256,recoveryConsumer);
+assert.deepEqual(find(rows).reviewed,{owner:'renderBootstrapAnchorHtml',category:'generic-display'});
+const check=primitiveReviewSnapshot(child);
+for(const row of rows)for(const site of row.callbacks)delete site.reviewed;
+check(edge,structuredClone(rows),tree);
+for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+ const copy=structuredClone(rows);
+ change(find(copy));
+ assert.throws(()=>check(edge,copy,tree),/Unreviewed host helper|Moved host helper/);
+}
+console.log('One renderer changed, eight policy and two site refusals,',b.filter(row=>row[4]).length,'reviewed');
