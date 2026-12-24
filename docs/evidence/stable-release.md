@@ -1386,3 +1386,29 @@ and its original review subject separately. The default measured-runtime
 fixture remains available. All runs use the archived receiver, disposable
 identities and in-memory ledger. They establish no live reviewer authority,
 public deployment or stable release eligibility.
+
+### Verify the temporary signing route
+
+Use the same read-only archive check before enabling the signing route
+and after removing it. While the publisher has the action installed,
+run the following from build/dispatch-model with the independently
+reviewed `signingPlanSha256` printed by `stable-command.mjs signing-plan`.
+
+```sh
+node tests/archive-preflight.mjs --live --signing "$SIGNING_PLAN_SHA256"
+```
+
+This mode makes five anonymous GET requests and one anonymous MCP
+tools/list request. It compares both index paths to the archived HTML
+plus the exact script tag, including integrity and both digest paths.
+It checks the served action against the local reviewed module and the
+plan against the supplied digest. It also checks the original manifest
+and MCP contract. Never take the expected digest from the live page.
+The default check continues to reject a modified archive page.
+
+The offline run wraps the pinned publisher entry with an inert plan.
+It verifies rejection of another plan digest and edits to each page,
+the action and the plan, then verifies that removing the wrapper restores
+the archived index and removes both signing resources. These observations
+cover delivery only. They do not authorize signing or prove that the
+public route is under the publisher's control.
