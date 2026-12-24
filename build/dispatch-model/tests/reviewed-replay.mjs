@@ -1,3 +1,4 @@
+import {providerImages} from '../verifier/combined-origin.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -18,6 +19,9 @@ if(team){
  const [,seed,pin,request]=args;
  reviewTeamOrigin(readFileSync(seed),pin,model,modelSha256,bundle,spec,readFileSync(request));
 }
+// The expected outcome is pinned to the installation independently of
+// the returned replay counts or the declaration carried by the image.
+const accepted=providerImages.some(p=>p.projected===imageSha256&&p.runtimeAccepted===true);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
 const fallback=JSON.parse(bundle.assets[oauth].bodyText);
@@ -60,9 +64,12 @@ for(const portable of [false,true]){
    assert.deepEqual(result.checks.map(c=>c.id),['client.document','client.loopback','client.secret','resource.origin',
      'issuer.binding','runtime.accepted','runtime.externalRejected','media.accepted','media.noRefusalRejected',
      'manifest.coverage','observer.coverage']);
-   assert.equal(result.replayedChecksPassed,site===origin?10:9);
-   assert.equal(result.allPassed,false);
-   assert.deepEqual(result.checks.filter(c=>!c.pass).map(c=>c.id),site===origin?['runtime.accepted']:['issuer.binding','runtime.accepted']);
+   const failures=[];
+   if(site!==origin)failures.push('issuer.binding');
+   if(!accepted)failures.push('runtime.accepted');
+   assert.equal(result.replayedChecksPassed,11-failures.length);
+   assert.equal(result.allPassed,failures.length===0);
+   assert.deepEqual(result.checks.filter(c=>!c.pass).map(c=>c.id),failures);
  }
  assets.set(oauth,decoded.assets.get(oauth));
  if(team){

@@ -1951,3 +1951,35 @@ A projected image used as a source, an installation with only provider
 review and a conflicting installation digest all failed before enrollment.
 The private handoff does not attest release acceptance. J-29 still needs
 the receiver run on the final distribution.
+
+### Unsigned runtime declaration on the review origin
+
+Use the candidate projection sequence above with the new unsigned
+development image. The independently supplied seed and output pins are
+
+```sh
+seed=build/unsigned.json
+s=b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+b=8a92c81526216b4a44412467029d6429090db2d47ce827a1896ba35c2facf5fd
+i=23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294
+r=fac5ef1a9468dc02778ebc11bc00219ecd7d8fc00ca684eb448fecf781ca4cce
+```
+
+Both native and portable MCP matched GraphQL on all eleven replay checks,
+including runtime.accepted. The two changed issuers each failed only the
+issuer binding. Both incorrect resources were refused. Earlier images
+still require the negative runtime result. The inventory and adapter
+checks passed, including thirteen refused substitutions. All six package
+files matched their checksums.
+
+```sh
+cp -n "$image" build/publisher-unsigned-review.json
+node tests/provider-demand-review.mjs
+node tests/combined-inventory.mjs --candidate "$s"
+node tests/provider-demand.mjs --candidate "$s" --smoke
+```
+
+Chromium completed J-30 across restart and observed the first five
+J-32 steps. The temporary installation was retired. No human sign-in
+or verified link is claimed. The declared build still requires final
+conformance evidence and its own release checks.
