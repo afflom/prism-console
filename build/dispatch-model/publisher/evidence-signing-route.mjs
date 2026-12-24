@@ -1,35 +1,46 @@
 // Adds the reviewed evidence-signing action to #scm on the publisher's origin.
 // Wrap the origin's request handler while one pinned evidence review is open.
-// Serves only action.mjs, plan.json, and statement.json by content digest and
-// injects one SRI-pinned script tag onto the exact pinned 1.51.0 HTML page.
-// Every other response passes through unchanged.
+// Serves ONLY action.mjs and the public-commitment plan.json by content digest,
+// and injects one SRI-pinned script tag onto the exact pinned 1.51.0 HTML page.
+// Private statement.json, request.pae, and envelope bytes are NEVER mounted on
+// or served by this route; the maintainer selects them locally in-browser.
 const page='ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338';
-const mediaType='application/vnd.in-toto+json';
+const publicPlanKeys=[
+  'finalBundleSha256',
+  'paeSha256',
+  'parentRevision',
+  'payloadType',
+  'predicateType',
+  'publicKeyRaw',
+  'publisher',
+  'reviewSubjectBlake3',
+  'reviewedBundleSha256',
+  'reviewer',
+  'statementBytes',
+  'statementSha256',
+  'type',
+];
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const bytesOf=async x=>new Uint8Array(await crypto.subtle.digest('SHA-256',x));
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
-function pae(payload){
-  const head=encoder.encode('DSSEv1 '+mediaType.length+' '+mediaType+' '+payload.length+' ');
-  const all=new Uint8Array(head.length+payload.length);
-  all.set(head);
-  all.set(payload,head.length);
-  return all;
-}
-
-export async function withEvidenceSigning({origin,fetch:serve,plan,statement,action}){
+export async function withEvidenceSigning({origin,fetch:serve,plan,action,statement,pae}){
+  if(statement!==undefined||pae!==undefined)throw Error('Private statement/PAE bytes must never be mounted on the public route');
   const site=new URL(origin);
   if(site.protocol!=='https:'||site.origin!==origin)throw Error('Evidence signing requires the exact HTTPS origin');
   const parsed=JSON.parse(decoder.decode(plan));
-  if(parsed?.type!=='prism.evidence-signing-plan.v1')throw Error('Unknown evidence signing plan');
-  if(hex(await bytesOf(statement))!==parsed.statementSha256)throw Error('Evidence statement digest mismatch');
-  if(hex(await bytesOf(pae(statement)))!==parsed.paeSha256)throw Error('Evidence PAE digest mismatch');
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||parsed.type!=='prism.evidence-signing-plan.v1'){
+    throw Error('Unknown evidence signing plan');
+  }
+  const keys=Object.keys(parsed).sort();
+  if(keys.length!==publicPlanKeys.length||keys.some((k,i)=>k!==publicPlanKeys[i])){
+    throw Error('Evidence signing plan may contain only public commitment fields');
+  }
   const actionDigest=await bytesOf(action);
   const root='/evidence-signing/'+hex(actionDigest)+'/'+hex(await bytesOf(plan))+'/';
   const files=new Map([
     [root+'action.mjs',['text/javascript; charset=utf-8',action]],
     [root+'plan.json',['application/json',plan]],
-    [root+'statement.json',['application/json',statement]],
   ]);
   const tag='<script type="module" src="'+root+'action.mjs" integrity="sha256-'+btoa(String.fromCharCode(...actionDigest))+'"></script>';
   const end='</body></html>';

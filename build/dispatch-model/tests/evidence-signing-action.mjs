@@ -25,6 +25,11 @@ const parentRevision='a'.repeat(64);
 const reviewedBundleSha256='b'.repeat(64);
 const finalBundleSha256='c'.repeat(64);
 const reviewSubjectBlake3='blake3:'+'d'.repeat(64);
+const expectedPlanKeys=[
+  'finalBundleSha256','paeSha256','parentRevision','payloadType','predicateType',
+  'publicKeyRaw','publisher','reviewSubjectBlake3','reviewedBundleSha256','reviewer',
+  'statementBytes','statementSha256','type',
+];
 
 const maintainerPair=generateKeyPairSync('ed25519');
 const maintainerJwk=maintainerPair.privateKey.export({format:'jwk'});
@@ -75,6 +80,7 @@ const plan=evidenceSigningPlan({
   statementBytes,paeBytes,directory,reviewer,
   publicKeyRaw:maintainerPublicKeyRaw,parentRevision,
 });
+assert.deepEqual(Object.keys(plan).sort(),expectedPlanKeys,'Plan must contain only public commitment keys');
 
 // Negative controls on evidenceSigningPlan (directory & statement validation).
 const refused=[];
@@ -142,21 +148,26 @@ const link=connect({
 });
 assert.deepEqual(Object.keys(link).sort(),['publicKeyRaw','sign','whoAmI'],'connect must not expose generic gql or ledger');
 
-const signer=openEvidenceSigner(plan,statementBytes,link);
+const signer=openEvidenceSigner(plan,link);
 const reviewed=await signer.review();
 assert.equal(reviewed.stage,'ready');
 assert.equal(reviewed.reviewer,reviewer);
 
 const code=plan.statementSha256.slice(0,12);
-await mustThrow('sign-unconfirmed',()=>signer.signEvidence({code,confirmed:false}),Stop);
-await mustThrow('sign-wrong-code',()=>signer.signEvidence({code:'000000000000',confirmed:true}),Stop);
+await mustThrow('sign-unconfirmed',()=>signer.signEvidence({statementBytes,paeBytes,code,confirmed:false}),Stop);
+await mustThrow('sign-wrong-code',()=>signer.signEvidence({statementBytes,paeBytes,code:'000000000000',confirmed:true}),Stop);
+await mustThrow('sign-missing-statement',()=>signer.signEvidence({code,confirmed:true}),/statement\.json/);
+
+const badPae=Buffer.from(paeBytes);
+badPae[badPae.length-1]^=0x01;
+await mustThrow('sign-mismatched-pae',()=>signer.signEvidence({statementBytes,paeBytes:badPae,code,confirmed:true}),/request\.pae/);
 
 const otherLink=connect({
   origin,
   custody:{publicKeyRaw:otherJwk.x,privateKey:otherNonExtractableKey},
   fetch:mockFetch(),
 });
-await mustThrow('sign-wrong-custody-key',()=>openEvidenceSigner(plan,statementBytes,otherLink).signEvidence({code,confirmed:true}),/pinned reviewer/);
+await mustThrow('sign-wrong-custody-key',()=>openEvidenceSigner(plan,otherLink).signEvidence({statementBytes,paeBytes,code,confirmed:true}),/pinned reviewer/);
 
 for(const [label,who] of [
   ['sign-unauthenticated',{authenticated:false,uri:reviewer,role:'maintainer'}],
@@ -164,21 +175,23 @@ for(const [label,who] of [
   ['sign-wrong-uri',{authenticated:true,uri:'uor://other-maintainer',role:'maintainer'}],
 ]){
   const badLink=connect({origin,custody:{publicKeyRaw:maintainerPublicKeyRaw,privateKey:nonExtractableKey},fetch:mockFetch(who)});
-  await mustThrow(label,()=>openEvidenceSigner(plan,statementBytes,badLink).signEvidence({code,confirmed:true}),/pinned active maintainer/);
+  await mustThrow(label,()=>openEvidenceSigner(plan,badLink).signEvidence({statementBytes,paeBytes,code,confirmed:true}),/pinned active maintainer/);
 }
 
 const tampered=Buffer.from(canonical(makeStatement({predicate:{reviewSubjectBlake3:'blake3:'+'e'.repeat(64)}})));
-await mustThrow('sign-tampered-statement',()=>openEvidenceSigner(plan,tampered,link).signEvidence({code,confirmed:true}),/size changed|digest changed/);
-await mustThrow('sign-tampered-pae-plan',()=>openEvidenceSigner({...plan,paeSha256:'1'.repeat(64)},statementBytes,link).signEvidence({code,confirmed:true}),/PAE digest changed/);
+await mustThrow('sign-tampered-statement',()=>openEvidenceSigner(plan,link).signEvidence({statementBytes:tampered,code,confirmed:true}),/size changed|digest changed/);
+await mustThrow('sign-tampered-pae-plan',()=>openEvidenceSigner({...plan,paeSha256:'1'.repeat(64)},link).signEvidence({statementBytes,code,confirmed:true}),/PAE digest changed/);
 
-// Positive signing & verification.
-const envelope=await signer.signEvidence({code,confirmed:true});
+// Positive signing & verification (both with and without optional paeBytes).
+const envelope=await signer.signEvidence({statementBytes,paeBytes,code,confirmed:true});
+const envelopeNoPae=await signer.signEvidence({statementBytes,code,confirmed:true});
+assert.deepEqual(envelope,envelopeNoPae);
 assert.deepEqual(Object.keys(envelope).sort(),['payloadBase64','payloadType','publicKeyRaw','signatureBase64']);
 assert.equal(envelope.payloadType,payloadType);
 assert.equal(envelope.publicKeyRaw,maintainerPublicKeyRaw);
 assert.equal(envelope.payloadBase64,statementBytes.toString('base64'));
 assert.equal(Buffer.from(envelope.signatureBase64,'base64').length,64);
-assert.ok(calls.length>=2,'Expected read-only whoAmI calls');
+assert.ok(calls.length>=3,'Expected read-only whoAmI calls');
 assert.ok(calls.every(c=>c.query==='{ whoAmI }'),'Zero mutations allowed');
 
 const verified=verifyEvidenceEnvelope(envelope,{statementBytes,paeBytes,plan});
@@ -199,7 +212,7 @@ await mustThrow('env-bad-signature',()=>{
   return verifyEvidenceEnvelope({...envelope,signatureBase64:sig.toString('base64')},{statementBytes,paeBytes,plan});
 },/Invalid Ed25519/);
 
-// Route wrapper verification.
+// Route wrapper verification: NEVER serves statement.json or request.pae anonymously.
 const action=readFileSync(new URL('../publisher/evidence-signing-action.mjs',import.meta.url));
 const planBytes=Buffer.from(JSON.stringify(plan));
 const pinned151='ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338';
@@ -209,28 +222,45 @@ const baseFetch=async req=>{
   if(p==='/newer')return new Response('<html><body>1.52.0</body></html>',{status:200});
   return new Response(sample151,{status:200,headers:{'content-type':'text/html'}});
 };
-const wrapped=await withEvidenceSigning({origin,fetch:baseFetch,plan:planBytes,statement:statementBytes,action});
+await mustThrow('route-forbid-statement',()=>withEvidenceSigning({origin,fetch:baseFetch,plan:planBytes,action,statement:statementBytes}),/never be mounted/);
+await mustThrow('route-forbid-pae',()=>withEvidenceSigning({origin,fetch:baseFetch,plan:planBytes,action,pae:paeBytes}),/never be mounted/);
+await mustThrow('route-forbid-extra-plan-field',()=>withEvidenceSigning({origin,fetch:baseFetch,plan:Buffer.from(JSON.stringify({...plan,privateStatement:true})),action}),/public commitment fields/);
+await mustThrow('route-http-origin',()=>withEvidenceSigning({origin:'http://evidence-signing.test',fetch:baseFetch,plan:planBytes,action}),/HTTPS origin/);
+
+const wrapped=await withEvidenceSigning({origin,fetch:baseFetch,plan:planBytes,action});
 const root='/evidence-signing/'+sha(action)+'/'+sha(planBytes)+'/';
 assert.equal((await wrapped(new Request('https://other.test'+root+'plan.json'))).status,403);
 assert.equal((await wrapped(new Request(origin+'/evidence-signing/bad/plan.json'))).status,404);
 assert.equal((await wrapped(new Request(origin+root+'plan.json',{method:'POST'}))).status,404);
 assert.equal((await wrapped(new Request(origin+root+'plan.json?x=1'))).status,404);
+
+// Explicit anonymous GET checks: statement.json and request.pae MUST 404 (no-store).
+for(const privateFile of ['statement.json','request.pae','evidence-review-envelope.json']){
+  const res=await wrapped(new Request(origin+root+privateFile));
+  assert.equal(res.status,404,'Anonymous GET must 404 for '+privateFile);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+}
 assert.ok(Buffer.from(await (await wrapped(new Request(origin+root+'action.mjs'))).arrayBuffer()).equals(action));
-assert.ok(Buffer.from(await (await wrapped(new Request(origin+root+'plan.json'))).arrayBuffer()).equals(planBytes));
-assert.ok(Buffer.from(await (await wrapped(new Request(origin+root+'statement.json'))).arrayBuffer()).equals(statementBytes));
+const servedPlanRes=await wrapped(new Request(origin+root+'plan.json'));
+assert.equal(servedPlanRes.status,200);
+assert.equal(servedPlanRes.headers.get('cache-control'),'no-store');
+const servedPlanText=await servedPlanRes.text();
+assert.deepEqual(Object.keys(JSON.parse(servedPlanText)).sort(),expectedPlanKeys);
+assert.ok(!servedPlanText.includes(statementBytes.toString('utf8')));
+assert.ok(!servedPlanText.includes(envelope.payloadBase64));
+assert.ok(!servedPlanText.includes(envelope.signatureBase64));
 assert.equal(await (await wrapped(new Request(origin+'/newer'))).text(),'<html><body>1.52.0</body></html>');
 const unpinnedHome=await (await wrapped(new Request(origin+'/'))).text();
 assert.notEqual(sha(sample151),pinned151);
 assert.equal(unpinnedHome,sample151.toString('utf8'),'Non-pinned HTML must pass through unchanged');
-
-await mustThrow('route-http-origin',()=>withEvidenceSigning({origin:'http://evidence-signing.test',fetch:baseFetch,plan:planBytes,statement:statementBytes,action}),/HTTPS origin/);
-await mustThrow('route-bad-statement',()=>withEvidenceSigning({origin,fetch:baseFetch,plan:planBytes,statement:tampered,action}),/digest mismatch/);
 
 console.log(JSON.stringify({
   ok:true,
   refused:refused.length,
   whoAmICalls:calls.length,
   crossVerified34:Boolean(releaseEvidenceRoot),
+  anonymousStatementStatus:404,
+  anonymousPaeStatus:404,
   statementSha256:plan.statementSha256,
   paeSha256:plan.paeSha256,
 }));

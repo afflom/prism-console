@@ -1,8 +1,9 @@
 // Reviewed browser evidence-signing action inside #scm of the pinned 1.51.0 page.
-// Zero imports so it can be served standalone with SRI integrity alongside
-// plan.json and statement.json. Reuses nonexportable device custody solely to
-// verify the active maintainer via read-only { whoAmI } and sign one pinned
-// DSSEv1 evidence-review request.pae into a private local JSON download.
+// Zero imports so it can be served standalone with SRI integrity alongside the
+// public-commitment plan.json only. Private statement.json and optional
+// request.pae are NEVER served by the route: the active maintainer selects them
+// locally in-browser, where full 64-hex SHA-256 digests are verified before
+// signing exact binary DSSEv1 request.pae with nonexportable Ed25519 custody.
 // Contains no generic GraphQL caller, no mutations, no Rekor client, and no
 // release approval, promotion, or publication path.
 const mediaType='application/vnd.in-toto+json';
@@ -44,7 +45,7 @@ export async function openCustody(indexedDB){
     const get=name=>wait(db.transaction('keys','readonly').objectStore('keys').get(name));
     const id=await get('active-key-id');
     const record=id&&(await get('vault:'+id));
-    need(record?.publicKeyRaw===id,'No device key. Sign in on this page first');
+    need(id&&record?.publicKeyRaw===id,'No device key. Sign in on this page first');
     return {publicKeyRaw:id,privateKey:record.keyPair?.privateKey};
   }finally{db.close()}
 }
@@ -86,14 +87,15 @@ function checkPlan(plan){
   }
 }
 
-export function openEvidenceSigner(plan,statementInput,link){
+export function openEvidenceSigner(plan,link){
   checkPlan(plan);
   need(link&&typeof link.sign==='function'&&typeof link.whoAmI==='function','Invalid signer link');
-  const statementBytes=statementInput instanceof Uint8Array?statementInput.slice():new Uint8Array(statementInput);
   const code=plan.statementSha256.slice(0,12);
 
-  async function verifyInputs(){
-    need(link.publicKeyRaw===plan.publicKeyRaw,'Active device key does not match the pinned reviewer');
+  async function verifyStatement(statementInput,paeInput){
+    need(statementInput!=null,'Select the reviewed local statement.json file first');
+    const statementBytes=statementInput instanceof Uint8Array?statementInput.slice():new Uint8Array(statementInput);
+    need(statementBytes.length>0,'Select the reviewed local statement.json file first');
     need(statementBytes.length===plan.statementBytes,'Evidence statement size changed');
     need(await digest(statementBytes)===plan.statementSha256,'Evidence statement digest changed');
     let text,statement;
@@ -121,11 +123,18 @@ export function openEvidenceSigner(plan,statementInput,link){
     need(subjectDigest('final-bundle.json')===plan.finalBundleSha256,'Final bundle digest mismatch');
     const paeBytes=pae(statementBytes);
     need(await digest(paeBytes)===plan.paeSha256,'DSSEv1 PAE digest changed');
-    return paeBytes;
+    if(paeInput!=null){
+      const suppliedPae=paeInput instanceof Uint8Array?paeInput:new Uint8Array(paeInput);
+      need(
+        suppliedPae.length===paeBytes.length&&suppliedPae.every((b,i)=>b===paeBytes[i]),
+        'Selected request.pae does not match the DSSEv1 PAE of statement.json',
+      );
+    }
+    return {statementBytes,paeBytes};
   }
 
   async function review(){
-    await verifyInputs();
+    need(link.publicKeyRaw===plan.publicKeyRaw,'Active device key does not match the pinned reviewer');
     const me=await link.whoAmI();
     need(me?.authenticated===true&&me.role==='maintainer'&&me.uri===plan.reviewer,'Sign in as the pinned active maintainer');
     return {
@@ -137,12 +146,11 @@ export function openEvidenceSigner(plan,statementInput,link){
     };
   }
 
-  async function signEvidence({code:entered,confirmed}={}){
+  async function signEvidence({statementBytes:statementInput,paeBytes:paeInput,code:entered,confirmed}={}){
     need(confirmed===true,'Confirm that you independently reviewed statement.json and request.pae');
     need(entered===code,'Confirm the statement digest first');
-    const paeBytes=await verifyInputs();
-    const me=await link.whoAmI();
-    need(me?.authenticated===true&&me.role==='maintainer'&&me.uri===plan.reviewer,'Sign in as the pinned active maintainer');
+    const {statementBytes,paeBytes}=await verifyStatement(statementInput,paeInput);
+    await review();
     const signature=new Uint8Array(await link.sign(paeBytes));
     need(signature.length===64,'Unexpected Ed25519 signature length');
     return {
@@ -153,7 +161,7 @@ export function openEvidenceSigner(plan,statementInput,link){
     };
   }
 
-  return {plan,codes:{evidence:code},review,signEvidence};
+  return {plan,codes:{evidence:code},review,verifyStatement,signEvidence};
 }
 
 // Keep the page's own release buttons off while an evidence review is open.
@@ -162,6 +170,8 @@ export function mount(document,signer,locks,{download}={}){
   need(panel&&!document.getElementById('evidence-signing'),'Unsupported page');
   const card=document.createElement('section'),title=document.createElement('h2'),
     meta=document.createElement('dl'),status=document.createElement('p'),
+    statementLabel=document.createElement('label'),statementInput=document.createElement('input'),
+    paeLabel=document.createElement('label'),paeInput=document.createElement('input'),
     checkWrap=document.createElement('label'),confirmBox=document.createElement('input'),
     confirmText=document.createElement('span'),label=document.createElement('label'),
     input=document.createElement('input'),button=document.createElement('button'),
@@ -183,6 +193,18 @@ export function mount(document,signer,locks,{download}={}){
   addRow('Statement SHA-256',plan.statementSha256);
   addRow('PAE SHA-256',plan.paeSha256);
 
+  statementLabel.textContent='Select local reviewed statement.json (never uploaded) ';
+  statementInput.id='evidence-statement-file';
+  statementInput.type='file';
+  statementInput.accept='.json,application/json';
+  statementLabel.append(statementInput);
+
+  paeLabel.textContent='Optional: select local request.pae to cross-check (never uploaded) ';
+  paeInput.id='evidence-pae-file';
+  paeInput.type='file';
+  paeInput.accept='.pae,application/octet-stream';
+  paeLabel.append(paeInput);
+
   confirmBox.id='evidence-confirm';
   confirmBox.type='checkbox';
   confirmBox.checked=false;
@@ -202,7 +224,7 @@ export function mount(document,signer,locks,{download}={}){
   refresh.type='button';
   refresh.textContent='Check again';
 
-  card.append(title,meta,status,checkWrap,label,button,refresh);
+  card.append(title,meta,status,statementLabel,paeLabel,checkWrap,label,button,refresh);
   panel.prepend(card);
 
   const say=text=>{status.textContent=text};
@@ -215,7 +237,9 @@ export function mount(document,signer,locks,{download}={}){
 
   let busy=false,ready=false;
   const setControls=enabled=>{
-    confirmBox.hidden=checkWrap.hidden=label.hidden=input.hidden=button.hidden=!enabled;
+    for(const node of [statementLabel,statementInput,paeLabel,paeInput,confirmBox,checkWrap,label,input,button]){
+      node.hidden=!enabled;
+    }
   };
   setControls(false);
 
@@ -255,19 +279,26 @@ export function mount(document,signer,locks,{download}={}){
   const check=()=>run(async()=>{
     await signer.review();
     ready=true;
+    statementInput.value='';
+    paeInput.value='';
     confirmBox.checked=false;
     input.value='';
     setControls(true);
-    say('Ready for private detached evidence review signing. No release approval or publication will occur.');
+    say('Ready for private detached evidence review signing. Select local statement.json; no release approval or publication will occur.');
   });
 
   refresh.addEventListener('click',check);
   button.addEventListener('click',()=>{
     if(!ready)return;
+    const statementFile=statementInput.files?.[0]??null;
+    const paeFile=paeInput.files?.[0]??null;
     const confirmed=confirmBox.checked===true;
     const entered=input.value.trim();
     return run(async()=>{
-      const envelope=await signer.signEvidence({code:entered,confirmed});
+      need(statementFile,'Select the reviewed local statement.json file first');
+      const statementBytes=new Uint8Array(await statementFile.arrayBuffer());
+      const paeBytes=paeFile?new Uint8Array(await paeFile.arrayBuffer()):undefined;
+      const envelope=await signer.signEvidence({statementBytes,paeBytes,code:entered,confirmed});
       emitDownload(envelope);
       say('Private evidence review envelope signed and downloaded. No release approval or publication occurred.');
     });
@@ -282,10 +313,8 @@ async function boot(){
     const planBytes=new Uint8Array(await (await fetch(new URL('plan.json',import.meta.url),{cache:'no-store'})).arrayBuffer());
     need(await digest(planBytes)===parts.at(-2),'The evidence signing plan changed');
     const plan=JSON.parse(decoder.decode(planBytes));
-    const statementBytes=new Uint8Array(await (await fetch(new URL('statement.json',import.meta.url),{cache:'no-store'})).arrayBuffer());
-    need(await digest(statementBytes)===plan.statementSha256,'The evidence statement changed');
     const link=connect({origin,custody:await openCustody(indexedDB),fetch:(...a)=>fetch(...a)});
-    const view=mount(document,openEvidenceSigner(plan,statementBytes,link),navigator.locks);
+    const view=mount(document,openEvidenceSigner(plan,link),navigator.locks);
     await view.check();
   }catch(error){
     const note=document.createElement('p');

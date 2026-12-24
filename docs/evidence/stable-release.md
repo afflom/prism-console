@@ -1732,23 +1732,32 @@ binary `request.pae`), `verifier/evidence-signing-plan.mjs`,
 `publisher/evidence-signing-action.mjs`, and
 `publisher/evidence-signing-route.mjs` run alongside
 `publisher/signing-action.mjs` without altering candidate bytes or
-granting approval/publication authority. The action has zero imports,
-serves only `action.mjs`, `plan.json`, and `statement.json` under
+granting approval/publication authority. The action has zero imports
+and the route serves ONLY `action.mjs` and the public-commitment
+`plan.json` (13 pinned fields, no extra fields) under
 `/evidence-signing/<action-sha>/<plan-sha>/` with SRI pinning on the
-exact 1.51.0 HTML (`ef3aa270...`), checks non-extractable Ed25519
-custody and read-only `{ whoAmI }` only (no generic `gql()`, no
-mutations, no Rekor client), requires explicit review confirmation plus
-the 12-char `statementSha256` prefix, signs the exact binary DSSEv1
-`request.pae`, and downloads the private JSON envelope
+exact 1.51.0 HTML (`ef3aa270...`). Private `statement.json`,
+`request.pae`, and envelope bytes are never mounted on or served by
+the public route (anonymous `GET` returns `404` `no-store`); the active
+maintainer selects local `statement.json` (and optional `request.pae`)
+in-browser, where full 64-hex `statementSha256` and `paeSha256` digests
+are verified before signing. It checks non-extractable Ed25519 custody
+and read-only `{ whoAmI }` only (no generic `gql()`, no mutations, no
+Rekor client), requires explicit review confirmation plus the 12-char
+`statementSha256` prefix, signs exact binary DSSEv1 `request.pae`, and
+downloads the private JSON envelope
 `{payloadType,publicKeyRaw,payloadBase64,signatureBase64}` locally
 without rendering it into the DOM or transmitting it.
 
 `tests/evidence-signing-action.mjs` and
 `tests/evidence-signing-browser.mjs` (disposable local custody and
 in-memory `{ whoAmI }` verifier only; zero live signatures, credentials,
-or publication) verify the envelope with `verifyEvidenceEnvelope` and
-`authenticateReview` (including optional `--release-evidence` cross-check
-against `#34`), refuse wrong custody keys, non-maintainers, unchecked
-confirmations, wrong digest prefixes, tampered/non-canonical statements,
-and wrong predicate/scope/route requests, and confirm the custody key
-remains non-extractable.
+or publication) verify anonymous `404` refusal for `statement.json` and
+`request.pae`, public-only `plan.json` contents, local file selection
+(including missing-file, tampered-statement, and mismatched-PAE
+refusals), `verifyEvidenceEnvelope` and `authenticateReview` (including
+optional `--release-evidence` cross-check against `#34`), wrong custody
+key and non-maintainer refusals, unchecked confirmations, wrong digest
+prefixes, non-canonical statements, wrong predicate/scope/route
+requests, zero outbound statement/PAE/envelope traffic, and preservation
+of non-extractable custody.
