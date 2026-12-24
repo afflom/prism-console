@@ -12,6 +12,8 @@ import {initialize} from '../foundation/storage.mjs';
 import {openPartitions,layoutDigest} from '../foundation/partitions.mjs';
 import {assembleDevice} from './device-emission.mjs';
 import {devicePackage} from './device-package.mjs';
+import {assembleConsent} from './device-consent.mjs';
+import {participantPackage} from './participant-package.mjs';
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=file=>readFileSync(new URL(file,import.meta.url));
@@ -36,11 +38,13 @@ async function guest(){
  return wasmBytes;
 }
 
-test('public OAuth and MCP use a private device writer across restart, revocation and disconnect',async t=>{
+for(const packagedHost of [false,true])test(
+ (packagedHost?'packaged participant HTTP host':'public translator')+
+ ' routes OAuth and MCP through a private writer across restart, revocation and disconnect',async t=>{
  offline(t);
- const wasm=await guest(),source=assembleDevice();
+ const wasm=await guest(),source=packagedHost?assembleConsent(assembleDevice()):assembleDevice();
  const directory=mkdtempSync(join(tmpdir(),'prism-device-oauth-'));
- let db,participant,stop,service,pin,epoch=0,revoked=false;
+ let db,participant,stop,service,pin,detach,epoch=0,revoked=false;
  const close=async()=>{participant?.close();stop?.();await db?.close()};
  t.after(async()=>{try{await close()}finally{rmSync(directory,{recursive:true,force:true})}});
  const databasePath=join(directory,'grants.sqlite');
@@ -53,12 +57,15 @@ test('public OAuth and MCP use a private device writer across restart, revocatio
    // Reload a new copy of every participant module, retaining only the
    // commissioned store and its independent layout pin.
    const path=join(directory,'package-'+(++epoch));
-   const files=devicePackage(path);
+   const files=packagedHost?participantPackage(path):devicePackage(path);
+   const manifest=JSON.parse(readFileSync(join(path,'participant.json')));
+   for(const {path:name,sha256} of manifest.files)
+     assert.equal(hash(readFileSync(join(path,name))),sha256);
    assert.equal(files.get('translator.mjs').toString(),source);
    const load=name=>import(pathToFileURL(join(path,name)).href);
    const module=await load('translator.mjs');
    const {ISSUER:issuer,PRIVATE_DIRECTORY,applyDeviceGrant}=module.publisherHost(null);
-   const {connectParticipant}=await load('device-runtime.mjs');
+   const entry=await load(manifest.entry);
    const {authorizeLayout,serveWriter}=await load('device-channel.mjs');
    const project=await module.createSessionProject(wasm);
    if(epoch===1)pin=layoutDigest(issuer,databases);
@@ -72,15 +79,28 @@ test('public OAuth and MCP use a private device writer across restart, revocatio
        events.push(event.use);
        return applyDeviceGrant(storage,project,id,event);
      }});
-   participant=await connectParticipant(binding,new Map([[storeId,port2]]));
-   assert.deepEqual(Object.keys(participant.issuerBinding).sort(),['ledger','publisher']);
    const {type,publisher}=PRIVATE_DIRECTORY;
-   service={origin:issuer.discovery.issuer,fetch:request=>module.default.fetch(request,{
-     [issuer.binding]:participant.issuerBinding,
-     [PRIVATE_DIRECTORY.binding]:JSON.stringify({type,publisher,issuedCertificates:[{certificate:{
-       issuer:publisher,subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked
-     }}]})
-   })};
+   const bindings={
+     get [PRIVATE_DIRECTORY.binding](){
+       return JSON.stringify({type,publisher,issuedCertificates:[{certificate:{
+         issuer:publisher,subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked
+       }}]});
+     }
+   };
+   const ports=new Map([[storeId,port2]]);
+   if(packagedHost){
+     // Only the actual package entry owns issuer binding and HTTP routing.
+     for(const name of ['createParticipantHost','commissionParticipant','openWriter','devicePort'])
+       assert.equal(typeof entry[name],'function');
+     service=participant=entry.createParticipantHost(bindings);
+     detach=await service.attach(binding,ports);
+   }else{
+     participant=await entry.connectParticipant(binding,ports);
+     assert.deepEqual(Object.keys(participant.issuerBinding).sort(),['ledger','publisher']);
+     service={origin:issuer.discovery.issuer,fetch:request=>module.default.fetch(request,{
+       ...bindings,[issuer.binding]:participant.issuerBinding
+     })};
+   }
  }
  const restart=async()=>{await close();await start()};
  await start();
@@ -121,7 +141,9 @@ test('public OAuth and MCP use a private device writer across restart, revocatio
  const page=await consent(redirect_uri);
  assert.equal(page.status,200);
  assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
- assert.ok((await page.text()).includes('Authorize access'));
+ const html=await page.text();
+ assert.ok(html.includes('Authorize access'));
+ if(packagedHost)assert.ok(html.includes('Unlock the selected Prism account'));
  assert.equal((await consent('https://example.invalid/callback')).status,400);
 
  // Simulate browser approval with a disposable reviewer key.
@@ -164,7 +186,7 @@ test('public OAuth and MCP use a private device writer across restart, revocatio
  // unspent refresh. Never substitute a different writer or retry in public.
  const count=events.length;
  const rotateCurrent=()=>token({grant_type:'refresh_token',refresh_token:fresh.refresh_token});
- stop();
+ if(packagedHost)detach();else stop();
  const [unavailable,lost]=await Promise.all([call(current,'who_am_i'),rotateCurrent()]);
  assert.equal(unavailable.status,503);
  assert.equal(lost.status,503);

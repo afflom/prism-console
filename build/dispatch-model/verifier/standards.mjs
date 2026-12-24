@@ -79,21 +79,33 @@ export async function observeStandardsRecords(profile='standards-records'){
  assert.ok(component.equals(file('build/machine.wasm')));
  const identity=identify(raw.toString(),component),s=identity.reviewSubject;
  assert.equal(s.sourceBlake3,reviewedSource);
- const inspection={bundleSha256:assembly.bundle,bundleBlake3:s.bundleBlake3,source:s.sourceBlake3,
+ const inspection=standardsInspection(assembly,s,component,lib,caps);
+ const result=await observePair(raw,inspection,false,installation);
+ return {...result,reviewSubjectBlake3:identity.reviewSubjectBlake3};
+}
+function standardsInspection(assembly,s,component,lib,caps){
+ return {bundleSha256:assembly.bundle,bundleBlake3:s.bundleBlake3,source:s.sourceBlake3,
    parent:s.parentRevision,ui:s.modelKappa,kernelSha256:assembly.kernel,assets:assembly.assets,
    built:{byteIdentical:true,functions:assembly.functions,componentSha256:sha(component)},
    unresolved:{libraryFunctions:lib.kernel.functions.filter(f=>!f.derive||f.fragments||f.body).length,
      handlerBodies:Object.keys(lib.handlers||{}).length,runtimeComplete:caps.inPrismRuntimeComplete,graphicalAuthoringOnly:caps.graphicalAuthoringOnly}};
- const result=await observePair(raw,inspection,false,installation);
- return {...result,reviewSubjectBlake3:identity.reviewSubjectBlake3};
 }
-async function observePair(raw,inspection,replay,installation){
+// A separate observation route for the independently pinned 1.52.1 build.
+// No candidate-provided inspection, version override or production pin change.
+export async function observeAccountStandards(parentInputs){
+ const {inspectAccount}=await import('./account-standards.mjs');
+ const {raw,assembly,identity,component,lib,caps}=inspectAccount(parentInputs);
+ const inspection=standardsInspection(assembly,identity.reviewSubject,component,lib,caps);
+ const report=await observePair(raw,inspection,false,undefined,identity.reviewSubject.version);
+ return {...report,reviewSubjectBlake3:identity.reviewSubjectBlake3};
+}
+async function observePair(raw,inspection,replay,installation,version=pins.version){
 assert.equal(inspection.bundleSha256,sha(raw));
 // One verification run, two isolated workers. The portable worker
 // passes only a parsed program to the host. No engine fallback is permitted.
 const fixtures=captureFixtures();
-const native=await exercise(inspection,raw,'native',replay,fixtures,installation);
-const portable=await exercise(inspection,raw,'portable',true,fixtures,installation);
+const native=await exercise(inspection,raw,'native',replay,fixtures,installation,version);
+const portable=await exercise(inspection,raw,'portable',true,fixtures,installation,version);
 fixtures.verify();
 assert.deepEqual(portable,native,'Independent engine observations disagree');
 const engines=[native,portable].map((result,i)=>({
@@ -104,7 +116,7 @@ const engines=[native,portable].map((result,i)=>({
 }));
 return {...native,engines};
 }
-async function exercise(inspection,raw,engine,replay,fixtures,installation){
+async function exercise(inspection,raw,engine,replay,fixtures,installation,version){
 const host=installation?.origin??origin;
 const candidate=JSON.parse(raw);
 const wasm=Buffer.from(candidate.wasmBase64,'base64');
@@ -112,7 +124,6 @@ const source=p=>p==='/artifacts/prism-machine.wasm'?file('build/machine.wasm'):c
 const doc=p=>JSON.parse(source(p));
 const asset=k=>doc('/artifacts/'+k+'.json');
 const catalog=asset('standards-catalog');
-const worker=edgeProbe(inspection.bundleSha256,false,false,engine,false,host);
 const sdk=new Client({name:'prism-independent-observer',version:'1.0.0'});
 const observed={http:[]};
 const proof=fixtures.load('passkey-report');
@@ -121,6 +132,7 @@ const nav=fixtures.load('navigation-report');
 if(proof?.bundleSha256===inspection.bundleSha256)observed.passkey=proof;
 if(transcript?.bundleSha256===inspection.bundleSha256)observed.issuer=transcript;
 if(nav?.bundleSha256===inspection.bundleSha256)observed.playback=reviewNavigation(nav,inspection,candidate).playback;
+const worker=edgeProbe(inspection.bundleSha256,false,false,engine,false,host);
 let protocol;
 try{
  for(const [path,key] of Object.entries({
@@ -190,7 +202,7 @@ function identity(item){
 }
 const checks=new Map();
 function add(id,definition){assert.ok(!checks.has(id),id);checks.set(id,definition)}
-const ctx={installation,inspection,wasmtime:pins.wasmtime,source,doc,asset,wasm,observed,sourceHash:inspection.source,version:pins.version,kernelVersion:pins.kernel,parent:pins.parent,
+const ctx={installation,inspection,wasmtime:pins.wasmtime,source,doc,asset,wasm,observed,sourceHash:inspection.source,version,kernelVersion:pins.kernel,parent:pins.parent,
  has:path=>Object.hasOwn(candidate.assets,path),
  test:(id,path,label,input,validate,negative)=>add(id,{path,label,input,validate,negative}),
  unavailable:(id,path,label,reason)=>add(id,{path,label,reason})};

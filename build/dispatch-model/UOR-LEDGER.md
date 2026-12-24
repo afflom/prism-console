@@ -108,10 +108,24 @@ For local review use the dispatch model directory, its pinned dependencies, a di
 ```sh
 out=$(mktemp -d)
 export PRISM_ACCOUNT_BUNDLE="$out/bundle.json"
-export PRISM_ACCOUNT_BUNDLE_SHA256="0b659a1fb8bd619ad8339dfd3e8dac9f40d5e1d991200eb419bfacb68547d105"
+export PRISM_ACCOUNT_BUNDLE_SHA256="129a57fc65aedf5d3a1180cc8ce11d34a6267feaa4cc1ffeb85b8e65bbe6cc35"
 node --expose-gc publisher/ledger/account-rebuild.mjs "$PRISM_PUBLIC_APP_DIR" "$PRISM_ACCOUNT_BUNDLE" "$out/receipt.json"
 node publisher/ledger/account-review.mjs "$PRISM_ACCOUNT_BUNDLE" "$out/receipt.json"
 node --test --test-concurrency=1 publisher/ledger/*.test.mjs
 ```
 
 The review command rebuilds the outer component, matches the receipt and compares the two admission engines. Read its standards verdict separately. Passing the reproducibility checks does not satisfy the standards gate. Without the bundle variables the browser tests exercise an isolated preview of the account and consent functions.
+
+### Independent verification and handoff
+
+Run the full check in the same shell after reproducing the unsigned candidate. Use the validator versions and binary digests in the standards catalog and verifier policy. The offline package cache must contain the pinned dependencies. The script creates a fresh directory and runs the browser, staging, independent recompile, two execution engines and protocol checks in sequence.
+
+```sh
+bash publisher/ledger/account-verify.sh --full "$PRISM_ACCOUNT_BUNDLE" "$out/receipt.json" "$out/observed"
+```
+
+The browser check creates a disposable account, reloads, saves a private profile and verifies a passkey. The tab tests also check that a delayed response cannot unlock the account. Neither run uses an operator profile. The lightweight `--browser` mode exercises the four input fixtures only.
+
+The verifier reproduces the release from its predecessor and executes the published standards catalog. The protocol observer evaluates the capability definitions against the compiled service on both engines. Only the pending evidence bodies may change. The attached result must pass the independent verifier and both admission engines. The result is in `$out/observed/build/independent-review`. Its review request contains no reviewer signature.
+
+The [participant package](publisher/ledger/participant-package.mjs) is separate from kernel activation. Its entry exports `createParticipantHost`. Only an installed publisher can attach an authorized private device layout and channels. The integration test imports the packaged entry again after restart and checks that removing an appointment strips its privileges. Disconnecting the private writer fails closed. An isolated test supplies its own approved placement and disposable storage. It establishes no production appointment or connection.

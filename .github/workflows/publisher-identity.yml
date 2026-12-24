@@ -9,6 +9,9 @@ on:
       - 'build/dispatch-model/publisher/foundation/**'
       - 'build/dispatch-model/publisher/recovery/**'
       - 'build/dispatch-model/publisher/ledger/**'
+      - 'build/dispatch-model/verifier/account-*.mjs'
+      - 'build/dispatch-model/verifier/standards.mjs'
+      - 'build/dispatch-model/verifier/evidence-binding.mjs'
       - 'build/dispatch-model/verifier/grant-policy.mjs'
       - 'build/dispatch-model/models/authority-enrollment.json'
       - 'build/dispatch-model/models/issuer-projection.json'
@@ -144,7 +147,7 @@ jobs:
           export PRISM_PUBLIC_APP_DIR="$RUNNER_TEMP/prism-approved-app"
           export PRISM_ACCOUNT_REVIEW="$RUNNER_TEMP/account-review"
           export PRISM_ACCOUNT_BUNDLE="$RUNNER_TEMP/prism-account-1.52.1-unsigned.json"
-          export PRISM_ACCOUNT_BUNDLE_SHA256="0b659a1fb8bd619ad8339dfd3e8dac9f40d5e1d991200eb419bfacb68547d105"
+          export PRISM_ACCOUNT_BUNDLE_SHA256="129a57fc65aedf5d3a1180cc8ce11d34a6267feaa4cc1ffeb85b8e65bbe6cc35"
           node --expose-gc publisher/ledger/account-rebuild.mjs "$PRISM_PUBLIC_APP_DIR" "$PRISM_ACCOUNT_BUNDLE" "$RUNNER_TEMP/prism-account-compiler-receipt.json"
           echo "$PRISM_ACCOUNT_BUNDLE_SHA256  $PRISM_ACCOUNT_BUNDLE" | sha256sum --check -
           export PRISM_INSTALLATION_OUTPUT="$RUNNER_TEMP/prism-installation"
@@ -156,6 +159,10 @@ jobs:
           node publisher/ledger/account-review.mjs "$PRISM_ACCOUNT_BUNDLE" "$RUNNER_TEMP/prism-account-compiler-receipt.json" | tee "$RUNNER_TEMP/prism-account-review-status.json"
           echo '1.52.1 review only. Standards and capability evidence are pending. This job cannot authorize deployment.' >> "$GITHUB_STEP_SUMMARY"
           node --test --test-concurrency=1 publisher/ledger/*.test.mjs
+          bash publisher/ledger/account-verify.sh --browser "$PRISM_ACCOUNT_BUNDLE" "$RUNNER_TEMP/prism-account-compiler-receipt.json" "$RUNNER_TEMP/account-observation"
+          node publisher/ledger/participant-package.mjs "$RUNNER_TEMP/participant"
+          (cd "$RUNNER_TEMP/participant" && sha256sum --quiet -c SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/prism-participant-review.tar.gz" -C "$RUNNER_TEMP" participant
           node --check --input-type=module < "$PRISM_ACCOUNT_REVIEW/manager-app.js"
           node --check --input-type=module < "$PRISM_ACCOUNT_REVIEW/artifacts/edge-translator-shim.js"
           tar -czf "$RUNNER_TEMP/prism-account-review.tar.gz" -C "$RUNNER_TEMP" account-review
@@ -186,6 +193,7 @@ jobs:
             ${{ runner.temp }}/prism-account-review-status.json
             ${{ runner.temp }}/prism-installation-review.tar.gz
             ${{ runner.temp }}/prism-device-review.tar.gz
+            ${{ runner.temp }}/prism-participant-review.tar.gz
           if-no-files-found: error
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model

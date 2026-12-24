@@ -86,7 +86,10 @@ const restore=`
  state.custodyUnissued=!state.issuance;
  renderCustodySummary();
  if(!state.sessionLocked&&!lockedOnDevice()){
-  void refreshSelectedAccount(chosen,attempt);
+  await refreshSelectedAccount(chosen,attempt);
+  if(attempt!==accountRead||state.sessionLocked||lockedOnDevice()||
+     await custodyGet(store.activeKey)!==activeId||attempt!==accountRead)
+    throw Error('Account changed.');
  }
  return chosen;
 }

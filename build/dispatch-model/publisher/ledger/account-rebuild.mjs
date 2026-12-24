@@ -124,7 +124,7 @@ library.drivers.controller[2]=library.drivers.controller[2].replace(' / v1.52.0 
 // As in bootstrap/profile-privacy, change only the precisely identified
 // candidate layout pins. Both the signed original and candidate must match.
 for(const [name,next] of Object.entries({
- 'compiler.controller':'8b38af32df4bcd1a61dfed1603a82ee71a2f8d8499c37f30e560fad27de897e2',
+ 'compiler.controller':'083b7b830025321b35632683cc671a1ffcc1c796e16e80de53d9423fd9b9e841',
  'compiler.driverModule':'b929b98d3353a894115da4689138105991b1b7f647f66fbc64eb7f9bd9a3468f',
  'standards.report':'43f95943c2f8e3b8107234624152edc737902cd48acb71ec9d9ee4592548ff87',
  'protocol.replay':'83d3e1cc57b7ce8f9d47538377f2122bd03815e0aec0a3a6941424e90fb6c480'
@@ -136,8 +136,8 @@ for(const [name,next] of Object.entries({
  slot.layouts=[next];
 }
 source.library=digest(pack(library));
-assert.equal(sha(pack(source)),'4728c8fcfe31dfb0a207ac29a8f713b60c6386ec7b3f5c579400dd62319c4d24');
-assert.equal(sha(pack(library)),'9e2d4097154d1fdb246ef89c7ad30a6f309e5725f71df0b19c2dceae8b3077f5');
+assert.equal(sha(pack(source)),'601bf180734f1782635050ba0dedeaf07da0d7fff1276c07ebea88ba3b1af45b');
+assert.equal(sha(pack(library)),'a2801850257bb9e51d9111ca1edd3ddc8d5df3e5e915e7ce061d738afc71cfb2');
 const services=root=>root.runtime.services;
 assert.deepEqual(Object.keys(services(source)),Object.keys(services(measured.source)));
 assert.deepEqual(Object.keys(services(source)).filter(name=>
@@ -161,7 +161,7 @@ const compiler=await buildCompiler();
 globalThis.gc?.();
 let receipt;
 const child=await generate({...changes,wasmBytes:compiler,recording:measured.recording},r=>{receipt=r});
-assert.equal(sha(pack(child)),'0b659a1fb8bd619ad8339dfd3e8dac9f40d5e1d991200eb419bfacb68547d105');
+assert.equal(sha(pack(child)),'129a57fc65aedf5d3a1180cc8ce11d34a6267feaa4cc1ffeb85b8e65bbe6cc35');
 assert.equal(child.assets[shimPath].bodyText,assembleConsent(original.assets[shimPath].bodyText));
 // The reference patch operates on emitted text. Compare every output byte
 // accounting for release metadata and the templates' different lock hooks.
