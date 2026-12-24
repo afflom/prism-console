@@ -125,12 +125,7 @@ jobs:
           node node_modules/playwright/cli.js install chromium --only-shell
           dir="$RUNNER_TEMP/prism-approved-app"
           mkdir "$dir"
-          for file in index.html manager-app.js brand-theme.css; do
-            curl -q --fail --silent --show-error --retry 1 --max-time 35 --max-filesize 1048576 --compressed "https://prism.uor.foundation/$file" -o "$dir/$file"
-          done
-          for file in prism-workspace-source.json prism-runtime-library.json; do
-            curl -q --fail --silent --show-error --retry 1 --max-time 55 --max-filesize 5242880 --compressed "https://prism.uor.foundation/artifacts/$file" -o "$dir/$file"
-          done
+          node publisher/ledger/account-parent.mjs "$dir"
           (cd "$dir" && sha256sum --strict --check - <<'PINS'
           10b62febe413659db823b5848abaaa3c7535d24f670d4cb11fa3a23022cd321f  index.html
           f09d55cf976dfba2322d714a327d56bbfd7f52d12f6e6ee7a9c31cd544095a8f  manager-app.js

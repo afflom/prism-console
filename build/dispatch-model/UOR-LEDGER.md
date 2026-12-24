@@ -137,3 +137,37 @@ node publisher/ledger/account-readback.mjs "$out/observed/build/unsigned-scm-han
 ```
 
 This optional read sends public commitments to the publisher's read-only compiler. Both the payload and the exact bytes for signing must agree. The compiler uses `version`, `bytes`, `blobTagSha256` and the model digests. A client that drops those inputs can return a prepared head for the current version. Reject a mismatched head. A match establishes preparation only. An authorized staging action must still obtain and verify the receipts before the proposal can be submitted.
+
+### One-time 1.52.1 bootstrap
+
+The 1.52.0 staging rule requires the running version in the standards document. The 1.52.1 witness identifies the candidate. Keep that witness intact. This maintainer-approved exception publishes a signed release outside SCM. It preserves the prior SCM revision and creates no proposal, review signature or promotion record.
+
+To reproduce the parent after the cutover, run `node publisher/cloudflare/prepare.mjs --fixtures` and then `node publisher/ledger/account-parent.mjs "$PRISM_PUBLIC_APP_DIR"` with a fresh output directory. Both commands use immutable public ledger records.
+
+From the full verifier's output, compare the modeled release policy and reproduce the staging decision locally. The import test exercises the unsigned handoff with disposable identities.
+
+```sh
+build="$out/observed/build"
+node publisher/ledger/account-policy.mjs "$build" "$PRISM_PUBLIC_APP_DIR"
+node publisher/ledger/account-import.test.mjs "$build/unsigned-scm-handoff.json"
+node publisher/ledger/account-staging.mjs "$build"
+```
+
+Use a fresh output path for the translator and package. These commands are pinned to one independently checked distribution. A changed subject requires a new review. The browser rehearsal uses an isolated ledger and a disposable signer.
+
+```sh
+node publisher/ledger/account-bootstrap-package.mjs "$build"
+node publisher/ledger/account-bootstrap-host.mjs "$build/independent-review/final-bundle.json" "$build/prism-translator-1.52.1.mjs"
+node publisher/ledger/account-bootstrap-test.mjs "$build"
+```
+
+Before activation, check the public parent and compare the detached head with the public compiler. Neither command publishes data.
+
+```sh
+node publisher/ledger/account-live.mjs 1.52.0
+node publisher/ledger/account-bootstrap-readback.mjs "$build/edge-kernel-rekor-statement.json"
+```
+
+The maintainer installs the reviewed translator, preserves settings and opens the first-party route `/?bootstrap=1&release=1.52.1` with their selected authorized key. The first approval publishes 233 statements. The second activates the head after readback. The route requires the exact signed parent and closes after the head changes.
+
+After activation run `node publisher/ledger/account-live.mjs 1.52.1 "$build/independent-review/final-bundle.json"`. Check account continuity and authenticated MCP access separately. Public readback cannot establish a private grant.
