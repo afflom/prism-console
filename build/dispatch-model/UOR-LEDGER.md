@@ -88,3 +88,30 @@ The second test uses a private Linux network namespace with no uplink and two is
 The released translator reads the private `PRISM_DIRECTORY` binding independently of grant storage. A publisher can install its approved founding appointment there. Preserve existing appointments during any update. Keep the directory out of public releases and source control. A release signature by itself grants no membership.
 
 The [account and SCM regression test](publisher/ledger/restore.test.mjs) runs the pinned translator with a disposable appointment and a simulated enrollment log. Run `node --test publisher/ledger/restore.test.mjs` from this directory. It checks anonymous workspace access, signed maintainer recognition in GraphQL and MCP, proposal listing and preparation, and continued refusal of OAuth redemption without durable storage. It submits no proposal. After deployment, check the live workspace revision, then verify the enrolled identity and role in Account and open SCM in the same browser.
+
+## 1.52.1 account recovery review
+
+An active device key and verified access are separate. On 1.52.0 a failed identity lookup could suppress another lookup in the same tab. The original Sign In action could create a new key even when a selected key already existed. The [two-tab test](publisher/ledger/account-tabs.test.mjs) reproduces this using four disposable keys, the pinned interface and an isolated publisher. It never opens a real account. The result demonstrates a failure mode. It cannot establish the history of a specific browser.
+
+The [candidate inputs](publisher/ledger/account-inputs.mjs) keep the selected key across retries. An unavailable selection requires a choice. A failed verification removes stale access labels. Explicit lock persists across reload and invalidates a pending response. The [consent test](publisher/ledger/consent-browser.test.mjs) checks the selected key and requires a deliberate choice when it is unavailable. A changed selection or lock stops approval.
+
+The [account operation](models/ledger-account-delta.json) describes the change to the console. The [emission test](publisher/ledger/account-emission.test.mjs) evaluates it against the released parent, independently checks ordered frames for the manager and translator, then verifies the inventory receipt. The [device OAuth test](publisher/ledger/device-oauth.test.mjs) exercises the HTTP and MCP path over a private channel to a disposable transactional writer. Losing the writer denies requests. Removing an appointment removes the role, while full grant revocation remains a separate operation. The harness supplies the writer connection. The current production translator has no such live connection.
+
+A release requires the verified kernel bundle and its own conformance evidence. The account inventory and compiler preview do not activate that bundle. Keep the current appointment in place during this patch. Installing a new kernel also leaves the external translator unchanged until the operator updates it.
+
+### Reproduce the unsigned candidate
+
+The publisher workflow pins five public 1.52.0 inputs, the activation log and the current translator. It uses the exact catalog recording already in the project bundle. The [rebuild](publisher/ledger/account-rebuild.mjs) checks the published kernel and each application digest, updates the affected compiler projections and reopens the new distribution for a byte-for-byte self-build. The two original evidence objects are excluded from reproduction. Only pending placeholders belong in the unsigned review image.
+
+For local review use the dispatch model directory, its pinned dependencies, a disposable Chromium installation and the five measured public inputs in `PRISM_PUBLIC_APP_DIR`. The publisher workflow specifies the file names and digests. After preparing the release fixtures, use a fresh output directory.
+
+```sh
+out=$(mktemp -d)
+export PRISM_ACCOUNT_BUNDLE="$out/bundle.json"
+export PRISM_ACCOUNT_BUNDLE_SHA256="0b659a1fb8bd619ad8339dfd3e8dac9f40d5e1d991200eb419bfacb68547d105"
+node --expose-gc publisher/ledger/account-rebuild.mjs "$PRISM_PUBLIC_APP_DIR" "$PRISM_ACCOUNT_BUNDLE" "$out/receipt.json"
+node publisher/ledger/account-review.mjs "$PRISM_ACCOUNT_BUNDLE" "$out/receipt.json"
+node --test --test-concurrency=1 publisher/ledger/*.test.mjs
+```
+
+The review command rebuilds the outer component, matches the receipt and compares the two admission engines. Read its standards verdict separately. Passing the reproducibility checks does not satisfy the standards gate. Without the bundle variables the browser tests exercise an isolated preview of the account and consent functions.

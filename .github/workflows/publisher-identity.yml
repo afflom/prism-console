@@ -13,6 +13,10 @@ on:
       - 'build/dispatch-model/models/authority-enrollment.json'
       - 'build/dispatch-model/models/issuer-projection.json'
       - 'build/dispatch-model/models/ledger-*.json'
+      - 'build/dispatch-model/models/issuer-pages.json'
+      - 'build/dispatch-model/models/recovery-policy.json'
+      - 'build/dispatch-model/models/account-setup.json'
+      - 'build/dispatch-model/models/account-profile.json'
       - 'build/dispatch-model/verifier/ledger-*.mjs'
       - 'build/dispatch-model/tests/ledger-*.mjs'
       - 'build/dispatch-model/tests/transition-machine.mjs'
@@ -110,18 +114,52 @@ jobs:
           cp models/ledger-transition-delta.json "$RUNNER_TEMP/ledger-transition-delta.json"
           node --test --test-concurrency=1 tests/ledger-genesis.mjs tests/ledger-membership.mjs tests/transition-machine.mjs tests/ledger-transition.mjs tests/ledger-bundle.mjs
           echo 'Unsigned Prism application bundle. No activation or production access is implied.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare the pinned 1.52 interface and isolated Chromium
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          set -euo pipefail
+          node node_modules/playwright/cli.js install chromium --only-shell
+          dir="$RUNNER_TEMP/prism-approved-app"
+          mkdir "$dir"
+          for file in index.html manager-app.js brand-theme.css; do
+            curl -q --fail --silent --show-error --retry 1 --max-time 35 --max-filesize 1048576 --compressed "https://prism.uor.foundation/$file" -o "$dir/$file"
+          done
+          for file in prism-workspace-source.json prism-runtime-library.json; do
+            curl -q --fail --silent --show-error --retry 1 --max-time 55 --max-filesize 5242880 --compressed "https://prism.uor.foundation/artifacts/$file" -o "$dir/$file"
+          done
+          (cd "$dir" && sha256sum --strict --check - <<'PINS'
+          10b62febe413659db823b5848abaaa3c7535d24f670d4cb11fa3a23022cd321f  index.html
+          f09d55cf976dfba2322d714a327d56bbfd7f52d12f6e6ee7a9c31cd544095a8f  manager-app.js
+          4c44ad40d1bcd55f27be6c0f493cc79ba842d1ae916f021cc039e69eef368488  brand-theme.css
+          4eb42a756973ae33d9066f95c96fbb4e713203b65350e0669746f03ff1d462ad  prism-workspace-source.json
+          993191681ec3e02e63713ebef0d8eb033e28d084800d826d2dd2ee5568709695  prism-runtime-library.json
+          PINS
+          )
       - name: Exercise the generated translator against the 1.52 guest
         working-directory: build/dispatch-model
         shell: bash
         run: |
           set -euo pipefail
+          export PRISM_PUBLIC_APP_DIR="$RUNNER_TEMP/prism-approved-app"
+          export PRISM_ACCOUNT_REVIEW="$RUNNER_TEMP/account-review"
+          export PRISM_ACCOUNT_BUNDLE="$RUNNER_TEMP/prism-account-1.52.1-unsigned.json"
+          export PRISM_ACCOUNT_BUNDLE_SHA256="0b659a1fb8bd619ad8339dfd3e8dac9f40d5e1d991200eb419bfacb68547d105"
+          node --expose-gc publisher/ledger/account-rebuild.mjs "$PRISM_PUBLIC_APP_DIR" "$PRISM_ACCOUNT_BUNDLE" "$RUNNER_TEMP/prism-account-compiler-receipt.json"
+          echo "$PRISM_ACCOUNT_BUNDLE_SHA256  $PRISM_ACCOUNT_BUNDLE" | sha256sum --check -
           export PRISM_INSTALLATION_OUTPUT="$RUNNER_TEMP/prism-installation"
           export PRISM_INSTALLATION_RECEIPT_OUTPUT="$RUNNER_TEMP/prism-installation-seal.json"
           export PRISM_DEVICE_OUTPUT="$RUNNER_TEMP/prism-device"
           export PRISM_DEVICE_SEAL_OUTPUT="$RUNNER_TEMP/prism-device-seal.json"
           export PRISM_SELF_HOST_OUTPUT="$RUNNER_TEMP/prism-ledger-only-review.mjs"
           export PRISM_SELF_HOST_SEAL_OUTPUT="$RUNNER_TEMP/prism-ledger-only-emission.json"
+          node publisher/ledger/account-review.mjs "$PRISM_ACCOUNT_BUNDLE" "$RUNNER_TEMP/prism-account-compiler-receipt.json" | tee "$RUNNER_TEMP/prism-account-review-status.json"
+          echo '1.52.1 review only. Standards and capability evidence are pending. This job cannot authorize deployment.' >> "$GITHUB_STEP_SUMMARY"
           node --test --test-concurrency=1 publisher/ledger/*.test.mjs
+          node --check --input-type=module < "$PRISM_ACCOUNT_REVIEW/manager-app.js"
+          node --check --input-type=module < "$PRISM_ACCOUNT_REVIEW/artifacts/edge-translator-shim.js"
+          tar -czf "$RUNNER_TEMP/prism-account-review.tar.gz" -C "$RUNNER_TEMP" account-review
+          echo 'Account recovery and consent are isolated interface tests. The review archive is unsigned. It carries no active publisher head.' >> "$GITHUB_STEP_SUMMARY"
           node --check "$PRISM_SELF_HOST_OUTPUT"
           test -s "$PRISM_SELF_HOST_SEAL_OUTPUT"
           (cd "$PRISM_DEVICE_OUTPUT" && sha256sum --quiet -c SHA256SUMS)
@@ -142,6 +180,10 @@ jobs:
             ${{ runner.temp }}/ledger-translator-review.mjs
             ${{ runner.temp }}/prism-ledger-only-review.mjs
             ${{ runner.temp }}/prism-ledger-only-emission.json
+            ${{ runner.temp }}/prism-account-review.tar.gz
+            ${{ runner.temp }}/prism-account-1.52.1-unsigned.json
+            ${{ runner.temp }}/prism-account-compiler-receipt.json
+            ${{ runner.temp }}/prism-account-review-status.json
             ${{ runner.temp }}/prism-installation-review.tar.gz
             ${{ runner.temp }}/prism-device-review.tar.gz
           if-no-files-found: error
