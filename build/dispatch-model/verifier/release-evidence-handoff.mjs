@@ -14,7 +14,7 @@ import {readObservationFiles,reviewEvidence,statementFor,runAdmission,signingByt
 import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 import {discoveryForHandoff} from './installation-discovery.mjs';
 import {reviewPublisherMachine} from './publisher-machine.mjs';
-import {requireJourneys} from './release-journeys.mjs';
+import {deferredProviderJourneys,requireJourneys} from './release-journeys.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const pack=value=>Buffer.from(canonical(value));
@@ -111,7 +111,12 @@ async function replay(config,raw){
  const verified=discoveryForHandoff(raw,receipt,installation.config);
  const {reviewHostedBrowser}=await load(journeys,'hosted-browser');
  const result=reviewHostedBrowser(await browserOptions(config,raw,verified));
- assert.equal(result.releaseReady,true,'Incomplete browser observations');
+ if(config.deferral===undefined){
+   assert.equal(result.releaseReady,true,'Incomplete browser observations');
+ }else{
+   assert.equal(result.releaseReady,false,'Deferred review cannot represent incomplete observations as releaseReady:true');
+   assert.deepEqual(result.incomplete.toSorted(),[...deferredProviderJourneys],'Unexpected incomplete browser journeys for deferral');
+ }
  const {proof,result:machineBytes}=await reviewPublisherMachine(raw,machine.bytes,{
    installation:verified,captureSha256:machine.captureSha256,jwksSha256:verified.jwksSha256});
  return {journeyReports:{browser:pack(result),machine:machineBytes},machineProof:proof,authenticatedLedger:verified.ledger};
@@ -133,9 +138,10 @@ export async function handoff(config,pin,submission){
  assert.equal(final.length,raw.length+witness.measurement.projectedEscaped+capability.checked.escaped-
    measureEvidenceCapacity(context.candidate).pendingBodiesEscapedBytes);
  assert.ok(final.length<8388608,'Evidence exceeds bundle capacity');
- const trust={directory,reviewer,publicKey,capabilityReport,...await replay(config,raw)};
+ const trust={directory,reviewer,publicKey,capabilityReport,
+   ...(config.deferral!==undefined?{deferral:config.deferral}:{}),...await replay(config,raw)};
  const binding=releaseBinding(context,trust);
- requireJourneys(context.candidate,pin,trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof);
+ requireJourneys(context.candidate,pin,trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof,binding.deferredJourneys);
  const payload=pack(statementFor(context,raw,files,final,binding));
  if(submission){
    assert.ok(final.equals(submission.final),'Different sealed distribution');

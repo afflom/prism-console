@@ -7,6 +7,77 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const policy=JSON.parse(readFileSync(new URL('./policy.json',import.meta.url)));
+
+export const deferredProviderJourneys=Object.freeze([
+ 'J-28-multi-account-oidc-and-chatgpt-mcp-auth',
+ 'J-32-onboarding-oidc-link-and-verify',
+ 'J-33-onboarding-assistant-connect',
+]);
+const deferralKeys=Object.freeze([
+ 'browserReportSha256',
+ 'deferred',
+ 'followUp',
+ 'imageSha256',
+ 'machineReportSha256',
+ 'parentRevision',
+ 'reviewer',
+ 'type',
+ 'version',
+]);
+const hex64=(value,label)=>{
+ assert.equal(typeof value,'string','Missing '+label);
+ assert.match(value,/^[a-f0-9]{64}$/,'Invalid '+label);
+ return value;
+};
+const nonEmpty=(value,label)=>{
+ assert.equal(typeof value,'string','Missing '+label);
+ assert.ok(value.trim().length>0,'Empty '+label);
+ return value;
+};
+
+export function createJourneyDeferral({candidate,imageSha256,reviewer,journeyReports,followUp}){
+ assert.ok(candidate?.manifest&&candidate?.assets,'Missing candidate bundle');
+ const source=JSON.parse(candidate.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.ok(journeyReports&&Buffer.isBuffer(journeyReports.browser)&&Buffer.isBuffer(journeyReports.machine),
+   'Missing journey replay reports');
+ const deferral={
+   type:'prism.release-journey-deferral.v1',
+   version:source.version,
+   parentRevision:hex64(source.parentRevision,'parentRevision'),
+   imageSha256:hex64(imageSha256,'imageSha256'),
+   reviewer:nonEmpty(reviewer,'reviewer'),
+   browserReportSha256:sha(journeyReports.browser),
+   machineReportSha256:sha(journeyReports.machine),
+   deferred:[...deferredProviderJourneys],
+   followUp:nonEmpty(followUp,'followUp'),
+ };
+ return validateJourneyDeferral(deferral,{candidate,imageSha256,reviewer,journeyReports});
+}
+
+export function validateJourneyDeferral(deferral,{candidate,imageSha256,reviewer,journeyReports}){
+ assert.ok(deferral&&typeof deferral==='object'&&!Array.isArray(deferral),'Missing journey deferral');
+ assert.deepEqual(Object.keys(deferral).sort(),deferralKeys,'Unexpected journey deferral fields');
+ assert.equal(deferral.type,'prism.release-journey-deferral.v1','Unexpected journey deferral type');
+ const source=JSON.parse(candidate.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.equal(source.version,'1.52.0','Deferral only applies to 1.52.0');
+ assert.equal(deferral.version,source.version,'Deferral version mismatch');
+ assert.equal(hex64(deferral.parentRevision,'deferral parentRevision'),hex64(source.parentRevision,'parentRevision'),
+   'Deferral parentRevision mismatch');
+ assert.equal(hex64(deferral.imageSha256,'deferral imageSha256'),hex64(imageSha256,'imageSha256'),
+   'Deferral imageSha256 mismatch');
+ nonEmpty(deferral.reviewer,'deferral reviewer');
+ if(reviewer!==undefined)assert.equal(deferral.reviewer,reviewer,'Deferral reviewer mismatch');
+ assert.ok(journeyReports&&Buffer.isBuffer(journeyReports.browser)&&Buffer.isBuffer(journeyReports.machine),
+   'Missing journey replay reports');
+ assert.equal(hex64(deferral.browserReportSha256,'browserReportSha256'),sha(journeyReports.browser),
+   'Deferral browserReportSha256 mismatch');
+ assert.equal(hex64(deferral.machineReportSha256,'machineReportSha256'),sha(journeyReports.machine),
+   'Deferral machineReportSha256 mismatch');
+ assert.deepEqual(deferral.deferred,[...deferredProviderJourneys],'Unexpected deferred browser journeys');
+ nonEmpty(deferral.followUp,'deferral followUp');
+ return deferral;
+}
+
 export function journeyDigests(reports){
  if(!reports)return null; // diagnostic statements only
  return Object.fromEntries(['browser','machine'].map(name=>{
@@ -14,13 +85,14 @@ export function journeyDigests(reports){
    return [name,sha(reports[name])];
  }));
 }
-export function requireJourneys(candidate,digest,reports,signed,authenticatedLedger,machineProof){
- checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger);
+export function requireJourneys(candidate,digest,reports,signed,authenticatedLedger,machineProof,deferral){
+ checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger,deferral);
  requirePublisherReplay(machineProof,reports.machine);
 }
-export function checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger){
+export function checkJourneyShape(candidate,digest,reports,signed,authenticatedLedger,deferral){
  assert.ok(signed,'Missing independent journey reviews');
  assert.deepEqual(journeyDigests(reports),signed,'Journey review changed');
+ if(deferral!==undefined)validateJourneyDeferral(deferral,{candidate,imageSha256:digest,journeyReports:reports});
  const b=JSON.parse(reports.browser),m=JSON.parse(reports.machine);
  const doc=name=>JSON.parse(candidate.assets['/artifacts/'+name+'.json'].bodyText);
  const graph=doc('console-ui-model').userJourneys;
@@ -50,18 +122,34 @@ export function checkJourneyShape(candidate,digest,reports,signed,authenticatedL
      assert.equal(engine.outcomeSha256,row.outcomeSha256);
    }
  }
+ const deferred=deferral===undefined?new Set():new Set(deferredProviderJourneys);
  for(const [i,row] of b.outcomes.entries()){
    assert.deepEqual(row.steps.map(s=>s.control),graph[i].steps);
    assert.equal(row.postcondition,graph[i].postcondition);
-   assert.equal(row.status,'observed','Incomplete journey '+row.id);
-   assert.equal(row.sessionPassed,true);
-   assert.ok(row.steps.every(s=>s.observed===true));
-   assert.match(row.receipt,/^[a-f0-9]{64}$/);
+   if(deferred.has(row.id)){
+     assert.equal(row.status,'incomplete','Deferred journey must stay incomplete '+row.id);
+     assert.equal(row.sessionPassed,false,'Deferred journey cannot claim sessionPassed '+row.id);
+     assert.ok(row.steps.every(s=>s.observed===false),'Deferred journey steps must stay unobserved '+row.id);
+     assert.equal(row.receipt,undefined,'Deferred journey must not carry a receipt '+row.id);
+   }else{
+     assert.equal(row.status,'observed','Incomplete journey '+row.id);
+     assert.equal(row.sessionPassed,true);
+     assert.ok(row.steps.every(s=>s.observed===true));
+     assert.match(row.receipt,/^[a-f0-9]{64}$/);
+   }
  }
- assert.deepEqual(b.incomplete,[]);
- assert.deepEqual(b.observed.toSorted(),policy.browser.toSorted());
- assert.deepEqual(b.sessionPassed.toSorted(),policy.browser.toSorted());
- assert.equal(b.releaseReady,true);
+ if(deferral===undefined){
+   assert.deepEqual(b.incomplete,[]);
+   assert.deepEqual(b.observed.toSorted(),policy.browser.toSorted());
+   assert.deepEqual(b.sessionPassed.toSorted(),policy.browser.toSorted());
+   assert.equal(b.releaseReady,true);
+ }else{
+   const expectedObserved=policy.browser.filter(id=>!deferred.has(id)).toSorted();
+   assert.deepEqual(b.incomplete.toSorted(),[...deferredProviderJourneys]);
+   assert.deepEqual(b.observed.toSorted(),expectedObserved);
+   assert.deepEqual(b.sessionPassed.toSorted(),expectedObserved);
+   assert.equal(b.releaseReady,false,'Deferred review cannot report releaseReady:true');
+ }
  checkJourneyLedgers(b,m,authenticatedLedger);
  compareJourneyInstallations(b.environment,m.environment);
 }

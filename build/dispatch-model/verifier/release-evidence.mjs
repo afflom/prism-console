@@ -1,4 +1,4 @@
-import {journeyDigests,requireJourneys} from './release-journeys.mjs';
+import {journeyDigests,requireJourneys,validateJourneyDeferral} from './release-journeys.mjs';
 // Rebuild context with rebuildReviewSubject. Directory, reviewer identity and
 // key come from the operator's authenticated publisher session, never a submission.
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const hash=value=>sha(canonical(value));
 
-export function releaseBinding(context,{directory,reviewer,publicKey,capabilityReport,journeyReports}){
+export function releaseBinding(context,{directory,reviewer,publicKey,capabilityReport,journeyReports,deferral}){
  const {assets}=context.candidate;
  const doc=path=>JSON.parse(assets[path].bodyText);
  const publisher=context.identified.reviewSubject.publisher;
@@ -30,8 +30,14 @@ export function releaseBinding(context,{directory,reviewer,publicKey,capabilityR
    assert.deepEqual(ids,policy[name],name+' inventory differs');
    assert.equal(new Set(ids).size,ids.length);
  }
+ if(deferral!==undefined){
+   validateJourneyDeferral(deferral,{
+     candidate:context.candidate,imageSha256:context.assembly.reviewedChild,reviewer,journeyReports,
+   });
+ }
  return {reviewer,journeys:journeyDigests(journeyReports),capabilityReportSha256:hash(capabilityReport),directorySha256:hash(directory),graphSha256:hash(doc('/artifacts/prism-workspace-source.json').graph),
    rulesSha256:sha(assets['/artifacts/uorc-rule-table-v1.json'].bodyText),browserSha256:hash(browser),machineSha256:hash(machine),
+   ...(deferral!==undefined?{deferredJourneys:deferral}:{}),
    subject:context.identified.reviewSubject};
 }
 
@@ -64,7 +70,7 @@ export async function verifySubmission(context,raw,trust,{files,final,envelope})
  const transcript=checkTranscript(context,raw,trust.capabilityReport,JSON.parse(final).assets[binding.subject.evidence[1]].bodyText);
  assert.equal(transcript.allChecksPassed,true,'Capability transcript reports a failure');
  assert.deepEqual(transcript.failed,[]);
- requireJourneys(context.candidate,sha(raw),trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof);
+ requireJourneys(context.candidate,sha(raw),trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof,binding.deferredJourneys);
  const projected=projectWitness(context,JSON.parse(files.standards));
  assert.ok([projected.body,projected.full].includes(JSON.parse(final).assets[binding.subject.evidence[0]].bodyText),'Witness differs from independent projection');
  const review=await reviewEvidence(context,raw,files,final,{publicKey:trust.publicKey,envelope,binding});

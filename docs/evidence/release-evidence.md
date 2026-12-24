@@ -2815,3 +2815,33 @@ Run `node tests/cutover-jwks.mjs [prism-27-dispatch-model]` (from
 `2a16d462…` or `build/inventory-browser.json` `f2d080a8…`). Passing `#27`'s
 `build/dispatch-model` directory runs `verifyAdmissionObservation('J-25')`
 directly both without and with an active issuer.
+
+### Release-specific deferred-journey scope (`1.52.0`)
+
+Per the maintainer's `1.52.0` scope decision
+(`#34#issuecomment-8033464498`), `verifier/release-journeys.mjs` exports
+`deferredProviderJourneys`, `createJourneyDeferral`, and
+`validateJourneyDeferral` for the `prism.release-journey-deferral.v1`
+record. Default `37/37` enforcement is unchanged: omitting `deferral`
+still rejects any incomplete browser journey and produces a
+byte-identical `releaseBinding`.
+
+When `config.deferral` is explicitly supplied in
+`release-evidence-handoff.mjs`, it binds the exact nine fields
+(`type`, `version`, `parentRevision`, `imageSha256`, `reviewer`,
+`browserReportSha256`, `machineReportSha256`, `deferred`, `followUp`)
+into `releaseBinding.deferredJourneys` and the signed DSSE statement.
+Only the three deferred provider IDs
+(`J-28-multi-account-oidc-and-chatgpt-mcp-auth`,
+`J-32-onboarding-oidc-link-and-verify`, and
+`J-33-onboarding-assistant-connect` — keeping
+`J-28-personal-prism-app-launch` strictly required) may remain
+incomplete, and they must stay explicitly `incomplete`
+(`sessionPassed: false`, steps `observed: false`, no `receipt`) with
+`releaseReady: false`. All 34 remaining browser journeys and all 49/49
+machine journeys on both engines remain strictly required.
+
+`tests/release-journey-deferral.mjs` exercises the default strict
+refusal, the positive deferred DSSE signature path, and negative
+controls using disposable synthetic fixtures only (no live claims or
+release signatures).
