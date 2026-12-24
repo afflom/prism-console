@@ -23,7 +23,13 @@ export function identityPart(source,drivers){
  assert.deepEqual(found,[projection],'Identity policy must come from runtime.interop');
  assert.equal(parts.filter(p=>p===marker).length,1,'Missing or repeated identity policy');
  const i=parts.indexOf(marker);
- assert.ok(parts[i-1].endsWith('const identityPolicy=')&&parts[i+1].startsWith(';async function runCrossOsUserInteropCheck('));
+ if(parts[i-1].endsWith('const identityPolicy={...')){
+   // Verify both fragments together. The expected audience is the local
+   // page origin and must never come from the peer's signed response.
+   assert.ok(parts[i+1].startsWith(',audience:location.origin};async function runCrossOsUserInteropCheck('));
+   assert.equal(sha(JSON.stringify([parts[i-1],parts[i+1]])),
+     '462152457725eed946a38a607e91bae5969c9d96f86c8fde9fd588f21ac5ff4c','Unreviewed peer controller');
+ }else assert.ok(parts[i-1].endsWith('const identityPolicy=')&&parts[i+1].startsWith(';async function runCrossOsUserInteropCheck('));
  const model=runtime.interop;
  assert.ok(Number.isSafeInteger(model.maxAgeSeconds)&&model.maxAgeSeconds>=1&&model.maxAgeSeconds<=30);
  const expected=Object.hasOwn(model,'exchange')?

@@ -1,4 +1,6 @@
 import {checkpointMcpBrowserParent,inventoryBrowserParent,isMcpBrowser,declaredParent,selfTestParent,selfTestParents,sharedEnrollmentParent,combinedEnrollmentParent,enrollmentParent,signingParent} from './combined-image.mjs';
+const peerInventoryParent='ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9';
+const peerManager='f09d55cf976dfba2322d714a327d56bbfd7f52d12f6e6ee7a9c31cd544095a8f';
 const declaredSlot='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
 const selfTestSlot='1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c';
 const sharedEnrollmentSlot='e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac';
@@ -134,7 +136,9 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    assert.deepEqual(operations,[],'Unexpected browser parent edit');
    assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
  }
- const studio=isMcpBrowser(installation)?installation:selfTestParents.includes(installation)?installation:installation===sharedEnrollmentParent?sharedEnrollmentParent:installation===combinedEnrollmentParent?combinedEnrollmentParent:installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
+ // The peer build changes the browser controller fragments only. Reuse
+ // the audited service layouts and check its distinct manager below.
+ const studio=installation===peerInventoryParent?inventoryBrowserParent:isMcpBrowser(installation)?installation:selfTestParents.includes(installation)?installation:installation===sharedEnrollmentParent?sharedEnrollmentParent:installation===combinedEnrollmentParent?combinedEnrollmentParent:installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
@@ -333,12 +337,12 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);
- checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined,undefined,studio,operations);
+ checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined,undefined,studio,operations,installation);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
 }
-function checkDistribution(expected,subject,lib,bridge,parentBytes,studio,operations=[]){
+function checkDistribution(expected,subject,lib,bridge,parentBytes,studio,operations=[],installation){
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
  // Compare the served UI independently of the adapter's source projection.
  const servedUi=asset(expected,'console-ui-model');
@@ -349,7 +353,8 @@ function checkDistribution(expected,subject,lib,bridge,parentBytes,studio,operat
    // Audited 07fe94c2 / f2d080a8 wrap edge-translator-shim.js in publisherHost(...)
    // and bind both browser direct Bearer signers + checkpoint/parent policies.
    // All 738 service slots and WASM bytes were already verified above.
-   const managerSha=studio===inventoryBrowserParent?'99c89583742c8f4987d2a8f4c8dfe92c9899e7a00958a7fecd0a26630d7c8027':'af37e22464c0f85b86b65064e5099d801bb6fb87e510464a170e5c5b2d838a9b';
+   const managerSha=installation===peerInventoryParent?peerManager:
+     studio===inventoryBrowserParent?'99c89583742c8f4987d2a8f4c8dfe92c9899e7a00958a7fecd0a26630d7c8027':'af37e22464c0f85b86b65064e5099d801bb6fb87e510464a170e5c5b2d838a9b';
    assert.equal(sha(expected.assets['/manager-app.js'].bodyText),managerSha);
    assert.ok(expected.assets['/sw.js'].bodyText.startsWith('/* Source Model Kappa: '+servedUi.modelKappa+' */\n'));
    if(!operations.some(op=>['setPublisherTitle','setBootstrapTitle'].includes(op.op)))
