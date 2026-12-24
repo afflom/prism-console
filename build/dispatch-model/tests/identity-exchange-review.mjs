@@ -19,7 +19,13 @@ const b64u=b=>Buffer.from(b).toString('base64url'),fill=(n,x)=>b64u(Buffer.alloc
 function load(path,names,given,skip=[],{from=image,setup}={}){
  const text=from.assets[path].bodyText,all=new Map(parse(text,{ecmaVersion:'latest',sourceType:'module'}).body.map(n=>[n.declaration?.id?.name??n.id?.name??n.declarations?.[0]?.id?.name,n.declaration??n]));
  const picked=[],queue=[...names],seen=new Set([...given,...skip]);
- for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),part=setup&&name==='setup'?'const setup='+JSON.stringify(setup)+';':text.slice(n.start,n.end);picked.push(part);for(const id of part.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id))queue.push(id)}
+ for(const name of queue){if(seen.has(name)||!all.has(name))continue;seen.add(name);const n=all.get(name),part=setup&&name==='setup'?'const setup='+JSON.stringify(setup)+';':text.slice(n.start,n.end);picked.push(part);
+  // A model's JSON strings aren't dependencies on page globals.
+  const value=n.declarations?.length===1&&n.declarations[0].init;
+  if(value&&['ArrayExpression','ObjectExpression'].includes(value.type)){
+   try{JSON.parse(text.slice(value.start,value.end));continue}catch{}
+  }
+  for(const id of part.match(/[A-Za-z_$][\w$]*/g))if(all.has(id)&&!seen.has(id))queue.push(id)}
  return new Function(...given,picked.join('\n')+'\nreturn '+names[0]+';');
 }
 const givenWorker=['INTEROP','runKernelRequest','crypto','sha256Hex','verifyEd25519','Date'];
@@ -226,14 +232,37 @@ for(const [label,edit] of edits){const m=clone(interop);edit(m);let any=false;
  if(!any)nowhere.push(label)}
 console.log(edits.length,'changes to the model');
 console.log('no effect on the worker',silent.worker.length,silent.worker);console.log('no effect on the page',silent.page.length,silent.page);console.log('no effect anywhere',nowhere.length,nowhere);
+const controls=args.includes('--setup-controls');
 const against=args.find(a=>a.startsWith('--parent='))?.slice(9);
+if(controls)assert.ok(against,'Controls require a parent comparison');
 if(against){
  assert.ok(flows);
- const parent=JSON.parse(readFileSync(against)),before=load('/manager-app.js',['runCrossOsUserInteropCheck'],JSON.parse(parent.assets[sourcePath].bodyText).runtime.accountSetup?.flows?givenPage:plainPage,skipped,{from:parent});
+ const parent=JSON.parse(readFileSync(against)),parentFlows=JSON.parse(parent.assets[sourcePath].bodyText).runtime.accountSetup?.flows;
+ const before=load('/manager-app.js',['runCrossOsUserInteropCheck'],parentFlows?givenPage:plainPage,skipped,{from:parent});
  const both=async(p,make)=>{const log=[];return JSON.stringify([await limited(()=>check(p,interop,make,log)),log],(k,v)=>v===undefined?'undefined':v)};
  const want=[],few=plans.page.slice(0,M).map((p,n)=>n%4?p:n%8?{...p,refuse:1+(n>>3)%5}:{...p,custody:null,signer:false,who:p.who&&{...p.who,publicKeyRaw:KEY}});
  for(const p of few){const old=await both(p,before);assert.equal(await both(p,page),old,JSON.stringify(p));want.push(old)}
  console.log(few.length,'same requests and reports as the parent');
+ if(controls){
+  // The regular account setup suite never reaches the two gather closures.
+  // Change each one in isolation and require a different request log or verdict.
+  const path='/manager-app.js',text=image.assets[path].bodyText;
+  for(const [marker,replacement] of text.includes('function setupPlace(')?[
+   ['if(d.skip)return d.spare;const e=gql(','const e=gql('],
+   ["Object.hasOwn(d,'spare')?e.catch(()=>d.spare):e;",'e;']
+  ]:[
+   ['k?null:l?gql(h,e,f)','false?null:l?gql(h,e,f)'],
+   ['l?gql(h,e,f).catch(()=>null):gql(h,e,f)','gql(h,e,f)']
+  ]){
+   assert.equal(text.split(marker).length,2,'Missing gather control');
+   const from={assets:{[path]:{bodyText:text.replace(marker,replacement)}}};
+   const altered=load(path,['runCrossOsUserInteropCheck'],givenPage,skipped,{from});
+   let detected=false;
+   for(const [i,p] of few.entries())if(await both(p,altered)!==want[i]){detected=true;break}
+   assert.ok(detected,'Missed gather change '+marker);
+  }
+  console.log('Both skipped-query and optional-failure changes detected');
+ }
  // Each value of the two flows, one at a time.
  const setup=JSON.parse(image.assets[sourcePath].bodyText).runtime.accountSetup,changes=[];
  const roots=[['flows','interop'],['flows','exchange'],['rules','verdict'],['sending'],['interop'],...setup.codes?[['codes'],['rules','coded']]:[]],at=(m,path)=>path.reduce((o,k)=>o[k],m);
@@ -241,12 +270,20 @@ if(against){
   if(x&&typeof x==='object')return Object.keys(x).forEach(k=>visit(x[k],[...path,k]));
   changes.push([path.join('.')+' = '+x,m=>{at(m,path.slice(0,-1))[path.at(-1)]=x[0]==="'"?"'~"+x.slice(1):path[0]==='codes'?'~':'~'+x}]);
  })(at(setup,root),root);
+ if(controls){
+  // The else branch runs only with a false accountOk. An absent lookup
+  // is also falsy, so force the opposite value to exercise that decision.
+  const path=['flows','interop',5,'let','known',1,3];
+  assert.equal(at(setup,path),'accountOk');
+  changes.push(['forced known account',m=>{at(m,path.slice(0,-1))[3]='=true'}]);
+ }
  const unseen=[];
  for(const [label,change] of changes){
   const m=clone(setup);change(m);const other=load('/manager-app.js',['runCrossOsUserInteropCheck'],givenPage,skipped,{setup:m});
   let seen=false;for(let n=0;n<few.length&&!seen;n++)seen=await both(few[n],other)!==want[n];
   if(!seen)unseen.push(label);
  }
+ if(controls)assert.ok(!unseen.includes('forced known account'),'Missed forced account decision');
  console.log(changes.length,'changes to the flows, never seen:',unseen);
 }
 console.log(sha(raw));

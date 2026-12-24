@@ -1,7 +1,7 @@
 import {sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
 import {editorChoicesImage} from '../verifier/editor-choices.mjs';
 import {readerOptions} from './reader-options.mjs';
-import {sharedEnrollmentImage,streamIssuanceImage,drawerPolicyImage,enrollmentImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
+import {interactionPolicyImage,sharedEnrollmentImage,streamIssuanceImage,drawerPolicyImage,enrollmentImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
 // Exercise the installed listener table in an isolated, instrumented tab.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,6 +16,7 @@ const pins=new Map([
  ['--shared-interactions',sharedInteractionsImage],
  ['--shared-exchange',sharedExchangeImage],
  ['--stream-issuance',streamIssuanceImage],
+ ['--interaction-policy',interactionPolicyImage],
  ['--shared-enrollment',sharedEnrollmentImage],
  ['--stream-retry',streamRetryImage],
  ['--stream-session',streamSessionImage],
@@ -56,7 +57,7 @@ try{
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(image,pin){
- const name=['shared-interactions','shared-exchange','stream-issuance','editor-choices','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
+ const name=['interaction-policy','shared-interactions','shared-exchange','stream-issuance','editor-choices','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;

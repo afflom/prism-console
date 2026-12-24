@@ -1,5 +1,6 @@
 // Compare account setup before and after its rules moved into the source model.
 //   node tests/account-setup.mjs [sessions] [--rules] [--flows] [part/of]
+// --retained compares two emitted flow images exactly, including error text.
 // --flows compares the order of work in the model with the image before it.
 // Every session runs one operation of both pages with the same answers, faults
 // and changes in between, and compares each call, text, stored value and state.
@@ -10,9 +11,16 @@ import {parse} from 'acorn';
 import {sourcePath} from './runtime.mjs';
 import {apart,identityParts} from './setup-apart.mjs';
 const args=process.argv.slice(2),N=Number(args.find(a=>/^\d+$/.test(a))??8000),[part,of]=(args.find(a=>/^\d+\/\d+$/.test(a))??'0/1').split('/').map(Number),files=args.filter(a=>a.endsWith('.json'));
-const flows=args.includes('--flows'),[before,after]=files.length===2?files:flows?['build/reader-signing.json','build/setup-flows.json']:['build/identity-exchange.json','build/account-setup.json'];
+const retained=args.includes('--retained');
+if(retained)assert.ok(files.length===2&&!args.includes('--flows')&&!args.includes('--rules'),'Give two setup images');
+const flows=retained||args.includes('--flows'),[before,after]=files.length===2?files:flows?['build/reader-signing.json','build/setup-flows.json']:['build/identity-exchange.json','build/account-setup.json'];
 const clone=structuredClone,read=file=>JSON.parse(readFileSync(file)),old=read(before),next=read(after),sourceOf=b=>JSON.parse(b.assets[sourcePath].bodyText);
-const model=sourceOf(next).runtime.accountSetup;assert.ok(model&&(flows?model.flows&&JSON.stringify(model)!==JSON.stringify(sourceOf(old).runtime.accountSetup):!sourceOf(old).runtime.accountSetup));
+const model=sourceOf(next).runtime.accountSetup;
+if(retained){
+ assert.ok(model?.flows&&sourceOf(old).runtime.accountSetup?.flows);
+ assert.ok(part<N&&part<of&&Number.isSafeInteger(N)&&Number.isSafeInteger(of),'Empty setup comparison');
+ assert.ok(old.assets['/manager-app.js'].bodyText!==next.assets['/manager-app.js'].bodyText,'Identical pages');
+}else assert.ok(model&&(flows?model.flows&&!sourceOf(old).runtime.accountSetup.flows:!sourceOf(old).runtime.accountSetup));
 const operations=['renderAccountProgress','accountProgressReceipt','checkHandleLive','hydrateUserAccountFromRekor','enrollNewUserAccount','copyTextWithFeedback','getOidcLinkNonce','commitAccountUpdate','linkOidcIdentity','toggleOnboardingSkip','normalizeHandleLocal','isValidHandleLocal'];
 // Everything below these names is replaced, the rest is the served code.
 const given=['state','document','el','txt','mkEl','gql','crypto','localStorage','navigator','config','loadExistingCustody','custodyGetAllVaultKeys','custodyPutMeta','recordAccountAction','saveProfileLocal','renderAvatarWidgets','renderAccountView','renderProfileFields','renderOnboardingWizard','renderHome','renderCustodySummary','pushNotification','setOnboardingStep','loadConnectedAgents','signPaeB64','uorSha256Hex','markLinked','markContact','Date'];
@@ -97,7 +105,7 @@ async function play(make,p){
 const first=load(old),second=load(next);let different=0,sessions=0,reworded=0;
 // An updated account without a profile stopped the old page with an engine
 // error. The new page refuses it in the words of the receipt check.
-const alike=(x,y)=>x===y||flows&&x.replace('["failed","TypeError"]','["failed","Account update receipt mismatch."]')===y&&!!++reworded;const ends={};
+const alike=(x,y)=>x===y||flows&&!retained&&x.replace('["failed","TypeError"]','["failed","Account update receipt mismatch."]')===y&&!!++reworded;const ends={};
 for(let n=part;n<N;n+=of){
  sessions++;const x=await play(first,plan(n)),y=await play(second,plan(n));
  const log=JSON.parse(x)[0].at(-1),k=plan(n).operation+' '+log[0];ends[k]=(ends[k]??0)+1;

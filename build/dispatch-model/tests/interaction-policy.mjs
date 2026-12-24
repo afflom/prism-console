@@ -1,6 +1,6 @@
 // Verify --interaction-policy (f302d30c) on shared-enrollment (5c182ab6):
 // worker byte-identical, pure model-derived interactionSources (0 mixed, 84 model),
-// all 17 eventInputs at arity 1, 4 changed prior sites honestly withdrawn,
+// all 17 eventInputs at arity 1, 4 superseded reviews withdrawn, 18 checked,
 // renamed-policy behavioral tests for every new field in models/interaction-policy.json,
 // tampered-helper refusals, and native/--portable BAD_CONTROLLER_PROJECTION refusals.
 //   node tests/interaction-policy.mjs [--compiler]
@@ -9,6 +9,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {ignoredRejections,interactionPolicySites} from '../verifier/interaction-sites.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {interactionPolicyImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {interactionPolicyReview} from '../verifier/interaction-rules.mjs';
@@ -90,10 +92,43 @@ assert.deepEqual(
  ]
 );
 const openRole=afterRow.callbacks.filter(c=>!c.reviewed);
-assert.equal(openRole.length,18); // 15 - 1 mixed eliminated + 4 changed withdrawn = 18
+assert.equal(openRole.length,0);
+assert.equal(nextRev.length,prevRev.length-withdrawn.length+18);
+assert.equal(after.decisions.counts.modelTargetCallbacks,before.decisions.counts.modelTargetCallbacks-15);
 
 // 3. Direct behavioral tests with renamed models/interaction-policy.json fields.
-const tree=parse(appText,{ecmaVersion:'latest',sourceType:'module'});
+const tree=parse(appText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(child);
+const rows=after.callbacks.modules.find(m=>m.path===page).rows;
+const bare=structuredClone(rows);
+for(const row of bare)for(const site of row.callbacks)delete site.reviewed;
+check(page,structuredClone(bare),tree);
+const callbacks=rs=>rs.find(r=>r.entry==='roleLabel').callbacks;
+const tested=new Set();
+function negatives(site){
+ const i=callbacks(rows).indexOf(site);
+ for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const copy=structuredClone(bare);
+  change(callbacks(copy)[i]);
+  assert.throws(()=>check(page,copy,tree),/Unreviewed host helper|Moved host helper|rejection handler/);
+ }
+ tested.add(i);
+}
+for(const [,name,hash,category,[owner]] of interactionPolicySites){
+ const site=callbacks(rows).find(c=>c.sha256===hash);
+ assert.equal(site.name,name);
+ assert.deepEqual(site.reviewed,{owner,category});
+ negatives(site);
+}
+for(const [owner,sourceText] of ignoredRejections){
+ const site=callbacks(rows).find(c=>c.reviewed?.owner===owner);
+ assert.equal(site.reviewed.category,'generic-host');
+ negatives(site);
+ const other=structuredClone(tree.body.find(n=>appText.slice(n.start,n.end)===sourceText));
+ const changed={...tree,body:tree.body.filter(n=>n.start!==other.start)};
+ assert.throws(()=>check(page,structuredClone(bare),changed),/Changed rejection context/);
+}
+assert.equal(tested.size,18);
 const decl=name=>{
  const n=tree.body.find(x=>(x.declaration??x).id?.name===name||(x.declaration??x).declarations?.[0]?.id?.name===name);
  assert.ok(n,'missing '+name);

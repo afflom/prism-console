@@ -1,6 +1,6 @@
 # The self-test, setup requests and the spare custody key in the model
 
-`--self-test` is an optional step on `--shared-exchange` (`a33da371`), which is
+`--self-test` is an optional step on `--shared-interactions` (`7199852d`), which is
 not changed. It moves 14 callbacks that earlier reviews kept open: 9 in
 [`browserSamples`](probe-helpers-review.md), 4 in
 [account setup](enrollment-composition.md) and the `()=>null` on
@@ -8,9 +8,9 @@ not changed. It moves 14 callbacks that earlier reviews kept open: 9 in
 
 | | |
 |---|---|
-| Parent | `a33da371a5eedf90037141f81d626571573e488fa0d9d70fe9628ecce285f457` |
-| Image | `5b8c4f710d4e08c72692f279a9076a1184c3bdcd9b69f24d10515943ad8734ff` |
-| Bytes | 8,219,711, which is 10,306 more. 168,896 are free |
+| Parent | `7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2` |
+| Image | `9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f` |
+| Bytes | 8,222,958, which is 10,306 more. 165,649 are free |
 | Run | `node bootstrap/measured-operands.mjs --self-test` |
 
 ## Where the decisions are now
@@ -32,32 +32,42 @@ not changed. It moves 14 callbacks that earlier reviews kept open: 9 in
 
 ## Checks on the image
 
+```sh
+node tests/self-test.mjs
+node tests/browser-probes.mjs 12000 build/shared-interactions.json build/self-test.json
+node tests/account-setup.mjs 12000 --retained build/shared-interactions.json build/self-test.json
+node tests/identity-exchange-review.mjs 1500 build/self-test.json --parent=build/shared-interactions.json --setup-controls
+node --expose-gc tests/stage.mjs --bundle build/self-test.json
+```
+
 - `tests/browser-probes.mjs`: 12,000 sessions send, show, store and return the
-  same as `a33da371`. New ones have a source that doesn't exist, a Prism without
+  same as `7199852d`. New ones have a source that doesn't exist, a Prism without
   a contract and a row action without a control. 514 of 517 changed values are
   noticed. Two are the empty names of steps that keep no value. The third starts
   a list of values that is empty either way.
-- `tests/account-setup.mjs --flows`: 12,000 sessions are the same. Its signer now
+- `tests/account-setup.mjs --retained`: 12,000 sessions are the same. Its signer now
   refuses a missing key, as a browser does.
 - `tests/identity-exchange-review.mjs --parent`: 1,500 requests and reports are
   the same. 313 of 318 changed values are noticed. Four are `null` against
   nothing for a request that failed, which the next step reads the same way. The
-  fifth is the `accountOk` that was silent before.
+  fifth is the `accountOk` that was silent before. `--setup-controls` notices a
+  skipped request that is sent and an optional one that may not fail.
 - `tests/self-test.mjs`: only the listed functions and three rule sets differ,
   every act and value is used, and every write is listed. 40,000 codes are judged
   as the round trip judged them. Six altered functions and nine other rule sets
-  are refused, on both engines. 749 of 769 approvals stay; the other 20 belong to
+  are refused, on both engines. 763 of 783 approvals stay; the other 20 belong to
   functions that are gone or new.
 - Both engines built the same image and passed 17 script chunks and 86 checks.
 
 One case differs. A challenge or signature of the right length with a character
 that base64 doesn't have used to stop the exchange with the browser's own error.
-Now it is refused as unverified. The report is the same.
+Now it is refused as unverified. The page's report is the same in both, compared on
+the 600 page cases with such a challenge.
 
 ## What is still open
 
-27 callbacks, against 29 on the parent. 15 are in `roleLabel`, which someone else
-has. These 12 need a review by someone other than the author:
+12 callbacks, against 14 on the parent. No other callback of this image is open.
+These need a review by someone other than the author:
 
 - `browserSamples`: `flow`, `setupPlace`, `probeValue`, `probeAct`,
   `runInPrismTestnet`
