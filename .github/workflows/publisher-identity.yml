@@ -8,6 +8,8 @@ on:
       - 'build/dispatch-model/publisher/cloudflare/**'
       - 'build/dispatch-model/publisher/foundation/**'
       - 'build/dispatch-model/publisher/recovery/**'
+      - 'build/dispatch-model/publisher/ledger/**'
+      - 'build/dispatch-model/verifier/grant-policy.mjs'
       - 'build/dispatch-model/models/authority-enrollment.json'
       - 'build/dispatch-model/models/issuer-projection.json'
       - 'build/dispatch-model/models/ledger-*.json'
@@ -63,6 +65,7 @@ jobs:
             build/dispatch-model/publisher/cloudflare
             build/dispatch-model/publisher/foundation
             build/dispatch-model/publisher/recovery
+            build/dispatch-model/publisher/ledger
             build/dispatch-model/tests
             build/dispatch-model/models
             build/dispatch-model/verifier
@@ -107,13 +110,24 @@ jobs:
           cp models/ledger-transition-delta.json "$RUNNER_TEMP/ledger-transition-delta.json"
           node --test --test-concurrency=1 tests/ledger-genesis.mjs tests/ledger-membership.mjs tests/transition-machine.mjs tests/ledger-transition.mjs tests/ledger-bundle.mjs
           echo 'Unsigned Prism application bundle. No activation or production access is implied.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Retain the Prism application and graph operation for review
+      - name: Exercise the generated translator against the 1.52 guest
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 publisher/ledger/*.test.mjs
+          out="$RUNNER_TEMP/ledger-translator-review.mjs"
+          node publisher/ledger/assemble.mjs "$out"
+          node --check "$out"
+          echo 'Review only. The unchanged 1.52 activation lacks a replay reviewer. Successful successor tests use synthetic appointments.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the Prism application, graph operation and translator for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: prism-ledger-model-${{ github.sha }}
           path: |
             ${{ runner.temp }}/ledger-bundle.json
             ${{ runner.temp }}/ledger-transition-delta.json
+            ${{ runner.temp }}/ledger-translator-review.mjs
           if-no-files-found: error
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model

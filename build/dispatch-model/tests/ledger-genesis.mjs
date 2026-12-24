@@ -11,7 +11,7 @@ test('activated 1.52 unredacted genesis has no scoped replay authority',()=>{
  assert.deepEqual(ledgerGenesis({readActivation:()=>{throw Error()}})(),unavailable);
 });
 test('a complete activation resolves only explicit key-bound roles and guards changed heads',()=>{
- let current=fixture(s=>s.roleBindings.push(...rows('uor://other',key(8),'contributor')));
+ let current=fixture(s=>s.pureKappaGenesis.replayRoleBindings.push(...rows('uor://other',key(8),'contributor')));
  const read=ledgerGenesis({readActivation:()=>current});
  const result=read();
  assert.equal(result.available,true);
@@ -24,13 +24,16 @@ test('a complete activation resolves only explicit key-bound roles and guards ch
 });
 test('refuses incomplete, duplicate, ambiguous, expired or unscoped genesis evidence',()=>{
  for(const change of [
-   s=>s.roleBindings.pop(),s=>s.roleBindings.push(s.roleBindings[0]),
-   s=>s.roleBindings.forEach(row=>{delete row.publicKeyRaw}),
-   s=>s.roleBindings[0].publicKeyRaw=key(2),s=>s.roleBindings[0].role='contributor',
-   s=>s.roleBindings[0].revoked=true,s=>s.roleBindings[0].role='operator',
-   s=>s.roleBindings.push(...rows('uor://other')),s=>s.roleBindings=rows('uor://uor.foundation'),
-   (s,c)=>s.roleBindings=rows('uor://example',c.certificate.publicKey.raw),
-   s=>s.roleBindings=rows('uor://example',key(8),'contributor'),
+   s=>{s.roleBindings=rows();delete s.pureKappaGenesis.replayRoleBindings},
+   s=>{s.pureKappaGenesis.type='other'},
+   s=>{delete s.pureKappaGenesis},
+   s=>s.pureKappaGenesis.replayRoleBindings.pop(),s=>s.pureKappaGenesis.replayRoleBindings.push(s.pureKappaGenesis.replayRoleBindings[0]),
+   s=>s.pureKappaGenesis.replayRoleBindings.forEach(row=>{delete row.publicKeyRaw}),
+   s=>s.pureKappaGenesis.replayRoleBindings[0].publicKeyRaw=key(2),s=>s.pureKappaGenesis.replayRoleBindings[0].role='contributor',
+   s=>s.pureKappaGenesis.replayRoleBindings[0].revoked=true,s=>s.pureKappaGenesis.replayRoleBindings[0].role='operator',
+   s=>s.pureKappaGenesis.replayRoleBindings.push(...rows('uor://other')),s=>s.pureKappaGenesis.replayRoleBindings=rows('uor://uor.foundation'),
+   (s,c)=>s.pureKappaGenesis.replayRoleBindings=rows('uor://example',c.certificate.publicKey.raw),
+   s=>s.pureKappaGenesis.replayRoleBindings=rows('uor://example',key(8),'contributor'),
    s=>s.organizations[0].steward='uor://other',s=>s.workspace.channel='candidate',
    s=>s.workspace.policyPinMatches=false,s=>s.workspace.revision=sha('different'),
    (_,c)=>c.certificate.expiresAt='2000-01-01',(_,c)=>c.certificate.publicKey.raw=key(4),

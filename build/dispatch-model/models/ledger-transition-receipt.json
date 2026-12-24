@@ -6,8 +6,8 @@
   "specVersion": "1.52.0",
   "graphqlOp": "prism_assemble_bundle",
   "mediaType": "application/json",
-  "sourceModelKappa": "blake3:6d7ea1991bbbea01f7ddef5f1704c9f37a277ddf71dde279fd4928fc8c43737c",
-  "outputBlake3": "blake3:6d7ea1991bbbea01f7ddef5f1704c9f37a277ddf71dde279fd4928fc8c43737c",
+  "sourceModelKappa": "blake3:16b991cdb79c7729ad078aa21427d3048bd26c5ce368eb37881f34b4f8923a06",
+  "outputBlake3": "blake3:16b991cdb79c7729ad078aa21427d3048bd26c5ce368eb37881f34b4f8923a06",
   "target": "uor://uor/runtime/emission-policy",
-  "emissionTagSha256": "a4baebb29a97709dadc2f762ef97995eb94c16e1a94983bde588f6962fe09a37"
+  "emissionTagSha256": "4a5b4b58400cf08ee2b205afa7396aba26565561988f198b895e5bfc6fb52228"
 }

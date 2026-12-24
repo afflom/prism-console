@@ -43,7 +43,9 @@ function observe(readActivation){
 }
 
 function project({genesis,certificate}){
- const rows=genesis.roleBindings;
+ const protocol=genesis[binding.source];
+ check(protocol?.type===binding.type);
+ const rows=protocol[binding.field];
  check(Array.isArray(rows)&&rows.length>0);
  const groups=new Map(),keys=new Set();
  for(const row of rows){

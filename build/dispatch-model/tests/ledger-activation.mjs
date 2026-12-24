@@ -24,7 +24,7 @@ const rows=(subject='uor://example',publicKeyRaw=key(7),role='maintainer')=>
 function fixture(change=()=>{}){
  const genesis=JSON.parse(snapshot),cert=JSON.parse(identity),head=structuredClone(heads[0]);
  genesis.version=genesis.workspace.version=head.predicate.version='1.52.1';
- genesis.roleBindings=rows();
+ genesis.pureKappaGenesis.replayRoleBindings=rows();
  change(genesis,cert,head);
  return {head,assets:assetMap(JSON.stringify(genesis),JSON.stringify(cert))};
 }

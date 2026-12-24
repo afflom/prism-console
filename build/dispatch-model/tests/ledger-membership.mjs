@@ -35,7 +35,7 @@ async function bootActivation(readActivation){
  };
 }
 const candidate=fixture(site=>{
- site.roleBindings=rows(reviewer.subject,reviewer.raw,'maintainer');
+ site.pureKappaGenesis.replayRoleBindings=rows(reviewer.subject,reviewer.raw,'maintainer');
 });
 const call=await bootActivation(()=>candidate);
 const gql=async(query,variables={},actor)=>(await call({query,variables},'execute_graphql','tools/call',actor?.headers)).structuredContent;
