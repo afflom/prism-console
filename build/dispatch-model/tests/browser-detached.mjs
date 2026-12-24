@@ -59,3 +59,25 @@ for(const plan of [browser,measured]){
  assert.equal(plan.final+plan.groups.reduce((a,b)=>a+b),plan.records+1);
 }
 console.log({measured,browser});
+
+const evidence=process.argv[4];
+if(evidence){
+ const raw=readFileSync(resolve(evidence,'build/measured-successor.json'));
+ assert.equal(sha(raw),'5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70');
+ const copy=JSON.parse(child.bytes);
+ const dir=resolve(evidence,'../../docs/evidence/declared-successor');
+ for(const name of ['standards-conformance-witness','capability-conformance-transcript']){
+   const asset=copy.assets['/artifacts/'+name+'.json'];
+   const body=readFileSync(resolve(dir,name+'.json'),'utf8');
+   assert.notEqual(sha(body),sha(asset.bodyText));
+   asset.bodyText=body;
+ }
+ assert.ok(Buffer.from(JSON.stringify(copy)).equals(raw),'Changes outside the two measured documents');
+ const paired=layout(raw);
+ assert.equal(paired.archiveSha256,"fcd9b040bf43a7eee8b81dc18650f5ea3ef5fca9b51765f91e15b695b4eb5a90");
+ assert.equal(paired.archiveBytes,browser.archiveBytes);
+ assert.equal(paired.inline,395);
+ assert.deepEqual([...paired.groups,paired.final],[60,60,47,67]);
+ assert.equal(new Set([measured,browser,paired].map(p=>p.archiveSha256)).size,3);
+ console.log({paired});
+}

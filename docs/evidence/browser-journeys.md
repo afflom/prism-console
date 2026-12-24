@@ -2226,3 +2226,23 @@ leaves 36 incomplete and releaseReady false. A detached release still
 needs an admitted candidate with the signed index, models, archive and
 head before its preview and causal readback can be tested. This run
 does not change the independent b65ab7b1 inventory.
+
+### Paired SDK archive
+
+Use [#34 at 5df6efd9](https://github.com/afflom/prism-console/blob/5df6efd9/docs/evidence/release-evidence.md#sdk-successor-on-the-declared-runtime)
+to produce measured-successor.json with the recorded pair. Supply its
+dispatch-model directory as EVIDENCE alongside the STABLE directory above.
+
+```sh
+node tests/browser-detached.mjs "$PWD" "$STABLE" "$EVIDENCE"
+```
+
+The independent build starts with 98ab664e. Replacing just the witness
+and transcript reproduces all 8,260,174 bytes of
+`5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70`.
+Its detached archive is
+`fcd9b040bf43a7eee8b81dc18650f5ea3ef5fca9b51765f91e15b695b4eb5a90`.
+That archive has the same 2,098,697 bytes in length as a27b7908 but
+different contents. The inline plan grows to 395 rows. The detached
+groups still contain 60, 60, 47 and 67 rows. This comparison leaves the
+saved private draft and its pending review unchanged.
