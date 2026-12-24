@@ -94,7 +94,21 @@ const checkProviderClaims=(claims,{label,nonce})=>{
 
 if(flag('preflight')){
   assert.ok(!flag('loopback-port')&&!flag('loopback-cert'),'Temporary TLS is checked during the hosted run');
-  await providerTarget({origin:option('origin'),candidate:option('candidate'),ledger:option('ledger'),bytes:childRaw,send:network});
+  if(flag('operator-root')||flag('workspace')){
+    assert.ok(option('operator-root')&&option('workspace')&&option('image')&&process.env.PRISM_OPERATOR_CONFIG,
+      'Operator preflight needs a private workspace, operator root, config and reviewed image');
+    assert.ok(['origin','candidate','ledger','installation','local'].every(k=>!flag(k)),'Do not override operator pins');
+    try{
+      const {pathToFileURL}=await import('node:url');
+      const load=file=>import(pathToFileURL(path.resolve(file)));
+      const {checkHolderRoute}=await load(path.join(option('operator-root'),'publisher/holder-preflight.mjs'));
+      const {default:config}=await load(process.env.PRISM_OPERATOR_CONFIG);
+      await checkHolderRoute(path.resolve(option('workspace')),config,childRaw,
+        target=>providerTarget({...target,send:network}));
+    }catch{
+      throw Error('Operator preflight failed. Check the active installation, signed handoff, HTTPS route and pins privately.');
+    }
+  }else await providerTarget({origin:option('origin'),candidate:option('candidate'),ledger:option('ledger'),bytes:childRaw,send:network});
   console.log('Account page, MCP installation, ledger and invalid bearer refusal checked. No account or provider credentials used.');
   process.exit(0);
 }
