@@ -62,7 +62,7 @@ node --expose-gc tests/stage.mjs --bundle build/self-test.json
 One case differs. A challenge or signature of the right length with a character
 that base64 doesn't have used to stop the exchange with the browser's own error.
 Now it is refused as unverified. The page's report is the same in both, compared on
-the 600 page cases with such a challenge.
+600 page cases with the first character of each challenge replaced by one.
 
 ## What is still open
 
