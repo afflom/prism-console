@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
  inspectCompactQueue} from '../verifier/stable-release.mjs';
 import {detachedProposals,inspectDetached,parentSignal,reviewDetached} from '../verifier/detached-review.mjs';
+import {prepareDetachedGroups,checkPreparation} from '../verifier/detached-preparation.mjs';
 import {concernFor} from '../verifier/stable-command.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {fixtureMutations} from './parent-cutover.mjs';
@@ -83,6 +84,26 @@ export async function measuredHandoff(make,host){
      assert.notEqual(h.servingKey,h.publicKeyRaw);
      const start=await h.queue(),baseline=await h.serving('baseline'),steps=[],active=new Map();
      assert.equal(baseline.source,'archive');
+     const replies=[],beforeRead=h.rekorDb.size;
+     const {groups}=await prepareDetachedGroups(raw,request,directory,transport,async(query,variables)=>{
+       const response=await h.gql(query,variables);
+       replies.push(response.data?.prepareGraphDeltaStatement);
+       return response;
+     });
+     assert.deepEqual(groups.map(g=>[g.kind,g.variables.stagedArtifacts.length]),[['files',60],['files',60],['files',47],['release',67]]);
+     assert.equal(h.rekorDb.size,beforeRead);
+     assert.deepEqual(await h.queue(),start);
+     const [{variables}]=groups;
+     const [first,other]=replies;
+     const reject=change=>assert.throws(()=>checkPreparation(variables,{...first,...change}),assert.AssertionError);
+     reject({admissible:false});
+     reject(other);
+     reject({paeBase64:other.paeBase64});
+     reject({payloadBase64:other.payloadBase64});
+     reject({releaseKappa:other.releaseKappa});
+     reject({ledgerTag:'0'.repeat(64)});
+     assert.throws(()=>checkPreparation({...variables,expectedRevision:'0'.repeat(64)},first),assert.AssertionError);
+     console.log('Verified four unsigned groups, no ledger writes and seven refusals');
      const target=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,sha(body(a))]));
      async function capture(stage,p,source){
        const {workspace,releaseProposals}=await h.queue(),live=await h.serving(stage);
@@ -114,6 +135,11 @@ export async function measuredHandoff(make,host){
      }
      const {p,outcome}=await propose(s,'release',s.release.stagedArtifacts);
      proposals.push(outcome);
+     for(const [i,q] of [...companions,queued(h,p)].entries()){
+       const bytes=Buffer.from(q.candidate.payloadBase64,'base64');
+       assert.equal(sha(bytes),groups[i].payloadSha256);
+       assert.equal(bytes.length,groups[i].payloadBytes);
+     }
      await capture('queued',p,'archive');
      const [headRow,...others]=s.release.stagedArtifacts;
      const pending={...queued(h,p),status:'ready_to_sign'};

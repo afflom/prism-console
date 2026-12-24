@@ -9,6 +9,7 @@ import {pathToFileURL} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
 import {compareStable,prepareStable,reviewCompactQueue,reviewQueue,parentStatements} from './stable-release.mjs';
+import {prepareDetachedGroups} from './detached-preparation.mjs';
 import {selectServingBytes} from './serving-gate.mjs';
 import {inspectDetached,parentSignal,reviewDetached} from './detached-review.mjs';
 
@@ -153,7 +154,8 @@ export async function inspect(root,raw,pin,report){
    missing:[...status.missing,'sealed-byte rehearsal and recovery history','signed parent inventory','fresh publisher parent and rollback']};
 }
 if(process.argv[1]===import.meta.filename){
- const [mode,pin,input,path,extra,...rest]=process.argv.slice(2);
+ const [mode,pin,input,path,extra,groupsPath,...rest]=process.argv.slice(2);
+ assert.ok(!groupsPath||mode==='prepare','Only prepare accepts a group output');
  assert.ok(input&&path&&!rest.length&&/^[a-f0-9]{64}$/.test(pin));
  if(mode==='inspect'){
    const report=extra?JSON.parse(readFileSync(extra)).report:undefined;
@@ -168,9 +170,23 @@ if(process.argv[1]===import.meta.filename){
      const inputs=await verifiedInputs(config,pin);
      const {request,parent}=await replayPrepared({...inputs,config});
      const bytes=Buffer.from(canonical(request));
+     let plan;
+     if(groupsPath){
+       assert.equal(request.form,'detached');
+       const transport=await config.readCompactTransport(sha(inputs.raw),structuredClone(request));
+       plan=await prepareDetachedGroups(inputs.raw,request,inputs.directory,transport,
+         (query,variables)=>config.readGraphQL(query,variables));
+     }
      writeFileSync(path,bytes,{mode:0o600,flag:'wx',flush:true});
      if(extra)writeFileSync(extra,parent.bytes,{mode:0o600,flag:'wx',flush:true});
-     console.log(JSON.stringify({unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver,parentSha256:parent.sha256}));
+     const result={unsignedSha256:sha(bytes),stagedArtifacts:request.stagedArtifacts.length,receiver:request.receiver,parentSha256:parent.sha256};
+     if(plan){
+       const groupBytes=Buffer.from(JSON.stringify(plan));
+       writeFileSync(groupsPath,groupBytes,{mode:0o600,flag:'wx',flush:true});
+       result.groupsSha256=sha(groupBytes);
+       result.payloadBytes=plan.groups.map(g=>g.payloadBytes);
+     }
+     console.log(JSON.stringify(result));
    }else{
      assert.ok(!extra);
      const inputs=await verifiedInputs(config,pin);

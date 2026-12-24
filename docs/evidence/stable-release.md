@@ -1141,3 +1141,36 @@ and refuses missing detached inputs, a missing companion, an approved companion,
 an absent head and an untrusted resolver key. The retained archive remains
 selectable without the new release's records. These checks use isolated signatures.
 They do not attest to live activation.
+
+### Prepare the four unsigned GraphQL requests
+
+The full detached inventory remains the local review record. To also
+prepare the individual groups for 1.51.0, supply a final output path.
+
+```sh
+node verifier/stable-command.mjs prepare "$pin" "$OPERATOR" "$NEW_REQUEST" "$PARENT_SNAPSHOT" "$GROUPS_FILE"
+```
+
+The private operator module provides `form: 'detached'`, the existing
+`readCompactTransport(finalSha256, request)` and a read-only
+`readGraphQL(query, variables)` returning the GraphQL result with
+`data.prepareGraphDeltaStatement`. The command reconstructs each proposal
+from the signed inventory and checks the response against its exact
+operations, parent, version, summary and rows. It checks the ledger tag,
+release identity, payload size, statement bytes and DSSE signing input.
+
+The private output contains the query and an ordered list of groups with
+variables and expected digests. Preserve field order when replaying the
+variables. The first three groups contain only file parts and must never
+be approved or promoted. Only the last group contains the release head.
+Preparing all groups does not submit them or authorize signing. Use the
+sequencing and active-record checks above for actual submission.
+
+The archived `--measured-runtime --review` rehearsal compares all four
+prepared payloads with the disposable ledger entries. Preparation made
+no ledger writes and rejected seven changes. In a separate read-only
+replay of 497f1c97 with the command's contributor runtime summary, the
+serialized and reopened requests produced matching signing inputs for
+60, 60, 47 and 67 records at 69,809, 68,807, 53,569 and 76,360 payload
+bytes. The receiver limit is 87,040 bytes. The rehearsal uses the
+fixture parent and disposable keys. It does not establish live admission.
