@@ -1412,3 +1412,41 @@ the action and the plan, then verifies that removing the wrapper restores
 the archived index and removes both signing resources. These observations
 cover delivery only. They do not authorize signing or prove that the
 public route is under the publisher's control.
+
+### Select signing and serving together
+
+Use `openReleasePublisher` from `publisher/release-entry.mjs` as the
+publisher's Node fetch entry for this transition. It uses the same atomic
+snapshot and serving verifier as `openCutover`. The publisher owns the
+snapshot and supplies the plan bytes and independent digest. The plan
+must come from the reviewed signing-plan command.
+
+```js
+import { bindSigningPlan, openReleasePublisher } from './publisher/release-entry.mjs'
+
+const signing = bindSigningPlan(planBytes, signingPlanSha256)
+let current = { ...pinnedArchiveSnapshot, signing }
+const entry = openReleasePublisher({ origin, snapshot: () => current })
+```
+
+Serve requests through `entry.fetch(request)`. Bind the plan once per
+worker and keep the same binding across requests. Keep the publisher's
+private bindings outside the public release. Run the signing preflight
+while the archived route is selected. On cancellation or rollback,
+replace the snapshot with the pinned archive snapshot without `signing`.
+On authorized activation, replace it with the reviewed route, signed queue
+and matching identity bindings without `signing`. The normal serving
+verifier still checks promotion and the selected bytes.
+
+The signed page is available only on the pinned 1.51.0 archive. The
+entry rejects mismatched plans and changed archive bytes. Replacement
+invalidates the old URLs. A change during a signing resource read returns
+503. On the reviewed route an old plan URL returns 404 even if a stale
+binding remains. MCP requests go through the ordinary publisher entry.
+The standalone HTML wrapper has no route state, so using it alone leaves
+its static URLs accessible until the wrapper is removed.
+
+The offline archive preflight passed on the release branch and with the
+identity and browser branches integrated. It exercises a warm and a
+fresh worker, cancellation in flight, plan replacement, a refused
+unsigned switch and removal. This does not install a live worker.

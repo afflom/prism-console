@@ -2,7 +2,7 @@
 // control of routing, continued pinning or approval to sign a kernel head.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {withReleaseSigning} from '../publisher/signing-route.mjs';
+import {bindSigningPlan,openReleasePublisher} from '../publisher/release-entry.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
@@ -126,9 +126,28 @@ if(args.length){
  }
  // An inert plan is enough for route transport. Actual signing is exercised
  // separately in signing-browser.mjs with the archived receiver.
- const plan=Buffer.from(JSON.stringify({type:'prism.release-signing-plan.v1',groups:[]}));
+ const stub={type:'prism.release-signing-plan.v1',parent:{version:'1.51.0'},version:'1.52.0',groups:[]};
+ const plan=Buffer.from(JSON.stringify(stub));
  const pin=sha(plan),root=signingRoot(pin);
- const signing=await withReleaseSigning({origin,fetch:req=>worker.fetch(req),action,plan});
+ assert.throws(()=>bindSigningPlan(plan,'0'.repeat(64)),/digest/);
+ const stale=Buffer.from(JSON.stringify({...stub,version:'1.51.0'}));
+ assert.throws(()=>bindSigningPlan(stale,sha(stale)),/transition/);
+ const original=Uint8Array.from(plan);
+ const binding=bindSigningPlan(original.buffer,pin);
+ original.fill(0);
+ plan.fill(0); // changing the operator's input cannot change the pinned response
+ const state={policy,archive,signing:binding};
+ const snapshot=()=>state;
+ const open=()=>openReleasePublisher({origin,snapshot});
+ const signing=open().fetch;
+ const get=(path,entry=signing)=>entry(new Request(origin+path));
+ const status=async(path,wanted,entry=signing)=>{
+   const response=await get(path,entry);
+   assert.equal(response.status,wanted);
+   assert.equal(response.headers.get('cache-control'),'no-store');
+ };
+ assert.equal((await signing(new Request('https://other.test'+root+'plan.json'))).status,403);
+ assert.ok((await inspectSigning(open().fetch,pin)).matched);
  const attached=await inspectSigning(signing,pin);
  assert.ok(attached.matched,JSON.stringify(attached));
  assert.equal((await inspect(signing)).matched,false);
@@ -141,9 +160,36 @@ if(args.length){
    },pin);
    assert.deepEqual(changed.findings.filter(f=>f.errors.length),[{path:target,errors:['bytes']}]);
  }
- assert.equal((await inspectSigning(req=>worker.fetch(req),pin)).matched,false);
- assert.ok((await inspect(req=>worker.fetch(req))).matched);
- for(const file of ['action.mjs','plan.json'])assert.equal((await worker.fetch(new Request(origin+root+file))).status,404);
+ // Removal also applies to a warm entry and requests already in flight.
+ for(const path of ['/',root+'action.mjs',root+'plan.json']){
+   state.signing=binding;
+   const pending=get(path);
+   delete state.signing;
+   assert.equal((await pending).status,503);
+ }
+ assert.equal((await inspectSigning(signing,pin)).matched,false);
+ assert.ok((await inspect(signing)).matched);
+ for(const file of ['action.mjs','plan.json'])await status(root+file,404);
+ state.signing={...binding};
+ await status('/',503);
+ state.signing=binding;
+ state.archive=Buffer.from('changed');
+ await status(root+'plan.json',503);
+ await status('/',503);
+ state.archive=archive;
+ const replacement=Buffer.from(JSON.stringify({...stub,summary:'replacement'}));
+ state.signing=bindSigningPlan(replacement,sha(replacement));
+ await status(root+'plan.json',404);
+ assert.ok((await inspectSigning(signing,sha(replacement))).matched);
+ // Even a stale signing binding cannot serve files on a reviewed route.
+ state.policy={...policy,route:{...policy.route,mode:'reviewed'}};
+ for(const handle of [signing,open().fetch]){
+   await status(signingRoot(sha(replacement))+'plan.json',404,handle);
+   await status('/',503,handle); // reviewed route has no signed queue here
+ }
+ state.policy=policy;
+ delete state.signing;
+ assert.ok((await inspect(signing)).matched);
  console.log('Pinned signing page, action, plan, rejection of substitutions and removal passed.');
  console.log('Archive entry matched all three routes. Refused',refused,'changes.');
 }
