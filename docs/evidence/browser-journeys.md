@@ -2506,3 +2506,31 @@ including missing and reordered UUIDs. Four edits produced
 b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03
 with 52 of 52 planted defects caught. The comparison test does not sign
 or establish that the receiver accepted a submission.
+
+### Signed browser submission replay on the isolated gateway
+
+Chromium 156.0.8078.79 and Node 22.23.2 ran the following with the
+#34 dispatch-model directory and #38 docs/evidence/promoted-151.json.
+Use the successor measurements from #34 for the selected command.
+
+```sh
+node tests/common-replay.mjs "$RELEASE" "$PARENT" --bound --staging
+node tests/common-replay.mjs "$RELEASE" "$PARENT" --compact --staging
+```
+
+* 07fe94c2 reviewed e285aa56. All 397 rows prepared without a
+  contradiction. The receiver refused 440,319 signed payload bytes
+  at the 85 KB gate. A cold read showed an empty queue and the original
+  private draft. The independent ten-suite browser run on 07fe94c2
+  recorded 32 of 37, with J-24, J-28, J-29, J-32 and J-33 incomplete.
+* f2d080a8 reviewed ce7fcacd after the same four edits and restored
+  1.51.0 checkpoint. The attachment returned HTTP 200. The reviewer
+  verified 397 full staging receipts with the head first, then verified
+  the separate 33,273-byte index and twelve inline rows. Missing and
+  reordered records failed. The signed payload was 15,481 bytes.
+  After submission the gateway restarted and returned one ready_to_sign
+  proposal matching the receipt, proposer, revision, target and release
+  digest. The submitted draft was absent. No countersignature was requested.
+
+These are disposable fixture identities on a local database. This
+exercise supplies neither a hosted browser recording nor approval.
