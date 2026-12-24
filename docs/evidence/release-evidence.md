@@ -2660,3 +2660,21 @@ authorized reads returned 200. Eight malformed envelopes and two
 unauthorized reads were refused. The standalone fixture and machine
 verifier retain their prior expectations. A targeted comparison cannot
 supply the complete signed journey replay.
+
+### Reviewed `openCutover` GraphQL envelope parity
+
+`publisher/cutover.mjs` now applies the same `graphPost` JSON-RPC
+envelope translation as `publisher/common-slot.mjs` (`55502ed`) for
+reviewed installations only (`current.identity` set) on `POST /graphql`,
+preserving `401` `WWW-Authenticate` responses verbatim, `x-prism-installation`,
+`cache-control: no-store`, and leaving `publisher/common-slot.mjs`
+package bytes and the `1.51.0` archive path untouched.
+
+Run `node tests/cutover-graphql.mjs` (from `build/dispatch-model/` with
+`build/measured-inventory-browser.json` `2a16d462…` or
+`build/inventory-browser.json` `f2d080a8…`). It verifies `/graphql`
+matches `/mcp` on `whoAmI`, `{ userAccount }`, and
+`query($o:JSON!){evaluateGraphDelta(operations:$o)}` for both anonymous
+and authenticated maintainer subjects, refuses `415` and eight malformed
+JSON shapes (`400`), passes through invalid-bearer `401` without turning
+it into `502`, and leaves the `1.51.0` archive path unchanged.
