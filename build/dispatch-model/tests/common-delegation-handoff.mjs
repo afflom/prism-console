@@ -37,11 +37,15 @@ const {issueHandoff,verifyHandoff}=await load('publisher/installation.mjs');
 const {disposableIssuer}=await load('tests/disposable-issuer.mjs');
 const {fixtureDirectory}=await load('tests/runtime.mjs');
 
+import {generations} from './replay-generations.mjs';
 const peer=process.argv.includes('--peer-inventory');
-const imagePath=join(bridge,peer?'build/peer-inventory.json':'build/inventory-browser.json');
+const consent=process.argv.includes('--consent-inventory');
+assert.ok(!(peer&&consent));
+const generation=consent?generations.consent:peer?generations.peer:generations.compact;
+const imagePath=join(bridge,'build/'+generation.input+'.json');
 const bytes=readFileSync(imagePath);
 const imageSha256=sha(bytes);
-assert.equal(imageSha256,peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','Wrong image pin');
+assert.equal(imageSha256,generation.image);
 
 const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer();

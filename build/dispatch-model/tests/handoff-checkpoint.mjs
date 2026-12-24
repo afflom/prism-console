@@ -14,7 +14,7 @@ const parent=JSON.parse(raw);
 assert.equal(parent.status,'promoted');
 assert.equal(parent.targetVersion,'1.51.0');
 assert.equal(parent.candidateRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
-const compactImages=[generations.peer.image,generations.compact.image];
+const compactImages=[generations.consent.image,generations.peer.image,generations.compact.image];
 const bound=[...compactImages,generations.bound.image].includes(process.env.PRISM_DISPOSABLE_IMAGE_SHA256);
 const common=bound||[generations.checkpoint.image,generations.signal.image,generations.original.image].includes(process.env.PRISM_DISPOSABLE_IMAGE_SHA256);
 const image=common?process.env.PRISM_DISPOSABLE_IMAGE_SHA256:'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';

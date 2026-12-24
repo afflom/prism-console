@@ -2,6 +2,8 @@
 // generation and staging check these pins before using a distribution.
 import assert from 'node:assert/strict';
 export const generations=Object.freeze({
+ consent:Object.freeze({input:'consent-inventory',image:'505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e',
+   output:'consent-successor',successor:'2c01749b5000e5d21494ef4cb479b810e802d10246f8386663a3d7c9ffafcd0c'}),
  peer:Object.freeze({input:'peer-inventory',image:'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9',
    output:'peer-successor',successor:'ee481a58e072ccccbd32a97353abec9b388495f23e89793392750e97932ad789'}),
  compact:Object.freeze({input:'inventory-browser',image:'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90',
