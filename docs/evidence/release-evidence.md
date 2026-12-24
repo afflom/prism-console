@@ -2223,3 +2223,24 @@ before enrollment and checks both headers throughout. The holder must keep
 state and both distinct Google proofs private. Only the reviewed redacted
 report belongs in evidence. The preflight does not establish a live login,
 unlink, fresh login refusal or ChatGPT reconnection.
+
+### Reviewed release signal and four-edit successor
+
+Use the two SDK outputs from #27 at 86af911b. Repeat the capability,
+image, factor, staging integrity, witness and submission measurements
+with PRISM_MEASURE_IMAGE and PRISM_REVIEW_IMAGE set to the row name.
+From build/dispatch-model, run `node tests/sdk-measurement-pair.mjs NAME`
+for each row to reproduce the exact attachment from the stored documents.
+
+| Name | SDK SHA-256 | Measured SHA-256 | Bytes | Remaining |
+| --- | --- | --- | ---: | ---: |
+| common-signal | ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501 | 66784b21f0336dc37e9abe2e8d93a6cb406c8bb961bd5050a2bfc8694a5f4434 | 8273723 | 114884 |
+| signal-successor | 80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f | 7408e9235404e4766541108a245f014abe6ad74b4e1ca2c41730f1db45841dae | 8276295 | 112312 |
+
+Each input passed 36 standards and 11 capability checks on both engines.
+The admission review rejected the altered rank 25 catalog, unbound
+transcripts and 14 signed contradictions per image. Only the two reviewed
+document bodies changed. The independent Testnet staging reviewer in #27
+computed the identical 7408e923 distribution from the successor probes.
+This is a disposable staging review. Both reports keep releaseReady false
+pending complete journey evidence and publisher authorization.
