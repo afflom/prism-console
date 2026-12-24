@@ -75,6 +75,12 @@ export async function measuredHandoff(make,host){
    assert.equal(extra.length,0);
    return {p:candidateUuid,outcome:show(outcome)};
  }
+ const order=process.argv.find(x=>x.startsWith('--button='))?.slice(9);
+ if(order){
+   assert.ok(['companion','release-first','release-last'].includes(order));
+   const {pageButton}=await import('./page-button.mjs');
+   return pageButton(order,{setup,propose});
+ }
  const queued=(h,p)=>({candidateUuid:p,submissionUuid:p,candidate:receipt(h,p).envelope,approvals:[]});
 
  {

@@ -1179,3 +1179,35 @@ The command `node tests/parent-receiver-control.mjs --payload-limit`
 compares the preparation check with the archived receiver on a 53-row
 fixture. Both refused 87,041 and 87,040 bytes without a ledger write.
 Both accepted 87,039 bytes, with one entry in the disposable queue.
+
+## Signing from the 1.51.0 page
+
+The 1.51.0 page cannot sign the companion file parts on their own. Its
+manager-app.js has one countersign path, signAndPromoteProposal. Both SCM
+buttons call it, and it always countersigns every row including the head,
+approves and then promotes. The test runs that function unedited, after
+checking the file against the archived bundle, with a disposable maintainer
+on the archived receiver. Run from build/dispatch-model.
+
+```sh
+for order in companion release-first release-last; do
+  node --max-old-space-size=4200 tests/parent-receiver-control.mjs --measured-runtime --review --button=$order
+done
+```
+
+| Button pressed on | Result |
+| --- | --- |
+| The first companion | It is approved and promoted. The workspace says 1.52.0 for a release of 60 file parts, while browsers still get the 1.51.0 archive. |
+| The release, companions not yet active | A fresh browser fails on a missing file as soon as the head is signed, before approval. Afterwards the page refuses every companion (Inadmissible), so it cannot repair this. |
+| The release, companions already active | All 42 files are served in the end, but the switch happens at the head signature, before the approval exists. |
+
+Approving the release also returns the last companion to ready_to_sign. Until
+the promotion, the page offers to deploy it. Keep approval and promotion
+together, and keep the page's buttons out of this handoff.
+
+The receiver does support the order in the detached handoff through its
+individual actions. Those need a signature from the maintainer's key, which
+the page holds and uses only inside its fixed flows. The signing tool for
+that order is still open. The [result](page-button.json) comes from the page's
+function in Node with its network and key access replaced. No browser, live
+queue or real key was used.
