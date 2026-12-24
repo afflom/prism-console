@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {bindSlotPackage} from '../verifier/slot-package.mjs';
 
-export async function mountTestnet({packageDirectory,pins,resolveActive,bindings,successor,stagingSuccessor}){
+export async function mountTestnet({packageDirectory,pins,resolveActive,bindings,successor,stagingSuccessor,onExchange}){
  assert.ok(!(successor&&stagingSuccessor),'Cannot configure both stable and staging successor handlers');
  const {origin,imageSha256,ledgerSha256,slotSha256,requestSha256,packageManifestSha256}=pins;
  const site=new URL(origin);
@@ -61,7 +61,7 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
      if(closing)throw Error('Gateway retired');
      const next=structuredClone(directory);
      await close();
-     return mountTestnet({packageDirectory:root,pins:expected,resolveActive,bindings:{...options,directory:next}});
+     return mountTestnet({packageDirectory:root,pins:expected,resolveActive,bindings:{...options,directory:next},successor,stagingSuccessor,onExchange});
    },
    async fetch(req){
      const url=new URL(req.url);
@@ -88,9 +88,24 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
          await checkActive();
          return closing?unavailable():reply;
        }
-       const response=await slot.fetch(req);
+       const tap=onExchange&&url.pathname==='/mcp'&&req.method==='POST'&&req.headers.has('authorization');
+       const reqHeaders=tap?new Headers(req.headers):null;
+       const reqBody=tap?Buffer.from(await req.arrayBuffer()):null;
+       const outbound=tap?new Request(req.url,{method:req.method,headers:reqHeaders,body:reqBody}):req;
+       const response=await slot.fetch(outbound);
        const header=response.headers.get('x-prism-ledger');
        if((header!==null||(url.pathname==='/mcp'&&req.method==='POST'))&&header!==ledgerSha256)return unavailable();
+       if(tap&&response.status===200&&response.headers.get('x-prism-installation')===imageSha256){
+         const resHeaders=new Headers(response.headers);
+         const resBody=Buffer.from(await response.arrayBuffer());
+         try{
+           await onExchange(
+             {url:req.url,method:req.method,headers:new Headers(reqHeaders),body:Buffer.from(reqBody)},
+             new Response(resBody,{status:response.status,headers:resHeaders})
+           );
+         }catch{}
+         return new Response(resBody,{status:response.status,headers:resHeaders});
+       }
        return response;
      }catch{return unavailable()}
      finally{

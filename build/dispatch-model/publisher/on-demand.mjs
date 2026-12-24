@@ -132,7 +132,8 @@ export async function startWorkspace(workspace,operator){
    activated=true;
    await operator.activate(pins,root);
    gateway=await mountTestnet({packageDirectory:root,pins,successor:operator.successor,
-     stagingSuccessor:operator.stagingSuccessor,bindings:{...bindings,directory:state.directory,database},
+     stagingSuccessor:operator.stagingSuccessor,onExchange:operator.onExchange,
+     bindings:{...bindings,directory:state.directory,database},
      resolveActive:origin=>operator.resolveActive(origin)});
    const route={fetch:request=>gateway.fetch(request)};
    unmount=await privateRoute(workspace,pins.origin,route);

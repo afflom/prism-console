@@ -113,6 +113,12 @@ try{
      ledgerSha256:pins.ledgerSha256,modelBytes,directory,doc:JSON.parse(bytes),compact:true,peer,pins});
    baseConfig.stagingSuccessor=stagingSuccessor;
  }
+ const exchanges=[];
+ baseConfig.onExchange=async(req,res)=>{
+   exchanges.push({url:req.url,method:req.method,status:res.status,
+     installation:res.headers.get('x-prism-installation'),ledger:res.headers.get('x-prism-ledger'),
+     body:await res.text()});
+ };
  const op=materializedOperator(workspace,baseConfig);
  await op.activate(pins,packageDirectory);
  assert.deepEqual(op.resolveActive(pins.origin),pins);
@@ -150,6 +156,35 @@ try{
    console.log('Anonymous successor request refused',attachment.status);
    const regRes=await running.route.fetch(new Request(model.origin+'/oauth/register',{method:'POST'}));
    assert.equal(regRes.status,410);
+   // Verify optional onExchange tap fires only on authenticated 200 POST /mcp.
+   const beforeTap=exchanges.length;
+   assert.equal((await running.route.fetch(new Request(model.origin+'/mcp-manifest.json'))).status,200);
+   const anonWho=await running.route.fetch(new Request(model.origin+'/mcp',{method:'POST',
+     headers:{'content-type':'application/json'},
+     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'who_am_i',arguments:{}}})}));
+   assert.equal(anonWho.status,200);
+   assert.equal((await anonWho.json()).result.structuredContent.authenticated,false);
+   assert.equal((await running.route.fetch(new Request(model.origin+'/mcp',{method:'POST',
+     headers:{'content-type':'application/json',authorization:'Bearer invalid'},
+     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ userAgents }'}}})}))).status,401);
+   assert.equal(exchanges.length,beforeTap);
+   const tapActor=generateKeyPairSync('ed25519');
+   const tapKey=tapActor.publicKey.export({format:'jwk'}).x;
+   const tapDir=structuredClone(directory);
+   tapDir.issuedCertificates.push(...fixtureDirectory({subject:'uor://tap-check',publicKey:{raw:tapKey},role:'contributor'}).issuedCertificates);
+   await running.gateway.reopen(tapDir,running.gateway.nextSequence);
+   const tapMsg='uor1.'+Buffer.from(JSON.stringify({sub:'uor://tap-check',publicKeyRaw:tapKey,aud:model.origin+'/mcp',iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   const tapBearer='Bearer '+tapMsg+'.'+sign(null,Buffer.from(tapMsg),tapActor.privateKey).toString('base64url');
+   const authMcp=await running.route.fetch(new Request(model.origin+'/mcp',{method:'POST',
+     headers:{'content-type':'application/json',authorization:tapBearer},
+     body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'who_am_i',arguments:{}}})}));
+   assert.equal(authMcp.status,200);
+   assert.equal(exchanges.length,beforeTap+1);
+   assert.equal(exchanges.at(-1).installation,imageSha256);
+   assert.equal(exchanges.at(-1).ledger,pins.ledgerSha256);
+   assert.equal(JSON.parse(exchanges.at(-1).body).result.structuredContent.uri,'uor://tap-check');
+   assert.equal(JSON.parse(await authMcp.text()).result.structuredContent.uri,'uor://tap-check');
+   console.log('Optional onExchange tap preserved across reopen, ignores GET and 401, captures authenticated 200 POST /mcp');
    if(retention){
      const {runOperatorMachine}=await import('../publisher/operator-machine.mjs');
      const {readMachineCapture}=await import('../publisher/machine-capture.mjs');
