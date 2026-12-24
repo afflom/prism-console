@@ -39,14 +39,22 @@ function standIn(){
    addEventListener(kind,f,first){assert.ok(kind==='click'&&first);capture.push(f)}}};
 }
 
-export async function signingAction(raw,{setup,propose,receipt}){
+export async function signingAction(raw,{setup,propose,receipt,pair=false}){
  const s=await setup(),{h,request,directory,transport}=s,sends=[];
  try{
    const jwk=h.maintainerJwk(),load=(key,extractable)=>webcrypto.subtle.importKey('jwk',key,'Ed25519',extractable,['sign']);
    assert.equal(jwk.x,h.servingKey);
    const prepared=await prepareDetachedGroups(raw,request,directory,transport,(q,v)=>h.gql(q,v));
    const plan=signingPlan(raw,request,directory,transport,prepared,[h.servingKey]);
-   assert.deepEqual(plan.groups.map(g=>g.records.length),[60,60,47,67]);
+   const counts=plan.groups.map(g=>g.records.length);
+   if(!pair)assert.deepEqual(counts,[60,60,47,67]);
+   const records=plan.groups.flatMap(g=>g.records);
+   const expected=[...request.stagedArtifacts.map(r=>r.artifactUuid),...transport.chunkIds];
+   assert.equal(new Set(expected).size,expected.length);
+   assert.deepEqual(records.map(r=>r.artifactUuid).sort(),expected.slice().sort());
+   assert.deepEqual(records.filter(r=>r.head).map(r=>r.artifactUuid),[expected[0]]);
+   assert.equal(records.at(-1).artifactUuid,expected[0]);
+   console.log('Verified signing groups',counts.join('/'),'and complete inventory',records.length);
    assert.throws(()=>signingPlan(raw,request,directory,transport,prepared,[h.publicKeyRaw]),/not a maintainer/);
    const swapped=structuredClone(prepared);
    [swapped.groups[0],swapped.groups[1]]=[swapped.groups[1],swapped.groups[0]];

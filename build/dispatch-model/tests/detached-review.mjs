@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {readStagingDirectory,inspectCandidate,openStaged,openSigned,stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
+import {readStagingDirectory,inspectCandidate,openStaged,openSigned,detachedStatements,stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
  inspectCompactQueue} from '../verifier/stable-release.mjs';
 import {detachedProposals,inspectDetached,parentSignal,reviewDetached} from '../verifier/detached-review.mjs';
 import {prepareDetachedGroups,checkPreparation} from '../verifier/detached-preparation.mjs';
@@ -43,14 +43,17 @@ function receipt(h,artifactUuid){
 
 export async function measuredHandoff(make,host){
  const delegated=process.argv.includes('--delegated'),signing=process.argv.includes('--signing');
- const choices=process.argv.filter(x=>x.startsWith('--image'));
+ const choices=process.argv.filter(x=>x.startsWith('--image')||x.startsWith('--pair'));
  assert.ok(choices.length<=1,'Select one measured distribution');
+ const pair=choices[0]==='--pair';
  const image=choices.length?choices[0].replace(/^--image=/,''):'measured-runtime';
- assert.ok(Object.hasOwn(images,image),'Unknown measured distribution');
- const {pin,reviewSubjectBlake3}=images[image],replay=image!=='measured-runtime';
+ assert.ok(pair||Object.hasOwn(images,image),'Unknown measured distribution');
+ const replay=image!=='measured-runtime';
  if(replay)assert.ok(delegated&&signing&&process.argv.includes('--signing-browser'),
    'Use the replay images with --delegated --signing --signing-browser');
- const raw=readFileSync('build/'+image+'.json');
+ const {pin,reviewSubjectBlake3,raw}=pair
+   ?(await import('./measurement-input.mjs')).measuredPair(process.argv.slice(process.argv.indexOf('--pair')+1))
+   :{...images[image],raw:readFileSync('build/'+image+'.json')};
  assert.equal(sha(raw),pin);
  const doc=JSON.parse(raw),archive=detachedArchive(raw);
  const report={scope:'Archived 1.51.0 receiver, exact measured bytes, disposable identities and in-memory ledger. No live submission.',
@@ -96,7 +99,7 @@ export async function measuredHandoff(make,host){
      const reviewer=(await h.call('who_am_i',{},true)).sc;
      assert.deepEqual([reviewer.authenticated,reviewer.uri,reviewer.role],[true,actor,'maintainer']);
      const receipts=await stage(h);
-     assert.equal(receipts.length,233);
+     assert.equal(receipts.length,pair?Array.from(detachedStatements(raw)).length:233);
      // The issuer certificate alone does not authenticate a staged agent key.
      assert.throws(()=>detachedInventory(raw,receipts,h.directory),assert.AssertionError);
      // Model the trusted userAgents row from this session's signed
@@ -216,7 +219,7 @@ export async function measuredHandoff(make,host){
  }
  if(signing){
    const {signingAction}=await import('./signing-action.mjs');
-   return signingAction(raw,{setup,propose,receipt});
+   return signingAction(raw,{setup,propose,receipt,pair});
  }
  const order=process.argv.find(x=>x.startsWith('--button='))?.slice(9);
  if(order){

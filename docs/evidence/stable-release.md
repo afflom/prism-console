@@ -1450,3 +1450,24 @@ The offline archive preflight passed on the release branch and with the
 identity and browser branches integrated. It exercises a warm and a
 fresh worker, cancellation in flight, plan replacement, a refused
 unsigned switch and removal. This does not install a live worker.
+
+### Rechecking the signing path after a build change
+
+Inside `build/dispatch-model`, use the pending image, the corresponding
+measurement report, the two-document distribution and independently
+checked SHA-256 values in that order. Use a disposable browser profile.
+
+```sh
+node tests/parent-receiver-control.mjs --measured-runtime --review \
+  --delegated --signing --signing-browser --pair \
+  "$PENDING" "$REPORT" "$ATTACHED" "$PENDING_SHA256" "$ATTACHED_SHA256"
+```
+
+The input check rebuilds the component and verifies both attachments.
+It takes the original review subject from the pending bytes. The signing
+check compares every planned UUID with the staged inventory and index
+and requires the sole kernel head last. The number of chunks can change
+between builds. With the original declared and measured runtime files,
+`node tests/measurement-input-review.mjs` reproduced the reviewed subject
+and rejected nine invalid inputs. This is an offline control. It cannot
+supply a reviewer seal or a live proposal.

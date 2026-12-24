@@ -53,7 +53,9 @@ export async function signingBrowser({s,h,plan,propose,origin}){
    const groups=[...s.companions,s.release].map(g=>g.stagedArtifacts);
 
    await open();
-   await says('submit group 1 of 4');
+   const waiting=i=>'submit group '+i+' of '+groups.length;
+   assert.ok(groups.length>1&&groups[0].length>20);
+   await says(waiting(1));
    await propose(s,'file parts 1',groups[0]);
    await again();
    await says('change nothing until the release is approved');
@@ -70,15 +72,16 @@ export async function signingBrowser({s,h,plan,propose,origin}){
    await press(files);
    await paused;
    await open();
-   await card.getByText('File group 1: 20 of 60 signed').waitFor({timeout:60000});
+   await card.getByText('File group 1: 20 of '+groups[0].length+' signed').waitFor({timeout:60000});
    await press(files);
-   await says('submit group 2 of 4');
+   await says(waiting(2));
    for(const [i,rows] of groups.slice(1).entries()){
-     await propose(s,i<2?'file parts '+(i+2):'release',rows);
+     const last=i+2===groups.length;
+     await propose(s,last?'release':'file parts '+(i+2),rows);
      await again();
      await says('change nothing until the release is approved');
      await press(files);
-     await says(i<2?'submit group '+(i+3)+' of 4':'All file records are signed');
+     await says(last?'All file records are signed':waiting(i+3));
    }
    await served('before approval','archive');
    await press(release);
