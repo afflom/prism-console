@@ -2454,3 +2454,22 @@ methods and refuses a foreign identity or an unavailable ledger before
 any file body is served. The J-32 preflight and twelve refusal controls
 also passed. This changes newly built package manifests. Existing signed
 package approvals cannot be reused for changed bytes.
+
+### Signed gateway machine replay
+
+```sh
+node tests/common-package.mjs --machine --engine native --only MJ-01,MJ-19,MJ-20,MJ-48
+node tests/common-package.mjs --machine
+```
+
+The targeted run observed all four journeys on the signed 07fe94c2
+package. Its static manifest and console model came from the same
+ledger-bound gateway as MCP. The default fixture path separately passed
+MJ-01, MJ-19 and MJ-20. The full command reopens the package for each
+session and uses the signed handoff and authenticated discovery model.
+It reads both response identities from each transport call and checks
+the actual private ledger entries for writes and leaks. Portable sessions
+reopen with native compilation unavailable. Only a complete run invokes
+reviewPublisherMachine. All signed captures stay in process and use
+disposable credentials and an isolated database. A partial run provides
+no evidence of full coverage or a hosted installation.

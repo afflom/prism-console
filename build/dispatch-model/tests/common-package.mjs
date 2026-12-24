@@ -67,6 +67,11 @@ try{
  for(const patch of [{authorizationKey:publicJwk()},{oauthKeys:undefined},{modelBytes:Buffer.from('{}')},
    {oauthKeys:{keys:[{...oauthKeys.keys[0],...publicJwk()}]}},{oauthKeys:{keys:[model.openid.keys[1]]}}])
    assert.throws(()=>check({...config,...patch}));
+ if(process.argv.includes('--machine')){
+   const {runMachine}=await import('./machine-journeys.mjs');
+   const {signedSessions}=await import('./signed-machine-session.mjs');
+   await runMachine(signedSessions(projection,bindings.database,async directory=>slot=await slot.reopen(directory)));
+ }
  const file=join(packageDirectory,'pinned.mjs');
  writeFileSync(file,'changed');
  assert.throws(()=>check(),/manifest/);
