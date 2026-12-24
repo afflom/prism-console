@@ -26,3 +26,55 @@ orders. Chromium checked selection, refresh, compilation, proof ordering and ref
 The editor rejected 14 site substitutions. Readback checked 16 ports, 60 dispatches and
 four substitutions. On the separate readback-context parent both engines also rejected
 all four context compiler mutations.
+
+## Corrected issuer forms
+
+```sh
+node bootstrap/measured-operands.mjs --shared-forms
+node tests/stage.mjs --bundle build/shared-forms.json
+node tests/issuer-forms.mjs --shared-forms
+node tests/issuer-forms.mjs --shared-forms --compiler
+node tests/issuer-browser-review.mjs --shared-forms
+node tests/issuer-browser-review.mjs --shared-forms --renamed
+```
+
+Both engines emitted 77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8
+(8,201,744 bytes, 186,863 free). Both passed 86 staging checks. The controller is
+unchanged. The worker diff covers ISSUER and five UI functions. Nine reviewed
+callbacks replace one earlier approval, bringing the initial count to 760 reviewed
+and 38 open, including six issuer exchange callbacks. The verifier refused 18
+location and digest changes and five helper edits. Chromium exercised both
+pages with defaults and renamed fields, missing custody, duplicate keys,
+denial and verified signatures. The browser intercepted all requests.
+
+## Independent artifact selection check
+
+Rebuilt both the shared editor and shared forms with the native and portable
+engines. The two emitted reviewers agree with the previously reviewed source
+except for the staged file lookup in `checkOperations`. The public reviewer
+and the nested check now use the same model setting. The earlier decision
+build refused a valid request after a field rename.
+
+Run after building both images from the dispatch-model directory.
+
+```sh
+node tests/shared-editor.mjs
+for image in shared-editor shared-forms
+do
+  node tests/release-artifact-review.mjs "--$image"
+  node tests/release-artifact-review.mjs "--$image" --rename
+done
+```
+
+Each run supplied both field names, with conflicting kernel data. SCM
+and MCP selected the configured collection, and the other collection
+was absent from the signed statement. Twelve invalid selections or
+changes before signing did not reach the simulated signer. Four invalid
+artifact selections failed countersignature checks. These are local
+fixtures with a signing recorder.
+
+The independent review binds the two exact callbacks on these images.
+The shared editor refused four digest or owner-location changes.
+It has 754 reviewed and 44 open callbacks. The forms build has 762
+reviewed and 36 open. Both passed 17 script chunks and 86 checks on
+each engine. Neither result is a publisher acceptance.

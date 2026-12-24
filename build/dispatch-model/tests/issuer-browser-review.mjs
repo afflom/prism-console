@@ -9,14 +9,17 @@ import {issuerUiImage,issuerFormsImage} from '../verifier/signing-journey.mjs';
 import {loadHost,sourcePath} from './runtime.mjs';
 
 const joined=process.argv[2]==='--grant-ui';
-const forms=process.argv[2]==='--issuer-forms';
+import {sharedExchangeImage,sharedFormsImage} from '../verifier/proposal-decisions.mjs';
+const exchange=process.argv[2]==='--shared-exchange';
+const shared=exchange||process.argv[2]==='--shared-forms';
+const forms=shared||process.argv[2]==='--issuer-forms';
 const ui=forms||joined||process.argv[2]==='--issuer-ui';
 const renamed=forms&&process.argv[3]==='--renamed';
 assert.equal(process.argv.length,renamed?4:ui?3:2);
 const edge='/artifacts/edge-translator-shim.js';
-const bytes=readFileSync(forms?'build/issuer-forms.json':joined?'build/grant-ui.json':ui?'build/issuer-ui.json':'build/issuer-transport.json');
+const bytes=readFileSync(exchange?'build/shared-exchange.json':shared?'build/shared-forms.json':forms?'build/issuer-forms.json':joined?'build/grant-ui.json':ui?'build/issuer-ui.json':'build/issuer-transport.json');
 const sha=data=>createHash('sha256').update(data).digest('hex');
-assert.equal(sha(bytes),forms?issuerFormsImage:joined?grantUiImage:ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+assert.equal(sha(bytes),exchange?sharedExchangeImage:shared?sharedFormsImage:forms?issuerFormsImage:joined?grantUiImage:ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {assets}=JSON.parse(bytes);
 const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
 if(!ui){

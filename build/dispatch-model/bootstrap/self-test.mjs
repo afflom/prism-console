@@ -2,7 +2,7 @@
 // custody key kept open into the source model: the order of a self-test run,
 // what its sources ask, which intents fail and how, which failed requests count
 // as no answer, where setup may write, and how a code is spelled. Install it
-// after the editor's choices, on the shared editor image (816ccf38).
+// after the editor's choices, on the shared exchange image (a33da371).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';

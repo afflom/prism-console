@@ -4,7 +4,7 @@
 // refusals, HTML attribute escaping, native/--portable INVALID_ISSUER_POLICY
 // compiler refusals, and real Chromium clicks with both default and substituted
 // ISSUER.ui (signKey, consentKey, grant, yes, no).
-//   node tests/issuer-forms.mjs [--compiler]
+//   node tests/issuer-forms.mjs [--shared-forms] [--compiler]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -14,7 +14,8 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {issuerFormsImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
-import {issuerFormSites,uiFormHelpers,uiGuard,uiRules} from '../verifier/issuer-pages.mjs';
+import {sharedEditorImage,sharedFormsImage} from '../verifier/proposal-decisions.mjs';
+import {issuerFormSites,uiFormHelpers,uiGuard as singleGuard,grantUiGuard,uiRules} from '../verifier/issuer-pages.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -24,8 +25,12 @@ const load=(name,pin)=>{
  assert.equal(sha(raw),pin,name);
  return JSON.parse(raw);
 };
-const parent=load('shared-enrollment',sharedEnrollmentImage);
-const child=load('issuer-forms',issuerFormsImage);
+const shared=process.argv.includes('--shared-forms');
+const uiGuard=shared?grantUiGuard:singleGuard;
+const parent=shared?load('shared-editor',sharedEditorImage):load('shared-enrollment',sharedEnrollmentImage);
+const name=shared?'shared-forms':'issuer-forms';
+const image=shared?sharedFormsImage:issuerFormsImage;
+const child=load(name,image);
 const source=JSON.parse(child.assets[sourcePath].bodyText);
 const parentSource=JSON.parse(parent.assets[sourcePath].bodyText);
 const workerText=child.assets[edge].bodyText;
@@ -38,7 +43,7 @@ const controls=[
  u=>u.consent.schemes.tls='ftp:'
 ];
 
-if(process.argv[2]==='--compiler'){
+if(process.argv.includes('--compiler')){
  const host=await loadHost(workerText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');
  for(const edit of controls){
@@ -103,7 +108,7 @@ assert.deepEqual(withdrawn.map(([,,n,,r])=>[n,r.owner]),[['sign','runConsentDial
 assert.equal(issuerFormSites.length,9);
 assert.equal(after.reviewed.length,before.reviewed.length-1+issuerFormSites.length);
 assert.equal(after.open,before.open+1-issuerFormSites.length);
-assert.equal(after.openIssuer.length,10);
+assert.equal(after.openIssuer.length,shared?6:10);
 const snapshot=primitiveReviewSnapshot(child);
 const tree=parse(workerText,{ecmaVersion:'latest',sourceType:'module',locations:true});
 const bare=structuredClone(after.rows);
@@ -264,4 +269,4 @@ await runChromium('substituted',u=>{
  u.signIn.denyValue='no';
 });
 
-console.log(JSON.stringify({image:issuerFormsImage,bytes:readFileSync('build/issuer-forms.json').length,uiRules,uiGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:uiFormHelpers.length,chromium:['default','substituted'],escaping:true}));
+console.log(JSON.stringify({image,bytes:readFileSync('build/'+name+'.json').length,uiRules,uiGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:uiFormHelpers.length,chromium:['default','substituted'],escaping:true}));

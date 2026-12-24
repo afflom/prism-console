@@ -48,3 +48,20 @@ export const issuerFormSites=[
  ['ISSUER','sign','0c4f433d4f4305958438d1dfadbb957aed856b4749174596bcd2fae44c3b0148','generic-crypto',['runConsentDialog']],
  ['ISSUER','dispatch','92bae00d86120202ccf219034680f92dfd20cdd471672862653de3a24ff4c048','generic-interpreter',['runConsentDialog']]
 ];
+// Spent-code redemption, token exchange and identity routing (--issuer-exchange).
+export const exchangeRules='7ba74dd54b55a9ae610c34fc197b2ecd3b87be017a44ad1270b41acaaf813703';
+export const sharedExchangeGuard='24dd5e90596d28a9d59a39dbe630a55d69a12a043664506de1ee359da5a02a8c';
+export const exchangeGuard='cb0557d8ff1492bbe6a02bae1a439f71c600a493f2d3359d24f09d2b136242ac';
+export const exchangeHelpers=[
+ ['redeemIdentityCode','a738524637999e7370b744056e970504b109a31a219d0c891741034f683f8209'],
+ ['exchangeIdentityCode','ffc1d58828f9b0bef336ed813b1551a6f4960d03e81d5107177f49b1d3957c8e'],
+ ['identityRequest','827a6885d1dcef3050a4aa2d806127458e20e07549734c477b326e11e912e69b']
+];
+
+// Exchange lookups, spent-code transaction and the two error responses.
+export const exchangeSites=[
+ ...exchangeHelpers.map(([name,hash])=>['ISSUER',name,hash,'generic-interpreter',[name]]),
+ ['ISSUER','(anonymous)','d3a5c787de791cc826d7e9e8e4a43909a89bec03a0839faa94ccc29e15c35e80','generic-host',['redeemIdentityCode']],
+ ['ISSUER','q','1c7f5ea55196f6f9e412c5f8f2fa8b429a925fb55626ae2590c3f80b7dbb81a7','generic-interpreter',['exchangeIdentityCode']],
+ ['ISSUER','n','670dded3b2603547f183836aa03cc60966cb369c03347c9a6a4cadd649f3c693','generic-interpreter',['identityRequest']]
+];

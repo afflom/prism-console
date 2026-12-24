@@ -1,4 +1,4 @@
-import {sharedEditorImage} from './proposal-decisions.mjs';
+import {sharedEditorImages} from './proposal-decisions.mjs';
 import {readbackContextImage} from './journey-readback.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
 import {operationImage,grantUiImage} from './operation-review.mjs';
@@ -147,6 +147,7 @@ export const sharedEnrollmentImage='5c182ab6df20fced8ddd62f04465e51454f5798965cc
 export const issuerUiImage='14b40ff41bcf5a710d8d19b878345eea071f8dde8af1b96bff3c4699cbd0b8df';
 export const streamIssuanceImage='b3ab72e8efc4c62b0678d777d4611393bd34ec3fc6c6a049056a37a66d0bcbde';
 export const issuerFormsImage='5809fabde3394de4f1eaa6a8eddb9ace357ea14573a9497c2834bc5e96ceb3ae';
+export const issuerExchangeImage='d3a4315b31726bc7f25004c184e579f9e9c7186ce929acf8788074e04c3b95ff';
 export const streamRetryImage='941a2dc8b11a5e8cff0b975c8e8874f9543a62f184182e033ad31aaaf1809f5b';
 export const streamSessionImage='1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c';
 export const privateRowsImage='05fb6138d196370426eb2225c036dabb8056d358d9755d7570eb6cdf276b309b';
@@ -190,7 +191,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===selfTestImage?testPageHelpers:(image===sharedEditorImage||image===proposalEditorImage||image===editorChoicesImage)?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===readbackContextImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===issuerFormsImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===selfTestImage?testPageHelpers:(sharedEditorImages.includes(image)||image===proposalEditorImage||image===editorChoicesImage)?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===readbackContextImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===issuerFormsImage||image===issuerExchangeImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;

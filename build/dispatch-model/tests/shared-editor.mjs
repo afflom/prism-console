@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {isDeepStrictEqual} from 'node:util';
 import {proposalEditorImage} from '../verifier/editor-choices.mjs';
-import {sharedEditorImage} from '../verifier/proposal-decisions.mjs';
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {sharedArtifactSites,sharedEditorImage} from '../verifier/proposal-decisions.mjs';
 import {streamIssuance,streamRetry} from '../verifier/browsing.mjs';
 import {readbackContext,defaultCompiled} from '../verifier/journey-readback.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
@@ -19,7 +20,8 @@ function load(name,pin){
  ]);
  const {callbacks,decisions}=runtimeReview(bundle);
  const sites=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {source:JSON.parse(bundle.assets[sourcePath].bodyText),bundle,declarations,sites,open:decisions.counts.modelTargetCallbacks};
+ const rows=callbacks.modules.find(m=>m.path==='/manager-app.js').rows;
+ return {rows,source:JSON.parse(bundle.assets[sourcePath].bodyText),bundle,declarations,sites,open:decisions.counts.modelTargetCallbacks};
 }
 const parent=load('proposal-editor',proposalEditorImage),child=load('shared-editor',sharedEditorImage);
 const expected=structuredClone(parent.source);
@@ -52,9 +54,25 @@ for(const [i,row] of child.sites.entries()){
   assert.deepEqual(row.slice(0,3),before.slice(0,3));
   changed.push(row[2]);
   console.log(row[2],row[3],row[4]?.owner??'open');
-  assert.equal(Boolean(row[4]),['subscribeSource','checkStream','readbackIs'].includes(row[2]));
+  assert.ok(row[4],row[2]);
  }
 }
 assert.deepEqual(changed.sort(),['checkOperations','checkStream','readbackIs','releaseReview','subscribeSource']);
-assert.equal(child.open,parent.open-1);
+assert.equal(child.open,parent.open-1-sharedArtifactSites.length);
+const page='/manager-app.js',tree=parse(child.bundle.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(child.bundle);
+const bare=structuredClone(child.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+check(page,structuredClone(bare),tree);
+assert.deepEqual(sharedArtifactSites.map(s=>s[1]),['releaseReview','checkOperations']);
+for(const [entry,name,hash,category,[owner]] of sharedArtifactSites){
+ const find=rows=>rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+ assert.equal(find(child.rows).name,name);
+ assert.deepEqual(find(child.rows).reviewed,{owner,category});
+ for(const change of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const copy=structuredClone(bare);
+  change(find(copy));
+  assert.throws(()=>check(page,copy,tree),/Unreviewed host helper|Moved host helper/);
+ }
+}
 console.log(child.sites.filter(r=>r[4]).length,'reviewed,',child.open,'open');
