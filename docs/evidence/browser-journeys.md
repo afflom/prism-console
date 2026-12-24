@@ -2700,3 +2700,30 @@ matched `4d9c29bc5193754e530e186b179e2134c4ab26013368de1f860aa6f8fc96bf64`,
 0 duplicates, 6 incomplete: `J-24`, durable `J-26`, `J-29`, and the
 three live holder checks; `releaseReady` false). Disposable rehearsal
 only; no public change or release signature occurred.
+
+### Signed-gateway J-28 remote MCP capture
+
+Remote ChatGPT `POST /mcp` calls do not pass through a Playwright
+browser tab. `#34` adds an optional `onExchange` tap on
+`publisher/gateway.mjs` (preserved across `reopen`, buffered once for
+`testnet.sock` streams, invoked only on authenticated `200` `POST /mcp`
+responses with matching `x-prism-installation` and `x-prism-ledger`
+headers) and forwards it through `publisher/on-demand.mjs` and
+`publisher/adapter.mjs`. `#27` adds `observeExchange(request, response,
+origin)` to `createSessionRecorder` in `verifier/browser-capture.mjs`,
+sharing the exact same J-28 pairing logic as `handleResponse` while
+enforcing both `x-prism-ledger` and `x-prism-installation` and never
+exporting raw bearer tokens or subject URIs. `verifier/hosted-browser.mjs`
+is unchanged so isolated rehearsals still report live ChatGPT consent
+outstanding.
+
+`tests/j28-gateway-capture.mjs` verifies remote `POST /mcp` calls over
+`testnet.sock` for two distinct subjects in both action and clean
+readback sessions with zero credential leakage (plus `browser-step-capture.mjs`
+negative controls). On both `f2d080a8` and `ffe562d1`, the consent
+script in `lib.drivers.edgeHost[2]` (`runConsentDialog`) signs an
+unaudienced `Bearer uor1.` token (`{publicKeyRaw, iat}`) for
+`POST /graphql`, which `checkInstallationBearer` rejects with `401` on
+bound private installations, leaving `select#ksel` empty and Approve
+disabled. `j28-gateway-capture.mjs` asserts that `observeView` and
+`sealJourneyObservation` fail closed until that source bug is fixed.

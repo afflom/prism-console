@@ -167,6 +167,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   const pageErrors=[];
   const extra=new Map();
   const bundle=bundleBytes&&JSON.parse(bundleBytes);
+  const bundleSha256=bundleBytes?sha(bundleBytes):null;
   const specs=bundle?browserSteps(bundle,JSON.parse(bundle.assets['/artifacts/console-ui-model.json'].bodyText).userJourneys):new Map();
   const controls=new Map();
   const operations=new Map();
@@ -208,6 +209,98 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   const recordOperation=(operation,evidence)=>{
     if(typeof operation!=='string'||!operation)return;
     operations.set(operation,evidence);
+  };
+
+  const recordAccountExchange=(key,spec,tool,json,authorization,meta)=>{
+    const content=json?.result?.structuredContent;
+    if(meta.httpStatus!==200||json?.error||json?.result?.isError||!content||content.errors?.length)return;
+    if(typeof authorization!=='string'||!/^Bearer \S+$/i.test(authorization))return;
+    const proof={...spec,...meta,method:'POST',operation:key,ok:true,authenticated:true,via:tool};
+    const bearer=sha(authorization);
+    if(tool==='who_am_i'){
+      identities.delete(bearer);
+      if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim()||content.uri!==content.uri.trim())return;
+      proof.subjectSha256=sha(content.uri);
+      identities.set(bearer,proof);
+    }else{
+      const rows=content.data?.prismSummaries;
+      const expected=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
+      if(!Array.isArray(rows)||!rows.length||canonical(rows).includes('1.34.0')||canonical(rows)!==canonical(expected))return;
+      proof.summariesSha256=sha(canonical(rows));
+      const identity=identities.get(bearer),summary=proof;
+      if(!identity)return;
+      identities.delete(bearer);
+      // A second token for the same account cannot complete J-28.
+      // Preserve both pairs, without exporting either token or URI.
+      if(accounts.size<2&&!accounts.has(identity.subjectSha256)&&
+          ![...accounts.values()].some(p=>p.bearer===bearer)){
+        accounts.set(identity.subjectSha256,{bearer,identity,summary});
+        if(accounts.size===2){
+          const pairs=[...accounts.values()].map(({identity,summary})=>({
+            subjectSha256:identity.subjectSha256,identityResponse:identity.responseDigest,
+            summaryResponse:summary.responseDigest,summariesSha256:summary.summariesSha256
+          }));
+          extra.set('/mcp#who_am_i',{...identity,pairs});
+          extra.set('/mcp#prismSummaries',{...summary,pairs});
+        }
+      }
+    }
+  };
+
+  const observeExchange=async(request,response,origin)=>{
+    let url;
+    try{url=new URL(request.url)}catch{return}
+    if(url.origin!==origin||url.pathname!=='/mcp')return;
+    const method=String(request.method??'').toUpperCase();
+    if(method!=='POST')return;
+    const reqHeaders=request.headers instanceof Headers?request.headers:new Headers(request.headers??{});
+    const resHeaders=response.headers instanceof Headers?response.headers:new Headers(response.headers??{});
+    try{observeHeaders(resHeaders)}catch{return}
+    if(bundleSha256&&resHeaders.get('x-prism-installation')!==bundleSha256){
+      responsesOffLedger++;
+      ledgerError=Error('Invalid x-prism-installation header');
+      return;
+    }
+    const authorization=reqHeaders.get('authorization');
+    if(!authorization||!/^Bearer \S+$/i.test(authorization))return;
+    const readBuf=async(target,isReq)=>{
+      if(typeof target.body==='string'||Buffer.isBuffer(target.body)||target.body instanceof Uint8Array){
+        return Buffer.from(target.body);
+      }
+      if(typeof target.clone==='function'){
+        return Buffer.from(await target.clone().arrayBuffer());
+      }
+      if(isReq&&typeof target.postData==='function')return Buffer.from(target.postData()??'');
+      if(typeof target.arrayBuffer==='function')return Buffer.from(await target.arrayBuffer());
+      return Buffer.alloc(0);
+    };
+    let reqBytes,resBytes;
+    try{
+      reqBytes=await readBuf(request,true);
+      resBytes=await readBuf(response,false);
+    }catch{return}
+    let req={},json=null;
+    try{req=JSON.parse(reqBytes.toString('utf8'))}catch{return}
+    try{json=JSON.parse(resBytes.toString('utf8'))}catch{return}
+    if(req.method!=='tools/call')return;
+    const tool=req.params?.name;
+    let key=null;
+    if(tool==='who_am_i'){
+      key='/mcp#who_am_i';
+    }else if(tool==='execute_graphql'){
+      const query=req.params?.arguments?.query;
+      if(typeof query!=='string'||!/^(?:query)?\{prismSummaries\}$/.test(query.replace(/\s/g,'')))return;
+      key='/mcp#prismSummaries';
+    }else return;
+    const spec=specs.get(key);
+    if(!spec)return;
+    const meta={
+      httpStatus:response.status,
+      ledgerSha256:verified.ledgerSha256,
+      requestDigest:sha(reqBytes),
+      responseDigest:sha(resBytes),
+    };
+    recordAccountExchange(key,spec,tool,json,authorization,meta);
   };
 
   const handleResponse=async(response,origin)=>{
@@ -269,38 +362,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
         continue;
       }
       if(key==='/mcp#who_am_i'||key==='/mcp#prismSummaries'){
-        const content=json?.result?.structuredContent;
-        if(status!==200||json?.error||json?.result?.isError||!content||content.errors?.length)continue;
-        const proof={...spec,...meta,method,operation:key,ok:true,authenticated:true,via:tool};
-        const bearer=sha(request.headers().authorization);
-        if(tool==='who_am_i'){
-          identities.delete(bearer);
-          if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim()||content.uri!==content.uri.trim())continue;
-          proof.subjectSha256=sha(content.uri);
-          identities.set(bearer,proof);
-        }else{
-          const rows=content.data?.prismSummaries;
-          const expected=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
-          if(!Array.isArray(rows)||!rows.length||canonical(rows).includes('1.34.0')||canonical(rows)!==canonical(expected))continue;
-          proof.summariesSha256=sha(canonical(rows));
-          const identity=identities.get(bearer),summary=proof;
-          if(!identity)continue;
-          identities.delete(bearer);
-          // A second token for the same account cannot complete J-28.
-          // Preserve both pairs, without exporting either token or URI.
-          if(accounts.size<2&&!accounts.has(identity.subjectSha256)&&
-              ![...accounts.values()].some(p=>p.bearer===bearer)){
-            accounts.set(identity.subjectSha256,{bearer,identity,summary});
-            if(accounts.size===2){
-              const pairs=[...accounts.values()].map(({identity,summary})=>({
-                subjectSha256:identity.subjectSha256,identityResponse:identity.responseDigest,
-                summaryResponse:summary.responseDigest,summariesSha256:summary.summariesSha256
-              }));
-              extra.set('/mcp#who_am_i',{...identity,pairs});
-              extra.set('/mcp#prismSummaries',{...summary,pairs});
-            }
-          }
-        }
+        recordAccountExchange(key,spec,tool,json,request.headers().authorization,meta);
         continue;
       }
       if(spec.kind==='model'){
@@ -376,6 +438,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     get responsesOffLedger(){return responsesOffLedger},
     get ledgerError(){return ledgerError},
     observeHeaders,
+    observeExchange,
     recordControl,
     recordOperation,
     async attachPage(page,origin){

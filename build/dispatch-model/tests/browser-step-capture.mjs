@@ -186,6 +186,57 @@ try{
    assert.deepEqual(traces.get(proof.evidence).pairs,pairs);
  }
  await cold.close();
+ // Direct gateway exchange capture for remote MCP clients (observeExchange).
+ const imageSha256=sha(bundleBytes);
+ const makeEx=(url,method,tool,structuredContent,bearer='disposable',query='query { prismSummaries }',headers={})=>{
+   const reqBody=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:tool,arguments:tool==='execute_graphql'?{query}:{}}});
+   const reqHeaders={'content-type':'application/json',...(bearer?{authorization:'Bearer '+bearer}:{})};
+   const resHeaders={'content-type':'application/json','x-prism-ledger':ledger.ledgerSha256,'x-prism-installation':imageSha256,...headers};
+   return [
+     {url,method,headers:reqHeaders,body:reqBody},
+     new Response(JSON.stringify({result:{structuredContent}}),{status:200,headers:resHeaders}),
+   ];
+ };
+ const gx=createSessionRecorder({ledger,bundleBytes});
+ // Negative controls: wrong origin, wrong path, unauthenticated, bad query, drift.
+ await gx.observeExchange(...makeEx('https://other.invalid/mcp','POST','who_am_i',identity),origin);
+ await gx.observeExchange(...makeEx(origin+'/graphql','POST','who_am_i',identity),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','GET','who_am_i',identity),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',identity,false),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,'disposable','{ userAgents }'),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',{data:{prismSummaries:snapshot.slice(1)}},'disposable'),origin);
+ // Single subject and same subject with second bearer cannot satisfy J-28.
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',identity,'tok-a'),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,'tok-a'),origin);
+ assert.equal(gx.evidenceForStep(who),null);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',identity,'tok-b'),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,'tok-b'),origin);
+ assert.equal(gx.evidenceForStep(who),null);
+ // Same bearer reused for second subject cannot satisfy J-28.
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',second,'tok-a'),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,'tok-a'),origin);
+ assert.equal(gx.evidenceForStep(who),null);
+ // Distinct second subject + distinct bearer completes the pair.
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',second,'tok-c'),origin);
+ await gx.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,'tok-c'),origin);
+ const gxPairs=gx.evidenceForStep(who).pairs;
+ assert.deepEqual(gxPairs.map(p=>p.subjectSha256),[sha(identity.uri),sha(second.uri)]);
+ assert.deepEqual(gxPairs,gx.evidenceForStep(summaries).pairs);
+ assert.equal(gx.ledgerError,null);
+ assert.equal(gx.responsesOffLedger,0);
+ assert.doesNotMatch(JSON.stringify(gx.evidenceForStep(who)),/tok-[abc]|uor:\/\/|disposable/i);
+ // Tampered x-prism-installation and x-prism-ledger are refused.
+ const badInst=createSessionRecorder({ledger,bundleBytes});
+ await badInst.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',identity,'tok-x',undefined,{'x-prism-installation':sha('wrong')}),origin);
+ assert.equal(badInst.responsesOffLedger,1);
+ assert.ok(badInst.ledgerError);
+ assert.equal(badInst.evidenceForStep(who),null);
+ const badLedger=createSessionRecorder({ledger,bundleBytes});
+ await badLedger.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',identity,'tok-y',undefined,{'x-prism-ledger':sha('wrong')}),origin);
+ assert.equal(badLedger.responsesOffLedger,1);
+ assert.ok(badLedger.ledgerError);
+ assert.equal(badLedger.evidenceForStep(who),null);
+ console.log('Remote gateway observeExchange verified two-subject pairing, redaction, and installation/ledger refusals');
  console.log('Multi-account route, selector and bearer requests verified in intercepted Chromium');
  console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');
 }finally{await browser.close()}
