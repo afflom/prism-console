@@ -2716,3 +2716,21 @@ all five negative controls before signing, legacy activation,
 interruption recovery to `1.51.0`, resume via `startWorkspace`, signed
 `installation.json` export and `verifyHandoff`, clean stop, and
 retirement.
+
+### Offline shell and catalog bytes
+
+The service worker refuses installation when any shell response
+requires no-cache or no-store. The shared slot and reviewed switch
+allow public revalidation for exactly seven shell GETs without query,
+cookie, authorization, range or draft-key headers. On the slot the
+response must also match the installed media type, body and pins and
+have no Vary or Set-Cookie. The reviewed switch applies this rule to
+static responses only. Recovery keeps its existing no-store policy.
+
+For embedded catalog media, bare GET and HEAD resolve against the
+selected image. The dynamic media route previously returned different
+bytes on the private slot. These responses stay outside the shell cache.
+Run `node tests/common-mcp-slot.mjs` and `node tests/cutover-graphql.mjs`.
+Both passed the seven exact-body checks, eight cache exclusions,
+binary body and empty HEAD checks, plus the existing transport tests.
+Chromium 156 verified J-09 twice on the disposable package.

@@ -19,7 +19,9 @@ export function packageCommon(out,bytes,modelBytes,oauthKeys,pins){
  // Inline the same adapter used by the reviewed serving route.
  const graph=read('publisher/graph-post.mjs').replace('export async function graphPost','async function graphPost');
  const common=read('publisher/common-slot.mjs').replace("import {graphPost} from './graph-post.mjs';\n",()=>graph);
- const imports=common.replace("import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';",'')
+ const shell=read('publisher/shell-cache.mjs').replace('export function shellRequest','function shellRequest');
+ const imports=common.replace("import {shellRequest} from './shell-cache.mjs';",()=>shell)
+   .replace("import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';",'')
    .replace("import {openMaterialized} from './materialized.mjs';",'');
  const model=read('verifier/testnet-origin.mjs').replace(/^import .*;$/gm,'');
  const pinned=[imports,model,previewAdapter(read('publisher/materialized.mjs'),bytes)].join('\n');

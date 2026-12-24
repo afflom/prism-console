@@ -2,6 +2,7 @@
 // The publisher supplies an atomic snapshot and the independent release verifier.
 // Never delegate to the embedded worker's mutable head resolver, even on a miss.
 import {createHash} from 'node:crypto';
+import {shellRequest} from './shell-cache.mjs';
 import {graphPost} from './graph-post.mjs';
 import assert from 'node:assert/strict';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -62,9 +63,10 @@ export function openCutover({origin,snapshot,selectServingBytes,onServed}){
      const current=select();
      if(entry!==cache||current.key!==entry.key||chosen.identity!==current.identity||chosen.reviewed!==current.reviewed)return unavailable();
      const {manifest,assets}=decoded;
-     const dynamic=!['GET','HEAD'].includes(req.method)||manifest.dynamicPaths?.includes(url.pathname)||
+     const media=current.reviewed&&url.pathname.startsWith('/media/')&&!url.search&&assets.has(url.pathname);
+     const dynamic=!['GET','HEAD'].includes(req.method)||!media&&(manifest.dynamicPaths?.includes(url.pathname)||
        manifest.dynamicPrefixes?.some(p=>url.pathname.startsWith(p))||
-       (manifest.previewParam&&url.searchParams.has(manifest.previewParam));
+       (manifest.previewParam&&url.searchParams.has(manifest.previewParam)));
      let reply;
      if(dynamic){
        const inputs={...decoded,compiled,publisherDirectory:current.directory};
@@ -88,7 +90,8 @@ export function openCutover({origin,snapshot,selectServingBytes,onServed}){
      if(onServed)onServed({installation:entry.key,kernelSha256:sha(decoded.wasmBytes),
        assets:Object.fromEntries([...assets].map(([path,a])=>[path,sha(a.body)]))});
      const headers=new Headers(reply.headers);
-     headers.set('cache-control','no-store');
+     const shell=current.reviewed&&!dynamic&&reply.status===200&&shellRequest(req,url);
+     headers.set('cache-control',shell?'public, max-age=0':'no-store');
      headers.set('x-prism-installation',entry.key);
      return new Response(reply.body,{status:reply.status,headers});
    }catch{

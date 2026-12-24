@@ -1,3 +1,4 @@
+import {checkShell} from './shell-cache.mjs';
 // Verify GraphQL envelope parity on openCutover for REVIEWED installations
 // (current.identity set) while preserving 1.51.0 archive behavior, 401
 // WWW-Authenticate passthrough, and response headers (x-prism-installation,
@@ -50,6 +51,7 @@ try{
    onServed:row=>served.push(row)
  });
 
+ await checkShell(req=>worker.fetch(req),origin,candidate,installation);
  const post=(path,body,headers={})=>worker.fetch(new Request(origin+path,{
    method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)
  }));

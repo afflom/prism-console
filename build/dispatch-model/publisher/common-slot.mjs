@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash,createPublicKey,KeyObject,webcrypto} from 'node:crypto';
 import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';
 import {openMaterialized} from './materialized.mjs';
+import {shellRequest} from './shell-cache.mjs';
 import {openStorage} from './storage.mjs';
 
 const mcpOauthRoutes=new Set([
@@ -80,6 +81,28 @@ export async function openCommonSlot({bytes,imageSha256,modelBytes,modelSha256,o
        return new Response(null,{status:503,headers:{'cache-control':'no-store'}});
      }
      if(boundAuth&&url.pathname==='/graphql'&&request.method==='POST')return graphPost(worker,request,env);
+     // The catalog points at an embedded binary. Never use a remote
+     // media resolver for bytes already present in the selected image.
+     if(boundAuth&&url.pathname.startsWith('/media/')&&!url.search&&
+        ['GET','HEAD'].includes(request.method)&&image.assets[url.pathname]?.bodyBase64){
+       const asset=image.assets[url.pathname],body=Buffer.from(asset.bodyBase64,'base64');
+       return new Response(request.method==='HEAD'?null:body,{headers:{
+         'content-type':asset.contentType,'content-length':String(body.length),'cache-control':'no-store',
+         'x-prism-installation':imageSha256,'x-prism-ledger':ledgerSha256}});
+     }
+     if(boundAuth&&shellRequest(request,url)){
+       const response=await worker.fetch(request,env);
+       const asset=image.assets[url.pathname==='/'?'/index.html':url.pathname];
+       const headers=new Headers(response.headers);
+       if(!asset||typeof asset.bodyText!=='string'||response.status!==200||response.redirected||
+          headers.has('vary')||headers.has('set-cookie')||headers.get('cache-control')!=='no-cache'||
+          headers.get('content-type')!==asset.contentType||headers.get('x-prism-installation')!==imageSha256||
+          headers.get('x-prism-ledger')!==ledgerSha256)return response;
+       const body=Buffer.from(await response.clone().arrayBuffer());
+       if(!body.equals(Buffer.from(asset.bodyText)))return response;
+       headers.set('cache-control','public, max-age=0');
+       return new Response(body,{headers});
+     }
      return worker.fetch(request,env);
    }};
  }catch(error){await db.close();throw error}

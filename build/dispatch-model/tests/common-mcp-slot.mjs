@@ -1,3 +1,4 @@
+import {checkShell} from './shell-cache.mjs';
 // Multi-origin private MCP OAuth binding tests for common-mcp.json.
 // Verifies stable defaults remain unchanged, unbound slots fail closed,
 // bound slots enforce origin-scoped discovery/OAuth/audience checks across
@@ -205,6 +206,7 @@ try{
    const {origin,slot,ledgerSha256,authorization,mcpJwk}=entry;
    const send=(path,init={})=>slot.fetch(new Request(origin+path,init));
 
+   await checkShell(req=>slot.fetch(req),origin,bytes,imageSha256,ledgerSha256);
    // Retired dynamic registration must reach the kernel rejection on
    // a bound slot only. Other verbs and neighboring paths stay blocked.
    const retired=await send('/oauth/register',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
