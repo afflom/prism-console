@@ -1724,3 +1724,31 @@ records for the full archive including 219 bundle parts, with no queue
 change. That diagnostic inventory and the smaller detached transport
 serve different purposes. Both exercises used disposable signers and
 a private ledger. Repeat on the selected bytes after the consent fix.
+
+### Browser evidence review signing action
+
+For the `#34` detached evidence review envelope (`statement.json` +
+binary `request.pae`), `verifier/evidence-signing-plan.mjs`,
+`publisher/evidence-signing-action.mjs`, and
+`publisher/evidence-signing-route.mjs` run alongside
+`publisher/signing-action.mjs` without altering candidate bytes or
+granting approval/publication authority. The action has zero imports,
+serves only `action.mjs`, `plan.json`, and `statement.json` under
+`/evidence-signing/<action-sha>/<plan-sha>/` with SRI pinning on the
+exact 1.51.0 HTML (`ef3aa270...`), checks non-extractable Ed25519
+custody and read-only `{ whoAmI }` only (no generic `gql()`, no
+mutations, no Rekor client), requires explicit review confirmation plus
+the 12-char `statementSha256` prefix, signs the exact binary DSSEv1
+`request.pae`, and downloads the private JSON envelope
+`{payloadType,publicKeyRaw,payloadBase64,signatureBase64}` locally
+without rendering it into the DOM or transmitting it.
+
+`tests/evidence-signing-action.mjs` and
+`tests/evidence-signing-browser.mjs` (disposable local custody and
+in-memory `{ whoAmI }` verifier only; zero live signatures, credentials,
+or publication) verify the envelope with `verifyEvidenceEnvelope` and
+`authenticateReview` (including optional `--release-evidence` cross-check
+against `#34`), refuse wrong custody keys, non-maintainers, unchecked
+confirmations, wrong digest prefixes, tampered/non-canonical statements,
+and wrong predicate/scope/route requests, and confirm the custody key
+remains non-extractable.
