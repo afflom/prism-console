@@ -88,6 +88,11 @@ try{
    assert.ok((await denied.json()).error);
  }
  console.log('GraphQL transport refused eight malformed inputs and two unauthorized reads');
+ const navigation=process.argv.indexOf('--navigation-root');
+ if(navigation>=0){
+   const {reviewNavigation}=await import(resolve(process.argv[navigation+1],'tests/replay-navigation.mjs'));
+   await reviewNavigation({bytes,installation:projection,gateway:req=>slot.fetch(req)});
+ }
  const preview=process.argv.indexOf('--preview-root');
  if(preview>=0){
    const entry=resolve(process.argv[preview+1],'tests/slot-preview.mjs');

@@ -2734,3 +2734,10 @@ Run `node tests/common-mcp-slot.mjs` and `node tests/cutover-graphql.mjs`.
 Both passed the seven exact-body checks, eight cache exclusions,
 binary body and empty HEAD checks, plus the existing transport tests.
 Chromium 156 verified J-09 twice on the disposable package.
+
+With #27 at f15d7725 and JOURNEYS pointing to its dispatch-model
+directory, append `--navigation-root "$JOURNEYS"` to the common-package
+command for inventory-browser.json. The e5be4969 package passed all
+15 signed navigation cases, each in two fresh browser contexts, and
+refused a different OAuth key commitment. The full private inventory
+still requires all 37 on one installation.
