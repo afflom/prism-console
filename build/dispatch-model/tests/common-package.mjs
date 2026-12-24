@@ -150,6 +150,19 @@ try{
    const forward=composeBrowserReviews({bytes,installation:projection},reviewParts);
    const reversed=composeBrowserReviews({bytes,installation:projection},[...reviewParts].reverse());
    assert.equal(reversed.reviewPin,forward.reviewPin);
+   const stableIndex=process.argv.indexOf('--stable-root');
+   if(stableIndex>=0){
+     const {browserOptions}=await import('../verifier/release-evidence-handoff.mjs');
+     const options=browser=>browserOptions({journeys:browserRoot,stable:process.argv[stableIndex+1],browser},bytes,projection);
+     const input={parts:reviewParts.toReversed(),reviewPin:forward.reviewPin};
+     await assert.rejects(options({...input,indexBytes:forward.indexBytes}),/Ambiguous browser/);
+     await assert.rejects(options({parts:reviewParts}),/Missing combined/);
+     await assert.rejects(options({...input,reviewPin:'0'.repeat(64)}),/Combined browser pin mismatch/);
+     await assert.rejects(options({...input,parts:[reviewParts[0],reviewParts[0]]}),/Overlapping/);
+     const merged=reviewHostedBrowser(await options(input));
+     assert.deepEqual(merged,reviewHostedBrowser({bytes,installation:projection,...forward}));
+     console.log('Private browser handoff reproduced, four invalid combinations refused');
+   }
    const combined=reviewHostedBrowser({bytes,installation:projection,...reversed});
    assert.equal(combined.observed.length,expectedCount);
    assert.equal(combined.incomplete.length,37-expectedCount);

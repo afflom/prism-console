@@ -10,7 +10,7 @@ import {assembleComponent} from './component.mjs';
 import {identify} from './subject.mjs';
 import {buildCapabilityTranscript,capabilitySubject,extractProtocolChecks,deriveAdvertisedCapabilities} from './capability-transcript.mjs';
 import {checkTranscript,projectWitness,releaseBinding,verifySubmission} from './release-evidence.mjs';
-import {readObservationFiles,reviewEvidence,statementFor,runAdmission} from './evidence-review.mjs';
+import {readObservationFiles,reviewEvidence,statementFor,runAdmission,signingBytes} from './evidence-review.mjs';
 import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 import {discoveryForHandoff} from './installation-discovery.mjs';
 import {reviewPublisherMachine} from './publisher-machine.mjs';
@@ -57,10 +57,18 @@ export async function inspectGeneration(raw,pin,report,standards){
  return {imageSha256:pin,capacity,capability,witness,inputChecks,refusedRanks,missing,releaseReady:false};
 }
 
-export async function browserOptions({stable,directory,browser},raw,installation){
+export async function browserOptions({stable,directory,browser,journeys},raw,installation){
  const {inventory}=await load(stable,'stable-release');
  const target=browser.successorBytes??raw;
- return {...browser,bytes:raw,installation,reviewStage:receipts=>inventory(target,receipts,directory)};
+ const context={bytes:raw,installation,successorBytes:browser.successorBytes,
+   reviewStage:receipts=>inventory(target,receipts,directory)};
+ if(!Object.hasOwn(browser,'parts'))return {...browser,...context};
+ assert.ok(!Object.hasOwn(browser,'indexBytes')&&!Object.hasOwn(browser,'load'),'Ambiguous browser capture');
+ assert.match(browser.reviewPin,/^[a-f0-9]{64}$/,'Missing combined browser pin');
+ const {composeBrowserReviews}=await load(journeys,'hosted-browser');
+ const combined=composeBrowserReviews(context,browser.parts);
+ assert.equal(combined.reviewPin,browser.reviewPin,'Combined browser pin mismatch');
+ return {...combined,...context};
 }
 
 // A process can review the same workspace twice, but cannot rebind its root.
@@ -137,14 +145,15 @@ export async function handoff(config,pin,submission){
  }
  const checked=await reviewEvidence(context,raw,files,final);
  assert.deepEqual(checked.capabilities.failed,[]);
- const type='application/vnd.in-toto+json';
- const pae=Buffer.concat([Buffer.from('DSSEv1 '+type.length+' '+type+' '+payload.length+' '),payload]);
+ const pae=signingBytes(payload);
  return {'final.json':final,'statement.json':payload,'request.pae':pae,
    'witness.json':Buffer.from(witness.body),'transcript.json':Buffer.from(capability.body)};
 }
 
 export async function verifiedRelease(config,pin,dir,envelope){
- return handoff(config,pin,{final:readFileSync(join(dir,'final.json')),payload:readFileSync(join(dir,'statement.json')),
+ const payload=readFileSync(join(dir,'statement.json'));
+ assert.ok(signingBytes(payload).equals(readFileSync(join(dir,'request.pae'))),'Different DSSE signing request');
+ return handoff(config,pin,{final:readFileSync(join(dir,'final.json')),payload,
    envelope:JSON.parse(readFileSync(envelope))});
 }
 if(import.meta.filename===process.argv[1]){

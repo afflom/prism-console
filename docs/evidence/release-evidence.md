@@ -474,6 +474,16 @@ to other branches refer to trusted build/dispatch-model directories.
 | capabilityReport | The independently regenerated transcript report's report field |
 | directory, reviewer, publicKey | Trusted publisher directory, maintainer URI and Ed25519 public KeyObject |
 
+For captures from separate holders on the same installation, pass
+`browser: {parts, reviewPin, successorBytes}`. Each part supplies its own
+`{indexBytes, reviewPin, load}` as above. Use the independently reviewed
+combined digest from #27's `PRISM_BROWSER_REVIEW_PARTS` replay as the outer
+`reviewPin`. Keep every loader scoped to its private capture directory and
+keep trusted pins, issuer keys and successor bytes outside those directories.
+The handoff replays each part and the canonical union against the same
+verified installation. Overlapping journeys, mismatched pins and mixed
+single-index and multipart inputs fail. The union still needs all 37 journeys.
+
 For the retained operator path, call
 `runOperatorMachine({workspace,config,running,signer})` from
 `publisher/operator-machine.mjs` while the isolated workspace is active.
@@ -507,7 +517,19 @@ Request reproduces the workspace and reviews both journey inventories
 and final admission before writing anything. It saves the two attached
 bodies, final.json, the canonical statement.json and the corresponding
 DSSE request.pae. Keep the directory private. The independent reviewer
-provides the envelope externally. Verification reruns the inputs, compares
+independently reproduces the request and compares the exact bytes before
+signing `request.pae` with the active maintainer Ed25519 key in their custody.
+Return the following JSON privately to the operator.
+
+| Field | Value |
+| --- | --- |
+| payloadType | `application/vnd.in-toto+json` |
+| publicKeyRaw | The trusted public JWK x in base64url |
+| payloadBase64 | Standard padded base64 of the exact canonical statement.json bytes |
+| signatureBase64 | Standard padded base64 of the 64-byte signature over request.pae |
+
+This signature covers the evidence review. The separate SCM approval still
+requires the maintainer. Verification checks the DSSE framing, reruns the inputs, compares
 the regenerated sealed bytes and statement, and calls verifySubmission.
 The #38 command calls verifiedRelease in process to consume exactly those
 bytes and review. No command submits a release.
