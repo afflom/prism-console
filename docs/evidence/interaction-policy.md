@@ -146,3 +146,11 @@ in the longer run made no observable difference. The false arm of
 `either(accountOk, profileOk, accountOk)` already receives a false account
 decision, so a missing field there is also falsy. Forcing that arm true
 changed the outcome. The control requires that difference.
+
+For the custody fallback run `node tests/namespace-page.mjs --shared-interactions`.
+The parent and child emitted the same refresh function. Seven ordinary paths
+and 20 invalidations passed. A failed key lookup passed a null key to the
+request adapter only while the signer, credential, lock and request ticket
+were current. Removing the fallback changed the observed events. Nine changes
+to the personal namespace policy were refused. The unmodeled fallback stays
+open on this image.
