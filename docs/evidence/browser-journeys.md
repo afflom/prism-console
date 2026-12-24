@@ -2116,3 +2116,38 @@ on the same token and a summary sent before identity verification.
 The synthetic review refused 454 altered cases, including a substituted
 first account with matching substituted facts. Neither exercise provides
 live ChatGPT authorization or a publisher assistant session.
+
+## Paired MCP and browser results on the declared runtime
+
+The [machine report](machine-declared.json) and [browser report](browser-declared.json)
+use the same unsigned b65ab7b1 input. This is the subject before
+attachment of the measured evidence pair. These fixture results cannot
+establish a hosted release.
+
+The native and portable engines agreed on 49 MCP journeys in 98
+observations. The run covered all 33 tools, 22 resources and five prompts
+in 649 requests across 99 sessions. The verifier refused 25 mutations
+and accepted one explicitly reviewed removal as a control. MJ-48 on this
+exact image still requires the two standards findings. A false success
+and the obsolete runtime failures were both rejected after recomputing
+the observation digest. The same raw replay produced identical summaries
+with the #27 verifier and the combined #27 and #34 verifier.
+
+The union covers 85 unique IDs because MJ-38 is shared. Ten of 36
+browser and MCP action comparisons retained the documented differences
+in account and admission responses. Six mismatched report pairs failed.
+The #34 release check refused the five incomplete browser outcomes, a
+relabeled fixture and 19 altered pairs. Use Node 22.23.2, Chromium
+141.0.7390.37 and the same CHROMIUM setting as the browser run.
+From build/dispatch-model run
+
+```sh
+export PRISM_REVIEW_IMAGE=unsigned
+node --max-old-space-size=1900 tests/machine-journeys.mjs --bundle build/unsigned.json
+node tests/paired-journeys.mjs
+node "$EVIDENCE/tests/release-journeys.mjs" build/unsigned.json ../../docs/evidence/browser-declared.json ../../docs/evidence/machine-declared.json
+```
+
+The first command writes a fresh local report using disposable identities.
+The last two check the recorded summary pair. EVIDENCE is the absolute
+dispatch-model directory on #34 at 6df03c22. Keep the raw reports private.

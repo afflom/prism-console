@@ -23,6 +23,7 @@ const engines=['native','portable'];
 // Entry shape: {id, change:'add'|'remove'|'steps', reviewer, reference}.
 export const reviewedChanges=[];
 
+const declaredInput='b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909';
 export function inventory(bundle){
  const doc=path=>JSON.parse(bundle.assets[path].bodyText);
  const manifest=doc('/mcp-manifest.json'),model=doc('/artifacts/prism-workspace-source.json');
@@ -142,6 +143,14 @@ function outcomes(id,v,c){
   return [bytes.length,rows];
  };
  const plain=([total,rows])=>[total,rows.map(r=>r.slice(0,4))];
+ // The declared runtime clears both authoring findings. The unsigned input
+ // must still refuse its pending standards witness on each engine.
+ if(id==='MJ-48'&&!c.publisher&&sha(JSON.stringify(bundle))===declaredInput){
+  const code='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';
+  assert.deepEqual(v[0],[false,[code,code]]);
+  assert.equal(v[1][0],policy.standards.length);
+  return;
+ }
  switch(id){
  case 'MJ-01':assert.deepEqual(v,[[version,kernel,manifest.tools.length],[b3('Machine ∆'),Buffer.byteLength('Machine ∆')]]);break;
  case 'MJ-02':assert.deepEqual(v.map(r=>[r[0],r[2],r[3],r[4]]),[[rule,true,true,[]],[rule,false,false,empty]]);assert.ok(v[0][1]>0&&v[0][1]===v[1][1]);break;
@@ -409,6 +418,15 @@ export function negatives(report,bytes,policy){
   ['unknown journey','unexpected-observation','a row for MJ-99',r=>{const row=structuredClone(pick(r,'MJ-01','native'));row.id='MJ-99';r.observations.push(row)}],
   ['partial run','omission','report marked partial',r=>{r.partial=true}]
  ];
+ if(sha(bytes)===declaredInput){
+  for(const [label,result] of [
+   ['false standards success',[true,[]]],
+   ['stale runtime refusal',[false,['UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN','UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN',
+    'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']]]
+  ])cases.push([label,'altered-effect','MJ-48 native with recomputed digest',r=>{
+   const row=pick(r,'MJ-48','native');row.evidence[0].value=result;digestOf(row);
+  }]);
+ }
  const out=[];
  for(const [name,reason,detail,plant] of cases){
   let got=null,message=null;
