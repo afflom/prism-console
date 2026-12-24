@@ -1,5 +1,6 @@
 // Each approved input has its own reports. Never fall back on a misspelled name.
 const images={
+  'unsigned':['migration-unsigned-b65ab7b1','b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909','27d92e8bd10b2b442a1b453cf4f24a1623950395cca15f9e8f3a8d4415822fea'],
   'combined-handoff':['migration-combined-1497af91','1497af91cb96844fcb7557fe88d8a802af7667542dfcd2318e843d71c1b9728b','79ff343c435c0eb808762cf69f186b368d204f0d27c8ae28d8d27d48fbf950c9'],
   'studio-handoff':['migration-studio-6e22e126','6e22e12603411e93ac0a787d2b4b6f42de2c00018cd8a7a0917226c1f634f962','5c7c79c3e976633b69d9a67ad16eabee8a201a0f84810399e982900e183eb97c'],
   'handoff-files-child':['migration-browser','197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd','8a59e62d1c26c5497ea76c3ee1e758aec8ced2611430d2eda3f8008cdc077c07'],
