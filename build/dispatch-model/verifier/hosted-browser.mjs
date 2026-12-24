@@ -46,7 +46,7 @@ export function reviewDraftRebase(root,{initial,parent,promotions}){
  }
  assert.equal(parent,baseRevision);
 }
-function verifyOutcome(id,observed,bundle,bytes){
+function verifyOutcome(id,observed,bundle,bytes,installation){
  const model=name=>JSON.parse(bundle.assets[name].bodyText);
  const catalog=()=>model('/catalog/uor-foundation.json');
  const hash=value=>'blake3:'+Buffer.from(blake3(value)).toString('hex');
@@ -205,7 +205,7 @@ function verifyOutcome(id,observed,bundle,bytes){
  case 'J-23-mcp-oauth-cimd-compliance':
  case 'J-20-admission-stub-and-component-intent':
  case 'J-22-wasm-admission-planted-defect-rejection':
-   verifyAdmissionObservation(id.slice(0,4),observed,bundle);
+   verifyAdmissionObservation(id.slice(0,4),observed,bundle,installation);
    break;
  case 'J-07-profile-custody-onboarding':
    assert.equal(observed.algorithm,'Ed25519');
@@ -293,7 +293,7 @@ function verifyOutcome(id,observed,bundle,bytes){
  }
 }
 
-function checkStep(e,id,session,control,ledger,spec,bundle){
+function checkStep(e,id,session,control,ledger,spec,bundle,namespace){
  assert.equal(e.type,'prism.browser.step-evidence.v1');
  assert.equal(e.id,id);
  assert.equal(e.session,session);
@@ -351,7 +351,10 @@ function checkStep(e,id,session,control,ledger,spec,bundle){
      assert.equal(e.method,spec.path==='/mcp'?'POST':'GET');
      assert.equal(e.httpStatus,200);
      assert.equal(e.ok,true);
-     if(e.method==='GET')assert.equal(e.responseDigest,sha(bundle.assets[spec.path].bodyText));
+     if(e.method==='GET'){
+       const body=namespace&&spec.path==='/.well-known/jwks.json'?namespace:bundle.assets[spec.path].bodyText;
+       assert.equal(e.responseDigest,sha(body));
+     }
      return;
    }
    if(id==='J-26-zero-trust-user-isolation-and-threat-model'){
@@ -457,6 +460,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      assert.equal(record.type,'prism.browser.observation.v1');
      assert.equal(record.postcondition,postcondition);
      const {session,readback}=record;
+     const namespaces=new Map();
      distinct(session.id,readback.id);
      for(const run of [session,readback]){
        assert.equal(run.clean,true);
@@ -467,7 +471,8 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
        const observed=proof.observed;
        assert.ok(observed&&typeof observed==='object'&&!Array.isArray(observed)&&Object.keys(observed).length);
        same(proof,{id,subject,session:run.id,postcondition,observed});
-       verifyOutcome(id,observed,bundle,bytes);
+       verifyOutcome(id,observed,bundle,bytes,installation);
+       if(id.startsWith('J-25-')&&installation.oauthJwksSha256)namespaces.set(run.id,observed.jwksText);
        same(observed.facts??{},record.facts);
        assert.equal(sha(canonical({id,postcondition,observed})),digest(review.expectedOutcome));
        assert.equal(run.passed,true);
@@ -480,7 +485,7 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
          const proof=open(load(step.trace),step.trace);
          same(proof,{id,subject,session:run.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
          const action=open(load(proof.evidence),proof.evidence);
-         checkStep(action,id,run.id,step.control,ledger,specs.get(step.control),bundle);
+         checkStep(action,id,run.id,step.control,ledger,specs.get(step.control),bundle,namespaces.get(run.id));
          if(id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'&&step.control.startsWith('/mcp#')){
            const {pairs}=action;
            same(pairs.map(p=>p.subjectSha256),[record.facts.first,record.facts.second]);

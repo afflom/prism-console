@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-export async function offlineCase(page,context,origin,disconnect){
- page.setDefaultTimeout(12000);
+export async function offlineCase(page,context,origin,disconnect,timeout=12000){
+ page.setDefaultTimeout(timeout);
  await page.goto(origin+'/#settings');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const installed=await page.evaluate(async()=>{

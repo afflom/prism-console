@@ -2594,3 +2594,31 @@ recorded 137 probe rejections. The handoff correctly stopped before
 asset staging in the absence of independent verification. J-24,
 J-28, J-29, J-32 and J-33 remain incomplete on this fixture. Separate
 disposable publisher sessions cannot fill those rows.
+
+### Signed navigation on the shared package
+
+From the #34 dispatch-model directory with Node 22.23.2 and Chromium
+156.0.8078.79, set JOURNEYS to this branch’s dispatch-model directory.
+
+```sh
+node --max-old-space-size=3400 tests/common-package.mjs \
+  --bundle build/inventory-browser.json --navigation-root "$JOURNEYS"
+```
+
+On e5be4969 the signed gateway passed all 15 navigation journeys in two
+fresh contexts each. The browser used the verified origin and rejected
+responses missing either installation or ledger pin. A second review
+with a different OAuth key digest failed J-25. The public key set is
+checked against the signed request, with wire bytes retained for the
+response digest and ETag. J-23 compares discovery and client metadata
+after rebinding the modeled origin. Installations without that binding
+still require the image's namespace keys and metadata.
+
+The first runs exposed three transport issues. J-23 received 503 for
+retired registration. J-09 could not install the service worker with
+no-cache shell responses. J-05 received catalog bytes that differed
+from the selected asset. The corrected route passed all three checks
+and the remaining navigation controls. The ten-suite fixture diagnostic
+still reproduced browser-inventory-browser.json byte for byte.
+This is a separate disposable installation. It contributes no rows
+to a different ledger's browser or provider report.

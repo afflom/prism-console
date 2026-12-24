@@ -1,3 +1,4 @@
+import {checkedOrigin} from '../verifier/browser-installation.mjs';
 import {verifyAdmissionObservation} from '../verifier/admission.mjs';
 import {offlineCase} from './offline-case.mjs';
 import {blake3} from '@noble/hashes/blake3';
@@ -23,8 +24,9 @@ export const navigationIds=['J-23-mcp-oauth-cimd-compliance','J-20-admission-stu
  'J-11-in-prism-compiler','J-18-semantic-browser-rendering',
  'J-15-profile-drawer-quick-controls','J-19-no-redundant-launcher-chrome'];
 
-export async function slotNavigation({bundleBytes,origin,installation,files,engine}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotNavigation({bundleBytes,origin,installation,files,engine,gateway}){
+ if(gateway)assert.equal(origin,checkedOrigin(installation.origin));
+ else assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const store={writeCanonical:value=>{
@@ -35,23 +37,35 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
  try{
    assert.equal(engine,'Chromium '+browser.version());
    const rows=[];
-   for(const id of separateNamespace(bundleBytes)?[machineJourney,...navigationIds]:navigationIds){
+   for(const id of installation.oauthJwksSha256||separateNamespace(bundleBytes)?[machineJourney,...navigationIds]:navigationIds){
      const spec=journeySpec(bundleBytes,id),prefix=id.slice(0,4);
      const inspect=async()=>{
        const rec=createSessionRecorder({bundleBytes,ledger:subject.ledger});
        const offline=prefix==='J-09';
        // Only HTTPS triggers the packaged controller's registration path.
        // Relay that isolated model origin exclusively to the loopback slot.
-       const site=offline?'https://bridge.test':origin;
+       const site=offline&&!gateway?'https://bridge.test':origin;
        let disconnected=false;
        const context=await browser.newContext({serviceWorkers:offline?'allow':'block',permissions:['clipboard-read','clipboard-write']});
        try{
          const page=await context.newPage(),errors=[];
-         page.setDefaultTimeout(8000);
+         page.setDefaultTimeout(gateway?120000:8000);
          page.on('console',m=>{if(m.type()==='error'&&!disconnected)errors.push(m.text())});
          await context.route('**/*',async route=>{
            if(disconnected)return route.abort('internetdisconnected');
            const url=new URL(route.request().url());
+           if(gateway){
+             const media=url.href==='https://prism.uor.foundation/media/layers.mp3';
+             if(url.origin!==origin&&!media)return route.abort();
+             const request=route.request();
+             const response=await gateway(new Request(media?origin+url.pathname:url.href,{
+               method:request.method(),headers:request.headers(),body:request.postDataBuffer()}));
+             assert.equal(response.headers.get('x-prism-installation'),subject.imageSha256,prefix+' '+url.pathname+' '+response.status);
+             assert.equal(response.headers.get('x-prism-ledger'),subject.ledger.ledgerSha256);
+             const body=Buffer.from(await response.arrayBuffer());
+             if(media)assert.ok(body.equals(Buffer.from(JSON.parse(bundleBytes).assets[url.pathname].bodyBase64,'base64')));
+             return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body});
+           }
            if(offline){
              if(url.origin!==site)return route.abort();
              const response=await route.fetch({url:origin+url.pathname+url.search,maxRedirects:0});
@@ -76,11 +90,12 @@ export async function slotNavigation({bundleBytes,origin,installation,files,engi
              const status=code=>'Failed to load resource: the server responded with a status of '+code;
              assert.deepEqual(errors.sort(),[status('410 (Gone)'),...Array(4).fill(status('400 (Bad Request)'))].sort());
            }else assert.deepEqual(errors,[]);
-           verifyAdmissionObservation(prefix,observed,JSON.parse(bundleBytes));
+           if(prefix==='J-25'&&installation.oauthJwksSha256)observed.jwksText=JSON.stringify(observed.jwks);
+           verifyAdmissionObservation(prefix,observed,JSON.parse(bundleBytes),installation);
            return {rec,observed};
          }
          if(offline){
-           const {installed,views,after}=await offlineCase(page,context,site,()=>{disconnected=true});
+           const {installed,views,after}=await offlineCase(page,context,site,()=>{disconnected=true},gateway?120000:12000);
            assert.equal(installed.worker,site+'/sw.js');
            assert.deepEqual(errors,[]);
            await rec.flush();
