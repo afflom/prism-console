@@ -16,7 +16,7 @@ export function signedSessions(installation,database,reopen){
    let gateway,engine,previous,directory,cold=0,outbound=0;
    const db=new DatabaseSync(database,{readOnly:true});
    const prior=db.prepare('SELECT coalesce(max(n),-1) AS n FROM entries').get().n;
-   const entries=()=>db.prepare('SELECT body FROM entries WHERE n>? ORDER BY n').all(prior);
+   const entries=()=>db.prepare('SELECT n,body FROM entries WHERE n>? ORDER BY n').all(prior);
    async function start(next){
      assert.ok(['native','portable'].includes(next));
      const compile=WebAssembly.compile;
@@ -30,9 +30,9 @@ export function signedSessions(installation,database,reopen){
    return {close:()=>db.close(),async ask(m){
      if(m.directory){directory=m.directory;return start(first)}
      if(m.restart)return start(m.restart);
-     if(m.ledger)return {posts:entries().map(({body})=>{
+     if(m.ledger)return {posts:entries().map(({n,body})=>{
        const record=Buffer.from(Buffer.from(JSON.parse(body).spec.content.envelope.payload,'base64').toString(),'base64');
-       return {recordSha256:sha(record),leaks:m.ledger.filter(marker=>record.includes(marker)).length};
+       return {logIndex:n,recordSha256:sha(record),leaks:m.ledger.filter(marker=>record.includes(marker)).length};
      })};
      if(m.replay)return previous;
      const req=new Request(m.url,{method:m.method,headers:m.headers,body:m.body,redirect:'error'});

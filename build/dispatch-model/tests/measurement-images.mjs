@@ -1,6 +1,7 @@
 // Local measurements only. A row binds both the exact bundle and its source.
 // The two historical size-only runs predate signed refusal replays.
 const images=new Map([
+ ['inventory-browser',['f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','blake3:8a2e8896931d1314f2b2587b09c9aa8d2a043b824a861a1ecb29dbd1a39144c9']],
  ['compact-successor',['b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03','blake3:3e51266fdfe3626d03ac1632acafb6c3bea53081dc374b0d5e8d06a066ea2d23']],
  ['bound-successor',['8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a','blake3:3835d913dbabdd7d4e40eaf5ac1350177eb645b7f73487a63ae10e6407870c65']],
  ['bound-browser',['07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416','blake3:d06d9274674788c95d1bedff73f5e7828fa4ca30cb21a0edcfccda53a6072fea']],
@@ -62,6 +63,6 @@ export const reviewPins=Object.freeze({
 });
 
 // Expect all capabilities to pass only for these exact reviewed inputs.
-const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor','parent-successor','bound-browser','bound-successor','compact-successor'];
+const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor','parent-successor','bound-browser','bound-successor','compact-successor','inventory-browser'];
 export const declaredImage=name=>declared.includes(name);
 export const declaredDigest=digest=>declared.some(name=>reviewPins[name]===digest);

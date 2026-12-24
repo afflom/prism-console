@@ -1,3 +1,4 @@
+import {previewAdapter} from './preview-adapter.mjs';
 // Materialize a shared Testnet package from independently reviewed inputs.
 // Only public model and key data travel with the immutable package.
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ export function packageCommon(out,bytes,modelBytes,oauthKeys,pins){
  const imports=common.replace("import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';",'')
    .replace("import {openMaterialized} from './materialized.mjs';",'');
  const model=read('verifier/testnet-origin.mjs').replace(/^import .*;$/gm,'');
- const pinned=[imports,model,read('publisher/materialized.mjs')].join('\n');
+ const pinned=[imports,model,previewAdapter(read('publisher/materialized.mjs'),bytes)].join('\n');
  const entry=`import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
