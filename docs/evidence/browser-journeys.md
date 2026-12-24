@@ -2577,3 +2577,20 @@ fixture only. The independent verifier accepted 49 journeys on both
 engines, 36 shared-action comparisons with the known differences, and six
 sweep calls. It rejected 25 altered reports. Pair review with the earlier
 browser inventory still reports five incomplete journeys.
+
+### Compact inventory browser fixture
+
+```sh
+export PRISM_REVIEW_IMAGE=inventory-browser
+node tests/reviewed-browser.mjs
+node tests/browser-inventory-review.mjs --diagnostic
+```
+
+[Browser inventory](browser-inventory-browser.json) records the ten
+suites on f2d080a8 with Node 22.23.2 and Chromium 156.0.8078.79.
+Navigation and handoff were rerun individually after timeouts under
+load. The review counted 32 of 37, rejected nine altered reports and
+recorded 137 probe rejections. The handoff correctly stopped before
+asset staging in the absence of independent verification. J-24,
+J-28, J-29, J-32 and J-33 remain incomplete on this fixture. Separate
+disposable publisher sessions cannot fill those rows.
