@@ -1,0 +1,102 @@
+// Test the declared ledger checkpoint predicate on a disposable installation.
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {sha} from '../verifier/hosted-browser.mjs';
+import {withDisposableWorkspace} from './disposable-workspace.mjs';
+import {parseExpressionAt} from 'acorn';
+import {runInNewContext} from 'node:vm';
+export function parentCheckpoint(file){
+const raw=readFileSync(file);
+assert.equal(sha(raw),'59f703bf36fe04c05b6c236f836ea7d27f129512a848ae6f597a32a2fb05ab61');
+const parent=JSON.parse(raw);
+assert.equal(parent.status,'promoted');
+assert.equal(parent.targetVersion,'1.51.0');
+assert.equal(parent.candidateRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
+const image='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
+assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
+const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+const subject='uor://test-review/agents/checkpoint',publicKeyRaw=publicKey.export({format:'jwk'}).x;
+const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
+return {issuedCertificates:[{certificate}],async restore(slot){
+ assert.match(slot.origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
+ const {installed}=slot;
+ assert.equal(installed.imageSha256,image);
+ assert.equal(sha(slot.image),image);
+ const ledger=installed.ledger.ledgerSha256;
+ let id=0;
+ async function call(name,args){
+   const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   const authorization='Bearer '+msg+'.'+sign(null,Buffer.from(msg),privateKey).toString('base64url');
+   const res=await slot.fetch(new Request(installed.origin+'/mcp',{method:'POST',
+     headers:{authorization,'content-type':'application/json',accept:'application/json, text/event-stream'},
+     body:JSON.stringify({jsonrpc:'2.0',id:++id,method:'tools/call',params:{name,arguments:args}})}));
+   assert.equal(res.headers.get('x-prism-installation'),image);
+   assert.equal(res.headers.get('x-prism-ledger'),ledger);
+   const rpc=await res.json();
+   assert.equal(rpc.id,id);
+   if(res.status===400)assert.fail("HTTP 400 "+rpc.error?.message);
+   assert.equal(res.status,200);
+   assert.ok(rpc.result&&!rpc.result.isError,name+' '+JSON.stringify(rpc.error??rpc.result?.structuredContent)?.slice(0,160));
+   return rpc.result.structuredContent;
+ }
+ async function gql(query,variables={}){
+   const result=await call('execute_graphql',{query,variables});
+   assert.ok(!result.errors?.length,JSON.stringify(result.errors)?.slice(0,160));
+   return result.data;
+ }
+ const queue=()=>gql('query {workspace {version revision} releaseProposals {candidateUuid status}}');
+
+ const before=await queue();
+ assert.equal(before.workspace.revision,parent.candidateRevision);
+ assert.equal(before.workspace.version,'1.52.0');
+ const {checkpointPredicate}=JSON.parse(JSON.parse(slot.image).assets['/artifacts/uor-kernel-bundle-manifest.json'].bodyText);
+ assert.equal(checkpointPredicate,'https://uor.foundation/predicates/ledger-checkpoint/v1');
+ const snapshot=JSON.parse(JSON.parse(slot.image).assets['/mcp-snapshot.json'].bodyText);
+ const uri=snapshot.workspace.uri;
+ assert.ok(uri);
+ const subjects=[{name:uri,digest:{sha256:sha(uri+'#pure-kappa-ledger-v1')}}];
+ const _type='https://in-toto.io/Statement/v1';
+ const stateSnapshot={version:parent.targetVersion,revision:parent.candidateRevision};
+ async function submit(checkpointRevision){
+   const stmt={_type,subject:subjects,predicateType:checkpointPredicate,predicate:{checkpointRevision,stateSnapshot}};
+   const text=Buffer.from(JSON.stringify(stmt)),payloadBase64=text.toString('base64');
+   const payloadType='application/vnd.in-toto+json';
+   const pae=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+text.length+' '),text]);
+   const d={payloadType,payloadBase64,publicKeyRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
+   return gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d});
+ }
+ assert.deepEqual(before.releaseProposals,[]);
+ await assert.rejects(submit('0'.repeat(64)),/HTTP 400 .*Bad checkpoint/);
+ assert.deepEqual(await queue(),before);
+ const result=await submit(parent.candidateRevision);
+ assert.equal(result.submitGraphDelta.admitted,true);
+ const check=async()=>{
+   const after=await queue();
+   assert.deepEqual(after.workspace,stateSnapshot);
+   assert.deepEqual(after.releaseProposals,[]);
+   return after.workspace;
+ };
+ await check();
+ await slot.restart();
+ await check();
+ console.log('Signed parent checkpoint restored 1.51.0 after restart, stale revision refused, empty proposal queue');
+ return async plan=>{
+   const workspace=await check();
+   const app=JSON.parse(slot.image).assets['/manager-app.js'].bodyText;
+   const start=app.indexOf('function cmpSemver(');
+   assert.ok(start>=0);
+   const compare=runInNewContext('('+app.slice(start,parseExpressionAt(app,start,{ecmaVersion:'latest'}).end)+')');
+   assert.equal(plan.parentRevision,workspace.revision);
+   const target=plan.finish.arguments.targetVersion;
+   assert.equal(target,'1.52.0');
+   assert.ok(compare(target,workspace.version)>0);
+   assert.equal(plan.releaseReady,false);
+   console.log('SDK target newer than restored workspace. Independent review remains pending.');
+ };
+}};
+}
+if(process.argv[1]===import.meta.filename){
+ const fixture=parentCheckpoint(process.argv[2]);
+ await withDisposableWorkspace(fixture.restore,undefined,fixture.issuedCertificates);
+}

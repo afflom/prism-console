@@ -2246,3 +2246,39 @@ That archive has the same 2,098,697 bytes in length as a27b7908 but
 different contents. The inline plan grows to 395 rows. The detached
 groups still contain 60, 60, 47 and 67 rows. This comparison leaves the
 saved private draft and its pending review unchanged.
+
+### J-29 version selection and signed parent checkpoint
+
+Use Node 24.22.3 with the J-29 image settings above and STABLE pointing
+to the #38 dispatch-model directory at 299c4348.
+
+```sh
+node --max-old-space-size=3900 tests/handoff-version.mjs
+node tests/handoff-checkpoint.mjs "$STABLE/../../docs/evidence/promoted-151.json"
+```
+
+A fresh disposable publisher and the same slot after restart both report
+1.52.0 at daafc388. The 52 declared edits have no source version setter.
+A matching targetVersion passes on both engines. Both produce a handoff
+target of 1.52.0, which compares equal to the workspace version. Each
+engine refused five alternatives before producing an upload or finish.
+
+| Request | Refusal |
+| --- | --- |
+| targetVersion 1.53.0 | VERSION_MISMATCH |
+| context.version or context.targetVersion | UNSUPPORTED_WORKSPACE_FIELD |
+| setVersion | UNSUPPORTED_EDIT |
+| setProjection on compiler.handoff | PROTECTED_COMPOSITION |
+
+The second test uses an ephemeral maintainer on loopback and the ledger
+checkpoint predicate from the installed kernel bundle manifest. The
+two fields come from the pinned 1.51.0 promotion record at daafc388.
+An independently signed stale revision failed with HTTP 400 and
+“Bad checkpoint”, leaving the workspace unchanged. The valid checkpoint
+went through submitGraphDelta. A new query before and after restart
+returned 1.51.0 at daafc388 and an empty release queue. The installation
+and ledger headers remained pinned. No response was substituted.
+
+This restores only the parent version and revision in a new disposable
+ledger. It does not import the live directory, recreate the full parent
+state or change which image the publisher serves.
