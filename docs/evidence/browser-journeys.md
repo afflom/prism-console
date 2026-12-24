@@ -2309,3 +2309,34 @@ alone cannot complete J-29.
 The full J-24 run also passed on 23d751bf with the default lifecycle
 enabled. It checked 200 lifecycle responses, then reproduced the focused
 preview and readback results above with all six alterations refused.
+
+### Revision replay on the common publisher image
+
+Start with build/common-host.json from #34 at 9296e8a7. The exact input
+is f8d4d399fcce4eac50bd287684a39cf401312b4326b91472d85e2d0cc7ad97f6.
+From build/dispatch-model, set RELEASE to #34's dispatch-model directory
+and PARENT to #38's docs/evidence/promoted-151.json. Run with Node 22.23.2.
+
+```sh
+node bootstrap/common-replay.mjs
+node tests/replay-rebuild.mjs
+node tests/common-replay.mjs "$RELEASE" "$PARENT"
+```
+
+The compiler first builds the new guard using the prior policy. Only
+the new compiler consumes the new policy. The generated image is
+8,235,917 bytes with SHA-256
+d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01
+and kernel 58e069d129e75d078ff51cd431aa2ad3d018e27b1a6e34564b483573464aeefa.
+Replay reads only the private publisher directory at the declared
+snapshot address and exact /proposals.json path. No IPNS resolution is
+performed. The test rejects a different address, both path substitutions,
+absent directory, an altered signature input and a delegated grant.
+
+The disposable materialized worker used a private SQLite ledger and
+signed maintainer checkpoint. It refused a stale revision and restored
+1.51.0 after restart. The four chunk policy edits produced
+f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd.
+The revision matched the reference and was user admissible. Release
+readiness remained false. This machine test does not exercise the
+browser button, independent staging, public OAuth or SCM approval.

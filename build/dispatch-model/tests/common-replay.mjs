@@ -1,0 +1,80 @@
+// Isolated publisher, no provider or external ledger access.
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
+import {parentCheckpoint} from './handoff-checkpoint.mjs';
+import {parameters} from './replay-inputs.mjs';
+import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
+import {sha} from '../verifier/hosted-browser.mjs';
+const [root,parent]=process.argv.slice(2);
+const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs'));
+const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
+const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
+const bytes=readFileSync('build/common-replay.json'),imageSha256=sha(bytes);
+assert.equal(imageSha256,'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
+process.env.PRISM_DISPOSABLE_IMAGE_SHA256=imageSha256;
+const fixture=parentCheckpoint(parent);
+const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
+const {proposalIpns:ipns}=JSON.parse(doc.assets['/mcp-snapshot.json'].bodyText);
+const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {replayEffect};');
+const directory={...fixtureDirectory(),issuedCertificates:fixture.issuedCertificates};
+const state={publisherDirectory:directory};
+const request={op:'fetch_ipns',path:'/proposals.json',ipns};
+assert.equal((await host.replayEffect(state,request)).status,200);
+for(const change of [{path:'/other'},{ipns:'remote'},{path:'proposals.json'}])
+ await assert.rejects(host.replayEffect(state,{...request,...change}),/not permitted/);
+await assert.rejects(host.replayEffect({},request));
+const pair=generateKeyPairSync('ed25519'),text='local checkpoint';
+const verify={op:'ed25519_verify',text,publicKeyRaw:pair.publicKey.export({format:'jwk'}).x,
+ signatureBase64:sign(null,Buffer.from(text),pair.privateKey).toString('base64')};
+assert.deepEqual(await host.replayEffect(state,verify),{ok:true});
+assert.deepEqual(await host.replayEffect(state,{...verify,text:'altered'}),{ok:false});
+await assert.rejects(host.replayEffect(state,{...verify,text:'uor_cap1.fake'}),/not permitted/);
+const records=JSON.parse(readFileSync('models/compiler-release-lineage.json'));
+const first=[records[0],replaceWidth(source.runtime.services['compiler.chunks'])];
+const edits=[...first,records[1],checkpointWidth(first)];
+const modelBytes=readFileSync('tests/peer-origin.json');
+const {origin,peerAudience}=readTestnetOrigin(modelBytes,'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
+const ledgerSha256=randomBytes(32).toString('hex'),folder=mkdtempSync(join(tmpdir(),'replay-')),database=join(folder,'ledger');
+let worker;
+try{
+ initialize(database,ledgerSha256);
+ const restart=async()=>{
+   await worker?.close();
+   const db=openStorage(database,ledgerSha256);
+   const installation=Object.freeze({origin,peerAudience,ledgerId:ledgerSha256,workspaceLedger:db.service,
+     jwksPath:'/oauth/identity/jwks.json'});
+   const runtime=await openMaterialized(doc,doc.assets['/artifacts/edge-translator-shim.js'].bodyText,imageSha256,installation);
+   const env={PRISM_DIRECTORY:directory,PRISM_WORKSPACE_LEDGER:db.service,PRISM_LEDGER_ID:ledgerSha256};
+   worker={close:db.close,fetch:req=>runtime.fetch(req,env)};
+ };
+ await restart();
+ const slot={origin,image:bytes,installed:{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>worker.fetch(req),restart};
+ await fixture.restore(slot);
+ async function call(name,args){
+   const res=await slot.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
+   assert.equal(res.status,200);
+   assert.equal(res.headers.get('x-prism-installation'),imageSha256);
+   assert.equal(res.headers.get('x-prism-ledger'),ledgerSha256);
+   const {result,error}=await res.json();
+   assert.ok(result&&!result.isError,error?.message??result?.structuredContent?.code);
+   return result.structuredContent;
+ }
+ const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
+ assert.equal(sha(JSON.stringify(built.bundle)),'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
+ console.log('Four edits',sha(JSON.stringify(built.bundle)));
+ const result=await call('prism_verify_testnet',parameters(built));
+ console.log('Revision',result.allPassed,result.userAdmissible,result.replay?.matched,result.specVersion,result.releaseReady);
+ assert.equal(result.allPassed,true);
+ assert.equal(result.plantedDefectsCaught,52);
+ assert.equal(result.plantedDefectsTotal,52);
+ assert.equal(result.specVersion,'1.52.0');
+ assert.equal(result.reviewSubjectBlake3,built.reviewSubjectBlake3);
+ assert.equal(result.userAdmissible,true);
+ assert.equal(result.replay.matched,true);
+ assert.equal(result.releaseReady,false);
+}finally{await worker?.close();rmSync(folder,{recursive:true,force:true})}

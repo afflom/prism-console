@@ -13,13 +13,15 @@ const parent=JSON.parse(raw);
 assert.equal(parent.status,'promoted');
 assert.equal(parent.targetVersion,'1.51.0');
 assert.equal(parent.candidateRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
-const image='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
+const common=process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01';
+const image=common?'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01':'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const subject='uor://test-review/agents/checkpoint',publicKeyRaw=publicKey.export({format:'jwk'}).x;
 const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
 return {issuedCertificates:[{certificate}],async restore(slot){
- assert.match(slot.origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
+ if(common)assert.equal(slot.origin,'https://bridge.test');
+ else assert.match(slot.origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
  const {installed}=slot;
  assert.equal(installed.imageSha256,image);
  assert.equal(sha(slot.image),image);
