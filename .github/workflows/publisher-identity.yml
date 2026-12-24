@@ -9,6 +9,9 @@ on:
       - 'build/dispatch-model/publisher/foundation/**'
       - 'build/dispatch-model/tests/testnet-input.mjs'
       - 'build/dispatch-model/build/bundle.json'
+      - 'build/dispatch-model/models/publisher-readiness*'
+      - 'build/dispatch-model/verifier/publisher-readiness*'
+      - 'build/dispatch-model/tests/publisher-readiness*'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +34,8 @@ jobs:
             build/dispatch-model/publisher/cloudflare
             build/dispatch-model/publisher/foundation
             build/dispatch-model/tests
+            build/dispatch-model/models
+            build/dispatch-model/verifier
             build/dispatch-model/build
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:

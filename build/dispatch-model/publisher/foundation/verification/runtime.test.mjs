@@ -1,5 +1,6 @@
 // Offline replay of the published host against the real Foundation SQLite adapter.
 // Only upstream public services are fixtures. No network or live identities.
+import {checkPublisher,observeBindings} from '../../../tests/publisher-readiness.mjs';
 import {test} from 'node:test';
 import {request as httpRequest} from 'node:http';
 import {listen} from '../serve.mjs';
@@ -55,6 +56,13 @@ function offline(t){
       entry.predicate.version==='1.52.0')heads.push(row);
  }
  assert.equal(heads.length,1);
+ // The private directory is consulted only on a populated ledger lookup.
+ // Supply a disposable index entry with pending retrieval, no real accounts.
+ const tag=createHash('sha256').update(evidence.parent.uri+'#pure-kappa-ledger-v1').digest('hex');
+ const synthetic='3f28651b144fe93c'+tag;
+ assert.ok(!index.has(tag));
+ index.set(tag,[synthetic]);
+ let lookupCount=0;
  const signatures=decode(heads[0].body).spec.content.envelope.signatures;
  assert.equal(signatures.length,1);
  const key=createPublicKey(Buffer.from(signatures[0].publicKey,'base64')).export({format:'jwk'});
@@ -68,9 +76,12 @@ function offline(t){
    }
    if(url.origin==='https://rekor.sigstore.dev'&&request.method==='POST'){
      const body=await request.json();
-     if(url.pathname==='/api/v1/index/retrieve')return Response.json(index.get(body.hash.slice(7))||[]);
+     if(url.pathname==='/api/v1/index/retrieve'){
+       if(body.hash==='sha256:'+tag)lookupCount++;
+       return Response.json(index.get(body.hash.slice(7))||[]);
+     }
      if(url.pathname==='/api/v1/log/entries/retrieve')
-       return Response.json(body.entryUUIDs.map(id=>({[id]:rows[id]})));
+       return Response.json(body.entryUUIDs.filter(id=>id!==synthetic).map(id=>({[id]:rows[id]})));
    }
    if(url.origin==='https://delegated-ipfs.dev'&&request.method==='GET')return new Response(null,{status:404});
    if(request.method==='GET'&&['ipfs.filebase.io','ipfs.orbitor.dev','dweb.link','ipfs.io'].includes(url.hostname)){
@@ -81,6 +92,7 @@ function offline(t){
    throw Error('External fetch forbidden');
  });
  t.after(()=>assert.deepEqual(unexpected,[]));
+ return {head:Buffer.from(heads[0].attestation.data,'base64'),lookups:()=>lookupCount};
 }
 
 // This goes through the actual HTTP adapter. Record input at the release
@@ -119,7 +131,7 @@ async function overSocket(runtime,socketPath){
 }
 
 for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(wire?'Unix HTTP':'direct fetch'),async t=>{
- offline(t);
+ const ledger=offline(t);
  const {initialize,openRuntime}=await import('../runtime.mjs');
  const dir=mkdtempSync(join(tmpdir(),'prism-foundation-'));
  let service;
@@ -142,8 +154,8 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
  }),{mode:0o600});
  writeDirectory(false);
  service=await start();
- const json=async(path,body,token)=>{
-   const response=await service.fetch(new Request(origin+path,{method:'POST',headers:{
+ const json=async(path,body,token,handler=service)=>{
+   const response=await handler.fetch(new Request(origin+path,{method:'POST',headers:{
      'content-type':'application/json',accept:'application/json',authorization:'Bearer '+token
    },body:JSON.stringify(body)}));
    const text=await response.text();
@@ -163,7 +175,7 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
  };
  const iat=Math.floor(Date.now()/1000);
  const proof=signed('uor1.',{aud:resource,publicKeyRaw,iat});
- const lookup=()=>json('/graphql',{query:'{ whoAmI }'},proof);
+ const lookup=handler=>json('/graphql',{query:'{ whoAmI }'},proof,handler);
  const enrolled=await lookup();
  assert.equal(enrolled.status,200);
  assert.equal(enrolled.data.data.whoAmI.uri,subject);
@@ -186,18 +198,22 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
  const code=signed('uor_code1.',{client_id,redirect_uri,scope,publicKeyRaw,sub:subject,
    iat,exp:iat+86400,refresh_exp:iat+2592000,jti:randomBytes(16).toString('hex'),
    aud:resource,pkce_s256:code_challenge});
- const token=async fields=>{
-   const response=await service.fetch(new Request(origin+'/oauth/token',{method:'POST',
+ const token=async(fields,handler=service)=>{
+   const response=await handler.fetch(new Request(origin+'/oauth/token',{method:'POST',
      headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},
      body:new URLSearchParams({client_id,resource,...fields})}));
    return {status:response.status,data:await response.json()};
  };
- const redeem=()=>token({redirect_uri,grant_type:'authorization_code',code,code_verifier:verifier});
- const first=await redeem();
+ const redeem=handler=>token({redirect_uri,grant_type:'authorization_code',code,code_verifier:verifier},handler);
+ const redemptions=await Promise.all([redeem(),redeem()]);
+ assert.deepEqual(redemptions.map(r=>r.status).sort(),[200,400]);
+ const first=redemptions.find(r=>r.status===200);
  assert.equal(first.status,200);
  await service.close();
  service=await start();
- assert.equal((await redeem()).status,400);
+ const replay=await redeem();
+ assert.equal(replay.status,400);
+ const session=await call(first.data.access_token,'who_am_i');
  const identity=await tool(first.data.access_token,'who_am_i');
  assert.equal(identity.uri,subject);
  assert.equal(identity.isMaintainer,true);
@@ -205,7 +221,9 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
  const rotations=await Promise.all([refresh(),refresh()]);
  assert.deepEqual(rotations.map(x=>x.status).sort(),[200,400]);
  const current=rotations.find(x=>x.status===200).data.access_token;
- assert.equal((await call(first.data.access_token,'who_am_i')).status,401);
+ const replaced=await call(first.data.access_token,'who_am_i');
+ assert.equal(replaced.status,401);
+ const rotated=await call(current,'who_am_i');
  assert.equal((await tool(current,'who_am_i')).uri,subject);
  const workspace=await tool(current,'get_workspace');
  for(const [field,value] of Object.entries(evidence.parent))assert.equal(workspace[field],value,field);
@@ -246,6 +264,7 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
    assert.equal(res.status,200);
    return res.json();
  };
+ const discovery=await publicJson('/.well-known/oauth-authorization-server');
  for(const [name,expected] of Object.entries({
    'openid-configuration':oauth.openidConfiguration,'jwks.json':oauth.jwks,
    'oauth-authorization-server':oauth.authorizationServerMetadata,
@@ -307,17 +326,70 @@ for(const wire of [false,true])test('signed 1.52 host and SQLite grants via '+(w
  t.diagnostic(JSON.stringify({total:report.plantedDefectsTotal,caught:report.plantedDefectsCaught,
    admitted:report.userAdmissible,allPassed:report.allPassed,misses:report.plantedDefectInventory?.filter(x=>x.caught===false).map(x=>x.id)}));
 
+ // Keep a separate healthy control for evaluating evidence after revocation.
+ const controlPath=join(dir,'control.json');
+ writeFileSync(controlPath,readFileSync(directoryPath),{mode:0o600});
+ const control=await openRuntime({databasePath,directoryPath:controlPath,hostPath,databaseId});
+ t.after(()=>control.close());
+ const operator=(await resolve('uor://uor/prisms/access-control')).operator;
+
+ // Measure the unmodified release with no private bindings, then with a
+ // directory alone. Both are different from an unhealthy database.
+ const {default:raw,publisherHost}=await import(hostPath);
+ const {PRIVATE_DIRECTORY,ISSUER,INTEROP}=publisherHost(null);
+ const declarations=[PRIVATE_DIRECTORY.binding,ISSUER.binding,INTEROP.binding];
+ const anonymous=()=>new Request(origin+'/graphql',{method:'POST',
+   headers:{'content-type':'application/json'},body:JSON.stringify({query:'{ whoAmI }'})});
+ const before=ledger.lookups();
+ const missing=await raw.fetch(anonymous(),{});
+ assert.equal(missing.status,503);
+ assert.equal((await missing.json()).error,'PUBLISHER_DIRECTORY_UNAVAILABLE');
+ assert.ok(ledger.lookups()>before,'Missing-directory check skipped the populated ledger');
+ const directory=JSON.parse(readFileSync(directoryPath));
+ const env={[PRIVATE_DIRECTORY.binding]:directory};
+ const requestedBindings=await observeBindings(raw,anonymous(),env);
+ const extraBinding=await observeBindings(raw,anonymous(),env,true);
+ const identityOnly={fetch:req=>raw.fetch(req,env)};
+ const withoutTransactions={account:await lookup(identityOnly),
+   redemptions:[await redeem(identityOnly),await redeem(identityOnly)]};
+ assert.ok(withoutTransactions.redemptions.every(r=>r.data.error==='temporarily_unavailable'));
+ assert.equal(withoutTransactions.account.data.data.whoAmI.uri,subject);
+ assert.deepEqual(withoutTransactions.redemptions.map(r=>r.status),[503,503]);
+
+ // A fresh empty database instead of the retained one accepts an old code.
+ // Only the disposable fixture is forked. Never reset the control store.
+ const lost=join(dir,'lost.sqlite');
+ const wrong=await openRuntime({hostPath,directoryPath,databasePath:lost,databaseId:initialize({databasePath:lost})});
+ let reset;
+ try{reset=await redeem(wrong)}finally{await wrong.close()}
+ assert.equal(reset.status,200);
  writeDirectory(true);
  assert.equal((await lookup()).data.data.whoAmI.isMaintainer,false);
- assert.equal((await tool(current,'who_am_i')).isMaintainer,false);
+ const revoked=await tool(current,'who_am_i');
+ assert.equal(revoked.isMaintainer,false);
  writeFileSync(directoryPath,'{');
  assert.equal((await lookup()).status,503);
  unlinkSync(directoryPath);
- assert.equal((await call(current,'who_am_i')).status,503);
+ const unavailable=await call(current,'who_am_i');
+ assert.equal(unavailable.status,503);
  const publicPage=await service.fetch(new Request(origin+'/mcp-manifest.json',{headers:markers}));
  if(wire)service.check();
  assert.equal(publicPage.status,200);
  assert.equal((await publicPage.json()).version,'1.52.0');
  assert.equal((await consent(redirect_uri)).status,503);
+ const evaluateRule=async args=>{
+   const result=await json('/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',
+     params:{name:'prism_compile',arguments:args}},current,control);
+   assert.equal(result.status,200);
+   assert.ok(!result.data.result.isError);
+   return result.data.result.structuredContent;
+ };
+ const readiness=await checkPublisher(evaluateRule,{
+   declarations,requestedBindings,
+   publisher:directory.publisher,observer:operator,operations:bytes,workspace,head:ledger.head,host:readFileSync(hostPath),
+   witness:report,lookupCount:ledger.lookups(),account:enrolled,subject,publicKeyRaw,oauth,discovery,
+   redemptions,replay,session,rotations,replaced,rotated,revoked,unavailable
+ },{missing,withoutTransactions,reset,extraBinding,otherOperations:Buffer.from(JSON.stringify(forbidden))});
+ t.diagnostic(JSON.stringify(readiness));
  t.diagnostic('Revocation and unavailable directory fail closed while the public manifest stays readable.');
 });
