@@ -2034,3 +2034,41 @@ https://prism.uor.foundation. No requests went to that site. The worker
 does not issue an installation receipt, expose a sign-in route or change
 the reviewed bytes. A private publisher still needs a supported issuer
 origin and audience binding for these exact images.
+
+### Common image for publisher identity and signed peer projections
+
+Start with declared-runtime.json at b65ab7b1. Use Node 22.23.2 and
+Chromium 156.0.8078.79 from build/dispatch-model.
+
+```sh
+node --max-old-space-size=3800 bootstrap/common-host.mjs
+node --max-old-space-size=4050 tests/common-rebuild.mjs
+CHROMIUM=/usr/bin/chromium node tests/common-slot.mjs
+```
+
+The resulting build/common-host.json has 8,234,737 bytes and SHA-256
+`f8d4d399fcce4eac50bd287684a39cf401312b4326b91472d85e2d0cc7ad97f6`.
+Both native and portable cold builds reproduced all bytes. The new
+kernel SHA-256 is 2624eaec7c546eae7813cd02ad197c3aef32e4c6b4336a9287ba7cbb2a19c0ec.
+The claims rule reads discovery from the publisher directory argument.
+The host supplies that field separately from the signed grant. Stable
+keeps the model default. The stable issuer suite on these bytes passed
+both algorithms and 25 negative cases with local Chromium.
+
+The publisher entry in publisher/common-slot.mjs checks the image and
+origin model against external review pins, verifies the bound key pairs
+and opens a private database for each installation. The emitted host
+binds discovery and the identity peer audience together. Each instance
+owns its cache. The two browser sessions shared issuer keys and clients
+on bridge.test and second.test. Both accepted their own codes and access
+tokens, refused cross-origin codes and tokens, and refused code reuse.
+Each enrolled a disposable account and verified four signed projections.
+A signed statement for the wrong origin failed. An unreviewed origin,
+an incorrect model pin and requests for stable on a private slot failed.
+
+This local run covers the OpenID identity issuer, peer audience and
+private ledger. It supplies no live installation receipt or provider
+sign-in. The separate MCP authorization server metadata in the bundle
+still describes stable. The publisher evidence verifier requires a
+matching installation binding before it can accept a new origin. Do
+not carry forward review signatures or evidence from another digest.

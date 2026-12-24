@@ -1,14 +1,17 @@
 // Inlined into the package by package-slot.mjs. The signed Testnet
 // selection is checked by the outer gateway before every dispatch.
-export async function openMaterialized(image,edge,imageSha256){
+export async function openMaterialized(image,edge,imageSha256,binding){
  const source=edge+'\nexport {runKernelRequest,compileKernel,decodeKernelBundle,workspaceLedger,PRIVATE_DIRECTORY,ISSUER,INTEROP};';
- const host=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const base=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const host=binding?{...base,...base.publisherHost(binding)}:base;
  const decoded=await host.decodeKernelBundle(image,null,image.manifest.sha256,0,new Set(),'publisher');
  if(decoded.chunkManifest.size||Object.keys(image.chunkManifest).length)throw Error('Incomplete local installation');
  const compiled=await host.compileKernel(decoded.wasmBytes);
  const manifest=image.manifest;
  return {async fetch(req,env){
    const url=new URL(req.url);
+   if(binding&&(binding.origin!==url.origin||binding.ledgerId!==env.PRISM_LEDGER_ID||
+      binding.workspaceLedger!==env.PRISM_WORKSPACE_LEDGER))return new Response(null,{status:403});
    if(url.pathname===host.PRIVATE_DIRECTORY.path||(url.pathname==='/'&&url.searchParams.has('candidate')))
      return new Response(null,{status:503});
    const dynamic=!['GET','HEAD'].includes(req.method)||manifest.dynamicPaths?.includes(url.pathname)||
