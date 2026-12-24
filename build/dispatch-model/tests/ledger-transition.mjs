@@ -5,6 +5,8 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {initialize,openStorage} from '../publisher/foundation/storage.mjs';
 import {ledgerTransition} from '../verifier/ledger-transition.mjs';
+import {ledgerRecord} from '../verifier/ledger-record.mjs';
+import {layoutDigest,openPartitions} from '../publisher/foundation/partitions.mjs';
 // Load only pinned public 1.52 bytes. No live identities or network I/O.
 import {loadHost} from './runtime.mjs';
 import {readFileSync} from 'node:fs';
@@ -47,18 +49,6 @@ async function guest(){
  return {clock,session,bind:ledger=>ledgerTransition({ledger,issuer,session})};
 }
 
-// Adapt the existing transactional fixture solely for this test.
-const witness=storage=>({transition:(id,evaluate)=>storage.transaction(async tx=>{
- const text=await tx.get(id);
- const instruction=evaluate(text===undefined?null:JSON.parse(text));
- if(instruction.op==='replace'){
-   assert.equal(instruction.retainUntil,instruction.value.ends);
-   if(text!==undefined)await tx.delete(id);
-   await tx.put(id,JSON.stringify(instruction.value));
- }
- return instruction;
-},id)});
-
 test('guest authorizes one issue and one rotation across independent writers and cold restart',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'ledger-transition-'));
  const databasePath=join(dir,'grants.sqlite'),databaseId=initialize({databasePath});
@@ -66,7 +56,7 @@ test('guest authorizes one issue and one rotation across independent writers and
  let db=open(),other=open();
  t.after(async()=>{await db.close();await other.close();rmSync(dir,{recursive:true,force:true})});
  const a=await guest(),b=await guest();
- const one=a.bind(witness(db.storage)),two=b.bind(witness(other.storage));
+ const one=a.bind(ledgerRecord(db.storage)),two=b.bind(ledgerRecord(other.storage));
  const results=await Promise.all([one(key,issue),two(key,issue)]);
  assert.equal(results.filter(Boolean).length,1);
  assert.equal(results.filter(v=>v===null).length,1);
@@ -83,7 +73,7 @@ test('guest authorizes one issue and one rotation across independent writers and
  assert.equal(await direct(present(issue.access)),null);
  await db.close();await other.close();
  db=open();other=open();
- const fresh=await guest(),again=fresh.bind(witness(db.storage));
+ const fresh=await guest(),again=fresh.bind(ledgerRecord(db.storage));
  assert.equal(await again(key,issue),null);
  assert.equal(await again(key,rotate(3)),null);
  assert.deepEqual(await again(key,present(chosen.access)),{active:true});
@@ -102,13 +92,15 @@ test('no private decision escapes before acknowledgment or through a failed ledg
  const waiting=new Promise(resolve=>{release=resolve});
  const started=new Promise(resolve=>{entered=resolve});
  const rows=new Map();
- const invoke=bind({async transition(id,evaluate){
-   const instruction=evaluate(rows.get(id)??null);
+ const invoke=bind(ledgerRecord({async transaction(work,hint){
+   assert.equal(hint,key);
+   const pending=new Map();
+   const ack=await work({get:id=>pending.get(id)??rows.get(id),put:(id,value)=>pending.set(id,value)});
    entered();
    await waiting;
-   rows.set(id,instruction.value);
-   return instruction;
- }});
+   for(const [id,value] of pending)rows.set(id,value);
+   return ack;
+ }}));
  let done=false;
  const issued=invoke(key,issue).then(v=>{done=true;return v});
  await started;
@@ -116,7 +108,7 @@ test('no private decision escapes before acknowledgment or through a failed ledg
  release();
  assert.equal((await issued).access,issue.access);
  assert.deepEqual(model.public,{fields:[],events:[]});
- assert.equal(Object.keys(rows.get(key)).sort().join(','),'access,ends,expires,refresh');
+ assert.equal(Object.keys(JSON.parse(rows.get(key))).sort().join(','),'access,ends,expires,refresh');
  for(const transition of [
    ()=>true,(_,run)=>{run(null);return true},
    (_,run)=>{run(null);return run(null)},
@@ -128,4 +120,61 @@ test('no private decision escapes before acknowledgment or through a failed ledg
  await assert.rejects(denied(key,{...issue,token:'fixture'}));
  await assert.rejects(denied(key,{...issue,use:'undeclared'}));
  assert.equal(touched,false);
+});
+
+test('partition routing uses one declared key and rejects invalid or shortened records',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'ledger-record-'));
+ const databases=[0,1].map(i=>{
+   const databasePath=join(dir,i+'.sqlite');
+   return {databasePath,databaseId:initialize({databasePath})};
+ });
+ const pin=layoutDigest(issuer,databases);
+ const db=await openPartitions({issuer,databases,pin});
+ t.after(async()=>{await db.close();rmSync(dir,{recursive:true,force:true})});
+ const ledger=ledgerRecord(db.storage),{bind}=await guest();
+ const invoke=bind(ledger);
+ const keys=[0,1].map(i=>model.binding.keyPrefix+i.toString(16).padStart(8,'0')+hash(i+'').slice(8));
+ const [value]=await Promise.all(keys.map(id=>invoke(id,issue)));
+ const replace=(v,retainUntil=v.ends)=>({op:'replace',value:v,retainUntil});
+ const invalid=[
+   null,{op:'delete'},{op:'retain',value},replace(value,value.ends-1),
+   replace({...value,ends:value.ends-1}),replace({...value,expires:value.ends+1}),
+   replace({...value,access:'not a digest'}),replace({...value,refresh:()=>null}),
+   replace({...value,unmodeled:1}),replace({...value,toJSON(){throw Error('Unreachable')}})
+ ];
+ for(const change of invalid)await assert.rejects(ledger.transition(keys[0],()=>change));
+ const next=await invoke(keys[0],rotate('partition'));
+ assert.ok(next);
+ assert.equal(await invoke(keys[0],present(issue.access)),null);
+ assert.deepEqual(await invoke(keys[1],present(issue.access)),{active:true});
+ for(const [i,spec] of databases.entries()){
+   const disk=openStorage(spec);
+   try{
+     assert.deepEqual(JSON.parse(disk.readCurrent(keys[i])),i===0?next:value);
+     assert.equal(disk.readCurrent(keys[1-i]),undefined);
+   }finally{await disk.close()}
+ }
+});
+
+test('key, current value and commit acknowledgment remain mandatory',async()=>{
+ let accesses=0,executions=0;
+ const fake=ledgerRecord({transaction(){accesses++}});
+ for(const id of [key+'1','issuer:'+hash(scope),model.binding.keyPrefix+hash(scope).toUpperCase(),null])
+   await assert.rejects(fake.transition(id,()=>({op:'retain'})));
+ assert.equal(accesses,0);
+ const decide=()=>{executions++;return {op:'retain'}};
+ for(const text of ['null','{}','[]','not JSON',null,1]){
+   const ledger=ledgerRecord({transaction:work=>work({get:()=>text})});
+   await assert.rejects(ledger.transition(key,decide),{message:'Private ledger record unavailable'});
+ }
+ assert.equal(executions,0);
+ const dropped=ledgerRecord({transaction:work=>work({get:()=>undefined,put:()=>{}})});
+ const {bind}=await guest();
+ await assert.rejects(bind(dropped)(key,issue),/unavailable/);
+ for(const transaction of [
+   ()=>true,
+   async work=>{await work({get:()=>undefined});return true},
+   async work=>{await work({get:()=>undefined});return work({get:()=>undefined})},
+   async work=>{await work({get:()=>undefined});throw Error('Private cause')}
+ ])await assert.rejects(ledgerRecord({transaction}).transition(key,decide),{message:'Private ledger record unavailable'});
 });

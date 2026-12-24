@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {membershipHost} from './membership-image.mjs';
-import {fixtureDirectory} from './runtime.mjs';
+import {readFileSync} from 'node:fs';
+import {ledgerGenesis} from '../verifier/ledger-genesis.mjs';
+import {released,fixture,rows} from './ledger-activation.mjs';
 import {membershipOperations} from '../verifier/membership-policy.mjs';
 import {ledgerMembership} from '../verifier/ledger-membership.mjs';
 const human=subject=>{
@@ -15,7 +17,27 @@ const human=subject=>{
      signatureBase64:signature(Buffer.from(paeBase64,'base64')).toString('base64')})};
 };
 const owner=human('uor://fixture-member'),reviewer=human('uor://fixture-reviewer');
-const call=await membershipHost(fixtureDirectory({subject:reviewer.subject,role:'maintainer',publicKey:{raw:reviewer.raw}}));
+// Only the local synthetic activation has an approved reviewer. Keep the
+// 1.52 evaluator and its ledger intact. The model supplies the host binding
+// shape. No supplied directory or fallback signer may establish authority.
+const {type,publisher}=JSON.parse(readFileSync(new URL('../models/workspace.json',import.meta.url))).runtime.directory;
+async function bootActivation(readActivation){
+ const genesis=ledgerGenesis({readActivation})();
+ if(!genesis.available)throw Error(genesis.error);
+ genesis.assertCurrent();
+ const invoke=await membershipHost({type,publisher,issuedCertificates:genesis.issuedCertificates});
+ genesis.assertCurrent();
+ return async (...args)=>{
+   genesis.assertCurrent();
+   const result=await invoke(...args);
+   genesis.assertCurrent();
+   return result;
+ };
+}
+const candidate=fixture(site=>{
+ site.roleBindings=rows(reviewer.subject,reviewer.raw,'maintainer');
+});
+const call=await bootActivation(()=>candidate);
 const gql=async(query,variables={},actor)=>(await call({query,variables},'execute_graphql','tools/call',actor?.headers)).structuredContent;
 async function enroll(){
  const prepared=await gql('query($h:String!,$k:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$k)}',
@@ -64,7 +86,22 @@ function altered(change){
    return reply;
  };
 }
-test('direct guest ledger binds one enrolled owner and applies revocation',async()=>{
+test('unchanged 1.52 lacks an activation reviewer and a stale activation cannot serve reads',async()=>{
+ await assert.rejects(bootActivation(()=>released),/LEDGER_AUTHORITY_UNAVAILABLE/);
+ let current=candidate;
+ const stale=await bootActivation(()=>current);
+ current=released;
+ await assert.rejects(stale({},'who_am_i','tools/call',reviewer.headers),/LEDGER_AUTHORITY_UNAVAILABLE/);
+ current=candidate;
+ const changing=await bootActivation(()=>current);
+ const pending=changing({},'who_am_i','tools/call',reviewer.headers);
+ current=released;
+ await assert.rejects(pending,/LEDGER_AUTHORITY_UNAVAILABLE/);
+});
+test('candidate genesis reviewer drives signed guest approval, upgrade and revocation',async()=>{
+ const identity=(await call({},'who_am_i','tools/call',reviewer.headers)).structuredContent;
+ assert.equal(identity.uri,reviewer.subject);
+ assert.equal(identity.isMaintainer,true);
  await enroll();
  assert.equal(await ledgerMembership(invoke),null);
  await publish('contributor');
