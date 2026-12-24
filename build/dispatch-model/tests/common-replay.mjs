@@ -13,9 +13,10 @@ const [root,parent]=process.argv.slice(2);
 const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs'));
 const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
 const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
-const signal=process.argv.includes('--signal');
-const bytes=readFileSync(signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
-assert.equal(imageSha256,signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
+const checkpoint=process.argv.includes('--checkpoint');
+const signal=checkpoint||process.argv.includes('--signal');
+const bytes=readFileSync(checkpoint?'build/common-parent.json':signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
+assert.equal(imageSha256,checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
 process.env.PRISM_DISPOSABLE_IMAGE_SHA256=imageSha256;
 const fixture=parentCheckpoint(parent);
 const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
@@ -44,7 +45,7 @@ const modelBytes=readFileSync('tests/peer-origin.json');
 const {origin,peerAudience}=readTestnetOrigin(modelBytes,'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
 const ledgerSha256=randomBytes(32).toString('hex'),folder=mkdtempSync(join(tmpdir(),'replay-')),database=join(folder,'ledger');
 const review=staging?await (await import('./replay-staging.mjs')).localStaging({
- root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal}):null;
+ root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint}):null;
 let worker;
 try{
  initialize(database,ledgerSha256);
@@ -75,12 +76,12 @@ try{
  }
  if(button){
    const {runButton}=await import('./replay-button.mjs');
-   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review});
+   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint});
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
-   assert.equal(sha(JSON.stringify(built.bundle)),signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
+   assert.equal(sha(JSON.stringify(built.bundle)),checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
    console.log('Four edits',sha(JSON.stringify(built.bundle)));
-   writeFileSync(signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
+   writeFileSync(checkpoint?'build/parent-successor.json':signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
    const result=await call('prism_verify_testnet',parameters(built));
    const schema=JSON.parse(doc.assets['/artifacts/admission-observer-model.json'].bodyText).cloudEventsSchema;
    assert.equal(result.cloudEvent.type,schema.type);

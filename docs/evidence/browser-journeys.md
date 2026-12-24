@@ -2446,3 +2446,27 @@ runs automatically through its pinned connection, which accepts only
 GET / and POST /mcp. An isolated HTTPS transport test exercised both
 paths and refused four method or origin changes. This check supplies
 no provider login or publisher receipt.
+
+### Reviewing a staged successor on the signed 1.51.0 parent
+
+On ed65d835 all ten browser suites ran. The inventory still leaves five
+journeys incomplete. With the isolated reviewer, Chromium reproduced the
+draft, received attachment 7408e923 and staged 396 artifacts. Graph
+preparation returned no contradictions. The browser refused to sign
+because the restored parent version differed from the installed version.
+
+```sh
+node bootstrap/common-parent.mjs
+node tests/checkpoint-parent.mjs
+node tests/common-replay.mjs "$RELEASE" "$PARENT" --checkpoint
+```
+
+The new compiler binds the 1.51.0 revision daafc388 and target 1.52.0
+in both review and readback. It retains the authenticated receipt,
+fresh head and statement checks. Eight parent and target alterations
+were refused. The image SHA-256 is daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2.
+The signed checkpoint replay reproduced the four-edit successor
+e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895 and caught 52 of 52 defects.
+Use --staging as well to run the separate disposable signing and cold
+queue check after measuring parent-successor in #34. No live submission
+or activation is implied.

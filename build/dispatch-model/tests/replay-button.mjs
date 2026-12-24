@@ -6,10 +6,10 @@ import {uploadPlan} from './agent-plan.mjs';
 import {reviewSignal} from './successor-observations.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 import {operations} from './replay-inputs.mjs';
-export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review}){
+export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint}){
  const context={view:'handoff',expectedSource:doc.manifest.sourceBlake3,includeUploads:true,
    edits,summary:'Review a Testnet model edit',operations};
- const {origin}=slot,errors=[],checks=[],attempts=[],prepared=[],attachments=[];
+ const {origin}=slot,errors=[],checks=[],attempts=[],prepared=[],attachments=[],receipts=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
@@ -26,6 +26,9 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          if(attempts.length===1||attempts.length%25===0)console.log('Write request',attempts.length,action[0]);
        }
        const res=await slot.fetch(request);
+       if(action?.[0]==='submitGraphDelta'){
+         receipts.push((await res.clone().json()).result?.structuredContent?.data?.submitGraphDelta);
+       }
        if(new URL(r.url()).pathname==='/reviewed-successor'){
          const reply=await res.clone().json();
          attachments.push(res.status);
@@ -106,8 +109,34 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
      if(signal){
        for(const field of fields)assert.equal(prepared[0].signal[field],true);
        assert.deepEqual(prepared[0].codes,[]);
-       assert.match(result,/^Submitted /);
-       assert.equal(attempts.filter(op=>op==='submitGraphDelta').length,1);
+       if(!checkpoint){
+         assert.equal(result,'Submit draft failed: Refresh the proposal parent.');
+         assert.equal(receipts.length,0);
+         assert.ok(!attempts.includes('submitGraphDelta'));
+       }else{
+         assert.match(result,/^Submitted /);
+         assert.equal(attempts.filter(op=>op==='submitGraphDelta').length,1);
+         assert.equal(receipts.length,1);
+         const [receipt]=receipts;
+         assert.equal(receipt.admitted,true);
+         assert.equal(receipt.simdVerified,true);
+         assert.match(receipt.candidateUuid,/^[a-f0-9]{80}$/);
+         await page.close();
+         await slot.restart();
+         const queue=(await call('execute_graphql',{query:'{ releaseProposals }',variables:{}})).data.releaseProposals;
+         assert.equal(queue.length,1);
+         const [row]=queue;
+         assert.equal(row.candidateUuid,receipt.candidateUuid);
+         assert.equal(row.logIndex,receipt.rekorLogIndex);
+         assert.equal(row.proposerUri,subject);
+         assert.equal(row.status,'ready_to_sign');
+         assert.equal(row.admission.admissible,true);
+         for(const key of ['candidateRevision','targetVersion','releaseKappa'])assert.equal(row[key],receipt[key]);
+         const drafts=(await call('execute_graphql',{query:'query($dk:String){workspaceDrafts(draftKey:$dk)}',variables:{dk:draftKey}},draftKey)).data.workspaceDrafts;
+         assert.equal(drafts.owner,subject);
+         assert.equal(drafts.drafts.some(d=>d.draftId===plan.finish.arguments.draftId),false);
+         console.log('Cold queue matched receipt and draft dismissal',row.status);
+       }
      }else{
        assert.equal(prepared[0].count,395);
        assert.deepEqual(prepared[0].codes,['UNOBSERVED_OR_ANTIPATTERN_CLASS_FORBIDDEN']);

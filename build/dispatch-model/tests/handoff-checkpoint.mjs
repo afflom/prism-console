@@ -13,7 +13,7 @@ const parent=JSON.parse(raw);
 assert.equal(parent.status,'promoted');
 assert.equal(parent.targetVersion,'1.51.0');
 assert.equal(parent.candidateRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
-const common=['d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01','ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501'].includes(process.env.PRISM_DISPOSABLE_IMAGE_SHA256);
+const common=['daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2','d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01','ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501'].includes(process.env.PRISM_DISPOSABLE_IMAGE_SHA256);
 const image=common?process.env.PRISM_DISPOSABLE_IMAGE_SHA256:'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
