@@ -2151,3 +2151,30 @@ node "$EVIDENCE/tests/release-journeys.mjs" build/unsigned.json ../../docs/evide
 The first command writes a fresh local report using disposable identities.
 The last two check the recorded summary pair. EVIDENCE is the absolute
 dispatch-model directory on #34 at 6df03c22. Keep the raw reports private.
+
+### Detached release comparison on the operator successor
+
+On Node 24.22.3 run from build/dispatch-model with STABLE pointing to
+the #38 dispatch-model directory at 3083d01e and its measured-runtime.json
+under build. Use the unsigned.json and publisher-unsigned-review.json pair
+from the b65ab7b1 projection run.
+
+```sh
+node tests/browser-detached.mjs "$PWD" "$STABLE"
+```
+
+The test rebuilds the operator successor independently and constructs
+ordered chunk manifests from the browser verifier's file partitions.
+It checks the measured archive against #38's split signer report and
+compares both plans to the four accepted proposal sizes.
+
+| Input SHA-256 prefix | Inline rows | Detached archive bytes | Detached archive SHA-256 |
+| --- | ---: | ---: | --- |
+| 497f1c97 | 395 | 2,098,541 | fb382bdc4da5565f6d5fd1b7d3938fa6f217017bc07acb5bd736037ba78c3b24 |
+| 98ab664e | 394 | 2,098,697 | a27b7908fce95442b8a60ee0ab4198be4b18191ca87a9180b19d9eef11649aa9 |
+
+Both layouts have 176 asset chunks. Removing nine required models leaves
+60, 60 and 47 supporting rows. The final 67 rows comprise 56 archive
+chunks, nine models, one index and one head. This projects the layout
+only. Each signature and receipt must bind its own bytes. Replacing the
+pending evidence documents changes the inputs and requires a fresh plan.
