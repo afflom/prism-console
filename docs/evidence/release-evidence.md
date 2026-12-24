@@ -2005,3 +2005,32 @@ and the head, the verifier read back and authenticated 395 records including
 A missing head and a duplicated part were refused. The queue did not change.
 These local writes cannot count as browser submission, independent review
 or 7.8.0 publisher receipts.
+
+### Exact candidate storage and issuer origin
+
+Run `node tests/candidate-install.mjs` from build/dispatch-model after
+generating declared-runtime.json and declared-runtime-measured.json.
+Node 22.23.2 and 24.22.3 produced the same results.
+
+| Exact input | SQLite writes | Verified after reopen | Second ledger | Discovery at review.test | In-process issuer control |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| b65ab7b1 | 1 | 1 | 0 | 503 | 200 |
+| 497f1c97 | 1 | 1 | 0 | 503 | 200 |
+
+The existing materialized installer fails to import workspaceLedger from
+both translators. For each image an independent offline worker loaded
+all 42 assets and compiled its original Wasm. The worker mapped the
+translator's ledger requests to a private SQLite database and denied
+all other outbound fetches. An ephemeral maintainer staged the signed
+genesis header through the candidate's MCP and GraphQL interfaces.
+After reopening SQLite and reinstantiating the kernel, the stored DSSE
+signature, payload and path verified. A separate database returned no entry.
+
+With the same disposable issuer keys, clients, publisher and transaction
+storage, the identity handler refused discovery at the private origin.
+Changing only the incoming request URL in process to the declared issuer
+returned 200. Both the issuer and the interop audience are bound to
+https://prism.uor.foundation. No requests went to that site. The worker
+does not issue an installation receipt, expose a sign-in route or change
+the reviewed bytes. A private publisher still needs a supported issuer
+origin and audience binding for these exact images.
