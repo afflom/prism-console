@@ -16,12 +16,21 @@ export function loopback(origin,port,certificate,imageSha256){
  const pin=createHash('sha256').update(cert.publicKey.export({format:'der',type:'spki'})).digest('base64');
  const args=['--no-proxy-server','--host-resolver-rules=MAP '+domain+' 127.0.0.1:'+port,
    '--ignore-certificate-errors-spki-list='+pin];
- function post(url,{method,headers,body}){
-   assert.equal(url,origin+'/mcp');
-   assert.equal(method,'POST');
+ function post(url,init){
+   assert.equal(init.method,'POST');
+   return send(url,init);
+ }
+ function send(url,{method='GET',headers,body}){
+   if(method==='GET'){
+     assert.equal(url,origin+'/');
+     assert.equal(body,undefined);
+   }else{
+     assert.equal(url,origin+'/mcp');
+     assert.equal(method,'POST');
+   }
    return new Promise((resolve,reject)=>{
      const req=request({host:'127.0.0.1',port,servername:domain,ca,agent:false,
-       method,path:'/mcp',headers:{...headers,host:domain}},res=>{
+       method,path:method==='GET'?'/':'/mcp',headers:{...headers,host:domain}},res=>{
        const chunks=[];
        res.on('error',reject).on('data',chunk=>chunks.push(chunk)).on('end',()=>{
          resolve(new Response(Buffer.concat(chunks),{status:res.statusCode,headers:res.headers}));
@@ -30,5 +39,5 @@ export function loopback(origin,port,certificate,imageSha256){
      req.on('error',reject).end(body);
    });
  }
- return {args,post};
+ return {args,post,send};
 }

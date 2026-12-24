@@ -21,6 +21,7 @@
 // using an existing supported provider client and its registered origin and
 // redirect rules. Keep both files private (mode 0600). Nothing in this runner
 // mocks tokeninfo or seeds provider claims.
+import {providerTarget} from './provider-target.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -91,6 +92,12 @@ const checkProviderClaims=(claims,{label,nonce})=>{
   if(nonce!==undefined)assert.ok(claims.nonce===nonce,label+' nonce does not bind the Prism account and key');
 };
 
+if(flag('preflight')){
+  assert.ok(!flag('loopback-port')&&!flag('loopback-cert'),'Temporary TLS is checked during the hosted run');
+  await providerTarget({origin:option('origin'),candidate:option('candidate'),ledger:option('ledger'),bytes:childRaw,send:network});
+  console.log('Account page, MCP installation, ledger and invalid bearer refusal checked. No account or provider credentials used.');
+  process.exit(0);
+}
 const preparePath=option('prepare');
 if(preparePath){
   const handle=option('handle')??'j32-h-'+crypto.randomBytes(4).toString('hex');
@@ -103,7 +110,7 @@ if(preparePath){
     type:'prism.provider-link.hosted-state.v1',
     handle,subject,publicKeyRaw,
     privateKeyPkcs8:privateKey.export({format:'der',type:'pkcs8'}).toString('base64'),
-    nonce,enrolled:false,createdAt:new Date().toISOString()
+    nonce,bundleSha256:sha256(childRaw),enrolled:false,createdAt:new Date().toISOString()
   };
   writePrivate(preparePath,JSON.stringify(state,null,2)+'\n');
   console.log(JSON.stringify({
@@ -122,6 +129,7 @@ assert.ok(statePath&&linkToken&&freshToken,
   'Usage: --prepare <private-state.json>, or --state <state.json> --local|--origin <url> --link-token <file> --fresh-token <file>');
 const state=JSON.parse(privateFile(statePath));
 assert.equal(state.type,'prism.provider-link.hosted-state.v1');
+if(state.bundleSha256||option('image'))assert.equal(state.bundleSha256,sha256(childRaw),'Prepare and run with the same reviewed bundle');
 assert.equal(state.subject,'uor://'+state.handle);
 assert.equal(state.nonce,sha256Hex(Buffer.from(providerPolicy.bindingNoncePrefix+state.subject+':'+state.publicKeyRaw)));
 const privateKey=crypto.createPrivateKey({key:Buffer.from(state.privateKeyPkcs8,'base64'),format:'der',type:'pkcs8'});
@@ -133,7 +141,7 @@ const freshClaims=tokenClaims(freshToken,'Fresh token');
 checkProviderClaims(freshClaims,{label:'Fresh token'});
 assert.ok(freshClaims.sub===linkClaims.sub,'Fresh token is for another Google subject');
 assert.ok(freshClaims.email===linkClaims.email,'Fresh token is for another verified Google email');
-assert.notEqual(freshToken,linkToken,'Fresh sign-in must use a new provider proof');
+assert.ok(freshToken!==linkToken,'Fresh sign-in must use a new provider proof');
 const initialProof=providerProofDigest(linkToken),freshProof=providerProofDigest(freshToken);
 assert.notEqual(initialProof,freshProof);
 
@@ -146,7 +154,7 @@ let server=null,capture,store;
 const seen={checked:0,off:0};
 const observeHeaders=headers=>{
   seen.checked++;
-  if(headers.get('x-prism-ledger')!==expectedLedger)seen.off++;
+  if(headers.get('x-prism-ledger')!==expectedLedger||(!local&&headers.get('x-prism-installation')!==candidateSha256))seen.off++;
 };
 try{
   if(local){
@@ -282,11 +290,13 @@ try{
     assert.equal(probe.headers.get('x-prism-installation'),candidateSha256);
     assert.ok((await probe.json()).result.tools.length);
   }
+  if(!local)await providerTarget({origin:originOption,candidate:candidateSha256,ledger:expectedLedger,bytes:childRaw,send:transport?.send??network});
   const api=async (name,args,headers={})=>{
     const response=await (transport?.post??network)(origin+'/mcp',{method:'POST',redirect:'error',cache:'no-store',
       headers:{'content-type':'application/json',accept:'application/json, text/event-stream',...headers},
       body:JSON.stringify({jsonrpc:'2.0',id:crypto.randomUUID(),method:'tools/call',params:{name,arguments:args}})});
     observeHeaders(response.headers);
+    assert.equal(seen.off,0,'Installation or ledger changed');
     const text=await response.text();let json=null;try{json=JSON.parse(text);}catch{}
     return {status:response.status,json,sc:json?.result?.structuredContent??json};
   };
@@ -334,9 +344,18 @@ try{
     });
     const entry={profile,context,page,errors};
     opened.push(entry);
+    const navigate=async suffix=>{
+      const response=await page.goto(origin+suffix);
+      assert.ok(response?.ok()&&!response.request().redirectedFrom()&&new URL(page.url()).origin===origin,'Unexpected provider navigation');
+      if(!local){
+        assert.equal(response.headers()['x-prism-installation'],candidateSha256);
+        assert.equal(sha256(await response.body()),sha256(childBundle.assets['/index.html'].bodyText));
+      }
+      assert.equal(seen.off,0,'Installation or ledger changed');
+    };
     if(capture)await capture.attach(page,id);
     if(seed){
-      await page.goto(origin+'/');
+      await navigate('/');
       await page.evaluate(async ({privateKeyPkcs8,publicKeyRaw})=>{
         const bytes=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
         const privateKey=await crypto.subtle.importKey('pkcs8',bytes(privateKeyPkcs8).buffer,{name:'Ed25519'},false,['sign']);
@@ -360,10 +379,10 @@ try{
         db.close();
       },{privateKeyPkcs8:state.privateKeyPkcs8,publicKeyRaw:state.publicKeyRaw});
       await page.goto('about:blank');
-      await page.goto(origin+'/#account');
+      await navigate('/#account');
       await page.waitForFunction(handle=>document.querySelector('#noti-custody-text')?.textContent.includes(handle),state.handle);
     }else{
-      await page.goto(origin+'/');
+      await navigate('/');
     }
     return entry;
   };

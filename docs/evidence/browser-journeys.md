@@ -2419,3 +2419,30 @@ supply a hosted installation or stable approval. Without --signal, the
 test expects the original 395-row refusal. With --signal it requires
 submission. Without --staging, --button requires the independent review
 hold before any staging request.
+
+### Paired machine runs on common-host and common-replay
+
+The two machine summaries alongside their browser inventories use
+the f8d4d399 and d5bd7593 inputs respectively. Each retained 49 IDs per
+engine, 36 shared action comparisons and six sweep requests. The
+reviewer rejected 26 altered reports per input. MJ-48 on these declared
+runtimes requires the two partial-standard refusals and exact counts
+of 36 standards, 42 ranks and 22 closure gates. The replay run finished
+under an older verifier which expected authoring failures. Rechecking
+its unchanged raw report with the new digest-specific rule passed.
+
+Both fixture pairs cover 85 distinct IDs. J-24, J-28, J-29, J-32 and
+J-33 remain incomplete. The review rejects relabeling a fixture ledger
+as publisher evidence.
+
+### Provider transport check
+
+Use the same reviewed `--image` for provider preparation and use. The
+hosted runner checks the account page and MCP response headers before
+enrollment. For a supplied origin, `--preflight --origin "$ORIGIN"
+--image "$IMAGE" --candidate "$DIGEST" --ledger "$LEDGER"` runs the
+check without credentials. For the temporary TLS listener the check
+runs automatically through its pinned connection, which accepts only
+GET / and POST /mcp. An isolated HTTPS transport test exercised both
+paths and refused four method or origin changes. This check supplies
+no provider login or publisher receipt.
