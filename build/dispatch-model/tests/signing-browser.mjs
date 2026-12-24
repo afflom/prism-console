@@ -27,7 +27,9 @@ export async function signingBrowser({s,h,plan,propose,origin}){
        await route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
      }catch(error){if(!/closed|handled/.test(error.message))errors.push(error.message);await route.abort().catch(()=>{})}
    });
-   await page.goto(origin+'/release-signing/none');
+   // Initialize custody on a real, inert document from the archived origin.
+   const initial=await page.goto(origin+'/brand-theme.css');
+   assert.equal(initial.status(),200);
    await page.evaluate(async jwk=>{
      const pair={privateKey:await crypto.subtle.importKey('jwk',jwk,'Ed25519',false,['sign']),
        publicKey:await crypto.subtle.importKey('jwk',{kty:jwk.kty,crv:jwk.crv,x:jwk.x},'Ed25519',true,['verify'])};

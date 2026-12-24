@@ -1259,7 +1259,18 @@ The [first run](signing-action.json) uses a stand-in for the page. It lost
 the connection during group 1, after approval and after promotion, resumed
 each time, and left one signature per record. The archived resolver stayed
 on 1.51.0 until the head was signed. The independent review then accepted
-the records. The Chromium run has not been executed yet.
+the records.
+
+The second command passed in Chromium 156.0.8078.79 on Node 22.23.2,
+with the archived 1.51.0 receiver and measured 497f1c97 release. The test
+opened the archived stylesheet to initialize disposable origin storage.
+Chromium rejected the old setup URL because it returned an empty error
+response. The real page blocked its normal signing controls, resumed the
+first group at 20 of 60 after an interrupted countersign, and completed
+all four groups. The archive still served before approval. After approval,
+promotion and the head signature the resolver served the new release.
+Chromium confirmed the disposable private key remained non-extractable.
+The browser contacted only the in-memory receiver and ledger.
 
 ### Delivery on the existing origin
 
