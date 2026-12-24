@@ -1,3 +1,4 @@
+import {selfTestImage} from './proposal-decisions.mjs';
 import {readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage} from './signing-journey.mjs';
 import {handlePart,marker as handleMarker} from './handle-browser.mjs';
 import {identityPart,marker as identityMarker} from './identity-browser.mjs';
@@ -62,7 +63,7 @@ export function reviewAdapters(bundle){
 // Only the disposable origin changes the peer audience. Require its exact
 // model value, then check the unchanged policy against the stable digest.
 export function reviewBridgeAdapters(bundle,model,parentBytes){
- assert.equal(model.origin,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
+ assert.equal(model.origin,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage,selfTestImage].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
  assert.equal(model.peerAudience,model.origin);
  return audit(bundle,model.peerAudience,parentBytes);
 }
@@ -95,7 +96,7 @@ export function projectController(source,drivers,ui,blocks=sections(source,drive
  const [handle]=handlePart(source,drivers);
  let identity;
  if(audience!==undefined){
-   assert.equal(audience,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
+   assert.equal(audience,parentBytes&&[readerSigningImage,enrollmentImage,combinedEnrollmentImage,sharedEnrollmentImage,selfTestImage].includes(sha(parentBytes))?'https://review.test':'https://bridge.test');
    const {runtime}=source;
    assert.equal(runtime.interop.audience,audience);
    const interop={...runtime.interop,audience:'https://prism.uor.foundation'};

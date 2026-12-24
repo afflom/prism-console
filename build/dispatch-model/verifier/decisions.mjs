@@ -32,8 +32,8 @@ export function installDecisions(lib,edits,history=[]){
  assert.deepEqual(lib.drivers.drawer,{cases:cases(history),fallback:'apps'});
  lib.drivers.drawer.cases=cases([...history,...edits]);
 }
-export function decisionPorts(ports,kernel,rules,receipts=false,reviewedController,recovery=false,policy=false,compose=false,describePin=composePins.describeControl,compactDrivers=false){
- const compactPin=usesDisplaySession(rules[driver])?displaySessionLayout:driverInstructionLayout;
+export function decisionPorts(ports,kernel,rules,receipts=false,reviewedController,recovery=false,policy=false,compose=false,describePin=composePins.describeControl,compactDrivers=false,reviewedDriver){
+ const compactPin=reviewedDriver??(usesDisplaySession(rules[driver])?displaySessionLayout:driverInstructionLayout);
  const driverPin=compactDrivers?compactPin:policy?policyPins.driverModule:recovery?recoveryPins[driver]:receipts?'f826dc0373a4c1fa0c4782a7b28df6289da43fa90d5acab8e6b50e1ac7e02a8d':originalPin;
  assert.equal(digest(rules[driver]),driverPin);
  const controller=ports['compiler:compiler.controller'];

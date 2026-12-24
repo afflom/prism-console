@@ -191,7 +191,7 @@ export function documentPorts(original,kernel,rules,runtime,profile,readEdits,pl
    const inherited=factor.rebind?inheritedRules(rules):rules;
    verifyFactors(declared,kernel,inherited,factor);
    if(factor.measures)verifyMeasures(declared,kernel,factor.decisions?priorInstaller(inherited):rules,factor.measures);
-   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.compactImage?images['compiler.controller']:factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers);
+   if(factor.decisions)decisionPorts(declared,kernel,rules,factor.receipts,factor.compactImage?images['compiler.controller']:factor.browserGuards?guardController:factor.manifest?manifestPins.controller:undefined,factor.recovery,factor.policy,factor.compose,manifestPins.describeControl,factor.compactDrivers,factor.compactImage?images['compiler.driverModule']:undefined);
    if(factor.replay)replayPorts(declared,kernel,rules,factor.recovery,factor.compose,factor.interfaces,factor.instances,factor.namedRun,factor.testnetBuild,factor.resultModel?resultLayouts.workspace:undefined);
    if(factor.draftArgument){
      const port=declared['extension:mcp.draft'];

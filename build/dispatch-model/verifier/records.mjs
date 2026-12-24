@@ -1694,6 +1694,12 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    for(const [args,want] of cacheExamples(source))check('cacheParts',args,want);
        // Supply exactly the controller models present in this source.
        const programs=own('handoffReview','browserProbes','interactionRules','accountSetup','browsing','workspaceEditor','accountControl','signingJourney','journeyReadback');
+       const guards=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+       if(guards?.unless.$all.some(c=>c.$equal?.[0]?.$blake3?.$canonical?.$get?.[0]?.$get?.[1]==='statementChecks')){
+         check('controller',[options,{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,statementChecks:{policy:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         programs.statementChecks={policy:source.graph.authoring.releasePolicy};
+       }
        check('controller',[options,{...programs,...ui},'Δ'],[text,'Δ']);
        if(programs.journeyReadback){
          const {journeyReadback,...missing}=programs;

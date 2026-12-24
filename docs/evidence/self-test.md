@@ -109,3 +109,30 @@ found no differences in requests, state, storage, return values or errors.
 Of the 2,666 full test invocations on synthetic inputs, six passed every
 journey. The other cases exercised partial failures and early stops. These
 counts describe the comparison fixtures, not live browser journey evidence.
+
+## Independent assembly on the isolated origin
+
+Use the #27 candidate projection at d408c99e with 9962ec63 and the
+review.test model. The [independent #27 replay](https://github.com/afflom/prism-console/pull/27#issuecomment-8014886922)
+confirmed both digests.
+
+| Input or result | SHA-256 |
+|---|---|
+| Bound | `4e3fb647459b542fc812e99b44719c1bfbdbee69b0fc4ebdd81849a265f586c0` |
+| Isolated | `1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c` |
+| Isolated adapter | `4fc921c1348834a1281bddf9abbbc8472ccb557828a5193a9902787933840300` |
+| Edited kernel | `ad783815b1a1507f1ddcb79b87a1a728be8fc75d1b34b7184c95aa520b573746` |
+| Unsigned successor | `8b086403f31d81aef33e072df5f35eb9e6c7c863d5f732917288aeffeb49af4f` |
+
+Place the isolated bytes at `build/publisher-self-test-review.json`
+and run `node tests/signing-assembly.mjs --self-test`. Relative to
+5c182ab6 the controller, edge host and driver module layouts changed.
+The driver now uses the reviewed interaction policy layout. The controller
+requires the source release policy. Missing and empty policies were refused.
+
+The independent assembler rebuilt both record bindings and all 42 assets
+before comparison with either runtime. The earlier shared enrollment
+assembly also reproduced bfc5ab5c. These are development checks only.
+Both native and portable compilation produced the same 8,231,137 bytes
+with releaseReady false. Altered installation bytes, the wrong origin and
+five invalid edit sequences were rejected.
