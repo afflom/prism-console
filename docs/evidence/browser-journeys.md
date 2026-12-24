@@ -2068,3 +2068,44 @@ authority reads each. Between them a revoked peer and a corrupted signature
 each failed after three reads. Both clean sessions captured all three clicks.
 The isolated J-14 review rejected four altered outcomes and left 36 other
 journeys incomplete.
+
+## Two-account capture and assistant handoff on one installation
+
+Keep the active publisher installation, ledger and Chromium version
+the same across J-28, J-32 and J-33. Retain the private export outside
+the repository. Do not combine receipts from separately started disposable
+workspaces, even when their image digest is identical.
+
+For [J-28](#j-28-multi-account-capture), finish the first account's
+authenticated `who_am_i` and `execute_graphql` summary calls in order
+before switching accounts. Repeat on the second bearer. Both MCP steps
+remain incomplete until two distinct subjects have completed matching
+pairs. In the private facts, set first and second to the SHA-256 of each
+exact UTF-8 identity URI, in completion order. Use the same order for
+bearerSubjects. The recorder exports response digests and subject hashes
+for both pairs. Bearer values and bearer fingerprints stay out of the
+evidence. The reviewer checks both summary digests against the installed
+snapshot and compares the account hashes to the independent facts.
+
+Before creating any private drafts, use the [retained J-33 runner](mcp-delegation.md)
+with the same active package, installation export, trusted authorization
+key and member profile. The unrelated test account must be distinct from
+both the owner and assistant. Reconnect before revoking the grant, then
+confirm the denial after another connection. Save a separate private
+review directory for each journey and combine the indexes using
+`PRISM_BROWSER_REVIEW_PARTS` as described above.
+
+Disconnected verification on Node 24.22.3 and Chromium 156 used the
+declared projection, the f200541f bridge fixture and the 132f0f27 stable
+verifier. Run from build/dispatch-model with the model paths set.
+
+```sh
+node tests/browser-step-capture.mjs --candidate b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+node --max-old-space-size=3000 tests/browser-hosted-review.mjs "$BRIDGE_MODEL" "$STABLE_MODEL"
+```
+
+Intercepted Chromium rejected one account on two tokens, two subjects
+on the same token and a summary sent before identity verification.
+The synthetic review refused 449 altered cases, including a substituted
+first account with matching substituted facts. Neither exercise provides
+live ChatGPT authorization or a publisher assistant session.

@@ -159,8 +159,11 @@ function stepProof(id,session,control){
    const proof={...base,operation:control,ledgerSha256,httpStatus:200,ok:true,
      requestDigest:sha(control),responseDigest:sha(id+control)};
    if(control==='/oauth/authorize#ksel')return {...proof,method:'GET',selector:'ksel',visible:true};
-   if(control==='/mcp#who_am_i')return {...proof,method:'POST',via:'who_am_i',authenticated:true};
    const rows=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
+   proof.pairs=['one','two'].map((name,i)=>({subjectSha256:sha(name),
+     identityResponse:sha(i?id+'/mcp#who_am_i':'first identity'),
+     summaryResponse:sha(i?id+'/mcp#prismSummaries':'first summary'),summariesSha256:sha(canonical(rows))}));
+   if(control==='/mcp#who_am_i')return {...proof,method:'POST',via:'who_am_i',authenticated:true,subjectSha256:sha('two')};
    return {...proof,method:'POST',via:'execute_graphql',authenticated:true,summariesSha256:sha(canonical(rows))};
  }
  if(id==='J-26-zero-trust-user-isolation-and-threat-model'&&spec.kind==='request'){
@@ -333,8 +336,8 @@ for(const patch of [{ratio:4.49},{ratio:21.01},{bg:'missing'},{fg:'1'}]){
 for(const [control,patches] of [
  ['#account#acct-oidc-link-btn',[{fragment:'#scm'},{element:'other'},{kind:'fragment'}]],
  ['/oauth/authorize#ksel',[{selector:'other'},{visible:false},{httpStatus:302},{method:'POST'}]],
- ['/mcp#who_am_i',[{via:'execute_graphql'},{authenticated:false},{method:'GET'},{ok:false}]],
- ['/mcp#prismSummaries',[{via:'prismSummaries'},{authenticated:false},{summariesSha256:sha('stale')}]],
+ ['/mcp#who_am_i',[{pairs:[]},{subjectSha256:sha('one')},{responseDigest:sha('wrong')},{via:'execute_graphql'},{authenticated:false},{method:'GET'},{ok:false}]],
+ ['/mcp#prismSummaries',[{pairs:null},{responseDigest:sha('wrong')},{via:'prismSummaries'},{authenticated:false},{summariesSha256:sha('stale')}]],
  ['skip-to-main',[{tag:'button'},{event:'input'}]],
  ['acct-vault-list',[{kind:'control',tag:'button',event:'click',nonEmpty:false},{visible:false}]],
  ['uorc-rule-table-v1',[{responseDigest:sha('stale')},{path:'/index.html'}]],
@@ -364,7 +367,7 @@ incomplete({...rows[0],expectedOutcome:sha('another')});
 incomplete({...rows[0],receipt:rows[1].receipt});
 for(const [key,patch] of [
  ['J-24',{channel:'stable'}],['J-24',{causalRead:sha('other')}],['J-24',{dhtFallback:true}],
- ['J-28-multi',{client:'simulated'}],['J-28-multi',{second:sha('one')}],
+ ['J-28-multi',{first:sha('substitute'),bearerSubjects:[sha('substitute'),sha('two')]}],['J-28-multi',{client:'simulated'}],['J-28-multi',{second:sha('one')}],
  ['J-29',{staging:save(receipts.slice(0,-1))}],['J-29',{head:sha('other')}],
  ['J-32',{tokenSource:'fixture'}],['J-32',{afterUnlink:200}],['J-32',{nonceVerified:false}],
  ['J-33',{reconnectedDelegation:sha('other')}],['J-33',{crossUserDenied:false}],['J-33',{revokedDenied:false}]

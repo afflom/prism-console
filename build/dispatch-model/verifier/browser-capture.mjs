@@ -176,7 +176,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   const navigation=new WeakMap(),selectors=new WeakMap();
   // Keep bearer fingerprints private to the recorder. Only export an
   // authenticated summary after the same bearer passed who_am_i.
-  const identities=new Map(),summaries=new Map();
+  const identities=new Map(),accounts=new Map();
   let responsesOffLedger=0;
   let ledgerError=null;
 
@@ -274,18 +274,32 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
         const proof={...spec,...meta,method,operation:key,ok:true,authenticated:true,via:tool};
         const bearer=sha(request.headers().authorization);
         if(tool==='who_am_i'){
-          if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim())continue;
+          identities.delete(bearer);
+          if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim()||content.uri!==content.uri.trim())continue;
+          proof.subjectSha256=sha(content.uri);
           identities.set(bearer,proof);
         }else{
           const rows=content.data?.prismSummaries;
           const expected=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
           if(!Array.isArray(rows)||!rows.length||canonical(rows).includes('1.34.0')||canonical(rows)!==canonical(expected))continue;
           proof.summariesSha256=sha(canonical(rows));
-          summaries.set(bearer,proof);
-        }
-        if(identities.has(bearer)&&summaries.has(bearer)){
-          extra.set('/mcp#who_am_i',identities.get(bearer));
-          extra.set('/mcp#prismSummaries',summaries.get(bearer));
+          const identity=identities.get(bearer),summary=proof;
+          if(!identity)continue;
+          identities.delete(bearer);
+          // A second token for the same account cannot complete J-28.
+          // Preserve both pairs, without exporting either token or URI.
+          if(accounts.size<2&&!accounts.has(identity.subjectSha256)&&
+              ![...accounts.values()].some(p=>p.bearer===bearer)){
+            accounts.set(identity.subjectSha256,{bearer,identity,summary});
+            if(accounts.size===2){
+              const pairs=[...accounts.values()].map(({identity,summary})=>({
+                subjectSha256:identity.subjectSha256,identityResponse:identity.responseDigest,
+                summaryResponse:summary.responseDigest,summariesSha256:summary.summariesSha256
+              }));
+              extra.set('/mcp#who_am_i',{...identity,pairs});
+              extra.set('/mcp#prismSummaries',{...summary,pairs});
+            }
+          }
         }
         continue;
       }
