@@ -2826,13 +2826,19 @@ record. Default `37/37` enforcement is unchanged: omitting `deferral`
 still rejects any incomplete browser journey and produces a
 byte-identical `releaseBinding`.
 
-When `config.deferral` is explicitly supplied in
-`release-evidence-handoff.mjs`, it binds the exact nine fields
-(`type`, `version`, `parentRevision`, `imageSha256`, `reviewer`,
-`browserReportSha256`, `machineReportSha256`, `deferred`, `followUp`)
-into `releaseBinding.deferredJourneys` and the signed DSSE statement.
-Only the three deferred provider IDs
-(`J-28-multi-account-oidc-and-chatgpt-mcp-auth`,
+When `config.deferral` (pre-built record) or `config.deferralScope`
+(`prism.release-journey-deferral-scope.v1`: `type`, `version`, exact
+`deferred` list, and `followUp`) is explicitly supplied in
+`release-evidence-handoff.mjs`, `resolveHandoffDeferral` derives/checks
+the exact nine-field `prism.release-journey-deferral.v1` record from the
+canonical `reviewHostedBrowser` and `reviewPublisherMachine` report
+bytes produced by that same verified replay (`browserReportSha256` is
+the canonical report digest, distinct from a browser review index pin),
+emits private `deferral.json` on `request`, embeds
+`releaseBinding.deferredJourneys` into the signed DSSE statement, and
+compares the full record on `verifiedRelease`. Setting both
+`deferral` and `deferralScope` is refused as ambiguous. Only the three
+deferred provider IDs (`J-28-multi-account-oidc-and-chatgpt-mcp-auth`,
 `J-32-onboarding-oidc-link-and-verify`, and
 `J-33-onboarding-assistant-connect` — keeping
 `J-28-personal-prism-app-launch` strictly required) may remain
@@ -2842,6 +2848,7 @@ incomplete, and they must stay explicitly `incomplete`
 machine journeys on both engines remain strictly required.
 
 `tests/release-journey-deferral.mjs` exercises the default strict
-refusal, the positive deferred DSSE signature path, and negative
-controls using disposable synthetic fixtures only (no live claims or
-release signatures).
+refusal, `deferralScope` derivation and full record comparison, the
+positive deferred DSSE signature path, and negative controls using
+disposable synthetic fixtures only (no live claims or release
+signatures).

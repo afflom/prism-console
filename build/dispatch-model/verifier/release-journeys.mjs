@@ -13,6 +13,12 @@ export const deferredProviderJourneys=Object.freeze([
  'J-32-onboarding-oidc-link-and-verify',
  'J-33-onboarding-assistant-connect',
 ]);
+const deferralScopeKeys=Object.freeze([
+ 'deferred',
+ 'followUp',
+ 'type',
+ 'version',
+]);
 const deferralKeys=Object.freeze([
  'browserReportSha256',
  'deferred',
@@ -35,6 +41,22 @@ const nonEmpty=(value,label)=>{
  return value;
 };
 
+export function validateJourneyDeferralScope(scope,{candidate}){
+ assert.ok(scope&&typeof scope==='object'&&!Array.isArray(scope),'Missing journey deferral scope');
+ assert.deepEqual(Object.keys(scope).sort(),deferralScopeKeys,'Unexpected journey deferral scope fields');
+ assert.equal(scope.type,'prism.release-journey-deferral-scope.v1','Unexpected journey deferral scope type');
+ assert.ok(candidate?.assets,'Missing candidate bundle');
+ const source=JSON.parse(candidate.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ assert.equal(source.version,'1.52.0','Deferral only applies to 1.52.0');
+ assert.equal(scope.version,source.version,'Deferral scope version mismatch');
+ assert.deepEqual(scope.deferred,[...deferredProviderJourneys],'Unexpected deferred browser journeys');
+ nonEmpty(scope.followUp,'deferralScope followUp');
+ return scope;
+}
+
+// journeyReports.browser must be canonical reviewHostedBrowser output bytes
+// (not a browser review index pin); journeyReports.machine must be canonical
+// reviewPublisherMachine output bytes.
 export function createJourneyDeferral({candidate,imageSha256,reviewer,journeyReports,followUp}){
  assert.ok(candidate?.manifest&&candidate?.assets,'Missing candidate bundle');
  const source=JSON.parse(candidate.assets['/artifacts/prism-workspace-source.json'].bodyText);

@@ -2,7 +2,7 @@
 // archive. Verification repeats the workspace and journey reviews in process.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {canonical} from './canonical.mjs';
@@ -14,7 +14,13 @@ import {readObservationFiles,reviewEvidence,statementFor,runAdmission,signingByt
 import {measureEvidenceCapacity} from './evidence-capacity.mjs';
 import {discoveryForHandoff} from './installation-discovery.mjs';
 import {reviewPublisherMachine} from './publisher-machine.mjs';
-import {deferredProviderJourneys,requireJourneys} from './release-journeys.mjs';
+import {
+  createJourneyDeferral,
+  deferredProviderJourneys,
+  requireJourneys,
+  validateJourneyDeferral,
+  validateJourneyDeferralScope,
+} from './release-journeys.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const pack=value=>Buffer.from(canonical(value));
@@ -98,7 +104,38 @@ export async function privateRevision(workspace){
  });
 }
 
+export function resolveHandoffDeferral({config,candidate,imageSha256,reviewer,journeyReports,submission}){
+ assert.ok(!(config.deferral!==undefined&&config.deferralScope!==undefined),'Ambiguous journey deferral configuration');
+ if(config.deferral===undefined&&config.deferralScope===undefined){
+   if(submission?.deferralBytes!==undefined)throw Error('Unexpected deferral.json for full review');
+   if(submission?.payload){
+     const submitted=JSON.parse(submission.payload.toString('utf8'));
+     assert.ok(!Object.hasOwn(submitted?.predicate?.releaseBinding??{},'deferredJourneys'),
+       'Unexpected deferredJourneys in full review statement');
+   }
+   return undefined;
+ }
+ let deferral;
+ if(config.deferral!==undefined){
+   deferral=validateJourneyDeferral(config.deferral,{candidate,imageSha256,reviewer,journeyReports});
+ }else{
+   const scope=validateJourneyDeferralScope(config.deferralScope,{candidate});
+   deferral=createJourneyDeferral({candidate,imageSha256,reviewer,journeyReports,followUp:scope.followUp});
+ }
+ if(submission){
+   const submitted=JSON.parse(submission.payload.toString('utf8'));
+   const submittedDeferral=submitted?.predicate?.releaseBinding?.deferredJourneys;
+   validateJourneyDeferral(submittedDeferral,{candidate,imageSha256,reviewer,journeyReports});
+   assert.equal(canonical(submittedDeferral),canonical(deferral),'Submitted deferral record differs from replayed evidence');
+   if(submission.deferralBytes!==undefined){
+     assert.ok(Buffer.from(submission.deferralBytes).equals(pack(deferral)),'Different deferral.json record');
+   }
+ }
+ return deferral;
+}
+
 async function replay(config,raw){
+ assert.ok(!(config.deferral!==undefined&&config.deferralScope!==undefined),'Ambiguous journey deferral configuration');
  const {bridge,journeys,installation}=config;
  let {machine}=config;
  if(machine.workspace!==undefined){
@@ -111,7 +148,8 @@ async function replay(config,raw){
  const verified=discoveryForHandoff(raw,receipt,installation.config);
  const {reviewHostedBrowser}=await load(journeys,'hosted-browser');
  const result=reviewHostedBrowser(await browserOptions(config,raw,verified));
- if(config.deferral===undefined){
+ const deferred=config.deferral!==undefined||config.deferralScope!==undefined;
+ if(!deferred){
    assert.equal(result.releaseReady,true,'Incomplete browser observations');
  }else{
    assert.equal(result.releaseReady,false,'Deferred review cannot represent incomplete observations as releaseReady:true');
@@ -138,8 +176,13 @@ export async function handoff(config,pin,submission){
  assert.equal(final.length,raw.length+witness.measurement.projectedEscaped+capability.checked.escaped-
    measureEvidenceCapacity(context.candidate).pendingBodiesEscapedBytes);
  assert.ok(final.length<8388608,'Evidence exceeds bundle capacity');
+ const replayed=await replay(config,raw);
+ const deferral=resolveHandoffDeferral({
+   config,candidate:context.candidate,imageSha256:pin,reviewer,
+   journeyReports:replayed.journeyReports,submission,
+ });
  const trust={directory,reviewer,publicKey,capabilityReport,
-   ...(config.deferral!==undefined?{deferral:config.deferral}:{}),...await replay(config,raw)};
+   ...(deferral!==undefined?{deferral}:{}),...replayed};
  const binding=releaseBinding(context,trust);
  requireJourneys(context.candidate,pin,trust.journeyReports,binding.journeys,trust.authenticatedLedger,trust.machineProof,binding.deferredJourneys);
  const payload=pack(statementFor(context,raw,files,final,binding));
@@ -153,13 +196,17 @@ export async function handoff(config,pin,submission){
  assert.deepEqual(checked.capabilities.failed,[]);
  const pae=signingBytes(payload);
  return {'final.json':final,'statement.json':payload,'request.pae':pae,
-   'witness.json':Buffer.from(witness.body),'transcript.json':Buffer.from(capability.body)};
+   'witness.json':Buffer.from(witness.body),'transcript.json':Buffer.from(capability.body),
+   ...(deferral!==undefined?{'deferral.json':pack(deferral)}:{})};
 }
 
 export async function verifiedRelease(config,pin,dir,envelope){
  const payload=readFileSync(join(dir,'statement.json'));
  assert.ok(signingBytes(payload).equals(readFileSync(join(dir,'request.pae'))),'Different DSSE signing request');
+ const deferralPath=join(dir,'deferral.json');
+ const deferralBytes=existsSync(deferralPath)?readFileSync(deferralPath):undefined;
  return handoff(config,pin,{final:readFileSync(join(dir,'final.json')),payload,
+   ...(deferralBytes!==undefined?{deferralBytes}:{}),
    envelope:JSON.parse(readFileSync(envelope))});
 }
 if(import.meta.filename===process.argv[1]){

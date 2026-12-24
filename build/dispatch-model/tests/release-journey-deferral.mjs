@@ -8,6 +8,7 @@ import {canonical} from '../verifier/canonical.mjs';
 import {assembleComponent} from '../verifier/component.mjs';
 import {payloadType,signingBytes,statementFor} from '../verifier/evidence-review.mjs';
 import {releaseBinding,verifyReleaseSignature} from '../verifier/release-evidence.mjs';
+import {resolveHandoffDeferral} from '../verifier/release-evidence-handoff.mjs';
 import {
   checkJourneyShape,
   createJourneyDeferral,
@@ -15,6 +16,7 @@ import {
   journeyDigests,
   requireJourneys,
   validateJourneyDeferral,
+  validateJourneyDeferralScope,
 } from '../verifier/release-journeys.mjs';
 import {identify} from '../verifier/subject.mjs';
 
@@ -272,6 +274,76 @@ const alteredEnvelope=signStatement(statementFor(context,raw,files,finalBytes,al
 mustFail('signed-different-followup-refused',()=>verifyReleaseSignature(context,raw,trust,{
   files,final:finalBytes,envelope:alteredEnvelope,
 }),/Signed review differs/);
+
+// 4) Handoff scope ergonomics (deriving deferral from the same verified replay).
+const deferralScope={
+  type:'prism.release-journey-deferral-scope.v1',
+  version:'1.52.0',
+  deferred:[...deferredProviderJourneys],
+  followUp,
+};
+validateJourneyDeferralScope(deferralScope,{candidate});
+const derivedFromScope=resolveHandoffDeferral({
+  config:{deferralScope},candidate,imageSha256,reviewer,journeyReports:reports,
+});
+assert.deepEqual(derivedFromScope,deferral);
+const syntheticIndexPin=sha('browser-review-index-not-report');
+assert.notEqual(derivedFromScope.browserReportSha256,syntheticIndexPin,'Report digest is distinct from index pin');
+assert.equal(derivedFromScope.browserReportSha256,sha(reports.browser));
+assert.equal(derivedFromScope.machineReportSha256,sha(reports.machine));
+
+const deferralBytes=encode(deferral);
+const deferredPayload=encode(statement);
+const plainPayload=encode(statementFor(context,raw,files,finalBytes,plainBinding));
+assert.deepEqual(resolveHandoffDeferral({
+  config:{deferralScope},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:deferredPayload,deferralBytes},
+}),deferral);
+assert.deepEqual(resolveHandoffDeferral({
+  config:{deferral},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:deferredPayload,deferralBytes},
+}),deferral);
+assert.equal(resolveHandoffDeferral({
+  config:{},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:plainPayload},
+}),undefined);
+
+// Handoff scope negative controls.
+mustFail('ambiguous-deferral-and-scope',()=>resolveHandoffDeferral({
+  config:{deferral,deferralScope},candidate,imageSha256,reviewer,journeyReports:reports,
+}),/Ambiguous journey deferral/);
+for(const [name,patch,pattern] of [
+  ['scope-wrong-type',{type:'other'},/scope type/],
+  ['scope-wrong-version',{version:'1.51.0'},/version mismatch/],
+  ['scope-drop-id',{deferred:deferredProviderJourneys.slice(0,2)},/Unexpected deferred/],
+  ['scope-add-id',{deferred:[...deferredProviderJourneys,'J-29-zero-host-web-agent-release-handoff']},/Unexpected deferred/],
+  ['scope-swap-id',{deferred:['J-28-personal-prism-app-launch',...deferredProviderJourneys.slice(1)]},/Unexpected deferred/],
+  ['scope-empty-followup',{followUp:' '},/Empty deferralScope followUp/],
+  ['scope-extra-field',{extra:1},/scope fields/],
+]){
+  mustFail(name,()=>validateJourneyDeferralScope({...deferralScope,...patch},{candidate}),pattern);
+}
+mustFail('verify-altered-deferral-file',()=>resolveHandoffDeferral({
+  config:{deferralScope},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:deferredPayload,deferralBytes:encode({...deferral,followUp:'other'})},
+}),/Different deferral\.json record/);
+mustFail('verify-unexpected-deferral-file-full',()=>resolveHandoffDeferral({
+  config:{},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:plainPayload,deferralBytes},
+}),/Unexpected deferral\.json for full review/);
+mustFail('verify-unexpected-deferredJourneys-full',()=>resolveHandoffDeferral({
+  config:{},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:deferredPayload},
+}),/Unexpected deferredJourneys in full review statement/);
+mustFail('verify-statement-different-followup',()=>resolveHandoffDeferral({
+  config:{deferralScope},candidate,imageSha256,reviewer,journeyReports:reports,
+  submission:{payload:encode(statementFor(context,raw,files,finalBytes,alteredBinding)),deferralBytes},
+}),/Submitted deferral record differs/);
+const otherBrowserReports={browser:encode({...browserObj,incomplete:[...browserObj.incomplete].reverse()}),machine:reports.machine};
+mustFail('verify-replayed-report-digest-mismatch',()=>resolveHandoffDeferral({
+  config:{deferralScope},candidate,imageSha256,reviewer,journeyReports:otherBrowserReports,
+  submission:{payload:deferredPayload,deferralBytes},
+}),/browserReportSha256 mismatch/);
 
 console.log(JSON.stringify({
   ok:true,
