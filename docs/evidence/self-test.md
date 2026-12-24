@@ -78,6 +78,41 @@ These need a review by someone other than the author:
 
 I didn't run Chromium, the independent assembly or a live client on this image.
 
+## Independent review of `browserSamples` (5 sites)
+
+Verified and bound all 5 remaining `browserSamples` callbacks on
+`9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f` in
+[self-test-probe-sites.mjs](../../build/dispatch-model/verifier/self-test-probe-sites.mjs)
+(leaving `7199852d` untouched; combined with `4443053` and `0cffb61`, this brings `9962ec63` to **775 reviewed, 0 open callbacks**):
+
+| Callback | SHA-256 | Category | Owner |
+| --- | --- | --- | --- |
+| `flow` | `ea2e2c5186900ae8601a69d5a1808c9063a7dd8850eb528236252b32173fadea` | `generic-interpreter` | `probeSources.flow` |
+| `setupPlace` | `11c79db1623b9144ff5fe7f30ffedeb5548b837299705974a7d84dcdbd38f2cc` | `generic-storage` | `setupPlace` |
+| `probeValue` | `49b20b24f8654eaf5637b760d1d56339d656b63f88d2c480fd213488257849a9` | `generic-interpreter` | `probeValue` |
+| `probeAct` | `4d9c9531c6505c2fd3ddeec6bd39806f6d1c6db48a31e3e0be452744378d1ab3` | `generic-interpreter` | `probeAct` |
+| `runInPrismTestnet` | `c1f7503b4827abc02917964257a5fe9288a8e390fe463d297c8328fbbedfb52b` | `generic-interpreter` | `runInPrismTestnet` |
+
+`node tests/self-test-probe-review.mjs` exercises all 5 callbacks with opaque
+sentinels (including prototype-name rejection in `setupPlace`, async rejection
+caching vs sync-throw non-poisoning in `probeAct.once`, and all 10 `probeValue`
+and 8 `probeAct` cases), replays the emitted `runInPrismTestnet` flow stack
+under a substituted `probes` model (custom keys, codes, digest slice, `open`
+arguments, and `compile` view), checks real headless Chromium DOM/storage/flow
+reads with all external traffic aborted, and rejects all 10 digest/location
+mutations. Combined with `selfTestRefreshSites` (`4443053`) and
+`selfTestSetupSites` (`0cffb61`), this leaves **775 reviewed, 0 open
+callbacks** (`0` mixed model-target, `0` worker open) on `9962ec63`.
+
+```sh
+node tests/self-test-probe-review.mjs
+node tests/self-test.mjs
+node tests/browser-probes.mjs 12000 build/shared-interactions.json build/self-test.json
+node --expose-gc tests/stage.mjs --bundle build/self-test.json
+node --expose-gc tests/stage.mjs --bundle build/self-test.json --portable
+node --test ../../.github/acceptance.test.mjs
+```
+
 ## Independent custody review on 9962ec63
 
 Run `node tests/namespace-page.mjs --self-test` and repeat with

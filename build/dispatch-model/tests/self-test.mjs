@@ -1,5 +1,6 @@
 import {selfTestSetupSites} from '../verifier/self-test-setup.mjs';
 import {selfTestRefreshSites} from '../verifier/entry-refresh-sites.mjs';
+import {selfTestProbeSites} from '../verifier/self-test-probe-sites.mjs';
 // The build with the order of a self-test run, the sources that ask the
 // application, the intent check, and what the reviews of account setup and the
 // custody key kept open in the model, against the build before.
@@ -103,7 +104,7 @@ for(const [build,noKey] of [[parent,null],[image,null],[image,'none']]){
 // others belong to the listed functions.
 const all=b=>runtimeReview(b).callbacks.modules.flatMap(m=>m.rows.map(row=>[m.path,row])),reviews=b=>all(b).flatMap(([path,row])=>row.callbacks.filter(c=>c.reviewed).map(c=>[path,row.entry,c.name,c.sha256,c.reviewed.category,c.reviewed.owner].join(' ')));
 const open=b=>runtimeReview(b).decisions.counts.modelTargetCallbacks,now=reviews(image),old=reviews(parent),lost=old.filter(line=>!now.includes(line));
-const reviewed=[...selfTestRefreshSites,...selfTestSetupSites].flatMap(([entry,name,pin,category,owners])=>
+const reviewed=[...selfTestRefreshSites,...selfTestSetupSites,...selfTestProbeSites].flatMap(([entry,name,pin,category,owners])=>
  owners.map(owner=>[page,entry,name,pin,category,owner].join(' ')));
 assert.deepEqual(now.filter(line=>!old.includes(line)).sort(),reviewed.filter(line=>!old.includes(line)).sort());
 assert.deepEqual([...new Set(lost.map(line=>line.split(' ').at(-1)))].filter(owner=>![...removed,...rewritten,'refreshPersonalNamespacePrisms'].includes(owner)),[]);

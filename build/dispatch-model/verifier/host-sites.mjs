@@ -1,4 +1,5 @@
 import {selfTestSetupSites} from './self-test-setup.mjs';
+import {selfTestProbeSites} from './self-test-probe-sites.mjs';
 import {interactionPolicySites,reviewInteractionCatches} from './interaction-sites.mjs';
 import {recoveryConsumer} from './recovery-policy.mjs';
 import {recoveryPolicyImages,sharedExchangeImages,sharedInteractionsImage,sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
@@ -702,6 +703,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        }
        if(digest===privateRowsImage||digest===grantUiImage||sharedEditorImages.includes(digest)||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage||digest===issuerFormsImage||digest===issuerExchangeImage||digest===interactionPolicyImage)matchSites(rows,tree,privateRowSites);
        matchSites(rows,tree,reviewedProbeHelpers,tested?[...testGone,...testAnew]:[]);
+       if(tested)matchSites(rows,tree,selfTestProbeSites);
      }
      if(viewed)reviewPlatformView(rows,tree);
    }
