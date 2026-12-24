@@ -13,10 +13,12 @@ const [root,parent]=process.argv.slice(2);
 const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs'));
 const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
 const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
-const checkpoint=process.argv.includes('--checkpoint');
+const compact=process.argv.includes('--compact');
+const bound=compact||process.argv.includes('--bound');
+const checkpoint=bound||process.argv.includes('--checkpoint');
 const signal=checkpoint||process.argv.includes('--signal');
-const bytes=readFileSync(checkpoint?'build/common-parent.json':signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
-assert.equal(imageSha256,checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
+const bytes=readFileSync(compact?'build/inventory-browser.json':bound?'build/bound-browser.json':checkpoint?'build/common-parent.json':signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
+assert.equal(imageSha256,compact?'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90':bound?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
 process.env.PRISM_DISPOSABLE_IMAGE_SHA256=imageSha256;
 const fixture=parentCheckpoint(parent);
 const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
@@ -41,16 +43,25 @@ await assert.rejects(host.replayEffect(state,{...verify,text:'uor_cap1.fake'}),/
 const records=JSON.parse(readFileSync('models/compiler-release-lineage.json'));
 const first=[records[0],replaceWidth(source.runtime.services['compiler.chunks'])];
 const edits=[...first,records[1],checkpointWidth(first)];
-const modelBytes=readFileSync('tests/peer-origin.json');
-const {origin,peerAudience}=readTestnetOrigin(modelBytes,'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
+const disposable=bound?await (await import(resolve(root,'tests/disposable-issuer.mjs'))).disposableIssuer():null;
+const modelBytes=bound?Buffer.from(JSON.stringify(disposable.model)):readFileSync('tests/peer-origin.json');
+const {origin,peerAudience}=readTestnetOrigin(modelBytes,bound?sha(modelBytes):'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
 const ledgerSha256=randomBytes(32).toString('hex'),folder=mkdtempSync(join(tmpdir(),'replay-')),database=join(folder,'ledger');
+const authorization=bound?{origin,resource:origin+'/mcp',redirectUri:origin+'/oauth/callback',clientId:origin+'/oauth/client-metadata.json',
+ key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'private-mcp'}}:undefined;
 const review=staging?await (await import('./replay-staging.mjs')).localStaging({
- root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint}):null;
+ root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact}):null;
 let worker;
 try{
  initialize(database,ledgerSha256);
  const restart=async()=>{
    await worker?.close();
+   if(bound){
+     const {openCommonSlot}=await import(resolve(root,'publisher/common-slot.mjs'));
+     worker=await openCommonSlot({origin,modelBytes,modelSha256:sha(modelBytes),database,ledgerSha256,
+       bytes,imageSha256,directory,openid:{keys:disposable.keys},authorization});
+     return;
+   }
    const db=openStorage(database,ledgerSha256);
    const installation=Object.freeze({origin,peerAudience,ledgerId:ledgerSha256,workspaceLedger:db.service,
      jwksPath:'/oauth/identity/jwks.json'});
@@ -63,7 +74,7 @@ try{
    review.fetch(req,worker):worker.fetch(req),restart};
  await fixture.restore(slot);
  async function call(name,args,draftKey){
-   const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(bound?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const auth=button?{authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),author.privateKey).toString('base64url')}:{};
    const res=await slot.fetch(new Request(origin+'/mcp',{method:'POST',headers:{...auth,...(draftKey?{'x-uor-draft-key':draftKey}:{}),'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
@@ -76,12 +87,19 @@ try{
  }
  if(button){
    const {runButton}=await import('./replay-button.mjs');
-   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint});
+   let stable,reviewStage;
+   if(bound&&staging){
+     const releaseRoot=resolve(parent,'../../../build/dispatch-model');
+     stable=await import(resolve(releaseRoot,'verifier/stable-release.mjs'));
+     const {browserOptions}=await import(resolve(root,'verifier/release-evidence-handoff.mjs'));
+     ({reviewStage}=await browserOptions({stable:releaseRoot,directory,browser:{successorBytes:review.final}},bytes,slot.installed));
+   }
+   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage});
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
-   assert.equal(sha(JSON.stringify(built.bundle)),checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
+   assert.equal(sha(JSON.stringify(built.bundle)),compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
    console.log('Four edits',sha(JSON.stringify(built.bundle)));
-   writeFileSync(checkpoint?'build/parent-successor.json':signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
+   writeFileSync(compact?'build/compact-successor.json':bound?'build/bound-successor.json':checkpoint?'build/parent-successor.json':signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
    const result=await call('prism_verify_testnet',parameters(built));
    const schema=JSON.parse(doc.assets['/artifacts/admission-observer-model.json'].bodyText).cloudEventsSchema;
    assert.equal(result.cloudEvent.type,schema.type);

@@ -7,14 +7,14 @@ import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 
-export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint}){
+export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact}){
  const load=file=>import(resolve(root,file+'.mjs'));
  const {observationFiles,payloadType}=await load('verifier/evidence-review');
  const {prepareTestnetStaging,serveTestnetStaging}=await load('verifier/testnet-staging-review');
  const {replayCapabilityReport}=await load('tests/staging-vectors');
- const name=checkpoint?'parent-successor':signal?'signal-successor':'replay-successor';
+ const name=compact?'compact-successor':bound?'bound-successor':checkpoint?'parent-successor':signal?'signal-successor':'replay-successor';
  const read=file=>readFileSync(resolve(root,'build/'+name+file));
- const raw=read('.json'),pin=checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd';
+ const raw=read('.json'),pin=compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd';
  assert.equal(sha(raw),pin);
  const reviewer='uor://staging-reviewer',{privateKey,publicKey}=generateKeyPairSync('ed25519');
  const publicKeyRaw=publicKey.export({format:'jwk'}).x;

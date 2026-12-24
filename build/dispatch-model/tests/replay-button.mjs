@@ -6,10 +6,10 @@ import {uploadPlan} from './agent-plan.mjs';
 import {reviewSignal} from './successor-observations.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 import {operations} from './replay-inputs.mjs';
-export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint}){
+export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage}){
  const context={view:'handoff',expectedSource:doc.manifest.sourceBlake3,includeUploads:true,
    edits,summary:'Review a Testnet model edit',operations};
- const {origin}=slot,errors=[],checks=[],attempts=[],prepared=[],attachments=[],receipts=[];
+ const {origin}=slot,errors=[],checks=[],attempts=[],stages=[],prepared=[],attachments=[],receipts=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
@@ -26,7 +26,13 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          if(attempts.length===1||attempts.length%25===0)console.log('Write request',attempts.length,action[0]);
        }
        const res=await slot.fetch(request);
+       if(bound&&action?.[0]==='stageReleaseArtifact'){
+         const {artifactUuid}=(await res.clone().json()).result.structuredContent.data.stageReleaseArtifact;
+         stages.push({artifactUuid,envelope:r.postDataJSON().params.arguments.variables.d});
+       }
        if(action?.[0]==='submitGraphDelta'){
+         const {payloadBase64}=r.postDataJSON().params.arguments.variables.d;
+         console.log('Signed payload bytes',Buffer.from(payloadBase64,'base64').length);
          receipts.push((await res.clone().json()).result?.structuredContent?.data?.submitGraphDelta);
        }
        if(new URL(r.url()).pathname==='/reviewed-successor'){
@@ -40,7 +46,7 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          const verdict=answer.result?.structuredContent;
          const codes=verdict?.contradictions?.map(c=>c.code)??[];
          const {operations,stagedArtifacts}=r.postDataJSON().params.arguments.variables;
-         prepared.push({codes,signal:operations.at(-1).payload,count:stagedArtifacts.length});
+         prepared.push({stagedArtifacts,codes,signal:operations.at(-1).payload,count:stagedArtifacts.length});
          console.log('Graph preparation',res.status,stagedArtifacts.length,codes);
        }
        if(r.postData()?.includes('"prism_verify_testnet"')){
@@ -104,7 +110,24 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
      assert.deepEqual(attachments,[200]);
      assert.equal(prepared.length,1);
      const fields=['capabilityBijectionVerified','antiMockVerified','observerPatternActive'];
-     assert.equal(attempts.filter(op=>op==='stageReleaseArtifact').length,prepared[0].count);
+     if(compact){
+       assert.equal(stages.length,attempts.filter(op=>op==='stageReleaseArtifact').length);
+       const index=stages.at(-1),head=stages.at(-2);
+       const rows=reviewStage([head,...stages.slice(0,-2)]);
+       const {bytes,parts}=stable.inventoryTransport(review.final,rows);
+       assert.equal(parts.length,1);
+       const transport={bytes,chunkIds:[index.artifactUuid],lookup:new Map(stages.map(r=>[r.artifactUuid,r]))};
+       const compare=change=>stable.compactRows(review.final,rows,directory,{...transport,...change},'7.9.0');
+       assert.deepEqual(compare({}),prepared[0].stagedArtifacts);
+       assert.equal(prepared[0].count,12);
+       const missing=new Map(transport.lookup);
+       missing.delete(rows[1].artifactUuid);
+       assert.throws(()=>compare({lookup:missing}),/Wrong ledger receipt/);
+       const changed=JSON.parse(bytes);
+       changed.artifactUuids.reverse();
+       assert.throws(()=>compare({bytes:Buffer.from(JSON.stringify(changed))}),/Inventory UUID order/);
+       console.log('Compact inventory',rows.length,bytes.length,'missing and reordered refused');
+     }else assert.equal(attempts.filter(op=>op==='stageReleaseArtifact').length,prepared[0].count);
      assert.ok(prepared[0].count>0);
      if(signal){
        for(const field of fields)assert.equal(prepared[0].signal[field],true);
@@ -113,6 +136,18 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          assert.equal(result,'Submit draft failed: Refresh the proposal parent.');
          assert.equal(receipts.length,0);
          assert.ok(!attempts.includes('submitGraphDelta'));
+       }else if(!compact){
+         if(!bound)assert.equal(prepared[0].count,396);
+         else assert.deepEqual(prepared[0].stagedArtifacts,reviewStage([stages.at(-1),...stages.slice(0,-1)]));
+         assert.equal(result,'Submit draft failed: Payload >= 85 KB');
+         assert.equal(attempts.filter(op=>op==='submitGraphDelta').length,1);
+         await page.close();
+         await slot.restart();
+         const queue=(await call('execute_graphql',{query:'{ releaseProposals }',variables:{}})).data.releaseProposals;
+         assert.deepEqual(queue,[]);
+         const drafts=(await call('execute_graphql',{query:'query($dk:String){workspaceDrafts(draftKey:$dk)}',variables:{dk:draftKey}},draftKey)).data.workspaceDrafts;
+         assert.equal(drafts.owner,subject);
+         assert.ok(drafts.drafts.some(d=>d.draftId===plan.finish.arguments.draftId));
        }else{
          assert.match(result,/^Submitted /);
          assert.equal(attempts.filter(op=>op==='submitGraphDelta').length,1);
