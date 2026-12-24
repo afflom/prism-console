@@ -938,8 +938,8 @@ Limits of this result:
   1.51.0 is still served.
 - One disposable identity signs everything. Approval quorum, the live
   ledger's timing and rollback after the head record were not tested.
-- prepareStable and the queue review still expect the 395-row inline form.
-  They need this form before a request for it can be prepared.
+- [Independent review of a detached release](#independent-review-of-a-detached-release)
+  covers preparation and queue review in this form.
 - No live staging, signing, submission, promotion or deployment occurred.
 
 ## Serving the measured release through the publisher entry
@@ -1080,3 +1080,50 @@ still selected 1.52.0 kernel e6523360. This cannot certify publisher
 rollback. Without rollback enabled the remaining report fields matched
 exactly. Replaying 497f1c97 separately reproduced measured-handoff-split.json
 byte for byte.
+
+## Independent review of a detached release
+
+`config.form: 'detached'` selects this form in stable-command.mjs. It needs
+receiver 1.51.0 and is never inferred from the receipts. Without it, every
+inline and compact check behaves as before.
+
+- **Preparation** rebuilds all 233 staged statements from the reviewed file.
+  The Testnet signal comes from the parent's own result (`readParentWitness`)
+  and the conformance documents inside the file. The archived receiver refuses
+  a request without that signal.
+- **detachedProposals** in verifier/detached-review.mjs derives the four exact
+  row lists. All four carry the same parent revision, target and operations,
+  which name the file's digest.
+- **inspectDetached** runs before anyone approves. It checks the release
+  proposal and each companion against those lists, refuses a companion with an
+  approval or a promotion, and reads back 233 active records: 232 staged
+  records without the head, and the signed index.
+- **reviewDetached** runs after promotion, and again once the head is active.
+
+Staged and active issuers are separate. In this form an operator from the
+publisher directory may stage and propose, as the receiver allows. Active
+records, approval and promotion need a maintainer, and active records also
+need a key in `config.resolverKeys`. Pin those keys from the resolver's own
+trust record, not from the queue. The inline form still requires a maintainer
+throughout.
+
+```sh
+node --max-old-space-size=4500 tests/parent-receiver-control.mjs --measured-runtime --review
+node --max-old-space-size=4500 tests/stable-release.mjs build/measured-runtime.json build/handoff-files-child.json --detached
+```
+
+The first command reviews what the archived receiver itself records for
+497f1c97. The four proposals took 69,962, 68,960, 53,722 and 76,513 bytes.
+The [report](detached-review.json) lists 29 refused changes. The second runs
+prepareStable and comparePrepared on the real parent revision `daafc388` with
+a disposable queue, and refuses 10 more.
+
+A delegated operator key cannot activate the parts. For a 1.52.0 proposal the
+archived receiver answers OPERATOR_PATCH_VERSION_ONLY. It accepts that key
+under a 1.51.1 proposal, but the resolver ignores the record when a maintainer
+signs the head. The 167 parts need a maintainer's signatures, not a separate
+approval or promotion for each companion.
+
+These checks grant no authority to sign. They do not add a browser action for
+this sequence, a live rollback or an approval quorum. No live staging,
+signing, submission, promotion or deployment occurred.

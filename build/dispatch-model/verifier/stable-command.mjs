@@ -10,6 +10,7 @@ import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
 import {compareStable,prepareStable,reviewCompactQueue,reviewQueue,parentStatements} from './stable-release.mjs';
 import {selectServingBytes} from './serving-gate.mjs';
+import {inspectDetached,parentSignal,reviewDetached} from './detached-review.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const release=root=>import(pathToFileURL(resolve(root,'verifier/release-evidence-handoff.mjs')));
@@ -68,16 +69,28 @@ export async function replayPrepared({raw,review,directory,config,parent}){
  const rehearsal=await config.readRehearsal(digest);
  const receipts=await config.readReceipts(digest);
  const operations=[concernFor(raw,review)];
+ if(config.form==='detached')operations.push(parentSignal(raw,await config.readParentWitness(digest,operations)));
  const {live,rollback}=parent??await config.readParent();
  assert.deepEqual(live.directory,directory,'Publisher directory changed');
  const snapshot=parentSnapshot(live,rollback);
- const request=prepareStable({receiver:'1.51.0',raw,receipts,directory,review,rehearsal,live,rollback,operations,
+ const request=prepareStable({receiver:'1.51.0',form:config.form,raw,receipts,directory,review,rehearsal,live,rollback,operations,
    summary:'Review Prism 1.52.0 contributor runtime '+digest});
  return {request,raw,directory,receipts,parent:snapshot};
 }
 export async function prepare(config,pin){
  const inputs=await verifiedInputs(config,pin);
  return (await replayPrepared({...inputs,config})).request;
+}
+async function reviewSelected({raw,request,directory,queue,transport,config,activated}){
+ const required=config.requiredApprovals;
+ if(!request.form)return transport!==undefined
+   ?reviewCompactQueue(raw,request,directory,transport,queue,required)
+   :reviewQueue(request,directory,queue,required);
+ assert.ok(transport,'Detached release requires its signed index');
+ const [companions,active]=[await config.readCompanions(),await config.readActive()];
+ const input={raw,request,directory,transport,queue,companions,active,resolverKeys:new Set(config.resolverKeys)};
+ if(!activated&&queue.status==='ready_to_sign')return inspectDetached({...input,submissionUuid:await config.readSubmission()});
+ return reviewDetached({...input,head:activated||active.has(request.stagedArtifacts[0].artifactUuid)},required);
 }
 export async function comparePrepared({raw,review,directory,config,requestBytes,parentPin}){
  assert.match(String(parentPin),/^[a-f0-9]{64}$/,'Missing pre-activation parent pin');
@@ -88,9 +101,7 @@ export async function comparePrepared({raw,review,directory,config,requestBytes,
  assert.ok(Buffer.from(canonical(request)).equals(requestBytes),'Unsigned request changed');
  const queue=await config.readQueue();
  const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(raw),request):undefined;
- const release=transport!==undefined
-   ?reviewCompactQueue(raw,request,directory,transport,queue,config.requiredApprovals)
-   :reviewQueue(request,directory,queue,config.requiredApprovals);
+ const release=await reviewSelected({raw,request,directory,queue,transport,config,activated:true});
  assert.equal(release.receiver,'1.51.0');
  const gateReview={request,candidateUuid:queue.candidateUuid,bundleSha256:sha(raw)};
  const archiveRoute={mode:'archive',archiveSha256:retained.live.bundleSha256};
@@ -117,7 +128,7 @@ export async function comparePrepared({raw,review,directory,config,requestBytes,
  assert.notEqual(browser.version,retained.live.version,'Activated browser stayed on parent version');
  assert.notEqual(mcp.version,retained.live.version,'Activated MCP stayed on parent version');
  const assets=compareStable(raw,release,browser,mcp,{receipts,directory,receiver:request.receiver});
- return {...release,parentSha256:parentPin,assets,transport:transport!==undefined?'compact':'full',
+ return {...release,parentSha256:parentPin,assets,transport:request.form??(transport!==undefined?'compact':'full'),
    ...(compactInventorySha256!==undefined?{compactInventorySha256}:{})};
 }
 export async function verifyActivated(config,pin,requestBytes,parentPin){
@@ -163,9 +174,7 @@ if(process.argv[1]===import.meta.filename){
      assert.ok(bytes.equals(readFileSync(path)),'Unsigned request changed');
      const queue=await config.readQueue();
      const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(inputs.raw),request):undefined;
-     const result=transport!==undefined
-       ?reviewCompactQueue(inputs.raw,request,config.reviewInputs.directory,transport,queue,config.requiredApprovals)
-       :reviewQueue(request,config.reviewInputs.directory,queue,config.requiredApprovals);
+     const result=await reviewSelected({raw:inputs.raw,request,directory:config.reviewInputs.directory,queue,transport,config,activated:false});
      console.log(JSON.stringify(result));
    }
  }

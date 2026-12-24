@@ -665,6 +665,94 @@ assert.equal(compactActivated.assets,42);
 await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:{...compactConfig,readCompactTransport:async()=>({...admittedTransport,lookup:missingLookup})},requestBytes,parentPin}),/Wrong ledger receipt/);
 await assert.rejects(()=>comparePrepared({raw:admittedRaw,review:admittedReview,directory,config:{...compactConfig,readCompactTransport:async()=>({...admittedTransport,receiver:'7.9.0'})},requestBytes,parentPin}),/Receiver differs/);
 console.log('Compact 1.51.0 serving-gate and comparePrepared checks passed (7 serving-gate + 2 comparePrepared refusals)');
+
+// The same preparation and post-activation check in the detached form, on the
+// measured file with its own evidence. Queue records here are disposable.
+// tests/measured-handoff.mjs covers the archived receiver itself.
+if(process.argv.includes('--detached')){
+ assert.equal(sha(raw),'497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb');
+ const {detachedArchive,detachedStatements,detachedInventory}=await import('../verifier/stable-release.mjs');
+ const {detachedProposals}=await import('../verifier/detached-review.mjs');
+ const emitted=Array.from(detachedStatements(raw));
+ const head=emitted.pop(),staged=[head,...emitted].map(x=>signStatement(x.statement));
+ const rows=detachedInventory(raw,staged,directory);
+ const review={...admittedReview,finalBundleSha256:sha(raw)};
+ const dir=mkdtempSync(join(tmpdir(),'prism-detached-'));
+ let entries;
+ try{
+   const slot=createIsolatedSlotManager({slotDir:dir,auditLogPath:join(dir,'history')});
+   slot.initialize(parentArchiveBytes,'1.51.0');
+   const next={bundleBytes:raw,expectedActiveSha256:sha(parentArchiveBytes),expectedBundleSha256:sha(raw),
+     expectedKernelSha256:sha(wasm),expectedParentRevision:live.revision,expectedAssetCount:42,slotName:'review',version:'1.52.0'};
+   slot.simulateInterruptedWrite({...next,label:'interrupt'});
+   slot.stageAndActivate(next);
+   slot.rollback({targetBundleBytes:parentArchiveBytes,expectedActiveSha256:sha(raw),expectedTargetSha256:sha(parentArchiveBytes),
+     expectedTargetKernelSha256:parentClosure.kernelSha256,slotName:'review',version:'1.51.0'});
+   entries=slot.readAuditLog();
+ }finally{rmSync(dir,{force:true,recursive:true})}
+ const old={version:'1.51.0',revision:live.revision,bundleSha256:sha(parentArchiveBytes),kernelSha256:parentClosure.kernelSha256,directory};
+ const rehearsal={...admittedRehearsal,finalBundleSha256:sha(raw),auditEntries:entries,
+   auditHeadDigest:verifyRecovery(raw,parentArchiveBytes,old,entries),inventorySha256:sha(canonical(rows)),kernelSha256:sha(wasm)};
+ // Result shape of the archived receiver's own prism_verify_testnet.
+ const witness={allPassed:true,userAdmissible:true,userContradictions:[],plantedDefectsCaught:44,plantedDefectsTotal:44,
+   ruleTableRankCount:32,closureGates:19,specVersion:'1.51.0',admissionKernelVersion:'7.8.0',observerPatternActive:true};
+ const records={};
+ const config={form:'detached',requiredApprovals:1,resolverKeys:[certs[2].publicKey.raw],
+   readRehearsal:async()=>rehearsal,readReceipts:async()=>staged,readParentWitness:async()=>witness,
+   readParent:async()=>({live:old,rollback:parentArchiveBytes}),readRetainedParent:async()=>records.parent,
+   readQueue:async()=>records.queue,readCompactTransport:async()=>records.transport,readCompanions:async()=>records.companions,
+   readActive:async()=>records.active,readActivated:async()=>records.views};
+ const {request,parent}=await replayPrepared({raw,review,directory,config});
+ assert.equal(request.form,'detached');
+ assert.equal(request.stagedArtifacts.length,233);
+ assert.equal(request.operations.length,2);
+ const prepareWith=change=>replayPrepared({raw,review,directory,config:{...config,...change}});
+ await assert.rejects(()=>prepareWith({readParentWitness:async()=>({...witness,allPassed:false})}),/Missing parent Testnet result/);
+ await assert.rejects(()=>prepareWith({readReceipts:async()=>staged.toSpliced(5,1)}),/Parent statement mismatch|Incomplete detached staging/);
+ await assert.rejects(()=>prepareWith({form:undefined}),assert.AssertionError);
+ await assert.rejects(()=>prepareWith({form:'other'}),/Unsupported release form/);
+ records.parent={snapshotBytes:parent.bytes,rollback:parentArchiveBytes};
+ const {bytes,parts}=inventoryTransport(detachedArchive(raw),rows);
+ const index=parts.map(signParentPart);
+ records.transport={bytes,chunkIds:index.map(r=>r.artifactUuid),lookup:new Map([...staged,...index].map(r=>[r.artifactUuid,r])),receiver:'1.51.0'};
+ const {release,companions}=detachedProposals(raw,request,directory,records.transport);
+ const revision=sha(canonical({baseRevision:request.expectedRevision,operations:request.operations}));
+ function propose({stagedArtifacts}){
+   const core={type:'uor.graph.delta-candidate.v1',namespace,expectedRevision:request.expectedRevision,targetVersion:'1.52.0',
+     summary:request.summary,operations:request.operations,stagedArtifacts,candidateRevision:revision};
+   const releaseKappa=b3(canonical(core)),candidateUuid=uuid(releaseKappa);
+   return {candidateUuid,submissionUuid:candidateUuid,releaseKappa,approvals:[],
+     candidate:statement('release-candidate','/release/'+releaseKappa,{...core,releaseKappa},0)};
+ }
+ records.companions=companions.map(propose);
+ const {releaseKappa,...main}=propose(release),decision={candidateUuid:main.candidateUuid,releaseKappa,targetVersion:'1.52.0'};
+ records.queue={...main,
+   approvals:[statement('release-approval','/approval/'+main.candidateUuid,
+     {type:'uor.release.approval.v1',...decision,candidateRevision:revision,decision:'approved'},1)],
+   promotion:statement('channel-promotion','/promotion/'+main.candidateUuid,
+     {type:'uor.channel.promotion.v1',...decision,channel:'stable',predecessorRevision:live.revision,targetRevision:revision},2)};
+ records.active=new Map([...new Map([...rows,...release.stagedArtifacts].map(r=>[r.artifactUuid,r])).values()].map(row=>{
+   const {predicate,predicateType,_type}=JSON.parse(Buffer.from(records.transport.lookup.get(row.artifactUuid).envelope.payloadBase64,'base64'));
+   return [row.artifactUuid,signed(JSON.stringify({_type,predicate,predicateType:predicateType.replace('/staged-','/'),subject:[
+     {name:namespace,digest:{sha256:row.tagSha256}},
+     {name:namespace+(row.kind==='kernel-head'?'/edge-kernel-head/'+row.sha256:'/chunk/'+row.blake3),digest:{sha256:sha(canonical(predicate))}}]}),2)];
+ }));
+ records.views=Object.fromEntries(['browser','mcp'].map(name=>[name,{session:'detached-'+name,version:'1.52.0',revision,
+   kernelSha256:sha(wasm),bundleSha256:sha(raw),assets}]));
+ const compare=change=>comparePrepared({raw,review,directory,config:{...config,...change},requestBytes:Buffer.from(canonical(request)),parentPin:parent.sha256});
+ const result=await compare();
+ assert.equal(result.transport,'detached');
+ assert.equal(result.assets,42);
+ assert.equal(result.companions.length,3);
+ assert.deepEqual(result.active,{records:234,issuers:[certs[2].subject]});
+ await assert.rejects(()=>compare({readCompactTransport:undefined}),/requires its signed index/);
+ await assert.rejects(()=>compare({readCompanions:async()=>records.companions.slice(1)}),/Companion count/);
+ await assert.rejects(()=>compare({resolverKeys:[certs[0].publicKey.raw]}),/Resolver would ignore this signer/);
+ await assert.rejects(()=>compare({resolverKeys:undefined}),/Missing resolver keys/);
+ await assert.rejects(()=>compare({readActive:async()=>new Map([...records.active].slice(1))}),/Kernel head is not active/);
+ await assert.rejects(()=>compare({readQueue:async()=>({...records.queue,promotion:undefined})}),/Head needs a promoted release/);
+ console.log('Detached preparation and post-activation check passed with 10 refusals');
+}
 const bridge=process.argv.indexOf('--parent-intake');
 if(bridge>=0){
  const {parentIntake}=await import(process.argv[bridge+1]);

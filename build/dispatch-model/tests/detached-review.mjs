@@ -1,0 +1,211 @@
+// The independent review of a detached release, run on what the archived
+// 1.51.0 receiver actually records for the exact 497f1c97 file. A disposable
+// operator stages and proposes. A disposable maintainer activates, approves
+// and promotes. Nothing here contacts, signs for or changes a live service.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
+ inspectCompactQueue} from '../verifier/stable-release.mjs';
+import {detachedProposals,inspectDetached,parentSignal,reviewDetached} from '../verifier/detached-review.mjs';
+import {concernFor} from '../verifier/stable-command.mjs';
+import {canonical} from '../verifier/canonical.mjs';
+import {fixtureMutations} from './parent-cutover.mjs';
+
+const pin='497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb';
+const limit=87040,kernelPath='/kernel/uor-kernel-bundle.json';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const pack=x=>Buffer.from(JSON.stringify(x));
+const body=a=>Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8');
+
+// The signed envelope exactly as the disposable ledger holds it.
+function receipt(h,artifactUuid){
+ const entry=h.rekorDb.get(artifactUuid);
+ if(!entry)return undefined;
+ const {signatures:[{sig}],payloadType}=JSON.parse(Buffer.from(entry.body,'base64')).spec.content.envelope;
+ const key=JSON.parse(Buffer.from(entry.body,'base64')).spec.content.envelope.signatures[0].keyid;
+ return {artifactUuid,envelope:{payloadType,payloadBase64:entry.attestation.data,publicKeyRaw:key,
+   signatureBase64:Buffer.from(sig,'base64').toString()}};
+}
+
+export async function measuredHandoff(make,host){
+ const raw=readFileSync('build/measured-runtime.json');
+ assert.equal(sha(raw),pin);
+ const doc=JSON.parse(raw),archive=detachedArchive(raw);
+ const report={scope:'Archived 1.51.0 receiver, exact measured bytes, disposable identities and in-memory ledger. No live submission.',
+   bundleSha256:pin,archiveBytes:archive.length,archiveSha256:sha(archive)};
+ const concern=concernFor(raw,{finalBundleSha256:pin,
+   reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'});
+
+ async function setup(){
+   const h=make(archive,{split:true}),assets=[],uuids=[];
+   for(const part of stageInputs(raw)){
+     if(part.path===kernelPath)break;
+     const bytes=Buffer.from(part.uorcChunkBase64,'base64').subarray(-32-part.rawBytes,-32);
+     assets.push(await h.stageChunk({...part,bytes}));
+   }
+   const {kernelRows,headRow}=await h.stageKernel(assets,0,true);
+   for(const r of [headRow,...assets,...kernelRows])uuids.push(r.artifactUuid);
+   const receipts=uuids.map(u=>receipt(h,u));
+   const rows=detachedInventory(raw,receipts,h.directory);
+   const {parts,bytes}=inventoryTransport(archive,rows);
+   assert.equal(parts.length,1);
+   const ref=await h.stageChunk({path:parts[0].path,contentType:parts[0].contentType,bytes,chunkIndex:0,chunkCount:1});
+   const lookup=new Map([...receipts,receipt(h,ref.artifactUuid)].map(r=>[r.artifactUuid,r]));
+   const transport={bytes,chunkIds:[ref.artifactUuid],lookup,receiver:'1.51.0'};
+   const {sc:witness}=await h.call('prism_verify_testnet',{operations:[concern]});
+   const {workspace}=await h.queue();
+   const request={expectedRevision:workspace.revision,operations:[concern,parentSignal(raw,witness)],
+     summary:h.summary,targetVersion:'1.52.0',stagedArtifacts:rows,receiver:'1.51.0',form:'detached'};
+   return {h,rows,receipts,transport,request,witness,directory:h.directory,...detachedProposals(raw,request,h.directory,transport)};
+ }
+ const submit=async(s,label,rows)=>s.h.submitPermutation(label,s.request.operations,await s.h.queue(),rows);
+ const show=({label,rows,payloadBytes,accepted,admittedStatus,errorMessage})=>({label,rows,payloadBytes,accepted,admittedStatus,errorMessage});
+ async function propose(s,label,rows){
+   const known=new Set((await s.h.queue()).releaseProposals.map(r=>r.candidateUuid));
+   const outcome=await submit(s,label,rows);
+   assert.equal(outcome.accepted,true,outcome.errorMessage);
+   assert.equal(outcome.admittedStatus,'ready_to_sign');
+   assert.equal(outcome.postsDelta,1);
+   assert.equal(outcome.workspaceRevisionUnchanged,true);
+   assert.ok(outcome.payloadBytes<limit);
+   assert.deepEqual(outcome.closure.explicit,{verified:true,totalArtifacts:rows.length,allClosed:true});
+   const [{candidateUuid},...extra]=(await s.h.queue()).releaseProposals.filter(r=>!known.has(r.candidateUuid));
+   assert.equal(extra.length,0);
+   return {p:candidateUuid,outcome:show(outcome)};
+ }
+ const queued=(h,p)=>({candidateUuid:p,submissionUuid:p,candidate:receipt(h,p).envelope,approvals:[]});
+
+ {
+   const s=await setup(),{h,rows,transport,request,directory}=s,invoke=fixtureMutations({gql:h.reviewGql});
+   try{
+     const keys=[h.servingKey];
+     assert.notEqual(h.servingKey,h.publicKeyRaw);
+     const start=await h.queue(),baseline=await h.serving('baseline'),steps=[],active=new Map();
+     assert.equal(baseline.source,'archive');
+     const target=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,sha(body(a))]));
+     async function capture(stage,p,source){
+       const {workspace,releaseProposals}=await h.queue(),live=await h.serving(stage);
+       const status=releaseProposals.find(r=>r.candidateUuid===p).status;
+       if(live.source==='archive')assert.deepEqual(live,baseline);
+       else{
+         assert.equal(live.kernelSha256,doc.manifest.sha256);
+         assert.deepEqual(live.assets,target);
+       }
+       assert.equal(live.source,source,stage);
+       if(!['promoted','head countersigned'].includes(stage))assert.deepEqual(workspace,start.workspace,stage);
+       steps.push({stage,version:workspace.version,status,source:live.source});
+       console.log(stage,workspace.version,status,live.source);
+       return status;
+     }
+     async function countersign(p,{artifactUuid:u}){
+       const prep=await invoke('prepareArtifactCountersignStatement',',artifactUuid:$u',{p,u});
+       await invoke('countersignReleaseArtifact',',artifactUuid:$u,dsseEnvelope:$d',{p,u,d:h.signed(prep.payloadBase64,true)});
+       active.set(u,receipt(h,[...h.rekorDb.keys()].at(-1)).envelope);
+     }
+     const proposals=[],companions=[];
+     for(const {stagedArtifacts} of s.companions){
+       const label='file parts '+(proposals.length+1);
+       const {p,outcome}=await propose(s,label,stagedArtifacts);
+       for(const row of stagedArtifacts)await countersign(p,row);
+       proposals.push(outcome);
+       companions.push(queued(h,p));
+       await capture(label,p,'archive');
+     }
+     const {p,outcome}=await propose(s,'release',s.release.stagedArtifacts);
+     proposals.push(outcome);
+     await capture('queued',p,'archive');
+     const [headRow,...others]=s.release.stagedArtifacts;
+     const pending={...queued(h,p),status:'ready_to_sign'};
+     const input={raw,request,directory,transport,companions,active,resolverKeys:new Set(keys)};
+     const inspect=change=>inspectDetached({...input,queue:pending,submissionUuid:p,...change});
+     assert.throws(()=>inspect(),/File part is not active/);
+     for(const row of others)await countersign(p,row);
+     await capture('all but head',p,'archive');
+     // This receiver would approve without checking any of this.
+     const ready=inspect();
+     assert.deepEqual(ready.active,{records:rows.length,issuers:['uor://fixture-780-approver']});
+     assert.equal(ready.author,'uor://fixture-780-control');
+     assert.equal(ready.promotionVerified,false);
+
+     const refused=[];
+     const refuse=(name,run,reason)=>{assert.throws(run,reason,name);refused.push(name);};
+     const swap=(list,i,change)=>list.map((q,j)=>j===i?{...q,...change}:q);
+     const without=new Map(active);
+     without.delete(s.companions[1].stagedArtifacts[5].artifactUuid);
+     const [x,y]=s.companions[0].stagedArtifacts.map(r=>r.artifactUuid);
+     const vote=h.signed(pack({decision:'approved'}).toString('base64'),true);
+     const sign=(envelope,edit)=>{
+       const statement=JSON.parse(Buffer.from(envelope.payloadBase64,'base64'));
+       edit(statement);
+       return h.signed(pack(statement).toString('base64'));
+     };
+     refuse('missing companion',()=>inspect({companions:companions.slice(1)}),/Companion count/);
+     refuse('repeated companion',()=>inspect({companions:[companions[0],companions[0],companions[2]]}),/Repeated companion/);
+     refuse('reordered companions',()=>inspect({companions:[companions[1],companions[0],companions[2]]}),assert.AssertionError);
+     refuse('approved companion',()=>inspect({companions:swap(companions,1,{approvals:[vote]})}),/never be approved/);
+     refuse('promoted companion',()=>inspect({companions:swap(companions,1,{promotion:vote})}),/never be promoted/);
+     refuse('substituted companion receipt',()=>inspect({companions:swap(companions,1,{submissionUuid:p})}),/Unexpected companion receipt/);
+     refuse('companion on another parent',()=>inspect({companions:swap(companions,1,{candidate:sign(companions[1].candidate,
+       c=>{c.predicate.expectedRevision=sha('other parent')})})}),assert.AssertionError);
+     refuse('companion for another file',()=>inspect({companions:swap(companions,1,{candidate:sign(companions[1].candidate,
+       c=>{c.predicate.operations[0].payload.bundleSha256=sha('other file')})})}),assert.AssertionError);
+     refuse('companion with another version',()=>inspect({companions:swap(companions,1,{candidate:sign(companions[1].candidate,
+       c=>{c.predicate.targetVersion='1.51.1'})})}),assert.AssertionError);
+     refuse('companion missing a row',()=>inspect({companions:swap(companions,1,{candidate:sign(companions[1].candidate,
+       c=>{c.predicate.stagedArtifacts.pop()})})}),assert.AssertionError);
+     refuse('unsigned companion',()=>inspect({companions:swap(companions,1,{candidate:{...companions[1].candidate,
+       signatureBase64:Buffer.alloc(64).toString('base64')}})}),/Invalid signature/);
+     refuse('missing active record',()=>inspect({active:without}),/File part is not active/);
+     refuse('exchanged active records',()=>inspect({active:new Map(active).set(x,active.get(y)).set(y,active.get(x))}),/Active record differs/);
+     refuse('active record signed by the operator',()=>inspect({active:new Map(active).set(x,h.signed(active.get(x).payloadBase64))}),assert.AssertionError);
+     refuse('maintainer key the resolver does not trust',()=>inspect({resolverKeys:new Set([h.publicKeyRaw])}),/Resolver would ignore this signer/);
+     refuse('staged record offered as active',()=>inspect({active:new Map(active).set(x,h.signed(transport.lookup.get(x).envelope.payloadBase64,true))}),/Active record differs/);
+     refuse('unrelated active record',()=>inspect({active:new Map(active).set(sha('x')+'0'.repeat(16),active.get(x))}),/outside this release/);
+     refuse('head active before promotion',()=>inspect({active:new Map(active).set(headRow.artifactUuid,active.get(x))}),/active before promotion/);
+     refuse('missing off-list staged record',()=>{
+       const lookup=new Map(transport.lookup);
+       lookup.delete(x);
+       inspect({transport:{...transport,lookup}});
+     },/Wrong ledger receipt/);
+     refuse('inline review of a detached release',()=>reviewQueue(request,directory,pending,1),/requires its signed index/);
+     refuse('detached request read as inline',()=>compactRows(raw,rows,directory,transport,'1.51.0'),/Inventory document mismatch/);
+     refuse('detached form on another receiver',()=>compactRows(raw,rows,directory,{...transport,receiver:undefined},'7.9.0','detached'),/requires receiver 1\.51\.0/);
+     refuse('operator receipts in the inline form',()=>parentInventory(raw,s.receipts,directory),assert.AssertionError);
+     refuse('signal without a clean parent result',()=>parentSignal(raw,{...s.witness,plantedDefectsCaught:43}),/missed a defect/);
+
+     const approval=await invoke('prepareReleaseApprovalStatement','',{p});
+     const approved=await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64,true)});
+     await capture('approved',p,'archive');
+     const promotion=await invoke('preparePromotionStatement','',{p});
+     const deployed=await invoke('deployApprovedRelease',',dsseEnvelope:$d',{p,d:h.signed(promotion.payloadBase64,true)});
+     assert.equal(deployed.promoted,true);
+     await capture('promoted',p,'archive');
+     const final={candidateUuid:p,candidate:pending.candidate,approvals:[receipt(h,approved.approvalUuid).envelope],
+       promotion:receipt(h,deployed.promotionUuid).envelope};
+     const review=(change,required=1)=>reviewDetached({...input,queue:final,head:false,...change},required);
+     assert.equal(review().promotionVerified,true);
+     refuse('head missing after cutover',()=>review({head:true}),/Kernel head is not active/);
+     // The archived resolver switches on the head record, so it goes last.
+     await countersign(p,headRow);
+     await capture('head countersigned',p,'resolved');
+     const done=review({head:true});
+     assert.equal(done.active.records,rows.length+1);
+     assert.equal(done.approved,1);
+     refuse('head without a promotion',()=>review({head:true,queue:{...final,promotion:undefined}}),/Head needs a promoted release/);
+     refuse('approval signed by the operator',()=>review({head:true,queue:{...final,approvals:[h.signed(final.approvals[0].payloadBase64)]}}),assert.AssertionError);
+     refuse('promotion signed by the operator',()=>review({head:true,queue:{...final,promotion:h.signed(final.promotion.payloadBase64)}}),assert.AssertionError);
+     refuse('too few approvals',()=>review({head:true},2),/Insufficient approvals/);
+     assert.equal(done.companions.length,3);
+
+     const end=await h.queue();
+     assert.equal(end.workspace.version,'1.52.0');
+     assert.equal(end.workspace.revision,done.candidateRevision);
+     assert.equal(end.releaseProposals.filter(r=>r.status==='promoted').length,1);
+     Object.assign(report,{records:rows.length,proposals,stagedBy:ready.author,active:{beforeApproval:ready.active,afterCutover:done.active},steps,promotions:1,servedFiles:42,
+       inventorySha256Bound:done.inventorySha256===sha(canonical(rows)),refused,eligibleForStable:false});
+     console.log(JSON.stringify(report));
+   }finally{h.close()}
+ }
+ writeFileSync(process.argv.includes('--write')?'../../docs/evidence/detached-review.json':'build/detached-review.json',JSON.stringify(report,null,2)+'\n');
+}

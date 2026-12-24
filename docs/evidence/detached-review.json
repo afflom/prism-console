@@ -1,0 +1,141 @@
+{
+  "scope": "Archived 1.51.0 receiver, exact measured bytes, disposable identities and in-memory ledger. No live submission.",
+  "bundleSha256": "497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb",
+  "archiveBytes": 2098541,
+  "archiveSha256": "fb382bdc4da5565f6d5fd1b7d3938fa6f217017bc07acb5bd736037ba78c3b24",
+  "records": 233,
+  "proposals": [
+    {
+      "label": "file parts 1",
+      "rows": 60,
+      "payloadBytes": 69962,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "errorMessage": null
+    },
+    {
+      "label": "file parts 2",
+      "rows": 60,
+      "payloadBytes": 68960,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "errorMessage": null
+    },
+    {
+      "label": "file parts 3",
+      "rows": 47,
+      "payloadBytes": 53722,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "errorMessage": null
+    },
+    {
+      "label": "release",
+      "rows": 67,
+      "payloadBytes": 76513,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "errorMessage": null
+    }
+  ],
+  "stagedBy": "uor://fixture-780-control",
+  "active": {
+    "beforeApproval": {
+      "records": 233,
+      "issuers": [
+        "uor://fixture-780-approver"
+      ]
+    },
+    "afterCutover": {
+      "records": 234,
+      "issuers": [
+        "uor://fixture-780-approver"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "stage": "file parts 1",
+      "version": "1.51.0",
+      "status": "ready_to_sign",
+      "source": "archive"
+    },
+    {
+      "stage": "file parts 2",
+      "version": "1.51.0",
+      "status": "ready_to_sign",
+      "source": "archive"
+    },
+    {
+      "stage": "file parts 3",
+      "version": "1.51.0",
+      "status": "ready_to_sign",
+      "source": "archive"
+    },
+    {
+      "stage": "queued",
+      "version": "1.51.0",
+      "status": "ready_to_sign",
+      "source": "archive"
+    },
+    {
+      "stage": "all but head",
+      "version": "1.51.0",
+      "status": "ready_to_sign",
+      "source": "archive"
+    },
+    {
+      "stage": "approved",
+      "version": "1.51.0",
+      "status": "approved_ready_to_promote",
+      "source": "archive"
+    },
+    {
+      "stage": "promoted",
+      "version": "1.52.0",
+      "status": "promoted",
+      "source": "archive"
+    },
+    {
+      "stage": "head countersigned",
+      "version": "1.52.0",
+      "status": "promoted",
+      "source": "resolved"
+    }
+  ],
+  "promotions": 1,
+  "servedFiles": 42,
+  "inventorySha256Bound": true,
+  "refused": [
+    "missing companion",
+    "repeated companion",
+    "reordered companions",
+    "approved companion",
+    "promoted companion",
+    "substituted companion receipt",
+    "companion on another parent",
+    "companion for another file",
+    "companion with another version",
+    "companion missing a row",
+    "unsigned companion",
+    "missing active record",
+    "exchanged active records",
+    "active record signed by the operator",
+    "maintainer key the resolver does not trust",
+    "staged record offered as active",
+    "unrelated active record",
+    "head active before promotion",
+    "missing off-list staged record",
+    "inline review of a detached release",
+    "detached request read as inline",
+    "detached form on another receiver",
+    "operator receipts in the inline form",
+    "signal without a clean parent result",
+    "head missing after cutover",
+    "head without a promotion",
+    "approval signed by the operator",
+    "promotion signed by the operator",
+    "too few approvals"
+  ],
+  "eligibleForStable": false
+}

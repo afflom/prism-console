@@ -12,13 +12,16 @@ const b3=x=>'blake3:'+Buffer.from(blake3(x)).toString('hex');
 const namespace='uor://uor/containers';
 const kernelPath='/kernel/uor-kernel-bundle.json';
 const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#';
-function open(envelope,directory){
+// Only a maintainer can activate, approve or promote. In the detached form an
+// operator may stage and propose, as the archived receiver allows.
+const maintainer=['maintainer'],stagers=['maintainer','operator'];
+export function openSigned(envelope,directory,roles=maintainer){
  const {publicKeyRaw,payloadBase64,payloadType,signatureBase64}=envelope;
  assert.equal(directory.publisher,'uor://uor.foundation');
  const matches=directory.issuedCertificates.map(x=>x.certificate).filter(c=>c.publicKey.raw===publicKeyRaw);
  assert.equal(matches.length,1);
  const [cert]=matches;
- assert.ok(cert.subject&&cert.role==='maintainer'&&cert.revoked===false&&cert.issuer===directory.publisher);
+ assert.ok(cert.subject&&roles.includes(cert.role)&&cert.revoked===false&&cert.issuer===directory.publisher);
  assert.equal(payloadType,'application/vnd.in-toto+json');
  const payload=Buffer.from(payloadBase64,'base64');
  const message=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
@@ -53,7 +56,7 @@ export function inventory(raw,receipts,directory){
    assert.match(row.artifactUuid,/^[a-f0-9]{80}$/);
    assert.ok(!seen.has(row.artifactUuid),'Repeated receipt');
    seen.add(row.artifactUuid);
-   return open(row.envelope,directory).statement;
+   return openSigned(row.envelope,directory).statement;
  }
  const ledger=[],kernelChunks=[];
  for(const part of stageInputs(raw)){
@@ -109,10 +112,19 @@ function assertReceiverRows(rows,receiver){
      'Staged artifact does not match receiver '+receiver);
  }
 }
-function inventoryFor(raw,receipts,directory,receiver){
+// The detached form is chosen explicitly and only for the archived receiver.
+// It is never inferred from the receipts or used as a fallback.
+function resolveForm(form,receiver){
+ if(form===undefined)return undefined;
+ assert.equal(form,'detached','Unsupported release form');
+ assert.equal(receiver,'1.51.0','Detached form requires receiver 1.51.0');
+ return form;
+}
+function inventoryFor(raw,receipts,directory,receiver,form){
+ if(resolveForm(form,receiver))return detachedInventory(raw,receipts,directory);
  return resolveReceiver(receiver)==='1.51.0'?parentInventory(raw,receipts,directory):inventory(raw,receipts,directory);
 }
-export function prepareStable({raw,receipts,directory,review,rehearsal,live,rollback,operations,summary,receiver}){
+export function prepareStable({raw,receipts,directory,review,rehearsal,live,rollback,operations,summary,receiver,form}){
  assert.equal(live.version,'1.51.0');
  const bundle=JSON.parse(raw);
  const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
@@ -137,7 +149,8 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
  // The first upgrade explicitly selects the archived contract. Never
  // retry an invalid receipt under another admission controller.
  const selectedReceiver=resolveReceiver(receiver);
- const stagedArtifacts=inventoryFor(raw,receipts,directory,selectedReceiver);
+ const selectedForm=resolveForm(form,selectedReceiver);
+ const stagedArtifacts=inventoryFor(raw,receipts,directory,selectedReceiver,selectedForm);
  assert.equal(rehearsal.inventorySha256,sha(canonical(stagedArtifacts)));
  assert.equal(rehearsal.kernelSha256,stagedArtifacts[0].sha256);
  assert.ok(operations.length&&summary);
@@ -146,32 +159,43 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
  for(const [field,value] of Object.entries({targetVersion:source.version,parentRevision:live.revision,
    kernelSha256:stagedArtifacts[0].sha256,bundleSha256:sha(raw),bundleBlake3:b3(raw),bundleBytes:raw.length,
    reviewSubjectBlake3:review.reviewSubjectBlake3}))assert.equal(concern?.payload[field],value,field);
- return {expectedRevision:live.revision,operations,summary,targetVersion:source.version,stagedArtifacts,receiver:selectedReceiver};
+ if(selectedForm){
+   const signals=operations.filter(x=>x.op==='record_otel_signal'&&x.payload?.prism==='testnet');
+   assert.equal(signals.length,1,'Missing parent Testnet signal');
+   assert.equal(signals[0].payload.kernelSha256,stagedArtifacts[0].sha256);
+   assert.equal(signals[0].payload.kernelBundleBlake3,b3(detachedArchive(raw)),'Testnet signal names another archive');
+ }
+ return {expectedRevision:live.revision,operations,summary,targetVersion:source.version,stagedArtifacts,receiver:selectedReceiver,
+   ...(selectedForm?{form:selectedForm}:{})};
 }
-function inspectCandidate(request,directory,{candidateUuid,candidate}){
+export function inspectCandidate(request,directory,{candidateUuid,candidate}){
  assert.match(candidateUuid,/^[a-f0-9]{80}$/);
  assert.ok(request.stagedArtifacts?.length>1,'Graph-only proposal');
  const receiver=resolveReceiver(request.receiver);
  assertReceiverRows(request.stagedArtifacts,receiver);
- const {statement,actor}=open(candidate,directory);
+ const {statement,actor}=openSigned(candidate,directory,request.form?stagers:maintainer);
  const {expectedRevision,operations,summary,targetVersion,stagedArtifacts}=request;
  const release=reviewCandidate(statement,namespace,expectedRevision,operations,summary,targetVersion,stagedArtifacts);
  return {release,actor,receiver};
 }
 export function reviewQueue(request,directory,queue,required){
+ assert.equal(request.form,undefined,'Detached release requires its signed index');
+ return reviewInline(request,directory,queue,required);
+}
+function reviewInline(request,directory,queue,required){
  assert.ok(Number.isSafeInteger(required)&&required>0);
  const {candidateUuid,approvals,promotion}=queue;
  const {expectedRevision,stagedArtifacts}=request;
  const {release,actor,receiver}=inspectCandidate(request,directory,queue);
  const voters=new Set([actor]);
  for(const approval of approvals){
-   const vote=open(approval,directory);
+   const vote=openSigned(approval,directory);
    assert.ok(!voters.has(vote.actor),'Approval must be distinct');
    voters.add(vote.actor);
    reviewDecision(vote.statement,'approval',namespace,candidateUuid,release,expectedRevision);
  }
  assert.ok(voters.size-1>=required,'Insufficient approvals');
- if(promotion)reviewDecision(open(promotion,directory).statement,'promotion',namespace,candidateUuid,release,expectedRevision);
+ if(promotion)reviewDecision(openSigned(promotion,directory).statement,'promotion',namespace,candidateUuid,release,expectedRevision);
  return {...release,receiver,inventorySha256:sha(canonical(stagedArtifacts)),approved:voters.size-1,promotionVerified:!!promotion};
 }
 export function compareStable(raw,release,browser,mcp,staging){
@@ -181,7 +205,7 @@ export function compareStable(raw,release,browser,mcp,staging){
  assert.ok(staging?.receipts&&staging.directory,'Missing promotion inventory');
  const receiver=resolveReceiver(release.receiver);
  if(staging.receiver!==undefined)assert.equal(resolveReceiver(staging.receiver),receiver,'Receiver differs from promoted candidate');
- const served=inventoryFor(raw,staging.receipts,staging.directory,receiver);
+ const served=inventoryFor(raw,staging.receipts,staging.directory,receiver,release.form);
  assert.equal(sha(canonical(served)),release.inventorySha256,'Inventory differs from promoted candidate');
  assert.ok(browser.session&&mcp.session&&browser.session!==mcp.session);
  const bundle=JSON.parse(raw);
@@ -240,8 +264,9 @@ export function inventoryTransport(raw,rows){
 // Pass a fresh authenticated ledger index, independently pinned full rows
 // from prepareStable and the exact inventory bytes read from the publisher.
 // Re-encoding avoids trusting chunk metadata or a parser's key ordering.
-export function compactRows(raw,expected,directory,{bytes,chunkIds,lookup,receiver:transportReceiver},receiver){
+export function compactRows(raw,expected,directory,{bytes,chunkIds,lookup,receiver:transportReceiver},receiver,form){
  const selected=resolveReceiver(receiver);
+ const detached=resolveForm(form,selected);
  if(transportReceiver!==undefined)assert.equal(resolveReceiver(transportReceiver),selected,'Receiver differs from compact transport');
  assertReceiverRows(expected,selected);
  const {artifactUuids}=JSON.parse(bytes);
@@ -255,28 +280,29 @@ export function compactRows(raw,expected,directory,{bytes,chunkIds,lookup,receiv
    assert.equal(row?.artifactUuid,id,'Wrong ledger receipt');
    return row;
  }
- const transport=inventoryTransport(raw,expected);
+ const transport=inventoryTransport(detached?detachedArchive(raw):raw,expected);
  assert.ok(transport.bytes.equals(bytes),'Inventory document mismatch');
  assert.equal(chunkIds.length,transport.parts.length,'Inventory chunk count');
  const chunks=transport.parts.map((part,i)=>{
    const row=get(chunkIds[i]);
-   if(selected==='1.51.0')return parentIndexReadback(part,row,directory);
-   const {statement}=open(row.envelope,directory);
+   if(selected==='1.51.0')return parentIndexReadback(part,row,directory,detached?stagers:maintainer);
+   const {statement}=openSigned(row.envelope,directory);
    assert.ok(row.envelope.payloadBase64===part.payloadBase64,'Wrong inventory chunk');
    const {path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=part;
    return {kind:'chunk',predicateSha256:sha(canonical(statement.predicate)),artifactUuid:row.artifactUuid,
      label:path,path,blake3,tagSha256,emissionReceipt,admissionSealSha256};
  });
- const rows=inventoryFor(raw,artifactUuids.map(get),directory,selected);
+ const rows=inventoryFor(raw,artifactUuids.map(get),directory,selected,detached);
  assert.deepEqual(rows,expected,'Reviewed inventory differs');
  const inline=inlineAssets.map(path=>{
    const selected=rows.filter(row=>row.path===path);
    assert.equal(selected.length,1,path);
    return selected[0];
  });
- const first=rows.find(row=>row.path===kernelPath);
- assert.ok(first);
- return [rows[0],...chunks,...inline,first];
+ const kernel=rows.filter(row=>row.path===kernelPath);
+ assert.ok(kernel.length);
+ // The archived receiver closes a head only over kernel parts named inline.
+ return [rows[0],...chunks,...inline,...(detached?kernel:kernel.slice(0,1))];
 }
 // Before voting, match the authenticated queue read to the independently
 // retained submission receipt. This result carries no promotion authority.
@@ -287,7 +313,7 @@ export function inspectCompactQueue(raw,request,directory,transport,queue,submis
  assert.ok(!queue.promotion,'Unexpected promotion');
  const receiver=resolveReceiver(request.receiver);
  const rows=request.stagedArtifacts;
- const stagedArtifacts=compactRows(raw,rows,directory,transport,receiver);
+ const stagedArtifacts=compactRows(raw,rows,directory,transport,receiver,request.form);
  const {release,actor}=inspectCandidate({...request,receiver,stagedArtifacts},directory,queue);
  return {...release,receiver,candidateUuid:submissionUuid,author:actor,inventorySha256:sha(canonical(rows)),
    inlineSha256:sha(canonical(stagedArtifacts)),records:rows.length,inline:stagedArtifacts.length,
@@ -295,9 +321,9 @@ export function inspectCompactQueue(raw,request,directory,transport,queue,submis
 }
 export function reviewCompactQueue(raw,request,directory,transport,queue,required){
  const receiver=resolveReceiver(request.receiver);
- const stagedArtifacts=compactRows(raw,request.stagedArtifacts,directory,transport,receiver);
- const result=reviewQueue({...request,receiver,stagedArtifacts},directory,queue,required);
- return {...result,receiver,inventorySha256:sha(canonical(request.stagedArtifacts))};
+ const stagedArtifacts=compactRows(raw,request.stagedArtifacts,directory,transport,receiver,request.form);
+ const result=reviewInline({...request,receiver,stagedArtifacts},directory,queue,required);
+ return {...result,receiver,...(request.form?{form:request.form}:{}),inventorySha256:sha(canonical(request.stagedArtifacts))};
 }
 
 // Archived 1.51.0 staging is a distinct issuer contract. Rebuild each
@@ -320,10 +346,10 @@ function parentChunk(part){
    Object.assign(statement.predicate,{emissionReceipt,rtKappa,admissionSealSha256});
    return {path,statement,tagSha256,blake3,emissionReceipt,admissionSealSha256};
 }
-export function parentIndexReadback(part,receipt,directory){
+export function parentIndexReadback(part,receipt,directory,roles=maintainer){
  assert.equal(part.path,inventoryPath);
  const expected=parentChunk(part);
- const observed=open(receipt.envelope,directory).statement;
+ const observed=openSigned(receipt.envelope,directory,roles).statement;
  assert.match(receipt.artifactUuid,/^[a-f0-9]{80}$/);
  assert.equal(sha(canonical(observed)),sha(canonical(expected.statement)),'Wrong parent inventory statement');
  return {kind:'chunk',predicateSha256:sha(canonical(expected.statement.predicate)),artifactUuid:receipt.artifactUuid,
@@ -364,10 +390,10 @@ export function parentInventory(raw,receipts,directory){
  assert.equal(report.missing.length,0,'Incomplete parent staging');
  return rows;
 }
-function checkParent(raw,receipts,directory){
+function checkParent(raw,receipts,directory,statements=parentStatements(raw),roles=maintainer){
  const seen=new Set(),missing=[],rows=[];
  let next=1;
- for(const expected of parentStatements(raw)){
+ for(const expected of statements){
    const {statement,path,tagSha256,blake3,emissionReceipt,admissionSealSha256}=expected;
    const head=path==='kernel-head.json',position=head?0:next++;
    const row=receipts[position];
@@ -379,7 +405,7 @@ function checkParent(raw,receipts,directory){
    assert.match(artifactUuid,/^[a-f0-9]{80}$/);
    assert.ok(!seen.has(artifactUuid),'Duplicate parent receipt');
    seen.add(artifactUuid);
-   const observed=open(envelope,directory).statement;
+   const observed=openSigned(envelope,directory,roles).statement;
    assert.ok(canonical(observed)===canonical(statement),'Parent statement mismatch at '+position+' '+path);
    rows[position]={kind:head?'kernel-head':'chunk',predicateSha256:sha(canonical(statement.predicate)),
      artifactUuid,label:path,path,...(head?{sha256:expected.sha256}:{}),blake3,tagSha256,emissionReceipt,admissionSealSha256};
@@ -387,3 +413,32 @@ function checkParent(raw,receipts,directory){
  assert.equal(receipts.length,next,'Incorrect parent receipt count');
  return {rows,report:{verified:seen.size,missing,acceptedRowsSha256:sha(canonical(rows.filter(Boolean))),inventorySha256:missing.length?null:sha(canonical(rows))}};
 }
+
+// Detached form of the same reviewed file. The head points to an archive that
+// names each file by its ordered parts, so far fewer records must be inline.
+// Both the archive and every part are derived from the reviewed bytes.
+function* assetParts(raw){
+ for(const part of stageInputs(raw)){
+   if(part.path===kernelPath)return;
+   yield part;
+ }
+}
+export function detachedArchive(raw){
+ const bundle=JSON.parse(raw);
+ assert.deepEqual(bundle.chunkManifest,{},'Release already names detached files');
+ const chunks={};
+ for(const {path,tagSha256,blake3} of assetParts(raw))(chunks[path]??=[]).push({tagSha256,blake3});
+ const chunkManifest=Object.fromEntries(Object.entries(bundle.assets).map(([path,a])=>[path,{contentType:a.contentType,
+   blake3:b3(Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8')),chunks:chunks[path]}]));
+ return Buffer.from(JSON.stringify({...bundle,assets:{},chunkManifest}));
+}
+export function* detachedStatements(raw){
+ for(const part of assetParts(raw))yield parentChunk(part);
+ yield* parentStatements(detachedArchive(raw));
+}
+export function detachedInventory(raw,receipts,directory){
+ const {rows,report}=checkParent(raw,receipts,directory,detachedStatements(raw),stagers);
+ assert.equal(report.missing.length,0,'Incomplete detached staging');
+ return rows;
+}
+export const openStaged=(envelope,directory)=>openSigned(envelope,directory,stagers).statement;

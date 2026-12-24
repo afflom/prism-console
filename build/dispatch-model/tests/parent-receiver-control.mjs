@@ -405,7 +405,7 @@ function makeLedgerHarness(target=archive,{split=false}={}){
 }
 
 if(process.argv[2]==='--measured-runtime'){
-  const {measuredHandoff}=await import('./measured-handoff.mjs');
+  const {measuredHandoff}=await import(process.argv.includes('--review')?'./detached-review.mjs':'./measured-handoff.mjs');
   await measuredHandoff(makeLedgerHarness,await loadHost(shimText+'\nexport {uorcEdgeDecode,verifyRekorEnvelope};'));
 }else if(process.argv.includes('--detached')){
   const {compareDetached}=await import('./detached-control.mjs');
