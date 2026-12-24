@@ -1172,5 +1172,10 @@ no ledger writes and rejected seven changes. In a separate read-only
 replay of 497f1c97 with the command's contributor runtime summary, the
 serialized and reopened requests produced matching signing inputs for
 60, 60, 47 and 67 records at 69,809, 68,807, 53,569 and 76,360 payload
-bytes. The receiver limit is 87,040 bytes. The rehearsal uses the
+bytes. The receiver requires fewer than 87,040 bytes. The rehearsal uses the
 fixture parent and disposable keys. It does not establish live admission.
+
+The command `node tests/parent-receiver-control.mjs --payload-limit`
+compares the preparation check with the archived receiver on a 53-row
+fixture. Both refused 87,041 and 87,040 bytes without a ledger write.
+Both accepted 87,039 bytes, with one entry in the disposable queue.

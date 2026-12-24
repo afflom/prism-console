@@ -287,13 +287,18 @@ function makeLedgerHarness(target=archive,{split=false}={}){
     return {operations:[...draft.operations,signal],witnessSummary:{allPassed:witness.allPassed,plantedDefectsCaught:witness.plantedDefectsCaught,admissionKernelVersion:witness.admissionKernelVersion}};
   }
 
-  async function submitPermutation(label,operations,before,artifacts,targetVersion='1.52.0'){
+  async function prepareProposal(variables){
     const prepared=await gql(
       'query($targetVersion:String,$expectedRevision:String,$summary:String,$operations:JSON!,$stagedArtifacts:JSON){prepareGraphDeltaStatement(targetVersion:$targetVersion,expectedRevision:$expectedRevision,summary:$summary,operations:$operations,stagedArtifacts:$stagedArtifacts)}',
-      {targetVersion,expectedRevision:before.workspace.revision,summary:draft.summary,operations,stagedArtifacts:artifacts},
+      variables,
     );
     const prep=prepared.data?.prepareGraphDeltaStatement;
     assert.ok(prep,'prepareGraphDeltaStatement failed: '+JSON.stringify(prepared).slice(0,240));
+    return prep;
+  }
+
+  async function submitPermutation(label,operations,before,artifacts,targetVersion='1.52.0',summary=draft.summary){
+    const prep=await prepareProposal({targetVersion,expectedRevision:before.workspace.revision,summary,operations,stagedArtifacts:artifacts});
     const envelope=signed(prep.payloadBase64);
     const payloadText=decode(envelope.payloadBase64);
     const payloadBytes=Buffer.byteLength(payloadText,'utf8');
@@ -363,7 +368,7 @@ function makeLedgerHarness(target=archive,{split=false}={}){
   }
 
   return {
-    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,call,gql,queue,signed,directory,summary:draft.summary,
+    prepareProposal,stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,call,gql,queue,signed,directory,summary:draft.summary,
     servingKey,reviewGql:(query,variables)=>gql(query,variables,split),
     async serving(step,authKey=servingKey){
       const fresh=await loadHost(shimText+'\nexport {resolveEdgeKernel,resolveChunkedAsset};\n// cold '+step);
@@ -404,7 +409,31 @@ function makeLedgerHarness(target=archive,{split=false}={}){
   };
 }
 
-if(process.argv[2]==='--measured-runtime'){
+if(process.argv[2]==='--payload-limit'){
+  const {checkPreparation}=await import('../verifier/detached-preparation.mjs');
+  const h=makeLedgerHarness();
+  try{
+    const {before,headRow,assetRows,kernelRows}=await h.stageArchiveSubject();
+    const {operations}=await h.buildOperations();
+    const stagedArtifacts=[headRow,...assetRows,...kernelRows];
+    const request={expectedRevision:before.workspace.revision,targetVersion:'1.52.0',summary:h.summary,operations,stagedArtifacts};
+    const base=checkPreparation(request,await h.prepareProposal(request));
+    // Refusals first so the successful submission sees the same untouched queue.
+    for(const size of [87041,87040,87039]){
+      const summary=h.summary+'x'.repeat(size-base.payloadBytes);
+      const variables={...request,summary};
+      const reply=await h.prepareProposal(variables);
+      if(size===87039)assert.equal(checkPreparation(variables,reply).payloadBytes,size);
+      else assert.throws(()=>checkPreparation(variables,reply),/1.51.0 payload limit/);
+      const result=await h.submitPermutation('payload limit',operations,before,stagedArtifacts,request.targetVersion,summary);
+      assert.equal(result.payloadBytes,size);
+      assert.equal(result.accepted,size===87039);
+      assert.equal(result.postsDelta,size===87039?1:0);
+      if(!result.accepted)assert.match(result.errorMessage,/Payload >= 85 KB/);
+      console.log(size,result.accepted?'accepted':'refused');
+    }
+  }finally{h.close();}
+}else if(process.argv[2]==='--measured-runtime'){
   const {measuredHandoff}=await import(process.argv.includes('--review')?'./detached-review.mjs':'./measured-handoff.mjs');
   await measuredHandoff(makeLedgerHarness,await loadHost(shimText+'\nexport {uorcEdgeDecode,verifyRekorEnvelope};'));
 }else if(process.argv.includes('--detached')){

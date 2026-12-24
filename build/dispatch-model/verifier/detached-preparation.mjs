@@ -18,7 +18,7 @@ export function checkPreparation({expectedRevision,operations,summary,targetVers
  for(const [key,value] of Object.entries(release))assert.equal(reply[key],value,key);
  assert.equal(reply.ledgerTag,statement.subject[0].digest.sha256,'Ledger tag changed');
  const bytes=Buffer.from(JSON.stringify(statement));
- assert.ok(bytes.length<=87040,'Proposal exceeds the 1.51.0 payload limit');
+ assert.ok(bytes.length<87040,'Proposal reaches or exceeds the 1.51.0 payload limit');
  assert.ok(reply.payloadBase64===bytes.toString('base64'),'Prepared payload differs from statement');
  const pae=Buffer.concat([Buffer.from('DSSEv1 '+type.length+' '+type+' '+bytes.length+' '),bytes]);
  assert.ok(reply.paeBase64===pae.toString('base64'),'Prepared signing input differs from payload');
