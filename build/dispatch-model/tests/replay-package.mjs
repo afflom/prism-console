@@ -26,8 +26,8 @@ export async function signedReplay({root,folder,bytes,modelBytes,imageSha256,dis
  const config={packageDirectory,modelBytes,oauthKeys,authorizationKey:publicKey.export({format:'jwk'}),
    authorize:message=>sign(null,message,privateKey).toString('base64url')};
  let active=pins;
- const mount=stagingSuccessor=>mountTestnet({packageDirectory,pins,resolveActive:async()=>active,stagingSuccessor,
-   bindings:{database:join(workspace,'ledger.sqlite'),openid:{keys:disposable.keys},directory}});
+ const mount=(stagingSuccessor,identityPeer)=>mountTestnet({packageDirectory,pins,resolveActive:async()=>active,stagingSuccessor,
+   bindings:{database:join(workspace,'ledger.sqlite'),openid:{keys:disposable.keys},directory,identityPeer}});
  const first=await mount();
  try{
    assert.equal((await first.fetch(new Request(origin+'/'))).status,200);

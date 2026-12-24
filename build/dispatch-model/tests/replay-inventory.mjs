@@ -6,7 +6,7 @@ import {reviewAccounts} from './replay-accounts.mjs';
 import {reviewMember} from './replay-member.mjs';
 import {reviewActors} from './replay-actors.mjs';
 
-export async function reviewInventory({bytes,signed,directory}){
+export async function reviewInventory({bytes,signed,directory,peer}){
  let worker=await signed.mount();
  try{
    const restart=async()=>{await worker.close();worker=await signed.mount()};
@@ -20,9 +20,27 @@ export async function reviewInventory({bytes,signed,directory}){
      directory.issuedCertificates.splice(offset,Infinity,...fixture.issuedCertificates);
      await restart();
    }});
-   const part=composeBrowserReviews(context,[navigation,accounts,member,actors]);
+   const parts=[navigation,accounts,member,actors];
+   if(peer){
+     const {reviewPeer}=await import('./replay-peer.mjs');
+     const mountPeer=async (fixture,binding)=>{
+       assert.equal(fixture.publisher,directory.publisher);
+       if(binding){
+         assert.equal(fixture.issuedCertificates.length,1);
+         const [entry]=fixture.issuedCertificates;
+         assert.equal(entry.certificate.subject,'uor://fixture-holder');
+         assert.equal(entry.certificate.role,'contributor');
+         directory.issuedCertificates.push(entry);
+       }
+       await worker.close();
+       worker=await signed.mount(undefined,binding);
+     };
+     parts.push(await reviewPeer({...context,mountPeer}));
+   }
+   const part=composeBrowserReviews(context,parts);
+   assert.equal(composeBrowserReviews(context,parts.toReversed()).reviewPin,part.reviewPin);
    const report=reviewHostedBrowser({...context,...part});
-   assert.equal(report.observed.length,29);
+   assert.equal(report.observed.length,peer?31:29);
    assert.equal(report.releaseReady,false);
    console.log('Before staging',report.observed.length,'observations verified');
    return {part,previous:actors.proposals};

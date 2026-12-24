@@ -68,7 +68,7 @@ try{
  const signed=packaged?await (await import('./replay-package.mjs')).signedReplay({
    root,folder,bytes,modelBytes,imageSha256,disposable,directory,authorization}):null;
  const compareMachine=machine?await signed.reviewMachine():null;
- const batch=inventory?await (await import('./replay-inventory.mjs')).reviewInventory({bytes,signed,directory}):null;
+ const batch=inventory?await (await import('./replay-inventory.mjs')).reviewInventory({bytes,signed,directory,peer}):null;
  const previous=batch?.previous??[];
  const ledgerSha256=signed?.pins.ledgerSha256??randomBytes(32).toString('hex');
  const review=staging&&!draftOnly?await (await import('./replay-staging.mjs')).localStaging({

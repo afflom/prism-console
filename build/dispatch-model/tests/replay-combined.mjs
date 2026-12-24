@@ -57,13 +57,13 @@ export async function reviewPreview(slot,keys,submission,initial,handoff){
    const reviewed=reviewHostedBrowser({...context,...combined});
    result=reviewed;
    const count=JSON.parse(initial.indexBytes).rows.length;
-   assert.ok([16,29].includes(count));
+   assert.ok([16,29,31].includes(count));
    assert.equal(reviewed.observed.length,count+rows.length);
    assert.equal(reviewed.incomplete.length,37-rows.length-count);
    assert.equal(reviewed.releaseReady,false);
    assert.throws(()=>composeBrowserReviews(context,[initial,initial]),/Overlapping/);
-   console.log('One installation',reviewed.observed.length,'verified browser observations, overlap refused');
+   console.log('One installation',reviewed.observed.length,'verified browser observations, overlap refused',combined.reviewPin);
  }
- console.log('Verified together',report.observed,preview.postPromotionStatus,preview.tamperedRefused,report.incomplete.length,'incomplete');
+ console.log('Verified together',report.observed,preview.postPromotionStatus,preview.tamperedRefused,result.incomplete.length,'incomplete in full run');
  return result;
 }
