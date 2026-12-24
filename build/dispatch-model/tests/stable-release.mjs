@@ -150,7 +150,12 @@ console.log('Offline staged parts',stagedArtifacts.length-1,'bundle parts',kc.le
 // Exercise queue readback separately from admission. These synthetic records
 // are never handed to SCM and cannot satisfy prepareStable.
 const namespace='uor://uor/containers';
-const {expectedRevision,operations,summary,targetVersion}=draft;
+const {expectedRevision,targetVersion}=draft;
+const checkEntry=process.argv.includes('--publisher-browser');
+if(checkEntry)assert.equal(sha(raw),'497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb');
+const operations=checkEntry?[concernFor(raw,{finalBundleSha256:sha(raw),
+ reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'})]:draft.operations;
+const summary=checkEntry?'Review Prism 1.52.0 contributor runtime '+sha(raw):draft.summary;
 const request={expectedRevision,operations,summary,targetVersion,stagedArtifacts};
 const candidateRevision=sha(canonical({baseRevision:expectedRevision,operations}));
 const core={type:'uor.graph.delta-candidate.v1',namespace,...request,candidateRevision};
@@ -335,6 +340,30 @@ const parentRelease=reviewQueue(parentRequest,directory,parentQueue,1);
 assert.equal(parentRelease.receiver,'1.51.0');
 assert.equal(parentRelease.promotionVerified,true);
 assert.equal(parentRelease.inventorySha256,sha(canonical(parentStagedArtifacts)));
+// Test the serving entry with the measured bytes, independently of whether
+// 1.51.0 can import this full inventory. All queue records here are disposable.
+if(checkEntry){
+ const {publisherCutover}=await import('./publisher-cutover.mjs');
+ const archive=reconstructParent151();
+ const route={mode:'reviewed',receiver:'1.51.0',archiveSha256:sha(archive),candidateUuid:parentCandidateUuid,
+   parentRevision:expectedRevision,version:targetVersion,revision:candidateRevision,
+   releaseKappa:parentReleaseKappa,inventorySha256:parentRelease.inventorySha256};
+ const review={request:parentRequest,candidateUuid:parentCandidateUuid,bundleSha256:sha(raw)};
+ const isolated={candidateUuid:parentCandidateUuid,candidate:parentQueue.candidate,approvals:[]};
+ const auth=()=>{
+   const {subject:sub,publicKey:{raw:publicKeyRaw}}=certs[1];
+   const msg='uor1.'+Buffer.from(JSON.stringify({sub,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   return 'Bearer '+msg+'.'+sign(null,Buffer.from(msg),keys[1].privateKey).toString('base64url');
+ };
+ const entry=await publisherCutover(process.cwd(),{route,review,required:1,directory},archive,raw,isolated,auth);
+ for(const phase of ['queued','beforeHead','afterHead','approved','promoted','rollback']){
+   if(phase==='approved')isolated.approvals=parentQueue.approvals;
+   if(phase==='promoted')isolated.promotion=parentQueue.promotion;
+   await entry.check(phase);
+   assert.deepEqual(entry.rows.slice(-2).map(row=>row.hash),Array(2).fill(sha(phase==='promoted'?raw:archive)));
+   console.log('Publisher phase',phase,'warm and cold');
+ }
+}
 const parentStaging={receipts:parentReceipts,directory};
 assert.equal(compareStable(raw,parentRelease,view,other,parentStaging),42);
 assert.equal(compareStable(raw,parentRelease,view,other,{...parentStaging,receiver:'1.51.0'}),42);

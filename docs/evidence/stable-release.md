@@ -941,3 +941,25 @@ Limits of this result:
 - prepareStable and the queue review still expect the 395-row inline form.
   They need this form before a request for it can be prepared.
 - No live staging, signing, submission, promotion or deployment occurred.
+
+## Serving the measured release through the publisher entry
+
+In build/dispatch-model, reproduce the measured runtime above, set CHROMIUM
+to the browser executable and run
+
+```sh
+node --max-old-space-size=2270 tests/stable-release.mjs build/measured-runtime.json build/handoff-files-child.json --publisher-browser
+```
+
+With Node 22.23.2 and Chromium 141.0.7390.37, both fresh and reused
+workers selected 4149d5e0 through simulated approval, 497f1c97 on
+promotion and 4149d5e0 on rollback. We checked the installation header,
+all 41 parent or 42 candidate asset hashes, 29 anonymous and 33 maintainer
+MCP tool names and the draft action lists against the selected manifest.
+Chromium read 35 parent or 36 candidate static routes at each phase.
+
+This exercise feeds a disposable queue and keys directly to the publisher
+entry. It tests serving independently of submission. It cannot establish
+acceptance by the archived receiver, binding of this entry to the public
+origin, a human vote or live rollback. The detached handoff experiment
+above exercises a different path through the archived resolver.

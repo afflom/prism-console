@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {selectServingBytes,requireAuthorizedCutover} from '../verifier/serving-gate.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const origin='https://bridge.test';
-export async function publisherCutover(root,policy,archive,candidate,queue){
+export async function publisherCutover(root,policy,archive,candidate,queue,maintainer){
  const {openCutover}=await import(pathToFileURL(root+'/publisher/cutover.mjs'));
  const archivePolicy={...policy,route:{mode:'archive',archiveSha256:sha(archive)}};
  let reads=0;
@@ -31,30 +31,44 @@ export async function publisherCutover(root,policy,archive,candidate,queue){
  const warm=open(),rows=[];
  const expectedStages=['queued','beforeHead','afterHead','approved','promoted','rollback'];
  const index=()=>new Request(origin+'/');
- const ping=()=>new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+ const ping=(auth={})=>new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json',...auth},
    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})});
  async function check(stage){
    assert.equal(stage,expectedStages[rows.length/2]);
    const promoted=stage==='promoted';
    install(promoted?policy:archivePolicy);
    const expected=promoted?candidate:archive,hash=sha(expected);
-   const html=JSON.parse(expected).assets['/index.html'];
+   const doc=JSON.parse(expected);
+   const html=doc.assets['/index.html'];
+   const bodyBytes=a=>Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8');
+   const manifest=JSON.parse(bodyBytes(doc.assets['/mcp-manifest.json']));
+   const expectedAssets=Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>[path,sha(bodyBytes(a))]));
    const body=html.bodyText!==undefined?Buffer.from(html.bodyText):Buffer.from(html.bodyBase64,'base64');
    for(const [kind,worker] of [['warm',warm],['cold',open()]]){
      const before=reads;
      assert.equal((await worker.fetch(new Request('https://other.invalid/'))).status,403);
      assert.equal(reads,before);
-     for(const request of [index(),ping()]){
+     const requests=[index(),ping()];
+     if(maintainer)requests.push(ping({authorization:maintainer()}));
+     for(const request of requests){
        const res=await worker.fetch(request);
        assert.equal(res.status,200,stage+' '+kind+' '+request.url);
        assert.equal(res.headers.get('x-prism-installation'),hash);
        assert.equal(res.headers.get('cache-control'),'no-store');
        if(request.method==='GET')assert.ok(Buffer.from(await res.arrayBuffer()).equals(body));
-       else assert.ok((await res.json()).result.tools.length);
+       else{
+         const tools=(await res.json()).result.tools;
+         const rank=request.headers.has('authorization')?4:0;
+         const inventory=manifest.tools.filter(t=>t.minRoleRank<=rank);
+         assert.deepEqual(tools.map(t=>t.name),inventory.map(t=>t.name));
+         const actions=entries=>entries.find(t=>t.name==='prism_workspace_draft').inputSchema.properties.action.enum;
+         assert.deepEqual(actions(tools),actions(inventory));
+       }
      }
-     assert.equal(served.length,2);
-     const [indexImage,mcpImage]=served.splice(0);
-     assert.deepEqual(indexImage,mcpImage);
+     assert.equal(served.length,requests.length);
+     const [indexImage,...mcpImages]=served.splice(0);
+     for(const mcpImage of mcpImages)assert.deepEqual(indexImage,mcpImage);
+     assert.deepEqual(indexImage.assets,expectedAssets);
      assert.equal(indexImage.installation,hash);
      assert.equal(indexImage.assets['/index.html'],sha(body));
      const source=indexImage.installation===archivePolicy.route.archiveSha256?'archive':'resolved';
