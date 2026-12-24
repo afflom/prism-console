@@ -2534,3 +2534,19 @@ node tests/common-replay.mjs "$RELEASE" "$PARENT" --compact --staging
 
 These are disposable fixture identities on a local database. This
 exercise supplies neither a hosted browser recording nor approval.
+
+### J-24 on the compact browser's signed gateway
+
+Use the command in #34's release-evidence.md with --preview-root pointing
+to this dispatch-model directory. The HTTPS page and static checks use
+the same installed gateway at its pinned origin. The public stable observer
+runs outside the network-disabled worker. Only the manifest and index
+are read there.
+
+On f2d080a8, Chromium 156 signed a graph-only concern without staging
+assets. A distinct disposable maintainer read the preview, approved and
+promoted the proposal on the isolated ledger. The obsolete preview returned
+404. A new browser session verified the causal read after gateway restart.
+Stable stayed on 1.51.0 with unchanged manifest and index. Six altered
+observations were refused. The separate preflight rejected seven origins
+and four broken links. This isolated run does not fill the hosted inventory.

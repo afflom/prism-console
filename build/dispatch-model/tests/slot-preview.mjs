@@ -88,10 +88,10 @@ export async function readStableSnapshot(stableOrigin='https://prism.uor.foundat
   };
 }
 
-async function verifyServedAssets(origin,bundleBytes,expectedImage,expectedLedger,paths=ASSET_PATHS){
+async function verifyServedAssets(origin,bundleBytes,expectedImage,expectedLedger,paths=ASSET_PATHS,send=fetch){
   const bundle=JSON.parse(bundleBytes);
   for(const p of paths){
-    const res=await fetch(origin+p,{redirect:'error',cache:'no-store'});
+    const res=await send(origin+p,{redirect:'error',cache:'no-store'});
     assert.equal(res.status,200,'Served asset missing: '+p);
     const instHdr=res.headers.get('x-prism-installation');
     if(instHdr!==null)assert.equal(instHdr,expectedImage,'Asset installation mismatch: '+p);
@@ -142,6 +142,7 @@ export async function captureJ24({
   bundleBytes,
   origin,
   loopback=null,
+  gateway=null,
   installation,
   files,
   engine,
@@ -158,6 +159,15 @@ export async function captureJ24({
   assert.equal(subject.imageSha256,sha(bundleBytes),'Bundle digest differs from installation');
   const spec=journeySpec(bundleBytes,J24_ID);
   const targetOrigin=resolveTargetOrigin(origin,loopback,subject.origin);
+  const send=gateway?(url,init)=>gateway(new Request(url,init)):fetch;
+  const routeRequest=async route=>{
+    const request=route.request();
+    if(new URL(request.url()).origin!==targetOrigin)return route.abort();
+    if(!gateway)return route.continue();
+    const response=await send(request.url(),{method:request.method(),headers:request.headers(),body:request.postDataBuffer()});
+    return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
+      body:Buffer.from(await response.arrayBuffer())});
+  };
   const forbidden=new Set([...forbid,authorKeyPair?.privateJwk?.d].filter(v=>typeof v==='string'&&v.length>0));
   const store={
     writeCanonical(value){
@@ -179,7 +189,7 @@ export async function captureJ24({
   };
 
   const stableBefore=await readStable();
-  await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256);
+  await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,ASSET_PATHS,send);
 
   const launchOpts={
     serviceWorkers:'block',
@@ -196,7 +206,7 @@ export async function captureJ24({
     try{
       const page=await ctx.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+      await page.route('**/*',routeRequest);
       await page.goto(targetOrigin+'/mcp-manifest.json');
       const authorName='j24-author';
       const authorKey=await fixtureKey(page,authorName,authorKeyPair);
@@ -262,7 +272,7 @@ export async function captureJ24({
       actionCtx=await actionBrowser.newContext({serviceWorkers:'block',viewport:{width:1400,height:900}});
     }
     const page=actionCtx.pages()[0]??await actionCtx.newPage();
-    await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+    await page.route('**/*',routeRequest);
     await sessionRec.attachPage(page,targetOrigin);
     if(!approverProfile){
       await page.goto(targetOrigin+'/mcp-manifest.json');
@@ -328,7 +338,7 @@ export async function captureJ24({
 
     postPromotionStatus=await page.evaluate(async id=>(await fetch('/?candidate='+id,{cache:'no-store'})).status,proposal.candidateUuid);
     assert.equal(postPromotionStatus,404,'Promoted candidate should no longer be served as unpromoted preview');
-    await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html']);
+    await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html'],send);
     writeDigest=sha(canonical({candidateUuid:proposal.candidateUuid,targetRevision:proposal.candidateRevision,promoted:true}));
     await sessionRec.flush();
   }finally{
@@ -347,7 +357,7 @@ export async function captureJ24({
     const ctx=await readBrowser.newContext({serviceWorkers:'block',viewport:{width:1400,height:900}});
     try{
       const page=await ctx.newPage();
-      await page.route('**/*',route=>new URL(route.request().url()).origin===targetOrigin?route.continue():route.abort());
+      await page.route('**/*',routeRequest);
       await readbackRec.attachPage(page,targetOrigin);
       await page.goto(targetOrigin+'/mcp-manifest.json');
       const query=async q=>page.evaluate(async q=>{
@@ -368,7 +378,7 @@ export async function captureJ24({
       if(typeof onPromotion==='function')onPromotion(promotion);
       causalReadDigest=sha(canonical({candidateUuid:proposal.candidateUuid,targetRevision:ws.revision,promoted:row.status==='promoted'}));
       assert.equal(causalReadDigest,writeDigest,'Causal read digest mismatch');
-      await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html','/manager-app.js','/artifacts/edge-translator-shim.js']);
+      await verifyServedAssets(targetOrigin,bundleBytes,subject.imageSha256,subject.ledger.ledgerSha256,['/index.html','/manager-app.js','/artifacts/edge-translator-shim.js'],send);
       await readbackRec.flush();
     }finally{await ctx.close()}
   }finally{await readBrowser.close()}
