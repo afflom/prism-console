@@ -879,3 +879,65 @@ distribution fit. A smaller representation needs its own head and receipt
 comparison, byte-exact recovery of the reviewed release and a verified
 route that keeps the old image active until approval and promotion.
 No live staging, signing, submission, promotion or deployment occurred.
+
+## A handoff of the measured distribution that fits 1.51.0
+
+[Report](measured-handoff.json) for the same exact 497f1c97 file. From
+build/dispatch-model, with build/measured-runtime.json reproduced, run
+
+```sh
+node --max-old-space-size=4000 tests/parent-receiver-control.mjs --measured-runtime
+```
+
+The release is staged in its detached form. The head points to a
+2,098,541-byte archive that names each of the 42 files by its ordered,
+content-addressed parts. That gives 233 records: the head, 56 kernel parts
+and 176 file parts. The concern, Testnet result, standards witness and
+capability transcript are the measured ones. Nothing is substituted.
+The 1.52.0 head comes from the parent's own assemble_kernel_bundle action.
+
+| One proposal | Payload bytes | Result |
+| --- | ---: | --- |
+| 67: head, 56 kernel parts, 9 required models, signed index | 73,173 | ready_to_sign |
+| All 233, with every optional row field removed | 207,668 | Exceeds 87,040 bytes |
+
+The signed records and the index alone rebuild all 42 files and the exact
+497f1c97 bytes. A missing or exchanged off-list record is refused. The
+smallest row this receiver accepts is 876 bytes, so one proposal holds at
+most 96 rows. The receiver will not prepare a countersign for the other
+167 file parts (Not pinned), and the archived resolver needs them active.
+One proposal therefore cannot carry this release by itself.
+
+What does work is one release proposal with three companions that are
+never approved or promoted. All four name the same 1.51.0 parent revision.
+
+1. Submit 60, 60 and 47 file parts. Countersign each group while its
+   proposal is the newest one. These records are inert until a head uses them.
+2. Submit the 67-row release proposal and countersign everything in it
+   except the head. Read all 232 active records back.
+3. Approve and promote that proposal.
+4. Countersign the head last.
+
+| Checkpoint | Workspace | Cold archived resolver |
+| --- | --- | --- |
+| After each companion, and after step 2 | 1.51.0 | 1.51.0 archive, unchanged |
+| Approved | 1.51.0 | 1.51.0 archive, unchanged |
+| Promoted | 1.52.0 | 1.51.0 archive, unchanged |
+| Head countersigned | 1.52.0 | 497f1c97, all 42 files |
+
+The workspace changes once and there is no intermediate version. Leaving
+the head for last also removes the early switch recorded in
+[parent-chain.json](parent-chain.json), where the resolver moved before
+approval.
+
+Limits of this result:
+
+- The receiver approves and promotes without a head record and does not
+  ask for one. The full readback in step 2 is ours to enforce.
+- Between promotion and the head record the workspace says 1.52.0 while
+  1.51.0 is still served.
+- One disposable identity signs everything. Approval quorum, the live
+  ledger's timing and rollback after the head record were not tested.
+- prepareStable and the queue review still expect the 395-row inline form.
+  They need this form before a request for it can be prepared.
+- No live staging, signing, submission, promotion or deployment occurred.

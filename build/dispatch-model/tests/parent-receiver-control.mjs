@@ -199,7 +199,7 @@ function makeLedgerHarness(target=archive){
     return stageKernel(assetRows);
   }
 
-  async function stageKernel(assetRows,batches=0){
+  async function stageKernel(assetRows,batches=0,assembled=batches>0||process.argv.includes('--chain')){
     const kernelCount=Math.ceil(target.length/width);
     if(target===archive)assert.equal(kernelCount,20);
     const kernelRows=[];
@@ -222,7 +222,7 @@ function makeLedgerHarness(target=archive){
     );
     assert.ok(headPrep.data?.prepareKernelHead,'prepareKernelHead failed: '+JSON.stringify(headPrep).slice(0,220));
     let hp=headPrep.data.prepareKernelHead;
-    if(batches||process.argv.includes('--chain')){
+    if(assembled){
       const {manifest}=JSON.parse(target);
       const request={action:'assemble_kernel_bundle',version:'1.52.0',targetVersion:'1.52.0',
         kernelSha256:sha(targetWasm),kernelBlake3:b3(targetWasm),kernelBundleBlake3:b3(target),
@@ -358,7 +358,7 @@ function makeLedgerHarness(target=archive){
   }
 
   return {
-    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,gql,queue,signed,directory,summary:draft.summary,
+    stageArchiveSubject,stageKernel,stageChunk,rekorDb,publicKeyRaw,call,gql,queue,signed,directory,summary:draft.summary,
     async serving(step){
       const fresh=await loadHost(shimText+'\nexport {resolveEdgeKernel,resolveChunkedAsset};\n// cold '+step);
       const live=await fresh.resolveEdgeKernel(scope.slice(0,-1),()=>{throw Error('No remote IPFS')},{authKeys:[publicKeyRaw]});
@@ -398,7 +398,10 @@ function makeLedgerHarness(target=archive){
   };
 }
 
-if(process.argv.includes('--detached')){
+if(process.argv[2]==='--measured-runtime'){
+  const {measuredHandoff}=await import('./measured-handoff.mjs');
+  await measuredHandoff(makeLedgerHarness,await loadHost(shimText+'\nexport {uorcEdgeDecode,verifyRekorEnvelope};'));
+}else if(process.argv.includes('--detached')){
   const {compareDetached}=await import('./detached-control.mjs');
   await compareDetached(makeLedgerHarness,await loadHost(shimText+'\nexport {resolveChunkedAsset,uorcEdgeDecode,resolveEdgeKernel,verifyRekorEnvelope};'));
 }else{
