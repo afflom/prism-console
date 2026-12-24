@@ -2623,3 +2623,17 @@ reports were refused, the stale preview returned 404 and stable remained
 on 1.51.0. Public readback runs separately from the worker, which still
 forbids outbound network requests. The updated adapter changes the package
 digest. Rebuild and verify a fresh package before relying on its identity.
+
+### Inventory browser measurement
+
+The f2d080a8 input has SHA-256
+f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90.
+Only the two measured document bodies are substituted.
+`node tests/sdk-measurement-pair.mjs inventory-browser` reproduced
+2a16d462dd7c1e0738f081516f68e9d0101f50c9d60407752078fa541e96526e
+at 8,291,111 bytes. This leaves 97,496 bytes below the strict limit.
+The capability check covered 35 advertised capabilities and refused
+21 changes. An initial observation timed out. The isolated rerun passed
+36 standards and all 14 signed refusal controls, with both engines
+rejecting a broken rank 25 binding. The measured image remains
+releaseReady=false pending the full release evidence and approvals.
