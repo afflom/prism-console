@@ -1899,3 +1899,18 @@ directory rejects missing, duplicate, revoked, contributor and wrong-issuer
 entries. A corrupted signature and a trailing byte on the distribution also
 fail. This tests reviewer recognition independently of submission. The
 fixture has no authority over the live publisher or SCM.
+
+Run `node tests/release-evidence-handoff.mjs --declared-runtime` with
+the fresh reports above. The read-only inspection separates the input's
+standards contradictions and targeted ranks from the projected documents.
+The raw input still reports zero verified catalog entries and two
+contradictions, even with valid replacement documents available. The
+inspector produces neither a signing request nor a release.
+
+The measurement test also changes the transcript kernel digest and the
+negative test count separately. On these two mutations the standards
+handler still returned success and none of the 13 expressions refused.
+Both failed the anchored byte comparison and signed submission checks.
+The [archived receiver replay](https://github.com/afflom/prism-console/pull/34#issuecomment-8015786482)
+also rejected the changed transcripts. A standards verdict alone cannot
+establish release eligibility.

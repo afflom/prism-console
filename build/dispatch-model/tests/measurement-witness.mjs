@@ -61,6 +61,15 @@ if(scoped){
      assert.equal(fault.allPassed,false);
      assert.ok(fault.contradictions.some(c=>c.code===ranks[24].violationId&&c.message.includes('catalogKappa')));
      console.log('Both engines rejected broken rank 25 catalog binding');
+     // Passing standards alone cannot vouch for the capability transcript.
+     for(const patch of [{kernelSha256:'0'.repeat(64)},{negativeTestsFailed:1}]){
+       const altered=structuredClone(copy);
+       altered.assets[t].bodyText=JSON.stringify({...JSON.parse(transcript),...patch});
+       assert.throws(()=>compareAttachment(raw.toString(),JSON.stringify(altered),component,anchor),/unbound evidence bytes/);
+       const replay=await runAdmission(altered,materialized.reviewSubject);
+       console.log('Unbound transcript refused',Object.keys(patch)[0],{
+         standardsPassed:replay.allPassed,refusedRanks:replay.evaluations.filter(r=>!r.admissible).map(r=>r.rank)});
+     }
    }
    assert.deepEqual(fresh.failed,declared?[]:['runtime.accepted']);
    assert.deepEqual(refused,declared?[]:[30,32]);

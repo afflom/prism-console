@@ -48,7 +48,12 @@ export async function inspectGeneration(raw,pin,report,standards){
    'publisher directory and reviewer','independent observation files','detached review signature'];
  if(!capability)missing.push('capability transcript observations');
  if(!witness)missing.push('standards witness observations');
- return {imageSha256:pin,capacity,capability,witness,refusedRanks,missing,releaseReady:false};
+ // Report the raw distribution separately from the projected documents.
+ // A rule expression can pass even when the standards handler refuses.
+ const {verifiedCount,catalogCount,contradictions,plantedDefectsCaught}=admission;
+ const inputChecks={targetedRanks:admission.evaluations.map(r=>r.rank),
+   standards:{verifiedCount,catalogCount,contradictions},plantedDefectsCaught};
+ return {imageSha256:pin,capacity,capability,witness,inputChecks,refusedRanks,missing,releaseReady:false};
 }
 
 export async function browserOptions({stable,directory,browser},raw,installation){
