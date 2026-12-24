@@ -2483,3 +2483,16 @@ controls and 14 signed refusal controls. The browser staging reviewer and
 `node tests/sdk-measurement-pair.mjs bound-successor` independently
 produced e285aa5687e0e8bf2db20853b95a7e93b5561198812a3b32b408673f0024c75d.
 The attached image is 8,289,659 bytes. Its releaseReady flag remains false.
+
+### Four edits with compact staging
+
+On the f2d080a8 browser, the four edits produced
+b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03.
+Both engines passed the capability checks. The 36 standards checks,
+seven reviewer substitution controls and 14 signed refusal controls
+passed. The independent staging attachment and
+`node tests/sdk-measurement-pair.mjs compact-successor` reproduced
+ce7fcacdb7e45a832418c19b08820582bdfae9b78de6a276bfdce91c2eca3469.
+The measured successor occupies 8,293,683 bytes and is not release ready.
+These observations cover the reviewed bytes only. Submission and a
+cold queue read require a separate browser run.
