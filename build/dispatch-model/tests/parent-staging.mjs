@@ -13,7 +13,11 @@ const attached=process.argv.includes('--parent-evidence');
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await parentStaging(readFileSync(process.argv.includes('--parent-control')?'build/publisher-parent-control.json':imageFile),process.argv[2]);
 export async function parentStaging(raw,verifier,exercise,selected){
  const control=process.argv.includes('--parent-control');
- if(selected!==undefined){
+ const measured=process.argv.includes('--measured-runtime');
+ if(measured){
+   assert.ok(!control&&!attached&&selected===undefined&&typeof exercise==='function');
+   selected='497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb';
+ }else if(selected!==undefined){
    assert.match(selected,/^[0-9a-f]{64}$/);
    assert.ok(!control&&!attached&&!exercise);
  }
@@ -38,7 +42,7 @@ export async function parentStaging(raw,verifier,exercise,selected){
   const msg={jsonrpc:'2.0',id:++id,method:'tools/call',params:{name,arguments:args}};
   const res=await send('/mcp',{method:'POST',headers:{'content-type':'application/json',authorization},body:JSON.stringify(msg)});
   const body=await res.json();
-  if(control&&exercise&&res.status===400&&[-32002,-32602].includes(body.error?.code))return {httpStatus:400,rpcError:body.error};
+  if((control||measured)&&exercise&&res.status===400&&[-32002,-32602].includes(body.error?.code))return {httpStatus:400,rpcError:body.error};
   assert.equal(res.status,200,JSON.stringify(body).slice(0,180));
   return body.result.structuredContent;
  }
@@ -142,7 +146,7 @@ export async function parentStaging(raw,verifier,exercise,selected){
   acceptedRowsSha256:sha(canonical(accepted)),bundleParts:bundle.length,refused,queueUnchanged:true,submitted:false};
  writeFileSync('build/parent-staging-'+pinnedImage.slice(0,8)+'.json',JSON.stringify(report,null,2)+'\n');
  if(exercise){
-   assert.ok(control);
+   assert.ok(control||measured);
    await exercise({certificate,rows,report,encode,gql,call,queue,signed});
    assert.deepEqual(fixture.unknown,[]);
  }

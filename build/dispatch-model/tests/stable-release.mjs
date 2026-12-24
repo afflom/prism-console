@@ -499,6 +499,7 @@ const transitionConfig={
 const prepared=await replayPrepared({raw:admittedRaw,review:admittedReview,directory,config:transitionConfig});
 assert.equal(readParentCalls,1);
 assert.equal(prepared.request.receiver,'1.51.0');
+assert.equal(prepared.request.operations[0].prism,'console-ui');
 assert.equal(prepared.parent.snapshot.live.version,'1.51.0');
 const requestBytes=Buffer.from(canonical(prepared.request));
 const parentPin=prepared.parent.sha256;

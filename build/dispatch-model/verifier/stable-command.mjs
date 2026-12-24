@@ -18,7 +18,7 @@ export function concernFor(raw,review){
  const source=JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText);
  assert.equal(source.version,'1.52.0');
  assert.equal(review.finalBundleSha256,sha(raw));
- return {op:'upsert_concern',payload:{id:'minor-v1520-contributor-runtime',
+ return {op:'upsert_concern',prism:'console-ui',payload:{id:'minor-v1520-contributor-runtime',
    pattern:'pat.pure-kappa-in-prism-synthesis',
    description:'Review the independently rebuilt Prism contributor runtime and attached conformance evidence.',
    parentRevision:source.parentRevision,targetVersion:source.version,

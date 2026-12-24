@@ -142,6 +142,7 @@ export function prepareStable({raw,receipts,directory,review,rehearsal,live,roll
  assert.equal(rehearsal.kernelSha256,stagedArtifacts[0].sha256);
  assert.ok(operations.length&&summary);
  const concern=operations.find(x=>x.op==='upsert_concern'&&x.payload?.id==='minor-v1520-contributor-runtime');
+ assert.equal(concern?.prism,'console-ui','Wrong runtime concern target');
  for(const [field,value] of Object.entries({targetVersion:source.version,parentRevision:live.revision,
    kernelSha256:stagedArtifacts[0].sha256,bundleSha256:sha(raw),bundleBlake3:b3(raw),bundleBytes:raw.length,
    reviewSubjectBlake3:review.reviewSubjectBlake3}))assert.equal(concern?.payload[field],value,field);

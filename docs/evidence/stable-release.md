@@ -834,3 +834,48 @@ the complete 1.51.0 archive with SHA-256
 The separate transition test uses synthetic review data and replacement
 evidence bodies. No publisher receipts, review signature, live queue
 entry or authorization to deploy follow from this rehearsal.
+
+## Submission of the measured distribution on 1.51.0
+
+[Receiver report](measured-proposal.json) for the exact 497f1c97 image
+above. After reproducing build/measured-runtime.json, use this branch
+for both the 1.51.0 staging harness and the proposal review. From
+build/dispatch-model run
+
+```sh
+node --max-old-space-size=2432 tests/parent-proposal.mjs "$PWD" --measured-runtime
+```
+
+The command uses disposable signing identities, an isolated queue and the
+archived 1.51.0 controller. The fixture directory has its own revision.
+The test verifies all 395 signed records, compares the ordered inventory
+to 26d2c241 and checks the extra index separately. It exits successfully
+only when the listed refusals are reproduced with zero candidate writes.
+
+The concern now explicitly targets console-ui. Without that target the
+archived receiver rejects preparation with UNKNOWN_TARGET_PRISM.
+On 23 December 2026 live read-only prepareGraphDeltaStatement calls on
+the graph operation alone reproduced the same refusal and accepted the
+corrected operation. The live prism_verify_testnet call accepted both
+variants. The graph check alone cannot establish installability.
+
+The archived controller refused the concern alone for a missing Testnet
+witness. Adding the actual parent probe result still lacked the standards
+signal. With that result and the measured witness and transcript, the
+following submissions reached the transport checks. These tests use
+the full summary with the distribution digest.
+
+| Inline references | Payload bytes | Result |
+| --- | ---: | --- |
+| 12 including index | 15,860 | Incomplete artifact closure |
+| 45 including one per path | 51,932 | Incomplete artifact closure |
+| 228 including only the head, nine required models and 218 kernel parts | 253,451 | Exceeds 87,040 bytes |
+| All 395 | 438,529 | Exceeds 87,040 bytes |
+
+Both compact submissions retrieved the correct head and 218 kernel
+receipts in 22 batches. The receiver still required the kernel references
+in the signed statement. Removing optional rows alone cannot make this
+distribution fit. A smaller representation needs its own head and receipt
+comparison, byte-exact recovery of the reviewed release and a verified
+route that keeps the old image active until approval and promotion.
+No live staging, signing, submission, promotion or deployment occurred.
