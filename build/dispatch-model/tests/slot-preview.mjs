@@ -37,7 +37,7 @@ const ASSET_PATHS=[
   '/artifacts/console-ui-model.json',
 ];
 
-async function fixtureKey(page,name,preprovisioned=null){
+export async function fixtureKey(page,name,preprovisioned=null){
   return page.evaluate(async ({name,preprovisioned})=>{
     let keyPair,publicKeyRaw;
     if(preprovisioned){

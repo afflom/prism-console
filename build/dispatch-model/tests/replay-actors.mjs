@@ -16,7 +16,7 @@ export async function reviewActors({bytes,installation,gateway,reopen}){
  const engine='Chromium '+browser.version();
  await browser.close();
  const context={bundleBytes:bytes,installation,origin,gateway,files,engine};
- const actors=[],rows=[];
+ const actors=[],rows=[],proposals=[];
  const add=async list=>{
    for(const {subject,publicKey} of list){
      assert.match(subject,/^uor:\/\/(studio-reviewer|queue-reviewer|stream-owner|reader|other-reader)-[12]$/);
@@ -27,7 +27,10 @@ export async function reviewActors({bytes,installation,gateway,reopen}){
    await reopen(fixtureDirectory(...actors));
  };
  const enroll=(name,raw)=>add([{subject:'uor://'+name,publicKey:{raw}}]);
- const queue=async options=>rows.push(await slotQueue({...context,...options,enroll}));
+ const queue=async options=>{
+   rows.push(await slotQueue({...context,...options,enroll}));
+   proposals.push(options.first,options.second);
+ };
  rows.push(await slotStudio({...context,enroll,queue}));
  rows.push(await slotGrants({...context,enroll:add}));
  assert.equal(actors.length,10);
@@ -44,5 +47,6 @@ export async function reviewActors({bytes,installation,gateway,reopen}){
  assert.equal(report.observed.length,3);
  assert.equal(report.releaseReady,false);
  console.log('Signed Studio, queue and grant checks',report.observed.length);
- return {indexBytes,reviewPin,load:options.load};
+ assert.equal(proposals.length,2);
+ return {indexBytes,reviewPin,load:options.load,proposals};
 }

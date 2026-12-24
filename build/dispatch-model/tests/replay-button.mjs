@@ -6,7 +6,7 @@ import {uploadPlan} from './agent-plan.mjs';
 import {reviewSignal} from './successor-observations.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 import {operations} from './replay-inputs.mjs';
-export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged}){
+export async function runButton({slot,previous=[],subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged}){
  const context={view:'handoff',expectedSource:doc.manifest.sourceBlake3,includeUploads:true,
    edits,summary:'Review a Testnet model edit',operations};
  const {origin}=slot,errors=[],checks=[],attempts=[],stages=[],prepared=[],attachments=[],receipts=[];
@@ -171,8 +171,9 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
            await cold.goto(origin+'/mcp-manifest.json');
          }
          const queue=(await call('execute_graphql',{query:'{ releaseProposals }',variables:{}},undefined,cold)).data.releaseProposals;
-         assert.equal(queue.length,1);
-         const [row]=queue;
+         assert.ok(!previous.includes(receipt.candidateUuid));
+         assert.deepEqual(queue.map(r=>r.candidateUuid).sort(),[...previous,receipt.candidateUuid].sort());
+         const row=queue.find(r=>r.candidateUuid===receipt.candidateUuid);
          assert.equal(row.candidateUuid,receipt.candidateUuid);
          assert.equal(row.logIndex,receipt.rekorLogIndex);
          assert.equal(row.proposerUri,subject);

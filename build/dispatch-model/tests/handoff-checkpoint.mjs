@@ -20,7 +20,7 @@ assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const subject='uor://test-review/agents/checkpoint',publicKeyRaw=publicKey.export({format:'jwk'}).x;
 const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
-return {issuedCertificates:[{certificate}],async restore(slot,{resumeSelected=false}={}){
+return {issuedCertificates:[{certificate}],async restore(slot,{previous=[],resumeSelected=false}={}){
  if(common)assert.equal(slot.origin,'https://bridge.test');
  else assert.match(slot.origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
  const {installed}=slot;
@@ -69,7 +69,11 @@ return {issuedCertificates:[{certificate}],async restore(slot,{resumeSelected=fa
    const d={payloadType,payloadBase64,publicKeyRaw,signatureBase64:sign(null,pae,privateKey).toString('base64')};
    return gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d});
  }
- assert.deepEqual(before.releaseProposals,[]);
+ const pending=rows=>rows.map(({candidateUuid,status})=>{
+   assert.equal(status,'ready_to_sign');
+   return candidateUuid;
+ }).sort();
+ assert.deepEqual(pending(before.releaseProposals),previous.toSorted());
  await assert.rejects(submit('0'.repeat(64),stateSnapshot),/HTTP 400 .*Bad checkpoint/);
  assert.deepEqual(await queue(),before);
  const result=await submit(parent.candidateRevision,stateSnapshot);
@@ -77,13 +81,13 @@ return {issuedCertificates:[{certificate}],async restore(slot,{resumeSelected=fa
  const check=async()=>{
    const after=await queue();
    assert.deepEqual(after.workspace,stateSnapshot);
-   assert.deepEqual(after.releaseProposals,[]);
+   assert.deepEqual(after.releaseProposals,before.releaseProposals);
    return after.workspace;
  };
  await check();
  await slot.restart();
  await check();
- console.log('Signed parent checkpoint restored 1.51.0 after restart, stale revision refused, empty proposal queue');
+ console.log('Signed parent checkpoint restored 1.51.0 after restart, stale revision refused, proposal queue preserved');
  if(resumeSelected){
    assert.equal(image,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
    // J-29 targets the prior receiver. Restore only the original signed
@@ -91,8 +95,10 @@ return {issuedCertificates:[{certificate}],async restore(slot,{resumeSelected=fa
    return async()=>{
      const recorded=await queue();
      assert.deepEqual(recorded.workspace,stateSnapshot);
-     assert.equal(recorded.releaseProposals.length,1);
-     assert.equal(recorded.releaseProposals[0].status,'ready_to_sign');
+     const ids=pending(recorded.releaseProposals);
+     assert.equal(ids.length,previous.length+1);
+     assert.equal(new Set(ids).size,ids.length);
+     assert.ok(previous.every(id=>ids.includes(id)));
      const restored=await submit(recorded.workspace.revision,before.workspace);
      assert.equal(restored.submitGraphDelta.admitted,true);
      const expected={...recorded,workspace:before.workspace};

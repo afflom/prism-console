@@ -16,7 +16,13 @@ const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs')
 const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
 const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
 const packaged=process.argv.includes('--package');
-const preview=process.argv.includes('--with-preview');
+const machine=process.argv.includes('--with-machine');
+const inventory=process.argv.includes('--with-inventory');
+const navigation=inventory||machine||process.argv.includes('--with-navigation');
+const draftOnly=process.argv.includes('--draft-only');
+const draft=draftOnly||process.argv.includes('--with-draft');
+assert.ok(!(draftOnly&&navigation));
+const preview=draft||navigation||process.argv.includes('--with-preview');
 const delegation=preview||process.argv.includes('--with-delegation');
 if(preview||delegation)assert.ok(packaged,'Combined review requires --package');
 const compact=packaged||process.argv.includes('--compact');
@@ -60,13 +66,16 @@ let worker;
 try{
  const signed=packaged?await (await import('./replay-package.mjs')).signedReplay({
    root,folder,bytes,modelBytes,imageSha256,disposable,directory,authorization}):null;
+ const compareMachine=machine?await signed.reviewMachine():null;
+ const batch=inventory?await (await import('./replay-inventory.mjs')).reviewInventory({bytes,signed,directory}):null;
+ const previous=batch?.previous??[];
  const ledgerSha256=signed?.pins.ledgerSha256??randomBytes(32).toString('hex');
- const review=staging?await (await import('./replay-staging.mjs')).localStaging({
+ const review=staging&&!draftOnly?await (await import('./replay-staging.mjs')).localStaging({
  root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact,pins:signed?.pins}):null;
  if(!signed)initialize(database,ledgerSha256);
  const restart=async()=>{
    await worker?.close();
-   if(signed){worker=await signed.mount(review.stagingSuccessor);return}
+   if(signed){worker=await signed.mount(review?.stagingSuccessor);return}
    if(bound){
      const {openCommonSlot}=await import(resolve(root,'publisher/common-slot.mjs'));
      worker=await openCommonSlot({origin,modelBytes,modelSha256:sha(modelBytes),database,ledgerSha256,
@@ -83,7 +92,9 @@ try{
  await restart();
  const slot={origin,image:bytes,installed:signed?.installed??{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>!signed&&review&&new URL(req.url).pathname==='/reviewed-successor'?
    review.fetch(req,worker):worker.fetch(req),restart};
- const resume=await fixture.restore(slot,{resumeSelected:preview});
+ const initial=batch?batch.part:navigation?await (await import('./replay-navigation.mjs')).reviewNavigation({
+   bytes,installation:slot.installed,gateway:slot.fetch,restart}):null;
+ const resume=draftOnly?null:await fixture.restore(slot,{resumeSelected:preview,previous});
  async function call(name,args,draftKey,agentPage){
    const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(bound?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const auth=button?{authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),author.privateKey).toString('base64url')}:{};
@@ -103,7 +114,11 @@ try{
    assert.ok(result&&!result.isError,error?.message??result?.structuredContent?.code);
    return result.structuredContent;
  }
- if(button){
+ const handoff=draft?{author,call,initial:source.parentRevision}:null;
+ if(draftOnly){
+   const {reviewPreview}=await import('./replay-combined.mjs');
+   await reviewPreview(slot,previewKeys,null,null,handoff);
+ }else if(button){
    const {runButton}=await import('./replay-button.mjs');
    let stable,reviewStage;
    if(bound&&staging){
@@ -112,7 +127,7 @@ try{
      const {browserOptions}=await import(resolve(root,'verifier/release-evidence-handoff.mjs'));
      ({reviewStage}=await browserOptions({stable:releaseRoot,directory,browser:{successorBytes:review.final}},bytes,slot.installed));
    }
-   const submission=await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged});
+   const submission=await runButton({slot,previous,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged});
    if(delegation){
      const result=await reviewDelegation({bytes,installation:slot.installed,authorization,gateway:slot.fetch,restart});
      assert.equal(result.ledgerSha256,ledgerSha256);
@@ -121,7 +136,8 @@ try{
    if(preview){
      await resume();
      const {reviewPreview}=await import('./replay-combined.mjs');
-     await reviewPreview(slot,previewKeys,submission);
+     const report=await reviewPreview(slot,previewKeys,submission,initial,handoff);
+     if(machine)compareMachine(report);
    }
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});

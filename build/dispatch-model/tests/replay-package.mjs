@@ -41,5 +41,41 @@ export async function signedReplay({root,folder,bytes,modelBytes,imageSha256,dis
  const handoff=await issueHandoff(config,pins,{interrupted:pins,restored},active);
  const installed=verifyHandoff(config,pins,handoff);
  assert.equal(installed.imageSha256,imageSha256);
- return {installed,pins,mount};
+ // Run before signing the staging directory. The driver creates three
+ // disposable subjects once. All later opens must use the same certificates.
+ async function reviewMachine(){
+   const {discoveryForHandoff}=await load('verifier/installation-discovery');
+   const {signedSessions}=await load('tests/signed-machine-session');
+   const {runMachine}=await load('tests/machine-journeys');
+   const {requirePublisherReplay,compareJourneyInstallations}=await load('verifier/publisher-machine');
+   const projection=discoveryForHandoff(bytes,installed,config);
+   let identities,worker;
+   const sessions=signedSessions(projection,join(workspace,'ledger.sqlite'),async actors=>{
+     if(!identities){
+       identities=structuredClone(actors);
+       assert.equal(actors.publisher,directory.publisher);
+       directory.issuedCertificates.push(...actors.issuedCertificates);
+     }else assert.deepEqual(actors,identities);
+     await worker?.close();
+     worker=await mount();
+     return worker;
+   });
+   try{
+     const {result,proof}=await runMachine(sessions,readFileSync(join(packageDirectory,'publisher-testnet.json')));
+     requirePublisherReplay(proof,result);
+     const report=JSON.parse(result);
+     assert.equal(report.totals.journeys,49);
+     assert.equal(report.sharedActions.length,36);
+     assert.equal(report.sweep.length,6);
+     return browser=>{
+       requirePublisherReplay(proof,result);
+       assert.equal(browser.bundleSha256,report.candidate.sha256);
+       assert.deepEqual(browser.environment.ledger,report.environment.ledger);
+       compareJourneyInstallations(browser.environment,report.environment);
+       assert.equal(browser.releaseReady,false);
+       console.log('Matched machine and browser installation',report.totals.journeys,browser.observed.length);
+     };
+   }finally{await worker?.close()}
+ }
+ return {installed,pins,mount,reviewMachine};
 }
