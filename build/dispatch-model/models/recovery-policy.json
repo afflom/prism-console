@@ -1,0 +1,23 @@
+{
+  "view": {"present": "publisher", "absent": "recovery"},
+  "package": {
+    "payload": "payloadBase64", "pae": "paeBase64", "type": "payloadType",
+    "tag": "edgeKernelLedgerTag", "head": "kernelHeadStatement",
+    "sequence": [
+      {"list": "chunkStatements"},
+      {"whenHead": "kernelBlobStatement", "skipIf": "v2ChunkedOnly"},
+      {"headOrRoot": true}
+    ]
+  },
+  "custody": {
+    "database": "uor-identity-custody-v1", "version": 1, "store": "keys",
+    "slot": "ed25519-keypair", "identity": "publicKeyRaw", "pair": "keyPair",
+    "authorization": ["listed", "matchesExport"]
+  },
+  "statement": {"prefix": "DSSEv1", "signature": "Ed25519", "digest": "SHA-256", "label": "sha256"},
+  "submission": {
+    "path": "/api/v1/log/entries", "method": "POST", "redirect": "error",
+    "media": "application/json", "version": "0.0.2", "kind": "intoto",
+    "accepted": [201, 409], "returnTo": "/", "delay": 1500
+  }
+}

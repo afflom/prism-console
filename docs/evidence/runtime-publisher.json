@@ -1,0 +1,39 @@
+{
+  "server": "https://prism.uor.foundation/mcp",
+  "version": "1.51.0",
+  "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "channel": "stable",
+  "action": "prism_compile eval_rule",
+  "declarationSha256": "a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672",
+  "ruleRevision": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+  "ranks": [
+    {
+      "rank": 30,
+      "violationId": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+      "actual": {
+        "compiled": true,
+        "evaluatedBy": "uor.prism-kappa.v2",
+        "admissible": false
+      },
+      "counterexample": {
+        "compiled": true,
+        "evaluatedBy": "uor.prism-kappa.v2",
+        "admissible": false
+      }
+    },
+    {
+      "rank": 32,
+      "violationId": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+      "actual": {
+        "compiled": true,
+        "evaluatedBy": "uor.prism-kappa.v2",
+        "admissible": false
+      },
+      "counterexample": {
+        "compiled": true,
+        "evaluatedBy": "uor.prism-kappa.v2",
+        "admissible": false
+      }
+    }
+  ]
+}

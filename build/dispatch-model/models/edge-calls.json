@@ -1,0 +1,10 @@
+{
+  "type": "prism.edge.calls.v1",
+  "exports": {
+    "claims": "identity_claims",
+    "session": "oauth_session",
+    "permits": "oauth_permits",
+    "finalize": "draft_entry"
+  },
+  "streamKeepaliveMs": 15000
+}

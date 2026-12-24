@@ -1,0 +1,71 @@
+{
+  "limits": {"expression": 20, "flow": 12},
+  "once": ["click", "submit"],
+  "handoff": "workspace",
+  "direct": ["identity.passkey", "graph.verify", "scm.sign", "account.link", "account.skip", "account.publish", "assistant.register", "assistant.generate", "assistant.test"],
+  "queue": "scm.sign",
+  "review": {"service": "graph.verify", "kind": "delta", "context": {"route": "studio", "kind": "graph"}},
+  "queries": {
+    "revision": "{ workspace { version revision } }",
+    "evaluate": "query($ops:JSON!){evaluateGraphDelta(operations:$ops)}"
+  },
+  "transactions": {
+    "delegation": {"prepare": "mutation($owner:String!,$alias:String!,$key:String!,$role:String){prepareAgentDelegationStatement(ownerAlias:$owner,agentAlias:$alias,agentPublicKeyRaw:$key,role:$role)}", "prepared": "prepareAgentDelegationStatement", "submit": "mutation($d:JSON!){registerAgentDelegation(dsseEnvelope:$d)}", "receipt": "registerAgentDelegation"},
+    "delta": {"prepare": "query($expectedRevision:String!,$summary:String,$operations:JSON!){prepareGraphDeltaStatement(expectedRevision:$expectedRevision,summary:$summary,operations:$operations)}", "prepared": "prepareGraphDeltaStatement", "submit": "mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}", "receipt": "submitGraphDelta"}
+  },
+  "revocation": {"source": "user-account", "prepare": "mutation($o:String!,$a:String!){prepareAgentRevocationStatement(ownerAlias:$o,agentAlias:$a)}", "prepared": "prepareAgentRevocationStatement", "submit": "mutation($d:JSON!){revokeAgentDelegation(dsseEnvelope:$d)}", "receipt": "revokeAgentDelegation", "owned": [["same statement.ownerAlias owner"], ["same statement.delegatorUri subject"]]},
+  "run": "prism_run_app",
+  "channels": ["updates", "assistants"],
+  "places": "uor.places.v1",
+  "preferences": ["uor.prefs.v1", "uor.activeCustodyPub.v1"],
+  "caches": "prism-console-",
+  "profile": {"name": "Member", "fields": ["displayName", "handle", "bio", "link", "visibility"], "keep": ["displayName", "handle"], "handle": "guest", "visibility": "everyone", "lists": ["orgs", "contacts"]},
+  "steps": {
+    "revision": ["The current revision is unavailable.", "present expectedRevision"],
+    "direct": ["Unlock the account and use the control directly.", "is trusted true", "is locked false"],
+    "queue": ["Queue changed. Review the proposal again.", "is count 1", "same selection.candidateUuid chosen", "same first key", "same selection current"],
+    "prepare": ["An unlocked account and direct action are required.", "is trusted true", "is signedIn true"],
+    "graph": ["Graph review required.", "same checked.signer key", "same checked.input values.operations"],
+    "statement": ["Statement preparation failed.", "present statement.paeBase64", "present statement.payloadBase64", "present statement.payloadType", "!is statement.admissible false"],
+    "draft": ["The draft changed during review.", "same reviewed values"],
+    "prepared": ["Prepared statement unavailable.", "same prepared.kind kind", "is trusted true", "is signedIn true", "same prepared.key key"],
+    "unchanged": ["Graph changed. Review it again.", "same prepared.checked.input operations"],
+    "ready": ["Review the graph again.", "is signedIn true"],
+    "review": ["Review the graph again.", "same prepared.checked.input operations"],
+    "signer": ["Signer changed.", "is signedIn true", "same prepared.key key"],
+    "transition": ["Application returned no transition.", "is failed false", "is returned true"],
+    "assistant": ["Assistant changed. Reload the account.", "is matches 1"],
+    "revoked": ["Revocation unconfirmed.", "is revoked true"],
+    "owner": ["Sign in with your Prism identity first", "present owner", "present key", "is locked false"],
+    "revocation": ["Revocation does not identify this assistant.", "is statement.type \"uor.agent.revocation.v1\"", "same statement.agentAlias alias", "is owned true", "same key current", "is locked false"],
+    "revoker": ["Signer changed", "is locked false", "same key current"],
+    "receipt": ["Missing revocation receipt.", "present receipt.revocationUuid"]
+  },
+  "texts": {
+    "operation": "Unknown graph operation",
+    "batch": "Correct the operation list before adding an operation.",
+    "select": "Select a Prism first.",
+    "running": "Executing {uri} inside portable WASM sandbox...",
+    "ran": "Sandbox OK: {uri} -> nextState={state}",
+    "revoked": "Revoked assistant {alias}",
+    "refresh": "Refresh the operation list.",
+    "changed": "Operation changed. Reload its fields.",
+    "large": "A whole number is too large to edit here without changing it.",
+    "rounded": "Enter a whole number that fits without rounding.",
+    "keeps": " The list keeps {value}.",
+    "field": "Field type error:"
+  },
+  "failures": {
+    "studio": {"target": "studio-output", "text": "Field type error: {error}"},
+    "sandbox": {"status": true, "text": "Sandbox error: {error}"},
+    "onboarding": {"target": "onb-oidc-status", "text": "{error}"},
+    "account": {"topic": "account", "text": "{error}"},
+    "notify": {"topic": "stream", "text": "{error}"}
+  },
+  "favorites": {
+    "hidden": ["prism-profile", "prism-account", "prism-settings", "prism-home", "prism-browser", "prism-explorer"],
+    "pinned": ["pill pill-ok", "★ Pinned · {name}"],
+    "open": ["pill", "☆ Pin · {name}"],
+    "control": ["ToggleDockPin->FavoritesUpdated", "DockPin->Toggled", "uor://uor/patterns/validated/verified-pwa-shell", "none", "J-05-install-and-pin-favorites"]
+  }
+}

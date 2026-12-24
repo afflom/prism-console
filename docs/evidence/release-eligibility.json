@@ -1,0 +1,185 @@
+{
+ "type": "prism.release-eligibility.v1",
+ "before": "312b87db4509055024df3e7d85fff84d4e63872645d0ce50761f72e829c7b062",
+ "after": "f844b1efbc220799567ba940bd39c5a02fbc678a49ee5b0bfd553c89c1a33625",
+ "bytes": 8344132,
+ "change": -348,
+ "ledgers": 1200,
+ "withARelease": 758,
+ "otherReleaseThanBefore": 162,
+ "releaseBeforeAndAfter": {
+  "a current maintainer": [
+   [
+    null
+   ],
+   [
+    6
+   ]
+  ],
+  "a current maintainer with a linked account": [
+   [
+    6
+   ],
+   [
+    6
+   ]
+  ],
+  "a contributor": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ],
+  "a contributor with a linked account": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "a contributor whose claim says maintainer": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "a revoked maintainer": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ],
+  "a revoked maintainer with a linked account": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "a revoked maintainer whose claim says maintainer": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "no word on revocation": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "a certificate from another issuer": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "a directory of another publisher": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "the same key, once revoked and once not": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "the older format without a type": [
+   [
+    6
+   ],
+   [
+    null
+   ]
+  ],
+  "no directory": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ],
+  "revoked, and another maintainer has a release": [
+   [
+    6,
+    6
+   ],
+   [
+    6,
+    5
+   ]
+  ],
+  "revoked, and no other release exists": [
+   [
+    6,
+    6
+   ],
+   [
+    6,
+    6
+   ]
+  ],
+  "revoked by DNS keys instead": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ],
+  "site: the right digest": [
+   [
+    5
+   ],
+   [
+    5
+   ]
+  ],
+  "site: no digest": [
+   [
+    5
+   ],
+   [
+    null
+   ]
+  ],
+  "site: another digest": [
+   [
+    null
+   ],
+   [
+    null
+   ]
+  ]
+ },
+ "refusedModels": [
+  "the rules of release-trust",
+  "contributors",
+  "no role",
+  "certificates next to DNS keys",
+  "no digest",
+  "an issuer again",
+  "a refresh above the bound"
+ ]
+}

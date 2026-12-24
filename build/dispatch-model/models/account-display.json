@@ -1,0 +1,30 @@
+{
+  "roles": {
+    "maintainer": "Account Owner",
+    "member": "Sovereign Member",
+    "operator": "Workspace Operator",
+    "contributor": "Member"
+  },
+  "avatars": [
+    ["noti-profile-img", "noti-profile-initials"],
+    ["pdrawer-avatar-img", "pdrawer-avatar-initials"],
+    ["prof-avatar-img", "prof-avatar-initials"]
+  ],
+  "switches": [
+    ["dnd", "pdrawer-dnd-toggle", "set-dnd-btn", "Do Not Disturb"],
+    ["streams", "pdrawer-ch-streams-toggle", "set-mute-stream-btn", "Followed Streams"],
+    ["updates", "pdrawer-ch-updates-toggle", "set-ch-updates-btn", "Updates & Activity"],
+    ["assistants", "pdrawer-ch-assistants-toggle", "set-ch-assistants-btn", "Assistants"]
+  ],
+  "choices": [
+    ["themeMode", ["pdrawer-theme-", "set-theme-"], ["light", "dark", "auto"]],
+    ["presence", ["pdrawer-avail-"], ["available", "focus", "dnd"]]
+  ],
+  "toggles": [
+    ["contrast", "pdrawer-contrast-toggle", "high"],
+    ["motion", "pdrawer-motion-toggle", "reduced"]
+  ],
+  "fontScale": "set-font-scale-select",
+  "on": "On",
+  "off": "Off"
+}

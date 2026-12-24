@@ -238,3 +238,193 @@ in a container without external networking. It conferred no public authority.
 
 Starting with #31 at 9c2e05b, the pins file for dd10b701 must also carry
 `"changes":["kept-audience","modeled-replay","separate-issuer"]`.
+
+### Discovery from the compiler and private checkpoint
+
+The [read-only preflight](combined-hosted-preflight.json) used initialize
+and tools/list at the hosted endpoint. Version 1.51.0 advertised 29 tools.
+The action lists omitted prism_compile.rebuild_workspace and the draft
+actions save_revision, open_revision and run_testnet. No credential or
+write was needed. To repeat the check from build/dispatch-model run
+`node tests/self-generation-hosted.mjs --preflight`. Set NODE_USE_ENV_PROXY=1
+when the host requires the environment proxy.
+
+The agent now reads the named width binding in the returned chunk planner.
+The second process looks up the policy binding in the privately reopened
+operation. Its edit path is relative to the returned service expression.
+The historical path is available only to comparison fixtures. The agent
+read permissions exclude those fixtures, build outputs and model files.
+
+```sh
+node tests/chunk-policy-discovery.mjs
+node --test tests/self-generation-session.mjs
+CHROMIUM=/usr/bin/chromium node tests/self-generation-hosted.mjs --self-test
+```
+
+The first check uses build/combined-account-views.json. It moves the
+planner and policy bindings, verifies the intended width in both layouts
+and refuses nine malformed, missing or ambiguous inputs. Eleven session
+tests passed. The local self-test exercised two generations and rejected
+24 invalid configurations, redirects and the wrong owner. It sent zero
+credentials to the wrong ledger. Its test signature does not constitute
+a hosted generation or release receipt.
+
+## Two generations on the combined issuer build
+
+On 23 December 2026 a delegated contributor agent discovered the edit
+locations in the installed model and reopened checkpoint. The browser
+recovered the saved operations, provisioned a named testnet and started
+the first child. A fresh agent process used that child to compile a
+dependent change that the installed parent refused. It upgraded the
+testnet, observed `TESTNET_HEAD_CHANGED` for a stale run request and rolled back.
+After signing in again, Chromium ran the restored first kernel at the
+new head. The test used disposable identities and an in-memory ledger.
+
+Run from `build/dispatch-model` with the measured `build/issuer-transport.json`
+and Playwright Chromium installed. Set `CHROMIUM` to use a specific executable.
+The run used Node 22.23.2 and Chrome for Testing 151.0.7922.34 on Linux.
+
+```sh
+node --expose-gc --max-old-space-size=2640 tests/self-generation.mjs --issuer-transport
+```
+
+| Observation | Digest |
+| --- | --- |
+| Installed manager SHA-256 | `e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536` |
+| First bundle SHA-256 | `3f3d103442af9bb8e6bfb4d6bf7f22fff12878d5a74442b481fa369a107dcfa7` |
+| First and restored kernel SHA-256 | `a6b8c1ae07051daad4f229a45d6929294346668196b9856db80882ef63e605cc` |
+| Second bundle BLAKE3 | `ad64d9e25e2555256406f7c3222184a336561a20f0291f01f4932504eb5cb283` |
+| Second kernel SHA-256 | `cd8f65805951bec7b4b1d3d6e54490d29e201bf10fe5914e3bb3f63015730021` |
+
+The same preflight used for hosted discovery ran in memory against
+this manager in native and portable mode. Both reported version 1.52.0,
+29 tools and all seven required actions. Removing only `rebuild_workspace`,
+`save_revision`, `open_revision` and `run_testnet` from discovery made
+both checks fail with those four omissions and the same tool count.
+
+Both development options (`--issuer-transport` and `--combined-account-views`)
+pin the starting bytes and report `releaseReady: false`. They skip the
+historical fixture's lineage replay and never replace its evidence.
+Run without an option for the original lineage check. Hosted persistence,
+provider sign-in and publisher admission require separate evidence.
+
+### Independent origin check for the combined installation
+
+Use build/combined-live.json from #8 and build/publisher-combined-bound.json
+from [the #27 procedure](https://github.com/afflom/prism-console/blob/cc45597/docs/evidence/browser-journeys.md#L855).
+From build/dispatch-model run `node tests/combined-origin-assets.mjs`.
+
+The verifier reads the trusted 6d0bb02f parent, the exact HTTPS origin
+model and a separately pinned ledger adapter from the installation.
+It checks the parent Wasm round trip, changes the modeled OAuth,
+resource, peer and issuer data, relocates their string references and
+reassembles with the packaged wasm-tools. It reproduces kernel e03df1cd
+without importing the installed manager or using the installed kernel
+as an input. It reconstructs the controller, worker, J-23 client and
+manifests and compares all 42 assets and every byte of ed96eadf.
+It rejects another origin, changed key discovery, source substitution,
+a changed ledger adapter and a different kernel.
+
+This check starts with a compiled parent. It proves the origin change
+only. The separate #31 reviewer still requires source-level assembly of
+the parent and private revisions. Its original gate is exercised as a
+negative control. Neither a missing layout review nor a missing release
+receipt is satisfied by the origin check.
+
+### Cumulative operator edits on the isolated issuer transport
+
+From build/dispatch-model use the e78f20a3 measurement and the
+d5e40d05 installation in the #27 disposable issuer transport procedure.
+
+```sh
+node tests/combined-origin-assets.mjs --issuer-transport
+node --max-old-space-size=2700 tests/combined-drafts.mjs
+```
+
+The origin check reproduces e3cd5975 and all 42 assets of d5e40d05.
+It attributes all three JavaScript assets. Only the isolated review
+accepts the bridge.test peer audience. It checks the rest of the
+identity policy against the existing stable digest. A different
+audience fails. The default review still rejects the isolated policy.
+
+For each checkpoint the verifier starts again from e78f20a3. It
+reconstructs the record extraction, caller, layouts and dependency,
+checks the planner and width, and then applies the origin changes.
+The second extraction must read the helper defined by the first.
+The running compiler sees only the edits for its own generation.
+The verifier sees the cumulative history. Eight malformed histories
+cover missing, reordered and repeated steps, changed columns, a
+different service, an unexpected width and another artifact.
+
+| Added service | Default source width | Bundle | Kernel |
+| --- | ---: | --- | --- |
+| compiler.record.CompilerIdentity | 32768 | 0aab6c70 | cc54887a |
+| compiler.record.KernelIdentity | 24576 | e2e594fb | 2cd71fc2 |
+
+The packaging comparison uses the running compiler's Wasm for the two
+drafts and a separately pinned ledger adapter. It cannot authorize a
+signature. The independent source assembler must reproduce the kernels
+before the operator can approve the installation and its successors.
+[combined-assembly.md](combined-assembly.md) reproduces all three from
+source and packages the same bytes.
+
+### Offline HTTPS operator with a separate reader
+
+Use a clean Linux checkout with Docker, Node 24, OpenSSL, certutil,
+Playwright, Chromium at /usr/lib/chromium/chromium, and the locked
+dependencies in build/dispatch-model/node_modules. Start from that
+dispatch-model directory. Place the #8 issuer-transport.json and
+[#27 isolated image](https://github.com/afflom/prism-console/blob/87af093/docs/evidence/browser-journeys.md#disposable-issuer-transport-for-the-operator-review)
+publisher-issuer-transport-bound.json in build/. Use a local scratch
+image with the Node 24 executable at /bin/node. One way to make it is
+
+```sh
+runner=$(mktemp -d)
+cp "$(node -p 'process.execPath')" "$runner/node"
+printf 'FROM scratch\nCOPY node /bin/node\nENV PATH=/bin\n' > "$runner/Dockerfile"
+docker build --network none -t prism36-local:runner "$runner"
+bash tests/isolated-operator.sh prism36-local:runner --preflight
+bash tests/isolated-operator.sh prism36-local:runner
+```
+
+Each invocation uses three read-only snapshots of the committed
+dispatch-model directory. Only the publisher snapshot receives the
+two input images. Docker has no external network. The launcher creates
+a one-day CA and a bridge.test leaf, trusts the CA in the disposable
+browser and Node processes, and leaves the host trust store unchanged.
+Only the leaf key enters the container. The launcher supplies read-only
+Linux libraries, Chromium, fonts and dependencies. It requires neither
+a mounted home directory nor an existing browser profile.
+
+The short run checks the installation and ledger headers on initialize
+and tools/list and verifies the request, receipt and assembled image.
+The full run enrolls a new owner, grants two new keys through the
+browser, deposits the assembler and starts the ordinary operator.
+The reader uses the pinned image's separately reviewed adapter. For
+the installation and each draft, it checks both record derivations,
+reassembles the kernel from source and compares the entire packed image.
+A test authority can sign only after the operator returns its request.
+The second CLI invocation independently checks the detached envelope.
+An error before either check completes is a failed run. The fixture
+confers no public signing authority.
+
+The isolated preflight reported 1.52.0 and 29 tools with all required
+actions, including the four missing on stable. It independently verified
+832 functions and 42 assets for d5e40d05 against the fresh ledger.
+The [source assembly](combined-assembly.md) also reproduced the two
+edited distributions without using a candidate kernel as input.
+
+### Offline issuer operator result
+
+The [redacted operator result](issuer-operator-isolated.json) comes from
+a clean exit of the full command above at ea932c6. The fresh installation
+d5e40d05 enrolled a disposable member and established separate compiler
+and reviewer grants. The browser stored the assembler in 116 parts.
+The two independent reads reconstructed 833 and 834 functions with 121
+and 126 reads respectively and zero ledger writes during reconstruction.
+The named Testnet restored the first kernel cc54887a and returned to
+Running. Across the operator's four recorded sessions, 27, 28, 124 and
+129 responses were checked. The detached test signature verified.
+This result applies only to the isolated installation. The assembly
+input e78f20a3 and d5e40d05 are distinct, as are both successors.
+Neither publisher admission nor stable signing follows from this run.

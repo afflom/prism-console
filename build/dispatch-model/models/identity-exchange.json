@@ -1,0 +1,30 @@
+{
+  "exchange": {
+    "method": "POST", "contentType": "application/json", "bearer": "Bearer uor1.",
+    "requestBytes": 96, "fields": ["nonce"], "keyBytes": 32, "signatureBytes": 64,
+    "revision": {"length": 64, "alphabet": "0123456789abcdef"},
+    "statement": ["type","aud","ns","uri","step","q","c","k","v","status","start","end"],
+    "answers": {"call": [400,"failed"], "sender": [401,"failed"], "missing": [503,"incomplete"], "refused": [403,"failed"], "verified": [200,"verified"]},
+    "errors": {"failed": "PROJECTION_UNVERIFIED", "incomplete": "PROJECTION_INCOMPLETE"}
+  },
+  "decisions": {
+    "keys": ["present key","same account.publicKeyRaw key","same profile.publicKeyRaw key"],
+    "account": ["is keys true","same account.subject subject","is accountActive true"],
+    "profile": ["is keys true","same profile.subject subject","same profile.uri uri","is profileActive true"],
+    "contract": ["same namespace.uri policy.namespace","is namespace.inSpec true","same contract.type policy.contractType","same contract.uri policy.local","same contract.identity.contract contract.uri","same contract.identity.projection namespace.uri","is visible true","same digest kappa"],
+    "sender": ["is who.authenticated true","present subject"],
+    "holder": ["is sender true","is local true"],
+    "request": ["is holder true","is account true","is profile true"],
+    "refused": ["is holder true","is known false"],
+    "call": ["same origin policy.audience","is search false","same method policy.exchange.method","same type policy.exchange.contentType"],
+    "body": ["same fields policy.exchange.fields.length","is nonce true"],
+    "peer": ["is address true","is elsewhere true"],
+    "anchors": ["same distinct roles","is keys true"],
+    "envelope": ["same receipt.nonce nonce","same receipt.principal hash","is challenge true","within receipt.verifiedAt now","is revision true","is address true","is elsewhere true","same count policy.observations.length"],
+    "sealed": ["same fields policy.exchange.statement.length","is signature true"],
+    "statement": ["same type policy.type","same aud policy.audience","same ns policy.namespace","same uri expected","same step index","same q nonce","same c receipt.challenge","same k hash","same v receipt.revision","same status policy.activeState","within start at","within end end","within next end","within span policy.maxAgeSeconds"],
+    "issued": ["is revision true","within opened start"],
+    "lasting": ["within next end"],
+    "unchanged": ["same subject before.subject","same key before.key","is lasting true","is anchors true","same peer before.peer"]
+  }
+}

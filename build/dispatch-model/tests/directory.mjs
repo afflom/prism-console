@@ -7,7 +7,8 @@ const raw=fs.readFileSync('build/bundle.json');
 const bundle=JSON.parse(raw);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {DNS_CACHE,KERNEL_CACHE};');
 const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'test');
-kernel.compiled=await host.compileKernel(kernel.wasmBytes);
+const portable=process.argv.includes('--portable');
+kernel.compiled=portable?{parsed:host.parseWasmPortable(kernel.wasmBytes)}:await host.compileKernel(kernel.wasmBytes);
 const subject='uor://review-fixture';
 const {privateKey,publicKey}=crypto.generateKeyPairSync('ed25519');
 const key=publicKey.export({format:'jwk'}).x;
@@ -67,7 +68,7 @@ for(const mutate of [
  mutate(model);
  const assets=new Map(kernel.assets);
  assets.set(sourcePath,{...assets.get(sourcePath),body:Buffer.from(JSON.stringify(model))});
- const call=await boot(host,kernel.wasmBytes,assets);
+ const call=await boot(host,kernel.wasmBytes,assets,portable);
  const r=await call({action:'rebuild_workspace',context:{view:'bundle'}});
  assert.ok(r.isError);
  rejected.push(r.structuredContent.code);

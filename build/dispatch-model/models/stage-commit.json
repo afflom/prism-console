@@ -1,0 +1,9 @@
+{
+ "commit": {
+  "clearOnReceiptFailure":true,
+  "advance":{"state":"nextState","name":"nextStateName","message":"stepped"},
+  "reset":{"message":"reset"}
+ },
+ "check":["key","current","run","current","emission","body","model","confirm","current","receipt","resolve","stage","visit","describe","show"],
+ "step":["key","current","run","current","apply","log","show","observe"]
+}

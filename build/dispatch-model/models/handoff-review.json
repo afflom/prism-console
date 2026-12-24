@@ -1,0 +1,83 @@
+{
+  "limits": {"partBytes": 38500, "fileBytes": 8388608, "fileParts": 8192},
+  "receipt": [64, 128],
+  "terms": {"unknown": "?", "draft": "release-", "revision": "revision", "generated": "generated", "read": "get_artifact", "resume": "resume_artifact", "tool": "prism_workspace_draft", "testnet": "prism_verify_testnet", "workspace": "{ workspace { version revision } }", "statement": "application/vnd.in-toto+json", "controls": 1},
+  "steps": {
+    "resume": "Upload receipts do not match this draft.|same id header.draftId|within count uploads|same distinct count|is malformed 0",
+    "plan": "Private handoff receipt mismatch.|model handoffIdentity binding receipt receipt.reviewSubject|same binding.operations operations|model privateHeader header checkpoint receipt|model handoff finish|same header.draftId draftId|same header.operations operations",
+    "files": "Unexpected private file list.|same paths expected",
+    "file": "Private file mismatch.|same file.blake3 expected",
+    "upload": "Unexpected private upload.|model upload call|model privateUpload args header file",
+    "record": "Private record mismatch.|same projected record",
+    "part": "Private part digest mismatch.|within size limit|same size chunk.rawBytes|same digest chunk.blake3",
+    "whole": "Private file digest mismatch.|same file.rawBytes size|same digest expected",
+    "uploads": "Unexpected private upload count.|same count uploads",
+    "unknown": "Waiting for the last private receipt.|receipt found.rekorUuid",
+    "resumed": "Private recovery mismatch.|model recoveredPrivatePart reply args",
+    "stored": "Private upload was not confirmed.|model committedPrivatePart reply args",
+    "receipt": "Private part receipt mismatch.|is assigned false|model confirmedBytes reply part|receipt reply.rekorUuid",
+    "complete": "Incomplete upload.|is missing 0",
+    "saved": "Private manifest was not confirmed.|model confirmedHeader reply header|receipt reply.rekorUuid",
+    "extent": "Invalid file extent.|within file.rawBytes limits.fileBytes|within file.chunkCount limits.fileParts|same file.chunks.length file.chunkCount",
+    "inventory": "Invalid part inventory.|same chunk.chunkIndex index|within chunk.rawBytes limits.partBytes|within end file.rawBytes",
+    "pin": "Invalid private part receipt.|receipt chunk.recordUuid",
+    "row": "Missing or changed part |model releasePart facts|receipt facts.row.rekorUuid|same facts.row.contentBase64.length encoded",
+    "pinned": "Missing or changed part |model pinnedReleasePart facts",
+    "bytes": "Part digest mismatch |same size chunk.rawBytes|same digest chunk.blake3",
+    "recovered": "File digest mismatch |same size file.rawBytes|same digest file.blake3",
+    "eligible": "Rebuild from a sealed compiler revision. Direct release overlays are disabled.|model eligible draft",
+    "owner": "Unlock the draft owner account.|is unlocked true",
+    "parent": "The base revision changed. Rebuild and review the model edits.|model parent state|present state.graph.parentRevision",
+    "models": "Unexpected or missing model file.|is missing 0",
+    "artifact": "Unbound or repeated draft artifact.|is listed true|is repeated false",
+    "header": "Revision binding mismatch.|model header draft expected",
+    "manifest": "The uploaded files disagree with the model.|same manifest expected.artifactManifest",
+    "rebuilt": "The rebuilt candidate changed.|model rebuilt records",
+    "subject": "The review subject changed.|model subject records",
+    "asset": "Reproduction failed for |model asset facts|is identical true",
+    "operations": "Remove supplied Testnet telemetry.|present count|is supplied 0",
+    "testnet": "Testnet rejected the graph or returned incomplete evidence.|is failed false|same batch operations|same policy config.testnet|same expected.specVersion config.releaseMeta.specVersion|within policy.cases count|covers reply expected|same reply.operationsKappa operationsKappa|same count required|same inventory expected.batteryRevision|same definitions policy.definitions",
+    "bundle": "Testnet did not verify this exact bundle.|same revision current.revision|same links current.links|covers reply subject|covers reply links|covers reply.replay contract.replay|same reply.replay.graphBlake3 graph|present reply.standards|same reply.replay.standardsBlake3 standards",
+    "ready": "Independent verification pending. No assets were staged.|is receipt.releaseReady true|is reply.releaseReady true",
+    "standards": "Independent standards evidence is missing or incomplete.|covers standards contract.standards|covers standards subject|same standards.verifiedCount catalog.length|is covered true",
+    "type": "Unexpected statement type.|same payloadType terms.statement",
+    "signed": "Statement signing bytes changed.|is identical true",
+    "action": "Unexpected review action.|is known true",
+    "field": "Missing review field.|present value|is text true",
+    "review": "Signing statement does not match this review.|same statement expected"
+  },
+  "summary": {
+    "lines": [
+      [
+        "Reproduced ",
+        "plan.uploadCount",
+        " encrypted parts · ",
+        "outputs",
+        " generated assets"
+      ],
+      [
+        "Model edits · ",
+        "edits"
+      ],
+      [
+        "Review · ",
+        "receipt.reviewSubjectBlake3"
+      ],
+      [
+        "Parent · ",
+        "receipt.parentRevision"
+      ],
+      [
+        "Bundle · ",
+        "receipt.bundleBlake3"
+      ],
+      [
+        "Kernel · ",
+        "receipt.kernel.sha256"
+      ]
+    ],
+    "ready": "Independent approval available for review.",
+    "pending": "Independent verification pending. No release assets staged.",
+    "stopped": "Review stopped · "
+  }
+}

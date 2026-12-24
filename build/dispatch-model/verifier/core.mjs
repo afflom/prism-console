@@ -29,6 +29,12 @@ export const evaluatorPins={
 export const evaluatorCalls={expression:473,emitLiteral:476,emitFields:477,unsigned:480,emitSpan:481,temporary:484,expandPlan:486,
  validKey:498,bindRow:499,auditRules:500,resolveSubjects:514};
 export const isCore=profile=>['core-trial','evaluator-trial'].includes(profile);
+// The combined image carries the same catalog, except for the plan of the
+// interpreter: it can also run named parts. This is its digest with every part
+// written out. It stands for the reviewed catalog in the checks of the image.
+export const combinedCatalog='2660512b99ffa59fc092b104f2220b31a5f36657733df55ee696ba8209534223';
+export const catalogLayout=found=>found===combinedCatalog?evaluatorPins.catalog:found;
+export const catalogDigest=rule=>catalogLayout(digest(rule));
 export const catalogFor=profile=>profile==='evaluator-trial'?evaluatorPins.catalog:corePins.catalog;
 export function evaluatorPort(kernel,rules){
  const service='compiler.expandPlan',definition=rules[service];

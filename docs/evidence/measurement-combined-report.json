@@ -1,0 +1,13 @@
+{
+  "browser": "156.0.8078.79",
+  "parent": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "child": "b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547",
+  "bytes": 8358993,
+  "sources": 21,
+  "matching": 26,
+  "evidenceSha256": "e99ed75247e0bcf57b4f9d027f0a8a1eaeae5254638ba308347b4e98dc49e251",
+  "failures": [
+    "J-14-cross-os-user-interop"
+  ],
+  "negativeChecks": 6
+}

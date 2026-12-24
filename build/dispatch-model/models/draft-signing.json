@@ -1,0 +1,9 @@
+{
+  "operation": "draft_anchor",
+  "maxBytes": 98304,
+  "destination": {
+    "op": "fetch",
+    "method": "POST",
+    "url": "https://rekor.sigstore.dev/api/v1/log/entries"
+  }
+}

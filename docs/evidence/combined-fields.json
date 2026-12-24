@@ -1,0 +1,318 @@
+{
+  "browser": "156.0.8078.79",
+  "bundleSha256": "b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547",
+  "controls": [
+    "setTitle",
+    "setControlLabel/comp-run-btn",
+    "setPartBytes",
+    "setRoute/home-open-explorer-btn",
+    "setClientName",
+    "setFlowPolicy/initialCredits",
+    "setFlowPolicy/minCredits",
+    "setFlowPolicy/maxCredits",
+    "setFlowPolicy/circuitBreakerFailureThreshold",
+    "setFlowPolicy/defaultRetryAfterSec",
+    "setFlowPolicy/deadlineBudgetMs",
+    "setReaderLimit/releaseVersion.maxDigits",
+    "setReaderLimit/queryVariable.limit",
+    "setReaderLimit/ordinal.readLimit",
+    "setReaderLimit/caseFold.maxBytes",
+    "setFormLimit/nameLimit",
+    "setFormLimit/fieldLimit",
+    "setPublisherTitle",
+    "setDndLabel",
+    "setStreamsLabel",
+    "setUpdatesLabel",
+    "setAssistantsLabel",
+    "setSurfaceFormat",
+    "setDraftFrameLimit",
+    "setAccountReads",
+    "setReviewPartLimit",
+    "setStudioPaths",
+    "setStudioOperation"
+  ],
+  "edits": [
+    {
+      "op": "submitForm",
+      "control": "setTitle",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setControlLabel/comp-run-btn",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setPartBytes",
+      "value": {
+        "text": "4096",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setRoute/home-open-explorer-btn",
+      "value": {
+        "text": "#testnet",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setClientName",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/initialCredits",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/minCredits",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/maxCredits",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/circuitBreakerFailureThreshold",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/defaultRetryAfterSec",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFlowPolicy/deadlineBudgetMs",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setReaderLimit/releaseVersion.maxDigits",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setReaderLimit/queryVariable.limit",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setReaderLimit/ordinal.readLimit",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setReaderLimit/caseFold.maxBytes",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFormLimit/nameLimit",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setFormLimit/fieldLimit",
+      "value": {
+        "text": "2",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setPublisherTitle",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setDndLabel",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setStreamsLabel",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setUpdatesLabel",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setAssistantsLabel",
+      "value": {
+        "text": "Observation",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setSurfaceFormat",
+      "value": {
+        "text": "image/svg+xml",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setDraftFrameLimit",
+      "value": {
+        "text": "65536",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setAccountReads",
+      "value": {
+        "text": "3",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setReviewPartLimit",
+      "value": {
+        "text": "30000",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setStudioPaths",
+      "value": {
+        "text": "full",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    },
+    {
+      "op": "submitForm",
+      "control": "setStudioOperation",
+      "value": {
+        "text": "record_otel_signal",
+        "selected": [],
+        "path": [],
+        "state": ""
+      }
+    }
+  ],
+  "requestsSha256": "0ca5ea9ceeb62d1455eb87b64a363653d9ff5784cf5ec7d35023196340c5b18a",
+  "scope": "Chromium direct edit requests intercepted before compilation"
+}

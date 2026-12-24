@@ -1,0 +1,106 @@
+{
+ "type":"prism.account.control.v1",
+ "photoPixels":160,
+ "photo":["image/webp",0.82],
+ "limits":{"timeoutMs":10000,"sessionSeconds":15,"keyCharacters":40},
+ "actor":"uor/authenticatedActor",
+ "requests":{
+  "account":"{ userAccount }",
+  "session":"{ whoAmI }",
+  "assistant":"{ whoAmI userAgents }",
+  "foreign":"query($ns:String!){namespacePrisms(namespace:$ns)}"
+ },
+ "denials":{"403":-32003,"other":-32001},
+ "steps":{
+  "reply":"|is reply.jsonrpc \"2.0\"|same reply.id id",
+  "accepted":"|!present reply.error|!present reply.result.isError|!present content.errors.length|present data",
+  "denied":"|!present data|same reply.error.code code",
+  "unlocked":"Unlock the same account.|same identity active",
+  "current":"Account changed.|same identity active|is reply.found true|same account.subject own.subject|same account.publicKeyRaw own.key|!present account.revoked",
+  "same":"Account changed.|same identity active",
+  "listed":"Identity changed. Reload your account.|is removed 1",
+  "removed":"Identity removal unconfirmed.|same identity active|is exact true",
+  "plan":"Unlock the account and run one assistant test at a time.|present identity|is busy false|is plan.role \"contributor\"|is plan.aliasPrefix \"probe-\"|same plan.timeoutMs limits.timeoutMs",
+  "unused":"|is used false",
+  "added":"|is added true",
+  "read":"|is session.authenticated true|same session.uri uri|is listed true",
+  "isolated":"|is status 403",
+  "inactive":"Revocation unconfirmed. Check {alias} under Account before retrying.|is held false",
+  "confirmed":"Temporary assistant check incomplete. No active test assistant was observed.|is confirmed true",
+  "observe":"|same checks plan.checks",
+  "key":"Enter a valid Ed25519 publicKeyRaw.|within limits.keyCharacters key.length"
+ },
+ "rules":{
+  "contact":["is link.verified false","is link.kind \"contact\"","is progress.identitiesLinked false"],
+  "linked":["same contact.owner identity","same contact.provider provider","is matches 1","is progress.identitiesLinked true"],
+  "proven":["is link.verified true","same linked.owner identity","same linked.subject subject","same linked.proof proof"],
+  "live":["is fresh true","is session.authenticated true","same session.uri account.subject"],
+  "ended":["is status 401","same identity active","is fresh true"],
+  "granted":["same agent.role plan.role","!present agent.revoked"],
+  "revoked":["is active false","is status 401","same now identity"],
+  "identity":["is unlinked true"],
+  "assistant":["is agents.length 1","is agents.0.revoked true"]
+ },
+ "readbacks":{
+  "identity":{"checks":["contact","link","session","unlink"],"evidence":[{"step":"contact","verified":false},{"step":"link","accountBound":true},{"step":"session","authenticated":true},{"step":"unlink","status":401,"absent":true}]},
+  "assistant":{"checks":["register","authorized","isolation","revoked"],"evidence":[{"step":"register","role":"contributor"},{"step":"authorized","ownList":true},{"step":"isolation","status":403},{"step":"revoked","status":401,"inactive":true}]}
+ },
+ "assistants":{"alias":"assistant","generated":"my-helper","roles":["contributor","operator"],"endpoint":"https://prism.uor.foundation/mcp"},
+ "providers":[["google","Google"]],
+ "texts":{
+  "member":"Member",
+  "agent":"{owner}/agents/{alias}",
+  "owner":"uor://{profile.handle|member}",
+  "file":"prism-assistant-{alias}.json",
+  "connected":"Connected assistant {alias} ({role})",
+  "unlinked":"Removed selected identity.",
+  "checked":"Assistant read confirmed, unrelated namespace denied and revocation verified.",
+  "observed":"Delegation readback confirmed.",
+  "unobserved":"Delegation readback incomplete.",
+  "step":"Step {step} of {count}",
+  "audience":"{profile.visibility|everyone}",
+  "photo":"Profile photo updated"
+ },
+ "audience":["onb-visibility-select","prof-visibility-select"],
+ "fields":{
+  "onboarding":[["onb-handle-input","handle","Guest"],["onb-display-name-input","displayName","Guest"],["onb-bio-input","bio"],["onb-link-input","link"]],
+  "profile":[["prof-name-input","displayName"],["prof-handle-input","handle","Guest"],["prof-bio-input","bio"],["prof-link-input","link"]],
+  "lists":[["prof-org-list","orgs"],["prof-contact-list","contacts"]]
+ },
+ "preview":{
+  "prof-prev-name":"{profile.displayName|Guest}",
+  "prof-prev-handle":{"when":["present profile.handle","!is profile.handle \"Guest\""],"then":"@{profile.handle}","else":"@guest"},
+  "prof-prev-bio":"{profile.bio|Add a short bio to preview how people and assistants see you.}",
+  "prof-prev-vis":"Visibility: {profile.visibility|everyone}"
+ },
+ "prisms":"uor://prism/prisms/",
+ "patterns":"uor://uor/patterns/validated/",
+ "controls":{
+  "setupUnlink":["RemoveLinkedOidcIdentity->IdentitiesUpdated","Step3->Unlinked","account","self-service-sovereign-onboarding","updateUserAccount","J-32-onboarding-oidc-link-and-verify","member"],
+  "unlink":["UnlinkOidcAccount->IdentitiesUpdated","Account->Unlinked","account","self-service-sovereign-onboarding","updateUserAccount","J-32-onboarding-oidc-link-and-verify","member"],
+  "removeEntry":["RemoveProfileItem->ProfileUpdated","ProfileConfigured->ProfileUpdated","profile","account-onboarding","none","J-07-profile-custody-onboarding"],
+  "switchKey":["SwitchVaultKey->ActiveKeyUpdated","IdentityBound->ActiveKeyUpdated","account","account-onboarding","none","J-16-account-custody-and-assistants"],
+  "revoke":["RevokeAgentDelegation->AgentRevoked","AccountActive->AgentRevoked","account","declarative-protocol-morphism","revokeAgentDelegation","J-16-account-custody-and-assistants"]
+ },
+ "rows":{
+  "setupLink":{"like":"link","control":"setupUnlink","row":["onboardingUnlink","link"]},
+  "setupLinkEmpty":{"views":[["span",{"className":"muted","text":"No 3rd-party accounts linked yet."}]]},
+  "setupAgent":{"views":[["span",{"className":"pill pill-ok","text":"{agent.agentAlias} · {role}"}]]},
+  "setupAgentEmpty":{"views":[["span",{"className":"muted","text":"No local or delegated assistant keys connected yet."}]]},
+  "entry":{"control":"removeEntry","row":["profileRemove","list","index"],"views":[["button",{"id":"control","type":"button","className":"pill","text":"{value} ×"}]]},
+  "org":{"views":[["span",{"className":"pill","text":"{value}"}]]},
+  "key":{"control":"switchKey","row":["unlock","key"],"views":[
+   ["button",{"id":"control","when":"is current true","type":"button","className":"pill pill-ok","text":"Active · {key.publicKeyRaw:10}…"}],
+   ["button",{"id":"control","when":"!is current true","type":"button","className":"pill","text":"Switch · {key.publicKeyRaw:10}…"}]]},
+  "claim":{"views":[["span",{"className":"pill pill-ok","text":{"when":"present provider","then":"{provider} · {claim.subject}","else":"{claim.issuer|{claim.subject}}"}}]]},
+  "link":{"control":"unlink","row":["accountUnlink","link"],"views":[
+   ["button",{"id":"control","when":"is link.verified true","type":"button","className":"pill pill-ok","text":"{link.providerName|OIDC} · {link.email|{link.subject}} · Verified ×"}],
+   ["button",{"id":"control","when":"!is link.verified true","type":"button","className":"pill","text":"{link.providerName|OIDC} · {link.email|{link.subject}} · Contact (unverified) ×"}]]},
+  "linkEmpty":{"views":[["span",{"className":"muted","text":"No linked external accounts yet"}]]},
+  "agent":{"control":"revoke","row":["revoke","agent"],"views":[["div",{"className":"assistant-row"},
+   ["div",{},["strong",{"text":"{agent.agentAlias}"}],["div",{"className":"mono muted","text":[{"when":"present agent.provider","then":"{harness} · "},"{agent.agentPublicKeyRaw:12|}…"]}]],
+   ["span",{"className":"pill","text":"{role}"}],
+   ["button",{"id":"control","type":"button","className":"btn-secondary","text":"Revoke"}]]]},
+  "agentEmpty":{"views":[["span",{"className":"muted","text":{"when":"is locked true","then":"Unlock your Prism identity key to view or manage your personal assistants.","else":"No connected assistants loaded"}}]]}
+ }
+}

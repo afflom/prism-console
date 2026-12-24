@@ -1,3 +1,4 @@
+const integrated=process.argv.includes('--runtime-integration');
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash,generateKeyPairSync,sign,verify} from 'node:crypto';
@@ -6,10 +7,10 @@ import {capturedPosts} from './fixtures.mjs';
 import {mcpReleaseReview} from '../src/mcp-release-review.mjs';
 import {reviewCandidate} from '../verifier/release-statements.mjs';
 
-const raw=readFileSync('build/release-models.json');
+const raw=readFileSync(integrated?'build/runtime-integration.json':'build/release-models.json');
 const bundle=JSON.parse(raw),kernel=bundle.manifest.sha256;
 const pin=createHash('sha256').update(raw).digest('hex');
-assert.equal(pin,'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c');
+assert.equal(pin,integrated?'5d28454653f4c8d950093bcdeac62025e92fd8a9070776baa4c0440309dcef4b':'7ee0c5f83d1227d02ef16d80761ad5c17b2d946f4461f86e785b36c14d72d23c');
 const prepareReview=mcpReleaseReview(raw,pin);
 assert.throws(()=>mcpReleaseReview(raw,'0'.repeat(64)),/Unrecognized/);
 const host=await loadHost(bundle.assets['/artifacts/edge-translator-shim.js'].bodyText);

@@ -1654,7 +1654,10 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
      }
      {
        const {directory,issuer,interop}=source.runtime;
-       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop,...(compactImage?{draftSigning:signingPolicy(source.runtime)}:{})};
+       const own=(...keys)=>Object.fromEntries(keys.filter(key=>source.runtime[key]).map(key=>[key,source.runtime[key]]));
+       const template={edgeHost:['1','2','3','4']},policies={directory,issuer,interop,...(compactImage?{draftSigning:signingPolicy(source.runtime)}:{}),
+         // The combined image reads three more models here.
+         ...own('releaseSelection','edgeCalls','edgeEffectPolicy','edgeDispatch')};
        const extra=source.runtime.workspaceProtocol?edgeProtocol(source.runtime):'';
        if(extra){
          check('edgeHost',[template,policies],'INVALID_WORKSPACE_PROTOCOL');
@@ -1689,13 +1692,26 @@ export function inspectRecords(wat,slots,baseImports,source,documents=false,part
    for(const [key,args,want] of rangeExamples())check(key,args,want);
    for(const [key,args,want] of contextExamples())check(key,args,want);
    for(const [args,want] of cacheExamples(source))check('cacheParts',args,want);
-       check('controller',[options,ui,'Δ'],[text,'Δ']);
-       check('controller',[{...options,controller:[token,token]},ui,'Δ'],'BAD_CONTROLLER_PROJECTION');
-       check('controller',[{...options,controller:[]},ui,'Δ'],'MISSING_INTERACTION_GRAPH');
-       check('controller',[options,{dynamicControls:{}},'Δ'],'INCOMPLETE_ROW_BINDINGS');
+       // Supply exactly the controller models present in this source.
+       const programs=own('handoffReview','browserProbes','interactionRules','accountSetup','browsing','workspaceEditor','accountControl','signingJourney','journeyReadback');
+       const guards=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+       if(guards?.unless.$all.some(c=>c.$equal?.[0]?.$blake3?.$canonical?.$get?.[0]?.$get?.[1]==='statementChecks')){
+         check('controller',[options,{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,statementChecks:{policy:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         programs.statementChecks={policy:source.graph.authoring.releasePolicy};
+       }
+       check('controller',[options,{...programs,...ui},'Δ'],[text,'Δ']);
+       if(programs.journeyReadback){
+         const {journeyReadback,...missing}=programs;
+         check('controller',[options,{...missing,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+         check('controller',[options,{...programs,...ui,journeyReadback:{...journeyReadback,shapes:{}}},'Δ'],'BAD_CONTROLLER_PROJECTION');
+       }
+       check('controller',[{...options,controller:[token,token]},{...programs,...ui},'Δ'],'BAD_CONTROLLER_PROJECTION');
+       check('controller',[{...options,controller:[]},{...programs,...ui},'Δ'],'MISSING_INTERACTION_GRAPH');
+       check('controller',[options,{...programs,dynamicControls:{}},'Δ'],'INCOMPLETE_ROW_BINDINGS');
        for(const [patch,message] of [[{consent:!controls.submit.consent},'INVALID_ROW_BINDING'],[{steps:[]},'INCOMPLETE_ROW_EFFECTS'],
          [{steps:controls.submit.steps.map(()=>'unlisted')},'INVALID_ROW_EFFECT']])
-         check('controller',[options,{dynamicControls:{...controls,submit:{...controls.submit,...patch}}},'Δ'],message);
+         check('controller',[options,{...programs,dynamicControls:{...controls,submit:{...controls.submit,...patch}}},'Δ'],message);
      }
      {
        for(const [args,want] of layoutExamples())check('projectionBindings',args,want);

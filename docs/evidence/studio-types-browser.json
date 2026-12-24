@@ -1,6 +1,7 @@
 {
-  "environment": "local fixture in Chromium 159.0.8154.112, disposable Ed25519 key, simulated ledger",
-  "bundleSha256": "c9dc1abf6660730e326f63f807b8b5ac3ce997eb2d8c77b6a5c51b6d20f79b27",
+  "bundleSha256": "6b55ba69f7c5bb2d704910cd9a8f3b591a7d08c5ebf6582d96240e392499f464",
+  "nestedOverflowsRefused": 2,
+  "environment": "local fixture in Chromium 156.0.8078.79, disposable Ed25519 key, simulated ledger",
   "fields": [
     "prism",
     "id",

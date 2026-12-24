@@ -1,0 +1,29 @@
+{
+ "ports":{
+  "trim":true,"skipEmpty":true,"route":"application","tab":"app","method":"tools/call",
+  "render":"renderArgs","start":"startArgs","resolve":"resolveArgs","confirm":"receiptArgs",
+  "resolveQuery":"resolve","receiptQuery":"receipt","resolved":"resolveResource","verified":"verifyEmissionReceipt",
+  "content":"structuredContent","result":"executionResult","receipt":"emissionReceipt","body":"bodyText",
+  "reuse":"sameDocument","compare":"compared","checked":"checked","fallback":"stageDocument",
+  "mediaStep":"body","comparisonStep":"model","verificationStep":"receipt",
+  "stage":"activeStage","wait":"launching","loaded":"loaded","pill":"appPill","error":"appError"
+ },
+ "events":{
+  "reset":{"args":"resetArgs","source":"requested"},
+  "advance":{"args":"advanceArgs","source":"execution"}
+ },
+ "records":{
+  "renderArgs":{"prismUri":{"value":"uri"},"accept":{"value":"rules.accept"}},
+  "startArgs":{"uri":{"value":"uri"}},
+  "resolveArgs":{"u":{"value":"uri"}},
+  "receiptArgs":{"r":{"value":"receipt"},"c":{"value":"body"},"t":{"value":"uri"}},
+  "resetArgs":{"uri":{"value":"uri"},"state":{"value":"reset"}},
+  "advanceArgs":{"uri":{"value":"uri"},"state":{"value":"app.currentState"},"event":{"value":"event"}},
+  "stageDocument":{"uri":{"value":"uri"},"kind":{"value":"rules.kind"},"prism":{"from":["exec.prism","meta.name","uri"]},"modelKappa":{"value":"exec.modelKappa"}},
+  "activeStage":{
+   "checkedMedia":{"value":"checked"},"uri":{"value":"uri"},"html":{"value":"body"},"receipt":{"value":"receipt"},
+   "exec":{"value":"exec"},"currentState":{"value":"initial"},"stateName":{"value":"name"},"log":{"value":"log"}
+  }
+ },
+ "rules":{"sameDocument":["same doc.uri uri"]}
+}

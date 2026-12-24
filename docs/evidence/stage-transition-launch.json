@@ -1,0 +1,121 @@
+{
+  "journey": "J-28",
+  "bundle": "2f992d5b608a1777fd0e3adc7128f470c92aebb4399c93e5e6d2119dc39e009d",
+  "chromium": "156.0.8078.79",
+  "results": [
+    {
+      "path": "dock",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "dock",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "home",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "home",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "drawer",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "drawer",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "scm",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "scm",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "reader",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "reader",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "appTab",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "appTab",
+      "test": "valid",
+      "unavailablePreserved": true,
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 459,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    }
+  ]
+}

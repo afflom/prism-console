@@ -22,8 +22,16 @@ const fingerprint=key=>'sha256:'+sha(key),short=id=>sha(id).slice(0,16);
 const started=performance.now(),note=text=>console.log(Math.round((performance.now()-started)/1000)+'s',text);
 const read=path=>fs.readFileSync(path);
 const root='41a1919f6ec65e4c5218b65c7c297ff9dbf63de341fe0a6162648bf7f0e3b53d';
-const manager='197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd';
-const raw=read('build/handoff-files-child.json');assert.equal(sha(raw),manager);
+// A trial starts at measured development bytes. It has no publisher or
+// reviewed root, and must never overwrite the independent review inputs.
+const trials=new Map([
+ ['--combined-account-views',['combined-account-views','5a7c0e2347f3cb540e4d91df3c6a904fd968eb5748eb519ed5d0693ca9f9bba8']],
+ ['--issuer-transport',['issuer-transport','e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536']]
+]);
+const trial=trials.get(process.argv[2]);
+assert.equal(process.argv.length,trial?3:2);
+const [stem,manager]=trial??['handoff-files-child','197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd'];
+const raw=read('build/'+stem+'.json');assert.equal(sha(raw),manager);
 const parent=JSON.parse(raw);
 
 // A cold worker shares only the ledger with the one before it.
@@ -70,10 +78,11 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(ready=>server.listen(0,'127.0.0.1',ready));
 // The permission model limits the agent to its own code, packages and key.
-const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-inputs.mjs','node_modules','package.json'];
+const agentFiles=['tests/self-generation-agent.mjs','tests/chunk-policy-authoring.mjs','node_modules','package.json'];
 async function agent(phase,intent){
  const config={endpoint,loopback:'http://127.0.0.1:'+server.address().port,keyFile,draftKey};
- const {stdout}=await agentProcess(['--permission',...[...agentFiles.map(f=>resolve(f)),join(temp,'agent')].map(f=>'--allow-fs-read='+f),
+ const reads=new Set([...agentFiles.map(f=>resolve(f)),fs.realpathSync('node_modules'),join(temp,'agent')]);
+ const {stdout}=await agentProcess(['--permission',...[...reads].map(f=>'--allow-fs-read='+f),
    '--allow-fs-write='+join(temp,'agent'),resolve(agentFiles[0])], join(temp,'agent'), config, phase, intent);
  return JSON.parse(stdout);
 }
@@ -93,12 +102,12 @@ try{
 
  // The owner records how the installed manager descends from the reviewed root.
  // That needs its own compiler, so it runs beside the agent's first session.
- const archiving=new Promise((done,fail)=>{
+ const archiving=trial?null:new Promise((done,fail)=>{
    const child=fork('tests/self-generation-lineage.mjs',{execArgv:['--max-old-space-size=2400']});
    child.once('message',done);child.once('error',fail);child.once('exit',code=>code&&fail(Error('Lineage process exit '+code)));
    child.send({root,jwk:owner.jwk,account,draftKey,endpoint});
  });
- archiving.catch(()=>{});
+ archiving?.catch(()=>{});
  const first=await agent('author',{expectedSource,record:{source:'compiler.record.BuildLineage',name:'CompilerIdentity',columns:['sourceBlake3','kernelSha256']}});
  note('Agent saved the first revision');
 
@@ -172,31 +181,61 @@ try{
  assert.deepEqual(errors,[]);
  const version=browser.version();await browser.close();browser=undefined;
 
- const {lineage,posts}=await archiving;
- assert.equal(lineage.installation,manager);
- await replayPosts(posts);
- assert.deepEqual(fs.readdirSync(join(temp,'agent')),['identity.json']);
- // Disposable reviewer credentials and the sealed ledger, for the next stage.
- fs.writeFileSync('build/self-generation-session.json',JSON.stringify({root,manager,name,endpoint,draftKey,reviewer:reviewer.jwk,
-   lineage:lineage.reference,first:first.reference,second:second.reference,head:second.recovered.head,firstChild:sha(firstChild),posts:capturedPosts}));
+ if(trial){
+   const traffic=seen.join('\n');
+   assert.ok(![owner.jwk.d,owner.raw,manager,root].some(value=>traffic.includes(value)));
+   assert.deepEqual(fs.readdirSync(join(temp,'agent')),['identity.json']);
+   assert.equal(first.identity.isDelegatedAgent,true);
+   assert.equal(first.identity.role,'contributor');
+   assert.deepEqual(first.identity,second.identity);
+   assert.equal(first.sealed,true);
+   assert.deepEqual(second.parentRefusals,['STALE_PROJECTION_TARGET','INVALID_PROJECTION_PATH','STALE_PROJECTION_TARGET']);
+   assert.equal(second.builtOn.instance,selected.selected.instance);
+   assert.equal(second.upgraded.instance,second.successor.bundleBlake3);
+   assert.equal(second.recovered.instance,second.builtOn.instance);
+   assert.equal(second.recovered.head,readback.head);
+   assert.equal(graphical.instance,second.recovered.instance);
+   assert.equal(graphical.subject.kernelSha256,second.builtOn.kernelSha256);
+   assert.equal(second.staleHead,'TESTNET_HEAD_CHANGED');
+   assert.equal(second.builtOn.head,selected.head);
+   assert.equal(reopened.bundle,second.builtOn.instance);
+   assert.equal(reopened.kernel,second.builtOn.kernelSha256);
+   assert.equal(second.upgraded.kernelSha256,second.successor.kernelSha256);
+   assert.notEqual(second.successor.kernelSha256,second.builtOn.kernelSha256);
+   assert.equal(second.recovered.kernelSha256,second.builtOn.kernelSha256);
+   assert.equal(new Set([selected.head,second.upgraded.head,second.recovered.head]).size,3);
+   assert.equal(readback.state,'Running');
+   assert.equal(graphical.head,readback.head);
+   console.log('Disposable trial only',JSON.stringify({manager,firstBundle:sha(firstChild),
+     firstKernel:second.builtOn.kernelSha256,secondBundleBlake3:second.successor.bundleBlake3,
+     secondKernel:second.successor.kernelSha256,staleHead:second.staleHead,releaseReady:false}));
+ }else{
+   const {lineage,posts}=await archiving;
+   assert.equal(lineage.installation,manager);
+   await replayPosts(posts);
+   assert.deepEqual(fs.readdirSync(join(temp,'agent')),['identity.json']);
+   // Disposable reviewer credentials and the sealed ledger, for the next stage.
+   fs.writeFileSync('build/self-generation-session.json',JSON.stringify({root,manager,name,endpoint,draftKey,reviewer:reviewer.jwk,
+     lineage:lineage.reference,first:first.reference,second:second.reference,head:second.recovered.head,firstChild:sha(firstChild),posts:capturedPosts}));
 
- // Name each edit and bind its full body by digest.
- const brief=({value,...edit})=>({...edit,...typeof value==='number'?{value}:value.name?{name:value.name,source:value.source}:{},sha256:sha(JSON.stringify({...edit,value}))});
- const traffic=seen.join('\n'),view=({reference,identity,edits,...rest})=>({reference:reference.slice(0,16),edits:edits.map(brief),...rest});
- const heads=({head,...rest})=>({head:short(head),...rest});
- const report={type:'prism.self-generation.journey.v1',environment:'fixture',root,manager,node:process.version,browser:'Chrome '+version,
-   scope:fixtureScope,
-   identities:{account:fingerprint(owner.raw),agent:fingerprint(publicKeyRaw),reviewer:fingerprint(reviewer.raw),role:first.identity,again:second.identity},
-   agent:{processes:3,readableFiles:agentFiles,requests:seen.length,ownerKeySeen:traffic.includes(owner.jwk.d)||traffic.includes(owner.raw),
-     trustedPinsSeen:[root,manager].some(pin=>traffic.includes(pin))},
-   first:{...view(first),parent:manager,bundleSha256:sha(firstChild),reopened:{bundle:reopened.bundle,kernel:reopened.kernel}},
-   second:{...view(second),builtOn:heads(second.builtOn),upgraded:heads(second.upgraded),recovered:heads(second.recovered)},
-   testnet:{name,started:heads({head:selected.head,state:selected.state,instance:selected.selected.instance}),
-     readback:heads({head:readback.head,state:readback.state,instance:readback.selected.instance}),
-     graphicalRun:heads({head:graphical.head,instance:graphical.instance,kernelSha256:graphical.subject.kernelSha256,startup:graphical.startup.nextState})},
-   ledgerEntries:capturedPosts.length,releaseReady:false};
- fs.writeFileSync('build/self-generation-journey.json',JSON.stringify(report,null,2)+'\n');
- note('Two generations recorded');
+   // Name each edit and bind its full body by digest.
+   const brief=({value,...edit})=>({...edit,...typeof value==='number'?{value}:value.name?{name:value.name,source:value.source}:{},sha256:sha(JSON.stringify({...edit,value}))});
+   const traffic=seen.join('\n'),view=({reference,identity,edits,...rest})=>({reference:reference.slice(0,16),edits:edits.map(brief),...rest});
+   const heads=({head,...rest})=>({head:short(head),...rest});
+   const report={type:'prism.self-generation.journey.v1',environment:'fixture',root,manager,node:process.version,browser:'Chrome '+version,
+     scope:fixtureScope,
+     identities:{account:fingerprint(owner.raw),agent:fingerprint(publicKeyRaw),reviewer:fingerprint(reviewer.raw),role:first.identity,again:second.identity},
+     agent:{processes:3,readableFiles:agentFiles,requests:seen.length,ownerKeySeen:traffic.includes(owner.jwk.d)||traffic.includes(owner.raw),
+       trustedPinsSeen:[root,manager].some(pin=>traffic.includes(pin))},
+     first:{...view(first),parent:manager,bundleSha256:sha(firstChild),reopened:{bundle:reopened.bundle,kernel:reopened.kernel}},
+     second:{...view(second),builtOn:heads(second.builtOn),upgraded:heads(second.upgraded),recovered:heads(second.recovered)},
+     testnet:{name,started:heads({head:selected.head,state:selected.state,instance:selected.selected.instance}),
+       readback:heads({head:readback.head,state:readback.state,instance:readback.selected.instance}),
+       graphicalRun:heads({head:graphical.head,instance:graphical.instance,kernelSha256:graphical.subject.kernelSha256,startup:graphical.startup.nextState})},
+     ledgerEntries:capturedPosts.length,releaseReady:false};
+   fs.writeFileSync('build/self-generation-journey.json',JSON.stringify(report,null,2)+'\n');
+   note('Two generations recorded');
+ }
 }finally{
  await browser?.close();server.close();server.closeAllConnections();fs.rmSync(temp,{recursive:true,force:true});
 }

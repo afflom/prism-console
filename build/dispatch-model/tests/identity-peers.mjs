@@ -2,7 +2,7 @@ import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const namespace='uor://uor/prisms/namespace-identity',local='uor://prism/prisms/user',peer='uor://test-peer/prisms/user';
-export function testAuthorities({subject,key}){
+export function testAuthorities({subject,key,lifetime=30}){
  const binding={publisher:'uor://uor.foundation'},keys={},calls=[];
  const revision=digest(['grant',subject,key]);
  for(const [role,uri] of Object.entries({namespace,local,peer})){
@@ -18,7 +18,7 @@ export function testAuthorities({subject,key}){
      const fault=binding.fault;
      const now=Math.floor(Date.now()/1000);
      const principal=digest([nonce,challenge,grant.holder,grant.publicKey]);
-     const payload=['prism.identity.projection.v1',audience,namespace,uri,step,nonce,challenge,principal,revision,'active',now,now+30];
+     const payload=['prism.identity.projection.v1',audience,namespace,uri,step,nonce,challenge,principal,revision,'active',now,now+lifetime];
      if(fault==='revoked-'+step)payload[9]='revoked';
      if(fault==='different-'+step)payload[7]=digest([nonce,challenge,subject,'other']);
      if(fault==='absent-'+step)return null;

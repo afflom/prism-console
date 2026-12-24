@@ -29,11 +29,12 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 // and the signing review. --testnet selects the isolated image from #35. It runs
 // through its own entry point, with a private ledger binding. --replacement
 // does the same with the package proposed to replace it, and --ownership with
-// that package after its account ownership fix. --handoff-review
+// that package after its account ownership fix. --peer-address selects
+// the isolated peer consumer with the successor lookup. --handoff-review
 // selects the image whose review rules come from the model. The network runner
 // imports this file and uses that image.
-const direct=process.argv[1]===fileURLToPath(import.meta.url),replacement=['replacement','ownership'].find(name=>process.argv.includes('--'+name)),isolated=!direct||Boolean(replacement)||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
-const installation=isolated?isolatedImages[['replacement','ownership'].indexOf(replacement)+1]:other??'handoff-files-child';
+const direct=process.argv[1]===fileURLToPath(import.meta.url),replacement=['replacement','ownership','peer-address'].find(name=>process.argv.includes('--'+name)),isolated=!direct||Boolean(replacement)||process.argv.includes('--testnet'),other=['release-models','handoff-review'].find(name=>process.argv.includes('--'+name)),integrated=isolated||Boolean(other);
+const installation=isolated?isolatedImages[['replacement','ownership','peer-address'].indexOf(replacement)+1]:other??'handoff-files-child';
 import {edits} from './handoff-edits.mjs';
 import {modeledRelease} from '../verifier/modeled-release.mjs';
 export let modeled;
@@ -147,7 +148,18 @@ async function publishedConsole(worker,actor,fetch=worker.fetch){
  const source=[...used].sort((a,b)=>a.start-b.start).map(n=>script.slice(n.start,n.end)).join('\n');
  const releases=[],store={getItem:()=>null,setItem(){},removeItem(){}};
  const page={document:{getElementById:id=>id==='uor-model'?{textContent:model}:null},location:{origin:endpoint.origin,hash:'#scm'},
-   localStorage:store,sessionStorage:store,fetch,loadExistingCustody:async()=>{},pushNotification(){},renderCustodySummary(){},
+   localStorage:store,sessionStorage:store,
+   fetch(input,init){
+     // Node has no document URL. Only the review route may bypass the
+     // MCP instrumentation, and it must reach the very same worker.
+     if(input==='/reviewed-successor'){
+       assert.equal(init.method,'POST');
+       assert.equal(init.mode,'same-origin');
+       assert.equal(init.redirect,'error');
+       return worker.fetch(new URL(input,endpoint),init);
+     }
+     return fetch(input,init);
+   },loadExistingCustody:async()=>{},pushNotification(){},renderCustodySummary(){},
    signAndPublishPersonalDraft(){throw Error('Unexpected personal draft')},assemblyReadback:(_,release)=>releases.push(release)};
  const console_=new Function(...Object.keys(page),source+'\nreturn {'+roots.join(',')+'};')(...Object.values(page));
  const {kty,crv,x,d}=actor.jwk;
@@ -323,6 +335,8 @@ async function journey(portable){
  const beforeReview=capturedPosts.length;
  const hold=await refused('unverified release',()=>view.signAndSubmitDraft(release));
  assert.equal(view.releases.length,1,hold.reason);
+ assert.equal(hold.reason,'Independent verification pending. No assets were staged.');
+ assert.equal(hold.ledgerWrites,0);
  const [{bundle,receipt}]=view.releases,raw=Buffer.from(JSON.stringify(bundle)),reviewedReads=[...reads],compileRequests=[...compiled];
  progress(out.engine,'cold review rebuilt',sha(raw));
  // The independent assembler starts from the reviewed installation and edits.
