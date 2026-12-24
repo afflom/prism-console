@@ -12,6 +12,7 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
  const {origin}=slot,errors=[],checks=[],attempts=[],stages=[],prepared=[],attachments=[],receipts=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
+   let submission;
    const recording=packaged?(await import('./replay-observation.mjs')).observeSubmission(slot):null;
    const page=await browser.newPage({serviceWorkers:'block'});
    page.setDefaultTimeout(staging?900000:240000);
@@ -181,7 +182,7 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          const drafts=(await call('execute_graphql',{query:'query($dk:String){workspaceDrafts(draftKey:$dk)}',variables:{dk:draftKey}},draftKey,cold)).data.workspaceDrafts;
          assert.equal(drafts.owner,subject);
          assert.equal(drafts.drafts.some(d=>d.draftId===plan.finish.arguments.draftId),false);
-         if(recording)await recording.verify('Chromium '+browser.version(),review.final,reviewStage,[stages.at(-2),...stages.slice(0,-2)]);
+         if(recording)submission=await recording.verify('Chromium '+browser.version(),review.final,reviewStage,[stages.at(-2),...stages.slice(0,-2)]);
          console.log('Cold queue matched receipt and draft dismissal',row.status);
        }
      }else{
@@ -194,5 +195,6 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
      assert.ok(!attempts.includes('countersignReleaseArtifact'));
    }else assert.deepEqual(attempts,[]);
    assert.deepEqual(errors,[]);
+   return submission;
  }finally{await browser.close()}
 }

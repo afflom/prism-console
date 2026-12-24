@@ -4,6 +4,8 @@ import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+// The SDK driver captures loopback fetch before runtime disables worker egress.
+import {reviewDelegation} from './replay-delegation.mjs';
 import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
 import {parentCheckpoint} from './handoff-checkpoint.mjs';
 import {parameters} from './replay-inputs.mjs';
@@ -14,6 +16,9 @@ const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs')
 const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
 const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
 const packaged=process.argv.includes('--package');
+const preview=process.argv.includes('--with-preview');
+const delegation=preview||process.argv.includes('--with-delegation');
+if(preview||delegation)assert.ok(packaged,'Combined review requires --package');
 const compact=packaged||process.argv.includes('--compact');
 const bound=compact||process.argv.includes('--bound');
 const checkpoint=bound||process.argv.includes('--checkpoint');
@@ -29,6 +34,7 @@ const directory={...fixtureDirectory(),issuedCertificates:fixture.issuedCertific
 const staging=packaged||process.argv.includes('--staging'),button=staging||process.argv.includes('--button');
 const author=generateKeyPairSync('ed25519'),subject='uor://fixture-reviewer',publicKeyRaw=author.publicKey.export({format:'jwk'}).x;
 if(button)directory.issuedCertificates.push(...fixtureDirectory({subject,publicKey:{raw:publicKeyRaw},role:'maintainer'}).issuedCertificates);
+const previewKeys=preview?(await import('./replay-combined.mjs')).provisionPreview(directory):null;
 const state={publisherDirectory:directory};
 const request={op:'fetch_ipns',path:'/proposals.json',ipns};
 assert.equal((await host.replayEffect(state,request)).status,200);
@@ -77,7 +83,7 @@ try{
  await restart();
  const slot={origin,image:bytes,installed:signed?.installed??{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>!signed&&review&&new URL(req.url).pathname==='/reviewed-successor'?
    review.fetch(req,worker):worker.fetch(req),restart};
- await fixture.restore(slot);
+ const resume=await fixture.restore(slot,{resumeSelected:preview});
  async function call(name,args,draftKey,agentPage){
    const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(bound?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const auth=button?{authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),author.privateKey).toString('base64url')}:{};
@@ -106,7 +112,17 @@ try{
      const {browserOptions}=await import(resolve(root,'verifier/release-evidence-handoff.mjs'));
      ({reviewStage}=await browserOptions({stable:releaseRoot,directory,browser:{successorBytes:review.final}},bytes,slot.installed));
    }
-   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged});
+   const submission=await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged});
+   if(delegation){
+     const result=await reviewDelegation({bytes,installation:slot.installed,authorization,gateway:slot.fetch,restart});
+     assert.equal(result.ledgerSha256,ledgerSha256);
+     console.log('J-33 verified',result.responsesChecked,'ledger responses',result.responsesOffLedger,'off ledger');
+   }
+   if(preview){
+     await resume();
+     const {reviewPreview}=await import('./replay-combined.mjs');
+     await reviewPreview(slot,previewKeys,submission);
+   }
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
    assert.equal(sha(JSON.stringify(built.bundle)),compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');

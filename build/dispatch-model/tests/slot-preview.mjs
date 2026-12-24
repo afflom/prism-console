@@ -152,6 +152,7 @@ export async function captureJ24({
   approverProfile=null,
   approverSubject=null,
   authorKeyPair=null,
+  approverKeyPair=null,
   onPromotion=null,
   forbid=[],
 }){
@@ -168,7 +169,7 @@ export async function captureJ24({
     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
       body:Buffer.from(await response.arrayBuffer())});
   };
-  const forbidden=new Set([...forbid,authorKeyPair?.privateJwk?.d].filter(v=>typeof v==='string'&&v.length>0));
+  const forbidden=new Set([...forbid,authorKeyPair?.privateJwk?.d,approverKeyPair?.privateJwk?.d].filter(v=>typeof v==='string'&&v.length>0));
   const store={
     writeCanonical(value){
       const text=canonical(value);
@@ -277,8 +278,8 @@ export async function captureJ24({
     if(!approverProfile){
       await page.goto(targetOrigin+'/mcp-manifest.json');
       const approverName='j24-approver';
-      const approverKey=await fixtureKey(page,approverName);
-      await enroll(approverName,approverKey,'maintainer');
+      const approverKey=await fixtureKey(page,approverName,approverKeyPair);
+      if(!approverKeyPair)await enroll(approverName,approverKey,'maintainer');
     }
     const candidateUrl=targetOrigin+'/?candidate='+proposal.candidateUuid;
     await page.goto(targetOrigin+'/mcp-manifest.json');

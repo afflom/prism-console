@@ -30,5 +30,6 @@ export function observeSubmission(slot){
    assert.deepEqual(report.observed,[spec.id]);
    assert.equal(report.releaseReady,false);
    console.log('J-29 verified',spec.steps.length,'steps',sessionRec.ledgerHeaders.length,readbackRec.ledgerHeaders.length,'ledger responses');
+   return {row,files,store,engine,successorBytes,reviewStage};
  }};
 }

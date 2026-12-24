@@ -2622,3 +2622,32 @@ and the remaining navigation controls. The ten-suite fixture diagnostic
 still reproduced browser-inventory-browser.json byte for byte.
 This is a separate disposable installation. It contributes no rows
 to a different ledger's browser or provider report.
+
+### Combined signed submission, delegation and preview
+
+```sh
+node --max-old-space-size=3000 tests/common-replay.mjs "$RELEASE" "$PARENT" --package --with-preview
+```
+
+Use #34 e5be4969 or its unchanged package source. The run uses one
+disposable package, one SQLite ledger and a fixed directory. The J-24
+contributor and distinct approver must be provisioned before signing
+the staging review. The first run refused an enrollment that changed
+the signed directory. A second run confirmed that Studio refused
+the older 1.51.0 workspace with “A successor version is required.”
+
+The passing run verified all five J-29 steps, 917 action responses
+and two cold readback responses. The single ready_to_sign proposal
+matched the submission. J-33 verified 86 SDK responses on this same
+ledger and zero off it. The disposable checkpoint maintainer then
+signed the exact workspace version and revision read from the
+selected slot before the parent rehearsal. The test checked that
+the original pending proposal survived this checkpoint and restart.
+It did not approve or promote the staged release.
+
+The separate J-24 graph proposal carried no staged artifacts. After
+approval and promotion inside the disposable database, the preview
+returned 404. Six alterations were refused. The common browser index
+verified J-24 and J-29 together, leaving 35 incomplete. The J-33 SDK
+check does not replace a live assistant session. No public change or
+private receipt export occurred.

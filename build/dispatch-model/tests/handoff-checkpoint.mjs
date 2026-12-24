@@ -20,7 +20,7 @@ assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const subject='uor://test-review/agents/checkpoint',publicKeyRaw=publicKey.export({format:'jwk'}).x;
 const certificate={issuer:'uor://uor.foundation',subject,publicKey:{raw:publicKeyRaw},role:'maintainer',revoked:false};
-return {issuedCertificates:[{certificate}],async restore(slot){
+return {issuedCertificates:[{certificate}],async restore(slot,{resumeSelected=false}={}){
  if(common)assert.equal(slot.origin,'https://bridge.test');
  else assert.match(slot.origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
  const {installed}=slot;
@@ -61,7 +61,7 @@ return {issuedCertificates:[{certificate}],async restore(slot){
  const subjects=[{name:uri,digest:{sha256:sha(uri+'#pure-kappa-ledger-v1')}}];
  const _type='https://in-toto.io/Statement/v1';
  const stateSnapshot={version:parent.targetVersion,revision:parent.candidateRevision};
- async function submit(checkpointRevision){
+ async function submit(checkpointRevision,stateSnapshot){
    const stmt={_type,subject:subjects,predicateType:checkpointPredicate,predicate:{checkpointRevision,stateSnapshot}};
    const text=Buffer.from(JSON.stringify(stmt)),payloadBase64=text.toString('base64');
    const payloadType='application/vnd.in-toto+json';
@@ -70,9 +70,9 @@ return {issuedCertificates:[{certificate}],async restore(slot){
    return gql('mutation($d:JSON!){submitGraphDelta(dsseEnvelope:$d)}',{d});
  }
  assert.deepEqual(before.releaseProposals,[]);
- await assert.rejects(submit('0'.repeat(64)),/HTTP 400 .*Bad checkpoint/);
+ await assert.rejects(submit('0'.repeat(64),stateSnapshot),/HTTP 400 .*Bad checkpoint/);
  assert.deepEqual(await queue(),before);
- const result=await submit(parent.candidateRevision);
+ const result=await submit(parent.candidateRevision,stateSnapshot);
  assert.equal(result.submitGraphDelta.admitted,true);
  const check=async()=>{
    const after=await queue();
@@ -84,6 +84,24 @@ return {issuedCertificates:[{certificate}],async restore(slot){
  await slot.restart();
  await check();
  console.log('Signed parent checkpoint restored 1.51.0 after restart, stale revision refused, empty proposal queue');
+ if(resumeSelected){
+   assert.equal(image,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
+   // J-29 targets the prior receiver. Restore only the original signed
+   // slot's workspace after its cold readback. Keep the proposal intact.
+   return async()=>{
+     const recorded=await queue();
+     assert.deepEqual(recorded.workspace,stateSnapshot);
+     assert.equal(recorded.releaseProposals.length,1);
+     assert.equal(recorded.releaseProposals[0].status,'ready_to_sign');
+     const restored=await submit(recorded.workspace.revision,before.workspace);
+     assert.equal(restored.submitGraphDelta.admitted,true);
+     const expected={...recorded,workspace:before.workspace};
+     assert.deepEqual(await queue(),expected);
+     await slot.restart();
+     assert.deepEqual(await queue(),expected);
+     console.log('Selected workspace restored with signed checkpoint and pending proposal intact');
+   };
+ }
  return async plan=>{
    const workspace=await check();
    const app=JSON.parse(slot.image).assets['/manager-app.js'].bodyText;
