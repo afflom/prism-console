@@ -1179,6 +1179,40 @@ dependency, split flags and stale tables. The live replay of 9962ec63
 reproduced the negative publisher record byte for byte. No positive
 evaluation is inferred from that control.
 
+### Unsigned declaration and callback comparison
+
+The six [development reports](runtime-9962ec63/) for the self-test input
+reproduced the same index after the three observation digests were
+[reviewed independently](https://github.com/afflom/prism-console/pull/8#issuecomment-8015129775).
+Both normal and isolated chains produced f430318a then e9ef02b6.
+Native and portable compilation agreed on 42 outputs and nine targets.
+
+From build/dispatch-model, after building `--self-test`, reproduce the
+unsigned distribution from the reviewed index.
+
+```sh
+base=9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f
+edge=3f64f55b23835b7cc6ad3b0a2112080016389b60fff2831c328a744223708818
+index=c7abb6b65e1e8b3e1827086080aa4636e0688b630dc98f036a5fdae288c44348
+cp ../../docs/evidence/runtime-9962ec63/review-"$base"-*.json build/
+bash tests/declaration-run.sh prepare build/self-test.json "$base" "$edge" "$index"
+node tests/declaration-inventory.mjs
+```
+
+Both engines produced 8,222,949 bytes, SHA-256
+`b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909`.
+Two [independent](https://github.com/afflom/prism-console/pull/8#issuecomment-8015199044)
+[rebuilds](https://github.com/afflom/prism-console/pull/8#issuecomment-8015252100)
+agree. Declaration SHA-256 is
+`3a505032ca3a210f8fb998bb9277eefda2e3c55015e2fa0af9eb5ff591c5e02f`
+and rule table SHA-256 is
+`d706f2377d44e39201bf1849602fb7788ade04a824b8f5a5613da9d505d6616a`.
+Only the two booleans and recomputed model digest differ in the source.
+The inventory comparison matched all 935 callback records and their
+classifications. Each image has 832 generated functions, no inherited
+functions and no unreviewed application callbacks. This registers only
+the exact unsigned image. It does not grant publisher approval.
+
 ### Published evaluator results on b65ab7b1
 
 On the development image 9962ec63, the independently reviewed report

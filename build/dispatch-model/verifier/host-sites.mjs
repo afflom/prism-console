@@ -5,7 +5,7 @@ import {recoveryConsumer} from './recovery-policy.mjs';
 import {recoveryPolicyImages,sharedExchangeImages,sharedInteractionsImage,sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
 import {readbackContextImage,readbackContext} from './journey-readback.mjs';
 import {choiceSites,proposalEditorImage,editorChoicesImage,editorHelpers as choiceEditor,removed as choiceGone,rewritten as choiceAnew} from './editor-choices.mjs';
-import {selfTestImage,removed as testGone,rewritten as testAnew} from './self-test.mjs';
+import {selfTestImages,removed as testGone,rewritten as testAnew} from './self-test.mjs';
 import {decisionImage} from './proposal-decisions.mjs';
 import {grantSites} from './grant-policy.mjs';
 import {operationImage,grantUiImage,operationSites} from './operation-review.mjs';
@@ -610,7 +610,7 @@ function bindPrimitiveReview(bundle){
  return (path,rows,tree)=>matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree);
 }
 function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
- const tested=digest===selfTestImage;
+ const tested=selfTestImages.includes(digest);
  const chosen=sharedEditorImages.includes(digest)||digest===proposalEditorImage||digest===editorChoicesImage;
  const joined=chosen||digest===graphVersionImage||digest===privateRowsImage||digest===combinedEnrollmentImage||digest===streamSessionImage||digest===grantUiImage||sharedEditorImages.includes(digest)||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage||digest===issuerFormsImage||digest===issuerExchangeImage||digest===interactionPolicyImage||digest===streamRetryImage;
  const enrollment=joined||digest===enrollmentImage;
@@ -695,7 +695,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        if(setupModel)matchSites(rows,tree,reviewedSetupFlows,tested?['setupAct']:[]);
        if(tested)matchSites(rows,tree,selfTestSetupSites);
        if(cutover||setupModel||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,chosen?reviewedJointEditorSites.filter(([,owner])=>!choiceGone.includes(owner)):reviewedJointEditorSites,chosen?choiceAnew:[]);
-       const dropped=[interactionPolicyImage,sharedInteractionsImage,selfTestImage].includes(digest)?new Set(['6705aacb87cc1853d80e4724d747357f652e5d4f72f98fcafef166392366a894','3125fea41c4cc4ca74cdee35972b3ef7c281d92414b8abef3c521809f484d890','cf12c248ee9a8a8192fad982aee423775ab267c68491334bb406a62197f08094','c131f7e0a359211eea5dabd2e2917c8d9b53ac30679e4ef4c8299383304ddd96']):null;
+       const dropped=[interactionPolicyImage,sharedInteractionsImage,...selfTestImages].includes(digest)?new Set(['6705aacb87cc1853d80e4724d747357f652e5d4f72f98fcafef166392366a894','3125fea41c4cc4ca74cdee35972b3ef7c281d92414b8abef3c521809f484d890','cf12c248ee9a8a8192fad982aee423775ab267c68491334bb406a62197f08094','c131f7e0a359211eea5dabd2e2917c8d9b53ac30679e4ef4c8299383304ddd96']):null;
        matchSites(rows,tree,joined?(dropped?combinedInteractions.filter(s=>!dropped.has(s[2])):combinedInteractions):reviewedInteractionHelpers);
        if(dropped){
         matchSites(rows,tree,interactionPolicySites);

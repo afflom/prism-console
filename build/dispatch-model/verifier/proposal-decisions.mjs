@@ -23,7 +23,11 @@ export const sharedExchangeImage='a33da371a5eedf90037141f81d626571573e488fa0d9d7
 export const sharedInteractionsImage='7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2';
 // The step in self-test.mjs, on the shared interactions.
 export const selfTestImage='9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f';
-export const sharedExchangeImages=Object.freeze([sharedExchangeImage,sharedInteractionsImage,selfTestImage]);
+// Declaration-only successor. The exact callback inventory is compared
+// against the independently reviewed parent in tests/declaration-inventory.mjs.
+export const declaredImage='b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909';
+export const selfTestImages=Object.freeze([selfTestImage,declaredImage]);
+export const sharedExchangeImages=Object.freeze([sharedExchangeImage,sharedInteractionsImage,...selfTestImages]);
 export const recoveryPolicyImages=Object.freeze([recoveryPolicyImage,...sharedExchangeImages]);
 export const sharedFormsImages=Object.freeze([sharedFormsImage,...recoveryPolicyImages]);
 export const sharedEditorImages=Object.freeze([sharedEditorImage,...sharedFormsImages]);

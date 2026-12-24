@@ -6,7 +6,7 @@ import {graphVersionImage,grantVersionImage} from './graph-version.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {namespacePage,pageHelpers,compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
 import {choicePageHelpers,proposalEditorImage,editorChoicesImage,signing as choices} from './editor-choices.mjs';
-import {selfTestImage,signing as tested,testPageHelpers} from './self-test.mjs';
+import {selfTestImages,signing as tested,testPageHelpers} from './self-test.mjs';
 import {committedCreation,flowCreation} from './handle-browser.mjs';
 import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
@@ -192,7 +192,7 @@ export function matchSigningHelpers(row,tree,served=false,variant,image,flows=fa
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
  assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
  image=reviewedAs(image);
- if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),image===selfTestImage?testPageHelpers:(sharedEditorImages.includes(image)||image===proposalEditorImage||image===editorChoicesImage)?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===readbackContextImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===issuerFormsImage||image===issuerExchangeImage||image===interactionPolicyImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),selfTestImages.includes(image)?testPageHelpers:(sharedEditorImages.includes(image)||image===proposalEditorImage||image===editorChoicesImage)?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===readbackContextImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===issuerFormsImage||image===issuerExchangeImage||image===interactionPolicyImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
  const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
    [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
  const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;

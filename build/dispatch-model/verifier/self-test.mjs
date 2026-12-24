@@ -1,5 +1,5 @@
 import {choicePageHelpers} from './editor-choices.mjs';
-export {selfTestImage} from './proposal-decisions.mjs';
+export {selfTestImage,selfTestImages} from './proposal-decisions.mjs';
 // The in-page self-test, account setup and the custody key once what their
 // reviews kept open is in the source model. See docs/evidence/self-test.md.
 export const probes={rules:'5d2807b022d5fcf510e12462cb821f955cf60157700fca62164d877334e4e62c',compiled:'dd4ead788d5454207bc64c4cfa7f0abe7f52ea57c77076ccdc09383e91ebd2b7'},setup={rules:'d780b27251865875a4284413eaa3714f78ffeb5b4acde2579c8ef76920b87646',compiled:'9e7b57f532efa68a70ed6e0082616ac50b9f02f1a00ca9e8e4bfae116882f4a5'},signing={rules:'b7c94105e780f7678c655a33630cf51dec949748d3e3a8be75eb61e9dcd57764',compiled:'9db3a55b24a2c5786ac93cb4f2e5dd38d3efd05f150c929c0d6045df6107ef7d'};
