@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const pins=new Map([
+ ['self-test','9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f'],
  ['reader-signing','d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0'],
  ['enrollment','3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1'],
  ['shared-enrollment','5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2'],

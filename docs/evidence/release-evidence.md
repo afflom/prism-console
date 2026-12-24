@@ -1807,3 +1807,18 @@ The original reader, enrollment and shared enrollment inputs also
 passed. Both commands rejected an unknown fixture and extra arguments.
 This checks the release controls only. Both evidence assets remain
 pending in these inputs.
+
+### Self-test control before declaration
+
+Run `node tests/reader-boundary.mjs --self-test` and
+`node tests/enrollment-boundary.mjs --self-test` on #8's 9962ec63
+input, SHA-256 `9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f`.
+The reader checked 31 imports and six refusals. Both engines matched
+the three ordinary successors, two browser guards and the same synthetic
+overflow difference. Both routes required explicit kernel targets.
+
+Blank, malformed and empty operations failed. A changed batch, summary,
+recovery, source or checkpoint required fresh review. A stale form and an
+altered plan failed before one simulated send. Both commands refused
+an unknown fixture and extra arguments. This input has both runtime flags
+false and both evidence assets pending. It cannot establish final admission.
