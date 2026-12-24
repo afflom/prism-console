@@ -2675,3 +2675,28 @@ disconnected fixture checks.
 
 Each three-row review was run separately and returned releaseReady
 false. These checks cannot be summed across installations.
+
+### Signed peer replay and 31/37 composition
+
+`tests/replay-peer.mjs` runs `J-14-cross-os-user-interop` and
+`J-13-in-prism-testnet-j01-j14` against a signed common-package
+installation (`peer-inventory.json`, SHA-256
+`ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9`,
+built from `f2d080a8` via `bootstrap/peer-inventory.mjs`). It enrolls a
+disposable `fixture-holder` account on the mounted ledger, starts three
+local `cross-os-identity-endpoint.mjs` child processes via loopback HTTP
+`resolve()`, runs two clean Chromium sessions (checking `J-14` clicks
+and `J-13` 14/14 baseline, 40 contrast checks, and ratchet refusal on a
+separate `diagPage`), and refuses four altered `J-14` outcomes plus two
+tampered receipts. `tests/slot-diagnostics.mjs` gained an optional
+`origin` parameter defaulting to `https://bridge.test`.
+
+From `#34` (`common-package.mjs`), passing `--member-root`,
+`--actor-root`, `--account-root`, `--navigation-root` (with `restart`
+for `MJ-38`), and `--peer-root` against `build/peer-inventory.json`
+verified 31/37 journeys on one signed installation with
+order-independent `composeBrowserReviews` (`forward` and reversed pins
+matched `4d9c29bc5193754e530e186b179e2134c4ab26013368de1f860aa6f8fc96bf64`,
+0 duplicates, 6 incomplete: `J-24`, durable `J-26`, `J-29`, and the
+three live holder checks; `releaseReady` false). Disposable rehearsal
+only; no public change or release signature occurred.
