@@ -38,11 +38,14 @@ try{
  const {model,keys}=await disposableIssuer();
  const issuerBinding={publisher:directory.publisher,clients:model.openid.clients,storage,keys};
  const reviewedIdentity=Object.freeze({issuerBinding,identityPeer,installation,origin});
- let selected=candidate,identity=reviewedIdentity;
+ let selected=candidate,identity=reviewedIdentity,mode='reviewed',reads=0,rotate=Infinity;
  const served=[];
  const worker=openCutover({
    origin,
-   snapshot:()=>({policy:{directory},archive,candidate,identity}),
+   snapshot:()=>{
+     if(++reads===rotate)mode='archive';
+     return {policy:{directory,route:{mode}},archive,candidate,identity};
+   },
    selectServingBytes:()=>selected,
    onServed:row=>served.push(row)
  });
@@ -73,22 +76,27 @@ try{
    {name:'userAccount',args:{query:'{ userAccount }'}},
    {name:'evaluateGraphDelta',args:{query:'query($o:JSON!){evaluateGraphDelta(operations:$o)}',variables:{o:[]}}},
  ];
- for(const [label,tok] of [['anonymous',null],['authenticated',auth]]){
-   for(const {name,args} of ops){
-     const mRes=await viaMcp(args,tok);
-     const gRes=await viaGql(args,tok);
-     assert.equal(gRes.status,mRes.status,`${label} ${name} status mismatch`);
-     assert.equal(gRes.headers.get('x-prism-installation'),installation);
-     assert.equal(gRes.headers.get('cache-control'),'no-store');
-     assert.equal(gRes.headers.get('content-type'),'application/json');
-     const mJson=await mRes.json();
-     const mBody=mRes.status===401?mJson:mJson.error?{error:mJson.error}:mJson.result.structuredContent;
-     const gBody=await gRes.json();
-     assert.deepEqual(gBody,mBody,`${label} ${name} body mismatch`);
-     if(name==='whoAmI'&&tok)assert.equal(gBody.data?.whoAmI?.authenticated,true);
-     console.log(`OK ${label} ${name}: HTTP ${gRes.status} matches /mcp`);
+ for(const binding of [reviewedIdentity,undefined]){
+ identity=binding;
+   for(const [label,tok] of [['anonymous',null],['authenticated',auth]]){
+     for(const {name,args} of ops){
+       const mRes=await viaMcp(args,tok);
+       const gRes=await viaGql(args,tok);
+       assert.equal(mRes.status,!tok&&name==='userAccount'?401:200);
+       assert.equal(gRes.status,mRes.status,`${label} ${name} status mismatch`);
+       assert.equal(gRes.headers.get('x-prism-installation'),installation);
+       assert.equal(gRes.headers.get('cache-control'),'no-store');
+       assert.equal(gRes.headers.get('content-type'),'application/json');
+       const mJson=await mRes.json();
+       const mBody=mRes.status===401?mJson:mJson.error?{error:mJson.error}:mJson.result.structuredContent;
+       const gBody=await gRes.json();
+       assert.deepEqual(gBody,mBody,`${label} ${name} body mismatch`);
+       if(name==='whoAmI'&&tok)assert.equal(gBody.data?.whoAmI?.authenticated,true);
+       console.log(`OK ${label} ${name}: HTTP ${gRes.status} matches /mcp`);
+     }
    }
  }
+ identity=reviewedIdentity;
 
  // 2. Malformed GraphQL envelopes refused (415 + 8 bad JSON shapes).
  const nonJson=await worker.fetch(new Request(origin+'/graphql',{method:'POST',headers:{'content-type':'text/plain'},body:'{ whoAmI }'}));
@@ -108,14 +116,18 @@ try{
  const badKey=generateKeyPairSync('ed25519');
  const badTokMsg='uor1.'+Buffer.from(JSON.stringify({sub:'uor://nobody',publicKeyRaw:badKey.publicKey.export({format:'jwk'}).x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
  const badBearer='Bearer '+badTokMsg+'.'+sign(null,Buffer.from(badTokMsg),badKey.privateKey).toString('base64url');
- const m401=await viaMcp({query:'{ whoAmI }'},badBearer);
- const g401=await viaGql({query:'{ whoAmI }'},badBearer);
+ const m401=await viaMcp({query:'{ userAccount }'},badBearer);
+ const g401=await viaGql({query:'{ userAccount }'},badBearer);
  assert.equal(g401.status,m401.status);
  assert.equal(g401.headers.get('x-prism-installation'),installation);
  assert.equal(g401.headers.get('cache-control'),'no-store');
- if(m401.status===401)assert.equal(g401.headers.get('www-authenticate'),m401.headers.get('www-authenticate'));
+ assert.equal(m401.status,401);
+ assert.equal(g401.headers.get('www-authenticate'),m401.headers.get('www-authenticate'));
  console.log(`OK invalid bearer passthrough status=${g401.status} (matches /mcp, never 502)`);
 
+ // Refuse a policy change during dispatch even with unchanged bytes.
+ rotate=reads+3;
+ assert.equal((await viaGql(ops[0].args,auth)).status,503);
  // 4. Archive 1.51.0 (identity=undefined) stays on the direct kernel path untouched.
  selected=archive;identity=undefined;
  const archRes=await worker.fetch(new Request(origin+'/'));

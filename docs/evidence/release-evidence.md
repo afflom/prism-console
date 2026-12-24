@@ -2665,9 +2665,9 @@ supply the complete signed journey replay.
 
 `publisher/cutover.mjs` now applies the same `graphPost` JSON-RPC
 envelope translation as `publisher/common-slot.mjs` (`55502ed`) for
-reviewed installations only (`current.identity` set) on `POST /graphql`,
+reviewed installations only (`policy.route.mode` equals `reviewed`) on `POST /graphql`,
 preserving `401` `WWW-Authenticate` responses verbatim, `x-prism-installation`,
-`cache-control: no-store`, and leaving `publisher/common-slot.mjs`
+`cache-control: no-store`, and leaving the generated Testnet
 package bytes and the `1.51.0` archive path untouched.
 
 Run `node tests/cutover-graphql.mjs` (from `build/dispatch-model/` with
@@ -2678,3 +2678,11 @@ matches `/mcp` on `whoAmI`, `{ userAccount }`, and
 and authenticated maintainer subjects, refuses `415` and eight malformed
 JSON shapes (`400`), passes through invalid-bearer `401` without turning
 it into `502`, and leaves the `1.51.0` archive path unchanged.
+
+The optional identity binding controls issuer and peer support. A
+reviewed switch can omit it. Both configurations passed the six
+comparisons on 2a16d462. Changing the route during dispatch gave 503
+even with the same bytes. The invalid token test uses userAccount
+because whoAmI permits an anonymous result. The adapter in
+publisher/graph-post.mjs is also inlined by package-common.mjs.
+Reconstruction of the common slot source matched 55502ed6 byte for byte.

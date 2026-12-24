@@ -16,7 +16,9 @@ export function packageCommon(out,bytes,modelBytes,oauthKeys,pins){
  const spec=commonSlotRequest(bytes,modelBytes,oauthKeys,pins,archive);
  const request=Buffer.from(canonical(spec)),requestSha256=sha(request);
  assert.equal(requestSha256,pins.requestSha256,'Unexpected shared installation request');
- const common=read('publisher/common-slot.mjs');
+ // Inline the same adapter used by the reviewed serving route.
+ const graph=read('publisher/graph-post.mjs').replace('export async function graphPost','async function graphPost');
+ const common=read('publisher/common-slot.mjs').replace("import {graphPost} from './graph-post.mjs';\n",()=>graph);
  const imports=common.replace("import {readTestnetOrigin} from '../verifier/testnet-origin.mjs';",'')
    .replace("import {openMaterialized} from './materialized.mjs';",'');
  const model=read('verifier/testnet-origin.mjs').replace(/^import .*;$/gm,'');
