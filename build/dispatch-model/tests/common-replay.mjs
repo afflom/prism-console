@@ -25,12 +25,13 @@ assert.ok(!(draftOnly&&navigation));
 const preview=draft||navigation||process.argv.includes('--with-preview');
 const delegation=preview||process.argv.includes('--with-delegation');
 if(preview||delegation)assert.ok(packaged,'Combined review requires --package');
-const compact=packaged||process.argv.includes('--compact');
+const peer=process.argv.includes('--peer-inventory');
+const compact=peer||packaged||process.argv.includes('--compact');
 const bound=compact||process.argv.includes('--bound');
 const checkpoint=bound||process.argv.includes('--checkpoint');
 const signal=checkpoint||process.argv.includes('--signal');
-const bytes=readFileSync(compact?'build/inventory-browser.json':bound?'build/bound-browser.json':checkpoint?'build/common-parent.json':signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
-assert.equal(imageSha256,compact?'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90':bound?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
+const bytes=readFileSync(peer?'build/peer-inventory.json':compact?'build/inventory-browser.json':bound?'build/bound-browser.json':checkpoint?'build/common-parent.json':signal?'build/common-signal.json':'build/common-replay.json'),imageSha256=sha(bytes);
+assert.equal(imageSha256,peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':compact?'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90':bound?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':signal?'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501':'d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01');
 process.env.PRISM_DISPOSABLE_IMAGE_SHA256=imageSha256;
 const fixture=parentCheckpoint(parent);
 const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
@@ -71,7 +72,7 @@ try{
  const previous=batch?.previous??[];
  const ledgerSha256=signed?.pins.ledgerSha256??randomBytes(32).toString('hex');
  const review=staging&&!draftOnly?await (await import('./replay-staging.mjs')).localStaging({
- root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact,pins:signed?.pins}):null;
+ root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact,peer,pins:signed?.pins}):null;
  if(!signed)initialize(database,ledgerSha256);
  const restart=async()=>{
    await worker?.close();
@@ -141,9 +142,9 @@ try{
    }
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
-   assert.equal(sha(JSON.stringify(built.bundle)),compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
+   assert.equal(sha(JSON.stringify(built.bundle)),peer?'ee481a58e072ccccbd32a97353abec9b388495f23e89793392750e97932ad789':compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
    console.log('Four edits',sha(JSON.stringify(built.bundle)));
-   writeFileSync(compact?'build/compact-successor.json':bound?'build/bound-successor.json':checkpoint?'build/parent-successor.json':signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
+   writeFileSync(peer?'build/peer-successor.json':compact?'build/compact-successor.json':bound?'build/bound-successor.json':checkpoint?'build/parent-successor.json':signal?'build/signal-successor.json':'build/replay-successor.json',JSON.stringify(built.bundle));
    const result=await call('prism_verify_testnet',parameters(built));
    const schema=JSON.parse(doc.assets['/artifacts/admission-observer-model.json'].bodyText).cloudEventsSchema;
    assert.equal(result.cloudEvent.type,schema.type);

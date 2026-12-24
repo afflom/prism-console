@@ -13,7 +13,7 @@ const parent=JSON.parse(raw);
 assert.equal(parent.status,'promoted');
 assert.equal(parent.targetVersion,'1.51.0');
 assert.equal(parent.candidateRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
-const bound=process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90'||process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+const bound=process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9'||process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90'||process.env.PRISM_DISPOSABLE_IMAGE_SHA256==='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
 const common=bound||['daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2','d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01','ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501'].includes(process.env.PRISM_DISPOSABLE_IMAGE_SHA256);
 const image=common?process.env.PRISM_DISPOSABLE_IMAGE_SHA256:'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,image);
@@ -89,7 +89,7 @@ return {issuedCertificates:[{certificate}],async restore(slot,{previous=[],resum
  await check();
  console.log('Signed parent checkpoint restored 1.51.0 after restart, stale revision refused, proposal queue preserved');
  if(resumeSelected){
-   assert.equal(image,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
+   assert.ok(['ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9','f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90'].includes(image));
    // J-29 targets the prior receiver. Restore only the original signed
    // slot's workspace after its cold readback. Keep the proposal intact.
    return async()=>{
