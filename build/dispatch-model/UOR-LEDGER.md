@@ -70,3 +70,9 @@ node publisher/ledger/device-peer.mjs
 ```
 
 The second test uses a private Linux network namespace with no uplink and two isolated contexts on one machine. It exchanges signaling in memory for the test only. Browser tests use synthetic permissions and exercise the underlying store, the measured kernel, the client binding and channel transport. They do not demonstrate a live publisher authorization, browser persistence permission prompt, distinct physical devices, replication, safe writer migration or a production rendezvous path. An active authoritative participant must be reachable at decision time. The live MCP endpoint still needs a trusted binding, including current publisher approval and a way to reach that participant.
+
+## Restoring account access on the released 1.52.0 translator
+
+The released translator reads the private `PRISM_DIRECTORY` binding independently of grant storage. A publisher can install its approved founding appointment there. Preserve existing appointments during any update. Keep the directory out of public releases and source control. A release signature by itself grants no membership.
+
+The [account and SCM regression test](publisher/ledger/restore.test.mjs) runs the pinned translator with a disposable appointment and a simulated enrollment log. Run `node --test publisher/ledger/restore.test.mjs` from this directory. It checks anonymous workspace access, signed maintainer recognition in GraphQL and MCP, proposal listing and preparation, and continued refusal of OAuth redemption without durable storage. It submits no proposal. After deployment, check the live workspace revision, then verify the enrolled identity and role in Account and open SCM in the same browser.
