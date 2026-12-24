@@ -1,0 +1,22 @@
+{
+  "source": "workspace.load",
+  "consumer": "ledger.entries",
+  "activation": {
+    "statement": "https://in-toto.io/Statement/v1",
+    "predicate": "https://uor.foundation/predicates/edge-kernel-head/v1",
+    "type": "uor.edge.kernel-head.v1",
+    "certificate": "/uor-signature.json",
+    "snapshot": "/mcp-snapshot.json"
+  },
+  "workspace": {
+    "type": "uor.mcp.snapshot.v1",
+    "channel": "stable",
+    "policyPinMatches": true
+  },
+  "binding": {
+    "operation": "upsert_role_binding",
+    "subjectPattern": "^uor://[a-z0-9][a-z0-9.-]*$",
+    "requiredRole": "maintainer"
+  },
+  "unavailable": "LEDGER_AUTHORITY_UNAVAILABLE"
+}

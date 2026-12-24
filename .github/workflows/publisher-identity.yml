@@ -10,6 +10,12 @@ on:
       - 'build/dispatch-model/publisher/recovery/**'
       - 'build/dispatch-model/models/authority-enrollment.json'
       - 'build/dispatch-model/models/issuer-projection.json'
+      - 'build/dispatch-model/models/ledger-*.json'
+      - 'build/dispatch-model/verifier/ledger-*.mjs'
+      - 'build/dispatch-model/tests/ledger-*.mjs'
+      - 'build/dispatch-model/tests/transition-machine.mjs'
+      - 'build/dispatch-model/verifier/transition-machine.mjs'
+      - 'build/dispatch-model/verifier/uorc.mjs'
       - 'build/dispatch-model/models/workspace.json'
       - 'build/dispatch-model/verifier/authority-enrollment.mjs'
       - 'build/dispatch-model/tests/authority-enrollment.mjs'
@@ -92,6 +98,23 @@ jobs:
         run: |
           npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           node --test --test-concurrency=1 tests/membership-policy.mjs tests/authority-runtime.mjs tests/authority-storage.mjs tests/membership-runtime.mjs tests/membership-grant.mjs
+      - name: Rebuild the Prism ledger graph and verify the five UORC artifacts
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PRISM_LEDGER_BUNDLE_OUTPUT="$RUNNER_TEMP/ledger-bundle.json"
+          cp models/ledger-transition-delta.json "$RUNNER_TEMP/ledger-transition-delta.json"
+          node --test --test-concurrency=1 tests/ledger-genesis.mjs tests/ledger-membership.mjs tests/transition-machine.mjs tests/ledger-transition.mjs tests/ledger-bundle.mjs
+          echo 'Unsigned Prism application bundle. No activation or production access is implied.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the Prism application and graph operation for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: prism-ledger-model-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ledger-bundle.json
+            ${{ runner.temp }}/ledger-transition-delta.json
+          if-no-files-found: error
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model
         shell: bash

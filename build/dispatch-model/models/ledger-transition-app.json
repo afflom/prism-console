@@ -1,0 +1,234 @@
+{
+  "prism": "ledger-transition",
+  "uri": "uor://uor/prisms/ledger-transition",
+  "title": "UOR Ledger Transition",
+  "operator": "uor://uor/prisms/ledger-transition/operator",
+  "version": "0.1.0",
+  "facets": {
+    "humanStakeholder": {
+      "goal": "Sign in once and keep control of access after renewal or withdrawal."
+    },
+    "machineStakeholder": {
+      "goal": "Return a grant only after Prism confirms the conditional operation on its private ledger record."
+    },
+    "concerns": [
+      {
+        "id": "atomic-use",
+        "title": "One successful use of a one-time authorization"
+      },
+      {
+        "id": "private-state",
+        "title": "Keep proofs and session values out of the public graph"
+      }
+    ],
+    "threats": [
+      {
+        "id": "concurrent-redemption",
+        "control": "Serialize operations on each record and re-evaluate on the current value."
+      },
+      {
+        "id": "lost-acknowledgment",
+        "control": "Withhold the response when the outcome is unknown."
+      }
+    ],
+    "opl": {
+      "objects": [
+        "Grant",
+        "Instruction",
+        "Receipt"
+      ],
+      "processes": [
+        "Evaluate",
+        "Commit",
+        "Confirm"
+      ],
+      "links": [
+        {
+          "from": "Grant",
+          "to": "Evaluate"
+        },
+        {
+          "from": "Evaluate",
+          "to": "Instruction"
+        },
+        {
+          "from": "Instruction",
+          "to": "Commit"
+        },
+        {
+          "from": "Commit",
+          "to": "Receipt"
+        },
+        {
+          "from": "Receipt",
+          "to": "Confirm"
+        }
+      ]
+    },
+    "uml": {
+      "initialState": "ready",
+      "states": [
+        "ready",
+        "issuing",
+        "checking",
+        "rotating",
+        "pending",
+        "observed",
+        "refused",
+        "committed",
+        "active",
+        "unavailable"
+      ],
+      "transitions": [
+        {
+          "from": "ready",
+          "event": "code",
+          "to": "issuing"
+        },
+        {
+          "from": "ready",
+          "event": "present",
+          "to": "checking"
+        },
+        {
+          "from": "ready",
+          "event": "rotate",
+          "to": "rotating"
+        },
+        {
+          "from": "issuing",
+          "event": "replace",
+          "to": "pending"
+        },
+        {
+          "from": "checking",
+          "event": "retain",
+          "to": "observed"
+        },
+        {
+          "from": "rotating",
+          "event": "replace",
+          "to": "pending"
+        },
+        {
+          "from": "issuing",
+          "event": "deny",
+          "to": "refused"
+        },
+        {
+          "from": "checking",
+          "event": "deny",
+          "to": "refused"
+        },
+        {
+          "from": "rotating",
+          "event": "deny",
+          "to": "refused"
+        },
+        {
+          "from": "pending",
+          "event": "ack",
+          "to": "committed"
+        },
+        {
+          "from": "observed",
+          "event": "ack",
+          "to": "active"
+        },
+        {
+          "from": "ready",
+          "event": "fault",
+          "to": "unavailable"
+        },
+        {
+          "from": "issuing",
+          "event": "fault",
+          "to": "unavailable"
+        },
+        {
+          "from": "checking",
+          "event": "fault",
+          "to": "unavailable"
+        },
+        {
+          "from": "rotating",
+          "event": "fault",
+          "to": "unavailable"
+        },
+        {
+          "from": "pending",
+          "event": "fault",
+          "to": "unavailable"
+        },
+        {
+          "from": "observed",
+          "event": "fault",
+          "to": "unavailable"
+        }
+      ]
+    },
+    "authorization": {
+      "policy": "Prism evaluates the current private grant. Only a durable ledger acknowledgment can release an accepted result."
+    },
+    "aesthetics": {
+      "tokenSet": "w3c.dtcg-1.0",
+      "lightCanvas": "oklch(0.972 0.007 84)",
+      "darkCanvas": "oklch(0.135 0.010 258)"
+    },
+    "desiredState": {
+      "version": "0.1.0",
+      "inSpec": true,
+      "kappaProgram": {
+        "expr": {
+          "op": "or",
+          "a": {
+            "op": "eq",
+            "a": {
+              "op": "x"
+            },
+            "b": {
+              "op": "const",
+              "value": 7
+            }
+          },
+          "b": {
+            "op": "eq",
+            "a": {
+              "op": "x"
+            },
+            "b": {
+              "op": "const",
+              "value": 8
+            }
+          }
+        }
+      }
+    },
+    "health": {
+      "invariant": "Every committed or active outcome follows a confirmed ledger operation."
+    },
+    "api": {
+      "transport": "https://prism.uor.foundation/mcp",
+      "uri": "uor://uor/prisms/ledger-transition"
+    },
+    "standardsProfile": {
+      "catalogArtifact": "/artifacts/standards-catalog.json",
+      "standards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25"
+      ],
+      "referencedStandards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25"
+      ]
+    }
+  },
+  "facetBitmask": 4095,
+  "modelKappa": "blake3:e5e917e906621519d4f6fe187f6621dbb6529551bcdad5a7afe3d39503ec8850"
+}
