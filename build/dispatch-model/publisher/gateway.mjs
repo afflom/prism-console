@@ -72,6 +72,16 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
      try{
        await checkActive();
        if(closing)return unavailable();
+       // The publisher directory is an internal binding, never a public
+       // file. Reject unauthenticated traffic at the active gateway and
+       // never pass caller credentials through to the private directory.
+       if(request.oauthJwksSha256&&url.pathname==='/proposals.json'){
+         const headers=new Headers({'cache-control':'no-store','x-prism-installation':imageSha256,
+           'x-prism-ledger':ledgerSha256});
+         if(req.headers.has('authorization'))return new Response(null,{status:403,headers});
+         headers.set('www-authenticate','Bearer realm="Prism"');
+         return new Response(null,{status:401,headers});
+       }
        if(url.pathname==='/reviewed-successor'){
          if(!handoff)return new Response(null,{status:404});
          const reply=await handoff(req,{slot,origin,ledgerSha256,directory:options.directory,installation:expected});

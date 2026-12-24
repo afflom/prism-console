@@ -43,8 +43,18 @@ try{
  const probe=()=>providerTarget({origin,bytes,candidate:imageSha256,ledger:pins.ledgerSha256,send:(url,init)=>slot.fetch(new Request(url,init))});
  slot=await mount();
  await probe();
+ for(const [method,headers,status] of [['GET',{},401],['HEAD',{},401],['GET',{authorization:'Bearer invalid'},403]]){
+   const res=await slot.fetch(new Request(origin+'/proposals.json',{method,headers}));
+   assert.equal(res.status,status);
+   assert.equal(res.headers.get('cache-control'),'no-store');
+   assert.equal(res.headers.get('x-prism-installation'),imageSha256);
+   assert.equal(res.headers.get('x-prism-ledger'),pins.ledgerSha256);
+   assert.equal(res.headers.get('www-authenticate'),status===401?'Bearer realm="Prism"':null);
+   assert.equal((await res.arrayBuffer()).byteLength,0);
+ }
  const interrupted=active;
  active=null;
+ assert.equal((await slot.fetch(new Request(origin+'/proposals.json'))).status,503);
  assert.equal((await slot.fetch(new Request(origin+'/'))).status,503);
  await slot.close();
  const recovery=readFileSync(join(packageDirectory,'recovery-1.51.0.json'));
@@ -88,6 +98,12 @@ try{
    assert.ok((await denied.json()).error);
  }
  console.log('GraphQL transport refused eight malformed inputs and two unauthorized reads');
+ const member=process.argv.indexOf('--member-root');
+ if(member>=0){
+   const {reviewMember}=await import(resolve(process.argv[member+1],'tests/replay-member.mjs'));
+   await reviewMember({bytes,installation:projection,gateway:req=>slot.fetch(req),
+     restart:async()=>{slot=await slot.reopen(bindings.directory)}});
+ }
  const actors=process.argv.indexOf('--actor-root');
  if(actors>=0){
    const {reviewActors}=await import(resolve(process.argv[actors+1],'tests/replay-actors.mjs'));
