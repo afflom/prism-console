@@ -1128,3 +1128,27 @@ Both engines then reproduced the unchanged a33da371 image byte for byte.
 The phase runner also rejected a wrong image hash, a wrong edge hash, absent
 observations, an incomplete inventory and a missing index. A positive declaration
 still requires the completed shared build and its own independent observations.
+
+### Live publisher replay before verification
+
+From build/dispatch-model, after independent review of the candidate
+digest and before running the verify phase, capture the live observations
+separately from the reviewed evidence.
+
+```sh
+node tests/runtime-publisher.mjs "$candidate" "$candidatePin" --live > build/runtime-publisher-observed.json
+diff -u ../../docs/evidence/runtime-publisher.json build/runtime-publisher-observed.json
+```
+
+The comparison will differ when the declaration changes. Check the
+declaration digest, both actual results and both counterexamples against
+the independent local results before updating the evidence. A successful
+capture can record refusals. Only the verify phase tests acceptance.
+
+This uses public MCP get_workspace before and after four prism_compile
+eval_rule calls. It sends the declaration and the reviewed expressions,
+without credentials or staging. On 7199852d the replay reproduced
+runtime-publisher.json byte for byte, including refusals for both ranks.
+A changed image pin stopped before the first request. Isolated response
+tests also rejected a changed parent before or after evaluation, an
+uncompiled response, a passing counterexample and a mismatched RPC id.
