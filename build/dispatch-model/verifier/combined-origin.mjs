@@ -81,6 +81,8 @@ export const providerImages=Object.freeze([
  Object.freeze({
   seedPath:'build/unsigned.json',projectionPath:'build/publisher-unsigned-review.json',
   candidate:'b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909',
+  kernel:'e65233609b577298d17ed592ea2d949101fd632d79363fa2880bef6bb4457365',
+  successor:'98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1',
   projected:'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294',
   runtimeAccepted:true
  }),

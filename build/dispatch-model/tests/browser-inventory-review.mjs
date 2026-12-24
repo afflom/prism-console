@@ -1,3 +1,4 @@
+import {reviewGrants} from '../verifier/grants-review.mjs';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -33,6 +34,8 @@ for(const suite of ['browser','offline','admission','grants','onboarding','perso
     }
   }
 }
+const grants=files.get('grants-report.json')?.data;
+if(grants)reviewGrants(bundle,reviewedChild,graph,grants);
 const session=files.get('session-journeys.json')?.data;
 checkSession(graph,session,reviewedChild);
 const {data:personal,sha256}=files.get('personal-report.json');
@@ -84,6 +87,12 @@ const broken=structuredClone(session);broken.rows[0].pass=false;
 refuse('failed postcondition',()=>checkSession(graph,broken,reviewedChild));
 const changed=structuredClone(graph);changed[0].postcondition='Always succeeds';
 refuse('changed postcondition',()=>checkInventory(changed,policy.browser));
+if(grants){
+ const altered=structuredClone(grants);
+ altered.versions[1]=true;
+ refuse('minor treated as patch',()=>reviewGrants(bundle,reviewedChild,graph,altered));
+ if(grants.patchRule)refuse('missing operator rule',()=>reviewGrants(bundle,reviewedChild,graph,{...grants,patchRule:undefined}));
+}
 const runner=await chromium.launch({executablePath:process.env.CHROMIUM});
 const engine=runner.version();await runner.close();
 const ids=status=>outcomes.filter(x=>x.status===status).map(x=>x.id);

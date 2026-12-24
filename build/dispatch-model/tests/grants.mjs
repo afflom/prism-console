@@ -7,7 +7,19 @@ const raw=fs.readFileSync('build/bundle.json'),doc=JSON.parse(raw);
 const disabled=process.argv.includes('--without-wildcard');
 const sharingOnly=disabled||process.argv.includes('--sharing-only');
 if(disabled)assert.equal(JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.directory.grants.wildcard,'disabled');
-const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+(sharingOnly?'':'\nexport {semverIsPatch};'));
+const selection=JSON.parse(doc.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.releaseSelection;
+const bindings=selection?'versionAllows,releaseModel':'semverIsPatch';
+const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+(sharingOnly?'':'\nexport {'+bindings+'};'));
+// J-27 retains the original step ID. Record the actual implementation exercised.
+let allows=host.semverIsPatch,patchRule;
+if(!sharingOnly&&selection){
+ assert.deepEqual(host.releaseModel,selection);
+ const operators=selection.signers.filter(row=>row.keys==='operator');
+ assert.deepEqual(operators,[{keys:'operator',version:['same','same','greater']}]);
+ const policy=operators[0].version;
+ allows=(current,next)=>host.versionAllows(policy,current,next);
+ patchRule={operation:'versionAllows',policy};
+}
 const d=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
 const signer=subject=>{
  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
@@ -107,11 +119,11 @@ for(const [resource,grantee,source,access] of [[inbox,peer.subject,undefined,rea
 const wildcard=await grant(inbox,'*',stream);
 assert.equal(wildcard.error,true);
 assert.equal(wildcard.value.code,'UNVERIFIED_OIDC_OR_CAPABILITY_FORBIDDEN');
-const versions=sharingOnly?undefined:['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>host.semverIsPatch('1.51.0',v));
+const versions=sharingOnly?undefined:['1.51.1','1.52.0','2.0.0','1.51.0','invalid'].map(v=>allows('1.51.0',v));
 if(!sharingOnly)assert.deepEqual(versions,[true,false,false,false,false]);
 const report={id:'J-27-capability-grant-and-stream-sharing',scope:'Isolated MCP requests with disposable keys and simulated ledger',
  bundleSha256:crypto.createHash('sha256').update(raw).digest('hex'),
  steps:['/mcp#prism_issue_capability_grant','/mcp#X-UOR-Capability',...(sharingOnly?[]:['/artifacts/edge-translator-shim.js#semverIsPatch'])],
- cases:['owner','beforeGrant','reader','otherResource','secondReader','anonymous','expired'],proofs,boundaries,wildcard:wildcard.value.code,versions};
+ cases:['owner','beforeGrant','reader','otherResource','secondReader','anonymous','expired'],proofs,boundaries,wildcard:wildcard.value.code,patchRule,versions};
 fs.writeFileSync(sharingOnly?'build/sharing-only.json':'build/grants-report.json',JSON.stringify(report,null,2)+'\n');
 console.log('Named inbox and stream grants exercised, cross-resource and wildcard agent access refused.');

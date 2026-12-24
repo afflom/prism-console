@@ -1983,3 +1983,41 @@ Chromium completed J-30 across restart and observed the first five
 J-32 steps. The temporary installation was retired. No human sign-in
 or verified link is claimed. The declared build still requires final
 conformance evidence and its own release checks.
+
+## Declared 1.52.0 browser inventory and agent readback
+
+[Browser results](browser-declared.json) cover all 158 controls on
+the original b65ab7b1 distribution. The ten isolated suites passed.
+The session diagnostic passed 36 of 37. Independent review observed
+32 and exited with status 1 for the other five. J-24 lacks deployment,
+J-28 live authorization, J-29 staging receipts, J-32 a verified provider
+link and J-33 a real assistant reconnection. No live release is claimed.
+
+J-27 retains the reviewed graph label. The current edge evaluates
+`versionAllows` with the operator policy from the release model.
+Only 1.51.1 was a patch from 1.51.0. The verifier rejected a reported
+minor upgrade as a patch and a missing operator rule, in addition to
+the seven existing inventory mutations.
+
+On the separate disposable installation 23d751bf, enrollment persisted
+through three restarts. The delegated SDK reproduced the independently
+assembled 8,231,128 bytes (SHA-256
+`98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1`).
+Fourteen substitutions and twelve changed plans failed. The agent
+wrote 30 private records and received HTTP 401 after revocation and
+restart. Readback recovered five files from 29 parts and checked 40
+ledger responses. The retained member session checked six more.
+The projected digest and a provider-only input both failed selection.
+
+Use the inputs above, Node 22.23.2 and Chromium 141.0.7390.37.
+Set CHROMIUM to its executable. Run from build/dispatch-model.
+
+```sh
+export PRISM_REVIEW_IMAGE=unsigned
+node tests/reviewed-browser.mjs
+node tests/browser-inventory-review.mjs --diagnostic
+node tests/agent-handoff-demand.mjs --candidate "$s" "$PWD"
+```
+
+Run `node tests/browser-inventory-review.mjs` without the diagnostic
+flag to verify that incomplete outcomes still fail.
