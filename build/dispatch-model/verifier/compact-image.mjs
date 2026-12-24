@@ -7,8 +7,8 @@ import {canonical} from './canonical.mjs';
 import {digest} from './lowering.mjs';
 import {catalogDigest} from './core.mjs';
 import {reviewStudioScopes} from './studio-scopes.mjs';
-import {selfTestParents,selfTestRules,sharedEnrollmentParent,sharedEnrollmentRules,combinedEnrollmentParent,combinedEnrollmentRules,enrollmentParent,enrollmentRules,signingParent,signingRules,browserParent,browserRules,changedRules,sharedRules,sharedImage,isCombined,combinedImage,loweredRules,presencePort,restoreCombined} from './combined-image.mjs';
-export {combinedImage,sharedImage,isCombined,browserParent};
+import {checkpointMcpBrowserParent,checkpointMcpBrowserRules,selfTestParents,selfTestRules,sharedEnrollmentParent,sharedEnrollmentRules,combinedEnrollmentParent,combinedEnrollmentRules,enrollmentParent,enrollmentRules,signingParent,signingRules,browserParent,browserRules,changedRules,sharedRules,sharedImage,isCombined,combinedImage,loweredRules,presencePort,restoreCombined} from './combined-image.mjs';
+export {combinedImage,sharedImage,isCombined,browserParent,checkpointMcpBrowserParent};
 
 export const compactImage='317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584';
 // The same runtime with provider ownership, the modeled handoff and Studio paths.
@@ -39,12 +39,13 @@ export const studioLayouts={...compactLayouts,
 export const combinedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(changedRules).map(([service,row])=>[service,row[2]]))};
 const sharedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(sharedRules).map(([service,row])=>[service,row[2]]))};
 const selfTestLayouts={...studioLayouts,...Object.fromEntries(Object.entries(selfTestRules).map(([service,row])=>[service,row[2]]))};
+const checkpointMcpBrowserLayouts={...studioLayouts,...Object.fromEntries(Object.entries(checkpointMcpBrowserRules).map(([service,row])=>[service,row[2]]))};
 const sharedEnrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(sharedEnrollmentRules).map(([service,row])=>[service,row[2]]))};
 const combinedEnrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(combinedEnrollmentRules).map(([service,row])=>[service,row[2]]))};
 const enrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(enrollmentRules).map(([service,row])=>[service,row[2]]))};
 const signingLayouts={...studioLayouts,...Object.fromEntries(Object.entries(signingRules).map(([service,row])=>[service,row[2]]))};
 const browserLayouts={...studioLayouts,...Object.fromEntries(Object.entries(browserRules).map(([service,row])=>[service,row[2]]))};
-export const imageRules=studio=>selfTestParents.includes(studio)?selfTestLayouts:studio===sharedEnrollmentParent?sharedEnrollmentLayouts:studio===combinedEnrollmentParent?combinedEnrollmentLayouts:studio===enrollmentParent?enrollmentLayouts:studio===signingParent?signingLayouts:studio===browserParent?browserLayouts:studio===sharedImage?sharedLayouts:studio===combinedImage?combinedLayouts:studio?studioLayouts:compactLayouts;
+export const imageRules=studio=>studio===checkpointMcpBrowserParent?checkpointMcpBrowserLayouts:selfTestParents.includes(studio)?selfTestLayouts:studio===sharedEnrollmentParent?sharedEnrollmentLayouts:studio===combinedEnrollmentParent?combinedEnrollmentLayouts:studio===enrollmentParent?enrollmentLayouts:studio===signingParent?signingLayouts:studio===browserParent?browserLayouts:studio===sharedImage?sharedLayouts:studio===combinedImage?combinedLayouts:studio?studioLayouts:compactLayouts;
 export const inventoryPort={type:10,derive:'projection',service:'admission.inventory',kinds:'vvvv',action:'return',context:[],
  dependencies:['codec.unpack'],observers:{parse:{target:6,signature:'v',result:'value'},text:{target:19,signature:'v01',result:'value'},
    encode:{target:22,signature:'v0',result:'value'}},layouts:['3f3e83e14ac1cd76c4855ef1ce5c986142ecc798feeec60b8f46f28e440b0b87']};
@@ -92,6 +93,7 @@ const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studio
 // Operators in these rules are reviewed with the digest of the whole rule.
 export const reviewedRule=(port,studio)=>port.layouts?.length===1&&(
  reviewed.has(port.layouts[0])||
+ (studio===checkpointMcpBrowserParent&&Object.hasOwn(checkpointMcpBrowserLayouts,port.service)&&checkpointMcpBrowserLayouts[port.service]===port.layouts[0])||
  (selfTestParents.includes(studio)&&Object.hasOwn(selfTestLayouts,port.service)&&selfTestLayouts[port.service]===port.layouts[0])||
  (studio===sharedEnrollmentParent&&Object.hasOwn(sharedEnrollmentLayouts,port.service)&&sharedEnrollmentLayouts[port.service]===port.layouts[0])||
  (studio===combinedEnrollmentParent&&Object.hasOwn(combinedEnrollmentLayouts,port.service)&&combinedEnrollmentLayouts[port.service]===port.layouts[0])||
@@ -105,7 +107,7 @@ export function checkCompactServices(rows,studio=false){
   assert.equal(rows.at(-1).service,presencePort.service,'Unexpected final service');
   assert.equal(rows.at(-2).service,inventoryPort.service,'Unexpected inventory service');
  }else assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
- const expected=selfTestParents.includes(studio)?'c9542bde2a9931d512f120b1a0c92923f2f3a20bf58c3974b1dd0ec219535df1':studio===sharedEnrollmentParent?'f71243751f0186a56d1634e04bdfe63768ed670e6b0625eaa1a3d12c9f6297f9':studio===combinedEnrollmentParent?'666130556b15c62a7bcb2225f301aeab19c36f19d57607e4236eb2a70eaf02bf':studio===enrollmentParent?'00e0998cab2f0aace3953af23d4df759a32cbe2f1fcdcf997f22ad28c284ecc8':studio===signingParent?'8b50231d38548319f3a00036782a5089085142f654b22049d86c420c3a3275cf':studio===browserParent?'1752534819b79fb8ed70cfb1cc42601868def3f3ebc1dcaf9186197d8f023e9e':studio?studioOrders[studio]:serviceOrder;
+ const expected=studio===checkpointMcpBrowserParent?'8a71752200c0e49c1110cc641cfaea1c3135763d49c6291c8d26ff7c510e8732':selfTestParents.includes(studio)?'c9542bde2a9931d512f120b1a0c92923f2f3a20bf58c3974b1dd0ec219535df1':studio===sharedEnrollmentParent?'f71243751f0186a56d1634e04bdfe63768ed670e6b0625eaa1a3d12c9f6297f9':studio===combinedEnrollmentParent?'666130556b15c62a7bcb2225f301aeab19c36f19d57607e4236eb2a70eaf02bf':studio===enrollmentParent?'00e0998cab2f0aace3953af23d4df759a32cbe2f1fcdcf997f22ad28c284ecc8':studio===signingParent?'8b50231d38548319f3a00036782a5089085142f654b22049d86c420c3a3275cf':studio===browserParent?'1752534819b79fb8ed70cfb1cc42601868def3f3ebc1dcaf9186197d8f023e9e':studio?studioOrders[studio]:serviceOrder;
  assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),expected,'Services differ from the reviewed image');
 }
 export function compactPorts(declared,rules,studio=false){
@@ -132,7 +134,7 @@ export function restoreNames(source,kernel,studio=false,before=source){
  const rules=source.runtime.services;
  const combined=isCombined(studio)&&restoreCombined(rules,kernel.functions,before.runtime.services,studio);
  // The Studio build shortens 161 rules once more, by their binding sites.
- if(studio)for(const [service,rule] of reviewStudioScopes(rules,kernel.functions).restored){
+ if(studio)for(const [service,rule] of reviewStudioScopes(rules,kernel.functions,studio).restored){
    rules[service]=rule;kernel.functions.find(row=>row.service===service).layouts=[digest(rule)];
  }
  for(const [service,table] of Object.entries(names)){

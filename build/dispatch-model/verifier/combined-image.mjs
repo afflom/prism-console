@@ -41,13 +41,14 @@ const openCatalog=rule=>{
 export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
 export const declaredParent='b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909';
+export const checkpointMcpBrowserParent='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
 export const selfTestParent='9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f';
 export const sharedEnrollmentParent='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
 export const combinedEnrollmentParent='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
 export const enrollmentParent='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
 export const signingParent='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 export const selfTestParents=Object.freeze([selfTestParent,declaredParent]);
-export const isCombined=image=>selfTestParents.includes(image)||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
+export const isCombined=image=>selfTestParents.includes(image)||image===checkpointMcpBrowserParent||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
@@ -84,13 +85,33 @@ export const selfTestRules={...sharedEnrollmentRules,
  'compiler.edgeHost':[sharedEnrollmentRules['compiler.edgeHost'][0],'4a6dd56f3f21251465daabd91a1e22ca16674828668cb4f434921f9b29381f22','4a6dd56f3f21251465daabd91a1e22ca16674828668cb4f434921f9b29381f22'],
  'compiler.driverModule':[sharedEnrollmentRules['compiler.driverModule'][0],interactionPolicyLayout,interactionPolicyLayout],
 };
+// Audited combined checkpoint + split-issuer + MCP OAuth + browser-signer base
+// (07fe94c2). All 738 service slots still verify against baseRules (0305ecf7).
+export const mcpIncomingServices=Object.freeze([
+ 'oauth.client','oauth.exchange','oauth.resourceIndicator','rpc.authenticationRequired',
+ 'ingress.client','ingress.authorize','ingress.bearer'
+]);
+export const checkpointMcpBrowserRules={...selfTestRules,
+ 'oauth.client':['aab57780a72bb9d4a3feced8415f52a1b6879aa02e9757c081e9771cd12d040a','8be776d4d8b8f30ca9f86d81a1572f732c04d6ba1df97302d7fbf1153b4d4161','8be776d4d8b8f30ca9f86d81a1572f732c04d6ba1df97302d7fbf1153b4d4161'],
+ 'oauth.resourceIndicator':['878f26843a521fec612dc77f68d737bc606333318d0de1366c9c204ba1cc478c','1883a079523339a864ba514bcc5ffc0fc06911104aedd11b1b22fb250d2850d9','1883a079523339a864ba514bcc5ffc0fc06911104aedd11b1b22fb250d2850d9'],
+ 'rpc.authenticationRequired':['2c9852db38f9b0a9e9e85f193e8dce2053b93ff3cc6ae0fdb468b4414805faec','15d84dc61afd07072a95a2bcc99c830dcce8bbbf346359ef6ae2f0fa39e29ea5','15d84dc61afd07072a95a2bcc99c830dcce8bbbf346359ef6ae2f0fa39e29ea5'],
+ 'oidc.issueClaims':['ee19739aabfe5a4144e91a05e8ff2028ec2ec158b60fdb2ebb3b6ed6ffc2f2f3','46bdfb5ba855b112d385cfb9817674bc6b8bfed197d3873ea1e692bf1c4144db','46bdfb5ba855b112d385cfb9817674bc6b8bfed197d3873ea1e692bf1c4144db'],
+ 'oauth.authorize':['e6c37158575fb0a6568d4a76046433ef29ed736c6459a9b8639fedf40551cfad','d822685b7d03fc9793e5fde4289d7e150e4d35e4a28ab6a5984e031f35cce578','98f23e654eedc6cff13b6d910bb2789971c79b23dc2cd6679e49e79ae00ec8cf'],
+ 'oauth.exchange':['bfd0891e1a7f8ba33d316256f8d53f01bc4fdcb29912a1cdd97a48036ede2bbd','516e0160aa36dffa2fc9d712be92abef48b72c01f12953f284060db37a3c6fa2','9a4cc73ae2a65d7a90a92b0cc29d9440f6e0e0d9749ddca7846503f2903df3b2'],
+ 'compiler.controller':[selfTestRules['compiler.controller'][0],'8779923f090ba638ec2a298cdbca362b02e01f2af2f3c3edc2b5699f6983a2ea','d00aa4581247b5ec8fd4390fa6e5a39952b32f6cfa62631a83c1cf3ad275ea72'],
+ 'compiler.edgeHost':[selfTestRules['compiler.edgeHost'][0],'198ea2a7a3d1398e335b75deab5baa0961a186e216294cc01e81d9aaecfe14cf','198ea2a7a3d1398e335b75deab5baa0961a186e216294cc01e81d9aaecfe14cf'],
+ 'edge.response':['2c468ef7ba84e64cfcf92a08aabc5464ba169c23d70bf525104b771880de9228','69414ab9415b045f3e4b6349475ab7e90e6c232d49057952b198b84b5235b648','d4b4b44e61d7c0cdf7fa29879f9060ff656d30b5240d1f69e0918e82d1611763'],
+ 'ingress.client':['eb3622ae9490ba2f1c3fce2a21c38fd5835d541321419b8c4c534ec37eb50faf','a4dc8b63f1c30736cb78b37d66a25a9508734cf9a394d4b9dcf2137513ec5686','a4dc8b63f1c30736cb78b37d66a25a9508734cf9a394d4b9dcf2137513ec5686'],
+ 'ingress.authorize':['480addc284c3326ec03283987ae5e9eeb5e5241d24f6c236045d56f35a29296c','3fbe1b409decdd7f98837cb990629062a560474d2f8eea020c08ee0b081e74fb','66cd28b9ad2cb64c4c64d7cf1a1913d11260623100fc1c665442cbd219968117'],
+ 'ingress.bearer':['96a077c9db06ecef58f8c09cc9bf56107f3bd5a0ddf9d13a8ceff6ae1011a198','12001bda4608d25b9858f711056d09852aac7429b05c9e3e90c518829e8b6552','0a6bdae692f9b05961d00df1acf1d0a241af4e45575b213283781ef910e62812'],
+};
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
 // `before` has the rules without edits. The caller replays an edit itself, so
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=selfTestParents.includes(image)?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
+ const pins=image===checkpointMcpBrowserParent?checkpointMcpBrowserRules:selfTestParents.includes(image)?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');
@@ -131,7 +152,7 @@ export function withoutPresence(kernel,factor){
 }
 // Declare the shared test in its slot, after the reviewed services and before
 // any that an edit added. Then declare each call to it.
-export function presencePorts(declared,kernel,callers){
+export function presencePorts(declared,kernel,callers,studioImage){
  const ports=Object.values(declared);
  for(const service of callers){
   for(const list of [ports,kernel.functions]){
@@ -142,6 +163,25 @@ export function presencePorts(declared,kernel,callers){
  for(const [service,[prior,next]] of Object.entries(finalLayouts)){
   const port=ports.find(row=>row.service===service);
   assert.deepEqual(port.layouts,[prior]);port.layouts=[next];
+ }
+ if(studioImage===checkpointMcpBrowserParent){
+  const byService=new Map(Object.entries(declared).map(([k,v])=>[v.service,k]));
+  for(const service of mcpIncomingServices){
+   const key=byService.get(service);assert.ok(key,'Missing port '+service);
+   const prior=declared[key];
+   declared[key]={...prior,context:prior.context.includes('incoming')?[...prior.context]:[...prior.context,'incoming']};
+  }
+  for(const [service,layout] of Object.entries({
+   'oauth.authorize':'b7da2d210c51c0a62c2f2230251c3586bcb6899acbe8136b30d185f159de4d41',
+   'oauth.exchange':'9a4cc73ae2a65d7a90a92b0cc29d9440f6e0e0d9749ddca7846503f2903df3b2',
+   'edge.response':'39e01350617b5f4803dfcdfee04132d13b9b6026c88a327669f3c166b063821c',
+   'ingress.client':'400f002ac427af2c8d6aae94037d7931958ea47c99be6b73e38a8e90fb557898',
+   'ingress.authorize':'8aa67a535bef5c471708281716f3964a44b04846fb3b45110d376fb4940afd49',
+   'ingress.bearer':'42626e3167d5f3d2780be73f877e505ae5092cc5fc239a4a64f6c266861c966c'
+  })){
+   const key=byService.get(service);assert.ok(key,'Missing layout port '+service);
+   declared[key]={...declared[key],layouts:[layout]};
+  }
  }
  const slot=kernel.functions.findIndex(row=>row.service===presence);
  const later=kernel.functions.slice(slot+1).map(row=>'extension:'+row.service).map(key=>{

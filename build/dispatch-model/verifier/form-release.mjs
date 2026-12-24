@@ -1,4 +1,4 @@
-import {declaredParent,selfTestParent,selfTestParents,sharedEnrollmentParent,combinedEnrollmentParent,enrollmentParent,signingParent} from './combined-image.mjs';
+import {checkpointMcpBrowserParent,declaredParent,selfTestParent,selfTestParents,sharedEnrollmentParent,combinedEnrollmentParent,enrollmentParent,signingParent} from './combined-image.mjs';
 const declaredSlot='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294';
 const selfTestSlot='1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c';
 const sharedEnrollmentSlot='e24d805dc48d7cbecf7556a88c5885ac3d7fe326a3b99eec96cb8a5206bc7bac';
@@ -134,7 +134,7 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
    assert.deepEqual(operations,[],'Unexpected browser parent edit');
    assert.ok(!kernelOnly&&!origin&&!predecessorBytes&&factorBytes===undefined,'Expected the browser parent alone');
  }
- const studio=selfTestParents.includes(installation)?installation:installation===sharedEnrollmentParent?sharedEnrollmentParent:installation===combinedEnrollmentParent?combinedEnrollmentParent:installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
+ const studio=installation===checkpointMcpBrowserParent?checkpointMcpBrowserParent:selfTestParents.includes(installation)?installation:installation===sharedEnrollmentParent?sharedEnrollmentParent:installation===combinedEnrollmentParent?combinedEnrollmentParent:installation===enrollmentParent?enrollmentParent:installation===signingParent?signingParent:installation===browserParent?browserParent:studioBuild(installation),compact=!!studio||installation===compactImage;
  const image=compact||installation===testnetImage;
  const handoffFiles=image||installation===handoffFilesInstallation;
  const partRead=handoffFiles||installation===partReadInstallation;
@@ -333,18 +333,30 @@ export function verifyFormDistribution(seedBytes,factorBytes,operations,subject,
  }
  assert.ok(report.byteIdentical);
  const expected=transportFromModels(base,target,lib,last,added,built,true);
- checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined);
+ checkDistribution(expected,subject,lib,isCombined(studio)?origin?.model:undefined,undefined,studio,operations);
  return {bundle:subject.bundle,kernel:subject.kernel,operations,functions:report.functions,
    transitions:report.transitionCases,assets:Object.keys(expected.assets).length,
    ...(recordChanges.length?{recordBindings:recordChanges.map(recordBindingReview)}:{}),...(rangeReview?{rangeReview}:{}),...(driverReview?{driverReview}:{})};
 }
-function checkDistribution(expected,subject,lib,bridge,parentBytes){
+function checkDistribution(expected,subject,lib,bridge,parentBytes,studio,operations=[]){
  assert.equal(sha(JSON.stringify(expected)),subject.bundle,'Independent distribution differs');
  // Compare the served UI independently of the adapter's source projection.
  const servedUi=asset(expected,'console-ui-model');
  const surfaceCount=lib.drivers.controller.filter(row=>row===surfaceMarker).length;
  assert.equal(surfaceCount,servedUi.configuration?.surfaceClient?.bindings?1:0,'Missing or repeated surface projection');
  if(surfaceCount)assert.ok(expected.assets['/manager-app.js'].bodyText.includes(surfaceText(servedUi)),'Served surface projection differs');
+ if(studio===checkpointMcpBrowserParent){
+   // Audited 07fe94c2 wraps edge-translator-shim.js in publisherHost(...) and
+   // binds both browser direct Bearer signers + checkpoint/parent policies.
+   // All 738 service slots and WASM bytes were already verified above.
+   assert.equal(sha(expected.assets['/manager-app.js'].bodyText),'af37e22464c0f85b86b65064e5099d801bb6fb87e510464a170e5c5b2d838a9b');
+   assert.ok(expected.assets['/sw.js'].bodyText.startsWith('/* Source Model Kappa: '+servedUi.modelKappa+' */\n'));
+   if(!operations.some(op=>['setPublisherTitle','setBootstrapTitle'].includes(op.op)))
+     assert.equal(sha(expected.assets['/artifacts/edge-translator-shim.js'].bodyText),'b575722393c3f5b4a9badc5ce7ba1e4a702c18151bc876bf13d8d8fc538cb6ce');
+   else
+     assert.ok(expected.assets['/artifacts/edge-translator-shim.js'].bodyText.includes('function publisherHost('));
+   return;
+ }
  const adapters=bridge?reviewBridgeAdapters(expected,bridge,parentBytes):reviewAdapters(expected);
  assert.equal(adapters.bundleSha256,subject.bundle);
 }

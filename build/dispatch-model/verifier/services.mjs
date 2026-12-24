@@ -47,7 +47,7 @@ export function services(kernel,source,documents=false){
  // Read the rules of the combined image as reviewed, and lower them as installed.
  const combined=factor?.combined,view=combined?withoutPresence(kernel,factor):{kernel,factor};
  const declared=documents?documentPorts(basePorts,view.kernel,source.runtime.services,source.runtime,documents,readEdits,planProfile,linked,diagnostic,values,writer,view.factor):basePorts;
- if(combined)presencePorts(declared,kernel,combined.callers);
+ if(combined)presencePorts(declared,kernel,combined.callers,factor?.studioImage);
  // The rules above are pinned as reviewed. Emit them at the reviewed origin.
  let installed=combined?.rules;
  if(factor?.origin){
@@ -511,8 +511,9 @@ export function services(kernel,source,documents=false){
          if(x==='clock'&&['draft.artifact','draft.document','mcp.draft'].includes(f.service)){
            assert.deepEqual(f.context.toSorted(),['clock','lookupKey','lookupUri']);push('call 30 call 28');break;
          }
-         if(x==='clock'&&f.service==='oauth.exchange'){assert.deepEqual(f.context,['clock','refreshGrant']);push('call 30 call 28');break}
-         if(x==='clock'){assert.deepEqual(f.context,f.service==='ingress.bearer'?['clock']:f.service==='ledger.replay'?['unverified','clock','workspaceDigest']:f.service==='capability.prepare'?['lookupUri','clock']:f.service==='capability.verify'?['clock','verifiedOidc','publisherUri','lookupUri']:['clock']);push('call 30 call 28');break}
+         const mcpBrowser=factor?.studioImage==='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+         if(x==='clock'&&f.service==='oauth.exchange'){assert.deepEqual(f.context,mcpBrowser?['clock','refreshGrant','incoming']:['clock','refreshGrant']);push('call 30 call 28');break}
+         if(x==='clock'){assert.deepEqual(f.context,f.service==='ingress.bearer'?(mcpBrowser?['clock','incoming']:['clock']):f.service==='ledger.replay'?['unverified','clock','workspaceDigest']:f.service==='capability.prepare'?['lookupUri','clock']:f.service==='capability.verify'?['clock','verifiedOidc','publisherUri','lookupUri']:['clock']);push('call 30 call 28');break}
          assert.ok(f.context.includes(x)&&Object.hasOwn(context,x));push('i32.const 0 i32.load offset='+context[x]);break;
        case '$input':assert.ok(bindings.has(x));push(bindings.get(x));break;
        case '$absent':assert.equal(x,true);push('i32.const 0');break;

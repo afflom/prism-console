@@ -2454,3 +2454,60 @@ methods and refuses a foreign identity or an unavailable ledger before
 any file body is served. The J-32 preflight and twelve refusal controls
 also passed. This changes newly built package manifests. Existing signed
 package approvals cannot be reused for changed bytes.
+
+### Independent assembly for `checkpoint-mcp-browser.json` (`07fe94c2` → `8664246e`)
+
+The transition from `declared-runtime.json` (`b65ab7b1`) to
+`checkpoint-mcp-browser.json` (`07fe94c2`) consists of six bootstrap
+driver/context/rule steps touching 12 services, 7 `incoming` ports,
+`edgeHost[0,2,3]`, `controller[4,14,24,26]`, `accountControl`,
+`journeyReadback`, `edgeDispatch`, and `graph.authoring`, so it cannot
+be expressed as workspace `operations`. Instead, the verifier audits
+`07fe94c2` directly against `0305ecf7` `baseRules` (`4f32285a…`):
+
+- `verifier/combined-image.mjs`: pins `checkpointMcpBrowserParent`
+  (`07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416`),
+  the 7 `mcpIncomingServices` (`oauth.client`, `oauth.exchange`,
+  `oauth.resourceIndicator`, `rpc.authenticationRequired`,
+  `ingress.client`, `ingress.authorize`, `ingress.bearer`), the 12
+  changed `checkpointMcpBrowserRules` triples, and the 6
+  post-restoration layout digests in `presencePorts`.
+- `verifier/compact-image.mjs`: pins `checkpointMcpBrowserLayouts` and
+  service order
+  `8a71752200c0e49c1110cc641cfaea1c3135763d49c6291c8d26ff7c510e8732`,
+  passing `studio` through to `reviewStudioScopes`.
+- `verifier/studio-scopes.mjs`: checks the 161 studio scopes digest
+  `1eca61a9897117903132592745e23e8be09e8988fc12284fab0d99799d5be272`
+  for `07fe94c2`.
+- `verifier/services.mjs`: passes `factor?.studioImage` to
+  `presencePorts` and allows `incoming` in the `clock` context check
+  for `oauth.exchange` and `ingress.bearer` on `07fe94c2`.
+- `verifier/form-release.mjs`: recognizes `checkpointMcpBrowserParent`
+  and pins `/manager-app.js`
+  (`af37e22464c0f85b86b65064e5099d801bb6fb87e510464a170e5c5b2d838a9b`),
+  `/artifacts/edge-translator-shim.js`
+  (`b575722393c3f5b4a9badc5ce7ba1e4a702c18151bc876bf13d8d8fc538cb6ce`
+  when unedited, and `function publisherHost(` when retitled), and the
+  `/sw.js` `modelKappa` header.
+- `verifier/edge-dispatch.mjs`: adds `replayReview`
+  (`rules: af7da30b92caa4a4ec57a64d2cfee44c3237b114450d87f125124a2f9515674d`,
+  `compiled: 2a162290644d3527bb5700a91850a1862e20b40854588e6d2c94af2785ff197e`).
+
+Run `node tests/checkpoint-assembly.mjs` (from `build/dispatch-model/`
+with `checkpoint-mcp-browser.json` and `checkpoint-mcp.json` in
+`build/`). It verifies:
+
+1. `reviewWorkspaceObservation(07fe94c2, [])` (0 edits, 832 functions,
+   81 transitions).
+2. `reviewWorkspaceObservation(07fe94c2, fourEdits -> 8664246e)` (834
+   functions, matching
+   `8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a`).
+3. `privateRevision(07fe94c2 -> 8664246e)` through the real
+   authenticated `wasm-tools` private assembler (`releaseReady: false`).
+4. Chained `saveCompilerLineage` + `privateRevision` from `07fe94c2` →
+   `8664246e` → follow-up `setPublisherTitle` child (`ancestorOperations:
+   4`, `operations: 1`, `releaseReady: false`).
+5. Eight negative controls (missing private assembler, unrecognized
+   `d31e8ed8` seed, truncated edit list, extra edit, tampered lineage
+   edits, tampered base source, tampered `incoming` context, and
+   tampered `/manager-app.js`).
