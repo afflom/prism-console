@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {rmSync} from 'node:fs';
+import {blake3} from '@noble/hashes/blake3';
 import {disposableIssuer} from './disposable-issuer.mjs';
 import {testAuthorities} from './identity-peers.mjs';
 import {connect} from '../publisher/signing-action.mjs';
 import {grantStorage} from './grant-store.mjs';
 
-export async function switchIdentity({origin,installation,directory,key,privateKey}){
+export async function switchIdentity({origin,installation,directory,key,privateKey,namespace}){
  const {model,keys}=await disposableIssuer();
  const {clients,keys:expected}=model.openid;
  const {subject}=directory.issuedCertificates.find(row=>row.certificate.publicKey.raw===key).certificate;
@@ -36,16 +37,28 @@ export async function switchIdentity({origin,installation,directory,key,privateK
      const metadata=await (await read(worker,'/.well-known/openid-configuration',installation)).json();
      assert.equal(metadata.issuer,origin);
      assert.equal(metadata.authorization_endpoint,origin+'/oauth/identity/authorize');
-     assert.equal(metadata.jwks_uri,origin+'/.well-known/jwks.json');
+     assert.equal(metadata.jwks_uri,origin+model.openid.jwksPath);
      assert.ok(metadata.scopes_supported.includes('openid'));
-     const served=await publicKeys(worker,installation);
+     // J-25 consumes the exact namespace bytes, including their ETag.
+     // OpenID discovery must independently lead to the active issuer keys.
+     const auth=await (await read(worker,'/.well-known/oauth-authorization-server',installation)).json();
+     assert.equal(auth.jwks_uri,origin+'/.well-known/jwks.json');
+     const response=await read(worker,new URL(auth.jwks_uri).pathname,installation);
+     assert.equal(await response.text(),namespace);
+     assert.equal(response.headers.get('etag'),'"blake3:'+Buffer.from(blake3(Buffer.from(namespace))).toString('hex')+'"');
+     const served=(await (await read(worker,new URL(metadata.jwks_uri).pathname,installation)).json()).keys;
+     assert.equal(served.length,expected.length);
      for(const jwk of expected){
-       assert.deepEqual(served.filter(k=>k.kid===jwk.kid),[{...jwk,ext:true,key_ops:['verify']}]);
+       assert.deepEqual(served.filter(k=>k.kid===jwk.kid),[jwk]);
      }
      const page=await read(worker,authorize,installation);
      assert.match(await page.text(),/id="policy"/);
    },
    async archived(worker,pin){
+     const removed=await worker.fetch(new Request(origin+model.openid.jwksPath,{redirect:'error'}));
+     assert.equal(removed.headers.get('x-prism-installation'),pin);
+     assert.equal(removed.headers.get('cache-control'),'no-store');
+     assert.ok(!removed.ok,'Retired OpenID keys are still served');
      const served=await publicKeys(worker,pin);
      assert.ok(served.length>0);
      for(const jwk of expected)assert.ok(!served.some(k=>k.kid===jwk.kid));

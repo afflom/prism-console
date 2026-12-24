@@ -56,13 +56,18 @@ export async function switchReview({origin,plan,s,raw,receipt}){
    assert.ok((await old.text()).includes(root+'action.mjs'));
    const services=process.argv.includes('--publisher-identity')
      ?await (await import('./publisher-switch-identity.mjs')).switchIdentity({
-       origin,installation:plan.bundleSha256,directory,key:h.servingKey,privateKey})
+       origin,installation:plan.bundleSha256,directory,key:h.servingKey,privateKey,
+       namespace:JSON.parse(raw).assets['/.well-known/jwks.json'].bodyText})
      :undefined;
    try{
      const next={archive,candidate:raw,policy,queue,...(services?{identity:services.identity}:{})};
      state={...next,queue:{...queue,promotion:undefined}};
      assert.equal((await get(publisher)).status,503);
-     if(services)assert.equal((await get(publisher,services.authorize)).status,503);
+     if(services){
+       for(const path of [services.authorize,'/.well-known/jwks.json','/oauth/identity/jwks.json']){
+         assert.equal((await get(publisher,path)).status,503);
+       }
+     }
      assert.equal(sha(selectServingBytes(policy,archive,raw,queue)),plan.bundleSha256);
      state=next;
      const bundle=JSON.parse(raw),assets=Object.fromEntries(Object.entries(bundle.assets).map(([path,a])=>

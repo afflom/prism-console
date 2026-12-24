@@ -1637,3 +1637,26 @@ The archive index and MCP replies retained no-store. A fresh Chromium
 rollback. Both sessions found 29 anonymous MCP tools. This checks
 response policy and readback. The separate J-09 browser capture in #34
 exercises the service worker itself.
+
+### MCP namespace and OpenID discovery after promotion
+
+The earlier issuer rehearsal checked for the two issuer keys on the
+namespace endpoint. With identity enabled, that endpoint returned six
+keys and lost its ETag. The existing J-25 verifier refused this response
+on the reviewed installation. With identity disabled it passed.
+
+With #34 at aec0d6c9, run the earlier inventory-browser rehearsal with
+`--publisher-switch --publisher-identity`. The check now follows both
+discovery documents. It matches the namespace response and BLAKE3 ETag
+against the selected asset. The separate OpenID endpoint must serve
+exactly the public issuer keys from the disposable model. Without signed
+promotion both key endpoints must refuse service. Rolling back must
+withdraw the issuer endpoint and restore the namespace keys.
+
+On 24 December 2026 I independently ran #27's J-25 verifier on the
+measured 2a16d462 installation with and without the issuer. Both
+passed. I also exercised the identity checks with the full signed
+queue fixture from `tests/stable-release.mjs`, including withheld
+promotion, warm and cold instances, withdrawal and rollback. This
+was a disconnected queue test. The earlier detached signing run
+predates this change. No public key rotation or promotion occurred.
