@@ -77,7 +77,7 @@ export async function observeStandardsRecords(profile='standards-records'){
 // Capacity measurements for a fixed local build. Keep this separate from
 // installation verification and the independent workspace review.
 export async function observeMeasurement(){
- const {reviewedChild,reviewedSource}=await import('../tests/measurement-inputs.mjs');
+ const {reviewedChild,reviewedSource,image}=await import('../tests/measurement-inputs.mjs');
  const raw=file('build/bundle.json');
  assert.equal(sha(raw),reviewedChild);
  const candidate=JSON.parse(raw);
@@ -92,8 +92,9 @@ export async function observeMeasurement(){
  assert.equal(reply.structuredContent.releaseReady,false);
  assert.ok(raw.equals(Buffer.from(JSON.stringify(reply.structuredContent.bundle))));
  const lib=JSON.parse(candidate.assets['/artifacts/prism-runtime-library.json'].bodyText);
+ const observer=image==='declared-successor'?{origin:'https://review.test',jwksPath:'/oauth/identity/jwks.json'}:undefined;
  return observeRecordPair(raw,candidate,{bundle:reviewedChild,kernel,assets:Object.keys(candidate.assets).length,
-   functions:lib.kernel.functions.length},reviewedSource);
+   functions:lib.kernel.functions.length},reviewedSource,observer);
 }
 
 async function observeRecordPair(raw,candidate,assembly,reviewedSource,installation){

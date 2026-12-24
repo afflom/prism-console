@@ -46,6 +46,11 @@ if(trial==='replay'||records){
  for(const args of Object.values(suites))if(args[0]==='--factor')args[0]='--'+trial;
  suites['factor-observe']=['--'+trial];
 }
+const sdkMeasurement=measurement&&image==='declared-successor';
+if(sdkMeasurement){
+ suites['successor-peer']=['--measurement','--passkey','--modeled-peer'];
+ suites.onboarding.push('--passkey-only');
+}
 if(workspace){
  if(originPaths){
    suites['passkey-observation']=['--workspace','--passkey','--passkey-only'];
@@ -65,7 +70,7 @@ try{
  fs.mkdirSync(local);
  fs.cpSync('tests',path.join(dir,'tests'),{recursive:true});
  for(const name of ['verifier','bootstrap','package.json','package-lock.json'])fs.cpSync(path.join(root,name),path.join(dir,name),{recursive:true});
- if(originPaths){
+ if(originPaths||sdkMeasurement){
    fs.mkdirSync(path.join(dir,'publisher'));
    fs.copyFileSync('publisher/storage.mjs',path.join(dir,'publisher/storage.mjs'));
  }
@@ -91,13 +96,14 @@ try{
    const p=path.join(out,name+'.json');
    if(fs.existsSync(p)&&JSON.parse(fs.readFileSync(p)).bundleSha256===reviewedChild)fs.copyFileSync(p,path.join(local,name+'.json'));
  }
+ if(sdkMeasurement&&selected.includes('onboarding'))selected.splice(selected.indexOf('onboarding'),0,'successor-peer');
  for(const name of selected.length?selected:Object.keys(suites)){
    assert.ok(Object.hasOwn(suites,name));
    if(name==='factor-observe')execFileSync('cp',['-al','node_modules',path.join(dir,'node_modules')]);
    console.log(name);
    const log=fs.openSync(path.join(out,name+'.log'),'w',0o600);
    try{
-     const test=['account','onboarding-progress','passkey-observation'].includes(name)?'onboarding':name;
+     const test=['account','onboarding-progress','passkey-observation','successor-peer'].includes(name)?'onboarding':name;
      const files=originPaths&&name==='factor-observe'?['--origin',...originPaths]:[];
      const run=spawnSync(process.execPath,['--max-old-space-size=2500','--expose-gc','tests/'+test+'.mjs',...suites[name],...files],{cwd:dir,stdio:['ignore',log,log]});
      if(!measurement&&records&&name==='factor-observe'&&run.status===0){

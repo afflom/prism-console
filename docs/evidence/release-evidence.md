@@ -1914,3 +1914,68 @@ Both failed the anchored byte comparison and signed submission checks.
 The [archived receiver replay](https://github.com/afflom/prism-console/pull/34#issuecomment-8015786482)
 also rejected the changed transcripts. A standards verdict alone cannot
 establish release eligibility.
+
+## SDK successor on the declared runtime
+
+The handoff browser produced 98ab664e from the b65ab7b1 input projected
+to 23d751bf. The [measurement](declared-successor-measurement.json)
+binds its own [witness](declared-successor/standards-conformance-witness.json)
+and [transcript](declared-successor/capability-conformance-transcript.json).
+These two documents are for the SDK successor only. They do not apply to
+the 497f1c97 release candidate.
+
+Run from the evidence branch's build/dispatch-model with the same locked
+dependencies, tools and prior capability-transcript-report.json as the
+declared runtime check above. Set BROWSER to the absolute dispatch-model
+directory on the browser branch at 6f9181bf with build/unsigned.json and
+build/publisher-unsigned-review.json. Set STABLE to the corresponding
+release directory at 3083d01e. The two commands below reconstruct the
+unmodified successor and a separate copy using the recorded pair.
+
+```sh
+node tests/sdk-measurement-input.mjs "$BROWSER"
+node tests/sdk-measurement-pair.mjs
+sha256sum build/declared-successor.json build/measured-successor.json
+```
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| declared-successor.json | 8,231,128 | 98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1 |
+| measured-successor.json | 8,260,174 | 5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70 |
+
+To measure again, use Node 22.23.2 and Chromium 141.0.7390.37.
+Keep the raw probe reports private.
+
+```sh
+export PRISM_MEASURE_IMAGE=declared-successor
+node tests/capability-transcript-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/release-image-review.mjs "$PRISM_MEASURE_IMAGE"
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The tests used disposable identities. The issuer, OAuth resource and signed
+peer comparison ran on the modeled review.test origin. The browser refused
+passkey registration there. A separate isolated browser check used the fixed
+prism.uor.foundation relying party and verified the device binding after
+reload. These observations do not establish a single hosted onboarding
+session. The transaction fixture accepted 174 parts for the 40 files
+outside the two evidence documents. Both engines passed the 36 standards
+profiles and all 11 capability checks. Fourteen signed submission cases
+were refused, including the intact pair without independent journey reviews.
+
+Run the archived receiver with the paired copy.
+
+```sh
+node --max-old-space-size=2700 "$STABLE/tests/parent-readback.mjs" "$PWD" \
+  --selected "$PWD/build/measured-successor.json" \
+  5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70 --require-complete
+```
+
+The archived 1.51.0 receiver verified all 395 individual records including
+218 bundle parts. No rows were missing. The full inventory SHA-256 was
+`c543820eb970f6fb53eae7a39d7c6ddc1d7a1945ed170a1b1cdbc08b85cb8afe`.
+The queue stayed unchanged. This does not show that an inline proposal
+fits the receiver, supply the detached receipts or authorize a browser
+submission. Independent journey evidence and publisher approval remain open.

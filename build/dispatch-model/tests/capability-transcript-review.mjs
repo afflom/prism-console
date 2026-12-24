@@ -28,13 +28,13 @@ const subjects={
  ...reviewPins
 };
 const image=process.argv[2]??'handoff-files-child';
-const privateLedger=['publisher-studio-ownership','installed-successor'].includes(image);
+const privateLedger=['publisher-studio-ownership','installed-successor','declared-successor'].includes(image);
 assert.ok(Object.hasOwn(subjects,image)&&process.argv.length<=(privateLedger?4:3),'Unknown capability review image');
 const prefix=image==='handoff-files-child'?'':image+'-';
 const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
 const bundle=JSON.parse(raw);
 assert.equal(sha256(raw),subjects[image]);
-const declared=image==='declared-runtime';
+const declared=['declared-runtime','declared-successor'].includes(image);
 const definitions=extractProtocolChecks(bundle);
 const advertised=deriveAdvertisedCapabilities(bundle);
 const subject=capabilitySubject(bundle,raw);
@@ -121,7 +121,7 @@ for(const engine of ['native','portable']){
     issuerBinding:{publisher:'uor://uor.foundation',storage:createStorage()},
   }};
 }
-const origin=image==='installed-successor'?'https://bridge.test':'https://prism.uor.foundation';
+const origin=image==='declared-successor'?'https://review.test':image==='installed-successor'?'https://bridge.test':'https://prism.uor.foundation';
 async function http(engine,path,method='GET',headers={},body=null){
   const url=new URL(path.startsWith('http')?path:origin+path);
   const init={method,headers:{...headers}};

@@ -11,7 +11,10 @@ const {runKernelRequest}=host;
 const bootKernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'test');
 bootKernel.compiled=await host.compileKernel(bootKernel.wasmBytes);
 const sha256Hex=buf=>crypto.createHash('sha256').update(buf).digest('hex');
-import {capturedPosts} from './fixtures.mjs';
+import {capturedPosts,probeLedger} from './fixtures.mjs';
+const successor=sha256Hex(fs.readFileSync('build/bundle.json'))===reviewPins['declared-successor'];
+if(successor)Object.assign(bootKernel,probeLedger());
+const requestOrigin=successor?'https://review.test':'https://prism.uor.foundation';
 const {privateKey:affPriv}=crypto.generateKeyPairSync('ed25519'),{privateKey:bobPriv}=crypto.generateKeyPairSync('ed25519');
 const raw=key=>crypto.createPublicKey(key).export({format:'jwk'}).x;
 const bobPubRaw=raw(bobPriv),affPubRaw=raw(affPriv);
@@ -26,7 +29,7 @@ const makeBearerFor = (sub, pub, priv, extra = {}) => {
 };
 
 const callKernel = async (path, method, headers = {}, body = null) => {
-  const req = new Request(`https://prism.uor.foundation${path}`, {
+  const req = new Request(`${requestOrigin}${path}`, {
     method,
     headers: { "content-type": "application/json", ...headers },
     ...(body != null ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
@@ -340,7 +343,7 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
   console.log('Independent review of signed chunks',JSON.stringify(replay));
   fs.writeFileSync('build/stage-report.json',JSON.stringify(staged,null,2));
   console.log('Admission #10, rejected assets',JSON.stringify(failures));
-  const declaredRuntime=staged.bundleSha256===reviewPins['declared-runtime'];
+  const declaredRuntime=[reviewPins['declared-runtime'],reviewPins['declared-successor']].includes(staged.bundleSha256);
   assert.deepEqual(failures.map(([ap])=>ap),declaredRuntime?[]:['/artifacts/runtime-capabilities.json']);
   if(!declaredRuntime)assert.match(failures[0][2],/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN/);
 

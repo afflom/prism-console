@@ -13,7 +13,7 @@ export function challengeStaging(){
  if(measurement)assert.equal(record.bundleSha256,scope.reviewedChild);
  const result=inspectStaging(bundle,record,witness);
  assert.equal(result.assets,40);
- const declared=record.bundleSha256===reviewPins['declared-runtime'];
+ const declared=[reviewPins['declared-runtime'],reviewPins['declared-successor']].includes(record.bundleSha256);
  assert.equal(result.refused,declared?0:1);
  const accepted=record.files.flatMap(f=>f.parts).filter(x=>x.posted);
  assert.equal(accepted.length,result.written);

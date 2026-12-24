@@ -40,7 +40,7 @@ export async function refuseMeasurement({context,raw,copy,image,capabilityReport
    const envelope={payloadType,publicKeyRaw,payloadBase64:payload.toString('base64'),
      signatureBase64:sign(null,bytes,privateKey).toString('base64')};
    authenticateReview(envelope,expected,publicKey);
-   if(name==='measured pair'&&image==='declared-runtime'){
+   if(name==='measured pair'&&['declared-runtime','declared-successor'].includes(image)){
      const submission={files,final,envelope};
      const checkSignature=(authority=trust,data=submission)=>verifyReleaseSignature(context,raw,authority,data);
      const fingerprint=createHash('sha256').update(publicKey.export({format:'der',type:'spki'})).digest('hex');
@@ -63,9 +63,9 @@ export async function refuseMeasurement({context,raw,copy,image,capabilityReport
    const item=assets[path];
    assets[path]={...item,bodyText:JSON.stringify({...JSON.parse(item.bodyText),...change})};
  };
- await check('measured pair',()=>{},image==='declared-runtime'?/Missing independent journey reviews/:/Capability transcript reports a failure/);
+ await check('measured pair',()=>{},['declared-runtime','declared-successor'].includes(image)?/Missing independent journey reviews/:/Capability transcript reports a failure/);
  for(const [path,label] of [[w,'witness'],[t,'transcript']]){
-   if(image==='declared-runtime')await check(label+' missing',assets=>{delete assets[path]},/Missing evidence body/,path);
+   if(['declared-runtime','declared-successor'].includes(image))await check(label+' missing',assets=>{delete assets[path]},/Missing evidence body/,path);
    await check(label+' empty',assets=>assets[path]={...assets[path],bodyText:'{}'},
      path===w?/failed or pending/:/Failed capability tests/);
    await check(label+' pending',assets=>assets[path]=context.candidate.assets[path],/failed or pending/);

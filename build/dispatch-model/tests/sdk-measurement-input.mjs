@@ -1,0 +1,26 @@
+// Local SDK measurement. This is never a submission or a signing request.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {reviewPins} from './measurement-images.mjs';
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const [root]=process.argv.slice(2);
+assert.ok(root&&process.argv.length===3,'Supply the browser dispatch-model directory');
+const load=file=>import(pathToFileURL(resolve(root,file)));
+const {providerSelection}=await load('verifier/combined-origin.mjs');
+const {operatorDraft}=await load('tests/operator-successor.mjs');
+const {operatorSuccessor}=await load('verifier/agent-successor.mjs');
+const origin=providerSelection(['--candidate',reviewPins['declared-runtime']]);
+assert.equal(origin.projected,'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294');
+const image=readFileSync(resolve(root,origin.projectionPath));
+assert.equal(sha(image),origin.projected);
+const modelPath=resolve(root,'tests/combined-review-origin.json');
+const {bytes,edits}=await operatorDraft(root,{image,modelPath},origin);
+const expectedSource=JSON.parse(image).manifest.sourceBlake3;
+const child=operatorSuccessor(image,{edits,expectedSource},bytes);
+assert.equal(child.sha256,reviewPins['declared-successor']);
+assert.equal(sha(bytes),child.sha256);
+writeFileSync('build/declared-successor.json',bytes);
+console.log('Independent SDK successor',child.sha256,bytes.length);

@@ -12,7 +12,7 @@ import {reviewPins as pins} from './measurement-images.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const read=name=>readFileSync('build/'+name+'.json');
 const image=process.argv[2];
-const declared=image==='declared-runtime';
+const declared=['declared-runtime','declared-successor'].includes(image);
 assert.ok(Object.hasOwn(pins,image));
 const raw=read(image),candidate=JSON.parse(raw);
 assert.equal(sha(raw),pins[image]);
