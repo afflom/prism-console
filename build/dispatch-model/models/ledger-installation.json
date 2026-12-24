@@ -1,0 +1,30 @@
+{
+  "type": "uor.prism.ledger-installation.v1",
+  "origin": "https://prism.uor.foundation",
+  "publisher": "uor://uor.foundation",
+  "namespace": "uor://uor/containers",
+  "entry": "publisher/ledger/installation.mjs",
+  "operation": "openPrism",
+  "phases": [
+    {
+      "phase": "issuer",
+      "host": "publisher/foundation/host.mjs",
+      "authority": "uor.foundation.issuer-projection.v1",
+      "inputs": ["layout", "readIssuerHead", "readEnvelope"]
+    },
+    {
+      "phase": "activation",
+      "host": "publisher/ledger/host.mjs",
+      "authority": "pureKappaGenesis.replayRoleBindings",
+      "inputs": ["layout"]
+    }
+  ],
+  "fallback": false,
+  "grantModel": "models/ledger-transition.json",
+  "continuity": {
+    "commission": "publisher/ledger/commission.mjs",
+    "layout": "session-digest-u32be-mod-v1",
+    "reinitialize": false,
+    "recordsPublic": false
+  }
+}
