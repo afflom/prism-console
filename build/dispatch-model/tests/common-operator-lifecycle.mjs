@@ -47,6 +47,10 @@ try{
  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
  const authorizationKey=publicKey.export({format:'jwk'});
  const directory=fixtureDirectory();
+ // Staging pins the entire reviewer directory, including the exchange test actor.
+ const tapActor=generateKeyPairSync('ed25519');
+ const tapKey=tapActor.publicKey.export({format:'jwk'}).x;
+ directory.issuedCertificates.push(...fixtureDirectory({subject:'uor://tap-check',publicKey:{raw:tapKey},role:'contributor'}).issuedCertificates);
  const retention=process.argv.includes('--machine-capture');
  const actors=new Map();
  if(retention){
@@ -170,11 +174,7 @@ try{
      headers:{'content-type':'application/json',authorization:'Bearer invalid'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ userAgents }'}}})}))).status,401);
    assert.equal(exchanges.length,beforeTap);
-   const tapActor=generateKeyPairSync('ed25519');
-   const tapKey=tapActor.publicKey.export({format:'jwk'}).x;
-   const tapDir=structuredClone(directory);
-   tapDir.issuedCertificates.push(...fixtureDirectory({subject:'uor://tap-check',publicKey:{raw:tapKey},role:'contributor'}).issuedCertificates);
-   await running.gateway.reopen(tapDir,running.gateway.nextSequence);
+   await running.gateway.reopen(structuredClone(directory),running.gateway.nextSequence);
    const tapMsg='uor1.'+Buffer.from(JSON.stringify({sub:'uor://tap-check',publicKeyRaw:tapKey,aud:model.origin+'/mcp',iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const tapBearer='Bearer '+tapMsg+'.'+sign(null,Buffer.from(tapMsg),tapActor.privateKey).toString('base64url');
    const authMcp=await running.route.fetch(new Request(model.origin+'/mcp',{method:'POST',
