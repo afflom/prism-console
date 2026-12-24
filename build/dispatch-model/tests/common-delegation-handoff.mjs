@@ -19,9 +19,8 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {canonical} from '../verifier/canonical.mjs';
 import {verifyReceipt} from '../verifier/publisher-receipt.mjs';
-import {reviewHostedDelegation} from '../verifier/mcp-delegation.mjs';
-import {account,delegationJourney} from './mcp-delegation-journey.mjs';
 import {retainedConfiguration} from './mcp-delegation-hosted.mjs';
+import {reviewDelegation} from './replay-delegation.mjs';
 
 const bridgeArg=process.argv[2];
 assert.ok(bridgeArg,'Usage: node tests/common-delegation-handoff.mjs <prism-34-dispatch-model-dir>');
@@ -142,49 +141,34 @@ try{
   );
   console.log('2. retainedConfiguration --oauth-keys checks passed (missing/wrong/unrelated refused; valid reaches member-report check)');
 
-  // 3. Full end-to-end delegationJourney with real --permission SDK child process on f2d080a8 mountTestnet.
-  const alice=account('owner-'+randomBytes(4).toString('hex'));
-  const bob=account('other-'+randomBytes(4).toString('hex'));
-  const seen={checked:0,off:0};
-  const worker={
-    authorization:installed.authorization,
-    async current(request){
-      const response=await slot.fetch(request);
-      seen.checked++;
-      if(response.headers.get('x-prism-ledger')!==pins.ledgerSha256||response.headers.get('x-prism-installation')!==imageSha256){
-        seen.off++;
-        throw Error('Ledger or installation mismatch');
-      }
-      return response;
-    }
-  };
-  // Negative control: unaudienced direct bearer on bound f2d080a8 /mcp must return 401.
-  const noAud='uor1.'+Buffer.from(JSON.stringify({sub:bob.subject,publicKeyRaw:bob.publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-  const anonKey=generateKeyPairSync('ed25519');
-  const badPayload='uor1.'+Buffer.from(JSON.stringify({sub:'uor://no-aud',publicKeyRaw:anonKey.publicKey.export({format:'jwk'}).x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
-  const badRes=await slot.fetch(new Request(model.origin+'/mcp',{
-    method:'POST',
-    headers:{'content-type':'application/json',authorization:'Bearer '+badPayload+'.'+sign(null,Buffer.from(badPayload),anonKey.privateKey).toString('base64url')},
-    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'who_am_i',arguments:{}}})
-  }));
-  assert.equal(badRes.status,401,'Unaudienced direct bearer must be refused 401 on bound common slot');
-  assert.ok(noAud.startsWith('uor1.'));
-
-  const manifest=JSON.parse(JSON.parse(bytes).assets['/mcp-manifest.json'].bodyText);
-  const result=await delegationJourney({
-    engine:'network',manifest,alice,bob,worker,
+  // 3. Verify reviewDelegation (tests/replay-delegation.mjs) negative controls
+  //    and full end-to-end J-33 run on f2d080a8 mountTestnet.
+  await assert.rejects(
+    reviewDelegation({bytes,installation:{...verified,origin:'https://other.test'},authorization:requestDoc.authorization,gateway:r=>slot.fetch(r),restart:async()=>{}}),
+    /Authorization origin differs/
+  );
+  await assert.rejects(
+    reviewDelegation({bytes,installation:{...verified,imageSha256:'0'.repeat(64)},authorization:requestDoc.authorization,gateway:r=>slot.fetch(r),restart:async()=>{}}),
+    /Bundle bytes differ/
+  );
+  await assert.rejects(
+    reviewDelegation({bytes,installation:verified,authorization:requestDoc.authorization,
+      gateway:async()=>{return new Response('{}',{status:401,headers:{'x-prism-ledger':'0'.repeat(64),'x-prism-installation':imageSha256}});},
+      restart:async()=>{}}),
+    /Unaudienced control ledger mismatch/
+  );
+  const delegation=await reviewDelegation({
+    bytes,
+    installation:verified,
+    authorization:requestDoc.authorization,
+    gateway:req=>slot.fetch(req),
     restart:async()=>{slot=await slot.reopen(directory);}
   });
-  const {version}=JSON.parse(readFileSync('node_modules/@modelcontextprotocol/sdk/package.json','utf8'));
-  const report={
-    type:'prism.mcp-delegation.hosted.v1',scope:'publisher-testnet',
-    environment:{bundleSha256:installed.imageSha256,ledger:installed.ledger,responsesChecked:seen.checked,responsesOffLedger:seen.off},
-    client:{name:'@modelcontextprotocol/sdk',version,separateProcess:true},
-    result
-  };
-  reviewHostedDelegation(report,installed,'publisher-testnet');
-  assert.equal(seen.off,0);
-  console.log(`3. Full J-33 delegationJourney passed on f2d080a8 mountTestnet (${seen.checked} ledger/installation-checked responses, 0 off-ledger, unaudienced control 401)`);
+  assert.equal(delegation.id,'J-33');
+  assert.equal(delegation.scope,'publisher-testnet');
+  assert.equal(delegation.responsesOffLedger,0);
+  assert.equal(delegation.unaudiencedStatus,401);
+  console.log(`3. reviewDelegation passed on f2d080a8 mountTestnet (${delegation.responsesChecked} ledger/installation-checked responses, 0 off-ledger, unaudienced control 401, 3 wrapper controls refused)`);
 }finally{
   await slot?.close();
   rmSync(dir,{recursive:true,force:true});
