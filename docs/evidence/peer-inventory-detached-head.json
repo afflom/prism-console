@@ -1,0 +1,20 @@
+{
+  "scope": "Live unsigned MCP assembly",
+  "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+  "bundleSha256": "9f5b820cff07097bf2d9c7cc4a837716daaebf32b46ea2f031c83370f51cc782",
+  "form": "detached",
+  "archiveSha256": "f02276480b0ee8ef20fe59be666f7b043659ff9971354d37c1513ed68576a389",
+  "archiveBytes": 2100845,
+  "kernelSha256": "41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730",
+  "controller": "7.8.0",
+  "targetVersion": "1.52.0",
+  "kernelBytes": 1547417,
+  "bundleParts": 56,
+  "inventoryRows": 234,
+  "descriptorBlake3": "blake3:f1200c7f508ad2ad660a7fb3c489876a8a240fb11bce0835bd0f28476a5d6b77",
+  "payloadSha256": "e7998e53c4311a1bb117059bdbd72c4c22a0f024ceec57be7a99f466cb1d36c5",
+  "dssePaeSha256": "1db4b765764768e9607af37725dbe34db080dca6431e44d76f2be577ac87c030",
+  "signed": false,
+  "staged": false,
+  "submitted": false
+}

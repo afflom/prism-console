@@ -1660,3 +1660,43 @@ queue fixture from `tests/stable-release.mjs`, including withheld
 promotion, warm and cold instances, withdrawal and rollback. This
 was a disconnected queue test. The earlier detached signing run
 predates this change. No public key rotation or promotion occurred.
+
+### Measured peer inventory, 24 December 2026
+
+The [live unsigned preparation](peer-inventory-detached-head.json) covers
+the 8,291,171-byte measurement from #34 at 08628c37. The 1.51.0 MCP
+receiver returned the independently computed descriptor, signing input
+and kernel head for that distribution. The stable parent and policy
+matched before and after preparation. No public staging, signing,
+submission or promotion occurred.
+
+To reproduce the comparison with #38 at 7a7eafd9 and #34 at 08628c37
+combined, start in build/dispatch-model with peer-inventory.json in build.
+
+```sh
+pending=ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9
+measured=9f5b820cff07097bf2d9c7cc4a837716daaebf32b46ea2f031c83370f51cc782
+node tests/sdk-measurement-pair.mjs peer-inventory
+node tests/parent-head.mjs . build/measured-peer-inventory.json "$measured" --live --detached
+node --max-old-space-size=4200 tests/parent-receiver-control.mjs \
+  --measured-runtime --review --delegated --signing --signing-browser \
+  --publisher-switch --publisher-identity --pair build/peer-inventory.json \
+  ../../docs/evidence/peer-inventory-measurement.json \
+  build/measured-peer-inventory.json "$pending" "$measured"
+```
+
+The last command runs offline with disposable identities and an isolated
+ledger. Node 22.23.2 and Chromium 151.0.7922.34 verified 234 records
+plus one index record. The operator submitted three file groups and one
+release group in this rehearsal. Their respective counts were 60, 60,
+48 and 67, with payloads of 69,809, 68,807, 54,638 and 76,360 bytes.
+Only the release group carries the head.
+
+The publisher refused the installation without a promotion. After
+approval and activation, the test matched all 42 files and the kernel.
+Warm and cold instances passed account, admission, consent and issuer
+discovery checks. Rollback restored the archive and withdrew the issuer
+and temporary signing route. This verifies the mechanism on measured
+bytes. The retained installation, independent publisher review and
+public queue still need their own receipts. Recheck the final digest
+before staging.
