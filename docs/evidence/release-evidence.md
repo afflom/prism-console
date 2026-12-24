@@ -2244,3 +2244,41 @@ document bodies changed. The independent Testnet staging reviewer in #27
 computed the identical 7408e923 distribution from the successor probes.
 This is a disposable staging review. Both reports keep releaseReady false
 pending complete journey evidence and publisher authorization.
+
+### Per-installation private MCP OAuth binding (`common-mcp.json`)
+
+Built as a separate named successor from `common-signal.json`
+(`ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501`)
+without altering existing pins (`ed65d835` / `80a3fba7` / `66784b21` /
+`7408e923`), `common-host.mjs`, `src/installation-origin.js`, or stable
+defaults (`installation === null`).
+
+| Artifact | SHA-256 | Bytes | Kernel SHA-256 | Source BLAKE3 |
+| --- | --- | ---: | --- | --- |
+| `common-mcp.json` | `897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f` | 8,255,870 | `2872e1b762ebc2e3424309e581bfd1a3f4756ce5fc5bfcd7e77c31039e69bf54` | `blake3:e4004ac73053223fae66d798f820cf7e1af46335a79f27b3e0f9308bb8ae85e2` |
+
+`src/installation-mcp.js` and `bootstrap/common-mcp.mjs` bind
+`installationOrigin`, `installationClient`, and `requireAudience` solely
+from the trusted `installation` binding in `publisherHost(installation)`
+(never from request headers, query parameters, or bodies). When
+`publisher/common-slot.mjs` receives an explicit reviewed
+`authorization` binding (`origin`, `resource`, `clientId`, `redirectUri`,
+Ed25519 public `key` with `kid` and no `d`), it exposes only the
+allowlisted MCP OAuth routes and serves slot-bound discovery metadata,
+JWKS, and `WWW-Authenticate` headers. Without `authorization`, private
+slots remain fail-closed (`503`, `cache-control: no-store`).
+
+**Direct-credential `aud` contract on bound private MCP slots:**
+`Authorization: Bearer uor1.` tokens (both PKCE and direct) MUST carry
+`aud` equal to `<origin>/mcp` or `<origin>` (ignoring trailing slashes).
+Unaudienced, foreign-origin, and stable (`https://prism.uor.foundation`)
+credentials are refused with `401` and the slot's
+`WWW-Authenticate` metadata URI.
+
+```sh
+node bootstrap/common-mcp.mjs
+node tests/common-mcp-slot.mjs
+```
+
+No live provider sign-in, hosted deployment, or stable promotion is
+claimed by these disposable controls.
