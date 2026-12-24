@@ -2473,3 +2473,13 @@ reopen with native compilation unavailable. Only a complete run invokes
 reviewPublisherMachine. All signed captures stay in process and use
 disposable credentials and an isolated database. A partial run provides
 no evidence of full coverage or a hosted installation.
+
+### Four edits on the audience-bound parent
+
+The first observation timed out. Repeating factor-observe alone with
+the original timeout and the same prerequisites completed successfully.
+The successor 8664246e passed 36 standards, seven directory substitution
+controls and 14 signed refusal controls. The browser staging reviewer and
+`node tests/sdk-measurement-pair.mjs bound-successor` independently
+produced e285aa5687e0e8bf2db20853b95a7e93b5561198812a3b32b408673f0024c75d.
+The attached image is 8,289,659 bytes. Its releaseReady flag remains false.

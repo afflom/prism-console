@@ -8,6 +8,7 @@ import {reviewPins} from './measurement-images.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const pairs={
+ 'bound-successor':['measured-bound-successor','e285aa5687e0e8bf2db20853b95a7e93b5561198812a3b32b408673f0024c75d'],
  'bound-browser':['measured-bound-browser','0b2b8e72436a4f4c1f07f644f44e3e6252160603e0044c0d4d453fd8513d42a1'],
  'parent-successor':['measured-parent-successor','017d1c0e3e4584d4c0eee65561670a1123a965a3abc1663774e3e101858cc80f'],
  'common-signal':['measured-signal','66784b21f0336dc37e9abe2e8d93a6cb406c8bb961bd5050a2bfc8694a5f4434'],
