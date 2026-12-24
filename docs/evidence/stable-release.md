@@ -1761,3 +1761,43 @@ key and non-maintainer refusals, unchecked confirmations, wrong digest
 prefixes, non-canonical statements, wrong predicate/scope/route
 requests, zero outbound statement/PAE/envelope traffic, and preservation
 of non-extractable custody.
+
+#### Selecting evidence signing through `openReleasePublisher`
+
+Use the same `openReleasePublisher` entry in `publisher/release-entry.mjs`
+and the same active maintainer; do not introduce a separate host, route,
+or approval step. Bind only the public-commitment plan bytes and their
+independently verified SHA-256 (keep `statement.json`, `request.pae`,
+and the signed envelope private and local):
+
+```js
+import {
+  bindEvidenceSigningPlan,
+  bindSigningPlan,
+  openReleasePublisher,
+} from './publisher/release-entry.mjs'
+
+const evidenceSigning = bindEvidenceSigningPlan(evidencePlanBytes, evidencePlanSha256)
+let current = { ...pinnedArchiveSnapshot, evidenceSigning }
+const entry = openReleasePublisher({ origin, snapshot: () => current })
+
+// After the maintainer downloads and hands off the private evidence envelope,
+// atomically replace evidenceSigning with the later release signing plan:
+const signing = bindSigningPlan(releasePlanBytes, releasePlanSha256)
+current = { ...pinnedArchiveSnapshot, signing }
+
+// On cancellation/rollback: restore { ...pinnedArchiveSnapshot } (neither key).
+// On cutover: switch policy.route.mode to 'reviewed' (neither key).
+```
+
+`openReleasePublisher` enforces strict mutual exclusion (`evidenceSigning`
+and `signing` together return `503`), rejects forged/swapped bindings or
+changed archive bytes (`503`), returns `503` if a snapshot transition
+races an in-flight read, serves `/evidence-signing/*` only while
+`evidenceSigning` is active on the pinned 1.51.0 archive (`404 no-store`
+after replacement, cancellation, or cutover on both warm and cold
+workers), and never serves `statement.json` or `request.pae`.
+`tests/evidence-signing-entry.mjs` verifies the full lifecycle
+(`archive` → `evidence` → replacement → `release` → cancel/rollback →
+cutover) against disposable fixtures (including an optional Chromium
+smoke check when `CHROMIUM` is set).
