@@ -26,7 +26,7 @@ export function assemble(input,destination){
    'publisher/foundation/storage.mjs'
  ];
  const shared=new Set(['issuer-snapshot.mjs','partitions.mjs','runtime.mjs','storage.mjs']);
- const files=['README.md','attested.mjs','import.mjs','host.mjs','issuer-snapshot.mjs','partitions.mjs','projection.mjs',
+ const files=['README.md','attested.mjs','first-appointment.mjs','import.mjs','host.mjs','issuer-snapshot.mjs','partitions.mjs','projection.mjs',
    'provision.mjs','publish.mjs','readiness.mjs','runtime.mjs','serve.mjs','storage.mjs',
    ...issuerFiles.map(name=>'issuer/'+name)];
  for(const file of files.sort()){

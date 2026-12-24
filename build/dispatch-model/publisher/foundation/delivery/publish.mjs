@@ -2,17 +2,18 @@
 // loading or publisher state is accepted by the service entry point.
 import {DatabaseSync} from 'node:sqlite';
 import {constants,openSync,fstatSync,lstatSync,closeSync,realpathSync,fchmodSync,fchownSync,
-  fsyncSync,readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
+  fsyncSync,readFileSync,writeFileSync,renameSync,unlinkSync,readdirSync,linkSync} from 'node:fs';
 import {join,isAbsolute,dirname} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {publisherHost} from './host.mjs';
+import {readAttestation} from './attested.mjs';
 import {validateHead,follows} from './issuer-snapshot.mjs';
 
 const {PRIVATE_DIRECTORY,readDirectory}=publisherHost(null);
 const check=x=>{if(!x)throw Error('Projection publication refused')};
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-function destination(root){
+function destination(root,firstUse){
  check(isAbsolute(root)&&root===realpathSync(root));
  const uid=process.geteuid(),directory=lstatSync(root);
  check(directory.uid===uid&&(directory.mode&0o7777)===0o750);
@@ -40,7 +41,11 @@ function destination(root){
        fsyncSync(file);
      }finally{closeSync(file)}
      recheck?.();
-     renameSync(path,join(root,name));
+     if(firstUse){
+       // Link a fully synced, private inode without ever replacing a name.
+       linkSync(path,join(root,name));
+       unlinkSync(path);
+     }else renameSync(path,join(root,name));
    }catch(error){try{unlinkSync(path)}catch{}throw error}
    const parent=openSync(root,constants.O_DIRECTORY|constants.O_RDONLY|constants.O_NOFOLLOW);
    try{fsyncSync(parent)}finally{closeSync(parent)}
@@ -51,16 +56,25 @@ function destination(root){
 // Local SQLite locking is released by the OS even if an importer exits.
 // This private empty file coordinates CLI and journal writers. The durable
 // watermark remains in current.json and the grant database.
-function serialized(root,work){
- const target=destination(root);
- const path=join(root,'.projection-writer.sqlite');
- const fd=openSync(path,constants.O_CREAT|constants.O_RDWR|constants.O_NOFOLLOW|constants.O_NONBLOCK,0o600);
+function serialized(root,work,firstUse=false){
+ const target=destination(root,firstUse);
+ const lock='.projection-writer.sqlite',path=join(root,lock);
+ if(firstUse)check(readdirSync(root).length===0);
+ const flags=constants.O_CREAT|constants.O_RDWR|constants.O_NOFOLLOW|constants.O_NONBLOCK;
+ const fd=openSync(path,firstUse?flags|constants.O_EXCL:flags,0o600);
  try{
    const info=fstatSync(fd);
    check(info.uid===process.geteuid()&&info.isFile()&&info.nlink===1&&(info.mode&0o7777)===0o600);
    const db=new DatabaseSync(path);
    try{
+     // The first BEGIN on a new SQLite file can create its own rollback
+     // journal. This connection only holds the OS lock and stores no data.
+     // Keep all real filesystem entries subject to the pristine-root check.
+     if(firstUse)check(db.prepare('PRAGMA journal_mode=MEMORY').get().journal_mode==='memory');
      db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
+     // Recheck under the same writer lock used by ordinary feed updates.
+     // Even an unreferenced body or an old withdrawal blocks first use.
+     if(firstUse)check(same(readdirSync(root),[lock]));
      return work(target);
    }finally{db.close()}
  }finally{closeSync(fd)}
@@ -83,9 +97,28 @@ function withdraw(root){
  });
 }
 
-// Called by trusted issuer code only. The CLI verifies the signed envelope
-// before entering this function. The journal verifies under its transaction.
-export function commitProjection(root,{head,directory,issuedAt,expiresAt}){
+// First use is available only after verifying the installed publisher pin.
+// The signed issuer attests human status upstream. The projection supplies
+// an active personal subject and carries no independent proof of humanity.
+export function commitAttestation(root,envelope,options={}){
+ check(options!==null&&typeof options==='object'&&!Array.isArray(options)&&
+   Object.keys(options).every(k=>k==='firstUse'));
+ const firstUse=Object.hasOwn(options,'firstUse')?options.firstUse:false;
+ check(typeof firstUse==='boolean');
+ const certificate=JSON.parse(readFileSync(new URL('./issuer/models/issuer-certificate.json',import.meta.url)));
+ const verified=readAttestation(envelope,certificate);
+ if(firstUse){
+   const rows=verified.directory.issuedCertificates;
+   check(rows.length===1&&rows[0].certificate.role==='maintainer');
+ }
+ storeProjection(root,verified,firstUse);
+}
+
+// Existing issuer journal updates still use their own authenticated transaction.
+export function commitProjection(root,projection){
+ storeProjection(root,projection,false);
+}
+function storeProjection(root,{head,directory,issuedAt,expiresAt},firstUse){
  validateHead(head,PRIVATE_DIRECTORY);
  const body=Buffer.from(JSON.stringify(directory));
  check(body.length<=4194304&&sha(body)===head.directorySha256);
@@ -100,6 +133,7 @@ export function commitProjection(root,{head,directory,issuedAt,expiresAt}){
  recheck();
  serialized(root,({existing,replace})=>{
    const previous=existing('current.json',16384);
+   if(firstUse)check(previous===undefined);
    if(previous){
      const prior=JSON.parse(previous);
      follows(head,validateHead(prior.head,PRIVATE_DIRECTORY));
@@ -111,11 +145,12 @@ export function commitProjection(root,{head,directory,issuedAt,expiresAt}){
    const pointer=Buffer.from(JSON.stringify({head,issuedAt,expiresAt}));
    check(pointer.length<=16384);
    const name=head.directorySha256+'.json',stored=existing(name,4194304);
+   if(firstUse)check(stored===undefined);
    if(stored)check(same(stored,body));
    else replace(name,body,recheck);
    recheck();
    if(!same(previous,pointer))replace('current.json',pointer,recheck);
- });
+ },firstUse);
 }
 
 export async function publishCurrent({authority,root,lease}){

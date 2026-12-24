@@ -1,6 +1,6 @@
-# Prism 1.52.0 Foundation issuer · revision 3 candidate
+# Prism 1.52.0 Foundation issuer · revision 4 candidate
 
-Revision 3 adds a signed feed for the complete Foundation membership projection and retains the reader for signed account enrollment records and the 1.52 model fragments that define their ledger lookups. The released host and signed guest remain unchanged. An enrollment identifies a person. Foundation appointments and the authority to approve them still come from the issuer.
+Revision 4 prepares the first Foundation appointment from signed enrollment evidence and supports a guarded first import. Existing deployments can continue receiving complete membership updates through the signed feed or journal. The released host and signed guest remain unchanged. An enrollment identifies a person. Foundation appointments and the authority to approve them still come from the issuer.
 
 This package supplies the byte-identical published host, a read-only issuer projection reader, a durable grant adapter and a private Unix HTTP socket. Linux with Node 22.23.2 and its built-in SQLite is the tested runtime. The host resolves the signed kernel and public content through the existing UOR resolver. The package contains no account data, appointment seeds, provisioning credentials, embedded private state or network routing configuration.
 
@@ -32,6 +32,37 @@ The projection directory must be canonical and absolute, owned by the trusted is
 | grantContinuity | prior-authorizations-excluded, issued only after checking the history of all included grants |
 
 The signed guest cannot distinguish appointment epochs for the same key. The issuer must withhold each affected key while an earlier code, session or delegation could revive authority after elevation or reappointment. Other approved members can remain active. A manually inserted continuity marker cannot establish safety. Maintain an independent current checkpoint across disasters so simultaneous rollback of publisher and grant state cannot reset the floor.
+
+## First Foundation maintainer
+
+If an approved roster already exists, use the complete current roster through the feed or the journal below. A missing binding, an empty directory or a failed lookup does not establish that the Foundation has never made appointments. First enrollment applies only when the publisher has independently established that the first grant is the complete roster.
+
+1. The issuer obtains the verified active human enrollment, the approved appointment for that same public key and subject, the current authority checkpoint, its durable journal receipt and the validity interval. Check the appointment against all three namespaces in the membership model. A browser profile, release signature or DNS key alone conveys no role.
+2. Run the preparer with these inputs on a private pipe. It emits an unsigned canonical statement for review. No private key or deployment credential belongs in the input. The statement contains the directory and must stay in the issuer process.
+3. The issuer checks the current head, the grant history and the authorization for the appointment before attesting the exact statement. The preparer cannot authenticate the freshness of data on stdin. The importer checks the result against the pinned Foundation certificate. A human sign-in alone cannot issue a Foundation attestation.
+4. Deliver the attested envelope to the first-use importer on a new protected projection root. It verifies and commits under the same writer lock as later updates. A second first-use import must fail. Resume ordinary feed delivery when the first installation has succeeded.
+
+```sh
+# Issuer review stage, with evidence on stdin and the unsigned statement on stdout
+node "$RELEASE/first-appointment.mjs"
+
+# Installation stage, with the separately authorized Foundation envelope on stdin
+node "$RELEASE/import.mjs" --first-use "$PROJECTION"
+```
+
+The preparer accepts one UTF-8 JSON object of at most 12 MiB. Its output is the exact canonical UTF-8 statement, without a trailing newline. A programmatic caller can import `prepareFirstAppointment` from `first-appointment.mjs` and encode its result with `canonical` from `issuer/verifier/canonical.mjs`.
+
+| Input field | Source |
+| --- | --- |
+| `enrollment` | Current result from the enrollment reader below, including the original account envelope and digest. |
+| `head` | Current projection head as defined above. The preparer computes `directorySha256` and checks it if supplied. |
+| `issuedAt`, `expiresAt` | Current issuer lease in Unix seconds. |
+| `appointment.head`, `appointment.receipt` | Authority checkpoint and independent receipt at the same revision and log index. |
+| `appointment.mandate` | Issuer mandate with `issuer`, `scope`, `canAppoint`, `revoked`, `authorityKappa` and `bindingHead`. |
+| `appointment.appointments` | Complete single-entry roster with `issuer`, `subject`, `publicKey.raw`, `role`, `epoch`, `scope`, `human` and `revoked`. |
+| `appointment.maintainerCount`, `appointment.grantContinuity` | Independently checked count and continuity determination at this receipt. |
+
+Treat these as separate pipeline stages. Never pass the unsigned output directly to the importer. This path does not create an account, initialize the grant store, grant approval, sign a statement or publish to the network.
 
 ## Receive confirmed changes through a private signed feed
 
@@ -83,7 +114,7 @@ The issuer supplies two authenticated ledger operations. The reader checks both 
 
 The package contains no ledger endpoint credentials or authority to issue receipts. Retain the issuer’s current checkpoint independently. The service preflight below checks public availability only.
 
-## First use only
+## Grant store initialization
 
 Use this step only when the deployment has never held grants. Absence of a file or a failed lookup does not establish first use. Never provision a replacement for an existing, unavailable or lost database. Verify release integrity before invoking any module.
 

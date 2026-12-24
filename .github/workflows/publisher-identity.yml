@@ -99,23 +99,23 @@ jobs:
           set -euo pipefail
           export PRISM_PUBLIC_MODEL_FILE="$RUNNER_TEMP/served-workspace.json"
           curl -q --fail --silent --show-error --retry 1 --max-time 40 --max-filesize 6291456 --compressed https://prism.uor.foundation/artifacts/prism-workspace-source.json -o "$PRISM_PUBLIC_MODEL_FILE"
-          node --test --test-concurrency=1 tests/authority-enrollment.mjs tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs publisher/foundation/delivery/prepare.test.mjs publisher/foundation/attested.test.mjs publisher/foundation/import.test.mjs
+          node --test --test-concurrency=1 tests/authority-enrollment.mjs tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs publisher/foundation/delivery/prepare.test.mjs publisher/foundation/attested.test.mjs publisher/foundation/import.test.mjs publisher/foundation/first-appointment.test.mjs
           output="$RUNNER_TEMP/Prism-Foundation-1.52.0-Issuer"
           node publisher/foundation/delivery/prepare.mjs publisher/cloudflare/worker/shim52.mjs "$output"
           (
             cd "$output"
-            echo '8b11a4b98a2fd652c181d84ad77fcbffa25b156705629dd21ba8a77f24ae1f52  SHA256SUMS' | sha256sum --check
+            echo 'c1016b5d91f0cc43570e51e626fdfb37d85b9d1e6c8117976de11bedba8cd186  SHA256SUMS' | sha256sum --check
             sha256sum --check SHA256SUMS
           )
           cd "$RUNNER_TEMP"
           tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -cf - Prism-Foundation-1.52.0-Issuer | gzip -n -9 > issuer.tar.gz
-          echo 'f1505e92cbf4251862bc606f0cfb5b41b390136134cbe5695f4f5b8730873964  issuer.tar.gz' > issuer.tar.gz.sha256
+          echo '233f766f084ab372fdcc0aede6577ed1f222a287add28f0c44f6b2953819a84a  issuer.tar.gz' > issuer.tar.gz.sha256
           sha256sum --check issuer.tar.gz.sha256
           echo 'The 1.52.0 issuer package matches the reviewed manifest. Live activation and authenticated access require independent verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the verified issuer candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: prism-foundation-1.52.0-issuer.3-${{ github.sha }}
+          name: prism-foundation-1.52.0-issuer.4-${{ github.sha }}
           path: |
             ${{ runner.temp }}/issuer.tar.gz
             ${{ runner.temp }}/issuer.tar.gz.sha256
