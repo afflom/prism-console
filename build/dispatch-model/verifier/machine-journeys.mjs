@@ -1,3 +1,4 @@
+import {checkPositions,comparisonEvidence} from './machine-positions.mjs';
 // Independent review of a machine-journey replay report. It shares no code
 // with the runner: it derives the expected inventory from the candidate bytes,
 // holds its own statement of what each step may call and return, recomputes
@@ -161,7 +162,7 @@ export function outcomes(id,v,c){
   assert.deepEqual(preview,{sourceBlake3:first[1].resultSource,checkpointBlake3:first[0],checkpoint:first[1]});
   assert.deepEqual(save.refusals,['AUTHENTICATION_REQUIRED','INVALID_DRAFT_KEY','STALE_WORKSPACE','REVISION_CONFLICT','REVISION_REQUEST_INVALID']);
   const stored=(record,n)=>({sourceBlake3:record[1].resultSource,checkpointBlake3:record[0],parentRevision:parent,baseSource:bundle.manifest.sourceBlake3,
-   stored:true,sealed:true,durable:true,releaseReady:false,operationCount:n,rekorLogIndex:4455999999+n});
+   stored:true,sealed:true,durable:true,releaseReady:false,operationCount:n,rekorLogIndex:c.publisher?c.logIndices[n-1]:4455999999+n});
   assert.deepEqual(save.saved,stored(first,1));
   assert.deepEqual(open,{refusals:['REVISION_UNAVAILABLE','REVISION_UNAVAILABLE'],checkpoint:first[1]});
   assert.deepEqual(child,{child:stored(second,2),refusals:['REVISION_UNAVAILABLE']});
@@ -306,6 +307,7 @@ export function review(report,bytes,policy,changes=reviewedChanges,publisher=nul
   take([...row.handshake,...row.evidence.flatMap(e=>e.calls)],where);
  }
  for(const id of found.ids)for(const engine of engines)if(!seen.has(id+' '+engine))refuse('omission',id+' has no observation on '+engine);
+ if(publisher)checkPositions(report.observations);
  const results=[];
  for(const id of found.ids){
   const contract=found.contracts.find(x=>x.id===id),[people,steps]=expected[id];
@@ -326,14 +328,15 @@ export function review(report,bytes,policy,changes=reviewedChanges,publisher=nul
     if(e.calls.length!==list.length||!e.calls.every((call,i)=>same(call,list[i])))refuse('unexpected-call',where+' '+e.step+' sent '+e.calls.map(x=>(x.tool??x.method)+':'+x.http).join(' '));
    }
    if(row.outcomeSha256!==sha(canon(row.evidence.map(e=>[e.step,e.value]))))refuse('altered-effect',where+' outcome differs from its recorded digest');
-   try{outcomes(id,row.evidence.map(e=>e.value),c)}
+   try{outcomes(id,row.evidence.map(e=>e.value),publisher?{...c,logIndices:row.effects.logIndices}:c)}
    catch(error){if(error instanceof assert.AssertionError)refuse('altered-effect',where+' is not the outcome of these bytes: '+(process.env.PRISM_TRACE?error.message:error.message.split('\n')[0]));throw error}
    const count=writes[id]??0;
    if(row.effects.ledgerWrites!==count||row.effects.records.length!==count||new Set(row.effects.records).size!==count)
     refuse('altered-effect',where+' recorded '+row.effects.ledgerWrites+' ledger writes, the reviewed effect is '+count);
   }
-  if(rows[0].outcomeSha256!==rows[1].outcomeSha256)refuse('engine-divergence',id+' differs between native and portable');
-  results.push({id,steps:contract.steps,source:contract.source,outcomeSha256:rows[0].outcomeSha256,rows});
+  const hashes=rows.map(row=>publisher&&id==='MJ-09'?sha(canon(comparisonEvidence(row))):row.outcomeSha256);
+  if(hashes[0]!==hashes[1])refuse('engine-divergence',id+' differs between native and portable');
+  results.push({id,steps:contract.steps,source:contract.source,outcomeSha256:hashes[0],rows});
  }
  const wanted=engines.flatMap(engine=>Object.keys(subjectUri).flatMap(as=>sharedActions.map(action=>engine+' '+subjectUri[as]+' '+action)));
  const compared=new Map();
@@ -460,13 +463,13 @@ export function join(parts){
 }
 
 export function summarize(report,verdict,refused){
- const brief=row=>({session:row.session.ordinal,process:row.session.pid,restarts:row.session.restarts.map(r=>r.engine),requests:row.evidence.reduce((n,e)=>n+e.calls.length,0),
-  refusals:row.evidence.reduce((n,e)=>n+e.calls.filter(x=>x.error).length,0),ledgerWrites:row.effects.ledgerWrites,outcomeSha256:row.outcomeSha256,ms:row.ms});
+ const brief=(row,outcomeSha256)=>({session:row.session.ordinal,process:row.session.pid,restarts:row.session.restarts.map(r=>r.engine),requests:row.evidence.reduce((n,e)=>n+e.calls.length,0),
+  refusals:row.evidence.reduce((n,e)=>n+e.calls.filter(x=>x.error).length,0),ledgerWrites:row.effects.ledgerWrites,outcomeSha256,...(row.effects.logIndices?{rawOutcomeSha256:row.outcomeSha256,logIndices:row.effects.logIndices}:{}),ms:row.ms});
  return {type:'prism.machine-journeys.evidence.v1',scope:report.scope,candidate:{path:report.bundle,sha256:report.bundleSha256,kernelSha256:report.kernelSha256,version:report.version},
   runId:report.runId,parts:report.parts??null,engines:report.engines,browser:report.browser,subjects:report.subjects,
   inventory:{expected:verdict.ids,sources:verdict.counts,reviewedBaseline:'verifier/policy.json machine',reviewedChanges},
   totals:{journeys:verdict.ids.length,observations:report.observations.length,sessions:verdict.sessions,requests:verdict.requests,coverage:verdict.coverage},
-  journeys:verdict.results.map(({id,steps,source,outcomeSha256,rows})=>({id,source,steps,subjects:rows[0].subjects,enginesAgree:true,outcomeSha256,native:brief(rows[0]),portable:brief(rows[1])})),
+  journeys:verdict.results.map(({id,steps,source,outcomeSha256,rows})=>({id,source,steps,subjects:rows[0].subjects,enginesAgree:true,outcomeSha256,native:brief(rows[0],outcomeSha256),portable:brief(rows[1],outcomeSha256)})),
   recordedDifferences:report.scope==='publisher-testnet'?[]:recordedDifferences,
   sharedActions:report.comparisons.map(({action,engine,subject,browser,mcp,equal,tool,code})=>({action,engine,subject,browserStatus:browser.status,mcpStatus:mcp.status,code,sha256:browser.sha256,equal,tool:tool?{name:tool.name,equal:tool.equal}:null})),
   sweep:report.sweep.map(({tool,engine,http,error,sha256})=>({tool,engine,http,error,sha256})),

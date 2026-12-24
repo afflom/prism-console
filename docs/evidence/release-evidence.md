@@ -2562,3 +2562,17 @@ with `checkpoint-mcp-browser.json` and `checkpoint-mcp.json` in
    `d31e8ed8` seed, truncated edit list, extra edit, tampered lineage
    edits, tampered base source, tampered `incoming` context, and
    tampered `/manager-app.js`).
+
+### Private revision log positions
+
+MJ-09 on the disposable signed gateway writes two entries, then MJ-10
+writes one. The next engine appends to the same ledger. The fixture
+uses a different starting position and resets per session. The signed
+capture retains each actual SQLite entry number and the verifier
+requires increasing positions, matching write counts and exact agreement
+with both MJ-09 save receipts. It checks each raw outcome digest before
+comparing the engines by position within that save sequence. The summary
+retains the absolute positions and the original hashes as well.
+`node tests/machine-positions.mjs` rejected seven altered positions and
+detected a changed seal across engines. The fixture retains its fixed
+index check.

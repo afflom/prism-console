@@ -498,7 +498,7 @@ try{
    assert.ok(posts.every(p=>p.leaks===0),'A ledger record holds a title, key or bearer in the clear');
    const row={id:contract.id,engine,runId,bundleSha256,subjects:[...new Set(evidence.flatMap(e=>e.calls.map(x=>subjects[x.as].subject)))].sort(),session:s.session,
     handshake:s.calls.filter(c=>!evidence.some(e=>e.calls.includes(c))),steps:contract.steps,evidence,
-    effects:{ledgerWrites:posts.length,records:posts.map(p=>p.recordSha256),outbound:s.last.outbound},
+    effects:{...(signed?{logIndices:posts.map(p=>p.logIndex)}:{}),ledgerWrites:posts.length,records:posts.map(p=>p.recordSha256),outbound:s.last.outbound},
     outcomeSha256:sha(canon(evidence.map(e=>[e.step,e.value]))),ms:Math.round(performance.now()-started)};
    if(st.elapsedMs)row.elapsedMs=st.elapsedMs;
    observations.push(row);
