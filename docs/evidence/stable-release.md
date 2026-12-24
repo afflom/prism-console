@@ -963,3 +963,26 @@ entry. It tests serving independently of submission. It cannot establish
 acceptance by the archived receiver, binding of this entry to the public
 origin, a human vote or live rollback. The detached handoff experiment
 above exercises a different path through the archived resolver.
+
+## Separate proposer and maintainer on the archived receiver
+
+Run from build/dispatch-model after reproducing the measured release.
+
+```sh
+node --max-old-space-size=2800 tests/parent-receiver-control.mjs --measured-runtime --split-signers
+```
+
+The second exercise uses a disposable operator for staging and submission
+and a different maintainer for all active records, the vote and promotion.
+The SCM signing query returned exactly 60, 60, 47 and 67 artifact IDs for
+the respective proposals. The first operator countersign failed with
+Authority required and left the ledger unchanged. All 232 non-head records
+were verified using only the maintainer key before approval. After the head
+was signed, trusting only the operator still produced the archive. Trusting
+the maintainer delivered the measured 42 files. The single-proposal size
+check at the start still uses the original fixture.
+
+The test uses individual receiver actions. The 1.51.0 SCM button would
+also approve and promote each supporting proposal, and countersigns the
+head before approval. The [split signer result](measured-handoff-split.json)
+cannot authorize that button sequence, a live vote or a release.

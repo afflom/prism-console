@@ -1,0 +1,149 @@
+{
+  "scope": "Archived 1.51.0 receiver, exact measured bytes, disposable identities and in-memory ledger. No live submission.",
+  "bundleSha256": "497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb",
+  "archiveBytes": 2098541,
+  "archiveSha256": "fb382bdc4da5565f6d5fd1b7d3938fa6f217017bc07acb5bd736037ba78c3b24",
+  "records": 233,
+  "kernelParts": 56,
+  "assetParts": 176,
+  "indexBytes": 19661,
+  "single": {
+    "attempts": [
+      {
+        "label": "every record, smallest rows",
+        "rows": 233,
+        "payloadBytes": 207668,
+        "accepted": false,
+        "admittedStatus": null,
+        "errorMessage": "Payload >= 85 KB"
+      },
+      {
+        "label": "single handoff",
+        "rows": 67,
+        "payloadBytes": 73173,
+        "accepted": true,
+        "admittedStatus": "ready_to_sign",
+        "errorMessage": null
+      }
+    ],
+    "smallestRowBytes": 876,
+    "mostRowsInOneProposal": 96,
+    "neededIfAllActive": 233,
+    "recoveredFiles": 42,
+    "recoveredSha256": "497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb",
+    "refused": [
+      "missing off-list record",
+      "exchanged off-list records"
+    ],
+    "countersignPreparation": {
+      "prepared": 66,
+      "Not pinned": 167
+    }
+  },
+  "signers": {
+    "proposer": "operator",
+    "active": "maintainer",
+    "approval": "maintainer",
+    "promotion": "maintainer",
+    "refused": [
+      "operator countersign",
+      "untrusted head"
+    ],
+    "scmRows": [
+      60,
+      60,
+      47,
+      67
+    ]
+  },
+  "companions": {
+    "proposals": [
+      {
+        "label": "asset records 1",
+        "rows": 60,
+        "payloadBytes": 66942,
+        "accepted": true,
+        "admittedStatus": "ready_to_sign",
+        "errorMessage": null
+      },
+      {
+        "label": "asset records 2",
+        "rows": 60,
+        "payloadBytes": 65865,
+        "accepted": true,
+        "admittedStatus": "ready_to_sign",
+        "errorMessage": null
+      },
+      {
+        "label": "asset records 3",
+        "rows": 47,
+        "payloadBytes": 51269,
+        "accepted": true,
+        "admittedStatus": "ready_to_sign",
+        "errorMessage": null
+      },
+      {
+        "label": "release",
+        "rows": 67,
+        "payloadBytes": 73173,
+        "accepted": true,
+        "admittedStatus": "ready_to_sign",
+        "errorMessage": null
+      }
+    ],
+    "activeBeforeApproval": 232,
+    "steps": [
+      {
+        "stage": "asset records 1",
+        "version": "1.51.0",
+        "status": "ready_to_sign",
+        "source": "archive"
+      },
+      {
+        "stage": "asset records 2",
+        "version": "1.51.0",
+        "status": "ready_to_sign",
+        "source": "archive"
+      },
+      {
+        "stage": "asset records 3",
+        "version": "1.51.0",
+        "status": "ready_to_sign",
+        "source": "archive"
+      },
+      {
+        "stage": "queued",
+        "version": "1.51.0",
+        "status": "ready_to_sign",
+        "source": "archive"
+      },
+      {
+        "stage": "all but head",
+        "version": "1.51.0",
+        "status": "ready_to_sign",
+        "source": "archive"
+      },
+      {
+        "stage": "approved",
+        "version": "1.51.0",
+        "status": "approved_ready_to_promote",
+        "source": "archive"
+      },
+      {
+        "stage": "promoted",
+        "version": "1.52.0",
+        "status": "promoted",
+        "source": "archive"
+      },
+      {
+        "stage": "head countersigned",
+        "version": "1.52.0",
+        "status": "promoted",
+        "source": "resolved"
+      }
+    ],
+    "promotions": 1,
+    "servedFiles": 42,
+    "eligibleForStable": false
+  }
+}

@@ -117,8 +117,8 @@ export async function measuredHandoff(make,host){
  const raw=readFileSync('build/measured-runtime.json');
  assert.equal(sha(raw),pin);
  const {doc,parts,archive}=detach(raw);
- async function setup(){
-   const h=make(archive);
+ async function setup(split=false){
+   const h=make(archive,{split});
    const assets=[];
    for(const part of parts)assets.push(await h.stageChunk(part));
    const {kernelRows,headRow}=await h.stageKernel(assets,0,true);
@@ -190,7 +190,9 @@ export async function measuredHandoff(make,host){
  // 2. The same final proposal after its remaining asset records have been
  // countersigned under proposals that are never approved or promoted.
  {
-   const s=await setup(),{h,headRow}=s,invoke=fixtureMutations(h);
+   const split=process.argv.includes('--split-signers');
+   const s=await setup(split),{h,headRow}=s,invoke=fixtureMutations({gql:h.reviewGql});
+   if(split)assert.notEqual(h.servingKey,h.publicKeyRaw);
    try{
      const start=await h.queue(),baseline=await h.serving('baseline'),steps=[];
      assert.equal(baseline.source,'archive');
@@ -216,11 +218,26 @@ export async function measuredHandoff(make,host){
        assert.ok(outcome.payloadBytes<limit);
        const [{candidateUuid},...extra]=(await h.queue()).releaseProposals.filter(r=>!known.has(r.candidateUuid));
        assert.equal(extra.length,0);
+       if(split){
+         // Read exactly what the 1.51.0 SCM button would ask this signer to countersign.
+         const reply=await h.reviewGql('query($p:String!,$r:String){releaseSigningPayloads(proposal:$p,role:$r)}',
+           {p:candidateUuid,r:'propose-and-approve'});
+         const pinned=reply.data?.releaseSigningPayloads?.stagedArtifacts;
+         assert.ok(Array.isArray(pinned),JSON.stringify(reply.rpcError??reply.errors));
+         const ids=list=>list.map(r=>r.artifactUuid).sort();
+         assert.deepEqual(ids(pinned),ids(rows));
+       }
        return {p:candidateUuid,outcome:show(outcome)};
      }
      async function countersign(p,{artifactUuid:u}){
        const prep=await invoke('prepareArtifactCountersignStatement',',artifactUuid:$u',{p,u});
-       await invoke('countersignReleaseArtifact',',artifactUuid:$u,dsseEnvelope:$d',{p,u,d:h.signed(prep.payloadBase64)});
+       if(split&&active.size===0){
+         const before=h.rekorDb.size;
+         await assert.rejects(fixtureMutations(h)('countersignReleaseArtifact',',artifactUuid:$u,dsseEnvelope:$d',
+           {p,u,d:h.signed(prep.payloadBase64)}),/countersignReleaseArtifact .*?-32003.*Authority required/);
+         assert.equal(h.rekorDb.size,before);
+       }
+       await invoke('countersignReleaseArtifact',',artifactUuid:$u,dsseEnvelope:$d',{p,u,d:h.signed(prep.payloadBase64,split)});
        active.set(u,[...h.rekorDb.keys()].at(-1));
      }
      // Read every active record back before anyone approves the release.
@@ -228,7 +245,7 @@ export async function measuredHandoff(make,host){
        const missing=rows.filter(r=>!active.has(r.artifactUuid));
        assert.equal(missing.length,0,missing.length+' records not countersigned');
        for(const {artifactUuid:u} of rows){
-         const statement=await host.verifyRekorEnvelope(h.rekorDb.get(active.get(u)),new Set([h.publicKeyRaw]),true,()=>assert.fail());
+         const statement=await host.verifyRekorEnvelope(h.rekorDb.get(active.get(u)),new Set([h.servingKey]),true,()=>assert.fail());
          const staged=JSON.parse(Buffer.from(h.rekorDb.get(u).attestation.data,'base64'));
          assert.equal(statement.predicateType,staged.predicateType.replace('/staged-','/'));
          assert.deepEqual(statement.predicate,staged.predicate);
@@ -254,12 +271,18 @@ export async function measuredHandoff(make,host){
      // This receiver approves and promotes without the head record, so the
      // head goes last. That is what makes the archived resolver switch.
      const approval=await invoke('prepareReleaseApprovalStatement','',{p});
-     await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64)});
+     await invoke('submitReleaseSignature',',dsseEnvelope:$d',{p,d:h.signed(approval.payloadBase64,split)});
      await capture('approved',p,'archive');
      const promotion=await invoke('preparePromotionStatement','',{p});
-     assert.equal((await invoke('deployApprovedRelease',',dsseEnvelope:$d',{p,d:h.signed(promotion.payloadBase64)})).promoted,true);
+     assert.equal((await invoke('deployApprovedRelease',',dsseEnvelope:$d',{p,d:h.signed(promotion.payloadBase64,split)})).promoted,true);
      await capture('promoted',p,'archive');
      await countersign(p,headRow);
+     if(split){
+       assert.equal(await requireActive(s.rows),233);
+       assert.deepEqual(await h.serving('untrusted head',h.publicKeyRaw),baseline);
+       report.signers={proposer:'operator',active:'maintainer',approval:'maintainer',promotion:'maintainer',
+         refused:['operator countersign','untrusted head'],scmRows:proposals.map(x=>x.rows)};
+     }
      await capture('head countersigned',p,'resolved');
      const end=await h.queue();
      assert.equal(end.workspace.version,'1.52.0');
@@ -268,6 +291,7 @@ export async function measuredHandoff(make,host){
      console.log(JSON.stringify(report.companions));
    }finally{h.close()}
  }
- const out='build/measured-handoff.json';
- writeFileSync(process.argv.includes('--write')?'../../docs/evidence/measured-handoff.json':out,JSON.stringify(report,null,2)+'\n');
+ const name=report.signers?'measured-handoff-split':'measured-handoff';
+ const out='build/'+name+'.json';
+ writeFileSync(process.argv.includes('--write')?'../../docs/evidence/'+name+'.json':out,JSON.stringify(report,null,2)+'\n');
 }
