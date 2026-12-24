@@ -2470,3 +2470,14 @@ e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895 and caught 52 o
 Use --staging as well to run the separate disposable signing and cold
 queue check after measuring parent-successor in #34. No live submission
 or activation is implied.
+
+### Common signal machine replay
+
+The independent common-signal fixture run 94d65ee0dcf5486f matched all
+49 machine journeys in native and portable execution. The attached
+machine-common-signal.json records 36 shared-action comparisons and
+six sweep calls. Rechecking the same bytes with browser-common-signal.json
+identified 85 distinct journeys. J-24, J-28, J-29, J-32 and J-33 still
+lack complete browser observations. The reviewer refused six inconsistent
+summary pairs, nineteen altered evidence pairs and a relabeled fixture.
+No publisher or live identity claim follows from this run.
