@@ -9,7 +9,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
-import {sharedExchangeImage} from '../verifier/proposal-decisions.mjs';
+import {sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
 import {compiled as priorProbes} from '../verifier/browser-probes.mjs';
 import {compiled as priorSetup} from '../verifier/setup-flows.mjs';
 import {signing as priorSigning} from '../verifier/editor-choices.mjs';
@@ -18,7 +18,7 @@ import {probeRules,setupRules,signingRules,testFunctions} from '../bootstrap/sel
 import {boot,loadHost,sourcePath} from './runtime.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),page='/manager-app.js',edge='/artifacts/edge-translator-shim.js',library='/artifacts/prism-runtime-library.json';
 const load=(name,digest)=>{const raw=readFileSync('build/'+name+'.json');assert.equal(sha(raw),digest);return JSON.parse(raw)};
-const image=load('self-test',selfTestImage),parent=load('shared-exchange',sharedExchangeImage),source=b=>JSON.parse(b.assets[sourcePath].bodyText);
+const image=load('self-test',selfTestImage),parent=load('shared-interactions',sharedInteractionsImage),source=b=>JSON.parse(b.assets[sourcePath].bodyText);
 // The source differs in the three rule sets, their digests in the compiler, and
 // the digest of the library.
 {

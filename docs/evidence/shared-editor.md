@@ -78,3 +78,22 @@ The shared editor refused four digest or owner-location changes.
 It has 754 reviewed and 44 open callbacks. The forms build has 762
 reviewed and 36 open. Both passed 17 script chunks and 86 checks on
 each engine. Neither result is a publisher acceptance.
+
+## Editor comparison on proposal-editor
+
+[The comparison](proposal-editor.json) covers 8,000 editor cases from
+1d51b81a to 307a71f2 and 30 altered-function refusals. Its outcomes,
+rules, callback list and function refusals match the separate editor-choices
+comparison. The real preview was rebuilt on each image. Both native signing
+comparisons matched 8,832 cases (5,820 accepted, 3,012 refused), with 1,693
+deciding changes and four checks repeated elsewhere. Both engines rejected
+all five issuer UI changes on shared-forms.
+
+```sh
+for mode in --editor-choices --proposal-editor
+do
+  node tests/signing-journey.mjs "$mode"
+  node tests/workspace-editor.mjs "$mode"
+done
+node tests/issuer-forms.mjs --shared-forms --compiler
+```

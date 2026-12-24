@@ -16,6 +16,26 @@ export const rules='cbcad207efccf3da07d945d43104e475308ca6855cf48c61fbe9e710c3e1
 // template selection and commit decisions from the installInteractions interpreter.
 export const dispatched={rules:'1dfaaea5b8da3b183b0f2a700277ac75b707c3fee73f5ce603027fc0f846e328',compiled:'b6f7505676653ccfe4a37ade0e68e57d6d141746564e1c3d378b26e78e7dc4c3'};
 export const privateRowReview={"rules":"2ffafb29b570f3350485ed9719da4a4855c7c04371faa37ddecc6705bd4c04a1","compiled":"6f141abf73d5d1b5b1ad91e834f483d71fe26f3f150edd1a563f9758b2ad8062","helpers":["5dbeb2b209094a8eb3b37e8c1e987da762931df3ee7791ba8c6a1254ce537556","9b3837f5aef14b444a23bb018032ce220f475f37d219d30ab8e3f559b0e645e6","befc0c42b405335932e09f87188c5194962080dd203695d7844a1b3c948c4ebf","1a86daaa6f82eef7d33745dab28425dea71a63d4fdeee48907330063a46416f1","083442dc8dc3ae49fc0ba8bbdca611387ade5973c4623fbf573cf31529b1aabc","cf48df881b000cabb60b1b4069e3ede6016bf7820242e5d0875679fba6b1e37a"]};
+// Pure model-derived interactionSources (0 mixed, 84 model) plus roleLabel
+// policy extensions (--interaction-policy on shared-enrollment).
+export const interactionPolicyReview={
+ rules:'7e070fc255dbfd822a24133d177e8d7e0f89ad8a498cace6d8be126f1114d43e',
+ compiled:'114e04891f7b05340a801949008fd3d5b05688fccbebe951d0e6388839a95c15',
+ helpers:new Map([
+  ['selectOperationTemplate','96bc06cdde1be8c23924019c82d6370312f0217de4a0c9358a5ff0418634da62'],
+  ['described','17bdf63079e36d5f84b2d70e85cdcdcc85ca7f28b57c8959539cec9912215a51'],
+  ['3125fea41c4cc4ca74cdee35972b3ef7c281d92414b8abef3c521809f484d890','f7f9ffa1efbb8ead244ecbdc3dd1c2409439504b1126a75575e2219da9edd9fc'],
+  ['template','bdfdf4cac98f028455e5d352421af624563d8132e462ef82b1042e8ea9626e04'],
+  ['f814e6378f8d61237fdbaffac7dde34497eb991ec084fd959ec46a1dd555f253','7038c07bb383ee1a4141fb8bb511d1453c7c97807a10c905479b190f51420cb1'],
+  ['installInteractions','c7f3f7ec72160c2b5e1f0a03f47d1bb381e50f8a6f3652bfa22a8b4bb26965e0'],
+  ['graph.verify','42d3fe3bb9de363c23ee42cecd68c804d3b36d052b7b16761f713a8b972a4c31'],
+  ['accountProfile','03cef45a13cf83ccdd73e4ffeeb6326deda7b3f40c6a32ff1dd8eeb2ca2fd130'],
+  ['2bbf8a128adb444b14f5d57fb5ad7629b0fb41e5cee3057f241f5b3109dab320','ba0a3e5c6f102758a2747ad826d6075f870a2ec42ba2f8dd52c035ea31e22487'],
+  ['value','8d0ac5a118262d307fca308297b2e126ae0ce6a5b0ae992271dd8791b46c3811'],
+  ['execute','603762548127e77c6b0ba7dc2de0dcbe6a53799de3860c080ae3069d858aff49'],
+  ['c131f7e0a359211eea5dabd2e2917c8d9b53ac30679e4ef4c8299383304ddd96','b6e7d31891ccc52080490acf92629492e71c9e901cdde1efb5051a04742b3a12']
+ ])
+};
 export const dispatchedHelpers=[
  ['flowStep','6f65df39ab924aae844fc29135dbd9e9fbffd6fbaa20611c8f892f2558fb911c'],
  ['flowText','9cfa023cdcab9b024339f73a7dbb1c3f0b7b7fcc6316498fc378b677f2bb9e07'],
@@ -140,7 +160,7 @@ export function interactionRulesPart(source,drivers){
  const {interactionRules}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!interactionRules&&at<0)return [];
  assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated interaction projection');
- const reviewed=[{rules,compiled},dispatched,privateRowReview].find(row=>row.rules===sha(canonical(interactionRules)));
+ const reviewed=[{rules,compiled},dispatched,privateRowReview,interactionPolicyReview].find(row=>row.rules===sha(canonical(interactionRules)));
  assert.ok(reviewed,'Unreviewed interaction rules');
  const found=[];
  (function visit(x){
@@ -157,7 +177,8 @@ export function interactionRulesPart(source,drivers){
 export function matchInteractionHelpers(row,interactionRules,driver){
  // The flows, their named values and the row controls come from the model already.
  if(interactionRules?.servicePolicies){
-  assert.deepEqual([row.mixed,row.model],[1,84]);
+  const policy=Boolean(interactionRules.pin);
+  assert.deepEqual([row.mixed,row.model],[policy?0:1,84]);
   const expected=dispatchedHelpers.slice();
   if(interactionRules.rows){
    const start=expected.findIndex(([name])=>name==='runPrivateRow');
@@ -165,6 +186,16 @@ export function matchInteractionHelpers(row,interactionRules,driver){
    const names=['runPrivateRow','revokeSelectedAssistant','g','(anonymous)','(anonymous)','o'];
    assert.deepEqual(expected.slice(start,start+names.length).map(([name])=>name),names);
    for(const [i,name] of names.entries())expected[start+i]=[name,privateRowReview.helpers[i]];
+  }
+  if(policy){
+   const drop=expected.findIndex(([name])=>name==='interactionSources');
+   assert.ok(drop>=0);
+   expected.splice(drop,1);
+   for(let i=0;i<expected.length;i++){
+    const [name,hash]=expected[i];
+    const nextHash=interactionPolicyReview.helpers.get(hash)??interactionPolicyReview.helpers.get(name);
+    if(nextHash)expected[i]=[name,nextHash];
+   }
   }
   assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),expected,'Changed interaction helper');
   return;

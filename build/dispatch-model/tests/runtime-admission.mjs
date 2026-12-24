@@ -11,6 +11,11 @@ import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {verifyViews} from '../verifier/views.mjs';
 
+const prepare=process.argv.includes('--prepare-declaration');
+if(prepare){
+ assert.ok(successor,'Preparation requires a pinned successor and reviewed reports');
+ assert.ok(!process.argv.includes('--require-acceptance'),'Preparation cannot attest acceptance');
+}
 const positional=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 if(successor)assert.equal(positional.length,0,'Give only one image');
 else for(const name of ['reports','index','index-pin'])assert.equal(option(name),undefined);
@@ -84,6 +89,7 @@ const {generated,inherited}=review.boundary;
 assert.equal(generated+inherited.length,read('/artifacts/prism-runtime-library.json').kernel.functions.length);
 const blockers=inherited.length+targets.length;
 assert.ok(Number.isSafeInteger(blockers));
+if(prepare)assert.equal(blockers,0,'Unresolved runtime inventory');
 assert.equal(review.callbacks.totals.libraryAndMixed,
   review.decisions.counts.genericCallbacks+review.decisions.counts.modelTargetCallbacks);
 // The contributor child has no integrated run. The development image has
@@ -170,6 +176,12 @@ if(integrated){
 const caps=declaration({...declared,
   inPrismRuntimeComplete:!blockers&&graphical.rebuilt===2,
   graphicalAuthoringOnly:!blockers&&graphical.submitted===graphical.required&&(!scoped||graphical.directSubmitted===graphical.directRequired)});
+if(prepare){
+ assert.ok(integrated&&evidence&&scoped);
+ const {prepareDeclaration}=await import('./prepare-declaration.mjs');
+ await prepareDeclaration(bundle,caps);
+ process.exit(0);
+}
 assert.equal(JSON.stringify(caps),body(capsPath),'Unsubstantiated capabilities declaration');
 const host=await loadHost(body('/artifacts/edge-translator-shim.js'));
 const decoded=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
