@@ -7,7 +7,8 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {bindSlotPackage} from '../verifier/slot-package.mjs';
 
-export async function mountTestnet({packageDirectory,pins,resolveActive,bindings,successor}){
+export async function mountTestnet({packageDirectory,pins,resolveActive,bindings,successor,stagingSuccessor}){
+ assert.ok(!(successor&&stagingSuccessor),'Cannot configure both stable and staging successor handlers');
  const {origin,imageSha256,ledgerSha256,slotSha256,requestSha256,packageManifestSha256}=pins;
  const site=new URL(origin);
  assert.ok(site.origin===origin&&site.protocol==='https:'&&!site.port&&
@@ -34,7 +35,11 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
  assert.equal(request.interop.audience,origin);
  const {openSlot}=await import(pathToFileURL(join(root,'slot.mjs')));
  const options={...bindings,directory:structuredClone(bindings.directory),origin,ledgerSha256};
- const handoff=successor?await (await import('./reviewed-successor.mjs')).reviewedSuccessor(successor,options.directory):null;
+ const handoff=successor
+   ?await (await import('./reviewed-successor.mjs')).reviewedSuccessor(successor,options.directory)
+   :stagingSuccessor
+     ?await (await import('../verifier/testnet-staging-review.mjs')).serveTestnetStaging(stagingSuccessor,expected,options.directory)
+     :null;
  const slot=await openSlot(options);
  try{await checkActive()}catch(error){await slot.close();throw error}
  let closing;
@@ -69,7 +74,7 @@ export async function mountTestnet({packageDirectory,pins,resolveActive,bindings
        if(closing)return unavailable();
        if(url.pathname==='/reviewed-successor'){
          if(!handoff)return new Response(null,{status:404});
-         const reply=await handoff(req,{slot,origin,ledgerSha256,directory:options.directory});
+         const reply=await handoff(req,{slot,origin,ledgerSha256,directory:options.directory,installation:expected});
          await checkActive();
          return closing?unavailable():reply;
        }

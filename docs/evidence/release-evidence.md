@@ -2124,3 +2124,39 @@ increased the distribution from 8,234,737 to 8,263,792 bytes, leaving
 intact pair without independent journeys. This image predates the
 checkpoint replay correction on #27. None of these results authorize
 its successor.
+
+### Independent Testnet staging review for isolated J-29
+
+To exercise browser `attachSuccessor` and `POST /reviewed-successor`
+through the real authenticated `mountTestnet` gateway without weakening
+stable review (`verifiedRelease`, `requireJourneys`, and
+`verifySubmission` remain unchanged), use
+`verifier/testnet-staging-review.mjs` and the opt-in `stagingSuccessor`
+option on `publisher/gateway.mjs` (mutually exclusive with `successor`,
+not carried across `reopen`).
+
+The staging statement uses its own predicate type
+`https://uor.foundation/predicates/prism-testnet-staging-review/v1` with
+`scope: "isolated-testnet-staging"`, `eligibleForStable: false`,
+`releaseReady: false`, `changeStable: false`, and `stagingBinding.journeys: null`.
+It binds the exact isolated installation pins (`origin`, `imageSha256`,
+`ledgerSha256`, `slotSha256`, `requestSha256`, `packageManifestSha256`),
+publisher directory, active maintainer reviewer, review subject,
+successor bytes, all five observation files, and both evidence documents.
+It refuses stable verification (`verifyReleaseSignature`,
+`verifySubmission`), SCM candidate/approval/promotion statements,
+cross-installation or directory replay, and tampered evidence or
+signatures.
+
+Run from `build/dispatch-model` with `CHROMIUM` set and the cached
+`declared-runtime.json`, `declared-runtime-probes/`,
+`declared-runtime-capability-transcript-report.json`, and
+`publisher-unsigned-review.json` inputs:
+
+```sh
+node tests/testnet-staging-review.mjs
+```
+
+This verifies isolated staging transport only. It cannot authorize
+stable promotion, replace full journey review, or stand in for live
+provider sign-in.
