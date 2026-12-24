@@ -9,8 +9,9 @@ import {checkComposition,checkRetained} from './cutover.mjs';
 import {cutoverImage,namespacePageImage,readerSigningImage,signingJourneyPart} from '../verifier/signing-journey.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
-import {sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
-const shared=process.argv[2]==='--shared-interactions';
+import {selfTestImage,sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
+const selfTest=process.argv[2]==='--self-test';
+const shared=selfTest||process.argv[2]==='--shared-interactions';
 const compiler=process.argv[2]==='--compiler',cutover=process.argv[2]==='--cutover';
 assert.equal(process.argv.length,compiler||cutover||shared?3:2);
 const edge='/artifacts/edge-translator-shim.js',app='/manager-app.js';
@@ -29,9 +30,14 @@ function load(name,pin){
  const code=text.slice(refresh[0].start,refresh[0].end);
  return {bundle,source,drivers,stable,code,body};
 }
-const parent=shared?load('shared-exchange',sharedExchangeImage):load('reader-signing',readerSigningImage);
-const child=shared?load('shared-interactions',sharedInteractionsImage):cutover?load('cutover',cutoverImage):load('namespace-page',namespacePageImage);
+const parent=selfTest?load('shared-interactions',sharedInteractionsImage):shared?load('shared-exchange',sharedExchangeImage):load('reader-signing',readerSigningImage);
+const child=selfTest?load('self-test',selfTestImage):shared?load('shared-interactions',sharedInteractionsImage):cutover?load('cutover',cutoverImage):load('namespace-page',namespacePageImage);
 if(cutover)checkComposition(parent,child);
+else if(selfTest){
+ assert.equal(child.code,parent.code.replace('()=>null','()=>p.noKey'));
+ const before=parent.source.runtime.signingJourney,after=child.source.runtime.signingJourney;
+ assert.deepEqual(after,{...before,personal:{...before.personal,noKey:null}});
+}
 else if(shared)assert.equal(child.code,parent.code);
 else assert.deepEqual(child.stable,parent.stable);
 assert.equal(sha(child.bundle.assets[edge].bodyText),sha(parent.bundle.assets[edge].bodyText));
@@ -40,6 +46,7 @@ signingJourneyPart(source,drivers);
 const policy=source.runtime.signingJourney.personal;
 const alternate={preserve:'other',signedOut:'prompt',request:'list',rows:'entries',success:'ok',
  validate:'check',view:'sample',merge:false,failure:'error'};
+if(selfTest)alternate.noKey='missing';
 assert.deepEqual(Object.keys(alternate),Object.keys(policy));
 for(const [field,value] of Object.entries(alternate)){
  const edited=structuredClone(source);
@@ -114,7 +121,7 @@ if(shared){
  assert.equal(missing.events[0][0],'request');
  assert.deepEqual(missing.events[0].at(-1),{dk:null});
  assert.deepEqual(missing.rows,[{id:1}]);
- const broken=child.code.replace('deriveDraftKey().catch(()=>null)','deriveDraftKey()');
+ const broken=child.code.replace(selfTest?'deriveDraftKey().catch(()=>p.noKey)':'deriveDraftKey().catch(()=>null)','deriveDraftKey()');
  assert.notEqual(broken,child.code);
  assert.notDeepEqual(await replay({...child,code:broken},{mode:'keyFailure'}),missing);
  for(const loss of ['key','subject','lock','request']){
@@ -126,7 +133,7 @@ const success=await replay(child);
 assert.deepEqual(success.rows,[{id:1}]);
 assert.deepEqual(success.events.map(e=>e[0]),['request','status','validate','rows','merge']);
 for(const [field,value] of Object.entries(alternate)){
- const mode={preserve:'preserve',signedOut:'signedOut',failure:'failure'}[field];
+ const mode={noKey:'keyFailure',preserve:'preserve',signedOut:'signedOut',failure:'failure'}[field];
  const changed=await replay(child,{mode,change:{[field]:value}});
  assert.notDeepEqual(changed,await replay(child,{mode}),field);
 }
@@ -135,7 +142,7 @@ function inventory({bundle}){
  const rows=callbacks.modules.find(m=>m.path===app).rows;
  const open=rows.find(r=>r.entry==='ensureLocalCustodyKey').callbacks.filter(c=>!c.reviewed);
  if(shared){
-  assert.deepEqual(open.map(c=>c.sha256),['9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c']);
+  assert.deepEqual(open.map(c=>c.sha256),selfTest?[]:['9717c1301c84862d2db159e5e204ad5520dc342de5ae8595036d79b29bf0f50c']);
   return;
  }
  assert.equal(open.length,4);
@@ -145,7 +152,7 @@ function inventory({bundle}){
 }
 if(shared){
  inventory(child);
- console.log('Seven refresh cases, 20 stale responses, key failure control and nine policy refusals passed');
+ console.log('Seven refresh cases, 20 stale responses, key failure control and',Object.keys(alternate).length,'policy refusals passed');
 }else{
  const next=inventory(child);
  if(cutover)checkRetained(inventory(parent),next);

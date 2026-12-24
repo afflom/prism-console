@@ -77,3 +77,19 @@ These need a review by someone other than the author:
   and that callback
 
 I didn't run Chromium, the independent assembly or a live client on this image.
+
+## Independent custody review on 9962ec63
+
+Run `node tests/namespace-page.mjs --self-test` and repeat with
+`--shared-interactions`. The independent rebuild reproduced 8,222,958 bytes.
+Both engines passed 17 chunks and 86 admission checks each.
+
+The entire refresh function matches its parent after replacing the single
+`()=>null` with `()=>p.noKey`. The signing model adds only
+`personal.noKey: null`. The callback reads the configured fallback. The
+enclosing interpreter retains its ticket, key and signer checks after
+both waits. Changing the fallback changed the failed lookup request and
+failed model validation. Removing the catch changed the result. Seven
+page cases, 20 stale responses and all ten policy mutations passed.
+Only the exact replacement function and its nested callback receive the
+two new reviews. The parent retains its unresolved literal fallback.

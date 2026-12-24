@@ -8,7 +8,7 @@ import {decisionImage} from './proposal-decisions.mjs';
 import {grantSites} from './grant-policy.mjs';
 import {operationImage,grantUiImage,operationSites} from './operation-review.mjs';
 import {sharedBrowserSites,sharedWorkerSites,readbackPortSites,issuanceSites} from './shared-sites.mjs';
-import {reviewedRefreshSites,reviewedEntrySites} from './entry-refresh-sites.mjs';
+import {reviewedRefreshSites,reviewedEntrySites,selfTestRefreshSites} from './entry-refresh-sites.mjs';
 import {graphVersionImage,grantVersionImage,versionSites} from './graph-version.mjs';
 import {editorHelpers as setupEditor,rewritten as setupAnew,setupFlowsImage,setupFlowPin} from './setup-flows.mjs';
 import {reviewedSigningSites,reviewedJointEditorSites} from './signing-sites.mjs';
@@ -627,7 +627,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
  }
  if(path==='/artifacts/edge-translator-shim.js'&&[grantPolicyImage,grantVersionImage,operationImage,decisionImage,readbackContextImage,...sharedEditorImages,proposalEditorImage,grantUiImage].includes(digest))matchSites(rows,tree,grantSites);
  if(digest===grantUiImage||sharedEditorImages.includes(digest)||digest===proposalEditorImage||digest===readbackContextImage||digest===decisionImage||digest===operationImage||digest===grantVersionImage||digest===grantPolicyImage||digest===sharedEnrollmentImage||digest===streamIssuanceImage||digest===issuerUiImage||digest===issuerFormsImage||digest===issuerExchangeImage||digest===interactionPolicyImage){
-   if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,tested?reviewedRefreshSites.filter(([,name])=>name!=='refreshPersonalNamespacePrisms'):reviewedRefreshSites);matchSites(rows,tree,readbackPortSites);}
+   if(path==='/manager-app.js'){matchSites(rows,tree,sharedBrowserSites);matchSites(rows,tree,tested?selfTestRefreshSites:reviewedRefreshSites);matchSites(rows,tree,readbackPortSites);}
    if(path==='/manager-app.js'&&[readbackContextImage,...sharedEditorImages].includes(digest)){
     matchSites(rows,tree,[['recordAccountAction','readbackIs',readbackContext.consumer,'generic-interpreter',['readbackIs']]]);
    }

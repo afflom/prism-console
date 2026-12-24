@@ -13,3 +13,11 @@ export const reviewedEntrySites=[
  ['renderBootstrapAnchorHtml','A','9cbe5b72e7a54de697c66d38e4ad5cf1d4b989007702ee95ac77ad6abdf3b7fd','generic-display',['serveEntry']],
  ['renderBootstrapAnchorHtml','l','04445c65f7224154ebfc72ee6f380c33ec11dd3a3513de878282f602fdada2ba','generic-display',['serveEntry']]
 ];
+
+// Exact self-test image only. The catch reads signing.personal.noKey.
+// tests/namespace-page.mjs --self-test compares it to the previous literal.
+export const selfTestRefreshSites=[
+ ...reviewedRefreshSites.filter(([,name])=>name!=='refreshPersonalNamespacePrisms'),
+ ['ensureLocalCustodyKey','refreshPersonalNamespacePrisms','f2adc05b04e7ae431d9433cba23f6bd61c8f3b7b553ac83c4281ced59eefa458','generic-interpreter',['refreshPersonalNamespacePrisms']],
+ ['ensureLocalCustodyKey','(anonymous)','cb9826d2791e545181eaf6ea25d178ee2e2d4edc3b320430f103b81310f88cac','generic-interpreter',['refreshPersonalNamespacePrisms']]
+];
