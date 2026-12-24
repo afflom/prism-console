@@ -129,3 +129,11 @@ The browser check creates a disposable account, reloads, saves a private profile
 The verifier reproduces the release from its predecessor and executes the published standards catalog. The protocol observer evaluates the capability definitions against the compiled service on both engines. Only the pending evidence bodies may change. The attached result must pass the independent verifier and both admission engines. The result is in `$out/observed/build/independent-review`. Its review request contains no reviewer signature.
 
 The [participant package](publisher/ledger/participant-package.mjs) is separate from kernel activation. Its entry exports `createParticipantHost`. Only an installed publisher can attach an authorized private device layout and channels. The integration test imports the packaged entry again after restart and checks that removing an appointment strips its privileges. Disconnecting the private writer fails closed. An isolated test supplies its own approved placement and disposable storage. It establishes no production appointment or connection.
+
+The full verifier also creates `unsigned-scm-handoff.json`. The parent compiler emits the unsent staging statements. The generator compares each part to the independent partitioner, checks the size limit and verifies the exact requested version. The file contains neither staged record IDs nor approval signatures. Use the printed handoff SHA-256 for readback.
+
+```sh
+node publisher/ledger/account-readback.mjs "$out/observed/build/unsigned-scm-handoff.json" "$HANDOFF_SHA256" --live
+```
+
+This optional read sends public commitments to the publisher's read-only compiler. Both the payload and the exact bytes for signing must agree. The compiler uses `version`, `bytes`, `blobTagSha256` and the model digests. A client that drops those inputs can return a prepared head for the current version. Reject a mismatched head. A match establishes preparation only. An authorized staging action must still obtain and verify the receipts before the proposal can be submitted.

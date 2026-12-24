@@ -32,3 +32,5 @@ pin=$(node -p "require('./build/workspace-review.json').reviewedChild")
 node --expose-gc --max-old-space-size=2220 verifier/account-capability.mjs build/bundle.json "$pin" \
   build/capability-conformance-transcript.json build/capability-observations.json build/capability-report.json
 node "$root/publisher/ledger/account-evidence.mjs"
+finalPin=$(node -p "require('./build/independent-review/review-request.json').finalBundleSha256")
+node "$root/publisher/ledger/account-handoff.mjs" build "$finalPin" build/unsigned-scm-handoff.json
