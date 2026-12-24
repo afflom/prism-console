@@ -39,7 +39,7 @@ export async function openCustody(indexedDB){
    const get=name=>wait(db.transaction('keys','readonly').objectStore('keys').get(name));
    const id=await get('active-key-id');
    const record=id&&(await get('vault:'+id));
-   need(record?.publicKeyRaw===id,'No device key. Sign in on this page first');
+   need(id&&record?.publicKeyRaw===id,'No device key. Sign in on this page first');
    return {publicKeyRaw:id,privateKey:record.keyPair?.privateKey};
  }finally{db.close()}
 }

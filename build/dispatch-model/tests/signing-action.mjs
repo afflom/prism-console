@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash,webcrypto} from 'node:crypto';
-import {connect,mount,openSigner} from '../publisher/signing-action.mjs';
+import {connect,mount,openCustody,openSigner} from '../publisher/signing-action.mjs';
 import {withReleaseSigning} from '../publisher/signing-route.mjs';
 import {prepareDetachedGroups} from '../verifier/detached-preparation.mjs';
 import {signingPlan} from '../verifier/signing-plan.mjs';
@@ -37,6 +37,13 @@ function standIn(){
  panel.id='prism-viewport-scm';
  return {panel,Element,document:{getElementById:x=>byId.get(x)??null,createElement:()=>new Element(),
    addEventListener(kind,f,first){assert.ok(kind==='click'&&first);capture.push(f)}}};
+}
+
+// The page's key store, holding only the given entries.
+function keyStore(entries){
+ const settle=(request,field,result)=>{queueMicrotask(()=>request[field]());return Object.assign(request,{result})};
+ const db={closed:0,close(){this.closed++},transaction:()=>({objectStore:()=>({get:name=>settle({},'onsuccess',entries?.[name])})})};
+ return {db,open:()=>settle({},entries?'onsuccess':'onerror',db)};
 }
 
 export async function signingAction(raw,{setup,propose,receipt,pair=false}){
@@ -116,6 +123,15 @@ export async function signingAction(raw,{setup,propose,receipt,pair=false}){
      try{await refuse(name,run,reason)}finally{alter=(q,d)=>d}
    };
    await refuse('exportable key',async()=>open(plan,{...custody,privateKey:await load(jwk,true)}),/non-extractable/);
+   const id=custody.publicKeyRaw,missing=/^Error: No device key\. Sign in on this page first$/;
+   for(const [name,entries] of [['no key store',null],['no active key',{}],['no stored key',{'active-key-id':id}],
+     ['another stored key',{'active-key-id':id,['vault:'+id]:{publicKeyRaw:h.publicKeyRaw,keyPair:{privateKey:custody.privateKey}}}]]){
+     const store=keyStore(entries);
+     await refuse(name,()=>openCustody(store),missing);
+     assert.equal(store.db.closed,entries?1:0);
+   }
+   const found=await openCustody(keyStore({'active-key-id':id,['vault:'+id]:{publicKeyRaw:id,keyPair:{privateKey:custody.privateKey}}}));
+   assert.deepEqual(found,custody);
    await refuse('operator key',()=>open(plan,{...custody,publicKeyRaw:h.publicKeyRaw}),/cannot activate/);
 
    // The page, with its own signing buttons beside the new card.
