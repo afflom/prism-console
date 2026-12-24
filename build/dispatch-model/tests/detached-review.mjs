@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {inspectCandidate,openStaged,openSigned,stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
+import {readStagingDirectory,inspectCandidate,openStaged,openSigned,stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
  inspectCompactQueue} from '../verifier/stable-release.mjs';
 import {detachedProposals,inspectDetached,parentSignal,reviewDetached} from '../verifier/detached-review.mjs';
 import {prepareDetachedGroups,checkPreparation} from '../verifier/detached-preparation.mjs';
@@ -85,7 +85,20 @@ export async function measuredHandoff(make,host){
      const active={agent:who.uri,agentAlias:agent,agentPublicKeyRaw:grant.agentPublicKeyRaw,
        delegatorUri:who.delegatorUri,role:who.role,liveConnected:who.authenticated,scopes:grant.scopes,
        authorizedResources:who.authorizedResources,delegationKappa:grant.delegationKappa,delegationUuid:grant.delegationUuid};
-     const directory={...h.directory,stagingDelegation:{active,receipt:receipt(h,grant.delegationUuid)}};
+     const ownerRead=(agents,whoAmI=reviewer)=>async query=>{
+       assert.equal(query,'query { whoAmI userAgents }');
+       return {data:{whoAmI,userAgents:{owner:actor,agents}}};
+     };
+     const readers={agentKey:h.publicKeyRaw,readOwner:ownerRead([{...active,provider:{omit:true}}]),
+       readLog:async id=>({[id]:h.rekorDb.get(id)})};
+     const read=change=>readStagingDirectory(h.directory,{...readers,...change});
+     const directory=await read({});
+     assert.deepEqual(directory.stagingDelegation,{active,receipt:receipt(h,grant.delegationUuid)});
+     await assert.rejects(read({readOwner:ownerRead([active],who)}),/authenticated maintainer/);
+     await assert.rejects(read({readOwner:ownerRead([])}),/registered agent key/);
+     await assert.rejects(read({readOwner:ownerRead([active,active])}),/registered agent key/);
+     await assert.rejects(read({readOwner:ownerRead([{...active,liveConnected:false}])}),assert.AssertionError);
+     await assert.rejects(read({readLog:async()=>({})}),/Wrong delegation record/);
      const staged=receipts[0].envelope;
      for(const change of [{liveConnected:false},{revoked:true},{role:'maintainer'},{delegationKappa:'old'},
        {delegationUuid:'0'.repeat(80)},{agentPublicKeyRaw:h.servingKey},{delegatorUri:uri},

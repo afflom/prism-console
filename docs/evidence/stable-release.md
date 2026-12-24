@@ -1327,3 +1327,30 @@ checks that the refused operator countersign adds no entry and that a
 maintainer countersign adds one. It also checks rejection of disconnected,
 revoked, mismatched and tampered credentials. No live owner projection,
 release signatures or deployment are established by this replay.
+
+### Read the current staging grant from the owner and ledger
+
+The operator module can call `readStagingDirectory` from
+`verifier/stable-release.mjs` with the current trusted Foundation directory.
+
+```js
+const directory = await readStagingDirectory(publisherDirectory, {
+  agentKey,
+  readOwner: (query, variables) => ownerSession.readGraphQL(query, variables),
+  readLog: uuid => ledger.readEntryByUuid(uuid)
+})
+```
+
+Use the configured operator's public key. The first reader returns the
+GraphQL result from the owner's authenticated session. The second returns
+the ledger response keyed by UUID. Supply the resulting directory to the
+independent reviewer, then repeat both reads in `readParent` to compare
+the fresh directory to the signed snapshot. A stale cached directory would
+miss a disconnected or replaced agent. A historical identity in
+`/proposals.json` cannot establish current Foundation maintainer authority.
+
+The adapter checks a unique connected operator under the authenticated
+maintainer, the exact ledger entry and its maintainer signature. It keeps
+only the fields required for review. The delegated test above checks the
+positive path and refusals for an agent session, absent or duplicate keys,
+a disconnected agent and a missing ledger entry.

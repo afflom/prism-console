@@ -15,6 +15,44 @@ const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#'
 // Only a maintainer can activate, approve or promote. In the detached form an
 // operator may stage and propose, as the archived receiver allows.
 const maintainer=['maintainer'],stagers=['maintainer','operator'];
+// Call on the trusted operator side before review and again in readParent.
+// The two readers must use the authenticated owner session and the ledger,
+// respectively. Never copy authority from the candidate or the agent itself.
+export async function readStagingDirectory(directory,{agentKey,readOwner,readLog}){
+ assert.equal(directory.type,'prism.publisher.directory.v1');
+ assert.equal(directory.publisher,'uor://uor.foundation');
+ assert.match(agentKey,/^[A-Za-z0-9_-]{43}$/);
+ assert.ok(!directory.issuedCertificates.some(x=>x.certificate.publicKey.raw===agentKey),'Ambiguous agent certificate');
+ const result=await readOwner('query { whoAmI userAgents }',{});
+ assert.ok(!result.isError&&!result.errors?.length&&!result.rpcError,'Owner read failed');
+ const {whoAmI:owner,userAgents}=result.data;
+ assert.ok(owner.authenticated===true&&owner.role==='maintainer'&&owner.isMaintainer===true,'Expected authenticated maintainer');
+ assert.equal(userAgents.owner,owner.uri,'Owner changed');
+ const matches=userAgents.agents.filter(a=>a.agentPublicKeyRaw===agentKey);
+ assert.equal(matches.length,1,'Expected one registered agent key');
+ const [row]=matches;
+ assert.equal(row.delegatorUri,owner.uri);
+ assert.equal(row.role,'operator');
+ assert.equal(row.liveConnected,true);
+ assert.ok(row.revoked===undefined||row.revoked===false);
+ assert.equal(userAgents.agents.filter(a=>a.agent===row.agent).length,1,'Ambiguous agent identity');
+ // Exclude provider metadata, unrelated grants, and other agents.
+ const active=structuredClone(Object.fromEntries(['agent','agentAlias','agentPublicKeyRaw','delegatorUri','role',
+   'liveConnected','scopes','authorizedResources','delegationKappa','delegationUuid'].map(k=>[k,row[k]])));
+ const artifactUuid=active.delegationUuid;
+ assert.match(artifactUuid,/^[a-f0-9]{80}$/);
+ const log=await readLog(artifactUuid);
+ assert.deepEqual(Object.keys(log),[artifactUuid],'Wrong delegation record');
+ const entry=log[artifactUuid],body=JSON.parse(Buffer.from(entry.body,'base64'));
+ const {payloadType,signatures}=body.spec.content.envelope;
+ assert.equal(signatures.length,1);
+ const [{keyid:publicKeyRaw,sig}]=signatures;
+ const receipt={artifactUuid,envelope:{payloadType,payloadBase64:entry.attestation.data,publicKeyRaw,
+   signatureBase64:Buffer.from(sig,'base64').toString()}};
+ const current={...directory,stagingDelegation:{active,receipt}};
+ assert.equal(delegatedStager(current,agentKey),active.agent);
+ return current;
+}
 // For detached staging only. Both inputs come from the trusted publisher
 // directory snapshot, never from the proposal or the staged receipt. The
 // active owner readback binds the current grant rather than just a past key.
