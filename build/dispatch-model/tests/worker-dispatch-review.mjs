@@ -15,11 +15,11 @@ const args=process.argv.slice(2),parts=args.filter(a=>a.startsWith('--')&&!/^--(
 const sha=x=>createHash('sha256').update(x).digest('hex'),edge='/artifacts/edge-translator-shim.js';
 // The common input, the build with the corrected recovery page, and on top of
 // it the build with the worker's decisions in the model.
-import {recoveryPolicyImage} from '../verifier/proposal-decisions.mjs';
-const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',reviewedWorker=name==='recovery-policy'||name==='shared-enrollment'||name==='request-review'||name==='projection-review'||name==='worker-review'||name==='combined-enrollment',modeled=name==='edge-dispatch'||reviewedWorker;
+import {recoveryPolicyImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
+const name=args.includes('--recovery')?'recovery-page':args.find(a=>a.startsWith('--image='))?.slice(8)??'issuer-transport',recovery=name!=='issuer-transport',reviewedWorker=name==='shared-interactions'||name==='recovery-policy'||name==='shared-enrollment'||name==='request-review'||name==='projection-review'||name==='worker-review'||name==='combined-enrollment',modeled=name==='edge-dispatch'||reviewedWorker;
 const raw=readFileSync('build/'+name+'.json');
 assert.equal(sha(raw),{'issuer-transport':'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536','recovery-page':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e',
- 'recovery-policy':recoveryPolicyImage,
+ 'shared-interactions':sharedInteractionsImage,'recovery-policy':recoveryPolicyImage,
  'shared-browser':'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb',
  'shared-enrollment':sharedEnrollmentImage,'request-review':requestReviewImage,'projection-review':projectionReviewImage,'worker-review':workerReviewImage,'combined-enrollment':combinedEnrollmentImage,'edge-dispatch':'0236dabf2bb9051482a4ba283433bbc1d90ddc1be7de3113205075f20d11d4f1'}[name]);
 const image=JSON.parse(raw),original=image.assets[edge].bodyText;

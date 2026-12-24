@@ -119,3 +119,30 @@ With the 18 reviewed sites, the combined build has 783 reviewed callbacks,
 none mixed and none open in roleLabel. The 14 remaining model targets are
 in browserSamples (9), runCrossOsUserInteropCheck (4) and
 ensureLocalCustodyKey (1). This count applies to 7199852d only.
+
+## Setup and identity regression controls
+
+Both engines rejected the five interaction policy changes on 7199852d.
+Use these checks to separate setup operations from the identity lookup
+callbacks. The latter are reached during the inter-installation check.
+
+```sh
+node tests/account-setup.mjs 8000 --retained build/shared-enrollment.json build/shared-interactions.json
+node tests/identity-exchange-review.mjs 8000 build/shared-interactions.json --parent=build/shared-enrollment.json
+node tests/identity-exchange-review.mjs 240 build/shared-interactions.json --parent=build/shared-enrollment.json --setup-controls
+node tests/worker-dispatch-review.mjs 4000 --page --image=shared-interactions
+```
+
+The two setup pages matched on all 8,000 cases including message text.
+The identity suite compared 8,000 worker responses and 8,000 page outcomes
+with its independent conditions, then matched the parent on 3,000 request
+logs and reports. The 4,000 entry cases passed including forwarding the
+named identity binding. The direct projection test supplies the binding
+itself and therefore cannot detect a change to its name.
+
+The short control run detected a forced query that should have been skipped
+and a failed optional query that should have been caught. One lookup mutation
+in the longer run made no observable difference. The false arm of
+`either(accountOk, profileOk, accountOk)` already receives a false account
+decision, so a missing field there is also falsy. Forcing that arm true
+changed the outcome. The control requires that difference.
