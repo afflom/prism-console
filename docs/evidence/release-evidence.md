@@ -2321,3 +2321,31 @@ substitutions. Two disposable origins refused each other's same-key
 credentials. This covers a subset of machine observations. A real
 installation receipt, full authenticated inventory and browser signers
 are still required.
+
+### Browser direct signers bound to installation audience (`common-mcp-browser.json`)
+
+Built as a separate additive successor from `common-mcp.json`
+(`897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f`,
+kept reproducible) updating both browser direct `Bearer uor1.` signers
+— `controller[4]` (`buildBearer()`) and
+`runtime.accountControl.flows.signQuery` (with `case 'origin'` in
+`controller[24]` and updated `compiler.controller` pin) — to include
+`aud: location.origin + '/mcp'`.
+
+| Artifact | SHA-256 | Bytes | Kernel SHA-256 | Source BLAKE3 |
+| --- | --- | ---: | --- | --- |
+| `common-mcp-browser.json` | `4030e4338042b4f491269e5609ce2d07e8652c9bf9672d4a0892c3f55c86d3ec` | 8,256,078 | `eeac36758ae2b15b1a855dc8b52c9e9b71f204fd640b8f2bcdd1bd0e0ebf28cc` | `blake3:452eec9dd130140e810d5347432486397e0f6bf923bbacce7c4c569ece6d695f` |
+
+```sh
+node bootstrap/common-mcp-browser.mjs
+CHROMIUM="$CHROMIUM" node tests/common-mcp-browser.mjs
+```
+
+`tests/common-mcp-browser.mjs` launches real Chromium against two bound
+`openCommonSlot` installations (`https://bridge.test` and
+`https://second.test`) sharing the same enrolled Ed25519 account key,
+verifies manager (`buildBearer`) and temporary-assistant (`signQuery`)
+requests succeed (`200`) with `aud: <origin>/mcp` and slot headers,
+refuses all replayed headers across installations (`401` with slot
+`WWW-Authenticate`), and confirms the `897b1e4c` unaudienced manager
+request is refused (`401`).
