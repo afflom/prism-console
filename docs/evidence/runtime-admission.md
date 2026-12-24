@@ -1085,3 +1085,46 @@ tests/integrated-runtime.mjs with the successor arguments. The reviewer
 must supply the pins independently of the candidate. This keeps generation
 independent of its own report. The six-report admission check and publisher
 evaluation still apply. No positive subject has passed them.
+
+## Preparing and checking a declaration on a reviewed successor
+
+Use Node 24 and set CHROMIUM to the local browser. From build/dispatch-model,
+supply the image path and independently checked SHA-256 digests of the image
+and emitted edge worker. Each run writes reports under build/review-IMAGE_SHA.
+Run the following phases separately so the report reviewer can check them.
+
+```sh
+bash tests/declaration-run.sh observe "$image" "$imagePin" "$edgePin"
+bash tests/declaration-run.sh generate "$image" "$imagePin" "$edgePin" "$bindingsPin" "$fieldsPin" "$isolationPin"
+bash tests/declaration-run.sh prepare "$image" "$imagePin" "$edgePin" "$indexPin"
+```
+
+Observation records Chromium form submissions, direct field edits and both
+isolated rebuilds. Generation checks the three supplied report hashes before
+running either compiler. It also compares the normal and isolated generation
+chains and creates an index of all six reports for review.
+
+Preparation requires a complete callback and kernel inventory, all six reports
+on that exact input and the reviewed index hash. It recomputes the capabilities
+from those observations and attempts two rebuilds with the updated declaration.
+The kernel, controller, edge worker and runtime library must stay identical.
+Only matching, unsigned bytes are written to a new file. No publisher verdict
+or acceptance record is produced. Preparation refuses --require-acceptance.
+
+Review the new digest and its callback bindings. Repeat observe and generate
+with the new image, new pins and fresh reports. Evaluate the resulting
+declaration and both counterexamples against the publisher's rank 30 and 32
+rules. Record the returned values in runtime-publisher.json with the exact
+declaration SHA-256 and rule revision, then run the acceptance check.
+
+```sh
+bash tests/declaration-run.sh verify "$candidate" "$candidatePin" "$edgePin" "$candidateIndexPin"
+```
+
+The negative control is `node tests/declaration-controls.mjs` on shared-exchange.
+It rejects an unpinned input, combined preparation and acceptance, and the
+unfinished inventory through both the CLI and the preparation function.
+Both engines then reproduced the unchanged a33da371 image byte for byte.
+The phase runner also rejected a wrong image hash, a wrong edge hash, absent
+observations, an incomplete inventory and a missing index. A positive declaration
+still requires the completed shared build and its own independent observations.
