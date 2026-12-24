@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
 import {commonSlotRequest} from '../verifier/publisher-installation.mjs';
 import {reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
@@ -95,6 +95,13 @@ try{
  //    (Note: fork uses crypto keys only across IPC? Pass model/oauthKeys;
  //     since openid private keys are non-cloneable CryptoKeys, interrupt directly
  //     in-process via activate -> resolveActive -> recoverWorkspace!)
+ const staging=process.argv.indexOf('--staging-root');
+ if(staging>=0){
+   const {localStaging}=await import(resolve(process.argv[staging+1],'tests/replay-staging.mjs'));
+   const {stagingSuccessor}=await localStaging({root:process.cwd(),origin:model.origin,imageSha256,
+     ledgerSha256:pins.ledgerSha256,modelBytes,directory,doc:JSON.parse(bytes),compact:true,pins});
+   baseConfig.stagingSuccessor=stagingSuccessor;
+ }
  const op=materializedOperator(workspace,baseConfig);
  await op.activate(pins,packageDirectory);
  assert.deepEqual(op.resolveActive(pins.origin),pins);
@@ -126,7 +133,10 @@ try{
    assert.equal(calls,0);
    await assert.rejects(checkHolderRoute(workspace,baseConfig,bytes,target=>probe({...target,ledger:sha('other-ledger')})));
    console.log('Active holder target verified, wrong image, key set and ledger refused');
-   // Confirm retired registration POST 410 on the running 9385b25 package!
+   // An approved attachment still requires a credentialed maintainer.
+   const attachment=await running.route.fetch(new Request(model.origin+'/reviewed-successor',{method:'POST'}));
+   assert.equal(attachment.status,staging>=0?403:404);
+   console.log('Anonymous successor request refused',attachment.status);
    const regRes=await running.route.fetch(new Request(model.origin+'/oauth/register',{method:'POST'}));
    assert.equal(regRes.status,410);
    console.log('3. Resume, mount, signed installation.json export, and verifyHandoff passed');

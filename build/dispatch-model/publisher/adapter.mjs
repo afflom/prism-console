@@ -46,6 +46,9 @@ export function materializedOperator(workspace,config){
  }
  return {
    packageDirectory,review,resolveActive,
+   // Only the private operator supplies these inputs. The gateway verifies
+   // the envelope and exact active directory before serving an attachment.
+   successor:config.successor,stagingSuccessor:config.stagingSuccessor,
    async openControl(gateway){
      if(!config.stewardControl||!existsSync(report))return;
      const {readInstallation}=await import('./export-installation.mjs');
