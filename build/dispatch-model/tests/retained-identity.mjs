@@ -1,9 +1,9 @@
-import {enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {providerSelection} from '../verifier/combined-origin.mjs';
 import {projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // J-14 on the retained disposable member profile. No browser key injection.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {checkInventory,signingReview} from '../verifier/browser-inventory-review.mjs';
+import {checkInventory} from '../verifier/browser-inventory-review.mjs';
 import {resolve} from 'node:path';
 import {assistantBrowser} from './delegation-browser.mjs';
 import {peerReplayForInstallation} from './peer-replay.mjs';
@@ -15,12 +15,10 @@ const probes=checks&&process.argv[4]==='--all-probes';
 const issuer=probes&&process.argv[5]==='--issuer-transport';
 const shared=probes&&process.argv[5]==='--shared-browser';
 const ordered=probes&&process.argv[5]==='--combined-browser';
-const sharedEnrollment=probes&&process.argv[5]==='--shared-enrollment';
-const enrollment=probes&&process.argv[5]==='--enrollment';
-const signing=probes&&process.argv[5]==='--reader-signing';
-const combined=sharedEnrollment||enrollment||signing||ordered||shared||issuer||probes&&process.argv[5]==='--combined-live';
-assert.equal(process.argv.length,combined?6:probes?5:checks?4:3);
-const expected=sharedEnrollment?sharedEnrollmentBrowser.projected:enrollment?enrollmentBrowser.projected:signing?signingReview:ordered?combinedBrowser.projected:shared?sharedBrowser.projected:issuer?issuerTransport.projected:combined?projected:probes?'f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1':checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':'2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
+const reviewed=probes&&providerSelection(process.argv.slice(5));
+const combined=reviewed||ordered||shared||issuer||probes&&process.argv[5]==='--combined-live';
+assert.equal(process.argv.length,reviewed&&process.argv[5]==='--candidate'?7:combined?6:probes?5:checks?4:3);
+const expected=reviewed?reviewed.projected:ordered?combinedBrowser.projected:shared?sharedBrowser.projected:issuer?issuerTransport.projected:combined?projected:probes?'f1095ed2cb20b8abfb2ff5639e04a0f4ab3cf7648b831dc36e190f77e8eac7c1':checks?'63210fd15e75860c1b3439d6b317f3e6baca447b6e789ad8c2887fa1545a7b49':'2faa484a3e616e00663b091d00703b9699f6c54285b4ad62c8771f8632c1d520';
 assert.equal(process.env.PRISM_DISPOSABLE_IMAGE_SHA256,expected);
 await withApprovedMember(root,root,root,async(slot,enrollment)=>{
  const {origin,image,installed,memberProfile}=slot;
@@ -32,7 +30,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment)=>{
  assert.equal(audience,slot.model.origin);
  assert.deepEqual(observations,['namespace','local','peer','namespace']);
  const member=enrollment.browser.find(b=>b.finish==='click');
- const open=identityReplay=>assistantBrowser({identityReplay,probes,image,origin,memberProfile,installed,disposable:true},member);
+ const open=(identityReplay,publicProbes=probes)=>assistantBrowser({identityReplay,probes:publicProbes,image,origin,memberProfile,installed,disposable:true},member);
  if(probes){
    const graph=JSON.parse(JSON.parse(image).assets['/artifacts/console-ui-model.json'].bodyText).userJourneys;
    const {browser}=JSON.parse(readFileSync(new URL('../verifier/policy.json',import.meta.url)));
@@ -57,14 +55,15 @@ await withApprovedMember(root,root,root,async(slot,enrollment)=>{
      await browser.disposableProbes();
      assert.deepEqual(calls,observations);
    }finally{await browser.closeAfterReads()}
-   return;
+   if(!reviewed?.runtimeAccepted)return;
  }
  const replay=peerReplayForInstallation(image,installed),captures=[];
  for(const fault of [null,'revoked-2','bad-signature-2',null]){
    binding.fault=fault;
    calls.length=0;
    await slot.restart();
-   const browser=await open(fault?null:replay);
+   // The aggregate probes skip page recording. Capture actual J-14 clicks here.
+   const browser=await open(fault?null:replay,false);
    try{
      assert.ok(browser.alice.subject===subject&&browser.alice.publicKeyRaw===key);
      const result=await browser.observeDisposableIdentity(route);

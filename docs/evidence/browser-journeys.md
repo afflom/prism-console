@@ -2021,3 +2021,50 @@ node tests/agent-handoff-demand.mjs --candidate "$s" "$PWD"
 
 Run `node tests/browser-inventory-review.mjs` without the diagnostic
 flag to verify that incomplete outcomes still fail.
+
+## Peer identity and archived handoff on the declared runtime
+
+Use the unsigned candidate and review.test files above. These commands
+used Node 24.22.3 and Chromium 156.0.8078.79 from build/dispatch-model.
+Keep the two raw peer reports private. Only the graph transition and
+aggregate checks are recorded here.
+
+```sh
+s=b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+export PRISM_DISPOSABLE_IMAGE_SHA256=23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294
+node tests/combined-inventory.mjs --candidate "$s"
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/unsigned.json --evidence build/peer-unsigned.json
+node tests/combined-peer-review.mjs --declared-runtime
+node tests/cross-os-identity.mjs --measurements --personal --graph --approval --durable \
+  --bundle build/publisher-unsigned-review.json --combined-live-origin --evidence build/peer-installed-unsigned.json
+node tests/combined-peer-review.mjs --declared-runtime-origin
+node tests/retained-identity.mjs "$PWD" --browser-checks --all-probes --candidate "$s"
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs --candidate "$s" "$PWD" "$release" "$stable"
+```
+
+Both inventories passed and eight substitutions failed. On both images
+the active session covered 35 of 37 journeys with 26 probes. The revoked
+session covered 33 with 25 probes. SQLite reopen checks compared 6, 9
+and 15 entries. The [J-24 transition](peer-declared-promotion.json)
+matched in all four sessions. Substituting a different promotion target
+failed the comparison in both modes. The retained member on the isolated
+installation passed 26 public probes after restart.
+
+For the last command use the bbed29a9 runtime with release and stable
+directories from #34 and #38 (b6a9e0fb and 132f0f27). Private J-29 readback
+recovered five files from 29 parts with 41 ledger responses. The member
+rechecked six responses. The archived receiver verified 392 of 394 posts
+for the 8,231,128-byte 98ab664e successor, including 217 bundle parts.
+It rejected the pending witness and transcript at positions 175 and 176.
+The accepted rows hash to
+`15bf13a8082a43ee3023db6603b11dede7273764043a67ee7a2517eab2c5506e`.
+The command exited 1 with a null inventory, unchanged queue and no
+submission. The [measured pair on #34](https://github.com/afflom/prism-console/blob/f2a19d7d/docs/evidence/release-evidence.md#checks-on-497f1c97)
+belongs to a different distribution and cannot be reused here.
+
+Two recorded J-14 sessions verified the same subject and peer with four
+authority reads each. Between them a revoked peer and a corrupted signature
+each failed after three reads. Both clean sessions captured all three clicks.
+The isolated J-14 review rejected four altered outcomes and left 36 other
+journeys incomplete.

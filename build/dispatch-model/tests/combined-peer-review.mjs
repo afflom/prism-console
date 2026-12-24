@@ -1,4 +1,4 @@
-import {enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
+import {providerSelection,enrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 import {candidate,projected,issuerTransport,sharedBrowser,combinedBrowser} from '../verifier/combined-origin.mjs';
 // Compare only the public observations. The rest includes private run data.
 import assert from 'node:assert/strict';
@@ -10,7 +10,12 @@ const installed=(candidateSha256,bundleSha256,kernelSha256)=>({
  scope:'Disposable HTTPS projection, local SQLite service binding, intercepted browser transport and three loopback authorities. No hosted verdict.'
 });
 const signing='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
+const declared=providerSelection(['--candidate','b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909']);
 const cases=new Map([
+ ['--declared-runtime',['unsigned',{bundleSha256:declared.candidate,
+   kernelSha256:'1c46847b5d0684e47ee1d76e73365b42ad67d9d49c980c440a6d6db5e11cc71a'}]],
+ ['--declared-runtime-origin',['installed-unsigned',{...installed(declared.candidate,declared.projected,
+   'ce22699b5318cab95940fc7791d55222a6c741e33d8a2430c4cb417276b3a6db'),origin:'https://review.test'}]],
  ['--shared-enrollment',['shared-enrollment',{bundleSha256:sharedEnrollmentBrowser.candidate,
    kernelSha256:'a2bfa0a08117bf712af6ec4f802a619e594d2bc8d0370a0c7681796311448ce1'}]],
  ['--shared-enrollment-origin',['installed-shared-enrollment',{...installed(sharedEnrollmentBrowser.candidate,sharedEnrollmentBrowser.projected,
@@ -48,12 +53,24 @@ assert.ok(process.argv.length<=3&&cases.has(process.argv[2]),'Unknown measuremen
 const [label,pins]=cases.get(process.argv[2]);
 const run=JSON.parse(readFileSync('build/peer-'+label+'.json'));
 for(const key of ['browserEngine','node'])assert.match(run[key],key==='node'?/^v\d+\./:/^Chromium \d+\./);
+const promotion='J-24-race-free-causal-consistency-and-preview';
+if(label==='unsigned'||label==='installed-unsigned'){
+ // Both profiles and images must show the same reviewed 1.52.0 graph
+ // transition. The earlier fixture starts from a different parent.
+ const steps=JSON.parse(readFileSync(new URL('../../../docs/evidence/peer-declared-promotion.json',import.meta.url)));
+ for(const mode of ['active','revoked'])baseline.probes[mode].steps[promotion]=steps;
+}
 const compare=record=>{
  for(const [key,value] of Object.entries({...baseline,...pins})){
    if(key!=='browserEngine'&&key!=='node')assert.deepEqual(record[key],value,key);
  }
 };
 compare(run);
+for(const mode of ['active','revoked']){
+ const changed=structuredClone(run);
+ changed.probes[mode].steps[promotion][3].target='0'.repeat(64);
+ assert.throws(()=>compare(changed),assert.AssertionError);
+}
 for(const key of [...Object.keys(pins),'persistence','probes','review']){
  assert.throws(()=>compare({...run,[key]:null}),assert.AssertionError);
 }

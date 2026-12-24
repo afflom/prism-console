@@ -1,0 +1,26 @@
+[
+  {
+    "step": "queue",
+    "candidateUuid": "3f28651b144fe93c1ce9cf6c5e1725b6b5beee63d7956d96402e4352ed13718a89aa2be48ecb26b6",
+    "revision": "7eff082ea001c66a9d4c8715847486cf0b17702721e599265296109d5403512b",
+    "releaseKappa": "blake3:72e3a5140e0f3ad62228042fe96e5c755a717f9ee65162393bcfb1e76ecbf967",
+    "status": "approved_ready_to_promote"
+  },
+  {
+    "step": "preview",
+    "status": 200,
+    "revision": "7eff082ea001c66a9d4c8715847486cf0b17702721e599265296109d5403512b"
+  },
+  {
+    "step": "approval",
+    "approvalUuid": "3f28651b144fe93c8a9317883566586fc4be6ac8bb2a3763b58ed7fa23e33aaed9271ce38a399117",
+    "logIndex": 4500000014
+  },
+  {
+    "step": "promotion",
+    "parent": "4ab074a85a4c88da3b8188cc30f149843594afaf98836c8ed31d217ceabde397",
+    "target": "7eff082ea001c66a9d4c8715847486cf0b17702721e599265296109d5403512b",
+    "targetVersion": "1.54.0",
+    "operations": "blake3:c4ba86ee246a339e79f152789d304324646470a8889209996844377b62b5e728"
+  }
+]
