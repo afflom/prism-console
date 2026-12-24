@@ -1244,3 +1244,40 @@ the same rule revision, publisher, stable parent and both engine results.
 direct edits and two isolated builds on the unsigned image. Use their
 own digests for generation. These records do not establish a signed
 release, completed journeys or a successful full receiver run.
+
+### Accepted runtime on the unsigned declaration
+
+The [declaration bytes](runtime-b65ab7b1/runtime-declaration.json) hash to
+`3a505032ca3a210f8fb998bb9277eefda2e3c55015e2fa0af9eb5ff591c5e02f`.
+The [admission report](runtime-b65ab7b1/runtime-admission.json) records
+both engines, 158 submissions, 42 direct edits, two isolated successors
+and runtime.accepted true. Both engines and the live publisher agreed on
+the two actual predicates and rejected both counterexamples. The
+[rule revision and publisher verdict](runtime-publisher-3a505032.json)
+apply only to that declaration. Reproduce after preparing the unsigned
+input above.
+
+```sh
+pin=b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+edge=3f64f55b23835b7cc6ad3b0a2112080016389b60fff2831c328a744223708818
+index=1cc0f9a0ad61c13be53f1a31bc7f212a35a45072231ec0a2096553eb06137e00
+cp ../../docs/evidence/runtime-b65ab7b1/review-"$pin"-*.json build/
+node tests/publisher-verdict-review.mjs build/self-test.json build/unsigned-"$pin".json
+bash tests/declaration-run.sh verify build/unsigned-"$pin".json "$pin" "$edge" "$index"
+```
+
+### Independent assembly after declaration
+
+The #27 review.test projection reproduced the bound image
+`8a92c81526216b4a44412467029d6429090db2d47ce827a1896ba35c2facf5fd`
+and isolated installation
+`23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294`.
+Place the latter at build/publisher-declared-review.json and run
+`node tests/signing-assembly.mjs --declared-runtime`. All compiler service
+rules match 9962ec63. Only the exact new installation is accepted for
+this parent. Independent assembly of the two record bindings and 42
+assets produced kernel
+`e65233609b577298d17ed592ea2d949101fd632d79363fa2880bef6bb4457365`
+and 8,231,128-byte successor
+`98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1`.
+Both engines reproduced those bytes with releaseReady false.

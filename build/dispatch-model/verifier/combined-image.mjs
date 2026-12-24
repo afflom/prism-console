@@ -40,12 +40,14 @@ const openCatalog=rule=>{
 };
 export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+export const declaredParent='b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909';
 export const selfTestParent='9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f';
 export const sharedEnrollmentParent='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
 export const combinedEnrollmentParent='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
 export const enrollmentParent='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
 export const signingParent='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
-export const isCombined=image=>image===selfTestParent||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
+export const selfTestParents=Object.freeze([selfTestParent,declaredParent]);
+export const isCombined=image=>selfTestParents.includes(image)||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
@@ -88,7 +90,7 @@ export const selfTestRules={...sharedEnrollmentRules,
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=image===selfTestParent?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
+ const pins=selfTestParents.includes(image)?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');

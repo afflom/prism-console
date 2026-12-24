@@ -4,23 +4,24 @@ import {readFileSync} from 'node:fs';
 import records from '../models/compiler-release-lineage.json' with {type:'json'};
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
 import {assembleOriginKernel,verifyInstalledOrigin,verifyFormDistribution,verifyOriginDistribution} from '../verifier/form-release.mjs';
-import {selfTestParent,selfTestRules,sharedEnrollmentParent,sharedEnrollmentRules,combinedEnrollmentParent,combinedEnrollmentRules,enrollmentParent,enrollmentRules,signingParent,signingRules,browserParent} from '../verifier/combined-image.mjs';
+import {declaredParent,selfTestParent,selfTestRules,sharedEnrollmentParent,sharedEnrollmentRules,combinedEnrollmentParent,combinedEnrollmentRules,enrollmentParent,enrollmentRules,signingParent,signingRules,browserParent} from '../verifier/combined-image.mjs';
 import {reviewedRule} from '../verifier/compact-image.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const selfTest=process.argv[2]==='--self-test';
+const declared=process.argv[2]==='--declared-runtime';
+const selfTest=declared||process.argv[2]==='--self-test';
 const shared=process.argv[2]==='--shared-enrollment';
 const combined=process.argv[2]==='--combined-enrollment';
 const enrollment=process.argv[2]==='--enrollment';
 assert.equal(process.argv.length,selfTest||shared||combined||enrollment?3:2);
-const parent=selfTest?selfTestParent:shared?sharedEnrollmentParent:combined?combinedEnrollmentParent:enrollment?enrollmentParent:signingParent;
-const seed=readFileSync(selfTest?'build/self-test.json':shared?'build/shared-enrollment.json':combined?'build/combined-enrollment.json':enrollment?'build/enrollment.json':'build/reader-signing.json');
+const parent=declared?declaredParent:selfTest?selfTestParent:shared?sharedEnrollmentParent:combined?combinedEnrollmentParent:enrollment?enrollmentParent:signingParent;
+const seed=readFileSync(declared?'build/unsigned-'+declaredParent+'.json':selfTest?'build/self-test.json':shared?'build/shared-enrollment.json':combined?'build/combined-enrollment.json':enrollment?'build/enrollment.json':'build/reader-signing.json');
 assert.equal(sha(seed),parent);
-const image=readFileSync(selfTest?'build/publisher-self-test-review.json':shared?'build/publisher-shared-enrollment-review.json':combined?'build/publisher-combined-enrollment-review.json':enrollment?'build/publisher-enrollment-review.json':'build/publisher-signing-review.json');
+const image=readFileSync(declared?'build/publisher-declared-review.json':selfTest?'build/publisher-self-test-review.json':shared?'build/publisher-shared-enrollment-review.json':combined?'build/publisher-combined-enrollment-review.json':enrollment?'build/publisher-enrollment-review.json':'build/publisher-signing-review.json');
 const model=readFileSync('tests/combined-review-origin.json');
 const pin='ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04';
 const changes=['modeled-replay','separate-issuer'];
-const subject=selfTest?{kernel:'ad783815b1a1507f1ddcb79b87a1a728be8fc75d1b34b7184c95aa520b573746',bundle:'8b086403f31d81aef33e072df5f35eb9e6c7c863d5f732917288aeffeb49af4f'}:shared?{kernel:'e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef',bundle:'bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead'}:combined?{kernel:'9e873e8fcedf64aa34652de0898869c7b446a7a9011800f03ff7fb92b1081dca',bundle:'44c9ce54c3800737d99f200dcd4eb1ee7e143f1c4130f32ede67e9167e50ede5'}:enrollment?{kernel:'72ab560ee65dbe8b568191ade28d70aeda49b167278ea2a7645dc6cad4cf5ad2',
+const subject=declared?{kernel:'e65233609b577298d17ed592ea2d949101fd632d79363fa2880bef6bb4457365',bundle:'98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1'}:selfTest?{kernel:'ad783815b1a1507f1ddcb79b87a1a728be8fc75d1b34b7184c95aa520b573746',bundle:'8b086403f31d81aef33e072df5f35eb9e6c7c863d5f732917288aeffeb49af4f'}:shared?{kernel:'e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef',bundle:'bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead'}:combined?{kernel:'9e873e8fcedf64aa34652de0898869c7b446a7a9011800f03ff7fb92b1081dca',bundle:'44c9ce54c3800737d99f200dcd4eb1ee7e143f1c4130f32ede67e9167e50ede5'}:enrollment?{kernel:'72ab560ee65dbe8b568191ade28d70aeda49b167278ea2a7645dc6cad4cf5ad2',
  bundle:'d1e1245dde35046bf170a1e0af78044dbc5e704ee9f462554f5c3eb22967a451'}:{kernel:'12244bbecae74e6385d9702e28282fc1227144a280332a7faaa03880d304af4b',
  bundle:'1b415fc5c5b602e0fd788b7b32c0f0fbeefa3f525909c76216e3d94f9ebe5cde'};
 const {runtime}=JSON.parse(JSON.parse(seed).assets['/artifacts/prism-workspace-source.json'].bodyText);
