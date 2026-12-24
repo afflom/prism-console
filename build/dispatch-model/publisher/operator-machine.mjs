@@ -13,6 +13,31 @@ import {reviewPublisherMachine,requirePublisherReplay} from '../verifier/publish
 import {storeMachineCapture} from './machine-capture.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+// These roles belong to the machine inventory only. They are never
+// inferred from a deployed operator grant or added to a release directory.
+const roles=new Map([
+ ['uor://afflom/agents/antigravity','maintainer'],
+ ['uor://afflom','maintainer'],
+ ['uor://bob','contributor']
+]);
+export function checkMachineActors(directory,authorizationKey){
+ const active=directory.issuedCertificates.map(r=>r.certificate)
+   .filter(c=>c.issuer===directory.publisher&&c.revoked===false);
+ const actors=new Map();
+ for(const [subject,role] of roles){
+   const matches=active.filter(c=>c.subject===subject);
+   assert.ok(matches.length===1&&matches[0].role===role,'Missing or ambiguous isolated machine role');
+   const [certificate]=matches,raw=certificate.publicKey.raw;
+   assert.match(raw,/^[a-zA-Z0-9_-]{43}$/);
+   assert.ok(raw!==authorizationKey.x&&active.filter(c=>c.publicKey.raw===raw).length===1,
+     'Isolated machine keys must be distinct');
+   const key=createPublicKey({key:{kty:'OKP',crv:'Ed25519',x:raw},format:'jwk'});
+   assert.ok(key.export({format:'jwk'}).x===raw,'Invalid machine key encoding');
+   actors.set(subject,{certificate,key,raw});
+ }
+ return actors;
+}
+
 export async function runOperatorMachine({workspace,config,running,signer}){
  assert.equal(typeof signer,'function');
  const {pins,installed}=readInstallation(workspace,config);
@@ -24,6 +49,7 @@ export async function runOperatorMachine({workspace,config,running,signer}){
  const {directory,nextSequence}=running.gateway;
  const current=()=>running.gateway.assertCurrent(pins,directory,nextSequence);
  current();
+ const actors=checkMachineActors(directory,config.authorizationKey);
  const bindings=await config.bindings(pins);
  const database=join(workspace,'ledger.sqlite');
  const {resolveActive}=materializedOperator(workspace,config);
@@ -37,11 +63,8 @@ export async function runOperatorMachine({workspace,config,running,signer}){
    return worker;
  },{retained:true});
  sessions.identity=(subject,role)=>{
-   const matches=directory.issuedCertificates.map(r=>r.certificate).filter(c=>
-     c.subject===subject&&c.role===role&&c.issuer===directory.publisher&&c.revoked===false);
-   assert.equal(matches.length,1,'Expected one active machine identity for each role');
-   const [certificate]=matches,raw=certificate.publicKey.raw;
-   const key=createPublicKey({key:{kty:'OKP',crv:'Ed25519',x:raw},format:'jwk'});
+   assert.ok(actors.has(subject)&&roles.get(subject)===role,'Unexpected machine subject or role');
+   const {certificate,key,raw}=actors.get(subject);
    const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:raw,aud:pins.origin+'/mcp',
      iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const signature=signer(subject,Buffer.from(msg));
