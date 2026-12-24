@@ -36,3 +36,32 @@ with the remaining `roleLabel` callbacks.
   mutations with `BAD_CONTROLLER_PROJECTION`.
 - `tests/stage.mjs --bundle build/interaction-policy.json`: native & portable
   both passed 17 chunks and 86 checks.
+
+## Combined interaction and issuer build
+
+Starting from shared-exchange a33da371, use the corrected unchanged-worker
+check from 090a7370. The manager changes because it contains the emitted
+event inputs. The edge worker must stay byte-identical.
+
+```sh
+node bootstrap/measured-operands.mjs --shared-interactions
+node tests/stage.mjs --bundle build/shared-interactions.json
+node tests/interaction-policy.mjs --shared-interactions
+node tests/interaction-policy.mjs --shared-interactions --compiler
+node tests/interaction-rules.mjs 8000 --shared-interactions
+node tests/installed-intents.mjs --shared-exchange
+node tests/installed-intents.mjs --shared-interactions
+```
+
+Both engines emitted 7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2
+(8,212,652 bytes, 175,955 free). Each passed 86 staging checks.
+The standalone build reproduced f302d30c. The combined build has 17
+single-context inputs, 84 modeled callbacks in roleLabel and no mixed
+callback. Four changed callbacks lost prior approvals. Before independent
+interaction review the combined count was 765 reviewed and 32 open.
+
+All 8,000 paired sessions matched, including 193 drawer sessions. Chromium
+on each image checked 163 listeners, 33 row controls, 95 missing bindings,
+315 attributed faults and 326 individual listener changes. On shared-exchange
+alone, a separate 8,000 probe comparison against shared-enrollment also
+found zero differences.

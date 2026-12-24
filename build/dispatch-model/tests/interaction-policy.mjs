@@ -23,8 +23,12 @@ const load=(name,pin)=>{
  assert.equal(sha(raw),pin,name);
  return JSON.parse(raw);
 };
-const parent=load('shared-enrollment',sharedEnrollmentImage);
-const child=load('interaction-policy',interactionPolicyImage);
+import {sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
+const shared=process.argv.includes('--shared-interactions');
+const parent=shared?load('shared-exchange',sharedExchangeImage):load('shared-enrollment',sharedEnrollmentImage);
+const image=shared?sharedInteractionsImage:interactionPolicyImage;
+const file=shared?'shared-interactions':'interaction-policy';
+const child=load(file,image);
 const source=JSON.parse(child.assets[sourcePath].bodyText);
 const appText=child.assets[page].bodyText;
 
@@ -36,7 +40,7 @@ const mutations=[
  r=>r.download.contentType='text/plain'
 ];
 
-if(process.argv[2]==='--compiler'){
+if(process.argv.includes('--compiler')){
  const host=await loadHost(child.assets[edge].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');
  for(const edit of mutations){
@@ -234,8 +238,8 @@ assert.equal(srcObj.route(ctx),'studio');
 }
 
 console.log(JSON.stringify({
- image:interactionPolicyImage,
- bytes:readFileSync('build/interaction-policy.json').length,
+ image,
+ bytes:readFileSync('build/'+file+'.json').length,
  layout:interactionPolicyLayout,
  rules:interactionPolicyReview.rules,
  mixed:afterRow.mixed,
