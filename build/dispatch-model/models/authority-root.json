@@ -1,0 +1,8 @@
+{
+  "issuer": "uor://uor",
+  "subject": "uor://uor.foundation",
+  "namespace": "uor://uor/containers",
+  "type": "uor.identity.certificate.v1",
+  "alg": "Ed25519",
+  "certificateSha256": "e5ee44234793ca7141696e3fc86c3264a17186091427b1c18e2532e74dfc73fe"
+}

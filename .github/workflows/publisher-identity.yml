@@ -12,6 +12,16 @@ on:
       - 'build/dispatch-model/models/publisher-readiness*'
       - 'build/dispatch-model/verifier/publisher-readiness*'
       - 'build/dispatch-model/tests/publisher-readiness*'
+      - 'build/dispatch-model/models/membership-*'
+      - 'build/dispatch-model/models/authority-root.json'
+      - 'build/dispatch-model/verifier/membership-*'
+      - 'build/dispatch-model/verifier/authority-index.mjs'
+      - 'build/dispatch-model/verifier/release-statements.mjs'
+      - 'build/dispatch-model/verifier/canonical.mjs'
+      - 'build/dispatch-model/tests/membership-*'
+      - 'build/dispatch-model/tests/runtime.mjs'
+      - 'build/dispatch-model/tests/fixtures.mjs'
+      - 'build/dispatch-model/package*.json'
   workflow_dispatch:
 
 permissions:
@@ -62,3 +72,9 @@ jobs:
         working-directory: build/dispatch-model/publisher/cloudflare
         shell: bash
         run: node verification/check.mjs --cached | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check UOR membership policy and signed graph fixtures
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        working-directory: build/dispatch-model
+        run: |
+          npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          node --test tests/membership-policy.mjs
