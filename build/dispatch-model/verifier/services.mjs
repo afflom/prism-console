@@ -511,7 +511,7 @@ export function services(kernel,source,documents=false){
          if(x==='clock'&&['draft.artifact','draft.document','mcp.draft'].includes(f.service)){
            assert.deepEqual(f.context.toSorted(),['clock','lookupKey','lookupUri']);push('call 30 call 28');break;
          }
-         const mcpBrowser=factor?.studioImage==='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+         const mcpBrowser=factor?.studioImage==='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416'||factor?.studioImage==='f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90';
          if(x==='clock'&&f.service==='oauth.exchange'){assert.deepEqual(f.context,mcpBrowser?['clock','refreshGrant','incoming']:['clock','refreshGrant']);push('call 30 call 28');break}
          if(x==='clock'){assert.deepEqual(f.context,f.service==='ingress.bearer'?(mcpBrowser?['clock','incoming']:['clock']):f.service==='ledger.replay'?['unverified','clock','workspaceDigest']:f.service==='capability.prepare'?['lookupUri','clock']:f.service==='capability.verify'?['clock','verifiedOidc','publisherUri','lookupUri']:['clock']);push('call 30 call 28');break}
          assert.ok(f.context.includes(x)&&Object.hasOwn(context,x));push('i32.const 0 i32.load offset='+context[x]);break;

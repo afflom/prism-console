@@ -2562,3 +2562,31 @@ with `checkpoint-mcp-browser.json` and `checkpoint-mcp.json` in
    `d31e8ed8` seed, truncated edit list, extra edit, tampered lineage
    edits, tampered base source, tampered `incoming` context, and
    tampered `/manager-app.js`).
+
+#### Compact-inventory browser base (`inventory-browser.json`, `f2d080a8` → `b49e4ad4`)
+
+`inventory-browser.json` (`f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90`)
+is built directly from `07fe94c2` via `#27`'s `common-inventory.mjs`.
+Relative to `07fe94c2`, all 161 `studio-scopes` entries
+(`1eca61a9…`), `edgeDispatch`, `/artifacts/edge-translator-shim.js`
+(`b5757223…`), the 7 `mcpIncomingServices`, and the 6 `presencePorts`
+layout digests are unchanged; only `compiler.controller` (raw layout
+`51f133630bd5f20c0c09df45411d8631e1a645ced1a3c5024d1bfdd68e252f89`,
+restored
+`fddd202e9a9f57054e115c2fb52d2824485d87dd4d85fcea03306596f48fa1f4`),
+the service order digest
+(`75892ed49d9e2fd50d8f05ef1685e96ccaa502cf147bd84244c74c15e5ae08ef`),
+and `/manager-app.js`
+(`99c89583742c8f4987d2a8f4c8dfe92c9899e7a00958a7fecd0a26630d7c8027`)
+change.
+
+Run `node tests/checkpoint-assembly.mjs --inventory` (with
+`inventory-browser.json` and `checkpoint-mcp.json` in `build/`) to
+verify `reviewWorkspaceObservation(f2d080a8, [])`,
+`reviewWorkspaceObservation(f2d080a8, fourEdits -> b49e4ad4)`,
+`privateRevision` via the real authenticated `wasm-tools` assembler,
+chained `saveCompilerLineage` + `privateRevision` (`f2d080a8` →
+`b49e4ad4` → `setPublisherTitle` child), and nine negative controls
+(including mismatched `trustedRoot` cross-pinning against `07fe94c2`).
+The default command without `--inventory` also runs the ninth negative
+control cross-pinning against `f2d080a8`.

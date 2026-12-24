@@ -11,7 +11,10 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'),
 const names=JSON.parse(bytes);
 const pairs='bdcfa519cfe1990a646d9b95a017a864d1898760f5cec766896b44f3572a8496';
 const checkpointMcpBrowserPairs='1eca61a9897117903132592745e23e8be09e8988fc12284fab0d99799d5be272';
-const checkpointMcpBrowserParent='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+const mcpBrowserParents=new Set([
+ '07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416',
+ 'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90',
+]);
 const loops=new Set(['$map','$flatMap','$every','$some','$count','$find','$filter','$indexBy','$maximum','$total']);
 
 // The same spelling can also be a property or data. Change only declarations
@@ -85,6 +88,6 @@ export function reviewStudioScopes(services,functions,studio){
    declarations+=Object.keys(table).length;
    reads+=check.count;
  }
- assert.equal(digest(layouts),studio===checkpointMcpBrowserParent?checkpointMcpBrowserPairs:pairs,'Changed Studio projection');
+ assert.equal(digest(layouts),mcpBrowserParents.has(studio)?checkpointMcpBrowserPairs:pairs,'Changed Studio projection');
  return {restored,declarations,reads};
 }

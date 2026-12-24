@@ -1,8 +1,9 @@
 // End-to-end independent assembly verification for checkpoint-mcp-browser.json
-// (07fe94c2) and its four-edit chunk-policy lineage (8664246e) through both
-// reviewWorkspaceObservation and privateRevision (with the real authenticated
-// wasm-tools private assembler). Verifies negative controls reject unrecognized
-// seeds, altered edits, tampered lineage, missing assembler, and tampered rules.
+// (07fe94c2 -> 8664246e) and, with --inventory, inventory-browser.json
+// (f2d080a8 -> b49e4ad4) through both reviewWorkspaceObservation and
+// privateRevision (with the real authenticated wasm-tools private assembler).
+// Verifies negative controls reject unrecognized seeds, altered edits, tampered
+// lineage, mismatched trustedRoot, missing assembler, and tampered rules.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -16,44 +17,48 @@ import {loadHost,boot} from './runtime.mjs';
 import {replaceWidth,checkpointWidth} from './chunk-policy-authoring.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const c07Pin='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
-const c86Pin='8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a';
+const inventory=process.argv.includes('--inventory');
+const baseName=inventory?'inventory-browser.json':'checkpoint-mcp-browser.json';
+const basePin=inventory?'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90':'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+const otherBasePin=inventory?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90';
+const childPin=inventory?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a';
+const baseLabel=basePin.slice(0,8),childLabel=childPin.slice(0,8);
 const d31Pin='d31e8ed86d439b8e29e2ce4fe11b0f8207dc9f78332444bc9f915210af57e2ba';
 
-const c07Bytes=readFileSync('build/checkpoint-mcp-browser.json');
-assert.equal(sha(c07Bytes),c07Pin,'Unexpected checkpoint-mcp-browser.json digest');
+const baseBytes=readFileSync('build/'+baseName);
+assert.equal(sha(baseBytes),basePin,'Unexpected '+baseName+' digest');
 const d31Bytes=readFileSync('build/checkpoint-mcp.json');
 assert.equal(sha(d31Bytes),d31Pin,'Unexpected checkpoint-mcp.json digest');
-const c07=JSON.parse(c07Bytes);
-const src07=JSON.parse(c07.assets['/artifacts/prism-workspace-source.json'].bodyText);
+const base=JSON.parse(baseBytes);
+const baseSrc=JSON.parse(base.assets['/artifacts/prism-workspace-source.json'].bodyText);
 
 const records=JSON.parse(readFileSync('models/compiler-release-lineage.json','utf8'));
-const first=[records[0],replaceWidth(src07.runtime.services['compiler.chunks'])];
+const first=[records[0],replaceWidth(baseSrc.runtime.services['compiler.chunks'])];
 const fourEdits=[...first,records[1],checkpointWidth(first)];
 
-const host=await loadHost(c07.assets['/artifacts/edge-translator-shim.js'].bodyText);
-const decoded=await host.decodeKernelBundle(c07,null,c07.manifest.sha256,0,new Set(),'assembly-test');
-const send07=await boot(host,decoded.wasmBytes,decoded.assets);
-const compile07=async args=>{
- const reply=await send07(args);
+const host=await loadHost(base.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const decoded=await host.decodeKernelBundle(base,null,base.manifest.sha256,0,new Set(),'assembly-test');
+const sendBase=await boot(host,decoded.wasmBytes,decoded.assets);
+const compileBase=async args=>{
+ const reply=await sendBase(args);
  assert.ok(!reply.isError,reply.structuredContent?.code);
  return reply.structuredContent;
 };
 
-// 1. Direct reviewWorkspaceObservation on 07fe94c2 (0 edits).
-const obs0=reviewWorkspaceObservation(c07Bytes,undefined,[],c07Bytes);
-assert.equal(obs0.assembly.bundle,c07Pin);
-assert.equal(obs0.assembly.kernel,c07.manifest.sha256);
-console.log('1. reviewWorkspaceObservation(07fe94c2, []) passed:',obs0.assembly.functions,'functions,',obs0.assembly.transitions,'transitions');
+// 1. Direct reviewWorkspaceObservation on base (0 edits).
+const obs0=reviewWorkspaceObservation(baseBytes,undefined,[],baseBytes);
+assert.equal(obs0.assembly.bundle,basePin);
+assert.equal(obs0.assembly.kernel,base.manifest.sha256);
+console.log(`1. reviewWorkspaceObservation(${baseLabel}, []) passed:`,obs0.assembly.functions,'functions,',obs0.assembly.transitions,'transitions');
 
-// 2. Direct reviewWorkspaceObservation on 07fe94c2 -> 8664246e (4 edits).
-const built86=await compile07({action:'rebuild_workspace',context:{view:'bundle',edits:fourEdits,expectedSource:c07.manifest.sourceBlake3}});
-const c86Bytes=Buffer.from(JSON.stringify(built86.bundle));
-assert.equal(sha(c86Bytes),c86Pin);
-const obs4=reviewWorkspaceObservation(c07Bytes,undefined,fourEdits,c86Bytes);
-assert.equal(obs4.assembly.bundle,c86Pin);
-assert.equal(obs4.assembly.kernel,built86.bundle.manifest.sha256);
-console.log('2. reviewWorkspaceObservation(07fe94c2, fourEdits -> 8664246e) passed:',obs4.assembly.functions,'functions');
+// 2. Direct reviewWorkspaceObservation on base -> four-edit child.
+const builtChild=await compileBase({action:'rebuild_workspace',context:{view:'bundle',edits:fourEdits,expectedSource:base.manifest.sourceBlake3}});
+const childBytes=Buffer.from(JSON.stringify(builtChild.bundle));
+assert.equal(sha(childBytes),childPin);
+const obs4=reviewWorkspaceObservation(baseBytes,undefined,fourEdits,childBytes);
+assert.equal(obs4.assembly.bundle,childPin);
+assert.equal(obs4.assembly.kernel,builtChild.bundle.manifest.sha256);
+console.log(`2. reviewWorkspaceObservation(${baseLabel}, fourEdits -> ${childLabel}) passed:`,obs4.assembly.functions,'functions');
 
 // 3. Real privateRevision with authenticated wasm-tools private assembler.
 const root=resolve('.');
@@ -87,68 +92,68 @@ function makeDraft(checkpoints=new Map()){
  };
 }
 
-const cp86=await compile07({action:'rebuild_workspace',context:{view:'edit',expectedSource:c07.manifest.sourceBlake3,edits:fourEdits}});
-const ref86='edit-'+cp86.checkpointBlake3.slice(7)+'@'+'a'.repeat(80);
-const drafts=new Map([[ref86,{reference:ref86,checkpoint:cp86.checkpoint,checkpointBlake3:cp86.checkpointBlake3}]]);
+const cpFour=await compileBase({action:'rebuild_workspace',context:{view:'edit',expectedSource:base.manifest.sourceBlake3,edits:fourEdits}});
+const refFour='edit-'+cpFour.checkpointBlake3.slice(7)+'@'+'a'.repeat(80);
+const drafts=new Map([[refFour,{reference:refFour,checkpoint:cpFour.checkpoint,checkpointBlake3:cpFour.checkpointBlake3}]]);
 const draft=makeDraft(drafts);
 
-const rev86=await privateRevision({root,draft,compile:compile07,trustedRoot:c07Pin,reference:ref86,assemblerReference});
-assert.equal(rev86.report.independentAssembler.reference,assemblerReference);
-assert.equal(sha(rev86.raw),c86Pin);
-assert.equal(rev86.context.assembly.reviewedChild,c86Pin);
-assert.equal(rev86.report.releaseReady,false);
-console.log('3. privateRevision(07fe94c2 -> 8664246e) passed via private wasm-tools assembler');
+const revFour=await privateRevision({root,draft,compile:compileBase,trustedRoot:basePin,reference:refFour,assemblerReference});
+assert.equal(revFour.report.independentAssembler.reference,assemblerReference);
+assert.equal(sha(revFour.raw),childPin);
+assert.equal(revFour.context.assembly.reviewedChild,childPin);
+assert.equal(revFour.report.releaseReady,false);
+console.log(`3. privateRevision(${baseLabel} -> ${childLabel}) passed via private wasm-tools assembler`);
 
-// 4. Chained compiler lineage: save lineage 07fe94c2 -> 8664246e, then verify
-// a follow-up setPublisherTitle revision installed on top of 8664246e.
-const saved=await saveCompilerLineage(draft,rev86);
-assert.equal(saved.root,c07Pin);
-assert.equal(saved.installation,c86Pin);
-const decoded86=await host.decodeKernelBundle(built86.bundle,null,built86.bundle.manifest.sha256,0,new Set(),'assembly-86');
-const send86=await boot(host,decoded86.wasmBytes,decoded86.assets);
-const compile86=async args=>{
- const reply=await send86(args);
+// 4. Chained compiler lineage: save lineage base -> four-edit child, then
+// verify a follow-up setPublisherTitle revision installed on top of child.
+const saved=await saveCompilerLineage(draft,revFour);
+assert.equal(saved.root,basePin);
+assert.equal(saved.installation,childPin);
+const decodedChild=await host.decodeKernelBundle(builtChild.bundle,null,builtChild.bundle.manifest.sha256,0,new Set(),'assembly-child');
+const sendChild=await boot(host,decodedChild.wasmBytes,decodedChild.assets);
+const compileChild=async args=>{
+ const reply=await sendChild(args);
  assert.ok(!reply.isError,reply.structuredContent?.code);
  return reply.structuredContent;
 };
 const titleEdit=[{op:'setPublisherTitle',value:'Independent lineage check'}];
-const cpChild=await compile86({action:'rebuild_workspace',context:{view:'edit',expectedSource:built86.bundle.manifest.sourceBlake3,edits:titleEdit}});
-const refChild='edit-'+cpChild.checkpointBlake3.slice(7)+'@'+'b'.repeat(80);
-drafts.set(refChild,{reference:refChild,checkpoint:cpChild.checkpoint,checkpointBlake3:cpChild.checkpointBlake3});
-const revChild=await privateRevision({root,draft,compile:compile86,trustedRoot:c07Pin,reference:refChild,lineageReference:saved.reference,assemblerReference});
-assert.equal(revChild.report.ancestorOperations,4);
-assert.equal(revChild.report.operations,1);
-assert.equal(revChild.report.trustedRoot,c07Pin);
-assert.equal(revChild.report.lineageReference,saved.reference);
-assert.equal(revChild.context.assembly.reviewedChild,sha(revChild.raw));
-assert.equal(revChild.report.releaseReady,false);
-console.log('4. Chained privateRevision(07fe94c2 -> 8664246e -> child) passed:',sha(revChild.raw));
+const cpNext=await compileChild({action:'rebuild_workspace',context:{view:'edit',expectedSource:builtChild.bundle.manifest.sourceBlake3,edits:titleEdit}});
+const refNext='edit-'+cpNext.checkpointBlake3.slice(7)+'@'+'b'.repeat(80);
+drafts.set(refNext,{reference:refNext,checkpoint:cpNext.checkpoint,checkpointBlake3:cpNext.checkpointBlake3});
+const revNext=await privateRevision({root,draft,compile:compileChild,trustedRoot:basePin,reference:refNext,lineageReference:saved.reference,assemblerReference});
+assert.equal(revNext.report.ancestorOperations,4);
+assert.equal(revNext.report.operations,1);
+assert.equal(revNext.report.trustedRoot,basePin);
+assert.equal(revNext.report.lineageReference,saved.reference);
+assert.equal(revNext.context.assembly.reviewedChild,sha(revNext.raw));
+assert.equal(revNext.report.releaseReady,false);
+console.log(`4. Chained privateRevision(${baseLabel} -> ${childLabel} -> child) passed:`,sha(revNext.raw));
 
 // 5. Negative controls (ALL must refuse).
-await assert.rejects(privateRevision({root,draft,compile:compile07,trustedRoot:c07Pin,reference:ref86,assemblerReference:null}),/Missing private assembler/);
+await assert.rejects(privateRevision({root,draft,compile:compileBase,trustedRoot:basePin,reference:refFour,assemblerReference:null}),/Missing private assembler/);
+await assert.rejects(privateRevision({root,draft,compile:compileBase,trustedRoot:otherBasePin,reference:refFour,assemblerReference}),/Workspace installation differs from reviewer pin/);
 assert.throws(()=>reviewWorkspaceObservation(d31Bytes,undefined,[],d31Bytes),assert.AssertionError,'Unrecognized d31e8ed8 seed must fail');
 const alteredEdits=structuredClone(fourEdits);
-alteredEdits[1].value=structuredClone(fourEdits[1].value);
-// Alter a chunk-policy operation slightly so reconstruction disagrees with 8664246e.
-assert.throws(()=>reviewWorkspaceObservation(c07Bytes,undefined,alteredEdits.slice(0,2),c86Bytes),assert.AssertionError,'Truncated edit list must fail');
-assert.throws(()=>reviewWorkspaceObservation(c07Bytes,undefined,[...fourEdits,...titleEdit],c86Bytes),assert.AssertionError,'Extra edit must fail');
-const cpAltered=await compile07({action:'rebuild_workspace',context:{view:'edit',expectedSource:c07.manifest.sourceBlake3,edits:titleEdit}});
+alteredEdits[1].value=structuredClone(alteredEdits[1].value);
+assert.throws(()=>reviewWorkspaceObservation(baseBytes,undefined,alteredEdits.slice(0,2),childBytes),assert.AssertionError,'Truncated edit list must fail');
+assert.throws(()=>reviewWorkspaceObservation(baseBytes,undefined,[...fourEdits,...titleEdit],childBytes),assert.AssertionError,'Extra edit must fail');
+const cpAltered=await compileBase({action:'rebuild_workspace',context:{view:'edit',expectedSource:base.manifest.sourceBlake3,edits:titleEdit}});
 const refAltered='edit-'+cpAltered.checkpointBlake3.slice(7)+'@'+'c'.repeat(80);
 drafts.set(refAltered,{reference:refAltered,checkpoint:cpAltered.checkpoint,checkpointBlake3:cpAltered.checkpointBlake3});
-const alteredRev={...rev86,raw:c86Bytes,report:{...rev86.report,bundleSha256:c86Pin},lineage:{...rev86.lineage,operations:titleEdit}};
+const alteredRev={...revFour,raw:childBytes,report:{...revFour.report,bundleSha256:childPin},lineage:{...revFour.lineage,operations:titleEdit}};
 await assert.rejects(async()=>{
  const badLineage=await saveCompilerLineage(draft,alteredRev);
- await privateRevision({root,draft,compile:compile86,trustedRoot:c07Pin,reference:refChild,lineageReference:badLineage.reference,assemblerReference});
+ await privateRevision({root,draft,compile:compileChild,trustedRoot:basePin,reference:refNext,lineageReference:badLineage.reference,assemblerReference});
 },assert.AssertionError,'Tampered lineage edits must fail');
-const tamperedBase=JSON.parse(c07Bytes);
-tamperedBase.assets['/artifacts/prism-workspace-source.json'].bodyText=JSON.stringify({...src07,version:'1.53.0'});
+const tamperedBase=JSON.parse(baseBytes);
+tamperedBase.assets['/artifacts/prism-workspace-source.json'].bodyText=JSON.stringify({...baseSrc,version:'1.53.0'});
 assert.throws(()=>reviewWorkspaceObservation(Buffer.from(JSON.stringify(tamperedBase)),undefined,[],Buffer.from(JSON.stringify(tamperedBase))),assert.AssertionError,'Tampered base must fail');
-const tamperedCtx=JSON.parse(c07Bytes);
+const tamperedCtx=JSON.parse(baseBytes);
 const tLib=JSON.parse(tamperedCtx.assets['/artifacts/prism-runtime-library.json'].bodyText);
 tLib.kernel.functions.find(f=>f.service==='oauth.client').context=[];
 tamperedCtx.assets['/artifacts/prism-runtime-library.json'].bodyText=JSON.stringify(tLib);
 assert.throws(()=>reviewWorkspaceObservation(Buffer.from(JSON.stringify(tamperedCtx)),undefined,[],Buffer.from(JSON.stringify(tamperedCtx))),assert.AssertionError,'Tampered incoming context must fail');
-const tamperedManager=JSON.parse(c07Bytes);
+const tamperedManager=JSON.parse(baseBytes);
 tamperedManager.assets['/manager-app.js'].bodyText+=' ';
-assert.throws(()=>reviewWorkspaceObservation(c07Bytes,undefined,[],Buffer.from(JSON.stringify(tamperedManager))),assert.AssertionError,'Tampered manager-app.js must fail');
-console.log('5. All 8 negative controls refused as expected');
+assert.throws(()=>reviewWorkspaceObservation(baseBytes,undefined,[],Buffer.from(JSON.stringify(tamperedManager))),assert.AssertionError,'Tampered manager-app.js must fail');
+console.log('5. All 9 negative controls refused as expected');

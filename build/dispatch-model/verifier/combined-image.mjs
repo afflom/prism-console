@@ -42,13 +42,15 @@ export const sharedImage='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed601
 export const browserParent='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
 export const declaredParent='b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909';
 export const checkpointMcpBrowserParent='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+export const inventoryBrowserParent='f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90';
+export const isMcpBrowser=image=>image===checkpointMcpBrowserParent||image===inventoryBrowserParent;
 export const selfTestParent='9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f';
 export const sharedEnrollmentParent='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
 export const combinedEnrollmentParent='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
 export const enrollmentParent='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
 export const signingParent='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
 export const selfTestParents=Object.freeze([selfTestParent,declaredParent]);
-export const isCombined=image=>selfTestParents.includes(image)||image===checkpointMcpBrowserParent||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
+export const isCombined=image=>selfTestParents.includes(image)||isMcpBrowser(image)||image===sharedEnrollmentParent||image===combinedEnrollmentParent||image===enrollmentParent||image===signingParent||image===combinedImage||image===sharedImage||image===browserParent;
 // The shared browser changes exactly two service layouts relative to
 // the issuer transport. Both still restore to the same Studio slots.
 export const sharedRules={...changedRules,
@@ -105,13 +107,18 @@ export const checkpointMcpBrowserRules={...selfTestRules,
  'ingress.authorize':['480addc284c3326ec03283987ae5e9eeb5e5241d24f6c236045d56f35a29296c','3fbe1b409decdd7f98837cb990629062a560474d2f8eea020c08ee0b081e74fb','66cd28b9ad2cb64c4c64d7cf1a1913d11260623100fc1c665442cbd219968117'],
  'ingress.bearer':['96a077c9db06ecef58f8c09cc9bf56107f3bd5a0ddf9d13a8ceff6ae1011a198','12001bda4608d25b9858f711056d09852aac7429b05c9e3e90c518829e8b6552','0a6bdae692f9b05961d00df1acf1d0a241af4e45575b213283781ef910e62812'],
 };
+// Audited compact-inventory browser base (f2d080a8) built directly from
+// 07fe94c2; changes only compiler.controller's pinned signingJourney digest.
+export const inventoryBrowserRules={...checkpointMcpBrowserRules,
+ 'compiler.controller':[selfTestRules['compiler.controller'][0],'51f133630bd5f20c0c09df45411d8631e1a645ced1a3c5024d1bfdd68e252f89','fddd202e9a9f57054e115c2fb52d2824485d87dd4d85fcea03306596f48fa1f4'],
+};
 // Read the installed rules back. `rules` gets the reviewed spelling and `rows`
 // lose the shared text test, so that both match the reviewed Studio image.
 // `before` has the rules without edits. The caller replays an edit itself, so
 // an edited rule is read as it stands and its original has to match.
 export function restoreCombined(rules,rows,before=rules,image=combinedImage){
  assert.ok(isCombined(image));
- const pins=image===checkpointMcpBrowserParent?checkpointMcpBrowserRules:selfTestParents.includes(image)?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
+ const pins=image===inventoryBrowserParent?inventoryBrowserRules:image===checkpointMcpBrowserParent?checkpointMcpBrowserRules:selfTestParents.includes(image)?selfTestRules:image===sharedEnrollmentParent?sharedEnrollmentRules:image===combinedEnrollmentParent?combinedEnrollmentRules:image===enrollmentParent?enrollmentRules:image===signingParent?signingRules:image===browserParent?browserRules:image===sharedImage?sharedRules:changedRules;
  const installed={},parts={},callers=[],last=rows.findIndex(row=>row.service===presence);
  assert.deepEqual(rows[last],presenceRow(presencePort),'Changed text test');
  assert.equal(digest(rules[presence]),presencePort.layouts[0],'Changed text test');
@@ -164,7 +171,7 @@ export function presencePorts(declared,kernel,callers,studioImage){
   const port=ports.find(row=>row.service===service);
   assert.deepEqual(port.layouts,[prior]);port.layouts=[next];
  }
- if(studioImage===checkpointMcpBrowserParent){
+ if(isMcpBrowser(studioImage)){
   const byService=new Map(Object.entries(declared).map(([k,v])=>[v.service,k]));
   for(const service of mcpIncomingServices){
    const key=byService.get(service);assert.ok(key,'Missing port '+service);
