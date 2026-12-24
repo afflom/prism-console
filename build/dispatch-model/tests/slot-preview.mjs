@@ -230,8 +230,12 @@ export async function captureJ24({
       const receipt=(await read(subReply)).submitGraphDelta;
       const envelope=subReply.request().postDataJSON().params.arguments.variables.d;
       const submittedPayload=JSON.parse(Buffer.from(envelope.payloadBase64,'base64').toString('utf8'));
+      if(subject.imageSha256==='23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294')
+        assert.deepEqual(submittedPayload.predicate.operations.map(row=>row.op),['upsert_concern','record_otel_signal']);
+      assert.deepEqual(submittedPayload.predicate.stagedArtifacts??[],[]);
       assert.equal(receipt.admitted,true);
       assert.equal(receipt.status,'ready_to_sign');
+      console.log('J-24 signed concern admitted without staged artifacts');
       assert.match(receipt.candidateUuid,/^[a-f0-9]{80}$/);
       assert.deepEqual(errors,[]);
       proposal={
@@ -359,6 +363,7 @@ export async function captureJ24({
       assert.equal(ws.revision,proposal.candidateRevision,'Workspace revision did not advance to promoted candidate');
       assert.equal(row.status,'promoted','Proposal status must be promoted after restart');
       assert.equal(row.candidateRevision,ws.revision);
+      assert.deepEqual(row.stagedArtifacts??[],[]);
       promotion=promotionLink(row,proposal);
       if(typeof onPromotion==='function')onPromotion(promotion);
       causalReadDigest=sha(canonical({candidateUuid:proposal.candidateUuid,targetRevision:ws.revision,promoted:row.status==='promoted'}));
@@ -472,8 +477,11 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   if(process.argv.includes('--self-test')){
     await selfTest();
   }else{
-  const [bridge,enrollmentArg,foundingArg]=process.argv.slice(2);
-  assert.ok(bridge,'Usage: node tests/slot-preview.mjs <bridge-dispatch-model> [enrollment] [founding]');
+  // A focused J-24 diagnostic still requires the approved member, publisher
+  // receipt, restart and stable readback. It supplies no #17 lifecycle evidence.
+  const previewOnly=process.argv[2]==='--preview-only';
+  const [bridge,enrollmentArg,foundingArg]=process.argv.slice(previewOnly?3:2);
+  assert.ok(bridge,'Usage: node tests/slot-preview.mjs [--preview-only] <bridge-dispatch-model> [enrollment] [founding]');
   const bridgeRoot=resolve(bridge);
   const enrollmentRoot=resolve(enrollmentArg??bridge);
   const foundingRoot=resolve(foundingArg??bridge);
@@ -506,7 +514,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
       const approverSubject='uor://'+member.handle;
       const expectedSource=JSON.parse(image).manifest.sourceBlake3;
       const prefix='j24';
-      const lifecycle=await runHostedLifecycle({
+      const lifecycle=previewOnly?null:await runHostedLifecycle({
         origin:verified.origin,
         loopback:origin,
         verified,
@@ -516,7 +524,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
         expectedOwner:approverSubject,
         reconnect:async()=>{await slot.restart()},
       });
-      assertNoLifecycleLeaks(JSON.stringify(lifecycle),[member.handle,member.keyFingerprint,memberProfile,slot.workspace]);
+      if(!previewOnly)assertNoLifecycleLeaks(JSON.stringify(lifecycle),[member.handle,member.keyFingerprint,memberProfile,slot.workspace]);
 
       const verifiedRec=verifyReceipt({
         image,
@@ -562,7 +570,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
       summary={
         journey:J24_ID,
         imageSha256,
-        lifecycleResponsesChecked:lifecycle.environment.responsesChecked,
+        lifecycleResponsesChecked:previewOnly?null:lifecycle.environment.responsesChecked,
         previewStatus:result.facts.previewStatus,
         postPromotionPreviewStatus:result.postPromotionStatus,
         invalidStatuses:result.observed.preview.invalidStatuses,

@@ -2199,3 +2199,30 @@ through the refusal. No staging, countersign or graph submission request
 was observed after the click. No submission receipt exists. The first
 missing write is stageReleaseArtifact. This run used disposable custody
 on loopback and leaves J-29 incomplete.
+
+### J-24 graph promotion on the same disposable projection
+
+Use the Node, Chromium and image settings of the J-29 submit control above.
+The focused option runs J-24 in a new approved workspace and reports
+lifecycleResponsesChecked as null. Omit the option to run the separate
+named Testnet lifecycle first.
+
+```sh
+node tests/slot-preview.mjs --self-test
+node --max-old-space-size=3600 tests/slot-preview.mjs --preview-only "$PWD"
+```
+
+The 23d751bf contributor signed upsert_concern and record_otel_signal.
+The signed payload and the promoted queue row after restart contained no
+staged artifacts. A distinct maintainer saw the valid preview return 200,
+with 503, 404 and 503 for the negative cases. After approval and promotion
+the preview returned 404. A clean session matched the promoted revision
+without DHT fallback. Stable remained on 1.51.0 with unchanged manifest
+and index digests. The verifier rejected six altered reports. The preflight
+also rejected seven origin cases and four broken promotion links.
+
+The observation covers one journey on an isolated projection. Its report
+leaves 36 incomplete and releaseReady false. A detached release still
+needs an admitted candidate with the signed index, models, archive and
+head before its preview and causal readback can be tested. This run
+does not change the independent b65ab7b1 inventory.
