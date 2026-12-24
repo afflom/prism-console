@@ -11,8 +11,10 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 const stable='https://prism.uor.foundation';
 
-const raw=readFileSync('build/common-signal.json');
-assert.equal(sha(raw),'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501');
+import {separatePrivateIssuerKeys} from './private-issuer-keys.mjs';
+const checkpoint=process.argv.includes('--checkpoint');
+const raw=readFileSync(checkpoint?'build/common-parent.json':'build/common-signal.json');
+assert.equal(sha(raw),checkpoint?'daad11ddc2f610a29ad5a5e14d082f3ef892b5777837dbcf095eaa9638c7e0c2':'ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501');
 
 const image=JSON.parse(raw);
 const library='/artifacts/prism-runtime-library.json';
@@ -167,6 +169,7 @@ replaceDriver(
  'try{claims=issuerDecode(parts[1])}catch{return denied()}const audRefusal=checkInstallationBearer(claims,Boolean(claims?.[policy.binding]));if(audRefusal)return audRefusal;if(claims?.[policy.binding]){'
 );
 
+if(checkpoint)separatePrivateIssuerKeys(lib);
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -193,5 +196,6 @@ for(const portable of [false,true]){
  assert.equal(sha(againBytes),sha(bytes),'Non-deterministic rebuild on '+(portable?'portable':'native'));
 }
 
-writeFileSync('build/common-mcp.json',bytes);
+assert.equal(sha(bytes),checkpoint?'d31e8ed86d439b8e29e2ce4fe11b0f8207dc9f78332444bc9f915210af57e2ba':'897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f');
+writeFileSync(checkpoint?'build/checkpoint-mcp.json':'build/common-mcp.json',bytes);
 console.log(sha(bytes),bytes.length,child.manifest.sha256,child.manifest.sourceBlake3);

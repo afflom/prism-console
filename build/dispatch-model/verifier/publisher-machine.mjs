@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {installationDiscovery} from './installation-discovery.mjs';
 import {canonical} from './canonical.mjs';
 import {publisherLedger} from './publisher-ledger.mjs';
 import {identify} from './subject.mjs';
@@ -42,7 +43,18 @@ function separateIssuer(bundle,origin,pin){
  return openid.scopes_supported.includes('openid')&&openid.jwks_uri===origin+issuerPath;
 }
 
-export function publisherExpectations(bundle,origin,jwksSha256,admission,pin){
+export function publisherExpectations(bundle,origin,jwksSha256,admission,pin,installation){
+ const projection=installationDiscovery(installation);
+ if(projection){
+   assert.equal(sha(JSON.stringify(bundle)),installation.imageSha256);
+   assert.equal(installation.origin,origin);
+   assert.equal(installation.jwksSha256,jwksSha256);
+   assert.equal(installation.issuerDiscoverySha256,pin);
+   assert.deepEqual(admission.engines,['native','portable']);
+   const codes=admission.contradictions.map(x=>x.code);
+   assert.equal(admission.allPassed,codes.length===0);
+   return {origin,...projection,standards:[admission.allPassed,codes]};
+ }
  const url=new URL(origin);
  assert.ok(url.protocol==='https:'&&url.origin===origin&&url.hostname.replace(/\.$/,'')!=='prism.uor.foundation');
  const {authorizationServerMetadata:server,openidConfiguration:fallback,protectedResourceMetadata:resource,jwks}=
@@ -99,6 +111,12 @@ export function compareJourneyInstallations(browser,machine){
 
 export function verifyPublisherTrace(report,ledger,origin,installation={},bundle){
  assert.equal(report.scope,'publisher-testnet','Machine run is not a publisher Testnet observation');
+ const projection=installationDiscovery(installation);
+ if(projection){
+   assert.equal(installation.origin,origin);
+   assert.deepEqual(installation.ledger,ledger);
+   assert.equal(sha(JSON.stringify(bundle)),installation.imageSha256);
+ }
  const environment={ledger:publisherLedger(ledger),origin,...packageIdentity(installation)};
  assert.deepEqual(report.environment,environment);
  for(const call of [
@@ -108,8 +126,10 @@ export function verifyPublisherTrace(report,ledger,origin,installation={},bundle
  ]){
    assert.equal(call.ledgerSha256,ledger.ledgerSha256,'Missing or foreign ledger header');
    assert.equal(call.origin,origin,'Foreign machine endpoint');
+   if(projection)assert.equal(call.imageSha256,installation.imageSha256,'Foreign installation header');
  }
- const keyPaths=bundle&&separateIssuer(bundle,origin,installation.issuerDiscoverySha256)?[namespacePath,issuerPath]:[namespacePath];
+ const split=projection||(bundle&&separateIssuer(bundle,origin,installation.issuerDiscoverySha256));
+ const keyPaths=split?[namespacePath,issuerPath]:[namespacePath];
  for(const row of report.observations){
    const paths={'MJ-19':['/oauth-authorization-server.json','/.well-known/openid-configuration','/oauth-protected-resource.json'],
      'MJ-20':keyPaths}[row.id];
@@ -132,7 +152,7 @@ export async function reviewPublisherMachine(bytes,raw,{installation,jwksSha256,
  const environment=verifyPublisherTrace(report,ledger,origin,installation,bundle);
  assert.equal(report.kernelSha256,bundle.manifest.sha256);
  const admission=await replayAdmission(bytes);
- const expectations=publisherExpectations(bundle,origin,jwksSha256,admission,installation.issuerDiscoverySha256);
+ const expectations=publisherExpectations(bundle,origin,jwksSha256,admission,installation.issuerDiscoverySha256,installation);
  const verdict=review(report,bytes,policy,undefined,expectations);
  const result=Buffer.from(canonical({...summarize(report,verdict,[]),environment,captureSha256,jwksSha256}));
  const proof=Object.freeze({captureSha256});

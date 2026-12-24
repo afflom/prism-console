@@ -2282,3 +2282,42 @@ node tests/common-mcp-slot.mjs
 
 No live provider sign-in, hosted deployment, or stable promotion is
 claimed by these disposable controls.
+
+### Signed parent and private discovery on one image
+
+On a combined checkout with #27 at 2f382349 or later, start from
+common-signal.json and run the following from build/dispatch-model.
+
+```sh
+node bootstrap/common-parent.mjs
+node bootstrap/common-mcp.mjs --checkpoint
+node tests/installation-discovery.mjs --checkpoint
+```
+
+The combined checkpoint-mcp.json SHA-256 is
+d31e8ed86d439b8e29e2ce4fe11b0f8207dc9f78332444bc9f915210af57e2ba.
+Both engines reproduced all 8257824 bytes. The default MCP build still
+reproduces 897b1e4c. The isolated issuer-only regression is available
+via `node bootstrap/split-issuer.mjs` and `node tests/installation-discovery.mjs`.
+The original ed65d835 discovery route returned four stable keys alongside
+the two identity keys. The private route now returns exactly the two
+reviewed keys. Stable retains its existing response.
+
+For a shared installation, call bindInstallationDiscovery with the raw
+image, independently verified installation, reviewed origin model bytes,
+public OAuth JWKS and the independently authenticated SHA-256 of the
+canonical prism.publisher.discovery.v1 binding. The binding includes
+origin, image, receipt, ledger, slot, model and OAuth key digests, and
+request and package digests when present. Pass the returned installation
+directly to the machine reviewer in the same process. A capture cannot
+supply that trust decision. The verifier derives the served discovery
+documents separately and still checks the raw installation bytes.
+
+The in-process private worker passed nine requests across MJ-19, MJ-20
+and MJ-48, including the compiler projection, actual discovery and
+both key routes. Tests rejected missing or swapped installation headers,
+foreign ledgers, the six-key legacy response and other key or model
+substitutions. Two disposable origins refused each other's same-key
+credentials. This covers a subset of machine observations. A real
+installation receipt, full authenticated inventory and browser signers
+are still required.

@@ -29,6 +29,7 @@ export async function capturePublisherSteps(installation,send,nextSequence){
    assert.ok(!response.redirected&&(!response.url||response.url===req.url),'Wrong response URL');
    const endpoint=new URL(response.url||req.url);
    observePublisherLedger(ledger,response.headers);
+   if(installation.oauthJwksSha256)assert.equal(response.headers.get('x-prism-installation'),installation.imageSha256,'Foreign installation header');
    assert.equal(response.status,200,path);
    const body=await response.json();
    if(tool){
@@ -37,6 +38,7 @@ export async function capturePublisherSteps(installation,send,nextSequence){
    }
    calls.push({seq,kind:tool?'rpc':'get',method:tool?'tools/call':'GET '+path,...(tool?{tool}:{}),
      as:'anonymous',http:response.status,error:false,echo:tool?body.id:null,
+     ...(installation.oauthJwksSha256?{imageSha256:response.headers.get('x-prism-installation')}:{}),
      origin:endpoint.origin,ledgerSha256:response.headers.get('x-prism-ledger')});
    return tool?body.result.structuredContent:body;
  }

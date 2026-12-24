@@ -10,8 +10,8 @@ export async function prepareReplay(bytes,installation){
  const bundle=JSON.parse(bytes);
  const policy=JSON.parse(readFileSync(new URL('../verifier/policy.json',import.meta.url)));
  const admission=await replayAdmission(bytes);
- const publisher=publisherExpectations(bundle,installation.origin,installation.jwksSha256,admission,installation.issuerDiscoverySha256);
- if(installation.issuerDiscoverySha256){
+ const publisher=publisherExpectations(bundle,installation.origin,installation.jwksSha256,admission,installation.issuerDiscoverySha256,installation);
+ if(installation.issuerDiscoverySha256&&!installation.oauthJwksSha256){
    const {origin,jwksSha256}=installation;
    const expected=publisher;
    assert.equal(expected.metadata[1].token_endpoint,origin+'/oauth/token');
@@ -44,6 +44,18 @@ export async function prepareReplay(bytes,installation){
      inventory:{calls:[]},observations:values.map(row=>({...row,handshake:[]})),comparisons:[],sweep:[]},
      ledger,origin,installation,bundle);
    checkTrace(rows);
+   if(installation.oauthJwksSha256){
+     for(const change of [call=>delete call.imageSha256,call=>call.imageSha256='0'.repeat(64)]){
+       const bad=structuredClone(rows);
+       change(bad[0].evidence[1].calls[0]);
+       assert.throws(()=>checkTrace(bad),/Foreign installation header/);
+     }
+     await assert.rejects(capturePublisherSteps(installation,async req=>{
+       const response=await send(req),headers=new Headers(response.headers);
+       headers.delete('x-prism-installation');
+       return new Response(response.body,{headers});
+     },()=>++seq),/Foreign installation header/);
+   }
    if(publisher.issuerKeysSha256){
      for(const change of [
        calls=>calls.pop(),calls=>calls.reverse(),calls=>calls[1].http=404,
