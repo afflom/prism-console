@@ -2686,3 +2686,14 @@ even with the same bytes. The invalid token test uses userAccount
 because whoAmI permits an anonymous result. The adapter in
 publisher/graph-post.mjs is also inlined by package-common.mjs.
 Reconstruction of the common slot source matched 55502ed6 byte for byte.
+
+### Retired registration on the signed gateway
+
+`node tests/common-mcp-slot.mjs` checks the exact POST path
+`/oauth/register` on both bound origins. The kernel rejects it with
+410 and the pinned image and ledger headers. An unbound slot, GET
+on that path, and POST with a trailing slash stay blocked with 503.
+The earlier private allowlist returned 503 even for the modeled
+retirement response. The change affects the Testnet package manifest.
+It leaves the raw image, measured distribution and serving switch intact.
+J-23 and J-25 each passed in two Chromium contexts on the new package.

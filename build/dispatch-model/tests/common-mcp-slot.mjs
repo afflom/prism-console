@@ -169,6 +169,7 @@ try{
    const {binding:identityPeer}=testAuthorities({subject:sharedAccount.sub,key:sharedAccount.publicKeyRaw});
    const slot=await openCommonSlot({origin,modelBytes,modelSha256:sha(modelBytes),bytes,imageSha256,ledgerSha256,database,directory,identityPeer,openid:{keys}});
    try{
+     assert.equal((await slot.fetch(new Request(origin+'/oauth/register',{method:'POST'}))).status,503);
      for(const path of [...discoveryPaths,'/oauth/authorize','/oauth/token']){
        const res=await slot.fetch(new Request(origin+path));
        assert.equal(res.status,503,path);
@@ -179,7 +180,7 @@ try{
        assert.equal(res.status,503,path);
        assert.equal(res.headers.get('cache-control'),'no-store',path);
      }
-     console.log('Unbound slot fail-closed (11/11)');
+     console.log('Unbound slot fail-closed (12/12)');
    }finally{await slot.close()}
  }
 
@@ -204,6 +205,14 @@ try{
    const {origin,slot,ledgerSha256,authorization,mcpJwk}=entry;
    const send=(path,init={})=>slot.fetch(new Request(origin+path,init));
 
+   // Retired dynamic registration must reach the kernel rejection on
+   // a bound slot only. Other verbs and neighboring paths stay blocked.
+   const retired=await send('/oauth/register',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+   assert.equal(retired.status,410);
+   assert.equal(retired.headers.get('x-prism-ledger'),ledgerSha256);
+   assert.equal(retired.headers.get('x-prism-installation'),imageSha256);
+   assert.equal((await send('/oauth/register')).status,503);
+   assert.equal((await send('/oauth/register/',{method:'POST'})).status,503);
    // Unknown oauth/well-known path remains blocked.
    const unknownRes=await send('/oauth/unknown');
    assert.equal(unknownRes.status,503);

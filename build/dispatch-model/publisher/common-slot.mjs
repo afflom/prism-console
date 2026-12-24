@@ -75,7 +75,8 @@ export async function openCommonSlot({bytes,imageSha256,modelBytes,modelSha256,o
      if(!boundAuth){
        if(!identity.has(url.pathname)&&(isOauthOrWellKnown||request.headers.has('authorization')))
          return new Response(null,{status:503,headers:{'cache-control':'no-store'}});
-     }else if(!identity.has(url.pathname)&&isOauthOrWellKnown&&!mcpOauthRoutes.has(url.pathname)){
+     }else if(!identity.has(url.pathname)&&isOauthOrWellKnown&&!mcpOauthRoutes.has(url.pathname)&&
+       !(url.pathname==='/oauth/register'&&request.method==='POST')){
        return new Response(null,{status:503,headers:{'cache-control':'no-store'}});
      }
      if(boundAuth&&url.pathname==='/graphql'&&request.method==='POST')return graphPost(worker,request,env);
