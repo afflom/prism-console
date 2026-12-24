@@ -88,6 +88,17 @@ try{
    assert.ok((await denied.json()).error);
  }
  console.log('GraphQL transport refused eight malformed inputs and two unauthorized reads');
+ const actors=process.argv.indexOf('--actor-root');
+ if(actors>=0){
+   const {reviewActors}=await import(resolve(process.argv[actors+1],'tests/replay-actors.mjs'));
+   await reviewActors({bytes,installation:projection,gateway:req=>slot.fetch(req),
+     reopen:async directory=>{slot=await slot.reopen(directory)}});
+ }
+ const accounts=process.argv.indexOf('--account-root');
+ if(accounts>=0){
+   const {reviewAccounts}=await import(resolve(process.argv[accounts+1],'tests/replay-accounts.mjs'));
+   await reviewAccounts({bytes,installation:projection,gateway:req=>slot.fetch(req)});
+ }
  const navigation=process.argv.indexOf('--navigation-root');
  if(navigation>=0){
    const {reviewNavigation}=await import(resolve(process.argv[navigation+1],'tests/replay-navigation.mjs'));
