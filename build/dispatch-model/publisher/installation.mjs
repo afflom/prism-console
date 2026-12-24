@@ -5,7 +5,7 @@ import {createHash,createPublicKey,verify} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {canonical} from '../verifier/canonical.mjs';
-import {verifyModeledInstallation,bindSlotPackage} from '../verifier/publisher-installation.mjs';
+import {verifyCommonInstallation,verifyModeledInstallation,bindSlotPackage} from '../verifier/publisher-installation.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const bytes=x=>Buffer.from(canonical(x));
@@ -15,7 +15,7 @@ function statement(pins,receipt){
  return bytes({type:'prism.publisher.testnet-installation.v1',publisher,scope:'isolated-testnet',
    changeStable:false,pins,receiptSha256:sha(receipt)});
 }
-export function verifyHandoff({packageDirectory,modelBytes,authorizationKey},pins,{receipt,recovery,signature}){
+export function verifyHandoff({packageDirectory,modelBytes,authorizationKey,oauthKeys},pins,{receipt,recovery,signature}){
  const key=createPublicKey({key:authorizationKey,format:'jwk'});
  assert.equal(key.asymmetricKeyType,'ed25519');
  const raw=Buffer.from(signature,'base64url');
@@ -24,7 +24,11 @@ export function verifyHandoff({packageDirectory,modelBytes,authorizationKey},pin
  const image=readFileSync(join(packageDirectory,'publisher-testnet.json'));
  const request=JSON.parse(readFileSync(join(packageDirectory,'publisher-installation-request.json')));
  const archive=readFileSync(join(packageDirectory,'recovery-1.51.0.json'));
- const proof=verifyModeledInstallation(image,modelBytes,{...pins,modelSha256:request.modelSha256},receipt,sha(receipt),archive);
+ const shared=Object.hasOwn(request,'oauthJwksSha256');
+ assert.equal(shared,oauthKeys!==undefined,'Wrong authorization binding mode');
+ const reviewed={...pins,modelSha256:request.modelSha256};
+ const proof=shared?verifyCommonInstallation(image,modelBytes,oauthKeys,reviewed,receipt,sha(receipt),archive):
+   verifyModeledInstallation(image,modelBytes,reviewed,receipt,sha(receipt),archive);
  assert.equal(proof.recoveryReportSha256,sha(recovery),'Unrelated recovery report');
  assert.equal(proof.ledger.ledgerSha256,pins.ledgerSha256);
  assert.equal(proof.origin,pins.origin);

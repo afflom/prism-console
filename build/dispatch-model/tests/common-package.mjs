@@ -1,0 +1,74 @@
+// Exercise the actual materialized gateway with a disposable operator and ledger.
+import assert from 'node:assert/strict';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {canonical} from '../verifier/canonical.mjs';
+import {commonSlotRequest} from '../verifier/publisher-installation.mjs';
+import {installationDiscovery,discoveryForHandoff} from '../verifier/installation-discovery.mjs';
+import {prepareReplay} from './machine-slot-replay.mjs';
+import {reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
+import {packageCommon} from '../bootstrap/package-common.mjs';
+import {createWorkspace} from '../publisher/on-demand.mjs';
+import {mountTestnet} from '../publisher/gateway.mjs';
+import {issueHandoff,verifyHandoff} from '../publisher/installation.mjs';
+import {disposableIssuer} from './disposable-issuer.mjs';
+import {fixtureDirectory} from './runtime.mjs';
+import {providerTarget} from './provider-target.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const imageSha256='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
+const bytes=readFileSync('build/bound-browser.json'),archive=reconstructParent151();
+const {model,keys}=await disposableIssuer(),{origin}=model,modelBytes=Buffer.from(JSON.stringify(model));
+const modelSha256=sha(modelBytes);
+const publicJwk=()=>generateKeyPairSync('ed25519').publicKey.export({format:'jwk'});
+const oauthKeys={keys:[{...publicJwk(),kid:'fixture',alg:'EdDSA',use:'sig'}]};
+const spec=commonSlotRequest(bytes,modelBytes,oauthKeys,{imageSha256,modelSha256},archive);
+const requestSha256=sha(canonical(spec));
+const dir=mkdtempSync(join(tmpdir(),'common-package-')),packageDirectory=join(dir,'package'),workspace=join(dir,'workspace');
+let slot;
+try{
+ const review=packageCommon(packageDirectory,bytes,modelBytes,oauthKeys,{imageSha256,modelSha256,requestSha256});
+ const pins=createWorkspace(workspace,{packageDirectory,review});
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const config={packageDirectory,modelBytes,oauthKeys,authorizationKey:publicKey.export({format:'jwk'}),
+   authorize:message=>sign(null,message,privateKey).toString('base64url')};
+ const bindings={database:join(workspace,'ledger.sqlite'),openid:{keys},directory:fixtureDirectory()};
+ let active=pins;
+ const mount=()=>mountTestnet({packageDirectory,pins,resolveActive:async()=>active,bindings});
+ const probe=()=>providerTarget({origin,bytes,candidate:imageSha256,ledger:pins.ledgerSha256,send:(url,init)=>slot.fetch(new Request(url,init))});
+ slot=await mount();
+ await probe();
+ const interrupted=active;
+ active=null;
+ assert.equal((await slot.fetch(new Request(origin+'/'))).status,503);
+ await slot.close();
+ const recovery=readFileSync(join(packageDirectory,'recovery-1.51.0.json'));
+ assert.ok(archive.equals(recovery));
+ const restored={imageSha256:sha(recovery),bytes:recovery.length};
+ active=pins;
+ slot=await mount();
+ await probe();
+ const handoff=await issueHandoff(config,pins,{interrupted,restored},active);
+ const check=(c=config,p=pins,h=handoff)=>verifyHandoff(c,p,h);
+ const verified=check();
+ const projection=discoveryForHandoff(bytes,verified,config);
+ assert.deepEqual(installationDiscovery(projection).jwks,oauthKeys);
+ const replay=await prepareReplay(bytes,projection);
+ await replay(req=>slot.fetch(req));
+ assert.equal(verified.modelSha256,modelSha256);
+ assert.equal(verified.oauthJwksSha256,sha(canonical(oauthKeys)));
+ assert.equal(verified.requestSha256,requestSha256);
+ assert.equal(verified.imageSha256,imageSha256);
+ slot.assertCurrent(pins,bindings.directory);
+ const changed='0'.repeat(64);
+ for(const field of Object.keys(pins))assert.throws(()=>check(config,{...pins,[field]:changed}));
+ for(const field of ['receipt','recovery'])assert.throws(()=>check(config,pins,{...handoff,[field]:Buffer.concat([handoff[field],Buffer.from(' ')])}));
+ for(const patch of [{authorizationKey:publicJwk()},{oauthKeys:undefined},{modelBytes:Buffer.from('{}')},
+   {oauthKeys:{keys:[{...oauthKeys.keys[0],...publicJwk()}]}},{oauthKeys:{keys:[model.openid.keys[1]]}}])
+   assert.throws(()=>check({...config,...patch}));
+ const file=join(packageDirectory,'pinned.mjs');
+ writeFileSync(file,'changed');
+ assert.throws(()=>check(),/manifest/);
+ console.log('Private package, two opens, selection withdrawal, authenticated receipt and 14 substitutions checked');
+}finally{await slot?.close();rmSync(dir,{recursive:true,force:true})}

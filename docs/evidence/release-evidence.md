@@ -2369,3 +2369,27 @@ SHA-256 as two arguments. On 24 December 2026 the projection check passed
 on d31e8ed8 and 07fe94c2 and rejected 17 changes on each. The inputs
 simulate the result of package verification. The test supplies no real
 operator receipt, account action or release verdict.
+
+### Common-slot installation request and package
+
+The publisher signs the existing installation statement. Its request
+digest now covers both the original model byte digest and the canonical
+public OAuth JWKS digest for a shared slot. Supply the model bytes and
+public JWKS as config.modelBytes and config.oauthKeys. The legacy
+modeled request still uses the embedded origin and rejects an extra
+key set. No private keys belong in the package.
+
+Use commonSlotRequest to review the exact package request, then
+packageCommon with the independently checked image, model and request
+digests. The operator reviews the resulting manifest before activating a
+private selection. The gateway verifies the six-file package and binds
+the operator's storage, issuer keys and directory to that selection.
+The verification result passes directly to discoveryForHandoff.
+
+With the 07fe94c2 browser build in build/bound-browser.json, run
+`node tests/common-package.mjs`. The disposable operator test exercised
+two gateway opens and refusal after selection withdrawal, compared
+the archived recovery bytes, verified the signed handoff and read back
+both discovery paths through the package. Nine MJ-19/20/48 calls passed.
+The test refused fourteen changes to pins, receipt, recovery, operator,
+model, keys or package contents. It does not supply a publisher receipt.

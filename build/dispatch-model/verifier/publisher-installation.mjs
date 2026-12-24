@@ -2,7 +2,7 @@ export {bindSlotPackage} from "./slot-package.mjs";
 // Offline only. The expected receipt digest must come from the Foundation
 // operator via an authenticated channel independent of the slot under test.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,createPublicKey} from 'node:crypto';
 import {canonical} from './canonical.mjs';
 import {readTestnetOrigin} from './testnet-origin.mjs';
 import {images} from './publisher-images.mjs';
@@ -151,4 +151,44 @@ export function verifyModeledInstallation(bytes,modelBytes,pins,receiptBytes,tru
  return {...verified,origin:request.authorization.origin,
    ...(bound?{issuerDiscoverySha256:sha(canonical(JSON.parse(assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.issuer.discovery))}:{}),
    ...(request.openid?{jwksSha256:sha(canonical({keys:request.openid.keys}))}:{})};
+}
+
+// Shared images retain the stable defaults. The signed request selects a
+// private projection without rewriting the image used for staging or review.
+export function commonSlotRequest(bytes,modelBytes,oauthKeys,{modelSha256,imageSha256},archive){
+ const {origin,peerAudience,client,openid}=readTestnetOrigin(modelBytes,modelSha256);
+ assert.equal(openid?.jwksPath,'/oauth/identity/jwks.json');
+ assert.match(imageSha256,/^[a-f0-9]{64}$/);
+ const request=describe(bytes,imageSha256,archive);
+ const {assets}=JSON.parse(bytes),read=name=>JSON.parse(assets['/artifacts/'+name+'.json'].bodyText);
+ const {issuer,interop}=read('prism-workspace-source').runtime;
+ const oauth=read('oauth-protocol-model'),stable='https://prism.uor.foundation';
+ assert.equal(issuer.binding,'PRISM_OPENID');
+ assert.equal(issuer.publisher,request.publisher);
+ assert.equal(interop.binding,'PRISM_IDENTITY_PEER');
+ assert.equal(interop.publisher,request.publisher);
+ assert.equal(interop.audience,stable);
+ assert.equal(issuer.discovery.issuer,stable);
+ assert.equal(oauth.authorizationServerMetadata.issuer,stable);
+ assert.equal(oauth.protectedResourceMetadata.resource,stable+'/mcp');
+ assert.deepEqual(oauth.jwks,JSON.parse(assets['/.well-known/jwks.json'].bodyText));
+ assert.equal(sha(assets['/.well-known/jwks.json'].bodyText),'90d2ab7a4dfaa3481a8096d641a82db489aa28d4de70a539c68c538ccd0e836f');
+ const [key]=oauthKeys.keys;
+ const pub=createPublicKey({key,format:'jwk'});
+ assert.equal(pub.asymmetricKeyType,'ed25519');
+ assert.ok(typeof key.kid==='string'&&key.kid.trim());
+ assert.deepEqual(oauthKeys,{keys:[{...pub.export({format:'jwk'}),kid:key.kid,alg:'EdDSA',use:'sig'}]});
+ assert.ok([...oauth.jwks.keys,...openid.keys].every(k=>k.x!==key.x),'Reused authorization key');
+ request.bindings[interop.binding]='publisher-anchored identity authorities';
+ return {...request,modelSha256,oauthJwksSha256:sha(canonical(oauthKeys)),openid,
+   interop:{...interop,audience:peerAudience},authorization:{origin,clientId:client.client_id,
+     redirectUri:client.redirect_uris[0],resource:origin+'/mcp'}};
+}
+
+export function verifyCommonInstallation(bytes,modelBytes,oauthKeys,pins,receiptBytes,trustedReceiptSha256,archive){
+ const request=commonSlotRequest(bytes,modelBytes,oauthKeys,pins,archive);
+ assert.equal(sha(canonical(request)),pins.requestSha256,'Wrong reviewed shared request');
+ const verified=verifyReceipt(request,receiptBytes,trustedReceiptSha256);
+ return {...verified,origin:request.authorization.origin,modelSha256:request.modelSha256,
+   oauthJwksSha256:request.oauthJwksSha256,jwksSha256:sha(canonical({keys:request.openid.keys}))};
 }
