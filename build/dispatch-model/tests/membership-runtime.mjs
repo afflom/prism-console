@@ -1,8 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {blake3} from '@noble/hashes/blake3';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {canonical} from '../verifier/canonical.mjs';
+import {createEnrollmentReader} from '../verifier/authority-enrollment.mjs';
+import {verifyAccount} from '../verifier/authority-account.mjs';
 import {membershipHost} from './membership-image.mjs';
+import {fixtureFetch} from './fixtures.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 const publisher='uor://uor.foundation';
 const human=subject=>{
@@ -28,6 +32,55 @@ async function enroll(){
  assert.equal(who.isMaintainer,false);
  return dsse;
 }
+// Replay the single enrollment above from the in-memory UOR log. The guest
+// produced its body and both indexes. Only checkpoint metadata and coverage
+// receipts are simulated. No account fields are supplied by these lookups.
+async function enrollmentAccount(dsse){
+ const sha=value=>createHash('sha256').update(value).digest('hex');
+ const accountSha256=sha(Buffer.from(dsse.payloadBase64,'base64'));
+ const head={revision:sha('membership-fixture'),logIndex:1};
+ const checkpoint={logID:sha('fixture-ledger'),rootSha256:sha('fixture-root'),treeSize:4456000001};
+ const now=Math.floor(Date.now()/1000);
+ const lease={head,subject:owner.subject,accountSha256,human:true,active:true,checkpoint,issuedAt:now-1,expiresAt:now+60};
+ const reads=[];
+ let stale=false;
+ const ledger={
+   current:subject=>{
+     assert.equal(subject,owner.subject);
+     return structuredClone(stale?{...lease,active:false}:lease);
+   },
+   async retrieve(effect,point){
+     assert.deepEqual(point,checkpoint);
+     const {url,body,method,headers}=effect;
+     const response=await fixtureFetch(url,{body,method,headers});
+     const rows=await response.json();
+     reads.push(JSON.parse(body));
+     // The fixture log omits the log ID included by the production protocol.
+     for(const row of rows)if(typeof row==='object')Object.values(row)[0].logID=point.logID;
+     const bodyText=JSON.stringify(rows);
+     return {status:response.status,bodyText,receipt:{checkpoint:point,requestSha256:sha(canonical(effect)),
+       bodySha256:sha(bodyText),complete:true}};
+   }
+ };
+ const reader=createEnrollmentReader({ledger});
+ const account=await reader(owner.subject,head);
+ assert.deepEqual(account.envelope,dsse);
+ assert.equal(account.accountSha256,accountSha256);
+ assert.deepEqual(reads.map(row=>row.hash??'entries'),[
+   'sha256:'+sha('uor-account-handle-v1:'+owner.subject.slice(6)),'entries',
+   'sha256:'+sha('uor-account-pubkey-v1:'+owner.raw)]);
+ const verified=verifyAccount(account.envelope,account.accountSha256);
+ assert.deepEqual(verified,{subject:owner.subject,publicKeyRaw:owner.raw});
+ assert.equal(Object.hasOwn(account,'role'),false);
+ const changed=createEnrollmentReader({ledger:{...ledger,retrieve:async(...args)=>{
+   const result=await ledger.retrieve(...args);
+   stale=true;
+   return result;
+ }}});
+ await assert.rejects(changed(owner.subject,head),/Enrollment evidence unavailable/);
+ return {...verified,human:account.human,active:account.active};
+}
+
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -35,13 +88,12 @@ import {membershipRuntime} from '../verifier/membership-runtime.mjs';
 import {initialize,openStorage} from '../verifier/authority-storage.mjs';
 
 test('enroll, request, decide, reopen, withdraw and reappoint without reusing an epoch',async t=>{
- await enroll();
+ const account=await enrollmentAccount(await enroll());
  const dir=mkdtempSync(join(tmpdir(),'membership-'));
  const databasePath=join(dir,'db'),databaseId=initialize({databasePath});
  let db=openStorage({databasePath,databaseId});
  t.after(async()=>{await db.close();rmSync(dir,{recursive:true,force:true})});
  const subject=owner.subject,publicKeyRaw=owner.raw;
- const account={subject,publicKeyRaw,human:true,active:true};
  const authorityKappa='blake3:'+Buffer.from(blake3('fixture')).toString('hex');
  const issuer={subject:reviewer.subject,publicKey:{raw:reviewer.raw},issuer:publisher,revoked:false,role:'maintainer',epoch:5,
    human:true,scope:[publisher,'uor://uor','uor://prism']};

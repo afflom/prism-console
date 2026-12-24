@@ -1,0 +1,39 @@
+{
+  "uor://uor/containers/artifacts/uorc-rule-table-v1.json": {
+    "path": "/artifacts/uorc-rule-table-v1.json"
+  },
+  "uor://uor/containers/artifacts/mcp-manifest.json": {
+    "path": "/mcp-manifest.json"
+  },
+  "uor://uor/standards/catalog": {
+    "path": "/artifacts/standards-catalog.json",
+    "unavailable": true
+  },
+  "uor://uor/standards/conformance-witness": {
+    "path": "/artifacts/standards-conformance-witness.json",
+    "unavailable": true
+  },
+  "uor://uor/context/agent-operating-context": {
+    "path": "/artifacts/agent-operating-context.json",
+    "unavailable": true
+  },
+  "uor://uor/admission/observer-model": {
+    "path": "/artifacts/admission-observer-model.json"
+  },
+  "uor://uor/runtime/capabilities": {
+    "path": "/artifacts/runtime-capabilities.json",
+    "unavailable": true
+  },
+  "uor://uor/runtime/media-projections": {
+    "path": "/artifacts/prism-media-projections.json"
+  },
+  "uor://uor/runtime/emission-policy": {
+    "path": "/artifacts/emission-policy.json"
+  },
+  "uor://uor/runtime/flow-control": {
+    "path": "/artifacts/flow-control-model.json"
+  },
+  "uor://uor/protocol/oauth-model": {
+    "path": "/artifacts/oauth-protocol-model.json"
+  }
+}

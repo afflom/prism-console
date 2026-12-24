@@ -7,6 +7,11 @@ on:
       - '.github/workflows/publisher-identity.yml'
       - 'build/dispatch-model/publisher/cloudflare/**'
       - 'build/dispatch-model/publisher/foundation/**'
+      - 'build/dispatch-model/publisher/recovery/**'
+      - 'build/dispatch-model/models/authority-enrollment.json'
+      - 'build/dispatch-model/models/workspace.json'
+      - 'build/dispatch-model/verifier/authority-enrollment.mjs'
+      - 'build/dispatch-model/tests/authority-enrollment.mjs'
       - 'build/dispatch-model/tests/testnet-input.mjs'
       - 'build/dispatch-model/build/bundle.json'
       - 'build/dispatch-model/models/publisher-readiness*'
@@ -50,6 +55,7 @@ jobs:
           sparse-checkout: |
             build/dispatch-model/publisher/cloudflare
             build/dispatch-model/publisher/foundation
+            build/dispatch-model/publisher/recovery
             build/dispatch-model/tests
             build/dispatch-model/models
             build/dispatch-model/verifier
@@ -90,24 +96,49 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs
+          export PRISM_PUBLIC_MODEL_FILE="$RUNNER_TEMP/served-workspace.json"
+          curl -q --fail --silent --show-error --retry 1 --max-time 40 --max-filesize 6291456 --compressed https://prism.uor.foundation/artifacts/prism-workspace-source.json -o "$PRISM_PUBLIC_MODEL_FILE"
+          node --test --test-concurrency=1 tests/authority-enrollment.mjs tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs publisher/foundation/delivery/prepare.test.mjs
           output="$RUNNER_TEMP/Prism-Foundation-1.52.0-Issuer"
           node publisher/foundation/delivery/prepare.mjs publisher/cloudflare/worker/shim52.mjs "$output"
           (
             cd "$output"
-            echo 'e617f6ff762fcd51eb65cd96da960b52028ebec9713e99d08fd31357a7e90e44  SHA256SUMS' | sha256sum --check
+            echo '0fe71aefea533322fee8cfdf548a513ebb1ea5fac931c8f128ecc898ec7de3f3  SHA256SUMS' | sha256sum --check
             sha256sum --check SHA256SUMS
           )
           cd "$RUNNER_TEMP"
-          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -cf - Prism-Foundation-1.52.0-Issuer | gzip -n > issuer.tar.gz
-          sha256sum issuer.tar.gz > issuer.tar.gz.sha256
+          tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -cf - Prism-Foundation-1.52.0-Issuer | gzip -n -9 > issuer.tar.gz
+          echo '392e69a170b7b49aa07463cdb8134a971650fee3197289affc019a70b7756d19  issuer.tar.gz' > issuer.tar.gz.sha256
+          sha256sum --check issuer.tar.gz.sha256
           echo 'The 1.52.0 issuer package matches the reviewed manifest. Live activation and authenticated access require independent verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the verified issuer candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: prism-foundation-1.52.0-issuer-${{ github.sha }}
+          name: prism-foundation-1.52.0-issuer.2-${{ github.sha }}
           path: |
             ${{ runner.temp }}/issuer.tar.gz
             ${{ runner.temp }}/issuer.tar.gz.sha256
           if-no-files-found: error
           compression-level: 0
+
+      - name: Reproduce public views and check unchanged authentication behavior
+        working-directory: build/dispatch-model
+        run: node publisher/recovery/verify.mjs
+      - name: Report public deployment separately from the offline candidate
+        if: ${{ !cancelled() }}
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          node --input-type=module <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          import {publicReadiness} from './publisher/foundation/delivery/readiness.mjs';
+          const observations=await publicReadiness({
+            origin:'https://prism.uor.foundation',
+            fetch:request=>fetch(request,{redirect:'error',credentials:'omit'})
+          });
+          console.log('### Public Prism deployment');
+          for(const [name,{status,ok}] of Object.entries(observations))
+            console.log('- '+name+' '+(status??'unreachable')+' '+(ok?'passed':'failed'));
+          if(Object.values(observations).some(row=>!row.ok))
+            console.log('::warning::The live Prism deployment did not pass the public checks.');
+          console.log('These anonymous checks do not verify sign-in or private MCP access.');
+          JS

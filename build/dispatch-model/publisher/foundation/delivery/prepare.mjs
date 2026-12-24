@@ -14,6 +14,7 @@ export function assemble(input,destination){
  const hashes=[];
  const issuerFiles=[
    'verifier/authority-checkpoint.mjs','verifier/authority-account.mjs',
+   'verifier/authority-enrollment.mjs','models/authority-enrollment.json',
    'verifier/membership-policy.mjs','verifier/membership-runtime.mjs','verifier/canonical.mjs',
    'models/authority-root.json','models/membership-policy.json','models/membership-runtime.json',
    'publisher/foundation/storage.mjs'

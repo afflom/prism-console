@@ -1,4 +1,6 @@
-# Prism 1.52.0 Foundation installation candidate
+# Prism 1.52.0 Foundation issuer · revision 2
+
+Revision 2 adds a reader for signed account enrollment records and the 1.52 model fragments that define their ledger lookups. The released host and signed guest remain unchanged. An enrollment identifies a person. Foundation appointments and the authority to approve them still come from the issuer.
 
 This package supplies the byte-identical published host, a read-only issuer projection reader, a durable grant adapter and a private Unix HTTP socket. Linux with Node 22.23.2 and its built-in SQLite is the tested runtime. The host resolves the signed kernel and public content through the existing UOR resolver. The package contains no account data, appointment seeds, provisioning credentials, embedded private state or network routing configuration.
 
@@ -33,13 +35,17 @@ The signed guest cannot distinguish appointment epochs for the same key. The iss
 
 ## Connect the trusted issuer process
 
-Only the issuer process imports publish.mjs and issuer/verifier/authority-checkpoint.mjs. Keep journal and OAuth databases separate. The service runs as a different user with read-only access to the published directory. The following integration expects deployment bindings from the issuer. The package contains no sample credentials or preassigned authority.
+Only the issuer process imports the enrollment reader, membership journal and publication modules. Keep journal and OAuth databases separate. The service runs as a different user with read-only access to the published directory. The following integration expects deployment bindings from the issuer. The package contains no sample credentials or preassigned authority.
 
 ```js
 import {openMembershipAuthority} from './issuer/verifier/authority-checkpoint.mjs';
+import {createEnrollmentReader} from './issuer/verifier/authority-enrollment.mjs';
 import {connectPublisher} from './publish.mjs';
 
-const authority = await openMembershipAuthority(issuerBindings);
+const authority = await openMembershipAuthority({
+  ...issuerBindings,
+  readEnrollment: createEnrollmentReader({ledger})
+});
 const publisher = await connectPublisher({
   root: projectionPath,
   currentAuthority: () => authority,
@@ -48,11 +54,20 @@ const publisher = await connectPublisher({
 });
 ```
 
-- Supply the dedicated authority databasePath and databaseId, proof.publisherCertificate, local Prism rule evaluator call, authenticated readHead, independent readFloor, readEnrollment, readWitness and readIssuerGrants. The sealed public certificate hash is in issuer/models/authority-root.json. Pin the database identity independently. The membership journal's initialize export is for genuinely new state only. The grant provisioner cannot initialize membership.
-- readHead() supplies authorityKappa, bindingHead, revision, candidateUuid and logIndex. readFloor() supplies the independently retained databaseId, sequence and digest. readEnrollment(subject, head) returns the confirmed envelope, accountSha256, human and active flags, revision and logIndex. Use authoritative records for all flags.
+- Supply the dedicated authority databasePath and databaseId, proof.publisherCertificate, local Prism rule evaluator call, authenticated readHead, independent readFloor, readWitness and readIssuerGrants. Supply the authenticated ledger capability described below for the enrollment reader. The sealed public certificate hash is in issuer/models/authority-root.json. Pin the database identity independently. The membership journal's initialize export is for genuinely new state only. The grant provisioner cannot initialize membership.
+- readHead() supplies authorityKappa, bindingHead, revision, candidateUuid and logIndex. readFloor() supplies the independently retained databaseId, sequence and digest.
 - readIssuerGrants(head, receipt) returns that head and receipt with the complete external appointments array, excluding the journal. The synchronous readWitness(head, receipt, key) returns that head and receipt, the authorized mandate, maintainerCount and appointment or null. For a null key, include issuerRosterSha256, the SHA-256 of canonical(appointments). For active keys supply grantContinuity for the specific appointment epoch. Use withheld for an unsafe key and prior-authorizations-excluded only after independent verification. External rosters and continuity changes require an advanced issuer checkpoint. The issuer must reopen the authority on a changed Foundation head. Drain the old publisher with await publisher.close() and close its authority before switching.
 - readVerifiedLease(head) synchronously supplies current issuer validity as {issuedAt, expiresAt}. subscribeToConfirmedChanges(refresh) registers the callback and returns an unsubscribe function. It must await refresh() after confirmed journal changes, external roster updates and approved lease renewals before acknowledging the event. Startup performs a full catch-up. The callback takes no input data from an event. A failed refresh expires the previous pointer while retaining its head and receipt. An identical head can resume only under a new issuer lease issued after withdrawal. Retain failed events for retry. If withdrawal cannot reach durable storage or the process crashes before recording failure, isolate private routing immediately. The previous projection might otherwise remain usable until its approved expiry.
 - The writer rechecks all observations under the journal transaction, rejects prior or conflicting checkpoints and publishes a complete snapshot before atomically changing the pointer. Use one authenticated issuer and one journal per projection root. Keep the head and receipt durable across restart. Cross-store commit and process failure require the issuer’s independent checkpoint and event delivery. A stored pointer does not substitute for those inputs.
+
+## Enrollment evidence
+
+The issuer supplies two authenticated ledger operations. The reader checks both the handle and public key indexes at the same checkpoint and verifies the account history. It repeats the current account lookup before returning. Incomplete records, changed leases and failed signature checks stop the read.
+
+- `ledger.current(subject)` supplies the current `subject`, Foundation `head`, `checkpoint`, `accountSha256`, `human`, `active`, `issuedAt` and `expiresAt`. The times are Unix seconds. The independently verified checkpoint contains `logID`, `rootSha256` and `treeSize`. The issuer authenticates the subject status and latest accepted account digest.
+- `ledger.retrieve(effect, checkpoint)` returns `status`, `bodyText` and a verified `receipt` for the requested index or entry batch. The receipt contains the matching `checkpoint`, a true `complete` flag, `requestSha256` over the canonical effect and `bodySha256` over the UTF-8 response text. The issuer verifies inclusion and completeness before issuing a receipt. A successful public HTTP response alone cannot establish either property.
+
+The package contains no ledger endpoint credentials or authority to issue receipts. Retain the issuer’s current checkpoint independently. The service preflight below checks public availability only.
 
 ## First use only
 
