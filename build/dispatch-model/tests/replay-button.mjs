@@ -3,15 +3,17 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {uploadPlan} from './agent-plan.mjs';
+import {reviewSignal} from './successor-observations.mjs';
+import {sha} from '../verifier/hosted-browser.mjs';
 import {operations} from './replay-inputs.mjs';
-export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call}){
+export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review}){
  const context={view:'handoff',expectedSource:doc.manifest.sourceBlake3,includeUploads:true,
    edits,summary:'Review a Testnet model edit',operations};
- const {origin}=slot,errors=[],checks=[],attempts=[];
+ const {origin}=slot,errors=[],checks=[],attempts=[],prepared=[],attachments=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
-   page.setDefaultTimeout(240000);
+   page.setDefaultTimeout(staging?900000:240000);
    page.on('pageerror',error=>errors.push(error.message.slice(0,110)));
    await page.route('**/*',async route=>{
      const r=route.request();
@@ -19,10 +21,28 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
      try{
        const request=new Request(r.url(),{method:r.method(),headers:r.headers(),body:r.postDataBuffer()});
        const action=r.postData()?.match(/stageReleaseArtifact|submitGraphDelta|countersignReleaseArtifact/);
-       if(action)attempts.push(action[0]);
+       if(action){
+         attempts.push(action[0]);
+         if(attempts.length===1||attempts.length%25===0)console.log('Write request',attempts.length,action[0]);
+       }
        const res=await slot.fetch(request);
+       if(new URL(r.url()).pathname==='/reviewed-successor'){
+         const reply=await res.clone().json();
+         attachments.push(res.status);
+         assert.equal(reply.finalBundleSha256,sha(review.final));
+         console.log('Attachment HTTP',res.status,reply.finalBundleSha256);
+       }
+       if(r.postData()?.includes('prepareGraphDeltaStatement')){
+         const answer=await res.clone().json();
+         const verdict=answer.result?.structuredContent;
+         const codes=verdict?.contradictions?.map(c=>c.code)??[];
+         const {operations,stagedArtifacts}=r.postDataJSON().params.arguments.variables;
+         prepared.push({codes,signal:operations.at(-1).payload,count:stagedArtifacts.length});
+         console.log('Graph preparation',res.status,stagedArtifacts.length,codes);
+       }
        if(r.postData()?.includes('"prism_verify_testnet"')){
          const result=(await res.clone().json()).result?.structuredContent;
+         if(signal&&staging)reviewSignal(doc,JSON.parse(review.final),result);
          checks.push([result?.specVersion,result?.allPassed,result?.userAdmissible,result?.plantedDefectsCaught]);
        }
        await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
@@ -74,10 +94,29 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
    await page.waitForFunction(()=>window.submitResult);
    const result=await page.evaluate(()=>window.submitResult);
    console.log('SCM',result.slice(0,130),checks,attempts.length);
-   assert.equal(result,'Submit draft failed: Independent verification pending. No assets were staged.');
+   if(!staging)assert.equal(result,'Submit draft failed: Independent verification pending. No assets were staged.');
    assert.ok(checks.length);
    for(const check of checks)assert.deepEqual(check,['1.52.0',true,true,52]);
-   assert.deepEqual(attempts,[]);
+   if(staging){
+     assert.deepEqual(attachments,[200]);
+     assert.equal(prepared.length,1);
+     const fields=['capabilityBijectionVerified','antiMockVerified','observerPatternActive'];
+     assert.equal(attempts.filter(op=>op==='stageReleaseArtifact').length,prepared[0].count);
+     assert.ok(prepared[0].count>0);
+     if(signal){
+       for(const field of fields)assert.equal(prepared[0].signal[field],true);
+       assert.deepEqual(prepared[0].codes,[]);
+       assert.match(result,/^Submitted /);
+       assert.equal(attempts.filter(op=>op==='submitGraphDelta').length,1);
+     }else{
+       assert.equal(prepared[0].count,395);
+       assert.deepEqual(prepared[0].codes,['UNOBSERVED_OR_ANTIPATTERN_CLASS_FORBIDDEN']);
+       assert.match(result,/prepareGraphDeltaStatement refused/);
+       for(const field of fields)assert.equal(Object.hasOwn(prepared[0].signal,field),false);
+       assert.ok(!attempts.includes('submitGraphDelta'));
+     }
+     assert.ok(!attempts.includes('countersignReleaseArtifact'));
+   }else assert.deepEqual(attempts,[]);
    assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 }

@@ -2381,3 +2381,41 @@ Both runs used the fixture ledger. Both still lack the full outcomes
 for J-24, J-28, J-29, J-32 and J-33. The checkpoint control above does
 not replace an end-to-end publisher journey. Without the diagnostic flag
 the incomplete inventories return a failure status.
+
+### Observed release signal on the checkpointed draft
+
+Use RELEASE at #34 8d4923f1 or later for the capability and staging
+verifiers. Set PARENT to the same promoted-151.json as the replay control.
+Run from build/dispatch-model using the d5bd7593 build above.
+
+```sh
+node bootstrap/common-signal.mjs "$RELEASE"
+node tests/replay-rebuild.mjs --signal
+node tests/common-replay.mjs "$RELEASE" "$PARENT" --signal
+```
+
+The new installation is build/common-signal.json (8,244,668 bytes,
+SHA-256 ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501).
+Its four-edit build/signal-successor.json has SHA-256
+80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f.
+The signed parent checkpoint survived restart. The revision matched and
+caught all 52 defects. The release flag stayed false.
+
+The previous Chromium run attached f66efd34 and sent 395 artifact rows
+for preparation. The sole contradiction was
+UNOBSERVED_OR_ANTIPATTERN_CLASS_FORBIDDEN. The old signal omitted three
+fields. The new projection compares the signed transcript with the
+advertised capabilities and the compiled check definitions, requires
+successful positive and negative observations and the SDK controls,
+and matches the revision CloudEvent to the observer model, OTel
+verification and measured revision fields. It feeds the existing
+prepared-statement comparison. No admission rule changes.
+
+For the staging control, copy the raw successor into RELEASE/build and
+generate its private observations there before running with --staging.
+The test uses the materialized worker with a local installation manifest,
+a separate ephemeral review key and the Testnet-only reviewer. It cannot
+supply a hosted installation or stable approval. Without --signal, the
+test expects the original 395-row refusal. With --signal it requires
+submission. Without --staging, --button requires the independent review
+hold before any staging request.
