@@ -1,4 +1,4 @@
-import {reviewPins} from './measurement-images.mjs';
+import {declaredDigest,reviewPins} from './measurement-images.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {inspectStaging} from '../verifier/staging.mjs';
 import fs from 'node:fs';
@@ -343,7 +343,7 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
   console.log('Independent review of signed chunks',JSON.stringify(replay));
   fs.writeFileSync('build/stage-report.json',JSON.stringify(staged,null,2));
   console.log('Admission #10, rejected assets',JSON.stringify(failures));
-  const declaredRuntime=[reviewPins['declared-runtime'],reviewPins['declared-successor']].includes(staged.bundleSha256);
+  const declaredRuntime=declaredDigest(staged.bundleSha256);
   assert.deepEqual(failures.map(([ap])=>ap),declaredRuntime?[]:['/artifacts/runtime-capabilities.json']);
   if(!declaredRuntime)assert.match(failures[0][2],/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN/);
 

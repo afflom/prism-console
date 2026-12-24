@@ -1,3 +1,4 @@
+import {declaredImage} from './measurement-images.mjs';
 // Local measurement only, without authorizing or attaching either document.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -46,7 +47,7 @@ if(scoped){
    const admission=await runAdmission(copy,materialized.reviewSubject);
    const refused=admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank);
    console.log({refused,verifiedCount:admission.verifiedCount,allPassed:admission.allPassed});
-   const declared=['declared-runtime','declared-successor'].includes(image);
+   const declared=declaredImage(image);
    if(declared){
      const table=copy.assets['/artifacts/uorc-rule-table-v1.json'].bodyText;
      assert.equal(createHash('sha256').update(table).digest('hex'),'d706f2377d44e39201bf1849602fb7788ade04a824b8f5a5613da9d505d6616a');

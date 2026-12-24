@@ -2100,3 +2100,27 @@ holder key in addition to the same issuer keys. Cross-installation
 refusals still passed. Until the private MCP authorization server is
 bound, the slot refuses the stable OAuth metadata and bearer requests
 outside the identity routes with an uncacheable 503.
+
+### Common image measurement before the replay policy change
+
+Use Node 22.23.2 with the same Chromium path as the declared successor
+measurement. After rebuilding common-host.json, run
+
+```sh
+export PRISM_MEASURE_IMAGE=common-host
+node tests/capability-transcript-review.mjs common-host
+node tests/release-image-review.mjs common-host
+node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe
+node tests/staging-integrity.mjs --measurement
+node tests/measurement-witness.mjs
+```
+
+The [measurement](common-host-measurement.json) and
+[subject](common-host-review.json) cover f8d4d399 only. Both engines
+passed 11 capability checks and 36 standards checks. The fixture ledger
+accepted 174 signed parts. The two [evidence documents](common-host/)
+increased the distribution from 8,234,737 to 8,263,792 bytes, leaving
+124,815 bytes. All 14 signed negative cases were refused, including the
+intact pair without independent journeys. This image predates the
+checkpoint replay correction on #27. None of these results authorize
+its successor.

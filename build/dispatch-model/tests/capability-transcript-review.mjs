@@ -21,7 +21,7 @@ import {
   verifyCapabilityTranscript,reviewHostedObservation,rank27Contradictions,
 } from '../verifier/capability-transcript.mjs';
 
-import {reviewPins} from './measurement-images.mjs';
+import {declaredImage,reviewPins} from './measurement-images.mjs';
 const subjects={
  'installed-successor':'821b46ac3a91408285e15e132a5a9739d50fbcc5287e39e90ef093bdffc5f6f9',
  'handoff-files-child':'197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd',
@@ -34,7 +34,7 @@ const prefix=image==='handoff-files-child'?'':image+'-';
 const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
 const bundle=JSON.parse(raw);
 assert.equal(sha256(raw),subjects[image]);
-const declared=['declared-runtime','declared-successor'].includes(image);
+const declared=declaredImage(image);
 const definitions=extractProtocolChecks(bundle);
 const advertised=deriveAdvertisedCapabilities(bundle);
 const subject=capabilitySubject(bundle,raw);

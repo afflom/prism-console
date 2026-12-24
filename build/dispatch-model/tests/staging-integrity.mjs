@@ -1,4 +1,4 @@
-import {reviewPins} from './measurement-images.mjs';
+import {declaredDigest} from './measurement-images.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {inspectStaging} from '../verifier/staging.mjs';
@@ -13,7 +13,7 @@ export function challengeStaging(){
  if(measurement)assert.equal(record.bundleSha256,scope.reviewedChild);
  const result=inspectStaging(bundle,record,witness);
  assert.equal(result.assets,40);
- const declared=[reviewPins['declared-runtime'],reviewPins['declared-successor']].includes(record.bundleSha256);
+ const declared=declaredDigest(record.bundleSha256);
  assert.equal(result.refused,declared?0:1);
  const accepted=record.files.flatMap(f=>f.parts).filter(x=>x.posted);
  assert.equal(accepted.length,result.written);

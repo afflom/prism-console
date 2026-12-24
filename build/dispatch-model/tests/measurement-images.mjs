@@ -1,6 +1,7 @@
 // Local measurements only. A row binds both the exact bundle and its source.
 // The two historical size-only runs predate signed refusal replays.
 const images=new Map([
+ ['common-host',['f8d4d399fcce4eac50bd287684a39cf401312b4326b91472d85e2d0cc7ad97f6','blake3:f10c5d57d9ac371fa2926ebdd3160b9a4331c8434a90bb1eb5716c3c5b8b2cb2']],
  ['declared-successor',['98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1','blake3:39ec959ef3791503ef8caa2656912509f9b2633db8a1091db8379ac91331ff67']],
  ['declared-runtime',['b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909','blake3:27d92e8bd10b2b442a1b453cf4f24a1623950395cca15f9e8f3a8d4415822fea']],
  ['enrollment',['3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1','blake3:c09fa3d5d208a49b8c82c96028b3497a8e8782dd4cdabb4783188bb30263bdc9']],
@@ -51,3 +52,8 @@ export const reviewPins=Object.freeze({
  'publisher-combined-view':'dc37ea013f4ced337c78c79717ce95154e64f56db7994d28936bce71bb581703',
  ...Object.fromEntries(Array.from(images,([name,[digest]])=>[name,digest]))
 });
+
+// Expect all capabilities to pass only for these exact reviewed inputs.
+const declared=['declared-runtime','declared-successor','common-host'];
+export const declaredImage=name=>declared.includes(name);
+export const declaredDigest=digest=>declared.some(name=>reviewPins[name]===digest);
