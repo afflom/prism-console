@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
+import {chatgptClient,deriveJ28Facts} from '../verifier/j28-handoff.mjs';
 import {assertRedacted,createSessionRecorder,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {browserSteps} from '../verifier/browser-steps.mjs';
 import {providerSelection} from '../verifier/combined-origin.mjs';
@@ -242,6 +243,79 @@ try{
  assert.throws(()=>assertRedacted(canonical({id:j28Spec.id,postcondition:j28Spec.postcondition,observed:{note:'Bearer fake-secret'}})),/credential or token marker/);
  assert.throws(()=>assertRedacted(canonical({id:j28Spec.id,postcondition:j28Spec.postcondition+' extra',observed:{}})),/credential or token marker/);
  assert.throws(()=>assertRedacted(canonical({id:'J-01-cold-home-boot',postcondition:j28Spec.postcondition,observed:{}})),/credential or token marker/);
+ // deriveJ28Facts binds client/provider strictly to observed PKCE, authorize selector,
+ // verified Google linkedIdentities, fresh bearers, and non-intercepted confirmations.
+ const mkPkceToken=(sub,jti,{client_id=chatgptClient.clientId,redirect_uri=chatgptClient.redirectUri,aud=origin+'/mcp',pkce_s256='A'.repeat(43)}={})=>
+   'uor1.'+Buffer.from(JSON.stringify({sub,jti,client_id,redirect_uri,aud,...(pkce_s256?{pkce_s256}:{})})).toString('base64url')+'.sig';
+ const mkUserAcct=(subject,googleSub,verified=true)=>({
+   data:{userAccount:{found:true,subject,account:{subject,linkedIdentities:[{
+     issuer:'https://accounts.google.com',subject:googleSub,verified,assurance:'openid.oidc-core-1.0:id_token',
+   }]}}},
+ });
+ const feedLivePair=async(rec,sub,tok,googleSub,opts={})=>{
+   await rec.observeExchange(...makeEx(origin+'/mcp','POST','who_am_i',{authenticated:true,uri:sub},tok),origin);
+   await rec.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',matching,tok),origin);
+   if(googleSub!==null){
+     await rec.observeExchange(...makeEx(origin+'/mcp','POST','execute_graphql',mkUserAcct(sub,googleSub,opts.verified??true),tok,'query { userAccount }'),origin);
+   }
+ };
+ const mkAuthPage=async(rec,clientId,redirectUri)=>{
+   const p=await browser.newPage();
+   await rec.attachPage(p,origin);
+   await p.route('**/*',route=>route.fulfill({
+     contentType:'text/html',
+     body:'<select name="key" id="ksel"><option value="k1">k1</option></select>',
+     headers:{'x-prism-ledger':ledger.ledgerSha256},
+   }));
+   await p.goto(origin+'/oauth/authorize?'+new URLSearchParams({client_id:clientId,redirect_uri:redirectUri}).toString());
+   await rec.observeView(p,origin,'/oauth/authorize#ksel');
+   await p.close();
+ };
+ const liveConf={actionConfirmed:true,readbackConfirmed:true,interceptedRedirect:false};
+ const liveA=createSessionRecorder({ledger,bundleBytes}),liveB=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(liveA,chatgptClient.clientId,chatgptClient.redirectUri);
+ const lt1=mkPkceToken(identity.uri,'1'),lt2=mkPkceToken(second.uri,'2'),lt3=mkPkceToken(identity.uri,'3'),lt4=mkPkceToken(second.uri,'4');
+ await feedLivePair(liveA,identity.uri,lt1,'google-sub-1');
+ await feedLivePair(liveA,second.uri,lt2,'google-sub-2');
+ await feedLivePair(liveB,identity.uri,lt3,null);
+ await feedLivePair(liveB,second.uri,lt4,null);
+ const derivedLive=deriveJ28Facts({origin,sessionRec:liveA,readbackRec:liveB,holderConfirmations:liveConf});
+ assert.equal(derivedLive.facts.client,'ChatGPT');
+ assert.equal(derivedLive.facts.provider,'live');
+ assert.deepEqual(derivedLive.reasons,[]);
+ assert.doesNotMatch(JSON.stringify(liveA.j28Observation()),/google-sub|uor1\.|uor:\/\//);
+ // Negative 1: intercepted redirect cannot be labeled live ChatGPT.
+ assert.equal(deriveJ28Facts({origin,sessionRec:liveA,readbackRec:liveB,holderConfirmations:{...liveConf,interceptedRedirect:true}}).facts.client,'disposable');
+ // Negative 2: local package client_id on authorize selector.
+ const locA=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(locA,origin+'/oauth/client-metadata.json',origin+'/oauth/callback');
+ await feedLivePair(locA,identity.uri,lt1,'google-sub-1');
+ await feedLivePair(locA,second.uri,lt2,'google-sub-2');
+ assert.equal(deriveJ28Facts({origin,sessionRec:locA,readbackRec:liveB,holderConfirmations:liveConf}).facts.client,'disposable');
+ // Negative 3: direct uor1. token without pkce_s256.
+ const dirA=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(dirA,chatgptClient.clientId,chatgptClient.redirectUri);
+ await feedLivePair(dirA,identity.uri,mkPkceToken(identity.uri,'d1',{pkce_s256:null}),'google-sub-1');
+ await feedLivePair(dirA,second.uri,mkPkceToken(second.uri,'d2',{pkce_s256:null}),'google-sub-2');
+ assert.equal(deriveJ28Facts({origin,sessionRec:dirA,readbackRec:liveB,holderConfirmations:liveConf}).facts.client,'disposable');
+ // Negative 4: reused bearer token between action and readback.
+ const reuseB=createSessionRecorder({ledger,bundleBytes});
+ await feedLivePair(reuseB,identity.uri,lt1,null);
+ await feedLivePair(reuseB,second.uri,lt4,null);
+ assert.equal(deriveJ28Facts({origin,sessionRec:liveA,readbackRec:reuseB,holderConfirmations:liveConf}).facts.client,'disposable');
+ // Negative 5: unlinked Google account.
+ const unlinkA=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(unlinkA,chatgptClient.clientId,chatgptClient.redirectUri);
+ await feedLivePair(unlinkA,identity.uri,lt1,'google-sub-1',{verified:false});
+ await feedLivePair(unlinkA,second.uri,lt2,'google-sub-2');
+ assert.equal(deriveJ28Facts({origin,sessionRec:unlinkA,readbackRec:liveB,holderConfirmations:liveConf}).facts.provider,'disposable');
+ // Negative 6: duplicate Google provider subject across both Prism accounts.
+ const dupGA=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(dupGA,chatgptClient.clientId,chatgptClient.redirectUri);
+ await feedLivePair(dupGA,identity.uri,lt1,'same-google-sub');
+ await feedLivePair(dupGA,second.uri,lt2,'same-google-sub');
+ assert.equal(deriveJ28Facts({origin,sessionRec:dupGA,readbackRec:liveB,holderConfirmations:liveConf}).facts.provider,'disposable');
+ console.log('deriveJ28Facts bound client/provider to observed PKCE, authorize selector, Google linkedIdentities, and non-intercepted confirmations (6 negative controls refused)');
  console.log('Remote gateway observeExchange verified two-subject pairing, redaction, and installation/ledger refusals');
  console.log('Multi-account route, selector and bearer requests verified in intercepted Chromium');
  console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');

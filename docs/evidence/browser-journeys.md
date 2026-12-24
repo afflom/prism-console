@@ -2744,3 +2744,33 @@ full secret scanning across all other fields and altered postconditions.
 `tests/j28-gateway-capture.mjs` passes end-to-end on `505676f6` with
 `select#ksel` populated, clean readback, zero leakage, and honest
 isolated reporting (`observed: []`, `37` incomplete, `releaseReady: false`).
+
+### J-28 retained-installation holder handoff
+
+`verifier/j28-handoff.mjs` (`deriveJ28Facts`, `createJ28Handoff`) and
+`tests/j28-hosted-capture.mjs` (`attachRetainedJ28`, `--usage`, and
+`--verify-part`) package the practical operator/holder handoff for the
+retained installation without weakening `verifier/hosted-browser.mjs`.
+`verifier/browser-capture.mjs` keeps private in-memory `who_am_i` PKCE
+claims, `/oauth/authorize#ksel` query metadata, and verified
+`https://accounts.google.com` `linkedIdentities` hashes
+(`assurance === 'openid.oidc-core-1.0:id_token'`), exposing only the
+redacted `j28Observation()` summary. `deriveJ28Facts` emits
+`client: 'ChatGPT'` only when the authorize selector and all four fresh
+PKCE `uor1.` bearers match `tests/chatgpt-client.json` (`client_id`,
+`redirect_uris[0]`, `aud === origin+'/mcp'`, 43-char `pkce_s256`,
+`sub === content.uri`) alongside explicit non-intercepted holder
+confirmations, and emits `provider: 'live'` only when both distinct
+subjects have distinct verified Google `providerSubjectSha256` hashes.
+
+`tests/j28-hosted-capture.mjs --verify-part` prefers `receipt.json`
+(raw canonical receipt bytes written by `exportInstallation`) and falls
+back to `installation.json`. Verified on `505676f6` via
+`tests/j28-gateway-capture.mjs` (derives `disposable/disposable`,
+writes mode `0600` files, passes `--verify-part` with
+`PRISM_PACKAGE_DIR`/`PRISM_PACKAGE_PIN`/`PRISM_SLOT_PIN`, `observed: []`,
+`37` incomplete, `releaseReady: false`, zero leakage), on `ffe562d1`
+(still fails closed on empty `#ksel`), in `tests/browser-step-capture.mjs`
+(positive + 6 negative `deriveJ28Facts` controls), and in
+`.github/acceptance.test.mjs` (`13/13`). No live Google or ChatGPT
+credentials ran; isolated runs still leave `J-28` incomplete.

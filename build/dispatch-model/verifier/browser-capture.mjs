@@ -183,8 +183,35 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   // Keep bearer fingerprints private to the recorder. Only export an
   // authenticated summary after the same bearer passed who_am_i.
   const identities=new Map(),accounts=new Map();
+  const identityAuth=new Map(),verifiedProviders=new Map();
+  let authorizeMeta=null;
   let responsesOffLedger=0;
   let ledgerError=null;
+
+  const decodeUor1Claims=authorization=>{
+    if(typeof authorization!=='string'||!/^Bearer uor1\./.test(authorization))return null;
+    const parts=authorization.slice(7).split('.');
+    if(parts.length!==3||!/^[A-Za-z0-9_-]+$/.test(parts[1]))return null;
+    try{return JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8'))}catch{return null}
+  };
+
+  const recordVerifiedProvider=(authorization,json)=>{
+    const content=json?.result?.structuredContent;
+    if(json?.error||json?.result?.isError||!content||content.errors?.length)return;
+    const account=content.data?.userAccount?.account;
+    if(!account||typeof account.subject!=='string'||!account.subject.trim()||!Array.isArray(account.linkedIdentities))return;
+    const claims=decodeUor1Claims(authorization);
+    if(claims?.sub&&claims.sub!==account.subject)return;
+    for(const row of account.linkedIdentities){
+      if(row?.verified===true&&row.issuer==='https://accounts.google.com'&&
+         typeof row.subject==='string'&&row.subject.trim().length>0&&
+         row.assurance==='openid.oidc-core-1.0:id_token'){
+        const subjectSha256=sha(account.subject);
+        const providerSubjectSha256=sha(row.issuer+'\n'+row.subject);
+        verifiedProviders.set(subjectSha256,{subjectSha256,issuer:row.issuer,providerSubjectSha256});
+      }
+    }
+  };
 
   const observeHeaders=headers=>{
     try{
@@ -224,22 +251,33 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     const bearer=sha(authorization);
     if(tool==='who_am_i'){
       identities.delete(bearer);
+      identityAuth.delete(bearer);
       if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim()||content.uri!==content.uri.trim())return;
       proof.subjectSha256=sha(content.uri);
+      const claims=decodeUor1Claims(authorization);
       identities.set(bearer,proof);
+      identityAuth.set(bearer,{
+        bearerHash:bearer,
+        hasPkce:typeof claims?.pkce_s256==='string'&&/^[A-Za-z0-9_-]{43}$/.test(claims.pkce_s256),
+        clientId:typeof claims?.client_id==='string'?claims.client_id:null,
+        redirectUri:typeof claims?.redirect_uri==='string'?claims.redirect_uri:null,
+        aud:typeof claims?.aud==='string'?claims.aud:null,
+        subjectMatchesClaim:typeof claims?.sub==='string'&&claims.sub===content.uri,
+      });
     }else{
       const rows=content.data?.prismSummaries;
       const expected=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
       if(!Array.isArray(rows)||!rows.length||canonical(rows).includes('1.34.0')||canonical(rows)!==canonical(expected))return;
       proof.summariesSha256=sha(canonical(rows));
-      const identity=identities.get(bearer),summary=proof;
+      const identity=identities.get(bearer),auth=identityAuth.get(bearer),summary=proof;
       if(!identity)return;
       identities.delete(bearer);
+      identityAuth.delete(bearer);
       // A second token for the same account cannot complete J-28.
       // Preserve both pairs, without exporting either token or URI.
       if(accounts.size<2&&!accounts.has(identity.subjectSha256)&&
           ![...accounts.values()].some(p=>p.bearer===bearer)){
-        accounts.set(identity.subjectSha256,{bearer,identity,summary});
+        accounts.set(identity.subjectSha256,{bearer,identity,summary,auth});
         if(accounts.size===2){
           const pairs=[...accounts.values()].map(({identity,summary})=>({
             subjectSha256:identity.subjectSha256,identityResponse:identity.responseDigest,
@@ -294,7 +332,12 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       key='/mcp#who_am_i';
     }else if(tool==='execute_graphql'){
       const query=req.params?.arguments?.query;
-      if(typeof query!=='string'||!/^(?:query)?\{prismSummaries\}$/.test(query.replace(/\s/g,'')))return;
+      const compact=typeof query==='string'?query.replace(/\s/g,''):'';
+      if(/^(?:query)?\{userAccount(?:\{[^}]*\})?\}$/.test(compact)){
+        if(response.status===200)recordVerifiedProvider(authorization,json);
+        return;
+      }
+      if(!/^(?:query)?\{prismSummaries\}$/.test(compact))return;
       key='/mcp#prismSummaries';
     }else return;
     const spec=specs.get(key);
@@ -407,6 +450,9 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     const payload=json?.result?.structuredContent??json;
     const data=payload?.data??null;
     const errors=payload?.errors??null;
+    if(url.pathname==='/mcp'&&status===200&&data?.userAccount?.account){
+      recordVerifiedProvider(request.headers().authorization,json);
+    }
     let queryText='';
     try{
       const req=JSON.parse(postData);
@@ -490,6 +536,11 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
         assert.ok(await select.isVisible());
         assert.ok(await select.evaluate(el=>Array.from(el.options).some(o=>!o.disabled&&o.value.trim())));
         assert.equal(navigation.get(page),request);
+        const reqUrl=new URL(request.url());
+        authorizeMeta={
+          clientId:reqUrl.searchParams.get('client_id'),
+          redirectUri:reqUrl.searchParams.get('redirect_uri'),
+        };
         extra.set(control,{...proof,selector:'ksel',visible:true});
       }else if(spec?.kind==='fragment'){
         assert.equal(url.hash,control);
@@ -506,6 +557,21 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       while(pending.size){
         await Promise.allSettled([...pending]);
       }
+    },
+    j28Observation(){
+      return {
+        authorize:authorizeMeta?{...authorizeMeta}:null,
+        pairs:[...accounts.values()].map(({identity,auth})=>({
+          subjectSha256:identity.subjectSha256,
+          bearerHash:auth?.bearerHash??null,
+          hasPkce:Boolean(auth?.hasPkce),
+          clientId:auth?.clientId??null,
+          redirectUri:auth?.redirectUri??null,
+          aud:auth?.aud??null,
+          subjectMatchesClaim:Boolean(auth?.subjectMatchesClaim),
+        })),
+        verifiedProviders:[...verifiedProviders.values()].map(row=>({...row})),
+      };
     },
     evidenceForStep(control,journey){
       if(control==='workspaceDraftArtifact'&&draftParts)return draftParts.evidence(draftQueue?.queue);
