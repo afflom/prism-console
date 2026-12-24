@@ -190,6 +190,13 @@ jobs:
             ${{ runner.temp }}/prism-device-review.tar.gz
             ${{ runner.temp }}/prism-participant-review.tar.gz
           if-no-files-found: error
+      - name: Reconstruct signed 1.52.1 and test the proposed private writer
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash publisher/ledger/active/verify.sh "$RUNNER_TEMP/prism-account-1.52.1-unsigned.json" "$RUNNER_TEMP/replay-1521"
+          echo 'Matched 1.52.1 and tested device grants with disposable participants. Live grant routing requires separate verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model
         shell: bash
@@ -229,15 +236,31 @@ jobs:
         shell: bash
         run: |
           node --input-type=module <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
-          import {publicReadiness} from './publisher/foundation/delivery/readiness.mjs';
-          const observations=await publicReadiness({
-            origin:'https://prism.uor.foundation',
-            fetch:request=>fetch(request,{redirect:'error',credentials:'omit'})
+          const version='1.52.1', origin='https://prism.uor.foundation';
+          const kernel='ed0aab03b8901612bc5f8ecda8d452bba1b6049e9d1e4ea01c01192736b3a357';
+          const revision='daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f';
+          async function check(label,path,body,accept){
+            let ok=false, status='unreachable';
+            try{
+              const r=await fetch(origin+path,{redirect:'error',credentials:'omit',cache:'no-store',
+                signal:AbortSignal.timeout(40000),method:body?'POST':'GET',
+                headers:{'content-type':'application/json',accept:'application/json, text/event-stream'},
+                body:body?JSON.stringify(body):undefined});
+              status=r.status;
+              ok=r.ok&&accept(await r.json())===true;
+            }catch{}
+            console.log('- '+label+' '+status+' '+(ok?'passed':'failed'));
+            if(!ok)console.log('::warning::Public Prism check failed for '+label);
+          }
+          console.log('### Public Prism '+version);
+          await check('kernel','/artifacts/edge-kernel-manifest.json',null,r=>r.sha256===kernel);
+          await check('manifest','/mcp-manifest.json',null,r=>r.version===version&&r.initialize.serverInfo.version===version);
+          await check('anonymous GraphQL','/graphql',{query:'{ whoAmI }'},
+            r=>!r.errors?.length&&r.data?.whoAmI?.authenticated===false);
+          await check('workspace','/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'get_workspace',arguments:{}}},r=>{
+            const w=r.result?.structuredContent;
+            return r.jsonrpc==='2.0'&&r.id===1&&!r.error&&!r.result?.isError&&w?.version===version&&
+              w.revision===revision&&w.uri==='uor://uor/containers'&&w.channel==='stable'&&w.policyPinMatches===true;
           });
-          console.log('### Public Prism deployment');
-          for(const [name,{status,ok}] of Object.entries(observations))
-            console.log('- '+name+' '+(status??'unreachable')+' '+(ok?'passed':'failed'));
-          if(Object.values(observations).some(row=>!row.ok))
-            console.log('::warning::The live Prism deployment did not pass the public checks.');
           console.log('These anonymous checks do not verify sign-in or private MCP access.');
           JS

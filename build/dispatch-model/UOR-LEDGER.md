@@ -171,3 +171,17 @@ node publisher/ledger/account-bootstrap-readback.mjs "$build/edge-kernel-rekor-s
 The maintainer installs the reviewed translator, preserves settings and opens the first-party route `/?bootstrap=1&release=1.52.1` with their selected authorized key. The first approval publishes 233 statements. The second activates the head after readback. The route requires the exact signed parent and closes after the head changes.
 
 After activation run `node publisher/ledger/account-live.mjs 1.52.1 "$build/independent-review/final-bundle.json"`. Check account continuity and authenticated MCP access separately. Public readback cannot establish a private grant.
+
+### Activated release and private grant verification
+
+The [signed activation](https://rekor.sigstore.dev/api/v1/log/entries/3f28651b144fe93c1deae84290c69eb5a736e6c4b10803545f04e3cb0c5c02abd3878266ca50bd52) at log index 4580364348 identifies the 1.52.1 kernel `ed0aab03b8901612bc5f8ecda8d452bba1b6049e9d1e4ea01c01192736b3a357`. The published homepage and all 36 static assets matched the build. The public workspace reported stable 1.52.1 with the prior SCM revision. The one-time signing page closed after activation.
+
+After rebuilding the unsigned image above, run the following from the dispatch model directory with the prepared parent fixtures and Chromium installed.
+
+```sh
+bash publisher/ledger/active/verify.sh "$PRISM_ACCOUNT_BUNDLE" "$out/replay-1521"
+```
+
+The replay reconstructs the reviewed distribution from the unsigned build and two public evidence records. It checks the exact distribution, bootstrap package and translator digests before rehearsing publication on a disposable ledger. The output under `participant/` is a separate private verification build. It uses the released session machine with a proposed device connection. No private grant, device placement, account appointment or publication authority is included.
+
+The publisher must authorize the writer, maintain its placement and deliver the appropriate private channel across separate incoming requests. Losing the writer must leave the grant unavailable. A browser test with durable IndexedDB and a local channel cannot establish production connectivity. To accept a live cutover, verify consent with a real enrolled account, an authenticated MCP read, refresh across connections, and withdrawal of access. Treat removal of maintainer privileges and termination of the grant as separate operations.
