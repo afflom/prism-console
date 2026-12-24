@@ -1107,7 +1107,14 @@ chains and creates an index of all six reports for review.
 Preparation requires a complete callback and kernel inventory, all six reports
 on that exact input and the reviewed index hash. It recomputes the capabilities
 from those observations and attempts two rebuilds with the updated declaration.
-The kernel, controller, edge worker and runtime library must stay identical.
+The edge worker and runtime library must stay identical. Check the rule table
+against its original fields with only the completeness flag and digest updated.
+Reconstruct the controller by replacing its single Testnet program with the
+verifier's projection of the updated model. Check every kernel byte against
+an independent assembly. The two shorter booleans change the embedded
+capability record, its length and the addresses of the next three literals
+in their loads and data segments. Require an exact assembly round trip on
+the original kernel before applying those edits.
 Only matching, unsigned bytes are written to a new file. No publisher verdict
 or acceptance record is produced. Preparation refuses --require-acceptance.
 
@@ -1124,7 +1131,12 @@ bash tests/declaration-run.sh verify "$candidate" "$candidatePin" "$edgePin" "$c
 The negative control is `node tests/declaration-controls.mjs` on shared-exchange.
 It rejects an unpinned input, combined preparation and acceptance, and the
 unfinished inventory through both the CLI and the preparation function.
-Both engines then reproduced the unchanged a33da371 image byte for byte.
+Both engines reproduced the unchanged a33da371 image byte for byte.
+An in-memory counterexample on a33da371 and 7199852d sets both flags early.
+Both engines must agree with each other and the independent projections,
+and the unreviewed image must fail runtime review. Controller drift, a changed
+edge worker, the old kernel and the old rule digest must each fail separately.
+The counterexample writes no candidate.
 The phase runner also rejected a wrong image hash, a wrong edge hash, absent
 observations, an incomplete inventory and a missing index. A positive declaration
 still requires the completed shared build and its own independent observations.

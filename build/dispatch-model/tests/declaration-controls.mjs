@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {sharedExchangeImage} from '../verifier/proposal-decisions.mjs';
-import {checkUnchanged,prepareDeclaration} from './prepare-declaration.mjs';
+import {checkUnsupported,checkUnchanged,prepareDeclaration} from './prepare-declaration.mjs';
 
 const file='build/shared-exchange.json';
 const bytes=readFileSync(file);
@@ -23,3 +23,5 @@ await assert.rejects(prepareDeclaration(bundle,{}),/Unreviewed application callb
 console.log('Four preparation controls refused');
 await checkUnchanged(bundle);
 console.log('Both engines reproduced the unchanged declaration');
+await checkUnsupported(bundle);
+console.log('Both engines matched the declaration projections and review refused the unsupported image');

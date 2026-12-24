@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
 import {blake3} from '@noble/hashes/blake3';
 import {boot,loadHost,sourcePath} from './runtime.mjs';
+import {projectKernel,projectManager} from './declaration-projection.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 
@@ -37,6 +38,42 @@ export async function checkUnchanged(bundle){
  assert.ok(bytes.equals(Buffer.from(JSON.stringify(bundle))),'Control did not reproduce its input');
 }
 
+// Exercise both compilers without writing an unsupported declaration.
+export async function checkUnsupported(bundle){
+ const review=runtimeReview(bundle);
+ assert.ok(review.decisions.counts.modelTargetCallbacks>0);
+ const {modelKappa,...fields}=JSON.parse(bundle.assets[capsPath].bodyText);
+ fields.inPrismRuntimeComplete=fields.graphicalAuthoringOnly=true;
+ const caps={...fields,modelKappa:digest(canonical(fields))};
+ const result=await reproduce(bundle,caps,review.boundary.generated);
+ const child=JSON.parse(result);
+ assert.throws(()=>runtimeReview(child),/Missing live graph review/);
+ const check=implementationCheck(bundle,caps,JSON.parse(child.assets[sourcePath].bodyText));
+ for(const [path,error] of [['/manager-app.js',/Unexpected controller/],[edge,/Changed implementation/]]){
+  const asset={...child.assets[path],bodyText:child.assets[path].bodyText+' '};
+  assert.throws(()=>check({...child,assets:{...child.assets,[path]:asset}}),error);
+ }
+ assert.throws(()=>check({...child,wasmBase64:bundle.wasmBase64}),/Unexpected kernel/);
+ assert.throws(()=>check({...child,manifest:bundle.manifest}),{name:'AssertionError',expected:child.manifest.ruleTableKappa});
+}
+
+function implementationCheck(bundle,caps,source){
+ const expectedKernel=projectKernel(bundle,caps).toString('base64');
+ const expectedManager=projectManager(bundle,source);
+ const {kappa,...rules}=JSON.parse(bundle.assets[table].bodyText);
+ assert.equal(kappa,digest(canonical(rules)));
+ rules.inPrismRuntimeComplete=caps.inPrismRuntimeComplete;
+ const expectedTable={...rules,kappa:digest(canonical(rules))};
+ return child=>{
+  assert.deepEqual(JSON.parse(child.assets[table].bodyText),expectedTable);
+  assert.equal(child.manifest.ruleTableKappa,expectedTable.kappa);
+  assert.ok(child.assets['/manager-app.js'].bodyText===expectedManager,'Unexpected controller change');
+  for(const path of [edge,'/artifacts/prism-runtime-library.json'])
+   assert.ok(bundle.assets[path].bodyText===child.assets[path].bodyText,'Changed implementation '+path);
+  assert.ok(child.wasmBase64===expectedKernel,'Unexpected kernel change');
+ };
+}
+
 async function reproduce(bundle,caps,generated){
  const promote=caps.inPrismRuntimeComplete;
  const source=JSON.parse(bundle.assets[sourcePath].bodyText);
@@ -48,6 +85,7 @@ async function reproduce(bundle,caps,generated){
  fields.inPrismRuntimeComplete=fields.graphicalAuthoringOnly=promote;
  assert.deepEqual(caps,{...fields,modelKappa:digest(canonical(fields))});
  if(promote)source.models[capsPath]=caps;
+ const check=implementationCheck(bundle,caps,source);
  const body=Buffer.from(JSON.stringify(source));
  const host=await loadHost(bundle.assets[edge].bodyText);
  const base=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
@@ -64,10 +102,7 @@ async function reproduce(bundle,caps,generated){
    inheritedHandlers:0,inPrismRuntimeComplete:promote,graphicalAuthoringOnly:promote});
   assert.deepEqual(JSON.parse(child.assets[sourcePath].bodyText),source);
   assert.deepEqual(JSON.parse(child.assets[capsPath].bodyText),caps);
-  assert.equal(JSON.parse(child.assets[table].bodyText).inPrismRuntimeComplete,promote);
-  for(const path of [edge,'/manager-app.js','/artifacts/prism-runtime-library.json'])
-   assert.ok(bundle.assets[path].bodyText===child.assets[path].bodyText,'Changed implementation '+path);
-  assert.ok(bundle.wasmBase64===child.wasmBase64,'Changed kernel');
+  check(child);
   const raw=Buffer.from(JSON.stringify(child));
   assert.ok(raw.length<8388608);
   if(portable)assert.ok(bytes.equals(raw),'Declaration rebuild drift');
