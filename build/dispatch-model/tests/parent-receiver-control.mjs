@@ -16,6 +16,11 @@ const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#'
 const kernelPath='/kernel/uor-kernel-bundle.json';
 const width=38000;
 
+if(process.argv.includes('--publisher-identity')){
+ assert.ok(process.argv[2]==='--measured-runtime'&&
+   ['--review','--delegated','--signing','--signing-browser','--publisher-switch'].every(flag=>process.argv.includes(flag)),
+   'Publisher identity requires the delegated Chromium publisher switch');
+}
 const requireSafe=process.argv.includes('--require-safe');
 if(requireSafe)assert.ok(process.argv.includes('--detached')&&process.argv.includes('--chain'),
   'Use --require-safe with the detached chain to observe activation');

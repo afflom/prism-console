@@ -1524,3 +1524,45 @@ hashes and metadata. The 234 local inventory rows include the head and
 exclude the separate inventory index. No rows were staged. No signature,
 proposal or promotion was requested. Repeat with the final distribution
 after attachment because its file commitments change.
+
+### Identity services on the signed publisher route
+
+Use the combined #34 and #38 source tree, including #34's
+`publisher/cutover.mjs` identity support. Add `--publisher-identity`
+immediately after `--publisher-switch` and before `--pair` in the
+delegated Chromium rehearsal. This mode uses two disposable issuer
+keys, a temporary grant database and the matching operator snapshot.
+The existing release verifier still selects the installation.
+
+Without a promotion, the publisher must refuse the authorization
+request. After the verified switch, both warm and cold publisher
+instances must serve OpenID discovery, the two expected public issuer
+keys and the consent page under the digest of the selected distribution.
+Restoring the archived installation must remove both keys. No consent
+is granted. The separate #34 identity tests exercise the peer protocol.
+
+This run uses an isolated receiver and signing identities. It does not
+access a live account or install the signing action at the public origin.
+
+On 24 December 2026, Chromium 151.0.7922.34 completed this rehearsal
+on the four-edit successor measured in #34 b3b75358. The pending
+b49e4ad4 image and measured ce7fcacd copy came from the compact browser
+f2d080a8. The signed groups contained 60, 60, 48 and 67 records.
+Their payload sizes were 69,809, 68,807, 54,638 and 76,360 bytes.
+The publisher verified the kernel and 42 assets, served both issuer
+keys and the consent page on warm and fresh instances, removed the
+signing plan and restored the archived keys on rollback. This result
+covers the successor. Repeat with the installation selected for release.
+
+With #34's measurement files in docs/evidence and the two locally
+reproduced bundles, run from build/dispatch-model with CHROMIUM set.
+
+```sh
+node --max-old-space-size=1850 tests/parent-receiver-control.mjs \
+  --measured-runtime --review --delegated --signing --signing-browser \
+  --publisher-switch --publisher-identity --pair \
+  build/compact-successor.json ../../docs/evidence/compact-successor-measurement.json \
+  build/measured-compact-successor.json \
+  b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03 \
+  ce7fcacdb7e45a832418c19b08820582bdfae9b78de6a276bfdce91c2eca3469
+```

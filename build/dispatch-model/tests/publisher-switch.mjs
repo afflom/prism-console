@@ -54,41 +54,51 @@ export async function switchReview({origin,plan,s,raw,receipt}){
    const old=await get(publisher);
    assert.equal(old.headers.get('x-prism-installation'),archiveSha256);
    assert.ok((await old.text()).includes(root+'action.mjs'));
-   const next={archive,candidate:raw,policy,queue};
-   state={...next,queue:{...queue,promotion:undefined}};
-   assert.equal((await get(publisher)).status,503);
-   assert.equal(sha(selectServingBytes(policy,archive,raw,queue)),plan.bundleSha256);
-   state=next;
-   const bundle=JSON.parse(raw),assets=Object.fromEntries(Object.entries(bundle.assets).map(([path,a])=>
-     [path,sha(Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8'))]));
-   for(const worker of [publisher,start()]){
-     const response=await get(worker);
-     assert.equal(response.status,200);
-     assert.equal(response.headers.get('x-prism-installation'),plan.bundleSha256);
-     assert.equal(sha(Buffer.from(await response.arrayBuffer())),assets['/index.html']);
-     assert.deepEqual(audit,{installation:plan.bundleSha256,kernelSha256:bundle.manifest.sha256,assets});
-     assert.equal((await get(worker,root+'plan.json')).status,404);
-     assert.equal((await get(worker,root+'action.mjs')).status,404);
-   }
-   const rpc=await start().fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
-     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})}));
-   assert.equal(rpc.status,200);
-   assert.equal(rpc.headers.get('x-prism-installation'),plan.bundleSha256);
-   const tools=(await rpc.json()).result.tools;
-   const actions=tools.find(t=>t.name==='prism_workspace_draft').inputSchema.properties.action.enum;
-   assert.ok(tools.find(t=>t.name==='prism_compile').inputSchema.properties.action.enum.includes('rebuild_workspace'));
-   for(const name of ['save_revision','open_revision','build_revision','preview_revision','run_testnet']){
-     assert.ok(actions.includes(name),name);
-   }
-   state=parent;
-   for(const worker of [publisher,start()]){
-     const response=await get(worker);
-     assert.equal(response.headers.get('x-prism-installation'),archiveSha256);
-     assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(Buffer.from(JSON.parse(archive).assets['/index.html'].bodyBase64,'base64')));
-     assert.equal((await get(worker,root+'plan.json')).status,404);
-   }
-   console.log('Verified publisher promotion, warm and cold asset maps, retirement and rollback');
-   assert.deepEqual(actual.assets,assets);
-   assert.equal(actual.kernelSha256,bundle.manifest.sha256);
+   const services=process.argv.includes('--publisher-identity')
+     ?await (await import('./publisher-switch-identity.mjs')).switchIdentity({
+       origin,installation:plan.bundleSha256,directory,key:h.servingKey})
+     :undefined;
+   try{
+     const next={archive,candidate:raw,policy,queue,...(services?{identity:services.identity}:{})};
+     state={...next,queue:{...queue,promotion:undefined}};
+     assert.equal((await get(publisher)).status,503);
+     if(services)assert.equal((await get(publisher,services.authorize)).status,503);
+     assert.equal(sha(selectServingBytes(policy,archive,raw,queue)),plan.bundleSha256);
+     state=next;
+     const bundle=JSON.parse(raw),assets=Object.fromEntries(Object.entries(bundle.assets).map(([path,a])=>
+       [path,sha(Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8'))]));
+     for(const worker of [publisher,start()]){
+       const response=await get(worker);
+       assert.equal(response.status,200);
+       assert.equal(response.headers.get('x-prism-installation'),plan.bundleSha256);
+       assert.equal(sha(Buffer.from(await response.arrayBuffer())),assets['/index.html']);
+       assert.deepEqual(audit,{installation:plan.bundleSha256,kernelSha256:bundle.manifest.sha256,assets});
+       assert.equal((await get(worker,root+'plan.json')).status,404);
+       assert.equal((await get(worker,root+'action.mjs')).status,404);
+       if(services)await services.active(worker);
+     }
+     const rpc=await start().fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+       body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})}));
+     assert.equal(rpc.status,200);
+     assert.equal(rpc.headers.get('x-prism-installation'),plan.bundleSha256);
+     const tools=(await rpc.json()).result.tools;
+     const actions=tools.find(t=>t.name==='prism_workspace_draft').inputSchema.properties.action.enum;
+     assert.ok(tools.find(t=>t.name==='prism_compile').inputSchema.properties.action.enum.includes('rebuild_workspace'));
+     for(const name of ['save_revision','open_revision','build_revision','preview_revision','run_testnet']){
+       assert.ok(actions.includes(name),name);
+     }
+     state=parent;
+     for(const worker of [publisher,start()]){
+       const response=await get(worker);
+       assert.equal(response.headers.get('x-prism-installation'),archiveSha256);
+       if(services)await services.archived(worker,archiveSha256);
+       assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(Buffer.from(JSON.parse(archive).assets['/index.html'].bodyBase64,'base64')));
+       assert.equal((await get(worker,root+'plan.json')).status,404);
+     }
+     if(services)console.log('Verified consent, issuer key publication and removal on warm and cold publisher routes');
+     console.log('Verified publisher promotion, warm and cold asset maps, retirement and rollback');
+     assert.deepEqual(actual.assets,assets);
+     assert.equal(actual.kernelSha256,bundle.manifest.sha256);
+   }finally{services?.close()}
  }};
 }
