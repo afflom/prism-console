@@ -17,6 +17,15 @@ const readers=new Map([
  ['--reader-session',{seedPath:'build/reader-session.json',candidate:'1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51'}],
  ['--reader-reset',{seedPath:'build/reader-reset.json',candidate:'ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241'}]
 ]);
+// A new release image can be projected before it has a named fixture.
+// The reviewer supplies its digest and the origin model digest separately.
+if(args[0]==='--candidate'){
+ assert.equal(args.length,7,'Expected --candidate IMAGE SHA256 --model MODEL SHA256 OUTPUT');
+ assert.equal(args[3],'--model');
+ assert.match(args[2],/^[a-f0-9]{64}$/);
+ const [seedPath,candidate]=args.splice(1,2);
+ readers.set('--candidate',{seedPath,candidate});
+}
 const reader=readers.get(args[0]);
 if(reader)assert.ok(custom,'Reader image requires a reviewed model');
 if(custom){

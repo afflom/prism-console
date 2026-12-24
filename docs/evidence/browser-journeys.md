@@ -1825,3 +1825,45 @@ publisher writes. The 1.51.0 receiver verified 389 of 392 posts, with rows
 Runtime capabilities, standards witness and capability transcript failed
 at positions 100, 174 and 175. No inventory, queue change or submission
 resulted. The last command exits unsuccessfully and J-29 remains open.
+
+### Project a reviewed candidate without editing the browser fixtures
+
+From build/dispatch-model, use an independently reproduced source image
+and an empty output directory. Pass the expected digests separately from
+the files. The values below exercise the 7199852d development control.
+They do not attest a release or a completed browser run.
+
+```sh
+set -e
+seed=build/shared-interactions.json
+s=7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2
+model=tests/combined-review-origin.json
+m=ac1e5102b8ec712cccddd68c2aba28d8e22e4cd2bad13c3b6908773cae696b04
+b=79b36652fb51a9d93fe317722b89ce4bc6dad20dfe3aa96e1241c999a380ebf4
+i=c47087a72e27c1c01e5f57c9874e4bd96c84294f13d8c913ce0ec07c407f52d9
+r=ddd09b4ee06864cc217effe164816246c89ddfa8a3cb3fb272f5143b3cbb04cc
+out=$(mktemp -d build/browser-review-XXXXXXXX)
+image=$out/isolated.json
+node bootstrap/combined-origin.mjs --candidate "$seed" "$s" --model "$model" "$m" "$out/bound.json"
+node bootstrap/testnet-ledger.mjs --combined-browser-bound "$out/bound.json" --model "$model" "$m" "$b" "$image"
+node tests/team-origin.mjs --candidate "$seed" "$s" "$image" "$i" "$r"
+node bootstrap/package-slot.mjs "$out/slot" --model "$model" "$m" "$image" "$i" "$r"
+(cd "$out/slot" && sha256sum -c SHA256SUMS)
+node tests/reviewed-replay.mjs "$model" "$m" "$image" "$i" "$r" --team "$seed" "$s" "$out/slot/publisher-installation-request.json"
+```
+
+For a new candidate, compare both build outputs with an independent
+reproduction before reusing their digests. To inspect the unsigned
+request and its digest without creating a slot, omit the last argument
+to package-slot.mjs. The slot uses review.test and keeps stable unchanged.
+
+The source adapter c12c6b4a and isolated adapter 4fc921c1 form a reviewed
+pair. Replacing just the changed recovery section in the isolated adapter
+with its prior bytes reproduced 125ad1ef. An unknown source or a different
+isolated adapter fails before execution. All 37 served journeys matched
+the reviewed graph with only the J-23 client origin adjusted. Both engines
+opened the same source through MCP and GraphQL, and each refused two
+wrong issuers and two wrong resources. All six package checksums matched.
+The control checks also refused eight input substitutions, one changed
+source adapter and four altered journey inventories on each of the
+7199852d, 5c182ab6 and ae4a084b source generations.

@@ -1,4 +1,3 @@
-import {sharedEnrollmentBrowser} from './combined-origin.mjs';
 // Before executing any worker bytes, compare the requested installation
 // against the separately reviewed distribution and public origin model.
 import assert from 'node:assert/strict';
@@ -31,10 +30,16 @@ export function reviewTeamOrigin(seed,seedSha256,modelBytes,modelSha256,slot,spe
  // The request worker has a separate adapter pin. Only the
  // surrounding interop and issuer policies may change with the address.
  const adapter=read(slot,library).drivers.edgeHost[3];
- const adapterPin=seedSha256===sharedEnrollmentBrowser.candidate?
-  '125ad1ef386e8149146398dce07d33ff52a0319d9b53df4a1a04404d036d94da':'963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035';
- assert.equal(sha(adapter),adapterPin,'Different isolated adapter');
  const original=lib.drivers.edgeHost[3];
+ // An updated declaration can change the seed digest without changing
+ // the request worker. Require the exact reviewed pair of worker bodies.
+ const adapterPin=new Map([
+   ['a8d2fd2517b1382bfb10d2ede6ec37e6b83d6853f4df0e160d44b8cc85eecd55','963238ae1fcff4c793d1288653eece4171ca86441dc6b299026996ed33fe9035'],
+   ['c7d85a6a3e593dafaa6eff67575824f9ed542019ee41a75216800a2047e77ee9','125ad1ef386e8149146398dce07d33ff52a0319d9b53df4a1a04404d036d94da'],
+   ['c12c6b4a7b5d0cc22152230a3f483d2a0888c51069db94e15a903b745bde1bda','4fc921c1348834a1281bddf9abbbc8472ccb557828a5193a9902787933840300']
+ ]).get(sha(original));
+ assert.ok(adapterPin,'Unreviewed source adapter');
+ assert.equal(sha(adapter),adapterPin,'Different isolated adapter');
  lib.drivers.edgeHost[3]=adapter;
  const expected=pack(lib);
  assert.ok(expected.equals(Buffer.from(slot.assets[library].bodyText)),'Different runtime library');
