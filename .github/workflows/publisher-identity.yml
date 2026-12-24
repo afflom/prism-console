@@ -16,6 +16,9 @@ on:
       - 'build/dispatch-model/models/authority-root.json'
       - 'build/dispatch-model/verifier/membership-*'
       - 'build/dispatch-model/verifier/authority-index.mjs'
+      - 'build/dispatch-model/verifier/authority-account.mjs'
+      - 'build/dispatch-model/verifier/authority-checkpoint.mjs'
+      - 'build/dispatch-model/tests/authority-projection.mjs'
       - 'build/dispatch-model/verifier/authority-runtime.mjs'
       - 'build/dispatch-model/verifier/authority-storage.mjs'
       - 'build/dispatch-model/tests/authority-storage.mjs'
@@ -82,3 +85,29 @@ jobs:
         run: |
           npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           node --test --test-concurrency=1 tests/membership-policy.mjs tests/authority-runtime.mjs tests/authority-storage.mjs tests/membership-runtime.mjs tests/membership-grant.mjs
+      - name: Verify issuer publication and reconstruct the reviewed distribution
+        working-directory: build/dispatch-model
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs
+          output="$RUNNER_TEMP/Prism-Foundation-1.52.0-Issuer"
+          node publisher/foundation/delivery/prepare.mjs publisher/cloudflare/worker/shim52.mjs "$output"
+          (
+            cd "$output"
+            echo 'e617f6ff762fcd51eb65cd96da960b52028ebec9713e99d08fd31357a7e90e44  SHA256SUMS' | sha256sum --check
+            sha256sum --check SHA256SUMS
+          )
+          cd "$RUNNER_TEMP"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -cf - Prism-Foundation-1.52.0-Issuer | gzip -n > issuer.tar.gz
+          sha256sum issuer.tar.gz > issuer.tar.gz.sha256
+          echo 'The 1.52.0 issuer package matches the reviewed manifest. Live activation and authenticated access require independent verification.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the verified issuer candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: prism-foundation-1.52.0-issuer-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/issuer.tar.gz
+            ${{ runner.temp }}/issuer.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0

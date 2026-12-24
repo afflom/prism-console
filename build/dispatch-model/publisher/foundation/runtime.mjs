@@ -43,8 +43,9 @@ const unavailable=error=>Response.json({error},{status:503,headers:{
  'cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'
 }});
 
-export async function openRuntime({hostPath,directoryPath,databasePath,databaseId,layout}){
- if(!isAbsolute(hostPath)||!isAbsolute(directoryPath)||directoryPath===databasePath)
+export async function openRuntime({hostPath,directoryPath,databasePath,databaseId,layout,issuerSource}){
+ const dynamic=issuerSource!==undefined;
+ if(!isAbsolute(hostPath)||(dynamic?directoryPath!==undefined:!isAbsolute(directoryPath)||directoryPath===databasePath))
    throw Error('Invalid publisher paths');
  const bytes=await readFile(hostPath);
  if(createHash('sha256').update(bytes).digest('hex')!==digest)throw Error('Prism host digest mismatch');
@@ -61,6 +62,22 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
  const db=partitioned
    ?await openPartitions({issuer:ISSUER,databases:layout.databases,pin:layout.pin})
    :openStorage({databasePath,databaseId});
+ let acquire=()=>directory(directoryPath,readDirectory),primary;
+ if(dynamic){
+   try{
+     const {issuerSnapshots}=await import('./issuer-snapshot.mjs');
+     // Watermarks have a private key outside the grant keyspace. Partitioned
+     // layouts use the existing first database without routing a fake session.
+     primary=partitioned?openStorage(layout.databases[0]):db;
+     acquire=issuerSnapshots({source:issuerSource,policy:PRIVATE_DIRECTORY,readDirectory,storage:primary.storage,readCurrent:primary.readCurrent});
+     const initial=await acquire();
+     await primary.storage.transaction(()=>initial.unchanged());
+   }catch{
+     if(primary&&primary!==db)await primary.close();
+     await db.close();
+     throw Error('Foundation projection unavailable');
+   }
+ }
  let closed=false;
  async function fetch(request){
    if(closed)return unavailable('PUBLISHER_OFFLINE');
@@ -70,7 +87,7 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
    // Stop before running an unbound dynamic request, including a consent dialog.
    // Static assets never consult these bindings.
    let state,offline;
-   try{state=await directory(directoryPath,readDirectory)}
+   try{state=await acquire()}
    catch{
      const {body,status,headers}=edgeDispatch.unavailable;
      offline=()=>Response.json(body,{status,headers});
@@ -80,10 +97,15 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
    if(state&&!partitioned){
      try{db.assertCurrent()}catch{offline=()=>unavailable('PUBLISHER_STORAGE_UNAVAILABLE')}
    }
-   let denied=false;
+   let denied=false,used=false,stale=false;
+   const unchanged=()=>{
+     try{state.unchanged()}catch(e){stale=true;throw e}
+   };
    const bindings={
      get [PRIVATE_DIRECTORY.binding](){
        if(offline){denied=true;throw Error('Publisher binding unavailable')}
+       used=true;
+       if(dynamic)unchanged();
        return state.doc;
      }
    };
@@ -92,14 +114,20 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
    if(url.pathname!==metadata&&url.pathname!==keys)
      bindings[ISSUER.binding]={publisher:ISSUER.publisher,storage:{
        transaction:(work,hint)=>db.storage.transaction(async tx=>{
-         state.unchanged();
+         used=true;
+         unchanged();
          const result=await work(tx);
-         state.unchanged();
+         unchanged();
          return result;
        },hint)
      }};
-   const response=await host.fetch(request,bindings);
-   return denied?offline():response;
+   try{
+     const response=await host.fetch(request,bindings);
+     if(denied)return offline();
+     if(dynamic&&used)unchanged();
+     if(!stale)return response;
+   }catch(e){if(!stale)throw e}
+   return unavailable('PUBLISHER_AUTHORITY_CHANGED');
  }
- return {origin,fetch,async close(){if(!closed){closed=true;await db.close()}}};
+ return {origin,fetch,async close(){if(!closed){closed=true;await db.close();if(primary&&primary!==db)await primary.close()}}};
 }

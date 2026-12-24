@@ -1,0 +1,95 @@
+# Prism 1.52.0 Foundation installation candidate
+
+This package supplies the byte-identical published host, a read-only issuer projection reader, a durable grant adapter and a private Unix HTTP socket. Linux with Node 22.23.2 and its built-in SQLite is the tested runtime. The host resolves the signed kernel and public content through the existing UOR resolver. The package contains no account data, appointment seeds, provisioning credentials, embedded private state or network routing configuration.
+
+## What the Foundation deployment supplies
+
+1. A trusted issuer projection, automatically derived from current approved membership, published on the service host or a protected read-only mount. The issuer alone writes this projection. The service reads it as the signed host's PRISM_DIRECTORY binding.
+2. The durable grant state and independently retained database identity, with one local writer. Preserve any existing store. The service supplies the PRISM_OPENID transaction interface for MCP. Full OpenID signing and optional peer services are outside this package. Preserve any existing issuer service that handles them.
+3. A dedicated unprivileged service user, trusted time, outbound access for the signed resolver and the existing HTTPS ingress for prism.uor.foundation. The candidate has no public TCP listener and changes no routing.
+
+## Issuer contract
+
+The publisher authenticates membership, scope, head and receipt before publication. The included authority journal exports the complete authoritative set from a verified checkpoint and the issuer’s externally attested appointments. The authenticated issuer process must signal each confirmed change, including revocation. Never infer appointments from a DNS signer or a browser session.
+
+The projection directory must be canonical and absolute, owned by the trusted issuer distinct from the service user. Use mode 0750 and a dedicated group matching the service's primary group. Each regular file is single-link, issuer owned, same group, mode 0440 or 0640. Ancestors must be owned by the issuer or root with no group or other writes. Do not permit symlinks or grant the service any write access to this tree. The protected path and upstream verification are the trust boundary. Local checks verify consistency against a pinned public authority and the highest observed receipt. They cannot authenticate a forged file from a compromised issuer.
+
+- Publish the complete prism.publisher.directory.v1 object accepted by the released readDirectory, up to 4 MiB. Store it as DIRECTORY_SHA256.json where DIRECTORY_SHA256 is the lowercase hex SHA-256 of UTF-8 JSON.stringify(document), preserving property order.
+- Publish current.json (up to 16 KiB) with issuedAt and expiresAt as Unix seconds and a head object. The issuer defines validity. Write and sync the body first, then atomically replace current.json and sync its parent. Renew an unchanged head only while it remains authoritative. Do not edit files in place. A missing, expired, mismatched or regressed projection refuses private operations.
+- The head has exactly the following fields.
+
+| Field | Publisher output |
+| --- | --- |
+| publisher | uor://uor.foundation |
+| authorityKappa | The pinned public 1.52 authority from issuer-snapshot.mjs |
+| bindingHead | blake3: followed by 64 lowercase hexadecimal digits |
+| revision | 64 lowercase hexadecimal digits |
+| logIndex | Nonnegative safe integer |
+| receipt | Exactly databaseId, sequence and digest from the trusted membership receipt. Both identifiers are 64 lowercase hexadecimal digits. Sequence is a nonnegative safe integer. |
+| directorySha256 | Digest of the complete approved projection |
+| grantContinuity | prior-authorizations-excluded, issued only after checking the history of all included grants |
+
+The signed guest cannot distinguish appointment epochs for the same key. The issuer must withhold each affected key while an earlier code, session or delegation could revive authority after elevation or reappointment. Other approved members can remain active. A manually inserted continuity marker cannot establish safety. Maintain an independent current checkpoint across disasters so simultaneous rollback of publisher and grant state cannot reset the floor.
+
+## Connect the trusted issuer process
+
+Only the issuer process imports publish.mjs and issuer/verifier/authority-checkpoint.mjs. Keep journal and OAuth databases separate. The service runs as a different user with read-only access to the published directory. The following integration expects deployment bindings from the issuer. The package contains no sample credentials or preassigned authority.
+
+```js
+import {openMembershipAuthority} from './issuer/verifier/authority-checkpoint.mjs';
+import {connectPublisher} from './publish.mjs';
+
+const authority = await openMembershipAuthority(issuerBindings);
+const publisher = await connectPublisher({
+  root: projectionPath,
+  currentAuthority: () => authority,
+  lease: readVerifiedLease,
+  onConfirmed: subscribeToConfirmedChanges
+});
+```
+
+- Supply the dedicated authority databasePath and databaseId, proof.publisherCertificate, local Prism rule evaluator call, authenticated readHead, independent readFloor, readEnrollment, readWitness and readIssuerGrants. The sealed public certificate hash is in issuer/models/authority-root.json. Pin the database identity independently. The membership journal's initialize export is for genuinely new state only. The grant provisioner cannot initialize membership.
+- readHead() supplies authorityKappa, bindingHead, revision, candidateUuid and logIndex. readFloor() supplies the independently retained databaseId, sequence and digest. readEnrollment(subject, head) returns the confirmed envelope, accountSha256, human and active flags, revision and logIndex. Use authoritative records for all flags.
+- readIssuerGrants(head, receipt) returns that head and receipt with the complete external appointments array, excluding the journal. The synchronous readWitness(head, receipt, key) returns that head and receipt, the authorized mandate, maintainerCount and appointment or null. For a null key, include issuerRosterSha256, the SHA-256 of canonical(appointments). For active keys supply grantContinuity for the specific appointment epoch. Use withheld for an unsafe key and prior-authorizations-excluded only after independent verification. External rosters and continuity changes require an advanced issuer checkpoint. The issuer must reopen the authority on a changed Foundation head. Drain the old publisher with await publisher.close() and close its authority before switching.
+- readVerifiedLease(head) synchronously supplies current issuer validity as {issuedAt, expiresAt}. subscribeToConfirmedChanges(refresh) registers the callback and returns an unsubscribe function. It must await refresh() after confirmed journal changes, external roster updates and approved lease renewals before acknowledging the event. Startup performs a full catch-up. The callback takes no input data from an event. A failed refresh expires the previous pointer while retaining its head and receipt. An identical head can resume only under a new issuer lease issued after withdrawal. Retain failed events for retry. If withdrawal cannot reach durable storage or the process crashes before recording failure, isolate private routing immediately. The previous projection might otherwise remain usable until its approved expiry.
+- The writer rechecks all observations under the journal transaction, rejects prior or conflicting checkpoints and publishes a complete snapshot before atomically changing the pointer. Use one authenticated issuer and one journal per projection root. Keep the head and receipt durable across restart. Cross-store commit and process failure require the issuer’s independent checkpoint and event delivery. A stored pointer does not substitute for those inputs.
+
+## First use only
+
+Use this step only when the deployment has never held grants. Absence of a file or a failed lookup does not establish first use. Never provision a replacement for an existing, unavailable or lost database. Verify release integrity before invoking any module.
+
+As the unprivileged service user, set STATE to a **new absolute path** below a canonical mode 0700 directory owned by that user. The separate command creates the directory exclusively. It refuses every existing destination, including an empty one.
+
+```sh
+node "$RELEASE/provision.mjs" --first-use "$STATE"
+```
+
+Retain database.id independently under Foundation custody. Compare it against restored state before starting. Back up the database with its matching identity and any required recovery files consistently. Preserve partial output after an interrupted provision for inspection. The service has no initialization or reset path.
+
+## Verify and start
+
+Set RELEASE, STATE, PROJECTION and RUN to trusted absolute paths. The release must be immutable to the service user. STATE and RUN are canonical private 0700 directories owned by the service. STATE contains grants.sqlite (schema 152) and database.id (64 lowercase hexadecimal digits plus one newline), each a single-link 0600 file. Preserve all committed grant state including any pending journal recovery. Never reset or recreate an existing grant store. A different backend requires a verified lossless adapter or conversion before use.
+
+Before routing traffic, compare the SHA256SUMS digest with the independently delivered digest. Drain any other writer. Run the preflight from the release directory as the service user.
+
+```sh
+cd "$RELEASE"
+sha256sum -c SHA256SUMS && node serve.mjs check "$STATE" "$PROJECTION"
+```
+
+The preflight uses the same startup transaction as the service. It may advance the durable issuer watermark. It cannot initialize a missing store, issue a grant or appoint an account. It makes anonymous requests through the host, which can contact the configured public resolver. It prints no response bodies. A zero exit requires all of the following.
+
+- A current issuer snapshot, the pinned grant database and a successful transaction
+- HTTP 200 and version 1.52.0 from /mcp-manifest.json
+- HTTP 200 and authenticated false from the public GraphQL whoAmI query
+- HTTP 200 from MCP get_workspace with stable channel, version 1.52.0, a revision and policyPinMatches true
+
+A refused startup identifies the failing stage. A failed public probe reports its own status if available. These checks do not establish live TLS routing, human enrollment, OAuth redemption, refresh rotation or revocation. Verify those separately through the actual deployment before claiming a successful cutover.
+
+```sh
+exec node serve.mjs run "$STATE" "$PROJECTION" "$RUN/prism.sock"
+```
+
+Use a fresh socket path up to 103 bytes. The trusted ingress must preserve Host prism.uor.foundation and application headers over HTTP/1.1. Disable credential logging, private-response caching and automatic write retries. The transport caps bodies at 8 MiB, headers at 16 KiB and concurrency at 16 active requests. A timeout cannot undo a committed write.
+
+For handover or rollback, stop new traffic, send SIGTERM and drain. Keep exactly one writer and current authority, grants and database identity. Roll back compatible code only. Never restore stale grants or permissions. No automatic deployment, activation or migration is included.

@@ -88,5 +88,8 @@ export function openStorage({databasePath,databaseId}){
    ready=result.catch(()=>{});
    return result;
  }
- return {storage:{transaction},assertCurrent,async close(){closed=true;await ready;db.close()}};
+ // Indexed read for binding freshness without starting a nested transaction.
+ const read=db.prepare('SELECT value FROM records WHERE id=?');
+ function readCurrent(key){assertCurrent();return read.get(key)?.value}
+ return {storage:{transaction},assertCurrent,readCurrent,async close(){closed=true;await ready;db.close()}};
 }
