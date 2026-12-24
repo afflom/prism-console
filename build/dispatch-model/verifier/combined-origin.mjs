@@ -73,3 +73,27 @@ export const sharedEnrollmentBrowser=Object.freeze({
  kernel:'e72323f28ddf4d443b5c849d46477607a189329fbef3b75d85bb4f1706db95ef',
  successor:'bfc5ab5c6f8b0cf91c52dff058462f1a25e6df69baebb441ea2b03cf591f6ead'
 });
+
+// Exact review.test images supported by both the provider runner and
+// its TLS client. A reviewed installation is not a release verdict.
+export const providerImages=Object.freeze([
+ signingBrowser,enrollmentBrowser,sharedEnrollmentBrowser,
+ Object.freeze({
+  seedPath:'build/shared-interactions.json',projectionPath:'build/publisher-interactions-review.json',
+  candidate:'7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2',
+  projected:'c47087a72e27c1c01e5f57c9874e4bd96c84294f13d8c913ce0ec07c407f52d9'
+ })
+]);
+
+export function providerSelection([flag,seed]){
+ if(flag==='--candidate'){
+   const match=providerImages.find(p=>p.candidate===seed);
+   if(!match)throw Error('Unknown provider candidate');
+   return match;
+ }
+ return new Map([
+   ['--reader-signing',signingBrowser],
+   ['--enrollment',enrollmentBrowser],
+   ['--shared-enrollment',sharedEnrollmentBrowser]
+ ]).get(flag);
+}

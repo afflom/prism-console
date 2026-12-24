@@ -1867,3 +1867,28 @@ wrong issuers and two wrong resources. All six package checksums matched.
 The control checks also refused eight input substitutions, one changed
 source adapter and four altered journey inventories on each of the
 7199852d, 5c182ab6 and ae4a084b source generations.
+
+### Provider checks by candidate digest
+
+The provider runner, J-23 inventory comparison, installation and TLS
+transport share the same reviewed source and isolated digest pairs in
+verifier/combined-origin.mjs. Use the source digest, never the projected
+digest, as the candidate. A new release requires a reviewed pair there.
+
+After the preceding control, with CHROMIUM set to the browser executable,
+use a fresh path under build for the reviewed projection.
+
+```sh
+cp -n "$image" build/publisher-interactions-review.json
+node tests/provider-demand-review.mjs
+node tests/combined-inventory.mjs --candidate "$s"
+node tests/provider-demand.mjs --candidate "$s" --smoke
+```
+
+Two fresh installations confirmed the image, ledger and provider policy.
+Chromium completed J-30 across a restart and observed the first five
+J-32 steps with ten ledger responses each time. Both workspaces retired.
+All eight inventory changes were refused. An unknown source digest,
+a projection used as a source, a conflicting installation and the wrong
+TLS origin failed. Holder sign-in and verified linking still require the
+attended run on the selected installation.

@@ -8,9 +8,19 @@ import {assertRedacted,sha} from '../verifier/browser-capture.mjs';
 import {demandOptions,reviewDirectory} from './provider-demand-options.mjs';
 
 import {loopback} from "./provider-loopback.mjs";
-import {signingBrowser,enrollmentBrowser} from "../verifier/combined-origin.mjs";
+import {signingBrowser,enrollmentBrowser,providerImages,providerSelection} from "../verifier/combined-origin.mjs";
 for(const [origin,pin] of [["https://bridge.test",enrollmentBrowser.projected],["https://bridge.test",signingBrowser.projected],["https://review.test",undefined],["https://review.test","0".repeat(64)],["https://other.test",signingBrowser.projected]]){
  assert.throws(()=>loopback(origin,443,"missing.pem",pin),assert.AssertionError);
+}
+assert.equal(new Set(providerImages.map(p=>p.candidate)).size,providerImages.length);
+assert.equal(new Set(providerImages.map(p=>p.projected)).size,providerImages.length);
+for(const {candidate,projected,projectionPath} of providerImages){
+ assert.match(projectionPath,/^build\/[a-z0-9-]+\.json$/);
+ assert.notEqual(candidate,projected);
+ assert.equal(providerSelection(['--candidate',candidate]).projected,projected);
+ assert.throws(()=>providerSelection(['--candidate',projected]),/Unknown provider candidate/);
+ assert.throws(()=>loopback('https://review.test',443,'missing.pem',candidate),assert.AssertionError);
+ assert.throws(()=>loopback('https://bridge.test',443,'missing.pem',projected),assert.AssertionError);
 }
 const base=mkdtempSync(join(tmpdir(),'j30-output-'));
 try{

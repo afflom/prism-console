@@ -1,4 +1,4 @@
-import {selectedOrigin,enrollmentBrowser,combinedEnrollmentBrowser,sharedEnrollmentBrowser} from './combined-origin.mjs';
+import {selectedOrigin,combinedEnrollmentBrowser,providerImages} from './combined-origin.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
@@ -6,7 +6,8 @@ const sha=data=>createHash('sha256').update(data).digest('hex');
 const graphPin='1e4381aeec587bf38a5e178e46071bab59d45a29c2740e9452961136491bf311';
 
 export const signingReview='2ba3524f17974a9bb0f27667cfafd13f704c577ff9b037ce17f6a60ace284402';
-const installations=new Set([sharedEnrollmentBrowser.projected,combinedEnrollmentBrowser.projected,enrollmentBrowser.projected,signingReview,selectedOrigin([]).projected,selectedOrigin(['--issuer-transport']).projected,
+const reviewImages=new Set([combinedEnrollmentBrowser.projected,...providerImages.map(p=>p.projected)]);
+const installations=new Set([...reviewImages,selectedOrigin([]).projected,selectedOrigin(['--issuer-transport']).projected,
  selectedOrigin(['--shared-browser']).projected,selectedOrigin(['--combined-browser']).projected]);
 export function checkInventory(graph,expected,bytes){
   const image=bytes&&sha(bytes);
@@ -15,7 +16,7 @@ export function checkInventory(graph,expected,bytes){
     // Validate it before reconstructing the original inventory digest.
     graph=structuredClone(graph);
     const operand=graph.find(r=>r.id==='J-23-mcp-oauth-cimd-compliance').probe.checks[0];
-    const origin=image===sharedEnrollmentBrowser.projected||image===combinedEnrollmentBrowser.projected||image===enrollmentBrowser.projected||image===signingReview?'https://review.test':'https://bridge.test';
+    const origin=reviewImages.has(image)?'https://review.test':'https://bridge.test';
     assert.deepEqual(operand,['clientId','equals',origin+'/oauth/client-metadata.json']);
     operand[2]='https://prism.uor.foundation/oauth/client-metadata.json';
   }

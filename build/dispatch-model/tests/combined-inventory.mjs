@@ -1,15 +1,14 @@
-import {enrollmentBrowser,combinedEnrollmentBrowser,sharedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 // The J-23 client is the only permissible journey change on the reviewed slot.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {checkInventory,signingReview} from '../verifier/browser-inventory-review.mjs';
+import {checkInventory} from '../verifier/browser-inventory-review.mjs';
 import {createHash} from 'node:crypto';
-import {selectedOrigin} from '../verifier/combined-origin.mjs';
+import {selectedOrigin,providerSelection,combinedEnrollmentBrowser} from '../verifier/combined-origin.mjs';
 const policy=JSON.parse(readFileSync('verifier/policy.json'));
-const {projectionPath,seedPath,candidate,projected}=process.argv.length===3&&process.argv[2]==='--shared-enrollment'?sharedEnrollmentBrowser:process.argv.length===3&&process.argv[2]==="--combined-enrollment"?combinedEnrollmentBrowser:process.argv.length===3&&process.argv[2]==='--enrollment'?enrollmentBrowser:process.argv.length===3&&process.argv[2]==='--reader-signing'?{
- seedPath:'build/reader-signing.json',projectionPath:'build/publisher-signing-review.json',
- candidate:'d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0',projected:signingReview
-}:selectedOrigin(process.argv.slice(2));
+const args=process.argv.slice(2);
+const reviewed=args[0]==='--combined-enrollment'?combinedEnrollmentBrowser:providerSelection(args);
+if(reviewed)assert.equal(args.length,args[0]==='--candidate'?2:1);
+const {projectionPath,seedPath,candidate,projected}=reviewed??selectedOrigin(args);
 const bytes=readFileSync(projectionPath),base=readFileSync(seedPath);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 assert.equal(sha(base),candidate);
