@@ -13,7 +13,8 @@ const [root,parent]=process.argv.slice(2);
 const {openMaterialized}=await import(resolve(root,'publisher/materialized.mjs'));
 const {readTestnetOrigin}=await import(resolve(root,'verifier/testnet-origin.mjs'));
 const {initialize,openStorage}=await import(resolve(root,'publisher/storage.mjs'));
-const compact=process.argv.includes('--compact');
+const packaged=process.argv.includes('--package');
+const compact=packaged||process.argv.includes('--compact');
 const bound=compact||process.argv.includes('--bound');
 const checkpoint=bound||process.argv.includes('--checkpoint');
 const signal=checkpoint||process.argv.includes('--signal');
@@ -25,7 +26,7 @@ const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
 const {proposalIpns:ipns}=JSON.parse(doc.assets['/mcp-snapshot.json'].bodyText);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {replayEffect};');
 const directory={...fixtureDirectory(),issuedCertificates:fixture.issuedCertificates};
-const staging=process.argv.includes('--staging'),button=staging||process.argv.includes('--button');
+const staging=packaged||process.argv.includes('--staging'),button=staging||process.argv.includes('--button');
 const author=generateKeyPairSync('ed25519'),subject='uor://fixture-reviewer',publicKeyRaw=author.publicKey.export({format:'jwk'}).x;
 if(button)directory.issuedCertificates.push(...fixtureDirectory({subject,publicKey:{raw:publicKeyRaw},role:'maintainer'}).issuedCertificates);
 const state={publisherDirectory:directory};
@@ -46,16 +47,20 @@ const edits=[...first,records[1],checkpointWidth(first)];
 const disposable=bound?await (await import(resolve(root,'tests/disposable-issuer.mjs'))).disposableIssuer():null;
 const modelBytes=bound?Buffer.from(JSON.stringify(disposable.model)):readFileSync('tests/peer-origin.json');
 const {origin,peerAudience}=readTestnetOrigin(modelBytes,bound?sha(modelBytes):'ed00076989cfd21b0984fd548962efbc6997f37fc5d27f404c0be99f09ef0dc8');
-const ledgerSha256=randomBytes(32).toString('hex'),folder=mkdtempSync(join(tmpdir(),'replay-')),database=join(folder,'ledger');
+const folder=mkdtempSync(join(tmpdir(),'replay-')),database=join(folder,'ledger');
 const authorization=bound?{origin,resource:origin+'/mcp',redirectUri:origin+'/oauth/callback',clientId:origin+'/oauth/client-metadata.json',
  key:{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'private-mcp'}}:undefined;
-const review=staging?await (await import('./replay-staging.mjs')).localStaging({
- root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact}):null;
 let worker;
 try{
- initialize(database,ledgerSha256);
+ const signed=packaged?await (await import('./replay-package.mjs')).signedReplay({
+   root,folder,bytes,modelBytes,imageSha256,disposable,directory,authorization}):null;
+ const ledgerSha256=signed?.pins.ledgerSha256??randomBytes(32).toString('hex');
+ const review=staging?await (await import('./replay-staging.mjs')).localStaging({
+ root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact,pins:signed?.pins}):null;
+ if(!signed)initialize(database,ledgerSha256);
  const restart=async()=>{
    await worker?.close();
+   if(signed){worker=await signed.mount(review.stagingSuccessor);return}
    if(bound){
      const {openCommonSlot}=await import(resolve(root,'publisher/common-slot.mjs'));
      worker=await openCommonSlot({origin,modelBytes,modelSha256:sha(modelBytes),database,ledgerSha256,
@@ -70,13 +75,20 @@ try{
    worker={close:db.close,fetch:req=>runtime.fetch(req,env)};
  };
  await restart();
- const slot={origin,image:bytes,installed:{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>review&&new URL(req.url).pathname==='/reviewed-successor'?
+ const slot={origin,image:bytes,installed:signed?.installed??{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>!signed&&review&&new URL(req.url).pathname==='/reviewed-successor'?
    review.fetch(req,worker):worker.fetch(req),restart};
  await fixture.restore(slot);
- async function call(name,args,draftKey){
+ async function call(name,args,draftKey,agentPage){
    const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(bound?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
    const auth=button?{authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),author.privateKey).toString('base64url')}:{};
-   const res=await slot.fetch(new Request(origin+'/mcp',{method:'POST',headers:{...auth,...(draftKey?{'x-uor-draft-key':draftKey}:{}),'content-type':'application/json'},
+   const send=agentPage?async req=>{
+     const response=await agentPage.evaluate(async init=>{
+       const r=await fetch('/mcp',init);
+       return {headers:Object.fromEntries(r.headers),status:r.status,text:await r.text()};
+     },{method:req.method,headers:Object.fromEntries(req.headers),body:await req.text()});
+     return new Response(response.text,response);
+   }:slot.fetch;
+   const res=await send(new Request(origin+'/mcp',{method:'POST',headers:{...auth,...(draftKey?{'x-uor-draft-key':draftKey}:{}),'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
    assert.equal(res.status,200);
    assert.equal(res.headers.get('x-prism-installation'),imageSha256);
@@ -94,7 +106,7 @@ try{
      const {browserOptions}=await import(resolve(root,'verifier/release-evidence-handoff.mjs'));
      ({reviewStage}=await browserOptions({stable:releaseRoot,directory,browser:{successorBytes:review.final}},bytes,slot.installed));
    }
-   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage});
+   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged});
  }else{
    const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
    assert.equal(sha(JSON.stringify(built.bundle)),compact?'b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03':bound?'8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a':checkpoint?'e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895':signal?'80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f':'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');

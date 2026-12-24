@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {canonical} from '../verifier/canonical.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 
-export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact}){
+export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBytes,directory,doc,signal,checkpoint,bound,compact,pins}){
  const load=file=>import(resolve(root,file+'.mjs'));
  const {observationFiles,payloadType}=await load('verifier/evidence-review');
  const {prepareTestnetStaging,serveTestnetStaging}=await load('verifier/testnet-staging-review');
@@ -25,7 +25,7 @@ export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBy
  const packageManifestSha256=sha(canonical({requestSha256,manifest:doc.manifest,
    adapterSha256:sha(readFileSync(resolve(root,'publisher/materialized.mjs')))}));
  const slotSha256=sha(canonical({requestSha256,packageManifestSha256,ledgerSha256}));
- const installation={origin,imageSha256,ledgerSha256,requestSha256,packageManifestSha256,slotSha256};
+ const installation=pins??{origin,imageSha256,ledgerSha256,requestSha256,packageManifestSha256,slotSha256};
  const capabilityReport=await replayCapabilityReport(raw);
  const capabilityTranscriptReport=JSON.parse(read('-capability-transcript-report.json')).report;
  const files=Object.fromEntries(Object.entries(observationFiles).map(([k,file])=>[k,k==='capabilities'?
@@ -37,6 +37,7 @@ export async function localStaging({root,origin,imageSha256,ledgerSha256,modelBy
  assert.equal(statement.predicate.stagingBinding.journeys,null);
  const envelope={payloadType,publicKeyRaw,payloadBase64:payload.toString('base64'),
    signatureBase64:sign(null,pae,privateKey).toString('base64')};
+ if(pins)return {final,stagingSuccessor:{...base,envelope,final}};
  const serve=await serveTestnetStaging({...base,envelope,final},installation,directory);
  console.log('Isolated staging prepared',sha(final));
  return {final,fetch:(request,slot)=>serve(request,{origin,slot,ledgerSha256,directory,installation})};

@@ -2550,3 +2550,30 @@ promoted the proposal on the isolated ledger. The obsolete preview returned
 Stable stayed on 1.51.0 with unchanged manifest and index. Six altered
 observations were refused. The separate preflight rejected seven origins
 and four broken links. This isolated run does not fill the hosted inventory.
+
+### J-29 through the verified package
+
+```sh
+node --max-old-space-size=3000 tests/common-replay.mjs "$RELEASE" "$PARENT" --package
+```
+
+This test uses the #34 package, signed handoff and private database.
+It checks selection withdrawal, recovery bytes and a fresh gateway
+mount before restoring the checkpoint. The browser sends the actual
+agent upload requests and reviews the draft after restart. The verifier
+receives separate action and cold readback evidence and the full
+head-first signed inventory. The index is verified separately.
+
+An initial concurrent run lost its Chromium process under memory pressure.
+Running separately with Node 22.23.2 and Chromium 156 verified all five
+steps on f2d080a8 with successor ce7fcacd. The action recorded 917 ledger
+responses and the new session recorded two. The single ready_to_sign
+row matched the submission receipt and the submitted draft was absent.
+Raw receipts and keys stayed private. This disposable run is separate
+from the hosted installation needed for final evidence.
+
+The attached machine-bound-browser.json covers the earlier 07fe94c2
+fixture only. The independent verifier accepted 49 journeys on both
+engines, 36 shared-action comparisons with the known differences, and six
+sweep calls. It rejected 25 altered reports. Pair review with the earlier
+browser inventory still reports five incomplete journeys.

@@ -6,16 +6,18 @@ import {uploadPlan} from './agent-plan.mjs';
 import {reviewSignal} from './successor-observations.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 import {operations} from './replay-inputs.mjs';
-export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage}){
+export async function runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call,staging,signal,review,checkpoint,bound,compact,directory,stable,reviewStage,packaged}){
  const context={view:'handoff',expectedSource:doc.manifest.sourceBlake3,includeUploads:true,
    edits,summary:'Review a Testnet model edit',operations};
  const {origin}=slot,errors=[],checks=[],attempts=[],stages=[],prepared=[],attachments=[],receipts=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
+   const recording=packaged?(await import('./replay-observation.mjs')).observeSubmission(slot):null;
    const page=await browser.newPage({serviceWorkers:'block'});
    page.setDefaultTimeout(staging?900000:240000);
    page.on('pageerror',error=>errors.push(error.message.slice(0,110)));
-   await page.route('**/*',async route=>{
+   await recording?.sessionRec.attachPage(page,origin);
+   const routeRequest=async route=>{
      const r=route.request();
      if(new URL(r.url()).origin!==origin)return route.abort();
      try{
@@ -56,7 +58,8 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
        }
        await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
      }catch(e){errors.push(e.message.slice(0,90));await route.abort()}
-   });
+   };
+   await page.route('**/*',routeRequest);
    await page.goto(origin+'/#scm');
    await page.evaluate(async({subject,publicKeyRaw,publicJwk,privateJwk})=>{
      const keyPair={publicKey:await crypto.subtle.importKey('jwk',publicJwk,'Ed25519',true,['verify']),
@@ -78,7 +81,7 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
    const draftKey=(await query).headers()['x-uor-draft-key'];
    assert.ok(draftKey&&draftKey.length===43);
    const plan=await call('prism_compile',{action:'rebuild_workspace',context});
-   const writes=await uploadPlan(plan,context,source.graph.handoff,(name,args)=>call(name,args,draftKey));
+   const writes=await uploadPlan(plan,context,source.graph.handoff,(name,args)=>call(name,args,draftKey,packaged?page:null));
    assert.equal(writes,plan.uploadCount+1);
    console.log('Private records',writes);
    await slot.restart();
@@ -156,9 +159,17 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          assert.equal(receipt.admitted,true);
          assert.equal(receipt.simdVerified,true);
          assert.match(receipt.candidateUuid,/^[a-f0-9]{80}$/);
+         await recording?.sessionRec.flush();
          await page.close();
          await slot.restart();
-         const queue=(await call('execute_graphql',{query:'{ releaseProposals }',variables:{}})).data.releaseProposals;
+         let cold;
+         if(recording){
+           cold=await browser.newPage({serviceWorkers:'block'});
+           await recording.readbackRec.attachPage(cold,origin);
+           await cold.route('**/*',routeRequest);
+           await cold.goto(origin+'/mcp-manifest.json');
+         }
+         const queue=(await call('execute_graphql',{query:'{ releaseProposals }',variables:{}},undefined,cold)).data.releaseProposals;
          assert.equal(queue.length,1);
          const [row]=queue;
          assert.equal(row.candidateUuid,receipt.candidateUuid);
@@ -167,9 +178,10 @@ export async function runButton({slot,subject,publicKeyRaw,author,edits,source,d
          assert.equal(row.status,'ready_to_sign');
          assert.equal(row.admission.admissible,true);
          for(const key of ['candidateRevision','targetVersion','releaseKappa'])assert.equal(row[key],receipt[key]);
-         const drafts=(await call('execute_graphql',{query:'query($dk:String){workspaceDrafts(draftKey:$dk)}',variables:{dk:draftKey}},draftKey)).data.workspaceDrafts;
+         const drafts=(await call('execute_graphql',{query:'query($dk:String){workspaceDrafts(draftKey:$dk)}',variables:{dk:draftKey}},draftKey,cold)).data.workspaceDrafts;
          assert.equal(drafts.owner,subject);
          assert.equal(drafts.drafts.some(d=>d.draftId===plan.finish.arguments.draftId),false);
+         if(recording)await recording.verify('Chromium '+browser.version(),review.final,reviewStage,[stages.at(-2),...stages.slice(0,-2)]);
          console.log('Cold queue matched receipt and draft dismissal',row.status);
        }
      }else{
