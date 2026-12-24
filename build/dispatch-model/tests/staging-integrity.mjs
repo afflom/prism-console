@@ -1,18 +1,29 @@
+import {declaredDigest} from './measurement-images.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {inspectStaging} from '../verifier/staging.mjs';
-const read=path=>JSON.parse(fs.readFileSync('build/'+path+'.json'));
+const measurement=process.argv.includes('--measurement');
+const scope=measurement?await import('./measurement-inputs.mjs'):null;
+function read(path){
+ const name=measurement?(path==='bundle'?scope.image:(scope.scoped?scope.image:'measurement')+'-probes/'+path):path;
+ return JSON.parse(fs.readFileSync('build/'+name+'.json'));
+}
 export function challengeStaging(){
  const bundle=read('bundle'),record=read('stage-report'),witness=read('stage-envelope');
+ if(measurement)assert.equal(record.bundleSha256,scope.reviewedChild);
  const result=inspectStaging(bundle,record,witness);
  assert.equal(result.assets,40);
- assert.equal(result.refused,1);
+ const declared=declaredDigest(record.bundleSha256);
+ assert.equal(result.refused,declared?0:1);
  const accepted=record.files.flatMap(f=>f.parts).filter(x=>x.posted);
  assert.equal(accepted.length,result.written);
  assert.ok(accepted.length>result.assets);
  const corrupt=s=>(s[0]==='0'?'1':'0')+s.slice(1);
  const alternate=record.files.findIndex((f,i)=>i>0&&f.parts.length>1);
  assert.ok(alternate>0);
+ const truncated=structuredClone(record);
+ truncated.files[alternate].parts.pop();
+ assert.throws(()=>inspectStaging(bundle,truncated,witness),/Incomplete asset/);
  const tests={
    'other bundle':s=>s.bundleSha256=corrupt(s.bundleSha256),
    'other kernel':s=>s.kernel=corrupt(s.kernel),
@@ -26,8 +37,13 @@ export function challengeStaging(){
    'late envelope':s=>s.files.at(-1).parts.at(-1).posted=accepted[0].posted,
    'late signature':s=>s.files.at(-1).parts.at(-1).signature=accepted[1].signature,
    'unrecorded write':s=>s.writes++,
+   ...declared?{
+     'invented refusal':s=>s.failures.push([s.files[0].path,0,'UNEXPECTED_REFUSAL']),
+     'posted chunk marked refused':s=>s.files[0].parts[0].refusal='UNEXPECTED_REFUSAL'
+   }:{
    'missing refusal':s=>s.failures.pop(),
    'rejected chunk counted as written':s=>s.files.flatMap(x=>x.parts).find(r=>r.refusal).posted=accepted[0].posted,
+   },
    'operator substitution':(_,w)=>w.operatorPublicKey=corrupt(w.operatorPublicKey),
    'changed first envelope':(_,w)=>w.envelope.payload=corrupt(w.envelope.payload)
  };

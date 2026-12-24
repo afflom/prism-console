@@ -19,18 +19,21 @@ export function extractProtocolChecks(bundle) {
   const source = assetDocument(bundle, 'prism-workspace-source');
   const service = source.runtime.services['protocol.replay'];
   assert.ok(service, 'candidate is missing protocol.replay service');
-  const found = [];
-  const walk = node => {
-    if (Array.isArray(node)) {
-      if (node[0] === 'checks' && Array.isArray(node[1])) found.push(node[1]);
-      for (const item of node) walk(item);
-    } else if (node && typeof node === 'object') {
-      for (const value of Object.values(node)) walk(value);
-    }
-  };
-  walk(service);
-  assert.equal(found.length, 1, 'expected exactly one protocol.replay checks definition');
-  const raw = found[0];
+  // The local name may be compacted. Follow the exported checks field,
+  // requiring both verdicts to consume exactly that same binding.
+  const block=service.output?.$let;
+  assert.ok(Array.isArray(block)&&block.length>=2,'expected protocol.replay bindings');
+  const result=block.at(-1);
+  const name=result.checks?.$input;
+  assert.ok(typeof name==='string'&&name.length>0,'missing replay check reference');
+  assert.deepEqual(result.checks,{$input:name});
+  assert.deepEqual(result.replayedChecksPassed?.$count?.from,result.checks);
+  assert.deepEqual(result.allPassed?.$every?.from,result.checks);
+  const bindings=block.slice(0,-1);
+  assert.ok(bindings.every(row=>Array.isArray(row)&&row.length===2&&typeof row[0]==='string'));
+  const found=bindings.filter(([key])=>key===name);
+  assert.equal(found.length,1,'expected exactly one protocol.replay checks definition');
+  const raw=found[0][1];
   assert.ok(Array.isArray(raw) && raw.length === 11, 'expected 11 capability checks from the exact protocol definition');
   const checks = raw.map(row => {
     assert.equal(typeof row?.id, 'string', 'check id must be a string');

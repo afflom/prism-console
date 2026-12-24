@@ -1,3 +1,4 @@
+import {discoveryStep} from './publisher-capture.mjs';
 import {expectedBundle,development,expectedSource} from './probe-subject.mjs';
 // Candidate-specific journey proposals. Each named step drives a bounded public
 // request against the isolated edge. No account, authorizing header or real ledger.
@@ -68,13 +69,7 @@ async function perform(step){
  case 'release.list':r=await tool('list_release_proposals');return [r.revision,r.version];
  case 'causal.absent':r=await tool('_verify_causal_state',{proposalUuid:'absent'});return [r.proposalUuid,r.found,r.confirmed,r.revision];
  case 'oauth.metadata':case 'oauth.documents':
-   if(step==='oauth.metadata'){
-     oauth=await tool('_compile',{action:'project_oauth'});
-     return [oauth['oauth-authorization-server'].issuer,oauth['openid-configuration'].token_endpoint,oauth['oauth-protected-resource'].resource];
-   }
-   return Promise.all(['/oauth-authorization-server.json','/.well-known/openid-configuration','/oauth-protected-resource.json'].map(async (path,i)=>{
-     const doc=await (await edge.fetch(origin+path)).json();return doc[['issuer','token_endpoint','resource'][i]];
-   }));
+   return discoveryStep(step,()=>tool('_compile',{action:'project_oauth'}),async path=>(await edge.fetch(origin+path)).json());
  case 'keys.project':return (await tool('_compile',{action:'project_oauth'})).jwks;
  case 'keys.fetch':return (await edge.fetch(origin+'/.well-known/jwks.json')).json();
  case 'grant.empty':return (await tool('_issue_capability_grant',{resources:[],issuerPublicKeyRaw:'test'})).error;

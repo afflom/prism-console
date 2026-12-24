@@ -1,0 +1,127 @@
+{
+  "scope": "Local migration image with pending evidence. No publisher attestation or independent workspace reconstruction.",
+  "image": "consent-successor",
+  "sha256": "2c01749b5000e5d21494ef4cb479b810e802d10246f8386663a3d7c9ffafcd0c",
+  "identified": {
+    "reviewSubject": {
+      "type": "prism.release.subject.v1",
+      "publisher": "uor://uor.foundation",
+      "target": "uor://uor/containers",
+      "evidence": [
+        "/artifacts/standards-conformance-witness.json",
+        "/artifacts/capability-conformance-transcript.json"
+      ],
+      "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "version": "1.52.0",
+      "sourceBlake3": "blake3:63db3ebecb517adb4e2e9e04a338f6b16151ff3ccc7ac19b9b8259e7a27cc083",
+      "libraryBlake3": "blake3:ed318fe06c5eaa190af9650d587dcf573326babd73f6ff4ec12105a9790c9ef7",
+      "bundleBlake3": "blake3:7f158a946ecf10e8d07ad6eac127e8ed1c27dbf6b598b71a64b89f859f9596d2",
+      "kernelSha256": "44a81434871378396779c43acd3bfac305891ada81e8a2166d38a8749c0ef2f6",
+      "componentBlake3": "blake3:b651ef57988d6aaeaad0861c46f7182893ae78dc952e0e953fa2f53afc1529e4",
+      "ruleTableKappa": "blake3:bbb63d4a87e2ca89a47057a697eb550c36d93e2b832bfd68da18652457f9633d",
+      "modelKappa": "blake3:aa69a02fd7597e211be3704fbda1712e2da2b998fd211f7f3a4d7a2e1a9f9005",
+      "catalogBlake3": "blake3:380cd965c980b0a0665c8d8b8e8c2f37fc8b53803d659ffe7d1a564074473494",
+      "outputsBlake3": "blake3:3c8d7d7a5b08a11795ed2831d675faf1d5722f10f2774e9cb61c0941e2b7d0e0"
+    },
+    "reviewSubjectBlake3": "blake3:b15f2dab4871f9304d782de559b63c977746f1d29b1a4badf842fcd8590df21f"
+  },
+  "capacity": {
+    "bundleBytes": 8264742,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 124279,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "evaluations": [
+      {
+        "rank": 27,
+        "admissible": true
+      },
+      {
+        "rank": 28,
+        "admissible": false
+      },
+      {
+        "rank": 29,
+        "admissible": true
+      },
+      {
+        "rank": 30,
+        "admissible": true
+      },
+      {
+        "rank": 31,
+        "admissible": true
+      },
+      {
+        "rank": 32,
+        "admissible": true
+      },
+      {
+        "rank": 33,
+        "admissible": true
+      },
+      {
+        "rank": 34,
+        "admissible": true
+      },
+      {
+        "rank": 38,
+        "admissible": true
+      },
+      {
+        "rank": 39,
+        "admissible": true
+      },
+      {
+        "rank": 40,
+        "admissible": true
+      },
+      {
+        "rank": 41,
+        "admissible": true
+      },
+      {
+        "rank": 42,
+        "admissible": true
+      }
+    ],
+    "allPassed": false,
+    "verifiedCount": 0,
+    "catalogCount": 36,
+    "contradictions": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      }
+    ],
+    "plantedDefectsCaught": 52
+  },
+  "capability": {
+    "sha256": "b39786514418874463f2d6856003ad2e3a20766309e441fb4618a3a15f556eaf",
+    "escaped": 8526,
+    "remaining": 115753,
+    "failed": [],
+    "allChecksPassed": true
+  },
+  "checks": 11,
+  "refused": 21,
+  "previousReportsRejected": [
+    "standards",
+    "capabilities"
+  ],
+  "releaseReady": false
+}

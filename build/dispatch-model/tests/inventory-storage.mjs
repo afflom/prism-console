@@ -21,6 +21,7 @@ export function privateInventory(){
  }};
  return {
    bindings:{ledgerId,workspaceLedger},writes:()=>writes,
+   get storage(){return db.storage},
    deny(){blocked++;throw Error('Unexpected global fetch during private inventory')},
    async direct(url,init){
      const endpoint=new URL(url);

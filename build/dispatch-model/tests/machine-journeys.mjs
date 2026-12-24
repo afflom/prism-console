@@ -1,9 +1,11 @@
+import {discoveryStep} from './publisher-capture.mjs';
 // Replay every machine journey of the candidate through fresh MCP sessions.
 // One worker process per journey and engine holds the candidate kernel. The
 // parent is the MCP client: it derives the inventory through the protocol,
 // sends JSON-RPC over the candidate's /mcp route and records each journey ID
 // on its own. Fixture run only: disposable Ed25519 keys, in-memory ledger
-// fixture, no network and no publisher claim.
+// fixture, no network and no publisher claim. common-package.mjs also passes
+// an isolated signed gateway session factory, keeping raw data in memory.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
@@ -51,13 +53,17 @@ if(process.argv[2]==='--worker'){
    process.send({...previous,id:m.id});
   }catch(e){process.send({id:m.id,error:String(e?.message??e)})}
  });
-}else{
+}else if(process.argv[1]===fileURLToPath(import.meta.url))await runMachine();
 
+export async function runMachine(signed,installed){
+const origin=signed?.environment.origin??'https://prism.uor.foundation';
 const flag=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]};
-const file=flag('--bundle')??'build/handoff-files-child.json';
+const file=signed?'publisher-testnet.json':flag('--bundle')??'build/handoff-files-child.json';
 const only=flag('--only')?.split(',')??null,engines=flag('--engine')?.split(',')??['native','portable'];
 const withBrowser=!process.argv.includes('--mcp-only');
-const bytes=fs.readFileSync(file),bundleSha256=sha(bytes),bundle=JSON.parse(bytes);
+const bytes=signed?Buffer.from(installed):fs.readFileSync(file),bundleSha256=sha(bytes);
+if(signed)assert.equal(bundleSha256,signed.imageSha256,'Machine bytes differ from verified package');
+const bundle=JSON.parse(bytes);
 const asset=path=>bundle.assets[path].bodyText;
 const canon=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 // A run may be split into parts that the verifier joins. Parts of one run
@@ -68,8 +74,9 @@ assert.ok(/^[0-9a-f]{16}$/.test(runId)&&Number.isSafeInteger(base)&&base>=0);
 
 // Disposable identities. Only public keys reach the worker's fixture directory.
 function identity(subject,role){
+ if(signed?.identity)return signed.identity(subject,role);
  const {publicKey,privateKey}=generateKeyPairSync('ed25519'),raw=publicKey.export({format:'jwk'}).x;
- const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:raw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+ const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:raw,...(signed?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return {subject,role,keySha256:sha(raw).slice(0,16),certificate:{subject,publicKey:{raw},...role==='maintainer'?{role}:{}},
   authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),privateKey).toString('base64url')};
 }
@@ -83,7 +90,7 @@ const secrets=[subjects.operator,subjects.owner,subjects.foreign].map(s=>s.autho
 // the number of the request just sent is refused as stale.
 let seq=base,ordinal=base;
 const self=fileURLToPath(import.meta.url);
-async function open(engine){
+function fixtureSession(engine){
  const child=fork(self,['--worker',file,engine],{execArgv:['--max-old-space-size=1900'],stdio:['ignore','ignore','pipe','ipc'],env:{}});
  let log='',wire=0,stopped=null;
  const pending=new Map();
@@ -94,10 +101,14 @@ async function open(engine){
   if(stopped)return reject(Error(stopped));
   const id=++wire;pending.set(id,{resolve,reject});child.send({...message,id});
  });
+ return {ask,close:()=>child.kill()};
+}
+async function open(engine){
+ const {ask,close}=signed?await signed.open(engine):fixtureSession(engine);
  const ready=await ask({directory});
  assert.equal(ready.bundleSha256,bundleSha256,'Worker read other bytes');
  assert.equal(ready.engine,engine);
- const s={engine,calls:[],used:new Set(),session:{ordinal:++ordinal,pid:ready.pid,engine,kernelSha256:ready.kernelSha256,restarts:[]},last:null,
+ const s={engine,calls:[],used:new Set(),session:{ordinal:++ordinal,pid:ready.pid,engine,kernelSha256:signed?bundle.manifest.sha256:ready.kernelSha256,restarts:[]},last:null,
   async http(kind,method,path,headers={},body,as='anonymous',replay=false){
    const r=await ask({url:origin+path,method,headers,body,replay});
    assert.equal(r.engine,s.engine,'Execution engine mismatch');
@@ -110,7 +121,7 @@ async function open(engine){
    const r=await s.http('rpc','POST','/mcp',{'content-type':'application/json',accept:'application/json, text/event-stream',
     ...s.version?{'mcp-protocol-version':s.version}:{},...auth?{authorization:auth}:{},...headers},JSON.stringify(request),as,replay);
    const body=r.text?JSON.parse(r.text):null;
-   const call={seq:id,kind:'rpc',method,...method==='tools/call'?{tool:params.name}:{},as,http:r.status,
+   const call={...r.trace,seq:id,kind:'rpc',method,...method==='tools/call'?{tool:params.name}:{},as,http:r.status,
     error:Boolean(body?.result?.isError||body?.error),echo:notify?null:body?.id??null};
    s.calls.push(call);
    if(!notify&&body?.id!==id)throw Error('Stale response: request '+id+' answered as '+body?.id);
@@ -123,7 +134,7 @@ async function open(engine){
   },
   async get(path,headers={}){
    const r=await s.http('get','GET',path,headers);
-   s.calls.push({seq:++seq,kind:'get',method:'GET '+path,as:'anonymous',http:r.status,error:r.status>=400,echo:null});
+   s.calls.push({...r.trace,seq:++seq,kind:'get',method:'GET '+path,as:'anonymous',http:r.status,error:r.status>=400,echo:null});
    return r;
   },
   async handshake(){
@@ -139,7 +150,7 @@ async function open(engine){
    await s.handshake();
   },
   ledger:()=>ask({ledger:[...secrets,...s.markers??[]]}),
-  close:()=>child.kill()
+  close
  };
  const hello=await s.handshake();
  Object.assign(s.session,{protocolVersion:hello.protocolVersion,server:hello.serverInfo});
@@ -216,7 +227,7 @@ async function fromPage(s,as,data){
   const res=await fetch('/graphql',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)});
   return {status:res.status,body:await res.json()};
  },{headers:auth?{authorization:auth}:{},data});
- s.calls.push({seq:++seq,kind:'browser',method:'POST /graphql',as,http:r.status,error:Boolean(r.body?.error||r.body?.errors),echo:null});
+ s.calls.push({...s.last.trace,seq:++seq,kind:'browser',method:'POST /graphql',as,http:r.status,error:Boolean(r.body?.error||r.body?.errors),echo:null});
  return r;
 }
 const graphql=async(s,as,data,http=200)=>{
@@ -361,15 +372,12 @@ async function perform(step,s,st,contract){
  case 'containers.list':return (await s.t('list_containers')).containers.map(p=>p.prism);
  case 'release.list':r=await s.t('list_release_proposals');return [r.revision,r.version];
  case 'causal.absent':r=await s.t('_verify_causal_state',{proposalUuid:'absent'});return [r.proposalUuid,r.found,r.confirmed,r.revision];
- case 'oauth.metadata':r=await s.t('_compile',{action:'project_oauth'});
-  return [r['oauth-authorization-server'].issuer,r['openid-configuration'].token_endpoint,r['oauth-protected-resource'].resource];
- case 'oauth.documents':{
-  const out=[];
-  for(const [path,key] of [['/oauth-authorization-server.json','issuer'],['/.well-known/openid-configuration','token_endpoint'],['/oauth-protected-resource.json','resource']])
-   out.push(JSON.parse((await s.get(path)).text)[key]);
-  return out;}
+ case 'oauth.metadata':case 'oauth.documents':
+   return discoveryStep(step,()=>s.t('_compile',{action:'project_oauth'}),async path=>JSON.parse((await s.get(path)).text),!!signed);
  case 'keys.project':return (await s.t('_compile',{action:'project_oauth'})).jwks;
- case 'keys.fetch':return JSON.parse((await s.get('/.well-known/jwks.json')).text);
+ case 'keys.fetch':{
+  const namespace=JSON.parse((await s.get('/.well-known/jwks.json')).text);
+  return signed?{namespace,issuer:JSON.parse((await s.get('/oauth/identity/jwks.json')).text)}:namespace;}
  case 'grant.empty':return (await s.t('_issue_capability_grant',{resources:[],issuerPublicKeyRaw:'test'})).error;
  case 'grant.private':return (await s.t('_workspace_draft',{action:'get_artifact',draftId:'private',path:'/workspace/edit.json'},{http:401})).code;
  case 'revision.badReference':return (await s.t('_workspace_draft',{action:'open_revision',expectedSource,reference:'wrong'})).code;
@@ -491,7 +499,7 @@ try{
    assert.ok(posts.every(p=>p.leaks===0),'A ledger record holds a title, key or bearer in the clear');
    const row={id:contract.id,engine,runId,bundleSha256,subjects:[...new Set(evidence.flatMap(e=>e.calls.map(x=>subjects[x.as].subject)))].sort(),session:s.session,
     handshake:s.calls.filter(c=>!evidence.some(e=>e.calls.includes(c))),steps:contract.steps,evidence,
-    effects:{ledgerWrites:posts.length,records:posts.map(p=>p.recordSha256),outbound:s.last.outbound},
+    effects:{...(signed?{logIndices:posts.map(p=>p.logIndex)}:{}),ledgerWrites:posts.length,records:posts.map(p=>p.recordSha256),outbound:s.last.outbound},
     outcomeSha256:sha(canon(evidence.map(e=>[e.step,e.value]))),ms:Math.round(performance.now()-started)};
    if(st.elapsedMs)row.elapsedMs=st.elapsedMs;
    observations.push(row);
@@ -565,7 +573,8 @@ if(!only||process.argv.includes('--sweep')){
 }
 
 const report={type:'prism.machine-journeys.replay.v1',runId,part,bundle:file,bundleSha256,kernelSha256:bundle.manifest.sha256,version:manifest.version,
- scope:'Fixture run. One worker process per journey and engine, disposable Ed25519 identities, in-memory ledger fixture, no network, no publisher claim.',
+ ...(signed?{environment:signed.environment}:{}),
+ scope:signed?'publisher-testnet':'Fixture run. One worker process per journey and engine, disposable Ed25519 identities, in-memory ledger fixture, no network, no publisher claim.',
  partial:Boolean(part||only)||!withBrowser||engines.length<2,
  engines:{native:'WebAssembly in V8 '+process.versions.v8+' (Node '+process.versions.node+')',
   portable:'parseWasmPortable from /artifacts/edge-translator-shim.js sha256 '+sha(asset('/artifacts/edge-translator-shim.js'))},
@@ -573,6 +582,11 @@ const report={type:'prism.machine-journeys.replay.v1',runId,part,bundle:file,bun
  subjects:Object.fromEntries(Object.entries(subjects).map(([k,v])=>[k,{subject:v.subject,role:v.role,keySha256:v.keySha256??null}])),
  inventory,observations,comparisons,sweep,live};
 assert.ok(!secrets.some(secret=>JSON.stringify(report).includes(secret)),'The report holds a bearer');
+if(signed){
+ if(report.partial)console.log('Partial disposable run',observations.length);
+ else return signed.review(bytes,Buffer.from(JSON.stringify(report)));
+ return;
+}
 if(part)fs.mkdirSync('build/machine-journeys',{recursive:true});
 const output=part?'build/machine-journeys/'+part+'.json':'build/machine-journeys-report.json';
 fs.writeFileSync(output,JSON.stringify(report,null,1)+'\n');

@@ -60,6 +60,7 @@ try{
    const get=path=>gateway.fetch(new Request(new URL(path,origin)));
    const tools=()=>gateway.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',method:'tools/list',params:{},id:1})}));
+   assert.equal((await get('/reviewed-successor')).status,404);
    const reply=await tools();
    assert.equal(reply.status,200);
    assert.equal(reply.headers.get('x-prism-ledger'),ledgerSha256);

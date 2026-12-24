@@ -1,3 +1,4 @@
+import {previewAdapter} from './preview-adapter.mjs';
 // Package only the requested installation inputs. Credentials and mutable
 // state must be supplied separately by the operator.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -105,15 +106,7 @@ if(materialized){
  slot=slot.replace(worker,'await openMaterialized(image,edge,imageSha256)')
    .replace(probe,"res.headers.get('x-prism-installation')===imageSha256");
  let adapter=readFileSync('publisher/materialized.mjs','utf8');
- if(governance){
-   // Delegate a single read-only preview to the installed kernel. Keep the
-   // original private directory refusal and fail closed on any other shape.
-   const guard="(url.pathname==='/'&&url.searchParams.has('candidate'))";
-   assert.equal(adapter.split(guard).length,2);
-   assert.equal(JSON.parse(bytes).manifest.previewParam,'candidate');
-   adapter=adapter.replace(guard,guard.slice(0,-1)+
-     "&&(!['GET','HEAD'].includes(req.method)||!/^\\?candidate=[a-f0-9]{80}$/.test(url.search)))");
- }
+ if(governance)adapter=previewAdapter(adapter,bytes);
  slot+='\n'+adapter;
 }
 const files={

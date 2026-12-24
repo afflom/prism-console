@@ -46,6 +46,9 @@ export function materializedOperator(workspace,config){
  }
  return {
    packageDirectory,review,resolveActive,
+   // Only the private operator supplies these inputs. The gateway verifies
+   // the envelope and exact active directory before serving an attachment.
+   successor:config.successor,stagingSuccessor:config.stagingSuccessor,onExchange:config.onExchange,
    async openControl(gateway){
      if(!config.stewardControl||!existsSync(report))return;
      const {readInstallation}=await import('./export-installation.mjs');
@@ -82,8 +85,20 @@ export function materializedOperator(workspace,config){
      const archive=readFileSync(join(workspace,'recovery-1.51.0.json'));
      assert.equal(sha(archive),parent);
      assert.equal(sha(image),pins.imageSha256);
-     assert.ok(readFileSync(join(root,'pinned.mjs'),'utf8').includes('await openMaterialized(image,edge,imageSha256)'),
-       'Package with --model-materialized');
+     const request=JSON.parse(readFileSync(join(root,'publisher-installation-request.json'),'utf8'));
+     const shared=Object.hasOwn(request,'oauthJwksSha256');
+     const pinned=readFileSync(join(root,'pinned.mjs'),'utf8');
+     if(config.modelBytes!==undefined)assert.equal(sha(config.modelBytes),request.modelSha256,'Model differs from installation request');
+     if(shared){
+       assert.ok(config.oauthKeys!==undefined,'Missing oauthKeys for common-slot package');
+       assert.equal(sha(bytes(config.oauthKeys)),request.oauthJwksSha256,'oauthKeys differ from common-slot request');
+       assert.ok(pinned.includes('await openMaterialized(image,edge,imageSha256,binding)'),
+         'Package with packageCommon');
+     }else{
+       assert.equal(config.oauthKeys,undefined,'Unexpected oauthKeys for legacy package');
+       assert.ok(pinned.includes('await openMaterialized(image,edge,imageSha256)'),
+         'Package with --model-materialized');
+     }
      const statement=envelope(pins);
      const signature=await config.authorize(bytes(statement));
      const record={statement,signature};

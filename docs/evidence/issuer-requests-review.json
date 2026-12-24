@@ -1,0 +1,139 @@
+{
+  "scope": "Local migration image with pending evidence. No publisher attestation or independent workspace reconstruction.",
+  "image": "issuer-requests",
+  "sha256": "493f4ccdb15df8adb865e6ff8ceef0baf6f517ef04a2ab473e2efef14062453e",
+  "identified": {
+    "reviewSubject": {
+      "type": "prism.release.subject.v1",
+      "publisher": "uor://uor.foundation",
+      "target": "uor://uor/containers",
+      "evidence": [
+        "/artifacts/standards-conformance-witness.json",
+        "/artifacts/capability-conformance-transcript.json"
+      ],
+      "parentRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "version": "1.52.0",
+      "sourceBlake3": "blake3:92b645e195faedb01c89b42ebfd3af2061fec9f063d394b77b6518f5b510eafd",
+      "libraryBlake3": "blake3:e01d3810eba706c6859c4795320193b946e456b85e13febc90fa576015407e06",
+      "bundleBlake3": "blake3:d533e1be93b974b755264a8ccf07f0907252ad5d5d54aee0360f252b73b62684",
+      "kernelSha256": "b625905f9bc95fc34db989826e41a2b5182b594e67e8d18b78a890770ee0e6cc",
+      "componentBlake3": "blake3:150d6bfe50d92a7e66a593b21a2777e9506a7968bd4514f817452a03a2c9416d",
+      "ruleTableKappa": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+      "modelKappa": "blake3:2ae35d231134e23a2aa7581671f24df58cc52cc68aa29e218be30128b1d47af3",
+      "catalogBlake3": "blake3:cb51103dab17116f4beb2f95f669146f1e17cb3b33e0f6622adfb47d079a48a0",
+      "outputsBlake3": "blake3:10e2183d1e6f329e512ca07f9f44494beba2872b67993b845dc6a0dd245ff5ba"
+    },
+    "reviewSubjectBlake3": "blake3:0385b464c4d6fc123af83ddba955f65d3480c8de51fdaef5131134faf158e688"
+  },
+  "capacity": {
+    "bundleBytes": 8345051,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 43970,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "evaluations": [
+      {
+        "rank": 27,
+        "admissible": true
+      },
+      {
+        "rank": 28,
+        "admissible": false
+      },
+      {
+        "rank": 29,
+        "admissible": true
+      },
+      {
+        "rank": 30,
+        "admissible": false
+      },
+      {
+        "rank": 31,
+        "admissible": true
+      },
+      {
+        "rank": 32,
+        "admissible": false
+      },
+      {
+        "rank": 33,
+        "admissible": true
+      },
+      {
+        "rank": 34,
+        "admissible": true
+      },
+      {
+        "rank": 38,
+        "admissible": true
+      },
+      {
+        "rank": 39,
+        "admissible": true
+      },
+      {
+        "rank": 40,
+        "admissible": true
+      },
+      {
+        "rank": 41,
+        "admissible": true
+      },
+      {
+        "rank": 42,
+        "admissible": true
+      }
+    ],
+    "allPassed": false,
+    "verifiedCount": 0,
+    "catalogCount": 36,
+    "contradictions": [
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json must have type=uor.standards-conformance-witness.v1",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN",
+        "message": "standards-conformance-witness.json catalogKappa does not match standards-catalog.json kappa (Rank 25 / Rank 42)",
+        "prism": "uor-containers"
+      },
+      {
+        "code": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      },
+      {
+        "code": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+        "message": "Pure-Kappa Algebra v2 ruleExpr AST rejected staged artifact",
+        "prism": "admission"
+      }
+    ],
+    "plantedDefectsCaught": 52
+  },
+  "capability": {
+    "sha256": "4940e9b22afc50bb41b1f26b38dbc54d2019668454ffb42e929c1840067cffe3",
+    "escaped": 8592,
+    "remaining": 35378,
+    "failed": [
+      "runtime.accepted"
+    ],
+    "allChecksPassed": false
+  },
+  "checks": 11,
+  "refused": 21,
+  "previousReportsRejected": [
+    "standards",
+    "capabilities"
+  ],
+  "releaseReady": false
+}

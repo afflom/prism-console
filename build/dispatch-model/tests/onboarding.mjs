@@ -10,10 +10,13 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID,generateKeyPairSync,sign} from 'node:crypto';
-import {edgeProbe,origin} from '../verifier/transport.mjs';
+import {edgeProbe,origin as defaultOrigin} from '../verifier/transport.mjs';
 const raw=fs.readFileSync('build/bundle.json'),doc=JSON.parse(raw);
 const bundleSha256=createHash('sha256').update(raw).digest('hex');
 assert.equal(bundleSha256,expectedBundle);
+const sdkMeasurement=process.argv.includes('--measurement')&&process.env.PRISM_MEASURE_IMAGE==='declared-successor';
+const sdkPeer=sdkMeasurement&&process.argv.includes('--modeled-peer');
+const origin=sdkPeer?'https://review.test':defaultOrigin;
 const progress=process.argv.includes('--progress')?progressResponses():null;
 const delegationRun=process.argv.includes('--delegation');
 const passkeyRun=process.argv.includes('--passkey');
@@ -23,7 +26,7 @@ const observed=new Set();
 function recordOperations(data){
  if(fullJourney)for(const key of Object.keys(data??{}))if(data[key]!=null)observed.add(key);
 }
-const probe=edgeProbe(bundleSha256,!memberRun,true);
+const probe=edgeProbe(bundleSha256,!memberRun,true,'native',false,origin);
 const browser=await chromium.launch({headless:true});
 const errors=[],observations=[],transcript=[];
 const handle='prism-'+randomUUID().slice(0,8),subject='uor://'+handle;
@@ -137,7 +140,7 @@ async function run(){
  await by(steps[0]).click();await by(steps[1]).click();
  const detail=page.locator('details:has(#prof-interop-btn)');
  if(!await detail.evaluate(e=>e.open))await detail.locator('summary').click();
- if(passkeyRun&&process.argv.includes("--workspace")&&process.argv.includes("--passkey-only")){
+ if(passkeyRun&&(process.argv.includes("--workspace")||sdkMeasurement)&&process.argv.includes("--passkey-only")){
    // The stable relying-party check is a separate observer from J-14 on the modeled origin.
    await deviceCheck({page,by,detail,subject,before,bundleSha256});assert.deepEqual(errors,[]);return;
  }
@@ -169,6 +172,14 @@ async function run(){
  const {publicKeyRaw:profileKey,subject:accountSubject,...verifiedIdentity}=proof;
  observations.unshift({id:'J-14-cross-os-user-interop',steps,scope:'Signed namespace and two OS projections in isolated Chromium using disposable test authorities.',
    proof:verifiedIdentity,checks:['drawer profile navigation','enrolled key equals profile key','authenticated subject equals profile owner','anonymous user contract contains no owner data']});
+ if(sdkPeer){
+   // The SDK models a peer origin separately from the fixed WebAuthn relying party.
+   await by('prof-passkey-register').click();
+   await page.waitForFunction(()=>document.getElementById('prof-passkey-status').textContent==='Unsupported passkey policy.');
+   assert.deepEqual(errors,[]);
+   console.log('Signed peer verified on review.test. Passkey registration refused outside its relying party.');
+   return;
+ }
  if(passkeyRun){
    await deviceCheck({page,by,detail,subject,before,bundleSha256});assert.deepEqual(errors,[]);
  }else if(memberRun){

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {assembleComponent} from '../verifier/component.mjs';
 const args=process.argv.slice(2);
+const measurement=args[0]==='--measurement';
+if(measurement)args.shift();
 const workspace=args[0]==='--workspace';
 let originPaths,baseBytes,workspaceReview,candidateBytes;
 if(workspace){
@@ -25,13 +27,13 @@ if(workspace){
  workspaceReview=reviewWorkspaceObservation(baseBytes,fs.readFileSync('build/factor-seed.json'),operations,candidateBytes);
 }
 const receipts=args.includes('--testnet-receipts');
-const records=workspace||receipts||args.includes('--standards-records');
+const records=measurement||workspace||receipts||args.includes('--standards-records');
 const parentSeed=receipts?'range-operators-seed':'testnet-console-seed';
-const trial=workspace?'workspace':receipts?'testnet-receipts':records?'standards-records':args.includes('--replay')?'replay':'factor';
-const {reviewedChild,bootstrap}=workspaceReview??await import('./'+trial+'-inputs.mjs');
+const trial=measurement?'measurement':workspace?'workspace':receipts?'testnet-receipts':records?'standards-records':args.includes('--replay')?'replay':'factor';
+const {reviewedChild,bootstrap,image,scoped}=workspaceReview??await import('./'+trial+'-inputs.mjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const root=process.cwd(),out=path.resolve('build/'+trial+'-probes',...(workspace?[reviewedChild]:[]));
-const distribution=trial+(records?'-seed':'-child');
+const root=process.cwd(),out=path.resolve('build/'+(measurement&&scoped?image:trial)+'-probes',...(workspace?[reviewedChild]:[]));
+const distribution=measurement?image:trial+(records?'-seed':'-child');
 const raw=candidateBytes??fs.readFileSync('build/'+distribution+'.json');
 assert.equal(sha(raw),reviewedChild);
 if(!records)assert.equal(sha(fs.readFileSync('build/'+trial+'-seed.json')),bootstrap);
@@ -43,6 +45,11 @@ const suites={enrollment:[],creation:[],machine:['--factor'],pipelines:[],'machi
 if(trial==='replay'||records){
  for(const args of Object.values(suites))if(args[0]==='--factor')args[0]='--'+trial;
  suites['factor-observe']=['--'+trial];
+}
+const sdkMeasurement=measurement&&image==='declared-successor';
+if(sdkMeasurement){
+ suites['successor-peer']=['--measurement','--passkey','--modeled-peer'];
+ suites.onboarding.push('--passkey-only');
 }
 if(workspace){
  if(originPaths){
@@ -63,12 +70,12 @@ try{
  fs.mkdirSync(local);
  fs.cpSync('tests',path.join(dir,'tests'),{recursive:true});
  for(const name of ['verifier','bootstrap','package.json','package-lock.json'])fs.cpSync(path.join(root,name),path.join(dir,name),{recursive:true});
- if(originPaths){
+ if(originPaths||sdkMeasurement){
    fs.mkdirSync(path.join(dir,'publisher'));
    fs.copyFileSync('publisher/storage.mjs',path.join(dir,'publisher/storage.mjs'));
  }
  fs.writeFileSync(path.join(local,'bundle.json'),raw);
- for(const name of ['factor-seed',...(records&&!workspace?[parentSeed]:[]),...(trial==='replay'?['replay-seed']:[])])
+ for(const name of ['factor-seed',...(records&&!measurement&&!workspace?[parentSeed]:[]),...(trial==='replay'?['replay-seed']:[])])
    fs.copyFileSync('build/'+name+'.json',path.join(local,name+'.json'));
  if(workspace){
    const basePath=path.join(local,'workspace-base.json');
@@ -89,16 +96,17 @@ try{
    const p=path.join(out,name+'.json');
    if(fs.existsSync(p)&&JSON.parse(fs.readFileSync(p)).bundleSha256===reviewedChild)fs.copyFileSync(p,path.join(local,name+'.json'));
  }
+ if(sdkMeasurement&&selected.includes('onboarding'))selected.splice(selected.indexOf('onboarding'),0,'successor-peer');
  for(const name of selected.length?selected:Object.keys(suites)){
    assert.ok(Object.hasOwn(suites,name));
    if(name==='factor-observe')execFileSync('cp',['-al','node_modules',path.join(dir,'node_modules')]);
    console.log(name);
    const log=fs.openSync(path.join(out,name+'.log'),'w',0o600);
    try{
-     const test=['account','onboarding-progress','passkey-observation'].includes(name)?'onboarding':name;
+     const test=['account','onboarding-progress','passkey-observation','successor-peer'].includes(name)?'onboarding':name;
      const files=originPaths&&name==='factor-observe'?['--origin',...originPaths]:[];
      const run=spawnSync(process.execPath,['--max-old-space-size=2500','--expose-gc','tests/'+test+'.mjs',...suites[name],...files],{cwd:dir,stdio:['ignore',log,log]});
-     if(records&&name==='factor-observe'&&run.status===0){
+     if(!measurement&&records&&name==='factor-observe'&&run.status===0){
        const archive=path.join(out,'verification-inputs.tar.gz');
        execFileSync('tar',['--sort=name','--mtime=@0','--owner=0','--group=0','--numeric-owner',
          '-czf',archive,'-C',dir,...(originPaths?['publisher']:[]),'verifier','bootstrap','tests','package.json','package-lock.json']);

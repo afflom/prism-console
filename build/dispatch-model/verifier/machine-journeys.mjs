@@ -1,3 +1,4 @@
+import {checkPositions,comparisonEvidence} from './machine-positions.mjs';
 // Independent review of a machine-journey replay report. It shares no code
 // with the runner: it derives the expected inventory from the candidate bytes,
 // holds its own statement of what each step may call and return, recomputes
@@ -133,7 +134,7 @@ const same=(call,want)=>call.kind===want.kind&&call.http===want.http&&call.error
 
 // Recompute what the candidate bytes fix. An assertion that fails here means
 // the recorded outcome is not the outcome these bytes produce.
-function outcomes(id,v,c){
+export function outcomes(id,v,c){
  const {bundle,manifest,model,ui,policy}=c,kernel=bundle.manifest.admissionKernelVersion,version=manifest.version;
  const rule=bundle.manifest.ruleTableKappa,parent=model.parentRevision,empty=['EMPTY_GRAPH_DELTA','EMPTY_OR_INCOMPLETE_OPERATION_FORBIDDEN'];
  const agent=subjectUri.operator,testnet=ui.builtInPrisms.find(p=>p.prism==='prism-testnet');
@@ -177,7 +178,7 @@ function outcomes(id,v,c){
   assert.deepEqual(preview,{sourceBlake3:first[1].resultSource,checkpointBlake3:first[0],checkpoint:first[1]});
   assert.deepEqual(save.refusals,['AUTHENTICATION_REQUIRED','INVALID_DRAFT_KEY','STALE_WORKSPACE','REVISION_CONFLICT','REVISION_REQUEST_INVALID']);
   const stored=(record,n)=>({sourceBlake3:record[1].resultSource,checkpointBlake3:record[0],parentRevision:parent,baseSource:bundle.manifest.sourceBlake3,
-   stored:true,sealed:true,durable:true,releaseReady:false,operationCount:n,rekorLogIndex:4455999999+n});
+   stored:true,sealed:true,durable:true,releaseReady:false,operationCount:n,rekorLogIndex:c.publisher?c.logIndices[n-1]:4455999999+n});
   assert.deepEqual(save.saved,stored(first,1));
   assert.deepEqual(open,{refusals:['REVISION_UNAVAILABLE','REVISION_UNAVAILABLE'],checkpoint:first[1]});
   assert.deepEqual(child,{child:stored(second,2),refusals:['REVISION_UNAVAILABLE']});
@@ -211,8 +212,17 @@ function outcomes(id,v,c){
   assert.equal(read.rows.find(r=>r[0]===c.context.uri)[2],sha(JSON.stringify(c.context)));
   assert.equal(read.tool,sha(canon(c.context)));assert.deepEqual(read.absent,[404,-32002]);break;}
  case 'MJ-18':assert.deepEqual(v,[405,[202,''],0]);break;
- case 'MJ-19':{const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
- case 'MJ-20':{const keys=JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);assert.deepEqual(v,[keys,keys]);break;}
+ case 'MJ-19':{if(c.publisher){assert.deepEqual(v,[c.publisher.metadata,c.publisher.servedMetadata??c.publisher.metadata]);break;}const base='https://prism.uor.foundation',d=[base,base+'/oauth/token',base+'/mcp'];assert.deepEqual(v,[d,d]);break;}
+ case 'MJ-20':{
+  const keys=c.publisher?.jwks??JSON.parse(bundle.assets['/.well-known/jwks.json'].bodyText);
+  if(c.publisher?.issuerKeysSha256){
+   const issuer=v[1]?.issuer;
+   assert.deepEqual(v,[keys,{namespace:keys,issuer}]);
+   assert.deepEqual(issuer?.keys?.map(key=>key.alg),['RS256','EdDSA']);
+   assert.equal(sha(canon(issuer)),c.publisher.issuerKeysSha256,'Unreviewed issuer keys');
+  }else assert.deepEqual(v,[keys,keys]);
+  break;
+ }
  case 'MJ-21':assert.deepEqual(v,['issuer, issuerPublicKeyRaw, and non-empty resources array required',-32001]);break;
  case 'MJ-22':assert.deepEqual(v,['INVALID_REVISION_REFERENCE','AUTHENTICATION_REQUIRED']);break;
  case 'MJ-23':assert.deepEqual(v[0],[true,version,kernel,manifest.tools.length]);assert.equal(v[1][0],bundle.manifest.sourceBlake3);assert.equal(v[1][2],false);
@@ -263,7 +273,7 @@ function outcomes(id,v,c){
   assert.deepEqual(v[0],[next,...route]);assert.deepEqual([v[1][0],v[1][1],v[1][2],v[1][4],v[1][5],v[1][6]],[next,route[0],false,0,'private',next]);assert.ok(v[1][3]>0);break;}
  case 'MJ-46':assert.deepEqual(v,['UNKNOWN_RUNTIME_SERVICE','UNDECLARED_RUNTIME_CONTEXT']);break;
  case 'MJ-47':assert.deepEqual(v,[1,'INVALID_FLOW_POLICY_VALUE','INVALID_FLOW_POLICY_VALUE']);break;
- case 'MJ-48':assert.equal(v[0][0],false);{const u='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';assert.deepEqual(v[0][1],[u,u,'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);}assert.equal(v[1][0],policy.standards.length);break;
+ case 'MJ-48':if(c.publisher){assert.deepEqual(v[0],c.publisher.standards);assert.equal(v[1][0],policy.standards.length);break;}assert.equal(v[0][0],false);{const u='UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN';assert.deepEqual(v[0][1],[u,u,'HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);}assert.equal(v[1][0],policy.standards.length);break;
  case 'MJ-49':assert.equal(v[0][0],bundle.manifest.sha256);assert.match(v[0][1],/^blake3:[0-9a-f]{64}$/);assert.equal(v[1][1],v[0][1]);
   assert.deepEqual([v[0][2],v[1][2]],[false,false]);assert.match(v[1][0],/^[0-9a-f]{64}$/);break;
  default:refuse('unreviewed-addition',id+' has no reviewed outcome statement');
@@ -279,7 +289,7 @@ export const recordedDifferences=[
  {action:'admission',subjects:['anonymous','operator','foreign'],browser:502,mcp:200}
 ];
 
-export function review(report,bytes,policy,changes=reviewedChanges){
+export function review(report,bytes,policy,changes=reviewedChanges,publisher=null){
  const bundle=JSON.parse(bytes),digest=sha(bytes);
  if(report.type!=='prism.machine-journeys.replay.v1')refuse('unknown-report','type '+report.type);
  if(report.partial!==false)refuse('omission','the report says it is partial');
@@ -287,7 +297,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
  const found=inventory(bundle);
  reviewInventory(found,policy,changes);
  if(canon(report.inventory.contracts)!==canon(found.contracts))refuse('inventory-disagreement','the inventory read through the protocol differs from the candidate bytes');
- const c={bundle,policy,...found};
+ const c={bundle,policy,publisher,...found};
  const seen=new Map(),sessions=new Set(report.inventory.sessions??[report.inventory.session.ordinal]),numbers=new Set();
  const take=(calls,where)=>{
   let last=0;
@@ -313,6 +323,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
   take([...row.handshake,...row.evidence.flatMap(e=>e.calls)],where);
  }
  for(const id of found.ids)for(const engine of engines)if(!seen.has(id+' '+engine))refuse('omission',id+' has no observation on '+engine);
+ if(publisher)checkPositions(report.observations);
  const results=[];
  for(const id of found.ids){
   const contract=found.contracts.find(x=>x.id===id),[people,steps]=expected[id];
@@ -323,6 +334,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
    if(canon(row.subjects)!==canon(people.split(' ').map(k=>subjectUri[k]).sort()))refuse('unexpected-call',where+' ran as '+row.subjects.join(', '));
    for(const e of row.evidence){
     let want=steps[e.step];
+    if(id==='MJ-20'&&e.step==='keys.fetch'&&publisher?.issuerKeysSha256)want='GET GET';
     if(want===null){
      const [,prompts,,,read]=row.evidence.map(x=>x.value);
      want=e.step==='prompts.list'?['#prompts/list',...prompts.rows.map(()=>'#prompts/get'),'#prompts/get:400!'].join(' ')
@@ -332,14 +344,15 @@ export function review(report,bytes,policy,changes=reviewedChanges){
     if(e.calls.length!==list.length||!e.calls.every((call,i)=>same(call,list[i])))refuse('unexpected-call',where+' '+e.step+' sent '+e.calls.map(x=>(x.tool??x.method)+':'+x.http).join(' '));
    }
    if(row.outcomeSha256!==sha(canon(row.evidence.map(e=>[e.step,e.value]))))refuse('altered-effect',where+' outcome differs from its recorded digest');
-   try{outcomes(id,row.evidence.map(e=>e.value),c)}
+   try{outcomes(id,row.evidence.map(e=>e.value),publisher?{...c,logIndices:row.effects.logIndices}:c)}
    catch(error){if(error instanceof assert.AssertionError)refuse('altered-effect',where+' is not the outcome of these bytes: '+(process.env.PRISM_TRACE?error.message:error.message.split('\n')[0]));throw error}
    const count=writes[id]??0;
    if(row.effects.ledgerWrites!==count||row.effects.records.length!==count||new Set(row.effects.records).size!==count)
     refuse('altered-effect',where+' recorded '+row.effects.ledgerWrites+' ledger writes, the reviewed effect is '+count);
   }
-  if(rows[0].outcomeSha256!==rows[1].outcomeSha256)refuse('engine-divergence',id+' differs between native and portable');
-  results.push({id,steps:contract.steps,source:contract.source,outcomeSha256:rows[0].outcomeSha256,rows});
+  const hashes=rows.map(row=>publisher&&id==='MJ-09'?sha(canon(comparisonEvidence(row))):row.outcomeSha256);
+  if(hashes[0]!==hashes[1])refuse('engine-divergence',id+' differs between native and portable');
+  results.push({id,steps:contract.steps,source:contract.source,outcomeSha256:hashes[0],rows});
  }
  const wanted=engines.flatMap(engine=>Object.keys(subjectUri).flatMap(as=>sharedActions.map(action=>engine+' '+subjectUri[as]+' '+action)));
  const compared=new Map();
@@ -348,7 +361,7 @@ export function review(report,bytes,policy,changes=reviewedChanges){
   if(compared.has(key))refuse('duplicate-observation','shared action '+key+' is recorded twice');
   if(row.runId!==report.runId||row.bundleSha256!==digest)refuse('stale-response','shared action '+key+' belongs to another run or other bytes');
   compared.set(key,row);take(row.calls,'shared '+key);
-  const known=recordedDifferences.find(d=>d.action===row.action&&d.subjects.some(k=>subjectUri[k]===row.subject));
+  const known=!publisher&&recordedDifferences.find(d=>d.action===row.action&&d.subjects.some(k=>subjectUri[k]===row.subject));
   const agree=row.browser.status===row.mcp.status&&row.browser.sha256===row.mcp.sha256;
   if(known?row.browser.status!==known.browser||row.mcp.status!==known.mcp||row.equal!==false:!agree||row.equal!==true)refuse('browser-mcp-divergence',key);
   if(row.tool&&row.tool.equal!==true)refuse('browser-mcp-divergence',key+' and tool '+row.tool.name);
@@ -475,14 +488,14 @@ export function join(parts){
 }
 
 export function summarize(report,verdict,refused){
- const brief=row=>({session:row.session.ordinal,process:row.session.pid,restarts:row.session.restarts.map(r=>r.engine),requests:row.evidence.reduce((n,e)=>n+e.calls.length,0),
-  refusals:row.evidence.reduce((n,e)=>n+e.calls.filter(x=>x.error).length,0),ledgerWrites:row.effects.ledgerWrites,outcomeSha256:row.outcomeSha256,ms:row.ms});
+ const brief=(row,outcomeSha256)=>({session:row.session.ordinal,process:row.session.pid,restarts:row.session.restarts.map(r=>r.engine),requests:row.evidence.reduce((n,e)=>n+e.calls.length,0),
+  refusals:row.evidence.reduce((n,e)=>n+e.calls.filter(x=>x.error).length,0),ledgerWrites:row.effects.ledgerWrites,outcomeSha256,...(row.effects.logIndices?{rawOutcomeSha256:row.outcomeSha256,logIndices:row.effects.logIndices}:{}),ms:row.ms});
  return {type:'prism.machine-journeys.evidence.v1',scope:report.scope,candidate:{path:report.bundle,sha256:report.bundleSha256,kernelSha256:report.kernelSha256,version:report.version},
   runId:report.runId,parts:report.parts??null,engines:report.engines,browser:report.browser,subjects:report.subjects,
   inventory:{expected:verdict.ids,sources:verdict.counts,reviewedBaseline:'verifier/policy.json machine',reviewedChanges},
   totals:{journeys:verdict.ids.length,observations:report.observations.length,sessions:verdict.sessions,requests:verdict.requests,coverage:verdict.coverage},
-  journeys:verdict.results.map(({id,steps,source,outcomeSha256,rows})=>({id,source,steps,subjects:rows[0].subjects,enginesAgree:true,outcomeSha256,native:brief(rows[0]),portable:brief(rows[1])})),
-  recordedDifferences,
+  journeys:verdict.results.map(({id,steps,source,outcomeSha256,rows})=>({id,source,steps,subjects:rows[0].subjects,enginesAgree:true,outcomeSha256,native:brief(rows[0],outcomeSha256),portable:brief(rows[1],outcomeSha256)})),
+  recordedDifferences:report.scope==='publisher-testnet'?[]:recordedDifferences,
   sharedActions:report.comparisons.map(({action,engine,subject,browser,mcp,equal,tool,code})=>({action,engine,subject,browserStatus:browser.status,mcpStatus:mcp.status,code,sha256:browser.sha256,equal,tool:tool?{name:tool.name,equal:tool.equal}:null})),
   sweep:report.sweep.map(({tool,engine,http,error,sha256})=>({tool,engine,http,error,sha256})),
   live:report.live,negativeCases:refused};
