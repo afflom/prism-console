@@ -55,13 +55,15 @@ if(process.argv[2]==='--worker'){
  });
 }else if(process.argv[1]===fileURLToPath(import.meta.url))await runMachine();
 
-export async function runMachine(signed){
+export async function runMachine(signed,installed){
 const origin=signed?.environment.origin??'https://prism.uor.foundation';
 const flag=name=>{const i=process.argv.indexOf(name);return i<0?null:process.argv[i+1]};
-const file=signed?'build/bound-browser.json':flag('--bundle')??'build/handoff-files-child.json';
+const file=signed?'publisher-testnet.json':flag('--bundle')??'build/handoff-files-child.json';
 const only=flag('--only')?.split(',')??null,engines=flag('--engine')?.split(',')??['native','portable'];
 const withBrowser=!process.argv.includes('--mcp-only');
-const bytes=fs.readFileSync(file),bundleSha256=sha(bytes),bundle=JSON.parse(bytes);
+const bytes=signed?Buffer.from(installed):fs.readFileSync(file),bundleSha256=sha(bytes);
+if(signed)assert.equal(bundleSha256,signed.imageSha256,'Machine bytes differ from verified package');
+const bundle=JSON.parse(bytes);
 const asset=path=>bundle.assets[path].bodyText;
 const canon=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 // A run may be split into parts that the verifier joins. Parts of one run

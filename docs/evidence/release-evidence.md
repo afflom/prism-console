@@ -2496,3 +2496,12 @@ ce7fcacdb7e45a832418c19b08820582bdfae9b78de6a276bfdce91c2eca3469.
 The measured successor occupies 8,293,683 bytes and is not release ready.
 These observations cover the reviewed bytes only. Submission and a
 cold queue read require a separate browser run.
+
+The signed runner reads publisher-testnet.json from the verified package
+and checks its hash before starting a session. Substituting the recovery
+image failed before the first call. The following targeted check passed
+on f2d080a8, including the static inventory and separate issuer keys.
+
+```sh
+node tests/common-package.mjs --bundle build/inventory-browser.json --machine --engine native --only MJ-01,MJ-19,MJ-20,MJ-48
+```

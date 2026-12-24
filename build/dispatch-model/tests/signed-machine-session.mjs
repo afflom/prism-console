@@ -9,7 +9,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 export function signedSessions(installation,database,reopen){
  const {origin,ledger,requestSha256,packageManifestSha256,slotSha256,imageSha256}=installation;
  const environment={origin,ledger,requestSha256,packageManifestSha256,slotSha256};
- return {environment,async review(bytes,raw){
+ return {imageSha256,environment,async review(bytes,raw){
    const {result}=await reviewPublisherMachine(bytes,raw,{installation,jwksSha256:installation.jwksSha256,captureSha256:sha(raw)});
    console.log('Disposable signed gateway review',sha(result));
  },async open(first){

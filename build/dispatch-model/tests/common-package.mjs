@@ -17,8 +17,12 @@ import {disposableIssuer} from './disposable-issuer.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 import {providerTarget} from './provider-target.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const imageSha256='07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416';
-const bytes=readFileSync('build/bound-browser.json'),archive=reconstructParent151();
+const selected=process.argv.indexOf('--bundle');
+const file=selected<0?'build/bound-browser.json':process.argv[selected+1];
+const bytes=readFileSync(file),imageSha256=sha(bytes);
+assert.ok(['07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416',
+ 'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90'].includes(imageSha256),'Unreviewed machine image');
+const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer(),{origin}=model,modelBytes=Buffer.from(JSON.stringify(model));
 const modelSha256=sha(modelBytes);
 const publicJwk=()=>generateKeyPairSync('ed25519').publicKey.export({format:'jwk'});
@@ -70,7 +74,10 @@ try{
  if(process.argv.includes('--machine')){
    const {runMachine}=await import('./machine-journeys.mjs');
    const {signedSessions}=await import('./signed-machine-session.mjs');
-   await runMachine(signedSessions(projection,bindings.database,async directory=>slot=await slot.reopen(directory)));
+   const installed=readFileSync(join(packageDirectory,'publisher-testnet.json'));
+   const sessions=signedSessions(projection,bindings.database,async directory=>slot=await slot.reopen(directory));
+   await assert.rejects(runMachine(sessions,recovery),/Machine bytes differ from verified package/);
+   await runMachine(sessions,installed);
  }
  const file=join(packageDirectory,'pinned.mjs');
  writeFileSync(file,'changed');
