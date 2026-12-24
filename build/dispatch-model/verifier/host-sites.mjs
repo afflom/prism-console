@@ -1,3 +1,4 @@
+import {selfTestSetupSites} from './self-test-setup.mjs';
 import {interactionPolicySites,reviewInteractionCatches} from './interaction-sites.mjs';
 import {recoveryConsumer} from './recovery-policy.mjs';
 import {recoveryPolicyImages,sharedExchangeImages,sharedInteractionsImage,sharedArtifactSites,sharedEditorImages,sharedFormsImages,decisionSites} from './proposal-decisions.mjs';
@@ -691,6 +692,7 @@ function matchPrimitiveSites(bundle,browser,edge,digest,path,rows,tree){
        matchSites(rows,tree,reviewedSigningHelpers,signingModel?[...signingAnew,...chosen?choiceGone:[]]:[]);
        if(signingModel)reviewSigningSites(rows,tree,reviewedSigningSites,[...setupModel?['deskRun']:[],...chosen?choiceAnew:[]]);
        if(setupModel)matchSites(rows,tree,reviewedSetupFlows,tested?['setupAct']:[]);
+       if(tested)matchSites(rows,tree,selfTestSetupSites);
        if(cutover||setupModel||digest===requestReviewImage||digest===projectionReviewImage||digest===workerReviewImage||digest===readerSigningImage||correctedStage||digest===stagePlanImage||digest===namespacePageImage)reviewSigningSites(rows,tree,chosen?reviewedJointEditorSites.filter(([,owner])=>!choiceGone.includes(owner)):reviewedJointEditorSites,chosen?choiceAnew:[]);
        const dropped=[interactionPolicyImage,sharedInteractionsImage,selfTestImage].includes(digest)?new Set(['6705aacb87cc1853d80e4724d747357f652e5d4f72f98fcafef166392366a894','3125fea41c4cc4ca74cdee35972b3ef7c281d92414b8abef3c521809f484d890','cf12c248ee9a8a8192fad982aee423775ab267c68491334bb406a62197f08094','c131f7e0a359211eea5dabd2e2917c8d9b53ac30679e4ef4c8299383304ddd96']):null;
        matchSites(rows,tree,joined?(dropped?combinedInteractions.filter(s=>!dropped.has(s[2])):combinedInteractions):reviewedInteractionHelpers);

@@ -247,6 +247,39 @@ if(against){
   // The regular account setup suite never reaches the two gather closures.
   // Change each one in isolation and require a different request log or verdict.
   const path='/manager-app.js',text=image.assets[path].bodyText;
+  // Start from a verified exchange and change one character at a time.
+  // Keep the projected challenge and principal consistent across all four
+  // statements so an unrelated mismatch cannot make the test pass.
+  if(text.includes('function setupPlace(')){
+   const valid=few.find(p=>!p.refuse&&judge(p).verdict==='verified');
+   assert.ok(valid,'Need a complete account with a verified exchange');
+   assert.equal((await check(valid)).verdict,'verified');
+   let rejected=0;
+   for(const index of [-1,0,1,2,3]){
+    const length=index<0?valid.receipt.challenge.length:valid.receipt.statements[index].signature.length;
+    for(let offset=0;offset<length;offset++){
+     const p=clone(valid),r=p.receipt;
+     const corrupt=value=>value.slice(0,offset)+'!'+value.slice(offset+1);
+     if(index<0){
+      r.challenge=corrupt(r.challenge);
+      r.principal=principal(r.challenge);
+      for(const {payload} of r.statements){
+       payload[6]=r.challenge;
+       payload[7]=r.principal;
+      }
+     }else r.statements[index].signature=corrupt(r.statements[index].signature);
+     const result=await check(p);
+     assert.equal(result.sent,1);
+     assert.equal(result.verdict,'failed');
+     assert.equal(result.peerUserContractResolved,false);
+     assert.equal(result.signedPeer,null);
+     assert.equal(await both(p,page),await both(p,before),'Different report at '+index+':'+offset);
+     rejected++;
+    }
+   }
+   assert.equal(rejected,43+4*86);
+   console.log(rejected,'malformed challenges and signatures refused with matching reports');
+  }
   for(const [marker,replacement] of text.includes('function setupPlace(')?[
    ['if(d.skip)return d.spare;const e=gql(','const e=gql('],
    ["Object.hasOwn(d,'spare')?e.catch(()=>d.spare):e;",'e;']

@@ -136,3 +136,33 @@ assembly also reproduced bfc5ab5c. These are development checks only.
 Both native and portable compilation produced the same 8,231,137 bytes
 with releaseReady false. Altered installation bytes, the wrong origin and
 five invalid edit sequences were rejected.
+
+### Independent cross-OS setup review on 9962ec63
+
+Both engines built 8,222,958 bytes from 7199852d with the same digest.
+The setup review covers setupValue, setupAct, the gather iterator and
+rejection handler, and the putMeta iterator. The flows provide the order,
+queries, storage names and fallback values. The emitted operations passed
+renamed storage, missing and inherited fallbacks, falsy and structured
+fallback values, skipped queries, propagation of mandatory failures and
+denied writes. Ten digest or location changes failed verification.
+
+```sh
+node tests/account-setup.mjs 12000 --retained build/shared-interactions.json build/self-test.json
+node tests/identity-exchange-review.mjs 300 build/self-test.json --parent=build/shared-interactions.json --setup-controls
+node tests/self-test-setup.mjs
+node tests/self-test.mjs
+```
+
+All 12,000 account sessions matched, including wording. The independent
+worker and page expectations passed on 300 cases each and 300 paired
+request logs and reports agreed. Both altered gather operations were
+detected. Starting with a verified exchange, the test changed one
+character at each of 43 challenge positions and all 86 positions in each
+of four signatures. It kept the referenced principal and challenge
+consistent. All 387 cases failed verification and returned the same
+visible report as the parent, with no signed peer.
+
+Of 319 flow mutations, four changes to spare null values and one change
+to the known-account operand had no visible effect in this sample. The
+direct gather tests exercise alternative values separately.
