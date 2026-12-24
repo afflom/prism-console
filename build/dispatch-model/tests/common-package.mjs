@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {canonical} from '../verifier/canonical.mjs';
 import {commonSlotRequest} from '../verifier/publisher-installation.mjs';
@@ -71,6 +71,30 @@ try{
  for(const patch of [{authorizationKey:publicJwk()},{oauthKeys:undefined},{modelBytes:Buffer.from('{}')},
    {oauthKeys:{keys:[{...oauthKeys.keys[0],...publicJwk()}]}},{oauthKeys:{keys:[model.openid.keys[1]]}}])
    assert.throws(()=>check({...config,...patch}));
+ const preview=process.argv.indexOf('--preview-root');
+ if(preview>=0){
+   const entry=resolve(process.argv[preview+1],'tests/slot-preview.mjs');
+   const {captureJ24}=await import(entry);
+   // Keep the packaged worker's network prohibition intact. Only this
+   // separate observer reads the public stable manifest and index.
+   const {execFileSync}=await import('node:child_process');
+   const readStable=()=>JSON.parse(execFileSync(process.execPath,['--use-env-proxy','--input-type=module','-e',
+     "const {readStableSnapshot}=await import(process.argv[2]);console.log(JSON.stringify(await readStableSnapshot()))","stable-reader",entry],
+     {timeout:45000,encoding:'utf8'}));
+   const {chromium}=await import('playwright');
+   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+   const engine='Chromium '+browser.version();
+   await browser.close();
+   const directory=fixtureDirectory();
+   const restart=async()=>{slot=await slot.reopen(directory)};
+   const enroll=async(name,raw,role)=>{
+     directory.issuedCertificates.push(...fixtureDirectory({subject:'uor://'+name,publicKey:{raw},role}).issuedCertificates);
+     await restart();
+   };
+   const report=await captureJ24({bundleBytes:bytes,origin,installation:projection,files:new Map(),
+     engine,gateway:req=>slot.fetch(req),enroll,restart,readStable});
+   console.log('J-24 cold preview',report.postPromotionStatus,report.tamperedRefused,report.stableAfter.version);
+ }
  if(process.argv.includes('--machine')){
    const {runMachine}=await import('./machine-journeys.mjs');
    const {signedSessions}=await import('./signed-machine-session.mjs');

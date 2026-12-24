@@ -2576,3 +2576,22 @@ retains the absolute positions and the original hashes as well.
 `node tests/machine-positions.mjs` rejected seven altered positions and
 detected a changed seal across engines. The fixture retains its fixed
 index check.
+
+### Isolated preview on the common package
+
+The common package uses the same governance preview guard as the
+standalone package. It delegates only GET or HEAD with one exact
+80-character lowercase hexadecimal candidate identifier to the installed
+kernel. The private directory remains unavailable.
+
+```sh
+node --max-old-space-size=3400 tests/common-package.mjs --bundle build/inventory-browser.json --preview-root "$JOURNEYS"
+```
+
+Set JOURNEYS to the #27 dispatch-model directory. With Node 22.23.2
+and Chromium 156 this passed on f2d080a8. The graph-only promotion
+and fresh-session causal read used the private database. The six altered
+reports were refused, the stale preview returned 404 and stable remained
+on 1.51.0. Public readback runs separately from the worker, which still
+forbids outbound network requests. The updated adapter changes the package
+digest. Rebuild and verify a fresh package before relying on its identity.
