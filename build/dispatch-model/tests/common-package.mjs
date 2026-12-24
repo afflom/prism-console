@@ -21,7 +21,8 @@ const selected=process.argv.indexOf('--bundle');
 const file=selected<0?'build/bound-browser.json':process.argv[selected+1];
 const bytes=readFileSync(file),imageSha256=sha(bytes);
 assert.ok(['07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416',
- 'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90'].includes(imageSha256),'Unreviewed machine image');
+ 'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90',
+ 'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9'].includes(imageSha256),'Unreviewed machine image');
 const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer(),{origin}=model,modelBytes=Buffer.from(JSON.stringify(model));
 const modelSha256=sha(modelBytes);
@@ -126,6 +127,19 @@ try{
    const {reviewNavigation}=await import(resolve(process.argv[navigation+1],'tests/replay-navigation.mjs'));
    reviewParts.push(await reviewNavigation({bytes,installation:projection,gateway:req=>slot.fetch(req),
      restart:async()=>{slot=await slot.reopen(bindings.directory)}}));
+ }
+ const peer=process.argv.indexOf('--peer-root');
+ if(peer>=0){
+   browserRoot??=process.argv[peer+1];
+   const {reviewPeer}=await import(resolve(process.argv[peer+1],'tests/replay-peer.mjs'));
+   reviewParts.push(await reviewPeer({
+     bytes,installation:projection,gateway:req=>slot.fetch(req),
+     mountPeer:async(directory,identityPeer)=>{
+       await slot.close();
+       slot=await mountTestnet({packageDirectory,pins,resolveActive:async()=>active,
+         bindings:{...bindings,directory:structuredClone(directory),...(identityPeer?{identityPeer}:{})}});
+     }
+   }));
  }
  if(reviewParts.length>1){
    const {composeBrowserReviews,reviewHostedBrowser}=await import(resolve(browserRoot,'verifier/hosted-browser.mjs'));
