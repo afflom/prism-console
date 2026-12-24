@@ -1,7 +1,7 @@
 // Negative-only local review. Sign each changed distribution separately,
 // so bad evidence cannot pass merely by presenting successful telemetry.
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {canonical} from '../verifier/canonical.mjs';
 import {authenticateReview,observationFiles,statementFor} from '../verifier/evidence-review.mjs';
@@ -21,11 +21,20 @@ export async function refuseMeasurement({context,raw,copy,image,capabilityReport
    k==='capabilities'?Buffer.from(canonical(capabilityReport)):readFileSync('build/'+image+'-probes/'+file)]));
  const [w,t]=binding.subject.evidence;
  const results=[];
- async function check(name,change,reason){
+ async function check(name,change,reason,missing){
    const assets={...copy.assets};
    change(assets);
    const final=Buffer.from(JSON.stringify({...copy,assets}));
-   const expected=statementFor(context,raw,files,final,binding);
+   // A real incomplete pair cannot be assembled by statementFor. Sign an
+   // independently malformed statement that accurately describes the
+   // remaining resources and the digest of the shorter distribution.
+   const expected=statementFor(context,raw,files,missing?Buffer.from(JSON.stringify(copy)):final,binding);
+   if(missing){
+     assert.ok(!Object.hasOwn(assets,missing));
+     assert.equal(expected.subject.filter(r=>r.name===missing).length,1);
+     expected.subject=expected.subject.filter(r=>r.name!==missing);
+     expected.subject.find(r=>r.name==='final-bundle.json').digest.sha256=createHash('sha256').update(final).digest('hex');
+   }
    const payload=Buffer.from(canonical(expected)),payloadType='application/vnd.in-toto+json';
    const bytes=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
    const envelope={payloadType,publicKeyRaw,payloadBase64:payload.toString('base64'),
@@ -38,8 +47,9 @@ export async function refuseMeasurement({context,raw,copy,image,capabilityReport
    const item=assets[path];
    assets[path]={...item,bodyText:JSON.stringify({...JSON.parse(item.bodyText),...change})};
  };
- await check('measured pair',()=>{},/Capability transcript reports a failure/);
+ await check('measured pair',()=>{},image==='declared-runtime'?/Missing independent journey reviews/:/Capability transcript reports a failure/);
  for(const [path,label] of [[w,'witness'],[t,'transcript']]){
+   if(image==='declared-runtime')await check(label+' missing',assets=>{delete assets[path]},/Missing evidence body/,path);
    await check(label+' empty',assets=>assets[path]={...assets[path],bodyText:'{}'},
      path===w?/failed or pending/:/Failed capability tests/);
    await check(label+' pending',assets=>assets[path]=context.candidate.assets[path],/failed or pending/);

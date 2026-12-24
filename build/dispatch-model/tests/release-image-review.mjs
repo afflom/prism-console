@@ -12,6 +12,7 @@ import {reviewPins as pins} from './measurement-images.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const read=name=>readFileSync('build/'+name+'.json');
 const image=process.argv[2];
+const declared=image==='declared-runtime';
 assert.ok(Object.hasOwn(pins,image));
 const raw=read(image),candidate=JSON.parse(raw);
 assert.equal(sha(raw),pins[image]);
@@ -24,12 +25,12 @@ const previous=JSON.parse(readFileSync('../../docs/evidence/standards-report.jso
 assert.throws(()=>projectWitness(context,previous),/another review subject/);
 const capacity=measureEvidenceCapacity(candidate);
 const admission=await runAdmission(candidate,identified.reviewSubject);
-assert.deepEqual(admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),[28,30,32]);
+assert.deepEqual(admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank),declared?[28]:[28,30,32]);
 const review=JSON.parse(read(image+'-capability-transcript-report'));
 const body=read(image+'-capability-conformance-transcript').toString();
 const capability=checkTranscript(context,raw,review.report,body);
-assert.deepEqual(capability.failed,['runtime.accepted']);
-assert.equal(capability.allChecksPassed,false);
+assert.deepEqual(capability.failed,declared?[]:['runtime.accepted']);
+assert.equal(capability.allChecksPassed,declared);
 const original=JSON.parse(read('capability-transcript-report'));
 assert.throws(()=>checkTranscript(context,raw,original.report,body),/another bundle/);
 const result={scope:'Local migration image with pending evidence. No publisher attestation or independent workspace reconstruction.',

@@ -67,7 +67,7 @@ export function statementFor(context,raw,files,final,binding){
    subject.push(resource('final-bundle.json',final));
    for(const path of s.evidence){
      const body=bundle.assets[path]?.bodyText;
-     assert.equal(typeof body,'string');
+     assert.equal(typeof body,'string','Missing evidence body '+path);
      subject.push(resource(path,Buffer.from(body)));
    }
  }

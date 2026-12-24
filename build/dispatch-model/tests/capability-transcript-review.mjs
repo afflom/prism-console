@@ -34,6 +34,7 @@ const prefix=image==='handoff-files-child'?'':image+'-';
 const raw=fs.readFileSync(new URL('../build/'+image+'.json',import.meta.url));
 const bundle=JSON.parse(raw);
 assert.equal(sha256(raw),subjects[image]);
+const declared=image==='declared-runtime';
 const definitions=extractProtocolChecks(bundle);
 const advertised=deriveAdvertisedCapabilities(bundle);
 const subject=capabilitySubject(bundle,raw);
@@ -173,6 +174,18 @@ const replayCases=[
   {label:'missing observer model',kind:'negative',expectedFailed:['runtime.accepted','observer.coverage'],client:'fixture',
     mutate:a=>setAsset(a,'/artifacts/admission-observer-model.json',null)},
 ];
+if(declared){
+  // Measure the actual image. Keep rank removal as a separate failure,
+  // and exercise each runtime predicate against its own counterexample.
+  replayCases.splice(1,1);
+  for(const item of replayCases){
+    item.expectedFailed=item.expectedFailed.filter(id=>id!=='runtime.accepted');
+  }
+  for(const [key,value] of [['hostToolchainRequired',true],['graphicalAuthoringOnly',false]]){
+    replayCases.push({label:'runtime '+key,kind:'negative',expectedFailed:['runtime.accepted'],client:'fixture',
+      mutate:a=>mutateDoc(a,'/artifacts/runtime-capabilities.json',doc=>{doc[key]=value;})});
+  }
+}
 const summarizeReplay=result=>({
   checks:result.checks.map(row=>[row.id,row.pass]),
   allPassed:result.allPassed,
@@ -509,14 +522,14 @@ async function capabilityToolObservations(engine){
   record('prism_verify_standards','witness envelope bound kernelSha256 '+subject.kernelSha256.slice(0,12)+'… catalog 36; pending witness refused UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN');
   servedClient={id:clientMeta.client_id,doc:clientMeta};
   reply=await tool(engine,'prism_replay_vectors',{});
-  assert.equal(reply.sc.checks.length,11);assert.equal(reply.sc.replayedChecksPassed,10);
-  assert.equal(reply.sc.checks.find(row=>row.id==='runtime.accepted').pass,false);
+  assert.equal(reply.sc.checks.length,11);assert.equal(reply.sc.replayedChecksPassed,declared?11:10);
+  assert.equal(reply.sc.checks.find(row=>row.id==='runtime.accepted').pass,declared);
   servedClient={id:clientMeta.client_id,doc:null};
   const replayBad=await tool(engine,'prism_replay_vectors',{});
   assert.equal(replayBad.sc.externalCimdFetched,false);
   assert.equal(replayBad.sc.checks.find(row=>row.id==='client.document').pass,false);
   servedClient={id:clientMeta.client_id,doc:clientMeta};
-  record('prism_replay_vectors','client fixture replay 11 checks 10 passed (runtime.accepted false on candidate); missing client metadata refused client.document');
+  record('prism_replay_vectors',declared?'client fixture replay 11 checks passed on candidate; missing client metadata refused client.document':'client fixture replay 11 checks 10 passed (runtime.accepted false on candidate); missing client metadata refused client.document');
   reply=await tool(engine,'prism_compile',{action:'inspect'});
   assert.equal(reply.sc.compiled,true);assert.equal(reply.sc.specVersion,subject.version);
   assert.equal(reply.sc.admissionKernelVersion,subject.kernelVersion);assert.equal(reply.sc.runtimeTools,33);
@@ -678,7 +691,7 @@ function buildMatrix(positiveLabel,protocolNegatives){
       return item.mcp.checks.find(([id])=>id===check.id)[1]===true;
     });
     let negativeEvidence=null;
-    if(check.id==='runtime.accepted'){
+    if(check.id==='runtime.accepted'&&!declared){
       negativeEvidence='candidate incomplete runtime declaration fails rank 30/32; completed in-memory declaration passes on both engines';
     }
     if(!negativeEvidence){
@@ -699,8 +712,8 @@ function buildMatrix(positiveLabel,protocolNegatives){
   });
 }
 const candidateMatrix=buildMatrix('client fixture',protocolEngines.native.negatives);
-const completedMatrix=buildMatrix('completed runtime declaration (fixture)',protocolEngines.native.negatives);
-assert.deepEqual(candidateMatrix.find(row=>row.id==='runtime.accepted').positivePassed,false);
+const completedMatrix=declared?candidateMatrix:buildMatrix('completed runtime declaration (fixture)',protocolEngines.native.negatives);
+assert.deepEqual(candidateMatrix.find(row=>row.id==='runtime.accepted').positivePassed,declared);
 assert.deepEqual(completedMatrix.find(row=>row.id==='runtime.accepted').positivePassed,true);
 const advertisedInventory=Object.fromEntries(Object.entries(advertised.groups).map(([group,list])=>[group,list.length]));
 const reportBase={
@@ -710,11 +723,11 @@ const reportBase={
   checkDefinitionsDigest:definitions.definitionsDigest,ruleTableKappa:subject.ruleTableKappa,
   engines:replayEngines,protocolObservations,advertisedInventory,
 };
-const candidateReport={...reportBase,runtimeResolved:false,checkMatrix:candidateMatrix};
+const candidateReport={...reportBase,runtimeResolved:declared,checkMatrix:candidateMatrix};
 const completeReport={...reportBase,runtimeResolved:true,checkMatrix:completedMatrix};
 const candidateReview=reviewCapabilityReport(candidateReport,subject,definitions,advertised);
-assert.deepEqual(candidateReview.failed,['runtime.accepted']);
-assert.equal(candidateReview.runtimeAccepted,false);
+assert.deepEqual(candidateReview.failed,declared?[]:['runtime.accepted']);
+assert.equal(candidateReview.runtimeAccepted,declared);
 const completeReview=reviewCapabilityReport(completeReport,subject,definitions,advertised);
 assert.deepEqual(completeReview.failed,[]);
 assert.equal(completeReview.runtimeAccepted,true);
@@ -723,16 +736,16 @@ const transcriptContext={subject,definitions,advertised,protocolObservations};
 const candidateTranscript=buildCapabilityTranscript({...transcriptContext,checkMatrix:candidateMatrix});
 const candidateText=JSON.stringify(candidateTranscript);
 const candidateVerification=verifyCapabilityTranscript(candidateTranscript,{
-  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:false,
+  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:declared,
 });
 const completedTranscript=buildCapabilityTranscript({...transcriptContext,checkMatrix:completedMatrix});
 const completedVerification=verifyCapabilityTranscript(completedTranscript,{
   ...transcriptContext,checkMatrix:completedMatrix,allChecksPassed:true,
 });
-assert.equal(candidateVerification.allChecksPassed,false);
+assert.equal(candidateVerification.allChecksPassed,declared);
 assert.equal(completedVerification.allChecksPassed,true);
 verifyCapabilityTranscript(candidateText,{...transcriptContext,checkMatrix:candidateMatrix,
-  allChecksPassed:false,expectedDigest:candidateVerification.digest});
+  allChecksPassed:declared,expectedDigest:candidateVerification.digest});
 
 // 4. Check the candidate's own Rank 27/28 document validation and reject
 // missing, duplicate, invented, stale and substituted transcript cases.
@@ -764,7 +777,7 @@ async function expectReject(name,fn,pattern){
   assert.equal(failed,true,name+' was not refused');
   rejected.push(name);
 }
-const verify=doc=>verifyCapabilityTranscript(doc,{...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:false});
+const verify=doc=>verifyCapabilityTranscript(doc,{...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:declared});
 await expectReject('missing advertised capability',()=>{
   const changed=structuredClone(candidateTranscript);
   changed.advertisedCapabilities.grantTypesVerified=changed.advertisedCapabilities.grantTypesVerified.slice(1);
@@ -803,10 +816,10 @@ await expectReject('stale kernel',()=>{
 },/stale kernel/);
 const historicalTranscript=JSON.parse(fs.readFileSync(new URL('../../../work/new_capability-conformance-transcript.json',import.meta.url),'utf8'));
 await expectReject('historical stale-kernel transcript',()=>verifyCapabilityTranscript(historicalTranscript,{
-  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:false,
+  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:declared,
 }),/stale kernel/);
 await expectReject('substituted transcript digest',()=>verifyCapabilityTranscript(candidateText,{
-  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:false,
+  ...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:declared,
   expectedDigest:digestRecord(Buffer.from('{"substituted":true}')),
 }),/substituted transcript/);
 await expectReject('substituted transcript observation',()=>{
@@ -831,7 +844,7 @@ await expectReject('missing advertised group',()=>{
 },/advertised capability groups differ/);
 await expectReject('forged positive capability observation',()=>{
   const changed=structuredClone(candidateTranscript);
-  changed.capabilityChecks.find(row=>row.id==='runtime.accepted').positivePassed=true;
+  changed.capabilityChecks.find(row=>row.id==='runtime.accepted').positivePassed=!declared;
   return verify(changed);
 },/transcript positive observation differs/);
 
@@ -863,7 +876,7 @@ const scmReview=JSON.parse(fs.readFileSync(new URL('../build/prism-1.52.0-scm-re
 const recordedRank27=scmReview.hostedArtifactCheck.contradictions.find(issue=>issue.code==='UNVERIFIED_ADVERTISED_CAPABILITY_FORBIDDEN');
 assert.ok(recordedRank27&&/Rank 27/.test(recordedRank27.message));
 await expectReject('hosted replay summary substituted',()=>{
-  return verifyCapabilityTranscript(hosted.mcp.replay.summary,{...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:false});
+  return verifyCapabilityTranscript(hosted.mcp.replay.summary,{...transcriptContext,checkMatrix:candidateMatrix,allChecksPassed:declared});
 },/stale kernel or spec version/);
 
 const result={
@@ -879,7 +892,7 @@ const result={
     checkCount:definitions.ids.length},
   report:candidateReport,
   review:candidateReview,
-  completedRuntimeFixture:{scope:'In-memory fixture only; default candidate declaration remains incomplete',review:completeReview,
+  completedRuntimeFixture:declared?undefined:{scope:'In-memory fixture only; default candidate declaration remains incomplete',review:completeReview,
     transcriptDigest:completedVerification.digest,allChecksPassed:completedVerification.allChecksPassed},
   transcript:{digest:candidateVerification.digest,canonicalDigest:candidateVerification.canonicalDigest,
     allChecksPassed:candidateVerification.allChecksPassed,
@@ -900,4 +913,4 @@ fs.writeFileSync(new URL('../build/'+prefix+'capability-transcript-report.json',
 console.log('Capability transcript review passed: 11 checks on both engines, '+
   Object.values(advertisedInventory).reduce((total,count)=>total+count,0)+' advertised capabilities, '+
   rejected.length+' mutations refused, Rank 27 transcript '+candidateVerification.digest.blake3.slice(0,23)+'…');
-console.log('Candidate runtime.accepted remains blocked on #8; the in-memory complete-runtime fixture passes 11/11.');
+console.log(declared?'Candidate passed all 11 checks, including runtime.accepted.':'Candidate runtime.accepted remains blocked on #8; the in-memory complete-runtime fixture passes 11/11.');

@@ -1822,3 +1822,49 @@ recovery, source or checkpoint required fresh review. A stale form and an
 altered plan failed before one simulated send. Both commands refused
 an unknown fixture and extra arguments. This input has both runtime flags
 false and both evidence assets pending. It cannot establish final admission.
+
+### Declared runtime on the unsigned candidate
+
+Use the [unsigned build from #8](https://github.com/afflom/prism-console/blob/35a67229/docs/evidence/runtime-admission.md)
+with SHA-256 `b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909`.
+Copy it to build/declared-runtime.json and repeat the
+[combined browser commands](#combined-browser-after-the-kernel-size-change)
+with `PRISM_MEASURE_IMAGE=declared-runtime`. For the receiver, set BRIDGE
+and STABLE to build/dispatch-model in checkouts of ff61172c and c06336d5
+respectively. Run from this PR's build/dispatch-model.
+
+```sh
+node tests/reader-boundary.mjs --declared-runtime
+node tests/enrollment-boundary.mjs --declared-runtime
+node tests/shared-receiver-refusal.mjs "$BRIDGE" "$STABLE" build/declared-runtime.json
+```
+
+The [input](declared-runtime-review.json) failed only rank 28 with the two
+pending bodies. Both engines passed all 11 capability checks for 35 advertised
+capabilities. The staging fixture verified all 174 writes across 40 assets
+and rejected 16 mutations. The browser and kernel still differ on synthetic
+minor overflow as described above.
+
+| Serialized item | Bytes |
+| --- | ---: |
+| Original | 8,222,949 |
+| Pending bodies removed | 414 |
+| Escaped [standards witness](declared-runtime/standards-conformance-witness.json) | 20,943 |
+| Escaped [capability transcript](declared-runtime/capability-conformance-transcript.json) | 8,526 |
+| [Measured copy](declared-runtime-measurement.json) | 8,252,004 |
+| Remaining under 8,388,607 | 136,603 |
+
+Only those two bodyText values changed. The measurement records both document
+digests and the original and resulting subject digests. The distribution now
+hashes to `497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb`.
+All 36 applicable rules passed, including 25, 27, 28, 30 and 32. The archived
+1.51.0 receiver verified 395 of 395 posts including 218 bundle parts. The
+ordered inventory SHA-256 was
+`26d2c241ae3fdb7f9d5a3395d39043d49b41e9bf6b5a590930dc7e93ffe36917`.
+The queue was unchanged and nothing was submitted.
+
+All 14 disposable signed submissions with successful telemetry were refused.
+For each document we tested deletion, empty content, pending status, failure,
+a stale kernel and a contradiction. A failed capability check was also refused.
+The intact pair stopped at missing independent journey reviews. Publisher
+recognition, approved evidence and signed final submission remain outstanding.

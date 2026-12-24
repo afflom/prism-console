@@ -14,10 +14,11 @@ const {runtime}=doc('prism-workspace-source');
 const {workspaceEditor:desk,signingJourney:signing,handoffReview:handoffModel,services}=runtime;
 const caps=doc('runtime-capabilities');
 assert.equal(caps.hostToolchainRequired,false);
-assert.equal(caps.inPrismRuntimeComplete,false);
-assert.equal(caps.graphicalAuthoringOnly,false);
+const declared=process.argv[2]==='--declared-runtime';
+assert.equal(caps.inPrismRuntimeComplete,declared);
+assert.equal(caps.graphicalAuthoringOnly,declared);
 assert.equal(sha(assets['/artifacts/runtime-capabilities.json'].bodyText),
- 'a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672');
+ declared?'3a505032ca3a210f8fb998bb9277eefda2e3c55015e2fa0af9eb5ff591c5e02f':'a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672');
 for(const [area,names] of Object.entries({
  enrollment:['account.enrollment','account.authenticate','account.verifiedIdentity'],
  authority:['namespace.authority','authority.canMaintain','authority.ownsKey'],

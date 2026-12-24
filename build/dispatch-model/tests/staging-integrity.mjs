@@ -1,3 +1,4 @@
+import {reviewPins} from './measurement-images.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {inspectStaging} from '../verifier/staging.mjs';
@@ -12,7 +13,8 @@ export function challengeStaging(){
  if(measurement)assert.equal(record.bundleSha256,scope.reviewedChild);
  const result=inspectStaging(bundle,record,witness);
  assert.equal(result.assets,40);
- assert.equal(result.refused,1);
+ const declared=record.bundleSha256===reviewPins['declared-runtime'];
+ assert.equal(result.refused,declared?0:1);
  const accepted=record.files.flatMap(f=>f.parts).filter(x=>x.posted);
  assert.equal(accepted.length,result.written);
  assert.ok(accepted.length>result.assets);
@@ -35,8 +37,13 @@ export function challengeStaging(){
    'late envelope':s=>s.files.at(-1).parts.at(-1).posted=accepted[0].posted,
    'late signature':s=>s.files.at(-1).parts.at(-1).signature=accepted[1].signature,
    'unrecorded write':s=>s.writes++,
+   ...declared?{
+     'invented refusal':s=>s.failures.push([s.files[0].path,0,'UNEXPECTED_REFUSAL']),
+     'posted chunk marked refused':s=>s.files[0].parts[0].refusal='UNEXPECTED_REFUSAL'
+   }:{
    'missing refusal':s=>s.failures.pop(),
    'rejected chunk counted as written':s=>s.files.flatMap(x=>x.parts).find(r=>r.refusal).posted=accepted[0].posted,
+   },
    'operator substitution':(_,w)=>w.operatorPublicKey=corrupt(w.operatorPublicKey),
    'changed first envelope':(_,w)=>w.envelope.payload=corrupt(w.envelope.payload)
  };

@@ -1,3 +1,4 @@
+import {reviewPins} from './measurement-images.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {inspectStaging} from '../verifier/staging.mjs';
 import fs from 'node:fs';
@@ -339,8 +340,9 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
   console.log('Independent review of signed chunks',JSON.stringify(replay));
   fs.writeFileSync('build/stage-report.json',JSON.stringify(staged,null,2));
   console.log('Admission #10, rejected assets',JSON.stringify(failures));
-  assert.deepEqual(failures.map(([ap])=>ap),['/artifacts/runtime-capabilities.json']);
-  assert.match(failures[0][2],/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN/);
+  const declaredRuntime=staged.bundleSha256===reviewPins['declared-runtime'];
+  assert.deepEqual(failures.map(([ap])=>ap),declaredRuntime?[]:['/artifacts/runtime-capabilities.json']);
+  if(!declaredRuntime)assert.match(failures[0][2],/HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN/);
 
   // === PASS 11: Rekor DSSE Ed25519 + prepareKernelHead ===
   const rbody = capturedPosts[beforeStage];

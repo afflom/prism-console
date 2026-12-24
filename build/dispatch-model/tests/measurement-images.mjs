@@ -1,6 +1,7 @@
 // Local measurements only. A row binds both the exact bundle and its source.
 // The two historical size-only runs predate signed refusal replays.
 const images=new Map([
+ ['declared-runtime',['b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909','blake3:27d92e8bd10b2b442a1b453cf4f24a1623950395cca15f9e8f3a8d4415822fea']],
  ['enrollment',['3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1','blake3:c09fa3d5d208a49b8c82c96028b3497a8e8782dd4cdabb4783188bb30263bdc9']],
  ['shared-enrollment',['5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2','blake3:6aedd081c22a2ffca223088d50a92ed654b1d3899c68f40682dbd80d92e736ae']],
  ['reader-reset',['ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241','blake3:fc0809434853aad7abcce995a6e49d615e0eaa69c45947a7f03b7c9142b8a2f3']],

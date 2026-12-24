@@ -35,7 +35,7 @@ if(scoped){
  assert.equal(bytes+remaining,8388607);
  console.log({candidate:raw.length,withBothBodies:bytes,remaining,releaseReady:false});
  if(!ownerFixed){
-   // Negative rehearsal only. Prove that no other bytes changed before
+   // Local rehearsal only. Prove that no other bytes changed before
    // evaluating the exact two-body copy in the disconnected worker.
    const {compareAttachment}=await import('../verifier/evidence-binding.mjs');
    const {runAdmission}=await import('../verifier/evidence-review.mjs');
@@ -46,15 +46,16 @@ if(scoped){
    const admission=await runAdmission(copy,materialized.reviewSubject);
    const refused=admission.evaluations.filter(r=>!r.admissible).map(r=>r.rank);
    console.log({refused,verifiedCount:admission.verifiedCount,allPassed:admission.allPassed});
-   assert.deepEqual(fresh.failed,['runtime.accepted']);
-   assert.deepEqual(refused,[30,32]);
-   assert.equal(admission.allPassed,false);
-   assert.deepEqual(admission.contradictions.map(c=>c.code),['HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);
+   const declared=image==='declared-runtime';
+   assert.deepEqual(fresh.failed,declared?[]:['runtime.accepted']);
+   assert.deepEqual(refused,declared?[]:[30,32]);
+   assert.equal(admission.allPassed,declared);
+   assert.deepEqual(admission.contradictions.map(c=>c.code),declared?[]:['HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN','NON_GRAPHICAL_AUTHORING_FORBIDDEN']);
    const {refuseMeasurement}=await import('./measurement-submission.mjs');
    const refusedSigned=await refuseMeasurement({context:{...context,component,admission:review.admission},
      raw,copy,image,capabilityReport:JSON.parse(read(image+'-capability-transcript-report')).report});
    console.log('Signed local refusals with success telemetry',refusedSigned.length);
-   const summary={refusedSigned,scope:'Local measurement of a refused candidate. No signing or release approval.',
+   const summary={refusedSigned,scope:declared?'Local measurement only. Independent journeys and publisher signature pending.':'Local measurement of a refused candidate. No signing or release approval.',
      reviewedChild,anchor,measurement,capability:fresh,engines:report.engines,withBothBodies:bytes,
      remaining,subjectAfter:materialized.reviewSubjectBlake3,admission,releaseReady:false};
    writeFileSync('build/'+image+'-standards-conformance-witness.json',body);
