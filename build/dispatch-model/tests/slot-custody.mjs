@@ -1,12 +1,13 @@
 // Two further private edits of the disposable enrollment. Only redacted
 // outcomes leave the browser worker. Keep account and photo data in memory.
+import {memberTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
-export async function slotCustody({bundleBytes,installation,origin,memberDir,memberHandle,restart,files,engine}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotCustody({bundleBytes,installation,origin,memberDir,memberHandle,gateway,restart,files,engine}){
+ const transport=memberTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const store={writeCanonical:value=>{
@@ -24,6 +25,7 @@ export async function slotCustody({bundleBytes,installation,origin,memberDir,mem
      try{
        assert.equal(engine,'Chromium '+ctx.browser().version());
        const page=await ctx.newPage(),by=id=>page.locator('#'+id);
+       if(gateway)await page.route('**/*',transport.route);
        page.setDefaultTimeout(12000);
        await rec.attachPage(page,origin);
        await page.goto(origin+'/#home');

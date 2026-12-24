@@ -48,6 +48,7 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        const workspace=async()=>{
          const r=await transport.post(page,{data:{jsonrpc:'2.0',id:33,method:'tools/call',
            params:{name:'execute_graphql',arguments:{query:'{ workspace { version revision } }'}}}});
+         assert.equal(r.status(),200);
          rec.observeHeaders(new Headers(r.headers()));
          return (await r.json()).result.structuredContent.data.workspace;
        };
@@ -70,6 +71,7 @@ export async function slotPersonal({bundleBytes,origin,installation,files,engine
        const res=await transport.post(page,{headers:{authorization:headers.authorization,
          'x-uor-draft-key':headers['x-uor-draft-key']},data:{jsonrpc:'2.0',id:33,method:'tools/call',
            params:{name:'prism_workspace_draft',arguments:{action:'put',draftId:'hd-v020',prismModel:model,summary:'Personal Prism test'}}}});
+       assert.equal(res.status(),200);
        rec.observeHeaders(new Headers(res.headers()));
        const stored=(await res.json()).result.structuredContent;
        assert.equal(stored.stored,true,stored.code);

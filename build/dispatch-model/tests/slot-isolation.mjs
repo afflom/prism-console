@@ -1,11 +1,12 @@
 // Run while the isolated grant is active. No credential or account values go
 // into the evidence store. The unrelated namespace and inbox are fixtures.
+import {memberTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export async function slotIsolation({origin,subject,bundleBytes,store,engine,authorize,granted,privateValues}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotIsolation({origin,installation,gateway,subject,bundleBytes,store,engine,authorize,granted,privateValues}){
+ const transport=memberTransport({origin,installation,gateway});
  const spec=journeySpec(bundleBytes,'J-26-zero-trust-user-isolation-and-threat-model');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  try{
@@ -15,6 +16,7 @@ export async function slotIsolation({origin,subject,bundleBytes,store,engine,aut
      const ctx=await browser.newContext({serviceWorkers:'block'});
      try{
        const page=await ctx.newPage();
+       if(gateway)await page.route('**/*',transport.route);
        await rec.attachPage(page,origin);
        await page.goto(origin+'/#account');
        await page.locator('#prism-viewport-account').waitFor();
@@ -37,7 +39,7 @@ export async function slotIsolation({origin,subject,bundleBytes,store,engine,aut
        await granted(page,rec,true);
        const cross=[];
        for(const rpc of [gql('query($ns:String!){namespacePrisms(namespace:$ns)}',{ns:'uor://unrelated'}),inbox]){
-         const response=await page.request.post(origin+'/mcp',{headers:{authorization:authorize()},
+         const response=await transport.post(page,{headers:{authorization:authorize()},
            data:{jsonrpc:'2.0',id:26,...rpc},maxRedirects:0});
          rec.observeHeaders(new Headers(response.headers()));
          cross.push(response.status());
@@ -54,7 +56,7 @@ export async function slotIsolation({origin,subject,bundleBytes,store,engine,aut
          routes.push({path,status,disclosed:0});
        }
        assert.deepEqual(routes.map(r=>r.status),[401,200]);
-       const response=await page.request.post(origin+'/mcp',{data:{jsonrpc:'2.0',id:26,method:'tools/call',
+       const response=await transport.post(page,{data:{jsonrpc:'2.0',id:26,method:'tools/call',
          params:{name:'prism_compile',arguments:{action:'rebuild_workspace',context:{view:'bundle'}}}},
          maxRedirects:0,timeout:120000});
        rec.observeHeaders(new Headers(response.headers()));

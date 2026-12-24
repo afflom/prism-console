@@ -1,5 +1,6 @@
 // Disposable delegated contributors. Private keys, authorization headers and
 // exported account contents stay within this temporary browser run.
+import {memberTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -7,8 +8,8 @@ import {chromium} from 'playwright';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
-export async function slotAssistants({bundleBytes,installation,origin,memberDir,memberHandle,restart,files,engine}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotAssistants({bundleBytes,installation,origin,memberDir,memberHandle,gateway,restart,files,engine}){
+ const transport=memberTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const store={writeCanonical:value=>{
@@ -21,12 +22,12 @@ export async function slotAssistants({bundleBytes,installation,origin,memberDir,
    const agent=generateKeyPairSync('ed25519'),publicKeyRaw=agent.publicKey.export({format:'jwk'}).x;
    const alias=account?'vault-helper':'profile-helper',owner='uor://'+memberHandle;
    const authorize=()=>{
-     const message='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+     const message='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw,...(gateway?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
      return 'Bearer '+message+'.'+sign(null,Buffer.from(message),agent.privateKey).toString('base64url');
    };
    const granted=async(page,rec,expected)=>{
      const authorization=authorize();
-     const response=await page.request.post(origin+'/mcp',{headers:{authorization},data:{
+     const response=await transport.post(page,{headers:{authorization},data:{
        jsonrpc:'2.0',id:8,method:'tools/call',params:{name:'execute_graphql',arguments:{query:'{ whoAmI userAgents }'}}}});
      rec.observeHeaders(new Headers(response.headers()));
      assert.equal(response.status(),expected?200:401);
@@ -43,6 +44,7 @@ export async function slotAssistants({bundleBytes,installation,origin,memberDir,
      try{
        assert.equal(engine,'Chromium '+ctx.browser().version());
        const page=await ctx.newPage(),by=id=>page.locator('#'+id);
+       if(gateway)await page.route('**/*',transport.route);
        page.setDefaultTimeout(15000);
        await rec.attachPage(page,origin);
        await page.goto(origin+'/#home');
@@ -91,7 +93,7 @@ export async function slotAssistants({bundleBytes,installation,origin,memberDir,
        if(!write){
          if(!account){
            const {slotIsolation}=await import('./slot-isolation.mjs');
-           rows.push(await slotIsolation({origin,subject,bundleBytes,store,engine,authorize,granted,
+           rows.push(await slotIsolation({origin,installation,gateway,subject,bundleBytes,store,engine,authorize,granted,
              privateValues:[memberHandle,owner,before[0],publicKeyRaw]}));
          }
          await list.getByRole('button',{name:'Revoke'}).click();

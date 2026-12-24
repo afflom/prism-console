@@ -1,4 +1,5 @@
 // Private profile with the disposable enrollment fixture. No hosted writes.
+import {memberTransport} from './installed-browser.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {chromium} from 'playwright';
@@ -6,8 +7,8 @@ import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,
 import {canonical} from '../verifier/canonical.mjs';
 import {reviewHostedBrowser} from '../verifier/hosted-browser.mjs';
 
-export async function profileReplay({bundleBytes,installation,origin,memberDir,memberHandle,restart,executablePath}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function profileReplay({bundleBytes,installation,origin,memberDir,memberHandle,gateway,restart,executablePath}){
+ const transport=memberTransport({origin,installation,gateway});
  const subject=captureSubject(installation);
  assert.equal(sha(bundleBytes),subject.imageSha256);
  const spec=journeySpec(bundleBytes,'J-31-onboarding-profile-publish');
@@ -18,6 +19,7 @@ export async function profileReplay({bundleBytes,installation,origin,memberDir,m
    const ctx=await chromium.launchPersistentContext(memberDir,{executablePath,headless:true,serviceWorkers:'block',args:['--no-sandbox']});
    try{
      const page=await ctx.newPage();
+     if(gateway)await page.route('**/*',transport.route);
      page.setDefaultTimeout(15000);
      await rec.attachPage(page,origin);
      await page.goto("about:blank");
@@ -74,8 +76,9 @@ export async function profileReplay({bundleBytes,installation,origin,memberDir,m
  const browser=await chromium.launch({executablePath});
  try{
    const page=await browser.newPage({serviceWorkers:'block'});
+   if(gateway)await page.route('**/*',transport.route);
    await page.goto(origin+'/#home');
-   const response=await page.request.post(origin+'/mcp',{data:{jsonrpc:'2.0',id:31,method:'tools/call',
+   const response=await transport.post(page,{data:{jsonrpc:'2.0',id:31,method:'tools/call',
      params:{name:'execute_graphql',arguments:{query:'query($u:String!){resolveResource(uri:$u)}',variables:{u:owner+'/profile'}}}}});
    readbackRec.observeHeaders(new Headers(response.headers()));
    assert.equal(response.status(),403);

@@ -99,8 +99,8 @@ function checkMemberProfilePath(profile){
   return real;
 }
 
-function bearerFor(subject,publicKeyRaw,privateKey){
-  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+function bearerFor(subject,publicKeyRaw,privateKey,aud){
+  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(aud?{aud}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
   const message='uor1.'+claim;
   return 'Bearer '+message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
 }
@@ -137,10 +137,14 @@ export async function captureJ30({
   checkoutRoot:root=checkoutRoot,
   allowHttp=false,
   loopbackTls=null,
+  gateway=null,
   memberProfile=null,
   onBeforeReadback=async()=>{},
 }){
   const parsed=new URL(origin);
+  if(gateway)assert.ok(!allowHttp&&!loopbackTls);
+  const installed=gateway?(await import('./installed-browser.mjs')).browserTransport({origin,installation,gateway}):null;
+  const send=installed?(url,init)=>installed.send(new Request(url,init)):null;
   const transport=loopbackTls?(await import("./provider-loopback.mjs")).loopback(origin,loopbackTls.port,loopbackTls.cert,sha(bundleBytes)):null;
   if(!allowHttp){
     assert.equal(checkedOrigin(origin),installation.origin,'Hosted origin differs from verified installation');
@@ -176,6 +180,7 @@ export async function captureJ30({
       const version=context.browser()?.version()??'';
       engine='Chromium '+version;
       assert.match(engine,/^Chromium \d+(\.\d+){3}$/,'Unexpected Chromium version string: '+engine);
+      if(installed)await context.route('**/*',installed.route);
       const page=context.pages()[0]??await context.newPage();
       page.setDefaultTimeout(20000);
       await sessionRec.attachPage(page,baseOrigin);
@@ -242,6 +247,7 @@ export async function captureJ30({
       serviceWorkers:'block',
     });
     try{
+      if(installed)await context.route('**/*',installed.route);
       const page=context.pages()[0]??await context.newPage();
       page.setDefaultTimeout(20000);
       await readbackRec.attachPage(page,baseOrigin);
@@ -274,7 +280,7 @@ export async function captureJ30({
   const dupKey=crypto.generateKeyPairSync('ed25519');
   const dupPubRaw=dupKey.publicKey.export({format:'jwk'}).x;
   store.addForbidden(dupPubRaw);
-  const prep=await mcpGql(transport?.post??network,baseOrigin,readbackRec,
+  const prep=await mcpGql(send??transport?.post??network,baseOrigin,readbackRec,
     'query($h:String!,$p:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$p)}',
     {h:handle,p:dupPubRaw});
   const stmt=prep.sc?.data?.prepareAccountEnrollmentStatement;
@@ -285,11 +291,11 @@ export async function captureJ30({
     signatureBase64:crypto.sign(null,Buffer.from(stmt.paeBase64,'base64'),dupKey.privateKey).toString('base64'),
     publicKeyRaw:dupPubRaw,
   };
-  const dupReg=await mcpGql(transport?.post??network,baseOrigin,readbackRec,'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:dupEnv});
+  const dupReg=await mcpGql(send??transport?.post??network,baseOrigin,readbackRec,'mutation($d:JSON!){registerUserAccount(dsseEnvelope:$d)}',{d:dupEnv});
   assert.equal(dupReg.sc?.data,undefined,'Duplicate handle registration succeeded');
   assert.equal(dupReg.sc?.errors?.[0]?.extensions?.code,'HANDLE_ALREADY_CLAIMED','Unexpected duplicate error code');
-  const intruder=await mcpGql(transport?.post??network,baseOrigin,readbackRec,'{ whoAmI }',{},{
-    authorization:bearerFor(canonicalUri,dupPubRaw,dupKey.privateKey),
+  const intruder=await mcpGql(send??transport?.post??network,baseOrigin,readbackRec,'{ whoAmI }',{},{
+    authorization:bearerFor(canonicalUri,dupPubRaw,dupKey.privateKey,gateway?origin+'/mcp':null),
   });
   assert.ok(intruder.status===401||intruder.sc?.data?.whoAmI?.authenticated===false,
     'Duplicate key authenticated as the enrolled account');

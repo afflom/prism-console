@@ -1,14 +1,16 @@
 // MJ-38 on the same disposable publisher slot. The confirmation event uses a
 // synthetic witness. Neither checkpoint contents nor request bodies leave memory.
 import assert from 'node:assert/strict';
+import {checkedOrigin} from '../verifier/browser-installation.mjs';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {captureSubject,createSessionRecorder,journeySpec,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 
-export async function slotFlow({bundleBytes,origin,installation,restart,files}){
- assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+export async function slotFlow({bundleBytes,origin,installation,restart,files,gateway}){
+ if(gateway)assert.equal(origin,checkedOrigin(installation.origin));
+ else assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
  const subject=captureSubject(installation);
  assert.equal(subject.imageSha256,sha(bundleBytes));
  const spec=journeySpec(bundleBytes,'MJ-38');
@@ -20,6 +22,16 @@ export async function slotFlow({bundleBytes,origin,installation,restart,files}){
    const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
    try{
      const page=await browser.newPage({serviceWorkers:'block'});
+     if(gateway)await page.route('**/*',async route=>{
+       const req=route.request();
+       if(new URL(req.url()).origin!==origin)return route.abort();
+       const response=await gateway(new Request(req.url(),{
+         method:req.method(),headers:req.headers(),body:req.postDataBuffer()}));
+       assert.equal(response.headers.get('x-prism-installation'),subject.imageSha256);
+       assert.equal(response.headers.get('x-prism-ledger'),subject.ledger.ledgerSha256);
+       return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
+         body:Buffer.from(await response.arrayBuffer())});
+     });
      await rec.attachPage(page,origin);
      await page.goto(origin+'/mcp-manifest.json');
      const post=async(path,data)=>page.evaluate(async({path,data})=>{
