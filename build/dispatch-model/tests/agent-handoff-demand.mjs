@@ -143,7 +143,8 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  }finally{agent.close();await browser.close()}
  console.log('Agent responses',checked);
  successor.compare(plan);
- const reopened=await captureDraftReadback(slot,root,plan);
+ const reopened=await captureDraftReadback(slot,root,plan,
+   successor.sha256==='98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1');
  assert.equal(reopened.imageSha256,slot.imageSha256);
  assert.deepEqual(reopened.ledger,installed.ledger);
  assert.equal(reopened.parts,plan.uploadCount);

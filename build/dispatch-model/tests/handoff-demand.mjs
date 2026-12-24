@@ -1,12 +1,12 @@
 // Verify the first four J-29 steps on a disposable installation. A retained
 // member uploads from Chromium and reopens SCM across a worker restart.
-// An agent session can instead supply its saved plan. No submission.
+// An agent session can supply its saved plan and check the pending-evidence refusal.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
 import {createSessionRecorder,journeySpec,sha,assertRedacted} from '../verifier/browser-capture.mjs';
-export async function captureDraftReadback(slot,root,agentPlan){
+export async function captureDraftReadback(slot,root,agentPlan,checkPending=false){
  const {loadHostedDocument,waitForRestoredCustody,ensureEditorOpen}=await import(resolve(root,'tests/named-hosted.mjs'));
  const {origin,memberProfile,image:bundleBytes,installed:installation}=slot;
  const spec=journeySpec(bundleBytes,'J-29-zero-host-web-agent-release-handoff');
@@ -80,6 +80,38 @@ export async function captureDraftReadback(slot,root,agentPlan){
    assert.equal(proof.summary.parts,files.reduce((sum,f)=>sum+f.chunks.length,0));
    assert.equal(proof.summary.manifestSha256,sha(canonical(files)));
    assertRedacted(canonical(proof),[header.draftId,...files.flatMap(f=>f.chunks.map(c=>c.recordUuid))]);
+   if(checkPending){
+     assert.ok(agentPlan&&/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(origin));
+     assert.equal(sha(bundleBytes),'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294');
+     // Observe the actual button on the disposable ledger only. A request
+     // to stage even one record or submit the graph fails this control.
+     const writes=[];
+     page.on('request',request=>{
+       const operation=request.postData()?.match(/stageReleaseArtifact|submitGraphDelta|countersignReleaseArtifact/);
+       if(operation)writes.push(operation[0]);
+     });
+     await page.locator('#scm-drafts-status').evaluate(node=>{
+       const observer=new MutationObserver(records=>{
+         for(const record of records)for(const added of record.addedNodes){
+           const message=added.textContent;
+           if(message.startsWith('Submit draft failed: ')||message.startsWith('Submitted ')){
+             window.pendingReviewRefused=message.includes('Independent verification pending. No assets were staged.');
+             observer.disconnect();
+           }
+         }
+       });
+       observer.observe(node,{childList:true});
+     });
+     await card.getByRole('button',{name:'Sign & Submit to SCM'}).click();
+     await page.waitForFunction(()=>typeof window.pendingReviewRefused==='boolean');
+     assert.equal(await page.evaluate(()=>window.pendingReviewRefused),true);
+     await rec.flush();
+     assert.deepEqual(writes,[]);
+     assert.equal(rec.evidenceForStep(submit),null);
+     assert.equal(rec.responsesOffLedger,0);
+     assert.equal(rec.pageErrors.length,0);
+     console.log('J-29 independent verification pending. No staging or graph submission requests.');
+   }
    console.log('J-29 private readback',files.length,'files,',proof.summary.parts,'parts,',
      rec.ledgerHeaders.length,'ledger responses. No submission observed.');
    assert.ok(rec.ledgerHeaders.length>0);

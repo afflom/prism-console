@@ -2178,3 +2178,24 @@ Both layouts have 176 asset chunks. Removing nine required models leaves
 chunks, nine models, one index and one head. This projects the layout
 only. Each signature and receipt must bind its own bytes. Replacing the
 pending evidence documents changes the inputs and requires a fresh plan.
+
+### J-29 submit control on the pending successor
+
+Run on the same pair as the detached comparison with Chromium 156.0.8078.79
+and Node 24.22.3 from build/dispatch-model.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+export PRISM_DISPOSABLE_IMAGE_SHA256=23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs --candidate b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909 "$PWD"
+```
+
+The delegated SDK saved 30 private records. The independent build matched
+98ab664e, with 14 substitutions and 12 altered plans refused. After restart,
+Chromium reproduced five files from 29 parts and confirmed the review
+subject. Clicking **Sign & Submit to SCM** returned “Independent verification
+pending. No assets were staged.” The recorder checked 77 ledger responses
+through the refusal. No staging, countersign or graph submission request
+was observed after the click. No submission receipt exists. The first
+missing write is stageReleaseArtifact. This run used disposable custody
+on loopback and leaves J-29 incomplete.
