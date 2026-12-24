@@ -1,6 +1,10 @@
 // Local measurements only. A row binds both the exact bundle and its source.
 // The two historical size-only runs predate signed refusal replays.
 const images=new Map([
+ ['compact-successor',['b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03','blake3:3e51266fdfe3626d03ac1632acafb6c3bea53081dc374b0d5e8d06a066ea2d23']],
+ ['bound-successor',['8664246ea7d4819ac6131a976b0310ba4f9a92b5924f8d0abd35636e119aec8a','blake3:3835d913dbabdd7d4e40eaf5ac1350177eb645b7f73487a63ae10e6407870c65']],
+ ['bound-browser',['07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416','blake3:d06d9274674788c95d1bedff73f5e7828fa4ca30cb21a0edcfccda53a6072fea']],
+ ['parent-successor',['e74acbe89dddfbf19cce04747372356ac274e6a746294095d601d2a261107895','blake3:06d3a9c02951f85efc57abb5c4d0ac77621a116e82c8ceb6a8ffaacf9daedb6a']],
  ['signal-successor',['80a3fba7351298a8776130345d8ae9c9a9fa6cd0dc178cf41dc8bca1517d3c5f','blake3:01ed8ecc26589f3e92b77213d90d130c9489667fefaeb853512c24f2ef3bb7fb']],
  ['common-signal',['ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501','blake3:681b1fba94096854e0d4493c5c1a63883310fd1c4335b016dac21033557f9f28']],
  ['replay-successor',['f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd','blake3:3cb279c06ca5a839891cf97588dd4106b64caac0f1709d2ea7da47cbc747b039']],
@@ -58,6 +62,6 @@ export const reviewPins=Object.freeze({
 });
 
 // Expect all capabilities to pass only for these exact reviewed inputs.
-const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor'];
+const declared=['declared-runtime','declared-successor','common-host','common-replay','replay-successor','common-signal','signal-successor','parent-successor','bound-browser','bound-successor','compact-successor'];
 export const declaredImage=name=>declared.includes(name);
 export const declaredDigest=digest=>declared.some(name=>reviewPins[name]===digest);

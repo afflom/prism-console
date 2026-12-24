@@ -2421,3 +2421,24 @@ slots, private-only split-key JWKS isolation (2 OpenID keys / 1 MCP
 key), `providerTarget` preflight, all 4 cross-installation replays
 refused (`401`), and `d31e8ed8` unaudienced Chromium manager request
 refused (`401`).
+
+### Checkpoint and audience-bound measurement
+
+These are independent disposable measurements. The signed checkpoint
+successor e74acbe8 reproduces the same attachment bytes as the browser
+reviewer. The 07fe94c2 input is the checkpoint-mcp-browser output under
+the local name bound-browser.json. Each measurement includes only the
+two reviewed evidence documents. Neither authorizes a rollout.
+
+| Input | Attached SHA-256 | Bytes |
+| --- | --- | ---: |
+| parent-successor | 017d1c0e3e4584d4c0eee65561670a1123a965a3abc1663774e3e101858cc80f | 8,278,141 |
+| bound-browser | 0b2b8e72436a4f4c1f07f644f44e3e6252160603e0044c0d4d453fd8513d42a1 | 8,287,087 |
+
+Run `node tests/sdk-measurement-pair.mjs parent-successor` and
+`node tests/sdk-measurement-pair.mjs bound-browser` with their original
+inputs in build. Both pairs passed the attachment comparison. In a
+separate disposable publisher replay of the first pair, all 235 staged
+records were signed across four groups. The runner verified the kernel
+and 42 files through retirement and rollback. The bound-browser
+measurement verified 36 standards and 14 signed refusal cases.
