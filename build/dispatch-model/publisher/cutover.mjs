@@ -15,7 +15,16 @@ async function openImage(bytes){
  const decoded=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'publisher');
  assert.equal(decoded.chunkManifest.size,0);
  const compiled=await host.compileKernel(decoded.wasmBytes);
- return {host,decoded:{...decoded,manifest:doc.manifest},compiled};
+ let origins;
+ function verifyOrigin(origin){
+   if(!origins){
+     const source=decoded.assets.get('/artifacts/prism-workspace-source.json');
+     const {issuer,interop}=JSON.parse(new TextDecoder().decode(source.body)).runtime;
+     origins=[issuer.discovery.issuer,interop.audience];
+   }
+   assert.deepEqual(origins,[origin,origin]);
+ }
+ return {host,decoded:{...decoded,manifest:doc.manifest},compiled,verifyOrigin};
 }
 export function openCutover({origin,snapshot,selectServingBytes,onServed}){
  const site=new URL(origin);
@@ -24,9 +33,17 @@ export function openCutover({origin,snapshot,selectServingBytes,onServed}){
  assert.equal(typeof selectServingBytes,'function');
  let cache;
  function select(){
-   const {policy,archive,candidate,queue}=snapshot();
+   const {policy,archive,candidate,queue,identity}=snapshot();
    const bytes=selectServingBytes(policy,archive,candidate,queue);
-   return {bytes,key:sha(bytes),directory:policy.directory};
+   const key=sha(bytes);
+   // Optional operator-owned binding. Publish a new frozen object on
+   // rotation. Never take credentials from the queue or selected bytes.
+   if(identity!==undefined){
+     assert.ok(identity&&Object.isFrozen(identity)&&identity.issuerBinding&&identity.identityPeer);
+     assert.equal(identity.installation,key);
+     assert.equal(identity.origin,origin);
+   }
+   return {bytes,key,directory:policy.directory,identity};
  }
  return {async fetch(req){
    const url=new URL(req.url);
@@ -36,26 +53,33 @@ export function openCutover({origin,snapshot,selectServingBytes,onServed}){
      const chosen=select();
      if(cache?.key!==chosen.key)cache={key:chosen.key,image:openImage(chosen.bytes)};
      const entry=cache;
-     const {host,decoded,compiled}=await entry.image.catch(error=>{
+     const {host,decoded,compiled,verifyOrigin}=await entry.image.catch(error=>{
        if(cache===entry)cache=undefined;
        throw error;
      });
      // Opening a cold installation can span a route change.
      const current=select();
-     if(entry!==cache||current.key!==entry.key)return unavailable();
+     if(entry!==cache||current.key!==entry.key||chosen.identity!==current.identity)return unavailable();
      const {manifest,assets}=decoded;
      const dynamic=!['GET','HEAD'].includes(req.method)||manifest.dynamicPaths?.includes(url.pathname)||
        manifest.dynamicPrefixes?.some(p=>url.pathname.startsWith(p))||
        (manifest.previewParam&&url.searchParams.has(manifest.previewParam));
      let reply;
      if(dynamic){
-       reply=await host.runKernelRequest({...decoded,compiled,publisherDirectory:current.directory},null,req,url);
+       const inputs={...decoded,compiled,publisherDirectory:current.directory};
+       if(current.identity){
+         verifyOrigin(origin);
+         inputs.issuerBinding=current.identity.issuerBinding;
+         inputs.identityPeer=current.identity.identityPeer;
+       }
+       reply=await host.runKernelRequest(inputs,null,req,url);
      }else{
        const asset=assets.get(url.pathname==='/'?'/index.html':url.pathname);
        reply=asset?new Response(req.method==='HEAD'?null:asset.body,{headers:{'content-type':asset.contentType}}):
          new Response(null,{status:404});
      }
-     if(select().key!==entry.key)return unavailable();
+     const final=select();
+     if(final.key!==entry.key||current.identity!==final.identity)return unavailable();
      // Optional publisher audit. Hash the loaded bytes used for dispatch,
      // never the candidate descriptions or a mutable remote asset list.
      if(onServed)onServed({installation:entry.key,kernelSha256:sha(decoded.wasmBytes),

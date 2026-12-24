@@ -2072,3 +2072,31 @@ sign-in. The separate MCP authorization server metadata in the bundle
 still describes stable. The publisher evidence verifier requires a
 matching installation binding before it can accept a new origin. Do
 not carry forward review signatures or evidence from another digest.
+
+### Identity bindings at stable cutover
+
+After building common-host.json, run `node tests/cutover-identity.mjs`
+from build/dispatch-model. The offline test selects the pinned common
+image and the reconstructed 1.51.0 archive. It uses the fixture ledger,
+disposable issuer keys, SQLite grants and signed enrollment. The selected
+host advertised both issuer keys alongside the four namespace keys and
+verified four signed identity projections. Both warm and fresh workers
+advertised only the replacement issuer keys after rotation. Two changes
+during dispatch returned 503 without publishing a successful audit row.
+The archived route served its own keys after removal of the binding.
+
+In the publisher's atomic snapshot, set the optional top-level
+`identity` to a frozen object containing `installation` (the selected
+image SHA-256), `origin`, `issuerBinding` (the private PRISM_OPENID
+value) and `identityPeer` (PRISM_IDENTITY_PEER). Keep the same reference
+across reads until rotation. Replace the object atomically with its
+dependencies. Remove it in the same snapshot that restores the archive.
+Never serialize these values into a queue, receipt or public policy.
+The serving verifier still chooses the bytes. This dispatch test supplies
+its own selection and cannot demonstrate signed activation.
+
+On the private test slot, both sessions now share the same disposable
+holder key in addition to the same issuer keys. Cross-installation
+refusals still passed. Until the private MCP authorization server is
+bound, the slot refuses the stable OAuth metadata and bearer requests
+outside the identity routes with an uncacheable 503.
