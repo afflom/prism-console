@@ -23,9 +23,10 @@ import {fixtureDirectory} from './runtime.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
-const bytes=readFileSync('build/inventory-browser.json');
+const peer=process.argv.includes('--peer-inventory');
+const bytes=readFileSync(peer?'build/peer-inventory.json':'build/inventory-browser.json');
 const imageSha256=sha(bytes);
-assert.equal(imageSha256,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
+assert.equal(imageSha256,peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
 const archive=reconstructParent151();
 const parentSha256=sha(archive);
 const {model,keys}=await disposableIssuer();
@@ -44,6 +45,16 @@ try{
  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
  const authorizationKey=publicKey.export({format:'jwk'});
  const directory=fixtureDirectory();
+ const retention=process.argv.includes('--machine-capture');
+ const actors=new Map();
+ if(retention){
+   for(const subject of ['uor://afflom/agents/antigravity','uor://afflom','uor://bob']){
+     const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+     actors.set(subject,privateKey);
+     const role=subject==='uor://bob'?'contributor':'maintainer';
+     directory.issuedCertificates.push(...fixtureDirectory({subject,role,publicKey:{raw:publicKey.export({format:'jwk'}).x}}).issuedCertificates);
+   }
+ }
  let signed=0;
  const authorize=async msg=>{signed++;return sign(null,msg,privateKey).toString('base64url')};
  const baseConfig={review,packageDirectory,authorizationKey,modelBytes,oauthKeys,authorize,
@@ -99,7 +110,7 @@ try{
  if(staging>=0){
    const {localStaging}=await import(resolve(process.argv[staging+1],'tests/replay-staging.mjs'));
    const {stagingSuccessor}=await localStaging({root:process.cwd(),origin:model.origin,imageSha256,
-     ledgerSha256:pins.ledgerSha256,modelBytes,directory,doc:JSON.parse(bytes),compact:true,pins});
+     ledgerSha256:pins.ledgerSha256,modelBytes,directory,doc:JSON.parse(bytes),compact:true,peer,pins});
    baseConfig.stagingSuccessor=stagingSuccessor;
  }
  const op=materializedOperator(workspace,baseConfig);
@@ -139,6 +150,20 @@ try{
    console.log('Anonymous successor request refused',attachment.status);
    const regRes=await running.route.fetch(new Request(model.origin+'/oauth/register',{method:'POST'}));
    assert.equal(regRes.status,410);
+   if(retention){
+     const {runOperatorMachine}=await import('../publisher/operator-machine.mjs');
+     const {readMachineCapture}=await import('../publisher/machine-capture.mjs');
+     const {discoveryForHandoff}=await import('../verifier/installation-discovery.mjs');
+     const {reviewPublisherMachine}=await import('../verifier/publisher-machine.mjs');
+     const options={workspace,config:baseConfig,running};
+     await assert.rejects(runOperatorMachine({...options,signer:()=>Buffer.alloc(64)}),/Wrong machine signer/);
+     const captured=await runOperatorMachine({...options,signer:(id,message)=>sign(null,message,actors.get(id))});
+     const installation=discoveryForHandoff(bytes,readInstallation(workspace,baseConfig).installed,baseConfig);
+     const machine=readMachineCapture(workspace,captured.captureSha256);
+     const checked=await reviewPublisherMachine(bytes,machine.bytes,{installation,captureSha256:captured.captureSha256,jwksSha256:installation.jwksSha256});
+     assert.equal(sha(checked.result),captured.reviewSha256);
+     console.log('Operator capture reproduced independently',captured.reviewSha256);
+   }
    console.log('3. Resume, mount, signed installation.json export, and verifyHandoff passed');
  }finally{
    await running.stop();

@@ -3,10 +3,9 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
-import {fixtureDirectory} from './runtime.mjs';
 import {reviewPublisherMachine} from '../verifier/publisher-machine.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-export function signedSessions(installation,database,reopen){
+export function signedSessions(installation,database,reopen,{retained=false}={}){
  const {origin,ledger,requestSha256,packageManifestSha256,slotSha256,imageSha256}=installation;
  const environment={origin,ledger,requestSha256,packageManifestSha256,slotSha256};
  return {imageSha256,environment,async review(bytes,raw){
@@ -23,7 +22,7 @@ export function signedSessions(installation,database,reopen){
      const compile=WebAssembly.compile;
      try{
        if(next==='portable')WebAssembly.compile=undefined;
-       gateway=await reopen(fixtureDirectory(...directory));
+       gateway=retained?await reopen():await reopen((await import('./runtime.mjs')).fixtureDirectory(...directory));
      }finally{WebAssembly.compile=compile}
      engine=next;
      return {engine,cold:++cold,pid:process.pid,bundleSha256:imageSha256};

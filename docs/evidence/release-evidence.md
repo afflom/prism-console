@@ -469,10 +469,34 @@ to other branches refer to trusted build/dispatch-model directories.
 | bridge, journeys, stable | #35, #27 and #38 trusted code roots |
 | installation | #35 config with packageDirectory, modelBytes and trusted authorizationKey, active pins, and handoff with canonical receipt and recovery Buffers and detached signature |
 | browser | #27 indexBytes, independently pinned reviewPin, private load function and any successorBytes |
-| machine | Raw machine capture bytes and independent captureSha256 |
+| machine | Private operator workspace path in `workspace` or raw capture in `bytes`, plus independent `captureSha256` |
 | observations | Private directory with the five observationFiles defined in evidence-review.mjs |
 | capabilityReport | The independently regenerated transcript report's report field |
 | directory, reviewer, publicKey | Trusted publisher directory, maintainer URI and Ed25519 public KeyObject |
+
+For the retained operator path, call
+`runOperatorMachine({workspace,config,running,signer})` from
+`publisher/operator-machine.mjs` while the isolated workspace is active.
+Use the local workspace directory, materialized operator configuration
+and result of `startWorkspace`. Reserve this process for the capture
+during cold restarts, since the portable runner temporarily disables
+WebAssembly compilation and the session blocks external fetch.
+The synchronous `signer(subject,message)` returns an Ed25519 signature
+Buffer for the approved test identity using its existing key. It receives
+an audience-bound Testnet authentication message. Use only the enrolled
+operator, owner and foreign test subjects on that isolated installation.
+The capture runner does not issue certificates or change the directory.
+
+The callback checks the full two-engine replay, active selection and
+directory sequence before saving the private trace with mode 0600.
+Keep the workspace private (0700) and retain it through both commands.
+Return only `captureSha256` and `reviewSha256` to the reviewer. Independently
+confirm the capture digest through the operator channel, then supply
+`machine: {workspace, captureSha256}` in the private handoff module.
+Both invocations reopen and hash the capture, verify the installation
+signature and replay against the browser installation. The machine
+summary cannot substitute for the capture. The disposable common-package
+test does not retain a capture for this workflow.
 
 ```sh
 node verifier/release-evidence-handoff.mjs request "$pin" "$OPERATOR" "$NEW_DIR"

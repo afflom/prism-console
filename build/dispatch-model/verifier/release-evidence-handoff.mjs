@@ -91,7 +91,13 @@ export async function privateRevision(workspace){
 }
 
 async function replay(config,raw){
- const {bridge,journeys,installation,machine}=config;
+ const {bridge,journeys,installation}=config;
+ let {machine}=config;
+ if(machine.workspace!==undefined){
+   assert.ok(!Object.hasOwn(machine,'bytes'),'Ambiguous machine capture');
+   const {readMachineCapture}=await import('../publisher/machine-capture.mjs');
+   machine=readMachineCapture(machine.workspace,machine.captureSha256);
+ }
  const {verifyHandoff}=await import(pathToFileURL(resolve(bridge,'publisher/installation.mjs')));
  const receipt=verifyHandoff(installation.config,installation.pins,installation.handoff);
  const verified=discoveryForHandoff(raw,receipt,installation.config);

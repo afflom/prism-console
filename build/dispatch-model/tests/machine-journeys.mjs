@@ -74,6 +74,7 @@ assert.ok(/^[0-9a-f]{16}$/.test(runId)&&Number.isSafeInteger(base)&&base>=0);
 
 // Disposable identities. Only public keys reach the worker's fixture directory.
 function identity(subject,role){
+ if(signed?.identity)return signed.identity(subject,role);
  const {publicKey,privateKey}=generateKeyPairSync('ed25519'),raw=publicKey.export({format:'jwk'}).x;
  const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw:raw,...(signed?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return {subject,role,keySha256:sha(raw).slice(0,16),certificate:{subject,publicKey:{raw},...role==='maintainer'?{role}:{}},
