@@ -767,3 +767,24 @@ An unsigned head cannot be promoted or used as a staging receipt. After
 the runtime declaration and evidence change, use the new distribution
 and independently selected digest for both checks. The bundle references
 change even when the kernel code stays the same.
+
+## Live unsigned head with the 1.52.0 runtime declaration
+
+On 23 December 2026 the installed 1.51.0 publisher assembled the
+[unsigned head](declared-runtime-head.json) for the image built from
+main at 4bea3f5e. The archived receiver calculation matched the complete
+statement, payload, signing input and ordered references to all 217
+distribution parts. The live revision, executable and policy matched
+on both reads. Seven altered responses failed review.
+
+Use this branch’s dispatch-model directory, BRIDGE from main at
+4bea3f5e and IMAGE pointing to the original declared distribution.
+
+```sh
+pin=b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+node tests/parent-head.mjs "$BRIDGE" "$IMAGE" "$pin" --live
+```
+
+The 394 rows describe the expected inventory. No rows were posted
+or signed. The two pending evidence assets still need replacement.
+Recompute the head on the final bytes before checking staging receipts.
