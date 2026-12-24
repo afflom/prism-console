@@ -695,7 +695,7 @@ if(process.argv.includes('--detached')){
    auditHeadDigest:verifyRecovery(raw,parentArchiveBytes,old,entries),inventorySha256:sha(canonical(rows)),kernelSha256:sha(wasm)};
  // Result shape of the archived receiver's own prism_verify_testnet.
  const witness={allPassed:true,userAdmissible:true,userContradictions:[],plantedDefectsCaught:44,plantedDefectsTotal:44,
-   ruleTableRankCount:32,closureGates:19,specVersion:'1.51.0',admissionKernelVersion:'7.8.0',observerPatternActive:true};
+   ruleTableRankCount:41,closureGates:21,specVersion:'1.51.0',admissionKernelVersion:'7.8.0',observerPatternActive:true};
  const records={};
  const config={form:'detached',requiredApprovals:1,resolverKeys:[certs[2].publicKey.raw],
    readRehearsal:async()=>rehearsal,readReceipts:async()=>staged,readParentWitness:async()=>witness,
@@ -745,6 +745,24 @@ if(process.argv.includes('--detached')){
  assert.equal(result.assets,42);
  assert.equal(result.companions.length,3);
  assert.deepEqual(result.active,{records:234,issuers:[certs[2].subject]});
+ const route={mode:'reviewed',archiveSha256:sha(parentArchiveBytes),candidateUuid:main.candidateUuid,
+   parentRevision:request.expectedRevision,version:request.targetVersion,revision,releaseKappa,
+   receiver:request.receiver,inventorySha256:result.inventorySha256,compactInventorySha256:sha(records.transport.bytes)};
+ const policy={route,review:{request,candidateUuid:main.candidateUuid,bundleSha256:sha(raw)},
+   directory,required:1,transport:records.transport};
+ const detached={companions:records.companions,active:records.active,resolverKeys:new Set(config.resolverKeys)};
+ const serve=state=>selectServingBytes({...policy,detached:state},parentArchiveBytes,raw,records.queue);
+ assert.ok(serve(detached).equals(raw));
+ assert.throws(()=>serve(),/Missing detached release records/);
+ assert.throws(()=>serve({...detached,companions:records.companions.slice(1)}),/Companion count/);
+ const voted={...records.companions[0],approvals:records.queue.approvals};
+ assert.throws(()=>serve({...detached,companions:records.companions.with(0,voted)}),/never be approved/);
+ const absent=new Map(records.active);
+ absent.delete(request.stagedArtifacts[0].artifactUuid);
+ assert.throws(()=>serve({...detached,active:absent}),/Kernel head is not active/);
+ assert.throws(()=>serve({...detached,resolverKeys:new Set([certs[0].publicKey.raw])}),/Resolver would ignore/);
+ assert.ok(selectServingBytes({route:{mode:'archive',archiveSha256:sha(parentArchiveBytes)}},parentArchiveBytes).equals(parentArchiveBytes));
+ console.log('Detached serving verified with five refusals and independent archive recovery');
  await assert.rejects(()=>compare({readCompactTransport:undefined}),/requires its signed index/);
  await assert.rejects(()=>compare({readCompanions:async()=>records.companions.slice(1)}),/Companion count/);
  await assert.rejects(()=>compare({resolverKeys:[certs[0].publicKey.raw]}),/Resolver would ignore this signer/);

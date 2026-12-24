@@ -173,7 +173,7 @@ export function inspectCandidate(request,directory,{candidateUuid,candidate}){
  assert.ok(request.stagedArtifacts?.length>1,'Graph-only proposal');
  const receiver=resolveReceiver(request.receiver);
  assertReceiverRows(request.stagedArtifacts,receiver);
- const {statement,actor}=openSigned(candidate,directory,request.form?stagers:maintainer);
+ const {statement,actor}=openSigned(candidate,directory,resolveForm(request.form,receiver)?stagers:maintainer);
  const {expectedRevision,operations,summary,targetVersion,stagedArtifacts}=request;
  const release=reviewCandidate(statement,namespace,expectedRevision,operations,summary,targetVersion,stagedArtifacts);
  return {release,actor,receiver};

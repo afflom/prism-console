@@ -4,10 +4,11 @@
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {canonical} from './canonical.mjs';
+import {reviewDetached} from './detached-review.mjs';
 import {reviewCompactQueue,reviewQueue} from './stable-release.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 
-export function selectServingBytes({route,review,directory,required,transport},archive,candidate,queue){
+export function selectServingBytes({route,review,directory,required,transport,detached},archive,candidate,queue){
  const old=Buffer.from(archive);
  assert.equal(sha(old),route.archiveSha256,'Unavailable recovery installation');
  if(route.mode==='archive'){
@@ -23,7 +24,14 @@ export function selectServingBytes({route,review,directory,required,transport},a
  let release;
  if(transport!==undefined){
    assert.equal(sha(raw),review.bundleSha256,'Wrong reviewed installation');
-   release=reviewCompactQueue(raw,review.request,directory,transport,queue,required);
+   if(review.request.form==='detached'){
+     // Recheck the same publisher snapshot here even when no CLI comparison ran.
+     assert.ok(detached,'Missing detached release records');
+     assert.ok(queue.promotion,'Promotion required before serving');
+     const {companions,active,resolverKeys}=detached;
+     release=reviewDetached({raw,request:review.request,directory,transport,queue,
+       companions,active,resolverKeys,head:true},required);
+   }else release=reviewCompactQueue(raw,review.request,directory,transport,queue,required);
    assert.equal(release.promotionVerified,true,'Promotion required before serving');
    assert.equal(release.candidateRevision,route.revision);
    assert.equal(release.inventorySha256,route.inventorySha256);

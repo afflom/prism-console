@@ -1127,3 +1127,17 @@ approval or promotion for each companion.
 These checks grant no authority to sign. They do not add a browser action for
 this sequence, a live rollback or an approval quorum. No live staging,
 signing, submission, promotion or deployment occurred.
+
+### Serving a detached release
+
+For a reviewed detached route, the publisher supplies `policy.detached` with the
+companion queues (`companions`), active record map (`active`) and trusted resolver
+key set (`resolverKeys`) from the same snapshot as the release queue. The
+`openCutover` selector independently rechecks those records, including the active
+head, on each selection. The command passes the snapshot it already compared.
+
+The `tests/stable-release.mjs` run with `--detached` checks the promoted fixture
+and refuses missing detached inputs, a missing companion, an approved companion,
+an absent head and an untrusted resolver key. The retained archive remains
+selectable without the new release's records. These checks use isolated signatures.
+They do not attest to live activation.

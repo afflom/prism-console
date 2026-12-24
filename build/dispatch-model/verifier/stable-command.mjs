@@ -81,14 +81,18 @@ export async function prepare(config,pin){
  const inputs=await verifiedInputs(config,pin);
  return (await replayPrepared({...inputs,config})).request;
 }
-async function reviewSelected({raw,request,directory,queue,transport,config,activated}){
+async function detachedRecords(request,transport,config){
+ if(!request.form)return;
+ assert.ok(transport,'Detached release requires its signed index');
+ return {companions:await config.readCompanions(),active:await config.readActive(),resolverKeys:new Set(config.resolverKeys)};
+}
+async function reviewSelected({raw,request,directory,queue,transport,config,activated,detached}){
  const required=config.requiredApprovals;
  if(!request.form)return transport!==undefined
    ?reviewCompactQueue(raw,request,directory,transport,queue,required)
    :reviewQueue(request,directory,queue,required);
- assert.ok(transport,'Detached release requires its signed index');
- const [companions,active]=[await config.readCompanions(),await config.readActive()];
- const input={raw,request,directory,transport,queue,companions,active,resolverKeys:new Set(config.resolverKeys)};
+ const {companions,active,resolverKeys}=detached??await detachedRecords(request,transport,config);
+ const input={raw,request,directory,transport,queue,companions,active,resolverKeys};
  if(!activated&&queue.status==='ready_to_sign')return inspectDetached({...input,submissionUuid:await config.readSubmission()});
  return reviewDetached({...input,head:activated||active.has(request.stagedArtifacts[0].artifactUuid)},required);
 }
@@ -101,7 +105,8 @@ export async function comparePrepared({raw,review,directory,config,requestBytes,
  assert.ok(Buffer.from(canonical(request)).equals(requestBytes),'Unsigned request changed');
  const queue=await config.readQueue();
  const transport=typeof config.readCompactTransport==='function'?await config.readCompactTransport(sha(raw),request):undefined;
- const release=await reviewSelected({raw,request,directory,queue,transport,config,activated:true});
+ const detached=await detachedRecords(request,transport,config);
+ const release=await reviewSelected({raw,request,directory,queue,transport,config,activated:true,detached});
  assert.equal(release.receiver,'1.51.0');
  const gateReview={request,candidateUuid:queue.candidateUuid,bundleSha256:sha(raw)};
  const archiveRoute={mode:'archive',archiveSha256:retained.live.bundleSha256};
@@ -120,9 +125,9 @@ export async function comparePrepared({raw,review,directory,config,requestBytes,
    receiver:release.receiver,
    ...(compactInventorySha256!==undefined?{compactInventorySha256}:{}),
  };
- assert.ok(selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport},retained.rollback,raw,queue).equals(raw),
+ assert.ok(selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport,detached},retained.rollback,raw,queue).equals(raw),
    'Reviewed serving gate did not select candidate bytes');
- assert.throws(()=>selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport},retained.rollback,raw,{...queue,promotion:undefined}),
+ assert.throws(()=>selectServingBytes({route:reviewedRoute,review:gateReview,directory,required:config.requiredApprovals,transport,detached},retained.rollback,raw,{...queue,promotion:undefined}),
    /Promotion required before serving/);
  const {browser,mcp}=await config.readActivated();
  assert.notEqual(browser.version,retained.live.version,'Activated browser stayed on parent version');
