@@ -15,13 +15,53 @@ const scope='bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#'
 // Only a maintainer can activate, approve or promote. In the detached form an
 // operator may stage and propose, as the archived receiver allows.
 const maintainer=['maintainer'],stagers=['maintainer','operator'];
+// For detached staging only. Both inputs come from the trusted publisher
+// directory snapshot, never from the proposal or the staged receipt. The
+// active owner readback binds the current grant rather than just a past key.
+function delegatedStager(directory,key){
+ const {active,receipt}=directory.stagingDelegation;
+ assert.equal(active.liveConnected,true);
+ assert.ok(active.revoked===undefined||active.revoked===false);
+ assert.match(active.delegationUuid,/^[a-f0-9]{80}$/);
+ assert.equal(receipt.artifactUuid,active.delegationUuid);
+ const {statement,actor}=openSigned(receipt.envelope,directory);
+ const g=statement.predicate;
+ assert.equal(statement._type,'https://in-toto.io/Statement/v1');
+ assert.equal(statement.predicateType,'https://uor.foundation/predicates/agent-delegation/v1');
+ assert.deepEqual(statement.subject,[
+   {name:namespace,digest:{sha256:sha(namespace+'#pure-kappa-ledger-v1')}},
+   {name:g.agentUri,digest:{sha256:sha(canonical(g))}},
+ ]);
+ const {delegationKappa,...fields}=g;
+ assert.equal(delegationKappa,b3(Buffer.from(canonical(fields))));
+ assert.equal(g.type,'uor.agent.delegation.v1');
+ assert.equal(g.delegatorUri,actor);
+ assert.match(g.agentAlias,/^[a-z0-9][a-z0-9.-]*$/);
+ assert.equal(g.agentUri,actor+'/agents/'+g.agentAlias);
+ assert.equal(g.agentPublicKeyRaw,key);
+ assert.equal(g.role,'operator');
+ assert.equal(g.expiresAt,0); // Only the non-expiring parent grant format is supported here.
+ assert.ok(Array.isArray(g.scopes)&&g.scopes.includes('graph:submit')&&g.scopes.includes('artifacts:read'));
+ assert.ok(Array.isArray(g.authorizedResources)&&g.authorizedResources.some(r=>r===namespace||r==='uor://uor/*'));
+ assert.equal(active.agent,g.agentUri);
+ for(const field of ['agentAlias','agentPublicKeyRaw','role','delegatorUri','delegationKappa','scopes','authorizedResources'])
+   assert.deepEqual(active[field],g[field]);
+ assert.ok(!directory.issuedCertificates.some(x=>x.certificate.subject===g.agentUri));
+ return g.agentUri;
+}
 export function openSigned(envelope,directory,roles=maintainer){
  const {publicKeyRaw,payloadBase64,payloadType,signatureBase64}=envelope;
  assert.equal(directory.publisher,'uor://uor.foundation');
  const matches=directory.issuedCertificates.map(x=>x.certificate).filter(c=>c.publicKey.raw===publicKeyRaw);
- assert.equal(matches.length,1);
- const [cert]=matches;
- assert.ok(cert.subject&&roles.includes(cert.role)&&cert.revoked===false&&cert.issuer===directory.publisher);
+ let actor;
+ if(!matches.length&&roles===stagers&&directory.stagingDelegation){
+   actor=delegatedStager(directory,publicKeyRaw);
+ }else{
+   assert.equal(matches.length,1);
+   const [cert]=matches;
+   assert.ok(cert.subject&&roles.includes(cert.role)&&cert.revoked===false&&cert.issuer===directory.publisher);
+   actor=cert.subject;
+ }
  assert.equal(payloadType,'application/vnd.in-toto+json');
  const payload=Buffer.from(payloadBase64,'base64');
  const message=Buffer.concat([Buffer.from('DSSEv1 28 '+payloadType+' '+payload.length+' '),payload]);
@@ -30,7 +70,7 @@ export function openSigned(envelope,directory,roles=maintainer){
  assert.ok(verify(null,message,key,Buffer.from(signatureBase64,'base64')),'Invalid signature');
  const statement=JSON.parse(payload);
  assert.ok(Buffer.from(JSON.stringify(statement)).equals(payload),'Ambiguous statement');
- return {statement,actor:cert.subject};
+ return {statement,actor};
 }
 export function* stageInputs(raw){
  const bundle=JSON.parse(raw);

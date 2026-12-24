@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
+import {inspectCandidate,openStaged,openSigned,stageInputs,inventoryTransport,detachedArchive,detachedInventory,parentInventory,compactRows,reviewQueue,
  inspectCompactQueue} from '../verifier/stable-release.mjs';
 import {detachedProposals,inspectDetached,parentSignal,reviewDetached} from '../verifier/detached-review.mjs';
 import {prepareDetachedGroups,checkPreparation} from '../verifier/detached-preparation.mjs';
@@ -38,8 +38,8 @@ export async function measuredHandoff(make,host){
  const concern=concernFor(raw,{finalBundleSha256:pin,
    reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'});
 
- async function setup(){
-   const h=make(archive,{split:true}),assets=[],uuids=[];
+ async function stage(h){
+   const assets=[],uuids=[];
    for(const part of stageInputs(raw)){
      if(part.path===kernelPath)break;
      const bytes=Buffer.from(part.uorcChunkBase64,'base64').subarray(-32-part.rawBytes,-32);
@@ -48,7 +48,99 @@ export async function measuredHandoff(make,host){
    const {kernelRows,headRow}=await h.stageKernel(assets,0,true);
    for(const r of [headRow,...assets,...kernelRows])uuids.push(r.artifactUuid);
    const receipts=uuids.map(u=>receipt(h,u));
-   const rows=detachedInventory(raw,receipts,h.directory);
+   return receipts;
+ }
+
+ if(process.argv.includes('--delegated')){
+   // Authenticate by a registered delegation only. A direct certificate for
+   // the same key would change the role the archived receiver reports.
+   const h=make(archive,{split:true,delegated:true});
+   try{
+     const owner='fixture-780-approver',agent='release',uri='uor://'+owner+'/agents/'+agent;
+     const prep=await h.reviewGql('mutation($o:String!,$a:String!,$pk:String!,$rl:String){'+
+       'prepareAgentDelegationStatement(ownerAlias:$o,agentAlias:$a,agentPublicKeyRaw:$pk,role:$rl)}',
+       {o:owner,a:agent,pk:h.publicKeyRaw,rl:'operator'});
+     const d=h.signed(prep.data.prepareAgentDelegationStatement.payloadBase64,true);
+     const reg=await h.reviewGql('mutation($d:JSON!){registerAgentDelegation(dsseEnvelope:$d)}',{d});
+     const grant=reg.data.registerAgentDelegation;
+     assert.equal(grant.registered,true);
+     const {statement,actor}=openSigned(receipt(h,grant.delegationUuid).envelope,h.directory);
+     assert.equal(actor,'uor://'+owner);
+     assert.equal(statement.predicate.agentUri,uri);
+     assert.equal(statement.predicate.agentPublicKeyRaw,h.publicKeyRaw);
+     assert.equal(statement.predicate.delegationKappa,grant.delegationKappa);
+     assert.ok(statement.predicate.scopes.includes('graph:submit'));
+     assert.ok(statement.predicate.authorizedResources.includes('uor://uor/containers'));
+     const who=(await h.call('who_am_i')).sc;
+     assert.deepEqual([who.authenticated,who.uri,who.role,who.isDelegatedAgent,who.isMaintainer,who.delegatorUri],
+       [true,uri,'operator',true,false,actor]);
+     const reviewer=(await h.call('who_am_i',{},true)).sc;
+     assert.deepEqual([reviewer.authenticated,reviewer.uri,reviewer.role],[true,actor,'maintainer']);
+     const receipts=await stage(h);
+     assert.equal(receipts.length,233);
+     // The issuer certificate alone does not authenticate a staged agent key.
+     assert.throws(()=>detachedInventory(raw,receipts,h.directory),assert.AssertionError);
+     // Model the trusted userAgents row from this session's signed
+     // registration and the independent receiver identity response.
+     const active={agent:who.uri,agentAlias:agent,agentPublicKeyRaw:grant.agentPublicKeyRaw,
+       delegatorUri:who.delegatorUri,role:who.role,liveConnected:who.authenticated,scopes:grant.scopes,
+       authorizedResources:who.authorizedResources,delegationKappa:grant.delegationKappa,delegationUuid:grant.delegationUuid};
+     const directory={...h.directory,stagingDelegation:{active,receipt:receipt(h,grant.delegationUuid)}};
+     const staged=receipts[0].envelope;
+     for(const change of [{liveConnected:false},{revoked:true},{role:'maintainer'},{delegationKappa:'old'},
+       {delegationUuid:'0'.repeat(80)},{agentPublicKeyRaw:h.servingKey},{delegatorUri:uri},
+       {authorizedResources:[]},{scopes:[]}]){
+       const bad={...directory,stagingDelegation:{...directory.stagingDelegation,active:{...active,...change}}};
+       assert.throws(()=>openStaged(staged,bad),assert.AssertionError);
+     }
+     const forged=structuredClone(directory);
+     forged.stagingDelegation.receipt.envelope.signatureBase64='';
+     assert.throws(()=>openStaged(staged,forged),/Invalid signature/);
+     const revoked=structuredClone(directory);
+     revoked.issuedCertificates[0].certificate.revoked=true;
+     assert.throws(()=>openStaged(staged,revoked),assert.AssertionError);
+     assert.throws(()=>openSigned(staged,directory),assert.AssertionError);
+     const {request,transport}=await plan(h,receipts,directory);
+     const prepared=await prepareDetachedGroups(raw,request,directory,transport,h.gql);
+     const {groups}=prepared;
+     const {signingPlan}=await import('../verifier/signing-plan.mjs');
+     const forSigner=key=>signingPlan(raw,request,directory,transport,prepared,[key]);
+     assert.throws(()=>forSigner(h.publicKeyRaw),/not a maintainer/);
+     const records=forSigner(h.servingKey).groups.flatMap(g=>g.records);
+     assert.equal(records.length,234);
+     assert.deepEqual(records.filter(r=>r.head),[records.at(-1)]);
+     assert.deepEqual(groups.map(x=>x.variables.stagedArtifacts.length),[60,60,47,67]);
+     const first=groups[0].variables;
+     const result=await h.submitPermutation('delegated',first.operations,await h.queue(),
+       first.stagedArtifacts,first.targetVersion,first.summary);
+     assert.deepEqual([result.accepted,result.postsDelta,result.admittedStatus],[true,1,'ready_to_sign']);
+     const p=(await h.queue()).releaseProposals[0].candidateUuid,u=first.stagedArtifacts[0].artifactUuid;
+     const candidate=receipt(h,p).envelope;
+     assert.equal(inspectCandidate({...request,...first},directory,{candidateUuid:p,candidate}).actor,uri);
+     assert.throws(()=>openSigned(candidate,directory),assert.AssertionError);
+     async function countersign(reviewing){
+       const invoke=fixtureMutations(reviewing?{gql:h.reviewGql}:h);
+       const prep=await invoke('prepareArtifactCountersignStatement',',artifactUuid:$u',{p,u});
+       await invoke('countersignReleaseArtifact',',artifactUuid:$u,dsseEnvelope:$d',
+         {p,u,d:h.signed(prep.payloadBase64,reviewing)});
+     }
+     const count=h.rekorDb.size;
+     await assert.rejects(countersign(false),/countersignReleaseArtifact .*OPERATOR_PATCH_VERSION_ONLY/);
+     assert.equal(h.rekorDb.size,count);
+     await countersign(true);
+     assert.equal(h.rekorDb.size,count+1);
+     console.log('Offline delegated operator staged 233 records and proposed 60. Only maintainer countersigned.');
+   }finally{h.close();}
+   return;
+ }
+
+ async function setup(){
+   const h=make(archive,{split:true});
+   const receipts=await stage(h);
+   return plan(h,receipts,h.directory);
+ }
+ async function plan(h,receipts,directory){
+   const rows=detachedInventory(raw,receipts,directory);
    const {parts,bytes}=inventoryTransport(archive,rows);
    assert.equal(parts.length,1);
    const ref=await h.stageChunk({path:parts[0].path,contentType:parts[0].contentType,bytes,chunkIndex:0,chunkCount:1});
@@ -58,7 +150,7 @@ export async function measuredHandoff(make,host){
    const {workspace}=await h.queue();
    const request={expectedRevision:workspace.revision,operations:[concern,parentSignal(raw,witness)],
      summary:h.summary,targetVersion:'1.52.0',stagedArtifacts:rows,receiver:'1.51.0',form:'detached'};
-   return {h,rows,receipts,transport,request,witness,directory:h.directory,...detachedProposals(raw,request,h.directory,transport)};
+   return {h,rows,receipts,transport,request,witness,directory,...detachedProposals(raw,request,directory,transport)};
  }
  const submit=async(s,label,rows)=>s.h.submitPermutation(label,s.request.operations,await s.h.queue(),rows);
  const show=({label,rows,payloadBytes,accepted,admittedStatus,errorMessage})=>({label,rows,payloadBytes,accepted,admittedStatus,errorMessage});

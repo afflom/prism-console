@@ -35,7 +35,7 @@ const host=await loadHost(shimText);
 const decoded=await host.decodeKernelBundle(blob,null,sha(wasm),0,new Set(),'archive-780');
 const compiled=await host.compileKernel(decoded.wasmBytes);
 
-function makeLedgerHarness(target=archive,{split=false}={}){
+function makeLedgerHarness(target=archive,{split=false,delegated=false}={}){
   const targetWasm=Buffer.from(JSON.parse(target).wasmBase64,"base64");
   const rekorDb=new Map();
   const rekorIndex=new Map();
@@ -45,7 +45,8 @@ function makeLedgerHarness(target=archive,{split=false}={}){
   let logSeq=100;
   const {privateKey,publicKey}=generateKeyPairSync('ed25519');
   const publicKeyRaw=publicKey.export({format:'jwk'}).x;
-  const subject='uor://fixture-780-control';
+  assert.ok(!delegated||split);
+  const subject=delegated?'uor://fixture-780-approver/agents/release':'uor://fixture-780-control';
   const certificate={subject,publicKey:{raw:publicKeyRaw},issuer:'uor://uor.foundation',role:'maintainer',
     revoked:false,attestedClaims:[{role:'maintainer',issuer:'uor://uor'}]};
   const approver=generateKeyPairSync('ed25519');
@@ -56,7 +57,7 @@ function makeLedgerHarness(target=archive,{split=false}={}){
     certificate.attestedClaims=[{role:'operator',issuer:'uor://uor'}];
   }
   const servingKey=split?approverRaw:publicKeyRaw;
-  const directory=fixtureDirectory(certificate,...((split||process.argv.includes('--guard')||requireSafe)?[second]:[]));
+  const directory=delegated?fixtureDirectory(second):fixtureDirectory(certificate,...((split||process.argv.includes('--guard')||requireSafe)?[second]:[]));
   const issuedCertificates=directory.issuedCertificates;
   const assets=new Map(decoded.assets);
   for(const [assetPath,meta] of Object.entries(blob.chunkManifest??{})){
@@ -254,7 +255,7 @@ function makeLedgerHarness(target=archive,{split=false}={}){
       emissionReceipt:hp.emissionReceipt,
       admissionSealSha256:hp.admissionSealSha256,
     };
-    assert.equal(posts.length,assetRows.length+kernelCount+1+batches);
+    assert.equal(posts.length,assetRows.length+kernelCount+1+batches+Number(delegated));
     const before=await queue();
     assert.equal(before.releaseProposals.length,batches);
     return {assetRows,kernelRows,headRow,before};

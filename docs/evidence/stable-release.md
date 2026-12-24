@@ -1279,3 +1279,40 @@ route for recovery, so do both in one change.
 A person with two maintainer keys, the real ledger's timing and rate limits,
 the signing-plan command with a real operator module and any live use are
 not covered.
+
+## Delegated operator on the 1.51.0 receiver
+
+Run from build/dispatch-model with the measured 497f1c97 distribution above.
+
+```sh
+node tests/parent-receiver-control.mjs --measured-runtime --review --delegated
+```
+
+The direct certificate fixture in the separate proposer control does not
+exercise agent registration. This replay registers a maintainer-signed
+operator grant on the archived receiver with disposable keys. It checks
+both identities through who_am_i. The issuer directory alone cannot verify
+the staged agent signatures.
+
+For a delegated stager the trusted publisher directory for the detached
+handoff must include `stagingDelegation` before independent review. Its
+`active` field is the current connected operator row read independently
+from the owner's authenticated userAgents response. Its `receipt` contains
+the matching delegation UUID as `artifactUuid` and the signed ledger
+`envelope`. Read both from the publisher and ledger independently of the
+candidate. Refresh the active row before submission. A missing or changed
+grant requires fresh verification. The release evidence binds the directory
+digest and preparation checks the parent directory against that snapshot.
+This check covers the non-expiring operator grant used by the parent.
+Activation, approval and promotion still require a maintainer certificate.
+
+The offline control models the active row from the registration response
+and receiver identity. It verifies all 233 staged records plus the index,
+prepares groups of 60, 60, 47 and 67 and checks the 234-record signing
+plan. Only the maintainer can be the signer, and the sole kernel head
+comes last. The test submits only the first file
+group to the in-memory ledger. It verifies the proposer on readback,
+checks that the refused operator countersign adds no entry and that a
+maintainer countersign adds one. It also checks rejection of disconnected,
+revoked, mismatched and tampered credentials. No live owner projection,
+release signatures or deployment are established by this replay.
