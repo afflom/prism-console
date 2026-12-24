@@ -65,3 +65,32 @@ transaction and two error callbacks on this image. All earlier reviews
 remain. Twelve digest or location substitutions and three changed
 helpers failed. This component has 741 reviewed and 74 open sites, 12
 of them in ISSUER. These checks do not establish live provider sign-in.
+
+## Shared exchange and recovery
+
+From c915ebac run the following local checks.
+
+```sh
+node bootstrap/measured-operands.mjs --shared-exchange
+node tests/stage.mjs --bundle build/shared-exchange.json
+node tests/issuer-exchange.mjs --shared-exchange
+node tests/issuer-exchange.mjs --shared-exchange --compiler
+node tests/issuer-pages.mjs 4000 --shared-exchange
+node tests/issuer-browser-review.mjs --shared-exchange
+node tests/issuer-browser-review.mjs --shared-exchange --renamed
+node tests/recovery-browser.mjs --shared-exchange
+```
+
+Both engines emitted a33da371a5eedf90037141f81d626571573e488fa0d9d70fe9628ecce285f457
+(8,209,405 bytes, 179,202 free). Each staged 17 chunks and passed 86 checks.
+The controller remained identical. The issuer test rejected the stale parent
+guard, 12 digest and position mutations, and three altered helpers. All six
+reviewed exchange sites and the recovery renderer matched on this worker.
+The initial count was 769 reviewed, 29 open, zero open in ISSUER.
+
+All 4,000 paired sessions matched. Verification covered 330 EdDSA signatures
+and 294 RS256 signatures. All 93 spent codes were refused on repeat.
+Chromium verified both approval pages with default and renamed fields.
+The recovery page retained the checked display, renderer and release model,
+accepted a duplicate chunk before the head and stopped on a failed chunk.
+All requests were intercepted. No live grants or submissions were made.

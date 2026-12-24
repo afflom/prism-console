@@ -9,14 +9,16 @@ import {fixtureDirectory,loadHost} from './runtime.mjs';
 const args=process.argv.slice(2),joined=args.includes('--transport'),rules=args.includes('--rules'),count=Number(args.find(a=>/^\d+$/.test(a))??6000);
 const edge='/artifacts/edge-translator-shim.js',b64=x=>Buffer.from(x).toString('base64url'),sha=x=>createHash('sha256').update(x).digest('hex');
 const grants=args.includes('--grant-policy');
-const exchange=args.includes('--issuer-exchange');
+import {recoveryPolicyImage,sharedExchangeImage} from '../verifier/proposal-decisions.mjs';
+const shared=args.includes('--shared-exchange');
+const exchange=shared||args.includes('--issuer-exchange');
 if(exchange)assert.ok(!rules&&!grants&&!joined);
-const beforeRaw=readFileSync(exchange||grants?'build/shared-enrollment.json':joined?'build/account-transport.json':'build/combined-account-views.json');
+const beforeRaw=readFileSync(shared?'build/recovery-policy.json':exchange||grants?'build/shared-enrollment.json':joined?'build/account-transport.json':'build/combined-account-views.json');
 const before=JSON.parse(beforeRaw).assets[edge].bodyText;
-const raw=readFileSync(exchange?'build/issuer-exchange.json':grants?'build/grant-policy.json':joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
+const raw=readFileSync(shared?'build/shared-exchange.json':exchange?'build/issuer-exchange.json':grants?'build/grant-policy.json':joined?'build/issuer-transport.json':'build/issuer-pages.json'),after=JSON.parse(raw).assets[edge].bodyText;
 if(exchange){
- assert.equal(sha(beforeRaw),sharedEnrollmentImage);
- assert.equal(sha(raw),issuerExchangeImage);
+ assert.equal(sha(beforeRaw),shared?recoveryPolicyImage:sharedEnrollmentImage);
+ assert.equal(sha(raw),shared?sharedExchangeImage:issuerExchangeImage);
 }
 const names=['issuerKeys','consentDocument','renderConsent','openGrant','finishGrant','transactGrant','exchangeIdentityCode','redeemIdentityCode','issuerUserInfo','identityRequest'];
 const load=text=>loadHost(text+'\nexport {ISSUER,'+names.join(',')+'};');

@@ -4,7 +4,7 @@
 // refusals, default + renamed runtime.issuer.exchange behavior across
 // redeemIdentityCode, exchangeIdentityCode and identityRequest, and
 // native/--portable INVALID_ISSUER_POLICY compiler refusals.
-//   node tests/issuer-exchange.mjs [--compiler]
+//   node tests/issuer-exchange.mjs [--shared-exchange] [--compiler]
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign as cryptoSign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -13,7 +13,9 @@ import {boot,loadHost,sourcePath} from './runtime.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {issuerExchangeImage,sharedEnrollmentImage} from '../verifier/signing-journey.mjs';
 import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
-import {exchangeSites,exchangeGuard,exchangeHelpers,exchangeRules} from '../verifier/issuer-pages.mjs';
+import {verifyAuthorityHosts} from '../verifier/authority-hosts.mjs';
+import {recoveryPolicyImage,sharedExchangeImage} from '../verifier/proposal-decisions.mjs';
+import {exchangeSites,exchangeGuard as standaloneGuard,sharedExchangeGuard,exchangeHelpers,exchangeRules} from '../verifier/issuer-pages.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -23,8 +25,12 @@ const load=(name,pin)=>{
  assert.equal(sha(raw),pin,name);
  return JSON.parse(raw);
 };
-const parent=load('shared-enrollment',sharedEnrollmentImage);
-const child=load('issuer-exchange',issuerExchangeImage);
+const shared=process.argv.includes('--shared-exchange');
+const parent=shared?load('recovery-policy',recoveryPolicyImage):load('shared-enrollment',sharedEnrollmentImage);
+const exchangeGuard=shared?sharedExchangeGuard:standaloneGuard;
+const image=shared?sharedExchangeImage:issuerExchangeImage;
+const name=shared?'shared-exchange':'issuer-exchange';
+const child=load(name,image);
 const source=JSON.parse(child.assets[sourcePath].bodyText);
 const parentSource=JSON.parse(parent.assets[sourcePath].bodyText);
 const workerText=child.assets[edge].bodyText;
@@ -37,7 +43,7 @@ const mutations=[
  x=>x.request.unavailableStatus=500
 ];
 
-if(process.argv[2]==='--compiler'){
+if(process.argv.includes('--compiler')){
  const host=await loadHost(workerText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(child,null,child.manifest.sha256,0,new Set(),'fixture');
  for(const edit of mutations){
@@ -102,9 +108,16 @@ const added=exchangeSites.map(([name,fn,hash,category,[owner]])=>[edge,name,fn,h
 assert.deepEqual(after.reviewed.filter(r=>!added.some(x=>x[3]===r[3])),before.reviewed);
 assert.equal(after.reviewed.length,before.reviewed.length+added.length);
 assert.equal(after.open,before.open-added.length);
-assert.equal(after.openIssuer.length,12);
+assert.equal(after.openIssuer.length,shared?0:12);
 const snapshot=primitiveReviewSnapshot(child);
 const tree=parse(workerText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+if(shared){
+ const stale=structuredClone(source);
+ exCheck(stale.runtime)[0].unless=exCheck(parentSource.runtime)[0].unless;
+ const changed={...child.assets[sourcePath],bodyText:JSON.stringify(stale)};
+ const bundle={...child,assets:{...child.assets,[sourcePath]:changed}};
+ assert.throws(()=>verifyAuthorityHosts(bundle,tree,workerText),/Changed issuer compiler guard/);
+}
 const bare=structuredClone(after.rows);
 for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
 snapshot(edge,structuredClone(bare),tree);
@@ -246,4 +259,4 @@ try{
  host.ISSUER.exchange=origExchange;
 }
 
-console.log(JSON.stringify({image:issuerExchangeImage,bytes:readFileSync('build/issuer-exchange.json').length,exchangeRules,exchangeGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:exchangeHelpers.length}));
+console.log(JSON.stringify({image,bytes:readFileSync('build/'+name+'.json').length,exchangeRules,exchangeGuard,reviewed:after.reviewed.length,open:after.open,openIssuer:after.openIssuer.length,tamperedRefused:exchangeHelpers.length}));

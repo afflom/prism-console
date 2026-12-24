@@ -19,7 +19,9 @@ export const sharedEditorConsumer='4ade89834e5ce9392f3d5a3c08de84380eb32093397ba
 export const sharedEditorImage='816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487';
 export const sharedFormsImage='77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8';
 export const recoveryPolicyImage='c915ebacf6317e0239b60f7ce122afbd78adcc2a483c5b5e68b88f68dbc3bc69';
-export const sharedFormsImages=Object.freeze([sharedFormsImage,recoveryPolicyImage]);
+export const sharedExchangeImage='a33da371a5eedf90037141f81d626571573e488fa0d9d70fe9628ecce285f457';
+export const recoveryPolicyImages=Object.freeze([recoveryPolicyImage,sharedExchangeImage]);
+export const sharedFormsImages=Object.freeze([sharedFormsImage,...recoveryPolicyImages]);
 export const sharedEditorImages=Object.freeze([sharedEditorImage,...sharedFormsImages]);
 // Both the reviewer and its nested operation check now read decision.artifacts.
 export const sharedArtifactSites=[

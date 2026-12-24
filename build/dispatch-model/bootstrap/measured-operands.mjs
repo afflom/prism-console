@@ -153,6 +153,7 @@ function installSharedEnrollment(source,lib,host){
  return ()=>{stream();for(const apply of finish)apply()};
 }
 const variants=new Map([
+ ['--shared-exchange',['recovery-policy','shared-exchange',installIssuerExchange,'c915ebacf6317e0239b60f7ce122afbd78adcc2a483c5b5e68b88f68dbc3bc69','a33da371a5eedf90037141f81d626571573e488fa0d9d70fe9628ecce285f457']],
  ['--recovery-policy',['shared-forms','recovery-policy',installRecoveryPolicy,'77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8','c915ebacf6317e0239b60f7ce122afbd78adcc2a483c5b5e68b88f68dbc3bc69']],
  ['--shared-forms',['shared-editor','shared-forms',installIssuerForms,'816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487','77801a811bd2da72f6d26a91eca121cd33f9136eeb166dae05c98c5cef7dbbd8']],
  ['--shared-editor',['proposal-editor','shared-editor',installSharedEditor,'307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73','816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487']],

@@ -5,15 +5,16 @@ import {readFileSync} from 'node:fs';
 import {parseExpressionAt} from 'acorn';
 import {chromium} from 'playwright';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-import {recoveryPolicyImage,sharedFormsImage} from '../verifier/proposal-decisions.mjs';
-const modeled=process.argv.includes('--recovery-policy');
+import {recoveryPolicyImage,sharedFormsImage,sharedExchangeImage} from '../verifier/proposal-decisions.mjs';
+const exchange=process.argv.includes('--shared-exchange');
+const modeled=exchange||process.argv.includes('--recovery-policy');
 const shared=process.argv.includes('--shared-browser');
-const raw=readFileSync(modeled?'build/recovery-policy.json':shared?'build/shared-browser.json':'build/recovery-page.json');
-assert.equal(sha(raw),modeled?recoveryPolicyImage:shared?'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e');
+const raw=readFileSync(exchange?'build/shared-exchange.json':modeled?'build/recovery-policy.json':shared?'build/shared-browser.json':'build/recovery-page.json');
+assert.equal(sha(raw),exchange?sharedExchangeImage:modeled?recoveryPolicyImage:shared?'51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb':'f78d6e9fb7e77d43624a8252b45fbc95604b0452eef383f8a0f5983b03ba0e9e');
 const {assets}=JSON.parse(raw);
 const source=assets['/artifacts/edge-translator-shim.js'].bodyText;
-const previous=readFileSync(modeled?'build/shared-forms.json':'build/issuer-transport.json');
-assert.equal(sha(previous),modeled?sharedFormsImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+const previous=readFileSync(exchange?'build/recovery-policy.json':modeled?'build/shared-forms.json':'build/issuer-transport.json');
+assert.equal(sha(previous),exchange?recoveryPolicyImage:modeled?sharedFormsImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const before=JSON.parse(previous).assets['/artifacts/edge-translator-shim.js'].bodyText;
 function outside(text){
  const start=text.indexOf('function renderBootstrapAnchorHtml(');
@@ -21,7 +22,17 @@ function outside(text){
  const {end}=parseExpressionAt(text,start,{ecmaVersion:'latest'});
  return [sha(text.slice(0,start)),sha(text.slice(end))];
 }
-if(!modeled)assert.deepEqual(outside(before),outside(source));
+if(exchange){
+ for(const marker of ['function renderBootstrapAnchorHtml(','const edgeDisplay=','const releaseModel=']){
+  const extract=text=>{
+   const start=text.indexOf(marker);
+   assert.ok(start>0);
+   const {end}=parseExpressionAt(text,marker.startsWith('const ')?start+marker.length:start,{ecmaVersion:'latest'});
+   return text.slice(start,end);
+  };
+  assert.equal(extract(source),extract(before));
+ }
+}else if(!modeled)assert.deepEqual(outside(before),outside(source));
 else{
  const declaration='const edgeDisplay=';
  const offset=source.indexOf(declaration)+declaration.length;

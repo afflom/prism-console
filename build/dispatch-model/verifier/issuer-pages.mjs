@@ -50,6 +50,7 @@ export const issuerFormSites=[
 ];
 // Spent-code redemption, token exchange and identity routing (--issuer-exchange).
 export const exchangeRules='7ba74dd54b55a9ae610c34fc197b2ecd3b87be017a44ad1270b41acaaf813703';
+export const sharedExchangeGuard='24dd5e90596d28a9d59a39dbe630a55d69a12a043664506de1ee359da5a02a8c';
 export const exchangeGuard='cb0557d8ff1492bbe6a02bae1a439f71c600a493f2d3359d24f09d2b136242ac';
 export const exchangeHelpers=[
  ['redeemIdentityCode','a738524637999e7370b744056e970504b109a31a219d0c891741034f683f8209'],
