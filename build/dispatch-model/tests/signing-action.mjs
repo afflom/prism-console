@@ -79,7 +79,15 @@ export async function signingAction(raw,{setup,propose,receipt,pair=false}){
    }
    if(process.argv.includes('--signing-browser')){
      const {signingBrowser}=await import('./signing-browser.mjs');
-     await signingBrowser({s,h,plan,propose,origin});
+     const publisher=process.argv.includes('--publisher-switch')
+       ?await (await import('./publisher-switch.mjs')).switchReview({origin,plan,s,raw,receipt})
+       :undefined;
+     const submit=async(...args)=>{
+       const result=await propose(...args);
+       publisher?.submitted.push(result.p);
+       return result;
+     };
+     await signingBrowser({s,h,plan,propose:submit,origin,publisher});
      // Compare cold resolution to the reviewed bytes before the disposable
      // ledger is closed. A version label alone cannot prove activation.
      const actual=await h.serving('cold browser replay'),doc=JSON.parse(raw);
@@ -89,6 +97,7 @@ export async function signingAction(raw,{setup,propose,receipt,pair=false}){
        const bytes=Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8');
        return [path,createHash('sha256').update(bytes).digest('hex')];
      })));
+     if(publisher)await publisher.review(actual);
      console.log('Verified',Object.keys(actual.assets).length,'files and kernel for',plan.bundleSha256);
      return;
    }

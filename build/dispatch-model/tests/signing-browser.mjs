@@ -6,9 +6,9 @@ import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {withReleaseSigning} from '../publisher/signing-route.mjs';
 
-export async function signingBrowser({s,h,plan,propose,origin}){
+export async function signingBrowser({s,h,plan,propose,origin,publisher}){
  const action=readFileSync(new URL('../publisher/signing-action.mjs',import.meta.url)),errors=[];
- const handler=await withReleaseSigning({origin,fetch:req=>h.fetch(req),plan:Buffer.from(JSON.stringify(plan)),action});
+ const handler=publisher?.fetch??await withReleaseSigning({origin,fetch:req=>h.fetch(req),plan:Buffer.from(JSON.stringify(plan)),action});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  let countersigns=0,pauseAt=Infinity,reached;
  try{

@@ -1471,3 +1471,34 @@ between builds. With the original declared and measured runtime files,
 `node tests/measurement-input-review.mjs` reproduced the reviewed subject
 and rejected nine invalid inputs. This is an offline control. It cannot
 supply a reviewer seal or a live proposal.
+
+### Publisher selection from a browser rehearsal
+
+Add `--publisher-switch` before `--pair` in the Chromium command above.
+The run uses the 1.51.0 installation reconstructed from the pinned
+archive. Its original certificate list does not include the disposable
+maintainer. The test checks this refusal and confirms that the isolated
+receiver, which has the disposable directory, recognizes the same key.
+The publisher serves the page, plan and action. The browser uses the
+isolated receiver for signing over MCP throughout. No private user key,
+publisher credential or live ledger is involved.
+
+The test uses the resulting signed proposals, individual active records,
+approval and promotion as inputs to the serving gate. It requires refusal
+without the promotion, verifies the served kernel and asset map on warm
+and fresh workers, checks the workspace and compiler actions through MCP,
+retires both signing resources and restores the pinned 1.51.0 page.
+
+This rehearsal cannot confirm the live operator binding or the key in
+a particular browser. Check the installed signing page and current
+maintainer session independently before a real handoff.
+
+On 24 December 2026 the combined 57606c9f and 2a96458c tree passed
+this check on ed65d835 and its measured distribution
+`66784b21f0336dc37e9abe2e8d93a6cb406c8bb961bd5050a2bfc8694a5f4434`.
+Chromium 151.0.7922.34 resumed after 20 signatures. The independent
+gate checked all 235 records including the index and head. All 42 assets
+and the kernel matched. The fresh MCP reply included rebuild_workspace
+on prism_compile and save_revision, open_revision, build_revision,
+preview_revision and run_testnet on prism_workspace_draft. This checks
+discovery only. No public switch, live signature or enrollment occurred.
