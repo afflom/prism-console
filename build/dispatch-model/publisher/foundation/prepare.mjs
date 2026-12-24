@@ -12,7 +12,7 @@ export function assemble(input,destination){
    throw Error('Host mismatch');
  mkdirSync(destination,{mode:0o755});
  const hashes=[];
- for(const file of ['README.md','host.mjs','runtime.mjs','serve.mjs','storage.mjs']){
+ for(const file of ['README.md','host.mjs','partitions.mjs','runtime.mjs','serve.mjs','storage.mjs']){
    const data=file==='host.mjs'?host:readFileSync(new URL(file,import.meta.url));
    writeFileSync(join(destination,file),data,{flag:'wx',mode:0o644});
    hashes.push(digest(data)+'  '+file);

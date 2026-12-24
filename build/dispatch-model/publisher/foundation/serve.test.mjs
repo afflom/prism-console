@@ -88,7 +88,7 @@ test('assembled fixture starts offline, checks authority and refuses reset',{tim
  const hash=assemble(host,release);
  assert.equal(hash,assemble(host,join(root,'another')));
  assert.throws(()=>assemble(host,release));
- assert.deepEqual(readdirSync(release).sort(),['README.md','SHA256SUMS','host.mjs','runtime.mjs','serve.mjs','storage.mjs']);
+ assert.deepEqual(readdirSync(release).sort(),['README.md','SHA256SUMS','host.mjs','partitions.mjs','runtime.mjs','serve.mjs','storage.mjs']);
  const script=join(release,'serve.mjs');
  const init=()=>spawnSync(process.execPath,[script,'init',state],{cwd:root,timeout:5000});
  assert.equal(init().status,0);

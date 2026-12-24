@@ -23,10 +23,10 @@ Use Linux with Node 22.23.2 and built-in SQLite. The identity workflow prepares 
 
 ```sh
 node prepare.mjs "$HOST_FILE" "$OUTPUT"
-PRISM_TEST_HOST="$HOST_FILE" node --test --test-concurrency=1 serve.test.mjs runtime.test.mjs verification/runtime.test.mjs
+PRISM_TEST_HOST="$HOST_FILE" node --test --test-concurrency=1 serve.test.mjs runtime.test.mjs partitions.test.mjs verification/runtime.test.mjs
 ```
 
-The assembler checks the host digest and writes five allowlisted files and SHA256SUMS. Compare its manifest digest against the independently reviewed output. A checkout and package installation are unnecessary inside the assembled fixture.
+The assembler checks the host digest and writes six allowlisted files and SHA256SUMS. Compare its manifest digest against the independently reviewed output. A checkout and package installation are unnecessary inside the assembled fixture.
 
 For manual isolated verification, set FIXTURE to an absolute, canonical, private, disposable directory. The service account must own it. Use disposable certificates only. Run init once for a new fixture, never for recovery.
 
@@ -40,6 +40,22 @@ node serve.mjs run "$FIXTURE/state" "$OUTPUT/host.mjs" "$FIXTURE/run/publisher.s
 ```
 
 A listening socket does not establish identity readiness. Without an approved fixture directory at state/directory.json the MCP check must return 503, even when the public manifest is readable. The automated replay supplies synthetic certificates and verifies identity. The transport expects HTTP/1.1 with Host prism.uor.foundation behind a trusted Foundation TLS ingress. Disable request and credential logging, caching of private replies and automatic retries of writes. Limits are 8 MiB of input, 16 KiB of headers, 16 active operations, 64 connections and a 60-second response deadline. Cancellation cannot undo committed writes.
+
+## Isolated partition verification
+
+The CLI continues to open the original single database. The programmatic fixture accepts
+`openRuntime({hostPath,directoryPath,layout:{databases,pin}})` with an ordered array of
+existing `{databasePath,databaseId}` records. Both modes use the same generated session
+model. The two configurations are mutually exclusive. Neither opens a missing store.
+
+The test provisions two disposable stores once and independently retains the digest
+returned by `layoutDigest(issuer,databases)`. Keep that pin separate from mutable
+configuration. Recomputing it during startup would defeat the ordering check. The
+digest binds the publisher, generated key format, routing version and ordered store
+identities. The released host first awaits the session read. That key selects one
+partition by the first 32 bits of its digest modulo the pinned count. All reads, writes
+and the generated expiry sweep for this transaction stay under its single lock.
+Never resize or replace the layout in place. There is no repartition migration here.
 
 ## State and rollback invariants
 

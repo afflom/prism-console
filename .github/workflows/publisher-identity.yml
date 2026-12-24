@@ -16,9 +16,11 @@ on:
       - 'build/dispatch-model/models/authority-root.json'
       - 'build/dispatch-model/verifier/membership-*'
       - 'build/dispatch-model/verifier/authority-index.mjs'
+      - 'build/dispatch-model/verifier/authority-runtime.mjs'
       - 'build/dispatch-model/verifier/release-statements.mjs'
       - 'build/dispatch-model/verifier/canonical.mjs'
       - 'build/dispatch-model/tests/membership-*'
+      - 'build/dispatch-model/tests/authority-runtime.mjs'
       - 'build/dispatch-model/tests/runtime.mjs'
       - 'build/dispatch-model/tests/fixtures.mjs'
       - 'build/dispatch-model/package*.json'
@@ -61,7 +63,7 @@ jobs:
           PRISM_TEST_HOST: ../cloudflare/worker/shim52.mjs
         shell: bash
         run: |
-          if node --test --test-concurrency=1 serve.test.mjs runtime.test.mjs verification/runtime.test.mjs > /dev/null 2>&1; then
+          if node --test --test-concurrency=1 serve.test.mjs runtime.test.mjs partitions.test.mjs verification/runtime.test.mjs > /dev/null 2>&1; then
             echo '- PASS Foundation package, private transport, grant store and identity replay' >> "$GITHUB_STEP_SUMMARY"
           else
             echo '- FAIL Foundation tests. Reproduce with the commands in the Foundation README.' >> "$GITHUB_STEP_SUMMARY"
@@ -77,4 +79,4 @@ jobs:
         working-directory: build/dispatch-model
         run: |
           npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          node --test tests/membership-policy.mjs
+          node --test tests/membership-policy.mjs tests/authority-runtime.mjs

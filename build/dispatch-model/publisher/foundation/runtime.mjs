@@ -4,6 +4,7 @@ import {constants,lstatSync} from 'node:fs';
 import {open,readFile} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import {openStorage,privateParent,privateFile} from './storage.mjs';
+import {openPartitions} from './partitions.mjs';
 export {initialize} from './storage.mjs';
 
 const digest='0f0e8e4b579468132283e5375f4f0c30f6ba217b05462164c3adb23776b9013e';
@@ -42,7 +43,7 @@ const unavailable=error=>Response.json({error},{status:503,headers:{
  'cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'
 }});
 
-export async function openRuntime({hostPath,directoryPath,databasePath,databaseId}){
+export async function openRuntime({hostPath,directoryPath,databasePath,databaseId,layout}){
  if(!isAbsolute(hostPath)||!isAbsolute(directoryPath)||directoryPath===databasePath)
    throw Error('Invalid publisher paths');
  const bytes=await readFile(hostPath);
@@ -52,7 +53,14 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
  const {PRIVATE_DIRECTORY,readDirectory,ISSUER,edgeDispatch}=publisherHost(null);
  const origin=ISSUER.discovery.issuer;
  const {metadata,keys}=ISSUER.grants.routes;
- const db=openStorage({databasePath,databaseId});
+ const partitioned=layout!==undefined;
+ if(partitioned&&(databasePath!==undefined||databaseId!==undefined||
+    !Array.isArray(layout?.databases)||layout.databases.some(d=>
+      d.databasePath===directoryPath||d.databasePath===hostPath)))
+   throw Error('Invalid or mixed grant store configuration');
+ const db=partitioned
+   ?await openPartitions({issuer:ISSUER,databases:layout.databases,pin:layout.pin})
+   :openStorage({databasePath,databaseId});
  let closed=false;
  async function fetch(request){
    if(closed)return unavailable('PUBLISHER_OFFLINE');
@@ -67,7 +75,9 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
      const {body,status,headers}=edgeDispatch.unavailable;
      offline=()=>Response.json(body,{status,headers});
    }
-   if(state){
+   // A partitioned store validates the selected file inside its transaction.
+   // A request never scans, consults or falls back to a sibling database.
+   if(state&&!partitioned){
      try{db.assertCurrent()}catch{offline=()=>unavailable('PUBLISHER_STORAGE_UNAVAILABLE')}
    }
    let denied=false;
@@ -81,12 +91,12 @@ export async function openRuntime({hostPath,directoryPath,databasePath,databaseI
    // OpenID issuer is provisioned. MCP grants need no OpenID signing keys.
    if(url.pathname!==metadata&&url.pathname!==keys)
      bindings[ISSUER.binding]={publisher:ISSUER.publisher,storage:{
-       transaction:work=>db.storage.transaction(async tx=>{
+       transaction:(work,hint)=>db.storage.transaction(async tx=>{
          state.unchanged();
          const result=await work(tx);
          state.unchanged();
          return result;
-       })
+       },hint)
      }};
    const response=await host.fetch(request,bindings);
    return denied?offline():response;
