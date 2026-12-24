@@ -1,0 +1,18 @@
+{
+  "source":["ledger.entries","ledger.integrate","ledger.advance","ledger.proposal"],
+  "guards":[
+    {"op":"eq","path":"channel","value":"stable"},
+    {"op":"eq","path":"status","value":"promoted"},
+    {"op":"eq","path":"admission","value":true},
+    {"op":"eq","path":"independentApproval","value":true},
+    {"op":"eq","path":"currentPromoter","value":true},
+    {"op":"eq","path":"maintainerRetained","value":true}
+  ],
+  "roles":[
+    {"op":"eq","path":"role","value":"maintainer"},
+    {"op":"eq","path":"role","value":"contributor"},
+    {"op":"eq","path":"role","value":"viewer"}
+  ],
+  "remove":"viewer",
+  "review":"maintainer"
+}

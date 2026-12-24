@@ -25,9 +25,21 @@ The [graph operation](models/ledger-transition-delta.json) creates only the appl
 
 The reference tests use disposable identities and temporary storage. They demonstrate the guest decisions and the contract for durable operations. They cannot certify an installed target or a live account.
 
+## Retiring the deployment directory
+
+The organization `uor://uor.foundation` owns the appointments. An operator may supply a temporary directory to the released 1.52.0 translator for recovery. Never copy that directory into a release. The [ledger-only build](publisher/ledger/assemble.mjs) selects its authority source at build time. It ignores the deployment directory even when the signed state is missing or stale. The default build still supports recovery.
+
+1. **Establish continuity in Prism.** Use the publisher-approved stable activation to identify the reviewers who can verify the initial history. Keep private enrollment evidence separate from public reviewer bindings. The captured 1.52.0 activation has no such bindings. A staging exercise cannot create them in production.
+2. **Verify changes to authority.** Check the approval and promotion against the preceding revision. A historical reviewer can verify earlier decisions after their appointment ends. A new member cannot authorize earlier decisions. Current requests must use the effective role and enrolled key at the active revision. Verify that a second maintainer can act and that a withdrawn key loses access without losing the old history.
+3. **Switch the translator.** Rehearse the exact approved activation with the deployment directory absent and with a conflicting value. Check account identity, signed MCP, SCM and revocation. After the ledger-only translator serves those results on the production origin, remove the temporary setting and repeat from a cold start. Never restore revoked roles by reverting to an old directory.
+
+[Offline routing tests](publisher/ledger/self-host.test.mjs) verify signed access and proposal preparation with a simulated successor. The [succession policy](models/ledger-succession.json) and [reference evaluator](verifier/ledger-succession.mjs) have a separate integration boundary. They require complete verified signer records and enrollment observations. Public proposal summaries cannot supply these. The 1.52 guest still shares one directory between historical and current checks. Connect the two checks inside the guest before relying on live rotation. Keep the review artifact out of the running 1.52 deployment.
+
+The [emission test](publisher/ledger/self-host-emission.test.mjs) uses the pinned 1.52 guest offline. It stages the ledger-only translator at the original asset path in five UORC frames, verifies each receipt and has Prism admit a manifest binding the ordered tags to the full source digest. The [receipt](models/ledger-self-host-receipt.json) covers that manifest. Neither staging nor manifest admission approves a release.
+
 ## Translator verification
 
-The candidate re-enters the signed guest for request-scoped reads. It keeps the original directory when one is provided. A verified activation can supply the initial reviewers when that directory is absent. Preview, stale or fallback activations cannot supply them. The grant transaction still requires a trusted, durable record effect. The generated module contains no storage instance, appointment, issuer signing material or test activation.
+The default candidate re-enters the signed guest for request-scoped reads. It keeps the original directory when one is provided. A verified activation can supply the initial reviewers when that directory is absent. Preview, stale or fallback activations cannot supply them. The grant transaction still requires a trusted, durable record effect. The generated module contains no storage instance, appointment, issuer signing material or test activation.
 
 The 1.52 guest uses one certificate set for replay **and** identity. Naming a reviewer therefore confers authority on that key. Publish only explicitly approved, public reviewer identities with the correct roles. Never derive an appointment from the installation signer or browser profile. A promoted caller's projected certificate is separate and cannot expand the historical signer set. Supporting that caller in OpenID requires a distinct current-member lookup. The initial reviewer path alone cannot onboard the entire team.
 

@@ -84,6 +84,42 @@ export function assemble(){
  return output;
 }
 
+// Build-time selection only. There is no runtime switch or request flag.
+// The released policy still validates every projected certificate. No
+// external directory, even one shaped like a valid projection, is an input.
+export function assembleLedgerOnly(){
+ let source=assemble();
+ source=replaceOne(source,'publisherDirectory:env?.[PRIVATE_DIRECTORY.binding],','');
+ source=replaceOne(source,'// Explicit bindings (including malformed ones) retain their original semantics.',
+   '// Detached and foreign installations cannot borrow stable replay authority.');
+ source=replaceOne(source,'if(context.publisherDirectory!==undefined||installation||',
+   'if(installation||');
+ source=replaceOne(source,'if(!state)return context.publisherDirectory;',
+   'if(!state)throw new DirectoryUnavailable();');
+
+ // Internal calls need the approved historical reviewers before current
+ // membership has been evaluated. Give only this invocation a private entry.
+ source=replaceOne(source,
+   'const reply=await runKernelRequest({...context,publisherDirectory},cidPath,internal,target);',
+   `const replay={...context};
+   root.assertCurrent();
+   ledgerRequests.set(replay,{pending:{publisherDirectory,assertCurrent:root.assertCurrent}});
+   let reply;
+   try{reply=await runKernelRequest(replay,cidPath,internal,target)}
+   finally{ledgerRequests.delete(replay)}
+   root.assertCurrent();`);
+
+ // Route both sides of isolated guest comparisons through the same lazy
+ // read as the parent call. The context never enters guest inputs or outputs.
+ const binding='publisherDirectory:f.publisherDirectory,';
+ assert.equal(source.split(binding).length,5,'Unexpected isolated replay layout');
+ source=source.replaceAll(binding,'ledgerContext:f,');
+ source=replaceOne(source,'return directoryEffect(c);',
+   'return directoryEffect({publisherDirectory:await ledgerDirectory(c.ledgerContext)});');
+ assert.doesNotMatch(source,/PRIVATE_DIRECTORY\.binding|\b(?:context|f|e)\.publisherDirectory/);
+ return source;
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const module=assemble();
  assert.equal(module,assemble());

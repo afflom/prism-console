@@ -1,0 +1,13 @@
+{
+  "type": "uor.emission-receipt.v1",
+  "origin": "graphql-api",
+  "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+  "admissionKernelVersion": "7.9.0",
+  "specVersion": "1.52.0",
+  "graphqlOp": "prism_assemble_bundle",
+  "mediaType": "application/json",
+  "sourceModelKappa": "blake3:3e642c3e0c905f01febf763a3e76627c38940116f247f67ebcdc7a8b1fbe6cb5",
+  "outputBlake3": "blake3:3e642c3e0c905f01febf763a3e76627c38940116f247f67ebcdc7a8b1fbe6cb5",
+  "target": "uor://uor/runtime/emission-policy",
+  "emissionTagSha256": "6f54fde8378915f4f1274ad3096d83f7b29bc02fcb6374b328cc2f7b130dc67d"
+}
