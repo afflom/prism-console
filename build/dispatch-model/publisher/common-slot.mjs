@@ -14,7 +14,7 @@ export async function openCommonSlot({bytes,imageSha256,modelBytes,modelSha256,o
  assert.equal(model.openid?.jwksPath,'/oauth/identity/jwks.json');
  const image=JSON.parse(bytes);
  const edge=image.assets['/artifacts/edge-translator-shim.js'].bodyText;
- const issuer=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime.issuer;
+ const {issuer,interop}=JSON.parse(image.assets['/artifacts/prism-workspace-source.json'].bodyText).runtime;
  assert.equal(directory?.publisher,issuer.publisher);
  const keys=structuredClone(openid.keys);
  for(const {alg,kid,use,...expected} of model.openid.keys){
@@ -35,6 +35,17 @@ export async function openCommonSlot({bytes,imageSha256,modelBytes,modelSha256,o
    const env={PRISM_DIRECTORY:structuredClone(directory),PRISM_LEDGER_ID:ledgerSha256,
      PRISM_WORKSPACE_LEDGER:db.service,PRISM_IDENTITY_PEER:identityPeer,
      PRISM_OPENID:{keys,clients:model.openid.clients,publisher:issuer.publisher,storage:db.storage}};
-   return {close:db.close,fetch:request=>worker.fetch(request,env)};
+   // This slot has an identity issuer but no installation-specific MCP
+   // authorization server. Never advertise stable or forward its credentials.
+   const identity=new Set([interop.route,'/.well-known/openid-configuration',model.openid.jwksPath,
+     '/oauth/identity/authorize','/oauth/identity/token','/oauth/identity/userinfo']);
+   return {close:db.close,async fetch(request){
+     const url=new URL(request.url);
+     if(url.origin!==origin)return new Response(null,{status:403});
+     if(!identity.has(url.pathname)&&(url.pathname.startsWith('/oauth')||
+        url.pathname.startsWith('/.well-known/')||request.headers.has('authorization')))
+       return new Response(null,{status:503,headers:{'cache-control':'no-store'}});
+     return worker.fetch(request,env);
+   }};
  }catch(error){await db.close();throw error}
 }

@@ -24,6 +24,9 @@ const slots=[];
 try{
  const origins=[model.origin,'https://second.test'];
  const pages=[];
+ // Same disposable holder on both sites, so a directory miss cannot explain refusal.
+ const holder=generateKeyPairSync('ed25519');
+ const fixture={publicKey:holder.publicKey.export({format:'jwk'}),privateKey:holder.privateKey.export({format:'jwk'})};
  for(const origin of origins){
    const page=await browser.newPage({serviceWorkers:'block'});
    page.setDefaultTimeout(10000);
@@ -36,17 +39,20 @@ try{
      const res=await slots[origins.indexOf(origin)].fetch(new Request(url));
      await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
    });
- await page.goto(origin+'/start');
- const publicKeyRaw=await page.evaluate(async()=>{
-   const keyPair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
-   const publicKeyRaw=(await crypto.subtle.exportKey('jwk',keyPair.publicKey)).x;
-   const op=indexedDB.open('uor-identity-custody-v1',1);
-   op.onupgradeneeded=()=>op.result.createObjectStore('vault');
-   const db=await new Promise((ok,fail)=>{op.onsuccess=()=>ok(op.result);op.onerror=fail});
-   const tx=db.transaction('vault','readwrite');
-   tx.objectStore('vault').put({publicKeyRaw,keyPair},'active');
-   await new Promise((ok,fail)=>{tx.oncomplete=ok;tx.onerror=fail});db.close();return publicKeyRaw;
- });
+   await page.goto(origin+'/start');
+   const publicKeyRaw=await page.evaluate(async fixture=>{
+     const keyPair={
+       publicKey:await crypto.subtle.importKey('jwk',fixture.publicKey,'Ed25519',true,['verify']),
+       privateKey:await crypto.subtle.importKey('jwk',fixture.privateKey,'Ed25519',false,['sign'])
+     };
+     const publicKeyRaw=(await crypto.subtle.exportKey('jwk',keyPair.publicKey)).x;
+     const op=indexedDB.open('uor-identity-custody-v1',1);
+     op.onupgradeneeded=()=>op.result.createObjectStore('vault');
+     const db=await new Promise((ok,fail)=>{op.onsuccess=()=>ok(op.result);op.onerror=fail});
+     const tx=db.transaction('vault','readwrite');
+     tx.objectStore('vault').put({publicKeyRaw,keyPair},'active');
+     await new Promise((ok,fail)=>{tx.oncomplete=ok;tx.onerror=fail});db.close();return publicKeyRaw;
+   },fixture);
    const modelBytes=Buffer.from(JSON.stringify(model).replaceAll(model.origin,origin));
    const ledgerSha256=randomBytes(32).toString('hex'),database=join(folder,ledgerSha256);
    initialize(database,ledgerSha256);
@@ -69,6 +75,13 @@ try{
    for(const path of ['authorization_endpoint','token_endpoint','userinfo_endpoint'])
      assert.equal(new URL(discovery[path]).origin,origin);
    assert.equal((await slot.fetch(new Request(stable+'/.well-known/openid-configuration'))).status,403);
+   for(const path of ['/.well-known/oauth-authorization-server','/.well-known/oauth-protected-resource',
+     '/.well-known/jwks.json','/oauth/authorize','/oauth/token','/oauth/client-metadata.json','/mcp','/graphql']){
+     const blocked=await serve(path,['/mcp','/graphql'].includes(path)?
+       {method:'POST',headers:{authorization:'Bearer foreign'}}:{});
+     assert.equal(blocked.status,503,path);
+     assert.equal(blocked.headers.get('cache-control'),'no-store');
+   }
    const mcp=await serve('/mcp',{method:'POST',headers:{'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'get_workspace',arguments:{}}})});
    assert.equal((await mcp.json()).result.structuredContent.version,'1.52.0');
