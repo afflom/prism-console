@@ -103,7 +103,9 @@ export async function retainedConfiguration(option,loopback){
  const {origin,imageSha256,slotSha256,requestSha256,packageManifestSha256,ledger}=claimed;
  const pins={origin,imageSha256,slotSha256,requestSha256,packageManifestSha256,ledgerSha256:ledger.ledgerSha256};
  const receipt=Buffer.from(canonical(doc));
- const verified=verifyHandoff({packageDirectory,modelBytes:read('model'),authorizationKey:JSON.parse(read('authorization-key'))},
+ const oauthKeys=option('oauth-keys')?JSON.parse(fs.readFileSync(option('oauth-keys'))):undefined;
+ const verified=verifyHandoff({packageDirectory,modelBytes:read('model'),authorizationKey:JSON.parse(read('authorization-key')),
+   ...(oauthKeys!==undefined?{oauthKeys}:{})},
    pins,{receipt,recovery:Buffer.from(canonical(recovery)),signature});
  assert.deepEqual(verified,claimed);
  const image=fs.readFileSync(resolve(packageDirectory,'publisher-testnet.json'));

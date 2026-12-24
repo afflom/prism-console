@@ -213,3 +213,33 @@ member read and authenticated MCP maintainer authority. Six changed
 authority records were refused. An ordinary member must still return
 false. Delegated identities, unrelated access and all revoked sessions
 retain the original checks.
+
+### Common-slot J-33 handoff on `inventory-browser.json` (`f2d080a8`)
+
+`verifier/publisher-receipt.mjs` (`verifyReceipt`) accepts common-slot
+packages that carry `oauthJwksSha256` (asserting a distinct non-zero
+SHA-256, the existing `authorization`/`interop` constraints, and that the
+raw bundle retains the `https://prism.uor.foundation` defaults while the
+slot serves per-installation metadata dynamically), returning
+`authorization` and `oauthJwksSha256`. Modeled requests without
+`oauthJwksSha256` retain their exact original checks.
+
+`tests/mcp-delegation-hosted.mjs` (`retainedConfiguration`) accepts an
+optional `--oauth-keys` JWK set file and forwards it into `verifyHandoff`,
+enforcing exact authorization binding mode matching in both directions.
+Direct `Bearer uor1.` tokens in `tests/mcp-delegation-journey.mjs` and
+`tests/mcp-delegation-client.mjs` bind `aud` to the installation `/mcp`
+endpoint whenever the target origin is not `https://prism.uor.foundation`.
+
+```sh
+node tests/common-delegation-handoff.mjs "$BRIDGE"
+```
+
+Set `BRIDGE` to `#34`'s `build/dispatch-model` directory containing
+`build/inventory-browser.json` (`f2d080a8`). Exercises `verifyReceipt`
+(+9 negative controls), `retainedConfiguration` (`--oauth-keys`
+missing/wrong/unrelated recovery controls), an unaudienced direct bearer
+`401` control, and full `delegationJourney` (separate `--permission`
+SDK child process, PKCE `uor:read`, draft readback across `slot.reopen`,
+unrelated/admin refusals, and revocation + reconnect refusal) verified by
+`reviewHostedDelegation`.

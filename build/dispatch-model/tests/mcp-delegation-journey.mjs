@@ -31,7 +31,7 @@ export function account(handle,privateKey=generateKeyPairSync('ed25519').private
  const publicKeyRaw=retained?privateKey().publicKeyRaw:createPublicKey(privateKey).export({format:'jwk'}).x;
  const subject='uor://'+handle,draftKey=randomBytes(32).toString('base64url');
  const request=worker=>async(name,args,authenticated=true)=>{
-   const payload='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:now()})).toString('base64url');
+   const payload='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(worker.authorization?{aud:worker.authorization.resource}:{}),iat:now()})).toString('base64url');
    const response=await worker.current(new Request(worker.authorization?.resource??legacy+'/mcp',{method:'POST',headers:{'content-type':'application/json','x-uor-draft-key':draftKey,
      ...authenticated?{authorization:retained?privateKey().authorization:'Bearer '+payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url')}:{}},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));

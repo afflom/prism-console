@@ -12,7 +12,7 @@ const signed=claims=>{
  const payload='uor1.'+Buffer.from(JSON.stringify(claims)).toString('base64url');
  return payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url');
 };
-const mint=(claims={})=>signed({publicKeyRaw,iat:Math.floor(Date.now()/1000),...claims});
+const mint=(claims={})=>signed({publicKeyRaw,...(new URL(endpoint).origin!=='https://prism.uor.foundation'?{aud:endpoint}:{}),iat:Math.floor(Date.now()/1000),...claims});
 let checked=0,offLedger=false;
 let client,draftKey,bearer=mint,retained,last;
 // The public endpoint is the only MCP address. The loopback listener carries it

@@ -31,9 +31,20 @@ export function verifyReceipt({image,request,receipt,receiptSha256,ledgerSha256}
    resource:origin+'/mcp',redirectUri:origin+'/oauth/callback'});
  assert.equal(asked.interop.audience,origin);
  const client=JSON.parse(bundle.assets['/oauth/client-metadata.json'].bodyText);
+ const oauth=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
+ const common=Object.hasOwn(asked,'oauthJwksSha256');
+ if(common){
+   const stable='https://prism.uor.foundation';
+   assert.ok(typeof asked.oauthJwksSha256==='string'&&/^[a-f0-9]{64}$/.test(asked.oauthJwksSha256)&&!/^0+$/.test(asked.oauthJwksSha256),'Malformed oauthJwksSha256');
+   assert.equal(new Set([...ids,imageSha256,receiptSha256,asked.oauthJwksSha256]).size,6,'Receipt digests are not distinct');
+   assert.equal(client.client_id,stable+'/oauth/client-metadata.json');
+   assert.deepEqual(client.redirect_uris,[stable+'/oauth/callback']);
+   assert.equal(oauth.authorizationServerMetadata.issuer,stable);
+   assert.equal(oauth.protectedResourceMetadata.resource,stable+'/mcp');
+   return {imageSha256,receiptSha256,ledger,origin,authorization:asked.authorization,requestSha256:sha(request),slotSha256,oauthJwksSha256:asked.oauthJwksSha256};
+ }
  assert.equal(client.client_id,asked.authorization.clientId);
  assert.deepEqual(client.redirect_uris,[asked.authorization.redirectUri]);
- const oauth=JSON.parse(bundle.assets['/artifacts/oauth-protocol-model.json'].bodyText);
  assert.equal(oauth.authorizationServerMetadata.issuer,origin);
  assert.equal(oauth.protectedResourceMetadata.resource,asked.authorization.resource);
  return {imageSha256,receiptSha256,ledger,origin,authorization:asked.authorization,requestSha256:sha(request),slotSha256};
