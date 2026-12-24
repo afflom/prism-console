@@ -1164,3 +1164,17 @@ runtime-publisher.json byte for byte, including refusals for both ranks.
 A changed image pin stopped before the first request. Isolated response
 tests also rejected a changed parent before or after evaluation, an
 uncompiled response, a passing counterexample and a mismatched RPC id.
+
+The publisher input check accepts two exact encodings. For each, verify
+both embedded digests and require agreement between the two flags and
+the rule table. Reconstruct the original false declaration and table,
+recompute their digests and compare both byte hashes to the reviewed
+outputs in verifier/policy.json. This retains the original predicate
+bytes even when the table digest changes.
+
+Run `node tests/runtime-rule-controls.mjs` with build/self-test.json.
+Both encodings passed offline. Eight substitutions failed, including a
+different predicate with a fresh digest, reordered ranks, a hidden host
+dependency, split flags and stale tables. The live replay of 9962ec63
+reproduced the negative publisher record byte for byte. No positive
+evaluation is inferred from that control.

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {runtimeRuleInput} from './runtime-rule-input.mjs';
 import {parent} from '../verifier/publisher-parent.mjs';
 
 const [image,pin,mode]=process.argv.slice(2);
@@ -14,13 +15,8 @@ const bytes=readFileSync(image);
 assert.equal(sha(bytes),pin,'Unexpected distribution');
 const assets=JSON.parse(bytes).assets;
 const declaration=assets['/artifacts/runtime-capabilities.json'].bodyText;
-const caps=JSON.parse(declaration);
-assert.equal(caps.type,'uor.prism.runtime-capabilities.v1');
-assert.equal(caps.specVersion,'1.52.0');
-assert.equal(JSON.stringify(caps),declaration);
 const table=assets['/artifacts/uorc-rule-table-v1.json'].bodyText;
-assert.equal(sha(table),'a034a9dafe1da8bcf6fac9983b7f81f13cb2cf019d63014910a25d62bfc437b2','Unreviewed rule table');
-const {kappa,ranks}=JSON.parse(table);
+const {caps,kappa,ranks}=runtimeRuleInput(declaration,table);
 const selected=ranks.filter(x=>[30,32].includes(x.rank));
 assert.deepEqual(selected.map(r=>r.rank),[30,32]);
 
