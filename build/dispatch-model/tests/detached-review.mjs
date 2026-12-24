@@ -1,5 +1,5 @@
 // The independent review of a detached release, run on what the archived
-// 1.51.0 receiver actually records for the exact 497f1c97 file. A disposable
+// 1.51.0 receiver actually records for a pinned distribution. A disposable
 // operator stages and proposes. A disposable maintainer activates, approves
 // and promotes. Nothing here contacts, signs for or changes a live service.
 import assert from 'node:assert/strict';
@@ -13,7 +13,19 @@ import {concernFor} from '../verifier/stable-command.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {fixtureMutations} from './parent-cutover.mjs';
 
-const pin='497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb';
+// Bind each measured distribution to the original subject reviewed before
+// the two evidence documents were attached. Never substitute the child.
+const images={
+ 'measured-runtime':{
+   pin:'497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb',
+   reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'},
+ 'measured-replay':{
+   pin:'269039eee0465f186fd760a1c17941febc425f64adc28a93b478ba329695b449',
+   reviewSubjectBlake3:'blake3:62f3479ab6ebd4b07b22a4cfaa989af16fb5e33431bd3b285a1a6be11bd59005'},
+ 'measured-replay-successor':{
+   pin:'f66efd3460b50cdd071d79dcfa97f5fc79a26ab1f4204a41a342dc2e3c0479a2',
+   reviewSubjectBlake3:'blake3:7f92e7ba3562fdd5a513726b2d33655a301c3fdcab731b72e9b7064f98359aec'},
+};
 const limit=87040,kernelPath='/kernel/uor-kernel-bundle.json';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
@@ -30,13 +42,20 @@ function receipt(h,artifactUuid){
 }
 
 export async function measuredHandoff(make,host){
- const raw=readFileSync('build/measured-runtime.json');
+ const delegated=process.argv.includes('--delegated'),signing=process.argv.includes('--signing');
+ const choices=process.argv.filter(x=>x.startsWith('--image'));
+ assert.ok(choices.length<=1,'Select one measured distribution');
+ const image=choices.length?choices[0].replace(/^--image=/,''):'measured-runtime';
+ assert.ok(Object.hasOwn(images,image),'Unknown measured distribution');
+ const {pin,reviewSubjectBlake3}=images[image],replay=image!=='measured-runtime';
+ if(replay)assert.ok(delegated&&signing&&process.argv.includes('--signing-browser'),
+   'Use the replay images with --delegated --signing --signing-browser');
+ const raw=readFileSync('build/'+image+'.json');
  assert.equal(sha(raw),pin);
  const doc=JSON.parse(raw),archive=detachedArchive(raw);
  const report={scope:'Archived 1.51.0 receiver, exact measured bytes, disposable identities and in-memory ledger. No live submission.',
    bundleSha256:pin,archiveBytes:archive.length,archiveSha256:sha(archive)};
- const concern=concernFor(raw,{finalBundleSha256:pin,
-   reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'});
+ const concern=concernFor(raw,{finalBundleSha256:pin,reviewSubjectBlake3});
 
  async function stage(h){
    const assets=[],uuids=[];
@@ -51,7 +70,7 @@ export async function measuredHandoff(make,host){
    return receipts;
  }
 
- if(process.argv.includes('--delegated')){
+ async function delegatedSetup(){
    // Authenticate by a registered delegation only. A direct certificate for
    // the same key would change the role the archived receiver reports.
    const h=make(archive,{split:true,delegated:true});
@@ -113,7 +132,14 @@ export async function measuredHandoff(make,host){
      revoked.issuedCertificates[0].certificate.revoked=true;
      assert.throws(()=>openStaged(staged,revoked),assert.AssertionError);
      assert.throws(()=>openSigned(staged,directory),assert.AssertionError);
-     const {request,transport}=await plan(h,receipts,directory);
+     return await plan(h,receipts,directory);
+   }catch(error){h.close();throw error}
+ }
+
+ if(delegated&&!signing){
+   const {h,request,transport,directory}=await delegatedSetup();
+   const uri=directory.stagingDelegation.active.agent;
+   try{
      const prepared=await prepareDetachedGroups(raw,request,directory,transport,h.gql);
      const {groups}=prepared;
      const {signingPlan}=await import('../verifier/signing-plan.mjs');
@@ -148,6 +174,7 @@ export async function measuredHandoff(make,host){
  }
 
  async function setup(){
+   if(delegated)return delegatedSetup();
    const h=make(archive,{split:true});
    const receipts=await stage(h);
    return plan(h,receipts,h.directory);
@@ -162,10 +189,11 @@ export async function measuredHandoff(make,host){
    const {sc:witness}=await h.call('prism_verify_testnet',{operations:[concern]});
    const {workspace}=await h.queue();
    const request={expectedRevision:workspace.revision,operations:[concern,parentSignal(raw,witness)],
-     summary:h.summary,targetVersion:'1.52.0',stagedArtifacts:rows,receiver:'1.51.0',form:'detached'};
+     summary:replay?'Review Prism 1.52.0 contributor runtime '+pin:h.summary,targetVersion:'1.52.0',stagedArtifacts:rows,receiver:'1.51.0',form:'detached'};
    return {h,rows,receipts,transport,request,witness,directory,...detachedProposals(raw,request,directory,transport)};
  }
- const submit=async(s,label,rows)=>s.h.submitPermutation(label,s.request.operations,await s.h.queue(),rows);
+ const submit=async(s,label,rows)=>s.h.submitPermutation(label,s.request.operations,await s.h.queue(),rows,
+   s.request.targetVersion,s.request.summary);
  const show=({label,rows,payloadBytes,accepted,admittedStatus,errorMessage})=>({label,rows,payloadBytes,accepted,admittedStatus,errorMessage});
  async function propose(s,label,rows){
    const known=new Set((await s.h.queue()).releaseProposals.map(r=>r.candidateUuid));
@@ -178,9 +206,15 @@ export async function measuredHandoff(make,host){
    assert.deepEqual(outcome.closure.explicit,{verified:true,totalArtifacts:rows.length,allClosed:true});
    const [{candidateUuid},...extra]=(await s.h.queue()).releaseProposals.filter(r=>!known.has(r.candidateUuid));
    assert.equal(extra.length,0);
+   if(delegated){
+     const candidate=receipt(s.h,candidateUuid).envelope;
+     const proposal=inspectCandidate({...s.request,stagedArtifacts:rows},s.directory,{candidateUuid,candidate});
+     assert.equal(proposal.actor,s.directory.stagingDelegation.active.agent);
+     console.log(label,outcome.payloadBytes,'bytes verified under the registered operator');
+   }
    return {p:candidateUuid,outcome:show(outcome)};
  }
- if(process.argv.includes('--signing')){
+ if(signing){
    const {signingAction}=await import('./signing-action.mjs');
    return signingAction(raw,{setup,propose,receipt});
  }

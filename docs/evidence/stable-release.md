@@ -1354,3 +1354,35 @@ maintainer, the exact ledger entry and its maintainer signature. It keeps
 only the fields required for review. The delegated test above checks the
 positive path and refusals for an agent session, absent or duplicate keys,
 a disconnected agent and a missing ledger entry.
+
+### Delegated Chromium signing on the common replay image
+
+Use the common replay build from the browser journeys and the paired
+documents from the release evidence. After preparing common-replay.json
+and running `node tests/sdk-measurement-pair.mjs common-replay`, run from
+build/dispatch-model with CHROMIUM set to the browser executable.
+
+```sh
+node --max-old-space-size=1850 tests/parent-receiver-control.mjs \
+  --measured-runtime --review --delegated --signing --signing-browser \
+  --image=measured-replay
+```
+
+The common replay run used Node 22.23.2 and Chromium 151.0.7922.34.
+The input d5bd7593 with its paired documents produced 8,264,972 bytes,
+SHA-256 269039eee0465f186fd760a1c17941febc425f64adc28a93b478ba329695b449.
+All four submitted payloads were read back and verified under the registered
+operator. In order, their sizes were 69,809, 68,807, 53,569 and 76,360
+bytes. The maintainer resumed the first group after 20 of 60 signatures,
+completed the other groups and approved the release. Before approval
+the resolver still served the archive. After promotion and the head
+signature, a cold resolver matched the reviewed kernel digest and all
+42 asset paths and digests. The browser key remained non-extractable.
+
+To exercise the separate J-29 successor, prepare its own measurement with
+`node tests/sdk-measurement-pair.mjs replay-successor` and use
+`--image=measured-replay-successor`. The runner pins each distribution
+and its original review subject separately. The default measured-runtime
+fixture remains available. All runs use the archived receiver, disposable
+identities and in-memory ledger. They establish no live reviewer authority,
+public deployment or stable release eligibility.

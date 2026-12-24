@@ -1,5 +1,5 @@
 // The reviewed #scm signing action against the archived 1.51.0 receiver and
-// the exact 497f1c97 parts. Disposable operator, maintainer and ledger only.
+// the selected measured parts. Disposable operator, maintainer and ledger only.
 // The page is replaced by a small stand-in here. --signing-browser repeats
 // the same journey in Chromium.
 import assert from 'node:assert/strict';
@@ -71,7 +71,18 @@ export async function signingAction(raw,{setup,propose,receipt}){
    }
    if(process.argv.includes('--signing-browser')){
      const {signingBrowser}=await import('./signing-browser.mjs');
-     return await signingBrowser({s,h,plan,propose,origin});
+     await signingBrowser({s,h,plan,propose,origin});
+     // Compare cold resolution to the reviewed bytes before the disposable
+     // ledger is closed. A version label alone cannot prove activation.
+     const actual=await h.serving('cold browser replay'),doc=JSON.parse(raw);
+     assert.equal(actual.source,'resolved');
+     assert.equal(actual.kernelSha256,doc.manifest.sha256);
+     assert.deepEqual(actual.assets,Object.fromEntries(Object.entries(doc.assets).map(([path,a])=>{
+       const bytes=Buffer.from(a.bodyText??a.bodyBase64,a.bodyText===undefined?'base64':'utf8');
+       return [path,createHash('sha256').update(bytes).digest('hex')];
+     })));
+     console.log('Verified',Object.keys(actual.assets).length,'files and kernel for',plan.bundleSha256);
+     return;
    }
    const custody={publicKeyRaw:h.servingKey,privateKey:await load(jwk,false)};
    const open=(p=plan,c=custody,progress)=>openSigner(p,connect({origin,custody:c,fetch:send,pause:async()=>{}}),progress);
