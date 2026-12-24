@@ -2637,3 +2637,26 @@ The capability check covered 35 advertised capabilities and refused
 36 standards and all 14 signed refusal controls, with both engines
 rejecting a broken rank 25 binding. The measured image remains
 releaseReady=false pending the full release evidence and approvals.
+
+### Common package GraphQL transport
+
+The initial shared-action run on f2d080a8 reproduced the fixture's
+two transport differences. Direct GraphQL returned 401 for two authenticated
+account reads and 502 for three admission queries. The MCP results were
+200. On the private authorization-bound package, POST /graphql now
+translates a JSON GraphQL document into the installed execute_graphql
+request and unwraps its result. Authorization, draft and capability
+headers cross unchanged. Both transports use the same kernel handler.
+The gateway checks framing only and supplies no operation-specific result.
+This affects the signed package manifest, leaving the image unchanged.
+
+```sh
+node tests/common-package.mjs --bundle build/inventory-browser.json --machine --only MJ-01 --shared --sweep
+```
+
+Chromium and MCP agreed on all 36 comparisons (six actions, three
+identities and two engines). Anonymous account reads returned 401 and
+authorized reads returned 200. Eight malformed envelopes and two
+unauthorized reads were refused. The standalone fixture and machine
+verifier retain their prior expectations. A targeted comparison cannot
+supply the complete signed journey replay.

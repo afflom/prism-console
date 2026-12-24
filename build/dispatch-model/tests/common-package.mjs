@@ -71,6 +71,23 @@ try{
  for(const patch of [{authorizationKey:publicJwk()},{oauthKeys:undefined},{modelBytes:Buffer.from('{}')},
    {oauthKeys:{keys:[{...oauthKeys.keys[0],...publicJwk()}]}},{oauthKeys:{keys:[model.openid.keys[1]]}}])
    assert.throws(()=>check({...config,...patch}));
+ // Exercise the HTTP surface via the selected package. No MCP client
+ // code supplies a GraphQL result or an authorization decision here.
+ const post=(payload,headers={})=>slot.fetch(new Request(origin+'/graphql',{method:'POST',
+   headers:{'content-type':'application/json',...headers},body:JSON.stringify(payload)}));
+ const query='{ userAccount }';
+ for(const input of [null,[],{query:5},{query,variables:'{'},{query,variables:[]},{query,method:'tools/call'},{query,operationName:7}])
+   assert.equal((await post(input)).status,400);
+ assert.equal((await post({query},{'content-type':'text/plain'})).status,415);
+ for(const headers of [{},{authorization:'Bearer not-a-valid-credential'}]){
+   const denied=await post({query},headers);
+   assert.equal(denied.status,401);
+   assert.equal(denied.headers.get('x-prism-installation'),imageSha256);
+   assert.equal(denied.headers.get('x-prism-ledger'),pins.ledgerSha256);
+   assert.equal(denied.headers.get('cache-control'),'no-store');
+   assert.ok((await denied.json()).error);
+ }
+ console.log('GraphQL transport refused eight malformed inputs and two unauthorized reads');
  const preview=process.argv.indexOf('--preview-root');
  if(preview>=0){
    const entry=resolve(process.argv[preview+1],'tests/slot-preview.mjs');
