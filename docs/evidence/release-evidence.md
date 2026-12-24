@@ -2349,3 +2349,23 @@ requests succeed (`200`) with `aud: <origin>/mcp` and slot headers,
 refuses all replayed headers across installations (`401` with slot
 `WWW-Authenticate`), and confirms the `897b1e4c` unaudienced manager
 request is refused (`401`).
+
+### Installation discovery during release review
+
+The handoff reads the model and public OAuth key set from
+`installation.config.modelBytes` and `installation.config.oauthKeys`.
+For a shared image, the operator's verified package must carry both
+`modelSha256` and `oauthJwksSha256` alongside the signed request,
+package, slot and receipt identifiers. The reviewer reconstructs the
+expected discovery commitment from those verified fields. It then checks
+the supplied model bytes and public keys and passes the same installation
+to the browser and machine reviews. The projection stays in process.
+An older receipt without an OAuth key commitment cannot supply a new key
+set through the configuration.
+
+Run `node tests/discovery-handoff.mjs` from build/dispatch-model with the
+checkpoint MCP bundle in build/, or give the bundle path and independent
+SHA-256 as two arguments. On 24 December 2026 the projection check passed
+on d31e8ed8 and 07fe94c2 and rejected 17 changes on each. The inputs
+simulate the result of package verification. The test supplies no real
+operator receipt, account action or release verdict.

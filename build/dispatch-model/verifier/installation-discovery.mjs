@@ -11,6 +11,26 @@ const pin=x=>sha(canonical(x));
 const stable='https://prism.uor.foundation';
 const projections=new WeakMap();
 
+// The caller first verifies the operator's signature, recovery and package.
+// Reconstruct the discovery commitment from that verified result alone.
+// Do not let the capture, worker or caller's key material supply any pin.
+export function discoveryForHandoff(bytes,verified,{modelBytes,oauthKeys}){
+ assert.equal(sha(bytes),verified.imageSha256,'Unexpected handoff image');
+ if(!Object.hasOwn(verified,'oauthJwksSha256')){
+   assert.equal(oauthKeys,undefined,'Unbound OAuth keys');
+   return verified;
+ }
+ assert.ok(oauthKeys&&modelBytes,'Missing installation discovery inputs');
+ const binding={type:'prism.publisher.discovery.v1',origin:verified.origin,ledger:publisherLedger(verified.ledger)};
+ for(const k of ['imageSha256','receiptSha256','slotSha256','requestSha256','packageManifestSha256',
+   'modelSha256','oauthJwksSha256']){
+   const value=verified[k];
+   assert.ok(typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)&&!/^0+$/.test(value),'Missing verified '+k);
+   binding[k]=value;
+ }
+ return bindInstallationDiscovery(bytes,verified,modelBytes,oauthKeys,pin(binding));
+}
+
 export function bindInstallationDiscovery(bytes,verified,modelBytes,oauthKeys,expected){
  const {origin,imageSha256,receiptSha256,slotSha256}=verified;
  const ledger=publisherLedger(verified.ledger);

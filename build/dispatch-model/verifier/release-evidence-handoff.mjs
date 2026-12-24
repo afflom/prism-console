@@ -12,6 +12,7 @@ import {buildCapabilityTranscript,capabilitySubject,extractProtocolChecks,derive
 import {checkTranscript,projectWitness,releaseBinding,verifySubmission} from './release-evidence.mjs';
 import {readObservationFiles,reviewEvidence,statementFor,runAdmission} from './evidence-review.mjs';
 import {measureEvidenceCapacity} from './evidence-capacity.mjs';
+import {discoveryForHandoff} from './installation-discovery.mjs';
 import {reviewPublisherMachine} from './publisher-machine.mjs';
 import {requireJourneys} from './release-journeys.mjs';
 
@@ -92,8 +93,8 @@ export async function privateRevision(workspace){
 async function replay(config,raw){
  const {bridge,journeys,installation,machine}=config;
  const {verifyHandoff}=await import(pathToFileURL(resolve(bridge,'publisher/installation.mjs')));
- const verified=verifyHandoff(installation.config,installation.pins,installation.handoff);
- assert.equal(verified.imageSha256,sha(raw));
+ const receipt=verifyHandoff(installation.config,installation.pins,installation.handoff);
+ const verified=discoveryForHandoff(raw,receipt,installation.config);
  const {reviewHostedBrowser}=await load(journeys,'hosted-browser');
  const result=reviewHostedBrowser(await browserOptions(config,raw,verified));
  assert.equal(result.releaseReady,true,'Incomplete browser observations');
