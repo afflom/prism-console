@@ -2,7 +2,7 @@
 // custody key kept open into the source model: the order of a self-test run,
 // what its sources ask, which intents fail and how, which failed requests count
 // as no answer, where setup may write, and how a code is spelled. Install it
-// after the editor's choices.
+// after the editor's choices, on the shared editor image (816ccf38).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
@@ -12,7 +12,6 @@ import {marker as setupMarker} from '../verifier/account-setup.mjs';
 import {compiled as priorSetup} from '../verifier/setup-flows.mjs';
 import {signing as priorSigning} from '../verifier/editor-choices.mjs';
 import {removed} from '../verifier/self-test.mjs';
-import {installEditorChoices} from './editor-choices.mjs';
 import {flowText,replacements} from './editor-flows.mjs';
 import {changer} from './handoff-review.mjs';
 import {closedText} from './setup-flows.mjs';
@@ -86,13 +85,4 @@ export function installSelfTest(source,lib,host){
  assert.equal(attempts,signing.attempts);
  // The compiler that knows the new rules is built first.
  return ()=>{Object.assign(runtime,{browserProbes:probes,accountSetup:setup,signingJourney:signing})};
-}
-// Both steps in one image. The compiler with all five guards is built before
-// any of the rules change.
-export function installReviewedChoices(source,lib,host){
- const {runtime}=source,{workspaceEditor,signingJourney}=runtime,choices=installEditorChoices(source,lib,host);
- choices();
- const test=installSelfTest(source,lib,host);
- Object.assign(runtime,{workspaceEditor,signingJourney});
- return ()=>{choices();test()};
 }

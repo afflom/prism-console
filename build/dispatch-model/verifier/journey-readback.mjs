@@ -61,7 +61,13 @@ export const flowHelpers=[
 ];
 export const defaultRules='da7b19832f96b5780c96ed28280ca129d56e39e4b0477f81269f46b1a0177513',defaultCompiled='fafc29ad3ee8a9ecb31f73ae98f2fe7dbebbd7f46356763c7bfc6aef0e42c91f';
 export const defaultHelpers=flowHelpers.map(([name,h])=>name==='readbackAct'?[name,'16aecb41867d886eb8c00972d19abe4721cc737b1855b4d22fac6cb3de4bf8fa']:[name,h]);
-const version=m=>Object.hasOwn(m,'defaultKind')?{rules:defaultRules,compiled:defaultCompiled,helpers:defaultHelpers}:Object.hasOwn(m,'flows')?{rules:flowRules,compiled:flowCompiled,helpers:flowHelpers}:{rules,compiled,helpers};
+export const readbackContext={
+ "rules": "34b73fababf0368485d14726e2b97202d8b59fa48a4c96cbd04f7bb741bcd554",
+ "compiled": "d4d2d310f223b6ae5af7987b7d77a8736a7d40674fa307c06364d05d77b6968f",
+ "consumer": "ec690a3a4634e92495ea3ad5e29e7b2fa110eafb25b87c4369c7a70c9067e210"
+};
+export const contextHelpers=defaultHelpers.map(([name,h])=>name==='readbackIs'?[name,readbackContext.consumer]:[name,h]);
+const version=m=>Object.hasOwn(m,'context')?{...readbackContext,helpers:contextHelpers}:Object.hasOwn(m,'defaultKind')?{rules:defaultRules,compiled:defaultCompiled,helpers:defaultHelpers}:Object.hasOwn(m,'flows')?{rules:flowRules,compiled:flowCompiled,helpers:flowHelpers}:{rules,compiled,helpers};
 export function readbackPart(source,drivers){
  const {journeyReadback}=source.runtime,at=drivers.controller.indexOf(marker);
  if(!journeyReadback&&at<0)return [];
@@ -90,3 +96,4 @@ export function matchReadbackHelpers(tree,text,readbackModel){
  assert.deepEqual(tree.body[start-1].declarations.map(d=>d.id.name),['readback']);
  assert.equal(tree.body.filter(n=>n.type==='FunctionDeclaration'&&expected.some(([name])=>name===n.id.name)).length,expected.filter(([name])=>!['accountPage','stageObservation','handoffActions'].includes(name)).length,'Repeated readback helper');
 }
+export const readbackContextImage='c8535b01f2cd66a19d7ca8762219238758cde8f7c8f02d699fbe8bc0140bed35';

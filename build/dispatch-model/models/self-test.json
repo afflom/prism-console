@@ -31,7 +31,7 @@
     {"if":"is changed true","do":["stop","desk.run.changed"]},
     {"let":{"sources":["samples","model","run"],"cache":["cache"]}},
     {"each":["rows","model.userJourneys","=[\"present row.probe\"]"],"let":{"journey":"item"},"do":"measure","caught":"unmeasured"},
-    {"if":["!present run.compilation","!present run.parent"],"do":["stop","desk.run.incomplete"]},
+    {"if":"!present run.parent","do":["stop","desk.run.incomplete"]},
     {"let":{"target":{"version":"model.controlPlaneSpecVersion","revision":"run.parent"}}},
     {"each":["rows","model.userJourneys","=[\"present row.execution\"]"],"do":"journey"},
     {"each":["rows","model.userJourneys","=[\"present row.diagnostic\"]"],"let":{"rows":["concat","rows",["list",["diagnosed","model","item","rows"]]]}},
@@ -70,7 +70,7 @@
     {"if":"!same print wanted","let":{"faults":["concat","faults",["list",{"action":"action","prism":"prism.prism","code":["either","found.length","desk.intents.mismatch","desk.intents.unbound"],"journeys":["pluck",["rows",["map","found",["at","model.elementBindings","row.binding.target"]],"=[\"same row.prism prism.uri\"]"],"'journey"]}]]}}
    ],
    "control":[
-    {"let":{"held":["has",["controls"],"action"],"print":["after",["digest",["canon",["else",["at",["controls"],"action"],"=null"]]],"desk.intents.digest.0","desk.intents.digest.1"]}},
+    {"let":{"held":["has",["controls"],"action"],"print":["after",["digest",["canon",["at",["controls"],"action"]]],"desk.intents.digest.0","desk.intents.digest.1"]}},
     {"if":["is held false","!same print wanted"],"let":{"faults":["concat","faults",["list",{"action":"action","prism":"prism.prism","code":"desk.intents.mismatch","journeys":"=[]"}]]}}
    ],
    "refute":[

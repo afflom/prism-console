@@ -1,10 +1,12 @@
+import {primitiveReviewSnapshot} from '../verifier/host-sites.mjs';
+import {decisionImage,proposalDecisions,decisionSites} from '../verifier/proposal-decisions.mjs';
 // Compare the two emitted reviewers with an isolated admission oracle.
 // No signature, live receipt or submission is produced.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
-import {operationImage,operationReview} from '../verifier/operation-review.mjs';
+import {operationImage,operationReview,operationSites} from '../verifier/operation-review.mjs';
 import {grantVersionImage,graphConsumer} from '../verifier/graph-version.mjs';
 import {runtimeReview} from '../verifier/runtime-interface.mjs';
 import {canonical} from '../verifier/canonical.mjs';
@@ -32,19 +34,22 @@ function fixture(file,pin,consumer){
  const open=Function('admittedReceipt','return '+code.replace('return{compare,authorize,wire,','return{checkOperations,compare,authorize,wire,'));
  return {config,open,bundle,source};
 }
-const before=fixture('grant-version',grantVersionImage,graphConsumer);
-const after=fixture('operation-review',operationImage,operationReview.consumer);
+const decision=process.argv[2]==='--proposal-decisions';
+const operation=fixture('operation-review',operationImage,operationReview.consumer);
+const before=decision?operation:fixture('grant-version',grantVersionImage,graphConsumer);
+const after=decision?fixture('proposal-decisions',decisionImage,proposalDecisions.consumer):operation;
 assert.deepEqual(before.bundle.assets[edge],after.bundle.assets[edge]);
 const copy=structuredClone(after.config);
-delete copy.policy.review;
+const key=decision?'decision':'review';
+delete copy.policy[key];
 assert.deepEqual(copy,before.config);
-const edits=[r=>r.wire.pae='payloadBase64',r=>r.staging.required='none',r=>r.evidence.count='other',r=>r.minimumChanges=0];
-if(process.argv[2]==='--compiler'){
+const edits=decision?[r=>r.live='kernel',r=>r.versions.explicit='default',r=>r.artifacts='summary',r=>r.predicate.prefix='other']:[r=>r.wire.pae='payloadBase64',r=>r.staging.required='none',r=>r.evidence.count='other',r=>r.minimumChanges=0];
+if(process.argv[decision?3:2]==='--compiler'){
  const {bundle}=after,host=await loadHost(bundle.assets[edge].bodyText);
  const {assets,wasmBytes}=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  for(const edit of edits){
   const source=structuredClone(after.source);
-  edit(source.graph.authoring.releasePolicy.review);
+  edit(source.graph.authoring.releasePolicy[key]);
   assert.throws(()=>reviewConfig(source),/Unreviewed version policy/);
   const inputs=new Map(assets);
   inputs.set(sourcePath,{body:Buffer.from(JSON.stringify(source))});
@@ -141,8 +146,25 @@ console.log(samples.length,'outcomes matched,',inspect(after.config.policy.revie
 function inventory(bundle){
  const {callbacks,decisions}=runtimeReview(bundle);
  const reviewed=callbacks.modules.flatMap(m=>m.rows.flatMap(r=>r.callbacks.filter(c=>c.reviewed).map(c=>[m.path,r.entry,c.name,c.sha256,c.reviewed])));
- return {reviewed,open:decisions.counts.modelTargetCallbacks};
+ return {reviewed,rows:callbacks.modules.find(m=>m.path==='/manager-app.js').rows,open:decisions.counts.modelTargetCallbacks};
 }
-const current=inventory(after.bundle);
-assert.deepEqual(current,inventory(before.bundle));
-console.log(current.reviewed.length,'reviews retained,',current.open,'open');
+const current=inventory(after.bundle),prior=inventory(before.bundle);
+const added=decision?decisionSites:operationSites;
+assert.deepEqual(current.reviewed.filter(r=>!added.some(site=>site[2]===r[3])),prior.reviewed);
+assert.equal(current.reviewed.length,prior.reviewed.length+added.length);
+assert.equal(current.open,prior.open-added.length);
+const sites=decision?[...operationSites,...decisionSites]:operationSites;
+const page='/manager-app.js',tree=parse(after.bundle.assets[page].bodyText,{ecmaVersion:'latest',sourceType:'module',locations:true});
+const check=primitiveReviewSnapshot(after.bundle),bare=structuredClone(current.rows);
+for(const row of bare)for(const c of row.callbacks)delete c.reviewed;
+check(page,structuredClone(bare),tree);
+for(const [entry,name,hash] of sites){
+ for(const edit of [c=>c.sha256='0'.repeat(64),c=>c.line=0]){
+  const rows=structuredClone(bare);
+  const hit=rows.find(r=>r.entry===entry).callbacks.find(c=>c.sha256===hash);
+  assert.equal(hit.name,name);
+  edit(hit);
+  assert.throws(()=>check(page,rows,tree),/Unreviewed host helper|Moved host helper/);
+ }
+}
+console.log(2*sites.length,'owner and digest mutations refused.',current.reviewed.length,'reviewed',current.open,'open');

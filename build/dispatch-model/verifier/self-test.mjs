@@ -1,8 +1,8 @@
 import {choicePageHelpers} from './editor-choices.mjs';
 // The in-page self-test, account setup and the custody key once what their
 // reviews kept open is in the source model. See docs/evidence/self-test.md.
-export const selfTestImage='95551bbd65b55fc8bbce0cdcdebcbb9c048309921cb31981f32e039fda597669';
-export const probes={rules:'c5a44ba78f2ebf7d42eca90ffb928eec5c18006b4d02e0f95932c3c11218ab6e',compiled:'b4736c9a80cf0e83ef0c5e7b4ff2865df0cb2868bec3878a2fa2f0ddb40abb50'},setup={rules:'d780b27251865875a4284413eaa3714f78ffeb5b4acde2579c8ef76920b87646',compiled:'9e7b57f532efa68a70ed6e0082616ac50b9f02f1a00ca9e8e4bfae116882f4a5'},signing={rules:'b7c94105e780f7678c655a33630cf51dec949748d3e3a8be75eb61e9dcd57764',compiled:'9db3a55b24a2c5786ac93cb4f2e5dd38d3efd05f150c929c0d6045df6107ef7d'};
+export const selfTestImage='f94f4787930de6d4632c48d6cc800858013b61bb1f2f2a94f903801ecd80fe6f';
+export const probes={rules:'5d2807b022d5fcf510e12462cb821f955cf60157700fca62164d877334e4e62c',compiled:'dd4ead788d5454207bc64c4cfa7f0abe7f52ea57c77076ccdc09383e91ebd2b7'},setup={rules:'d780b27251865875a4284413eaa3714f78ffeb5b4acde2579c8ef76920b87646',compiled:'9e7b57f532efa68a70ed6e0082616ac50b9f02f1a00ca9e8e4bfae116882f4a5'},signing={rules:'b7c94105e780f7678c655a33630cf51dec949748d3e3a8be75eb61e9dcd57764',compiled:'9db3a55b24a2c5786ac93cb4f2e5dd38d3efd05f150c929c0d6045df6107ef7d'};
 // Functions that are gone. Their decisions are flows and rules now.
 export const removed=['setupEnvelope','intentFaults','applyIntentFaults'];
 // Functions that were written anew. They keep no earlier review.

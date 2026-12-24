@@ -31,3 +31,20 @@ export const uiHelpers=[
  ['runConsentDialog','490b58a8c0c4cf9085ea18820203a6c0fad59f68dee728e7c2aba6375f30ea4c'],
  ['renderConsent','b3a3e8d5ed3a6ffae555320ac2af8c15122309fa5182b06fc087e1ea47d5f8e8']
 ];
+// Control-attribute markup fix (--issuer-forms on shared-enrollment).
+export const uiFormHelpers=[
+ ['issuerDocument','7e54dbc64e01fde6967add2884b5350925d59ae972c4aca0917866e84a98ec7c'],
+ ['browserConsent','72b5e63d802e45cba700348e672816052784e72a150b989d79f174b2583aac63'],
+ ['consentDocument','1d15b164c9b1c8833e74490b0a5759b5adabb75bc1fab4810ab3169563df2b5a'],
+ ['runConsentDialog','490b58a8c0c4cf9085ea18820203a6c0fad59f68dee728e7c2aba6375f30ea4c'],
+ ['renderConsent','ba6ee2a2685aecc60ecf659135aee03a44921cd8724e34ba5b624aa067fa9893']
+];
+
+// The five emitted functions and four nested sites checked in Chromium.
+export const issuerFormSites=[
+ ...uiFormHelpers.map(([name,hash])=>['ISSUER',name,hash,'generic-interpreter',[name]]),
+ ['ISSUER','redirect','ae13621237ca805d6e60507f66d06b19b5a6f4bbcb59542895cc2945a6246cbd','generic-interpreter',['browserConsent']],
+ ['ISSUER','(anonymous)','45f9cb9a8bb8b1679dd77b8b6dc38b256c87a09dece408064ba5a4dc9ad08e5e','generic-interpreter',['browserConsent']],
+ ['ISSUER','sign','0c4f433d4f4305958438d1dfadbb957aed856b4749174596bcd2fae44c3b0148','generic-crypto',['runConsentDialog']],
+ ['ISSUER','dispatch','92bae00d86120202ccf219034680f92dfd20cdd471672862653de3a24ff4c048','generic-interpreter',['runConsentDialog']]
+];

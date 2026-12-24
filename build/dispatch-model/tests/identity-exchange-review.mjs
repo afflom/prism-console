@@ -239,7 +239,7 @@ if(against){
  const roots=[['flows','interop'],['flows','exchange'],['rules','verdict'],['sending'],['interop'],...setup.codes?[['codes'],['rules','coded']]:[]],at=(m,path)=>path.reduce((o,k)=>o[k],m);
  for(const root of roots)(function visit(x,path){
   if(x&&typeof x==='object')return Object.keys(x).forEach(k=>visit(x[k],[...path,k]));
-  changes.push([path.join('.')+' = '+x,m=>{at(m,path.slice(0,-1))[path.at(-1)]=x[0]==="'"?"'~"+x.slice(1):'~'+x}]);
+  changes.push([path.join('.')+' = '+x,m=>{at(m,path.slice(0,-1))[path.at(-1)]=x[0]==="'"?"'~"+x.slice(1):path[0]==='codes'?'~':'~'+x}]);
  })(at(setup,root),root);
  const unseen=[];
  for(const [label,change] of changes){

@@ -70,12 +70,12 @@ async function play(make,p){
  const el=id=>{if(p.absent.includes(id))return null;if(!nodes.has(id))nodes.set(id,{id,getAttribute:a=>{say('attribute',id,a);return answer(id+a,()=>one(['prism-profile-drawer','x',null]))},querySelector:q=>{say('query',id,q);return answer(id+q,()=>one([{},null]))},querySelectorAll:q=>({length:answer(id+q,()=>rnd(4))}),set textContent(v){say('text',id,v);texts.set(id,String(v))},get textContent(){return texts.get(id)??''},set innerText(v){texts.set(id,String(v))}});return nodes.get(id)};
  const ui=clone(model);
  if(p.intents)for(const g of ui.builtInPrisms.slice(0,4)){const c=g.intentContract??={};c.actions={...c.actions,extra:one(['0f23f011','12345678'])};if(p.intents===2)c.rowActions={...c.rowActions,save:one(['aaaaaaaa','bbbbbbbb']),gone:'ffffffff'}}
- // A Prism without a contract, and a row action with no control behind it whose digest is that of nothing.
+ // A Prism without a contract, and a row action with no control behind it whose digest is that of no text.
  if(p.fresh%5===0)delete ui.builtInPrisms.at(-1).intentContract;
  const bindings=Object.entries(ui.elementBindings).slice(0,30).map(([target,b],i)=>[target,{binding:{operation:one(['extra','testnet','save',...Object.keys(ui.builtInPrisms[i%ui.builtInPrisms.length].intentContract?.actions??{})]),target},flow:{i:i%3}}]);
  // Some declared intents match what is bound, so a match has to be recognized.
  if(p.intents&&p.fresh%2)for(const g of ui.builtInPrisms){const c=g.intentContract??{};for(const k of Object.keys(c.actions??{})){const rows=bindings.map(([,b])=>b).filter(b=>b.binding.operation===k);c.actions[k]=digest(JSON.stringify(sorted({bindings:rows.map(b=>b.binding),flow:rows.length?rows[0].flow:null}))).slice(7,15)}
-  for(const k of Object.keys(c.rowActions??{}))c.rowActions[k]=digest(k==='gone'?'null':JSON.stringify(sorted({a:1}))).slice(7,15)}
+  for(const k of Object.keys(c.rowActions??{}))c.rowActions[k]=digest(k==='gone'?'':JSON.stringify(sorted({a:1}))).slice(7,15)}
  // A short list of journeys can pass in full.
  if(p.short){const compile=ui.userJourneys.filter(j=>j.probe?.sample.includes('compile'));ui.userJourneys=[...compile,...ui.userJourneys.filter(j=>!j.probe).slice(0,rnd(3)),...ui.userJourneys.filter(j=>j.probe&&!j.probe.sample.length).slice(0,rnd(3))]}
  if(p.fresh%7===0)ui.userJourneys.push({id:'J-lost',probe:{sample:['nowhere'],checks:[['a','equals',1]],description:['']}});

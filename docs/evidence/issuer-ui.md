@@ -38,9 +38,9 @@ rejection) and all three prior reviewed anonymous callbacks inside
 ## Checks
 
 - Both native and portable engines emitted the identical `8,173,954`-byte image.
-- `tests/issuer-ui.mjs`: exact source/worker diff, controller unchanged, 725
-  of 726 prior reviews retained (`sign` inside `runConsentDialog` withdrawn
-  because `'Ed25519'` moved to `ui.algorithm`; 90 open, 19 in `ISSUER`), 5
+- `tests/issuer-ui.mjs`: exact source/worker diff, controller unchanged, 733
+  of 734 prior reviews retained (`sign` inside `runConsentDialog` withdrawn
+  because `'Ed25519'` moved to `ui.algorithm`; 82 open, 19 in `ISSUER`), 5
   tampered-helper refusals, and full default + substituted behavior tests
   across all 5 functions (including `spelledWith` challenge, silent redirect,
   `<` escaping, `isTrusted`, expiry, `onupgradeneeded` abort, and key
@@ -76,3 +76,52 @@ select names were both `key`. The sign-in buttons still used `allow`,
 settings misses this mismatch. Keep consentDocument and renderConsent
 under review until their rendered controls follow the same contract as
 the handlers. The pinned defaults remain functional.
+
+## Control-attribute fix (`--issuer-forms`)
+
+`--issuer-forms` (`bootstrap/issuer-forms.mjs`) resolves the `consentDocument`
+and `renderConsent` control-attribute drift above on `shared-enrollment`
+(`5c182ab6`) without modifying `14b40ff4` or `5f626c4c`. It renders
+`name`, `id`, and button `value` attributes directly from `ISSUER.ui` via
+`issuerText(...)`.
+
+| | |
+|---|---|
+| Parent | `5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2` |
+| Image | `5809fabde3394de4f1eaa6a8eddb9ace357ea14573a9497c2834bc5e96ceb3ae` |
+| Bytes | 8,174,178 (+224 over `14b40ff4`; 214,429 free) |
+| `consentDocument` | `1d15b164c9b1c8833e74490b0a5759b5adabb75bc1fab4810ab3169563df2b5a` |
+| `renderConsent` | `ba6ee2a2685aecc60ecf659135aee03a44921cd8724e34ba5b624aa067fa9893` |
+| Run | `node bootstrap/measured-operands.mjs --issuer-forms` |
+
+`tests/issuer-forms.mjs` verifies both native and portable parity, 734 of 735
+prior reviews retained (`sign` withdrawn, 81 open, 19 in `ISSUER`), 5 tampered
+helper refusals, HTML attribute escaping (`"` and `<`), `--compiler` refusal
+of all 5 `runtime.issuer.ui` mutations on both engines, and real Chromium clicks
+under both the pinned defaults and the substituted `ca998cc` settings
+(`signKey`, `consentKey`, `grant`, `yes`, `no`). All 8 UI callbacks remain open
+for independent review.
+
+## Independent check of the corrected controls
+
+Both engines reproduced `5809fabd` and passed staging. The earlier
+worker failed to render the renamed approval button. The corrected
+worker passed both commands from build/dispatch-model.
+
+```sh
+node tests/issuer-browser-review.mjs --issuer-forms
+node tests/issuer-browser-review.mjs --issuer-forms --renamed
+```
+
+The second run changed both key field names, the sign-in button ID
+and the approval and denial values in memory. The names and values
+included quotes, an ampersand and a less-than sign. The browser read
+the expected attributes and returned the correct outcome for each
+click. Both signatures verified using the disposable browser key.
+All requests were intercepted. This does not establish live sign-in.
+
+Five emitted functions and four nested callbacks now have independent
+reviews on this image. The earlier signer digest stays withdrawn.
+`tests/issuer-forms.mjs` refused 18 digest or location changes and
+five changed helpers. It counted 743 reviewed and 72 open on this
+component, including 10 open in ISSUER.

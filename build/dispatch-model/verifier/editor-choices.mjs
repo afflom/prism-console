@@ -99,3 +99,14 @@ export const editorHelpers=[
  ['(anonymous)','586096d6118dbcc980fce2445867026a68ac34f7230d9840cc4882712a58fcea'],
  ['sendHandoff','37f2ce2eb80abffa5f7af9172497795d5b22881744a303f6f6f68fe369bba5cc']
 ];
+// Only the exact wrappers, nested predicates and authorization continuations.
+export const choiceSites=[
+ ['rebuildWorkspace','compileLiveBundlesInPrism','69f0b85f2339aa3b0f49768aaf6222058fcc38316aaf9522ba97bb5d372123c9','generic-interpreter',['compileLiveBundlesInPrism']],
+ ['rebuildWorkspace','deskValue','346af5136769ad1767b1be1dad2682047a48a053bd26a93d3e44a11c21798106','generic-interpreter',['deskValue']],
+ ['rebuildWorkspace','(anonymous)','372b00124076484cc4859d73356af06b84bca4b0e86c83240963485d0c940bcb','generic-interpreter',['deskValue']],
+ ['rebuildWorkspace','(anonymous)','a84e5d6cb08cb97471c775a029ac66a086dbd187259ade7df93e701efb8dc8b5','generic-interpreter',['deskValue']],
+ ['rebuildWorkspace','deskAct','c44c222b3ea60c21a4c2768b82ff01d51f390685a21d21283817f37e08245d34','generic-interpreter',['deskAct']],
+ ['rebuildWorkspace','(anonymous)','bc099a920f9c02eebf91048821c5bc869c14eae27e2a66590dbb988157b7c569','generic-interpreter',['deskAct']],
+ ['rebuildWorkspace','(anonymous)','56f6ff115a0d193dff888a9bd43d852c5b48f27b3aeadfc08806f18c81ddab40','generic-interpreter',['deskAct']],
+];
+export const proposalEditorImage='307a71f295261fa8313e343c18b73d9b1b27f254f4d1155d6f7e27ebc728be73';

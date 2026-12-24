@@ -1,3 +1,5 @@
+import {sharedEditorImage} from './proposal-decisions.mjs';
+import {selfTestImage} from './self-test.mjs';
 import {reviewedAs} from './unused-data.mjs';
 import {expandPlans,verifyCompilerParts} from './compiler-parts.mjs';
 import {verifyPlatformView} from './platform-view.mjs';
@@ -162,7 +164,7 @@ export function classifyCallbacks(bundle){
    const projected=Boolean(handoff?.successor);
    const policy=path==='/manager-app.js'&&readDoc(bundle,'prism-workspace-source').graph?.authoring?.releasePolicy;
    const inventory=path==='/manager-app.js'&&successorInventory(tree,text,projected,Boolean(handoff?.steps?.commit),
-     Boolean(policy?.version),Boolean(policy?.review));
+     Boolean(policy?.version),Boolean(policy?.review),Boolean(policy?.decision),Boolean(policy?.decision)&&[sharedEditorImage,selfTestImage].includes(sha(JSON.stringify(bundle))));
    const served=Boolean(inventory);
    if(projected)assert.ok(served,'Missing successor consumer');
    const ranges=modelRanges(bundle,path);

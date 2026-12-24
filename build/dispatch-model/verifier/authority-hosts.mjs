@@ -5,7 +5,7 @@ import {projectionReview} from './edge-dispatch.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
-import {helpers as pageHelpers,guard as pageGuard,rules as pageRules,sections,uiRules,uiGuard,grantUiGuard,uiHelpers} from './issuer-pages.mjs';
+import {helpers as pageHelpers,guard as pageGuard,rules as pageRules,sections,uiRules,uiGuard,grantUiGuard,uiHelpers,uiFormHelpers} from './issuer-pages.mjs';
 const pin=object=>createHash('sha256').update(canonical(object)).digest('hex');
 const controlsDigest='9195ca7f1486317b072ee502eba43fcc82c3147b43625aab8f829c80d4c136f4';
 const measured={
@@ -69,7 +69,7 @@ export function verifyAuthorityHosts(bundle,tree,text){
    }
    if(paged)for(const [name,digest] of pageHelpers)pending.set(name,digest);
    if(session)for(const [name,digest] of Object.entries(grantPolicy.helpers))pending.set(name,digest);
-   if(hasUi)for(const [name,digest] of uiHelpers)pending.set(name,digest);
+   if(hasUi)for(const [name,digest] of (text.includes('issuerText(s.keyField)')?uiFormHelpers:uiHelpers))pending.set(name,digest);
  }
  const peer=source.runtime.interop;
  const address=Object.hasOwn(peer??{},'peerAddress');

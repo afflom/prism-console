@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {parseExpressionAt} from 'acorn';
 import {canonical} from '../verifier/canonical.mjs';
-import {drawerPolicy,routeDigest,streamSession,streamRetry} from '../verifier/browsing.mjs';
+import {drawerPolicy,routeDigest,streamSession,streamRetry,streamIssuance} from '../verifier/browsing.mjs';
 import {changer} from './handoff-review.mjs';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
@@ -74,6 +74,25 @@ export function installStreamRetry(source,lib,host){
  ]);
  assert.deepEqual(pins,streamRetry);
  return project(source,lib,host,streamSession,next,pins);
+}
+
+// Several requests can be refused at once, and only the first one sees the key
+// change to unissued. Each request may still retry after its own refusal. A
+// request that started unsigned gets a public reply, so a certificate that
+// arrives meanwhile does not make that reply stale.
+export function installStreamIssuance(source,lib,host){
+ const next=structuredClone(source.runtime.browsing);
+ assert.equal(sha(canonical(next)),streamRetry.rules);
+ Object.assign(next.stream.identity,JSON.parse(readFileSync(new URL('../models/stream-issuance.json',import.meta.url))));
+ const pins={rules:sha(canonical(next)),compiled:host.blake3Hex(Buffer.from(canonical(next))),
+  transport:streamRetry.transport,helpers:{...streamRetry.helpers}};
+ editor(lib,pins)('subscribeSource',streamRetry.helpers.subscribeSource,[
+  ['signer.unissued!==now.unissued&&!(publicRetry&&now.unissued)',`
+      signer.unissued!==now.unissued&&!(now.unissued?publicRetry||retry&&policy.allowPublicRetry:
+       policy.allowIssuanceAfterPublicStart)`]
+ ]);
+ assert.deepEqual(pins,streamIssuance);
+ return project(source,lib,host,streamRetry,next,pins);
 }
 
 function editor(lib,pins){

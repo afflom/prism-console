@@ -5,16 +5,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
-import {issuerUiImage} from '../verifier/signing-journey.mjs';
+import {issuerUiImage,issuerFormsImage} from '../verifier/signing-journey.mjs';
 import {loadHost,sourcePath} from './runtime.mjs';
 
 const joined=process.argv[2]==='--grant-ui';
-const ui=joined||process.argv[2]==='--issuer-ui';
-assert.equal(process.argv.length,ui?3:2);
+const forms=process.argv[2]==='--issuer-forms';
+const ui=forms||joined||process.argv[2]==='--issuer-ui';
+const renamed=forms&&process.argv[3]==='--renamed';
+assert.equal(process.argv.length,renamed?4:ui?3:2);
 const edge='/artifacts/edge-translator-shim.js';
-const bytes=readFileSync(joined?'build/grant-ui.json':ui?'build/issuer-ui.json':'build/issuer-transport.json');
+const bytes=readFileSync(forms?'build/issuer-forms.json':joined?'build/grant-ui.json':ui?'build/issuer-ui.json':'build/issuer-transport.json');
 const sha=data=>createHash('sha256').update(data).digest('hex');
-assert.equal(sha(bytes),joined?grantUiImage:ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
+assert.equal(sha(bytes),forms?issuerFormsImage:joined?grantUiImage:ui?issuerUiImage:'e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536');
 const {assets}=JSON.parse(bytes);
 const {issuer}=JSON.parse(assets[sourcePath].bodyText).runtime;
 if(!ui){
@@ -54,6 +56,13 @@ const client_id='display-test',state='state-A',challenge='a'.repeat(43);
 const request=new URL(issuer.discovery.authorization_endpoint);
 request.search=new URLSearchParams({client_id,redirect_uri,state,scope:'openid',response_type:'code',
  code_challenge_method:'S256',code_challenge:challenge});
+// Exercise HTML decoding and the handler together with non-default names.
+// Only the in-memory test worker is changed.
+if(renamed){
+ Object.assign(host.ISSUER.ui.signIn,{keyField:'primary"&<key',allowId:'confirm-access',approveValue:'grant"&<',denyValue:'reject"&<'});
+ host.ISSUER.ui.consent.keyField='delegated"&<key';
+}
+const allowSelector=key=>key==='signIn'&&ui?'#'+host.ISSUER.ui.signIn.allowId:'#allow';
 const pages={
  signIn:()=>host.consentDocument(request,[{client_id,redirect_uri,algorithm:'EdDSA'}]),
  consent:()=>host.renderConsent({title:'Authorize <sample>',claims:{client_id,redirect_uri,state,
@@ -105,7 +114,7 @@ try{
  for(const key of Object.keys(pages)){
    await open(key);
    await page.getByText(issuer.pages[key].script.missing,{exact:true}).waitFor();
-   assert.ok(await page.locator('#allow').isDisabled());
+   assert.ok(await page.locator(allowSelector(key)).isDisabled());
    // The upgrade handler must abort an open that would create a key store.
    assert.deepEqual(await page.evaluate(async()=>await indexedDB.databases()),[]);
  }
@@ -123,9 +132,9 @@ try{
  },signIn.script.store);
  for(const key of Object.keys(pages))for(const deny of [true,false]){
    await open(key);
-   await page.waitForFunction(()=>!document.querySelector('#allow').disabled);
+   await page.waitForFunction(selector=>!document.querySelector(selector).disabled,allowSelector(key));
    if(ui){
-     const spec=issuer.ui[key];
+     const spec=host.ISSUER.ui[key];
      const form=page.locator(spec.formSelector);
      assert.equal(await form.locator('select').getAttribute('name'),spec.keyField);
      if(key==='signIn'){
@@ -136,8 +145,8 @@ try{
    assert.equal(await page.locator('select option').count(),1);
    assert.equal(await page.locator('h1').textContent(),key==='signIn'?signIn.heading:'Authorize <sample>');
    if(key==='consent')assert.deepEqual(await page.locator('dd').allTextContents(),[client_id,redirect_uri,'mcp:read']);
-   const button=deny?(key==='signIn'?'button[value=deny]':'#cancel'):'#allow';
-   await Promise.all([page.waitForURL(url=>url.origin+url.pathname===redirect_uri),page.locator(button).click()]);
+   const button=deny?(key==='signIn'?page.locator('form button:enabled').first():page.locator('#cancel')):page.locator(allowSelector(key));
+   await Promise.all([page.waitForURL(url=>url.origin+url.pathname===redirect_uri),button.click()]);
    const params=new URL(page.url()).searchParams;
    assert.equal(params.get('state'),state);
    if(deny){

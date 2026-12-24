@@ -1,0 +1,19 @@
+import {operationGuard} from './operation-review.mjs';
+export const proposalDecisions={
+ policy:'b847984279dc6aa42669d4271366d9a0109efe819fa60ca11bf2c19b467467a2',
+ consumer:'21cf0b5e6910373be3b91d35300de7b844a6fde6170152dbed7364eeefa2c042'
+};
+export const decisionGuard=structuredClone(operationGuard);
+decisionGuard.$equal[1]=proposalDecisions.policy;
+export const decisionImage='1d51b81abee018b73ca523c9349da9f8d6bd33e0348a0714bba1092e85d16a73';
+
+// Independent review 8013083906. Keep the wrapper distinct from its nested functions.
+export const decisionSites=[
+ ['recordAccountAction','releaseReview',proposalDecisions.consumer,'generic-interpreter',['releaseReview']],
+ ['recordAccountAction','compare','ca3a0c0a133995d9ac773e578b019b9c4960ffa392f634ed10877ef61177e6bb','generic-interpreter',['releaseReview']],
+ ['recordAccountAction','authorize','7ea9b1e0cf705e6ab8a52396b3555e95fbf1ac82e8932236bdf713729ad25e67','generic-interpreter',['releaseReview']],
+ ['recordAccountAction','countersign','af577cfc00efcb45f77a11d124253b36bad0f49f999399aaa50a4a41f8d7479e','generic-interpreter',['releaseReview']],
+ ['recordAccountAction','proposalReview','39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf','generic-host',['proposalReview']]
+];
+export const sharedEditorConsumer='4ade89834e5ce9392f3d5a3c08de84380eb32093397ba5558783ab643ecf6120';
+export const sharedEditorImage='816ccf387bfea67d401fbf70f50d7b0c53b572f754c504f04a2535e19e5a4487';
