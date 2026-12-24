@@ -16,6 +16,8 @@ import {materializedOperator} from '../publisher/adapter.mjs';
 import {createWorkspace,recoverWorkspace,startWorkspace} from '../publisher/on-demand.mjs';
 import {exportInstallation,readInstallation} from '../publisher/export-installation.mjs';
 import {verifyHandoff} from '../publisher/installation.mjs';
+import {checkHolderRoute} from '../publisher/holder-preflight.mjs';
+import {providerTarget} from './provider-target.mjs';
 import {disposableIssuer} from './disposable-issuer.mjs';
 import {fixtureDirectory} from './runtime.mjs';
 
@@ -115,9 +117,18 @@ try{
    exportInstallation(workspace,baseConfig,exported);
    assert.equal(readFileSync(join(exported,'receipt.sha256'),'utf8'),read.installed.receiptSha256);
    assert.equal(readFileSync(join(exported,'ledger.sha256'),'utf8'),pins.ledgerSha256);
+   const probe=target=>providerTarget({...target,send:(url,init)=>running.route.fetch(new Request(url,init))});
+   await checkHolderRoute(workspace,baseConfig,bytes,probe);
+   let calls=0;
+   const reject=()=>{calls++};
+   await assert.rejects(checkHolderRoute(workspace,baseConfig,archive,reject));
+   await assert.rejects(checkHolderRoute(workspace,{...baseConfig,oauthKeys:makeOauthKeys()},bytes,reject));
+   assert.equal(calls,0);
+   await assert.rejects(checkHolderRoute(workspace,baseConfig,bytes,target=>probe({...target,ledger:sha('other-ledger')})));
+   console.log('Active holder target verified, wrong image, key set and ledger refused');
    // Confirm retired registration POST 410 on the running 9385b25 package!
-   const regRes=await running.fetch?.(new Request(model.origin+'/oauth/register',{method:'POST'}));
-   if(regRes)assert.equal(regRes.status,410);
+   const regRes=await running.route.fetch(new Request(model.origin+'/oauth/register',{method:'POST'}));
+   assert.equal(regRes.status,410);
    console.log('3. Resume, mount, signed installation.json export, and verifyHandoff passed');
  }finally{
    await running.stop();
