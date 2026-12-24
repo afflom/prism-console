@@ -17,6 +17,8 @@ on:
       - 'build/dispatch-model/verifier/membership-*'
       - 'build/dispatch-model/verifier/authority-index.mjs'
       - 'build/dispatch-model/verifier/authority-runtime.mjs'
+      - 'build/dispatch-model/verifier/authority-storage.mjs'
+      - 'build/dispatch-model/tests/authority-storage.mjs'
       - 'build/dispatch-model/verifier/release-statements.mjs'
       - 'build/dispatch-model/verifier/canonical.mjs'
       - 'build/dispatch-model/tests/membership-*'
@@ -74,9 +76,9 @@ jobs:
         working-directory: build/dispatch-model/publisher/cloudflare
         shell: bash
         run: node verification/check.mjs --cached | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Check UOR membership policy and signed graph fixtures
+      - name: Check UOR membership, durable appointments and grant revocation in isolation
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
         working-directory: build/dispatch-model
         run: |
           npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          node --test tests/membership-policy.mjs tests/authority-runtime.mjs
+          node --test --test-concurrency=1 tests/membership-policy.mjs tests/authority-runtime.mjs tests/authority-storage.mjs tests/membership-runtime.mjs tests/membership-grant.mjs
