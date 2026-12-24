@@ -37,10 +37,11 @@ const {issueHandoff,verifyHandoff}=await load('publisher/installation.mjs');
 const {disposableIssuer}=await load('tests/disposable-issuer.mjs');
 const {fixtureDirectory}=await load('tests/runtime.mjs');
 
-const imagePath=join(bridge,'build/inventory-browser.json');
+const peer=process.argv.includes('--peer-inventory');
+const imagePath=join(bridge,peer?'build/peer-inventory.json':'build/inventory-browser.json');
 const bytes=readFileSync(imagePath);
 const imageSha256=sha(bytes);
-assert.equal(imageSha256,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','Expected inventory-browser.json (f2d080a8)');
+assert.equal(imageSha256,peer?'ffe562d178a1f627a3ad20bb24015194af09de72ee5f09c3175ebf0a9d606cc9':'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','Wrong image pin');
 
 const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer();
@@ -101,8 +102,8 @@ try{
   assert.throws(()=>reReceipt({...requestDoc,imageSha256:sha(Buffer.from(JSON.stringify(badIssuerImg)))},Buffer.from(JSON.stringify(badIssuerImg))));
 
   const {oauthJwksSha256:_drop,...modeledDoc}=requestDoc;
-  assert.throws(()=>reReceipt(modeledDoc),'Modeled request without oauthJwksSha256 must fail on raw f2d080a8');
-  console.log('1. verifyReceipt common-slot f2d080a8 accepted; 9 negative controls refused');
+  assert.throws(()=>reReceipt(modeledDoc),'Modeled request without oauthJwksSha256 must fail on raw package');
+  console.log('1. verifyReceipt common-slot',imageSha256,'accepted, 9 negative controls refused');
 
   // 2. retainedConfiguration negative controls (missing/wrong --oauth-keys, unrelated recovery).
   const file=name=>join(exportDir,name);
@@ -142,7 +143,7 @@ try{
   console.log('2. retainedConfiguration --oauth-keys checks passed (missing/wrong/unrelated refused; valid reaches member-report check)');
 
   // 3. Verify reviewDelegation (tests/replay-delegation.mjs) negative controls
-  //    and full end-to-end J-33 run on f2d080a8 mountTestnet.
+  //    and full end-to-end J-33 run on the selected mountTestnet.
   await assert.rejects(
     reviewDelegation({bytes,installation:{...verified,origin:'https://other.test'},authorization:requestDoc.authorization,gateway:r=>slot.fetch(r),restart:async()=>{}}),
     /Authorization origin differs/
@@ -168,7 +169,7 @@ try{
   assert.equal(delegation.scope,'publisher-testnet');
   assert.equal(delegation.responsesOffLedger,0);
   assert.equal(delegation.unaudiencedStatus,401);
-  console.log(`3. reviewDelegation passed on f2d080a8 mountTestnet (${delegation.responsesChecked} ledger/installation-checked responses, 0 off-ledger, unaudienced control 401, 3 wrapper controls refused)`);
+  console.log(`3. reviewDelegation passed on ${imageSha256} mountTestnet (${delegation.responsesChecked} ledger/installation-checked responses, 0 off-ledger, unaudienced control 401, 3 wrapper controls refused)`);
 }finally{
   await slot?.close();
   rmSync(dir,{recursive:true,force:true});
