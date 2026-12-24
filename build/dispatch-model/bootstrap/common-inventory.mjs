@@ -43,4 +43,4 @@ assert.ok(app.includes('inlineInventory'));
 assert.equal(sha(bytes),'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
 
 console.log(sha(bytes),bytes.length,child.manifest.sha256,child.manifest.sourceBlake3);
-writeFileSync('build/compact-browser.json',bytes);
+writeFileSync('build/inventory-browser.json',bytes);

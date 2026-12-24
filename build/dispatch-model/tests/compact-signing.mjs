@@ -7,7 +7,7 @@ import {blake3} from '@noble/hashes/blake3';
 import {distribution,submission} from '../verifier/compact-inventory.mjs';
 import {sha} from '../verifier/hosted-browser.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-const raw=readFileSync('build/compact-browser.json');
+const raw=readFileSync('build/inventory-browser.json');
 assert.equal(sha(raw),'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
 const {assets}=JSON.parse(raw);
 const app=assets['/manager-app.js'].bodyText;
