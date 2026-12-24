@@ -9,6 +9,7 @@ on:
       - 'build/dispatch-model/publisher/foundation/**'
       - 'build/dispatch-model/publisher/recovery/**'
       - 'build/dispatch-model/publisher/ledger/**'
+      - 'build/dispatch-model/bootstrap/**'
       - 'build/dispatch-model/verifier/account-*.mjs'
       - 'build/dispatch-model/verifier/standards.mjs'
       - 'build/dispatch-model/verifier/evidence-binding.mjs'
@@ -77,6 +78,7 @@ jobs:
             build/dispatch-model/models
             build/dispatch-model/verifier
             build/dispatch-model/build
+            build/dispatch-model/bootstrap
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22.23.2'
