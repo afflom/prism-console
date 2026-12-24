@@ -2103,8 +2103,8 @@ outside the identity routes with an uncacheable 503.
 
 ### Common image measurement before the replay policy change
 
-Use Node 22.23.2 with the same Chromium path as the declared successor
-measurement. After rebuilding common-host.json, run
+Use Node 22.23.2 and Chromium 156.0.8078.79. After rebuilding
+common-host.json, run
 
 ```sh
 export PRISM_MEASURE_IMAGE=common-host
@@ -2160,3 +2160,39 @@ node tests/testnet-staging-review.mjs
 This verifies isolated staging transport only. It cannot authorize
 stable promotion, replace full journey review, or stand in for live
 provider sign-in.
+
+### Signed checkpoint replay and four-edit successor
+
+Use the two builds from [#27 at 38ac4ca9](https://github.com/afflom/prism-console/blob/38ac4ca9/docs/evidence/browser-journeys.md#revision-replay-on-the-common-publisher-image).
+Copy build/common-replay.json and build/replay-successor.json into this
+branch's build/dispatch-model/build directory. From build/dispatch-model
+use Node 22.23.2 and Chromium 156.0.8078.79.
+
+```sh
+node tests/common-slot.mjs --replay
+node tests/cutover-identity.mjs --replay
+for image in common-replay replay-successor
+do
+  export PRISM_MEASURE_IMAGE="$image"
+  node tests/capability-transcript-review.mjs "$image" &&
+  node tests/release-image-review.mjs "$image" &&
+  node tests/factor-probes.mjs --measurement transactions issuer navigation onboarding factor-observe &&
+  node tests/staging-integrity.mjs --measurement &&
+  node tests/measurement-witness.mjs &&
+  node tests/sdk-measurement-pair.mjs "$image" || exit 1
+done
+```
+
+| Input and report | With the two measured documents (SHA-256) | Bytes | Free |
+| --- | --- | ---: | ---: |
+| [d5bd7593](common-replay-measurement.json) | 269039eee0465f186fd760a1c17941febc425f64adc28a93b478ba329695b449 | 8,264,972 | 123,635 |
+| [f43589e5](replay-successor-measurement.json) | f66efd3460b50cdd071d79dcfa97f5fc79a26ab1f4204a41a342dc2e3c0479a2 | 8,267,544 | 121,063 |
+
+Both passed 36 standards and 11 capability checks on both engines,
+caught 52 planted defects and refused 14 signed cases per input.
+The pair check reads the exact stored bodies and verifies their subject
+and the complete distribution. The staging reviewer independently
+produced the same f66efd34 bytes from raw local observations. Neither
+distribution has a stable signature or a complete journey review.
+The two private issuers, wrong-audience refusals, rotation and archive
+fallback were tested on the installed d5bd7593 image.

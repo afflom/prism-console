@@ -7,14 +7,22 @@ import {compareAttachment} from '../verifier/evidence-binding.mjs';
 import {reviewPins} from './measurement-images.mjs';
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
-const raw=readFileSync('build/declared-successor.json');
-assert.equal(sha(raw),reviewPins['declared-successor']);
+const pairs={
+ 'declared-successor':['measured-successor','5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70'],
+ 'common-replay':['measured-replay','269039eee0465f186fd760a1c17941febc425f64adc28a93b478ba329695b449'],
+ 'replay-successor':['measured-replay-successor','f66efd3460b50cdd071d79dcfa97f5fc79a26ab1f4204a41a342dc2e3c0479a2']
+};
+const image=process.argv[2]??'declared-successor';
+assert.ok(Object.hasOwn(pairs,image));
+const [output,expected]=pairs[image];
+const raw=readFileSync('build/'+image+'.json');
+assert.equal(sha(raw),reviewPins[image]);
 const bundle=JSON.parse(raw);
 const asset=name=>bundle.assets['/artifacts/'+name+'.json'];
 const model=name=>JSON.parse(asset(name).bodyText);
 const component=assembleComponent(model('prism-runtime-library').kernel,model('prism-workspace-source'),
  Buffer.from(bundle.wasmBase64,'base64'));
-const dir='../../docs/evidence/declared-successor';
+const dir='../../docs/evidence/'+image;
 const report=JSON.parse(readFileSync(dir+'-measurement.json'));
 assert.equal(report.reviewedChild,sha(raw));
 assert.equal(report.releaseReady,false);
@@ -27,6 +35,6 @@ const result=Buffer.from(JSON.stringify(bundle));
 const {materialized}=compareAttachment(raw.toString(),result.toString(),component,report.anchor);
 assert.equal(materialized.reviewSubjectBlake3,report.subjectAfter);
 assert.equal(result.length,report.withBothBodies);
-assert.equal(sha(result),'5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70');
-writeFileSync('build/measured-successor.json',result);
-console.log('Measured SDK successor',sha(result),result.length,'releaseReady=false');
+assert.equal(sha(result),expected);
+writeFileSync('build/'+output+'.json',result);
+console.log(output,sha(result),result.length,'releaseReady=false');

@@ -1,0 +1,132 @@
+{
+  "refusedSigned": [
+    "measured pair",
+    "witness missing",
+    "witness empty",
+    "witness pending",
+    "witness failed",
+    "witness stale",
+    "witness contradictory",
+    "transcript missing",
+    "transcript empty",
+    "transcript pending",
+    "transcript failed",
+    "transcript stale",
+    "transcript contradictory",
+    "failed capability check"
+  ],
+  "scope": "Local measurement only. Independent journeys and publisher signature pending.",
+  "reviewedChild": "d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01",
+  "anchor": {
+    "reviewSubjectBlake3": "blake3:62f3479ab6ebd4b07b22a4cfaa989af16fb5e33431bd3b285a1a6be11bd59005",
+    "documents": {
+      "/artifacts/standards-conformance-witness.json": "54b7dbdc0b1bcac32c3a204ee9732799f8df0562b3b1f50f34fb7919e2e15c67",
+      "/artifacts/capability-conformance-transcript.json": "4ebf00a1ac75afc8fec21466bff99ac76f74af664ddb8f8e3c6c5d5693736de2"
+    }
+  },
+  "measurement": {
+    "fullSha256": "ad54014cfa2b0cc4ca69b1ce22344aedea4655cc8bc4f3086844b125539852ff",
+    "fullEscaped": 27819,
+    "projectedSha256": "54b7dbdc0b1bcac32c3a204ee9732799f8df0562b3b1f50f34fb7919e2e15c67",
+    "projectedEscaped": 20943,
+    "availableForTranscript": 132161
+  },
+  "capability": {
+    "sha256": "4ebf00a1ac75afc8fec21466bff99ac76f74af664ddb8f8e3c6c5d5693736de2",
+    "escaped": 8526,
+    "remaining": 144578,
+    "failed": [],
+    "allChecksPassed": true
+  },
+  "engines": [
+    {
+      "engine": "native",
+      "kernelSha256": "58e069d129e75d078ff51cd431aa2ad3d018e27b1a6e34564b483573464aeefa",
+      "bundleSha256": "d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01",
+      "catalog": "blake3:5c153add50c9ed8bf7ffd4916a72a518522c13a832fd58fec366f24a5d642340",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:afa17c771b6b7f14c6439f37f1816bac0622e58a3b2104ef307e262f2098140e",
+      "positive": 36,
+      "negative": 79
+    },
+    {
+      "engine": "portable",
+      "kernelSha256": "58e069d129e75d078ff51cd431aa2ad3d018e27b1a6e34564b483573464aeefa",
+      "bundleSha256": "d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01",
+      "catalog": "blake3:5c153add50c9ed8bf7ffd4916a72a518522c13a832fd58fec366f24a5d642340",
+      "grantsDigest": "blake3:23e81cf052e2b3c7c79cb85804a130ff21a7c80c796d208f81aa3675137f6940",
+      "recordsDigest": "blake3:afa17c771b6b7f14c6439f37f1816bac0622e58a3b2104ef307e262f2098140e",
+      "positive": 36,
+      "negative": 79
+    }
+  ],
+  "withBothBodies": 8264972,
+  "remaining": 123635,
+  "subjectAfter": "blake3:639617aaa1ad895639c399b83a702e33058e7fe1c474bc47450b9f9147bf0b30",
+  "admission": {
+    "engines": [
+      "native",
+      "portable"
+    ],
+    "evaluations": [
+      {
+        "rank": 27,
+        "admissible": true
+      },
+      {
+        "rank": 28,
+        "admissible": true
+      },
+      {
+        "rank": 29,
+        "admissible": true
+      },
+      {
+        "rank": 30,
+        "admissible": true
+      },
+      {
+        "rank": 31,
+        "admissible": true
+      },
+      {
+        "rank": 32,
+        "admissible": true
+      },
+      {
+        "rank": 33,
+        "admissible": true
+      },
+      {
+        "rank": 34,
+        "admissible": true
+      },
+      {
+        "rank": 38,
+        "admissible": true
+      },
+      {
+        "rank": 39,
+        "admissible": true
+      },
+      {
+        "rank": 40,
+        "admissible": true
+      },
+      {
+        "rank": 41,
+        "admissible": true
+      },
+      {
+        "rank": 42,
+        "admissible": true
+      }
+    ],
+    "allPassed": true,
+    "verifiedCount": 36,
+    "catalogCount": 36,
+    "contradictions": [],
+    "plantedDefectsCaught": 52
+  },
+  "releaseReady": false
+}
