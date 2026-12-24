@@ -49,15 +49,15 @@ const bridge=`
    seeds.add(c.subject);
    seedKeys.add(c.publicKey.raw);
  }
- async function call(args,tool){
+ async function call(args,tool,publicRead=false){
    activation.assertCurrent();
-   const result=await invoke({publisherDirectory:structuredClone(replay),tool,args});
+   const result=await invoke({publisherDirectory:structuredClone(replay),tool,args,publicRead});
    activation.assertCurrent();
    check(!result?.isError&&result?.structuredContent);
    return result;
  }
- async function query(text){
-   const {structuredContent:out}=await call({query:text,variables:{}},'execute_graphql');
+ async function query(text,publicRead=false){
+   const {structuredContent:out}=await call({query:text,variables:{}},'execute_graphql',publicRead);
    check(out.data&&!out.errors?.length);
    return structuredClone(out.data);
  }
@@ -65,7 +65,7 @@ const bridge=`
  check(typeof actor?.authenticated==='boolean');
  const personal=actor.authenticated&&actor.isDelegatedAgent===false;
  const selection=personal?model.reads.site:'{ workspace { uri revision channel } pureKappaLedger releaseProposals }';
- const site=await query(selection),l=site.pureKappaLedger;
+ const site=await query(selection,!personal),l=site.pureKappaLedger;
  check(site.workspace.uri===model.namespace&&site.workspace.channel==='stable'&&l.type==='uor.pure-kappa.ledger.v1');
  check(site.workspace.revision===l.activeRevision&&l.ledgerTag===await sha256Hex(model.namespace+'#pure-kappa-ledger-v1'));
  check(Array.isArray(l.appliedPromotions)&&Array.isArray(site.releaseProposals)&&digest(l.baseRevision));
@@ -109,7 +109,7 @@ const bridge=`
    });
    if(certificate)check(!seeds.has(certificate.subject)&&!seedKeys.has(certificate.publicKey.raw));
  }
- check(same(site,await query(selection)));
+ check(same(site,await query(selection,!personal)));
  activation.assertCurrent();
  return {publisherDirectory:replay,certificate,assertCurrent:()=>activation.assertCurrent()};
 `;

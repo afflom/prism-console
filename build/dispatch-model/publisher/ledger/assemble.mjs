@@ -19,14 +19,16 @@ function replaceOne(text,anchor,code){
 async function ledgerProjection(kernel,cidPath,request,url,context){
  const root=await resolveLedgerGenesis(kernel,url);
  if(!root.available)throw new DirectoryUnavailable();
- const invoke=async({publisherDirectory,tool,args})=>{
+ const invoke=async({publisherDirectory,tool,args,publicRead})=>{
    const query=tool==='execute_graphql';
    if(!query&&!(tool==='prism_compile'&&args.action==='eval_rule'))throw new DirectoryUnavailable();
    const protocol=workspaceProtocol,target=new URL(protocol.endpoint,ISSUER.discovery.issuer);
    const headers=new Headers({'content-type':'application/json','accept':'application/json'});
    const auth=edgeDispatch.review.request.authorization;
    const actor=url.pathname===protocol.endpoint||url.pathname==='/graphql';
-   if(actor&&query&&request.headers.has(auth))headers.set(auth,request.headers.get(auth));
+   // A public ledger read never needs an account or delegated credential.
+   // The original request still goes through every guest authorization check.
+   if(!publicRead&&actor&&query&&request.headers.has(auth))headers.set(auth,request.headers.get(auth));
    const rpc={jsonrpc:protocol.version,id:1,method:protocol.call,params:{name:tool,arguments:args}};
    const internal=new Request(target,{method:protocol.method,headers,body:JSON.stringify(rpc)});
    const reply=await runKernelRequest({...context,publisherDirectory},cidPath,internal,target);

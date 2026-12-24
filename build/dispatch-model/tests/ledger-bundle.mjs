@@ -26,6 +26,15 @@ test('Prism assembles the ledger app and its models with reproducible UORC seals
  assert.equal(result.totalArtifacts,artifacts.length);
  assert.equal(result.totalChunks,expected.length);
  assert.equal(result.chunks.length,expected.length);
+ // response.assembly seals the ordered tag list. The independent bytes
+ // comparison below also covers the full frames selected by those tags.
+ const proof=await call({receipt:result.emissionReceipt,
+   contentText:JSON.stringify(result.requiredChunkTags)},'prism_verify_emission');
+ const seal=proof.structuredContent;
+ assert.equal(seal?.verified,true);
+ assert.equal(seal.code,'EMISSION_VERIFIED');
+ assert.equal(seal.computedSeal,result.emissionReceipt.emissionTagSha256);
+ assert.equal(seal.computedContentBlake3,result.emissionReceipt.outputBlake3);
  assert.deepEqual(result.requiredChunkTags,expected.map(t=>t.tagSha256));
  for(const [i,chunk] of expected.entries()){
    const actual=result.chunks[i];
