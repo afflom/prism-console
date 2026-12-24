@@ -1,0 +1,54 @@
+{
+  "type": "prism.edge-effect-policy.review.v1",
+  "scope": "Editable stream clock with profile visibility and inline effect policy on a disposable image",
+  "seedBundleSha256": "cda5d6502ac2e4980410fe7c82489dbbd8a53d6d08344bcb6f11d575136aa99f",
+  "childBundleSha256": "dd2c1fdb424e97594e5771c82070aea42a550437d7f20876c0ac47225c9ee9a0",
+  "childBundleBytes": 8341644,
+  "childKernelSha256": "29bc52fd2f360b09ac9b35f4618e852978d9df27f04e769704a22d79f01366fa",
+  "sizeDeltaBytes": 12286,
+  "enginesAgree": true,
+  "execEffectCallbacks": {
+    "before": 4,
+    "after": 1,
+    "delta": -3,
+    "inventoryBefore": 4,
+    "inventoryAfter": 1
+  },
+  "defaultExecution": {
+    "opsExercised": 10,
+    "retryAttemptsObserved": 2,
+    "timeoutMsObserved": 15000,
+    "defaultCacheTtlMs": 3000
+  },
+  "editedPolicy": {
+    "childBundleSha256": "0afe28a72eceba398592a68c52cb2e9173217ab13c84328806b247bfafd8446a",
+    "childBundleBytes": 8341644,
+    "enginesAgree": true,
+    "timeoutMs": 25000,
+    "retryAttempts": 3,
+    "defaultTtlSec": 7,
+    "execution": {
+      "opsExercised": 10,
+      "retryAttemptsObserved": 3,
+      "timeoutMsObserved": 25000,
+      "defaultCacheTtlMs": 7000
+    }
+  },
+  "refusals": [
+    "http scheme",
+    "timeout below min",
+    "timeout above max",
+    "timeout non-integer",
+    "retries zero",
+    "retries above max",
+    "cache ttl zero",
+    "cache ttl above max",
+    "missing allowed op",
+    "unknown allowed op",
+    "fallback status altered",
+    "timeout status altered",
+    "delegated prefix altered",
+    "unexpected top-level key"
+  ],
+  "refusedCount": 14
+}

@@ -1,3 +1,14 @@
+import {sharedEditorImages} from './proposal-decisions.mjs';
+import {readbackContextImage} from './journey-readback.mjs';
+import {decisionImage} from './proposal-decisions.mjs';
+import {operationImage,grantUiImage} from './operation-review.mjs';
+import {graphVersionImage,grantVersionImage} from './graph-version.mjs';
+import {reviewedAs} from './unused-data.mjs';
+import {namespacePage,pageHelpers,compiled as flowsCompiled,helpers as flowHelpers,rules as flowsRules} from './signing-flows.mjs';
+import {choicePageHelpers,proposalEditorImage,editorChoicesImage,signing as choices} from './editor-choices.mjs';
+import {selfTestImages,signing as tested,testPageHelpers} from './self-test.mjs';
+import {committedCreation,flowCreation} from './handle-browser.mjs';
+import {successorHelpers} from './served-successor.mjs';
 // Check that the console reads its signing rules from the source model, and
 // that only reviewed code applies them.
 import assert from 'node:assert/strict';
@@ -9,7 +20,7 @@ export const field={$json:{$get:[input('ui'),'signingJourney']}};
 export const projection={$get:[input('root'),'runtime','signingJourney']};
 export const limits=[1,6];
 // The rules as reviewed, with the one editable number at its default.
-const rules='44fb808a248d742ca0e2e193c67b68d52e662952226ffbbf003fe2fd9803cf1e',compiled='cc4d6b46651b7a30c8b26c17d8d51ee221703c82313ea3698144c5ba3088e04a';
+export const rules='44fb808a248d742ca0e2e193c67b68d52e662952226ffbbf003fe2fd9803cf1e',compiled='cc4d6b46651b7a30c8b26c17d8d51ee221703c82313ea3698144c5ba3088e04a';
 export const branch={$branch:[{$equal:[input('piece'),marker]},field,input('piece')]};
 export function signingJourneyPart(source,drivers){
  const model=source.runtime.signingJourney,count=drivers.controller.filter(p=>p===marker).length;
@@ -17,7 +28,7 @@ export function signingJourneyPart(source,drivers){
  assert.equal(count,1,'Missing or repeated signing projection');
  const {attempts}=model;
  assert.ok(Number.isSafeInteger(attempts)&&attempts>=limits[0]&&attempts<=limits[1],'Write attempts out of range');
- assert.equal(sha(canonical({...model,attempts:6})),rules,'Unreviewed signing rules');
+ assert.equal(sha(canonical({...model,attempts:6})),Object.hasOwn(model.personal??{},'noKey')?tested.rules:model.callbacks?choices.rules:model.personal?namespacePage.rules:model.flows?flowsRules:rules,'Unreviewed signing rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -27,7 +38,7 @@ export function signingJourneyPart(source,drivers){
  assert.deepEqual(found,[projection],'The rules do not come from the source model');
  const check=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all.at(-1).$equal;
  assert.deepEqual(check?.[0],{$blake3:{$canonical:{$with:[field.$json,{attempts:6}]}}},'The compiler does not check the rules');
- assert.equal(check[1],compiled,'The compiler checks other rules');
+ assert.equal(check[1],Object.hasOwn(model.personal??{},'noKey')?tested.compiled:model.callbacks?choices.compiled:model.personal?namespacePage.compiled:model.flows?flowsCompiled:compiled,'The compiler checks other rules');
  const at=drivers.controller.indexOf(marker);
  assert.ok(drivers.controller[at-1].endsWith('const signing=')&&drivers.controller[at+1].startsWith(';function journeyIs('));
  return [JSON.stringify(model)];
@@ -125,12 +136,65 @@ export const helpers=[
  ['(anonymous)','85ca5683121e9952c2eb67bb63f9ad4e6681bfcde99b55822314a41851349643'],
  ['(anonymous)','d8ed9dcb0e37902806ee9dedf100a534d45c2b57b99b8bb722f25d5c11becd8a']
 ];
-export function matchSigningHelpers(row,tree){
+// The function before them makes and stores a new account key. It is not projected.
+// The same code, before and after the pass that shortens names.
+export const custodyKey=[committedCreation,flowCreation,'1a3dff77c2d942f58bda3ab781cb137f262f4ccc4697736cd8010d315c7420aa','cdde57fc52f9b987c13de92f7f1331edac4e88b7000bc8db570326ddfdaca6f6'];
+export const namespaceRefresh='b0a69a79f0fc5998a3f37c23cb4cc299162c8c8ccca989fff1f8cc0a1c58c1fb';
+export const stageImage='a5a8da0ef350708561adf847dd2cca285088e5ce4d1181b9a34de08fd208a364';
+export const streamRouteImage='0a2cbf79017140c20287be59ebb82cb0d0b8bc676b2371898aa8ae7e2a38c193';
+export const grantPolicyImage='05dc63908db6b320234c700c4ea0a74e06cb1955ba9e86293ccb5fcf3ef0b807';
+export const sharedEnrollmentImage='5c182ab6df20fced8ddd62f04465e51454f5798965cc4d06e30cca49e8d843b2';
+export const issuerUiImage='14b40ff41bcf5a710d8d19b878345eea071f8dde8af1b96bff3c4699cbd0b8df';
+export const streamIssuanceImage='b3ab72e8efc4c62b0678d777d4611393bd34ec3fc6c6a049056a37a66d0bcbde';
+export const issuerFormsImage='5809fabde3394de4f1eaa6a8eddb9ace357ea14573a9497c2834bc5e96ceb3ae';
+export const issuerExchangeImage='d3a4315b31726bc7f25004c184e579f9e9c7186ce929acf8788074e04c3b95ff';
+export const interactionPolicyImage='f302d30c5b57c7e26a0fdd4cd8dcf51b94156be5404cd4bbecba22593b366007';
+export const streamRetryImage='941a2dc8b11a5e8cff0b975c8e8874f9543a62f184182e033ad31aaaf1809f5b';
+export const streamSessionImage='1282595277ada29f54bfd3445895acff6c21f3088704b56f3f9d55f8b81a3e0c';
+export const privateRowsImage='05fb6138d196370426eb2225c036dabb8056d358d9755d7570eb6cdf276b309b';
+export const combinedEnrollmentImage='54f2c2b8855bf6203fab0281664bbe036e4db7411da5fc532ac6cda45ca9ce2a';
+export const enrollmentImage='3eb80adff31555b29a5df2cbc29ee27355c1891fbd7d9abbf301c17a65ac7de1';
+export const cutoverImage='9cd89c0fa91e79fbd56410ab898f821f41a5f06990d05970af5d7426e5b62b5e';
+export const namespacePageImage='d2edc57747c3f2b7280328d5770925656a53f405f0f661f9fcb56e8fb3d72b88';
+export const requestReviewImage='28cbccd01713e03d0d40f3faa9c7dfd4da6c4802beffba21ecaeca9f7e61dfc5';
+export const projectionReviewImage='efe670991b4f842ad424cc2d640cb3107317eb9471ecf06b652f6d4b3418f97c';
+export const workerReviewImage='de539338004304a4a37bbef9949dc629beb62756700512d79d4795f924ca2fe6';
+export const drawerPolicyImage='1be8a6bfeea5cac456e2edca5863bd49a5645881af068ce592e9cc433d731b06';
+export const stageTransitionImage='2f992d5b608a1777fd0e3adc7128f470c92aebb4399c93e5e6d2119dc39e009d';
+export const stagePlanImage='1979e06385122dc48b65ecbc303bd885a62d5e229861ed898ee7084a73bdfbbc';
+export const readerSigningImage='d8319ec27a0c7c5d69d7419b99f9ea6e3a72a5ae6aa91cc6d50c78c55a1e3ba0';
+export const readerMediaImage='b689766bc5afce53cf401b25bdbdc158b5b20f34cce0951e8fb6af95ead2593b';
+export const readerOwnerImage='9b0920a0a5de29159a560c85a4247cc49bd34400378dcd3c893252b8941ca44d';
+export const readerActionsImage='a67fd8eb79edd707a5d00e9c6923396a3f3c39d6c5e463cc2fc06661bf5232c9';
+export const readerResetImage='ae4a084b4742f75bac480a939b57bee43378178a3391f521d3f2d2d9ccb5c241';
+export const readerSessionImage='1638ad93aa9a87d2f4b65af26700d7ee5d173b4d4cb074dceca9cde7bd57cf51';
+export const combinedPortsImage='7204f2e76392625660c3acf584fcddff9ba4ed59626ad6a1a1f6498873efeb87';
+export const combinedFlowsImage='c1194cc961fc2da37f45bb2ce19875d2b5b0bb2572e096b202ebd74bf2d1a613';
+export const combinedEditorImage='6ac03e7025e4f0f271ccf3030e9ea71063a2ef21c1a4fde2ffc933766b90b1d1';
+export const combinedBrowserImage='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+export const readbackFlowsImage='eccf7716b625c1ed25f756062a3cd2d6d73d5839d64a42b5e56a7d1c38b6be05';
+export const readbackDefaultImage='b3f77dee27cbacaef22be599d2b576e5a5fe840de575bddb13066a1f8a0459f4';
+export const stagePortsImage='d8ab0d0c58d304323e776ccc25df30ceafc71a0b0f1963ce3c673e92487a10f7';
+export const readerFlowImage='0efd278a219739c627e9e4095631d499219d7fbd642db495c652868cea64e11d';
+export const sessionPinsImage='385361435b30b3d09daee9a49b2e72dd9997c4bc5cf26c33da9155746c5bbde1';
+export const combinedSessionImage='e0206a82b7f809977fc1f3cf8639db1452c6610932b61fb9f645386d618ab5ed';
+export const displaySessionImage='1550aa33a687512589f4c3e5cf1600846d42d695957a93b08a03d13e09935754';
+export const browserOrderImage='8360bb8d0003a6077bcfe30b6b2901c479fe3194561f430f45f1e06cec25f4cc';
+export const orderedRefreshImage='abf14aef22e6eaf77db281fe3ffb5e394ec03ab35bd0d7197e20baa97e140832';
+export const orderedRefreshDigest='2b838bbbe7b50e5bec550d9509e46a3e400b2763b070bad13af0291cdeeb4daf';
+export const refreshDigest='a4f277ad5652f8a372dd7c814969d625fed9fac07a271787f9b987b0fdb53860';
+export function matchSigningHelpers(row,tree,served=false,variant,image,flows=false){
  const names=tree.body.map(n=>(n.declaration??n).id?.name??(n.declaration??n).declarations?.map(d=>d.id.name).join());
  const part=tree.body.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData')),kept=names.slice(names.indexOf('ensureLocalCustodyKey')+1,names.indexOf('loadPlatformData'));
  // Besides functions, the group holds the projected rules and the page state.
  assert.deepEqual(kept.filter((_,i)=>(part[i].declaration??part[i]).type!=='FunctionDeclaration'),['signing','queueOffset,queueFilter,queueRequest','filteredCount','renderedProposals','scmNamespaceScope'],'Signing rules outside the source model');
  assert.deepEqual([row.mixed,row.model],[0,0]);
  const own=row.callbacks.findIndex(c=>c.name==='journeyIs');
- assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),helpers,'Changed signing helper');
+ assert.ok(own===1&&row.callbacks[0].name==='ensureLocalCustodyKey'&&custodyKey.includes(row.callbacks[0].sha256),'Changed custody key creation');
+ image=reviewedAs(image);
+ if(flows){assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),selfTestImages.includes(image)?testPageHelpers:(sharedEditorImages.includes(image)||image===proposalEditorImage||image===editorChoicesImage)?choicePageHelpers:(image===namespacePageImage||image===cutoverImage||image===enrollmentImage||image===grantUiImage||image===readbackContextImage||image===decisionImage||image===operationImage||image===grantVersionImage||image===graphVersionImage||image===privateRowsImage||image===combinedEnrollmentImage||image===streamSessionImage||image===grantPolicyImage||image===sharedEnrollmentImage||image===streamIssuanceImage||image===issuerUiImage||image===issuerFormsImage||image===issuerExchangeImage||image===interactionPolicyImage||image===streamRetryImage)?pageHelpers:flowHelpers,'Changed signing helper');return}
+ const refresh=[orderedRefreshImage,browserOrderImage,displaySessionImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,streamRouteImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,combinedEditorImage,combinedBrowserImage,readbackFlowsImage,readbackDefaultImage].includes(image)?orderedRefreshDigest:
+   [namespaceRefresh,stageImage].includes(image)?refreshDigest:null;
+ const expected=refresh?helpers.map(pair=>pair[0]==='refreshPersonalNamespacePrisms'?[pair[0],refresh]:pair):helpers;
+ assert.deepEqual(row.callbacks.slice(own).map(c=>[c.name,c.sha256]),served?successorHelpers(expected,false,false,variant):expected,'Changed signing helper');
 }

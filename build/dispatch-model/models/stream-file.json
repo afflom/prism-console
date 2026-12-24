@@ -1,0 +1,4 @@
+{
+ "via": "file",
+ "failure": "Stream request failed (HTTP {status})"
+}

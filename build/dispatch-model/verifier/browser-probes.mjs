@@ -1,70 +1,55 @@
+// Check that the self-test reads its requests, inputs, page checks and texts
+// from the source model, and that only the listed code applies them.
 import assert from 'node:assert/strict';
-import {blake3} from '@noble/hashes/blake3';
+import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
-
-// Replay observations against the sealed UI without using any browser code.
-// This detects inconsistent evidence. A consistent report still needs a witness.
-export function reviewBrowserProbes(ui,report,inspection){
- const {modelKappa,...source}=ui;
- assert.equal('blake3:'+Buffer.from(blake3(Buffer.from(canonical(source)))).toString('hex'),modelKappa);
- assert.equal(modelKappa,inspection.ui);
- assert.equal(report.modelKappa,inspection.ui);
- assert.equal(report.sourceBlake3,inspection.source);
- assert.equal(report.bundleBlake3,inspection.bundleBlake3);
- const definitions=ui.userJourneys.filter(j=>Object.hasOwn(j,'probe'));
- const expected=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,25,26,27,28];
- assert.deepEqual(definitions.map(j=>Number(j.id.match(/^J-(\d\d)-/)[1])),expected);
- const rows=report.results.filter(r=>definitions.some(j=>j.id===r.id));
- assert.deepEqual(rows.map(r=>r.id),definitions.map(j=>j.id));
- const facts=new Map();
- let count=0;
- for(const [i,row] of rows.entries()){
-  const {id,probe,execution,diagnostic}=definitions[i];
-  assert.equal(execution,undefined);assert.equal(diagnostic,undefined);
-  assert.deepEqual(Object.keys(probe).sort(),['checks','description','sample']);
-  assert.ok(Array.isArray(probe.sample)&&probe.sample.every(x=>typeof x==='string'));
-  assert.ok(Array.isArray(probe.checks)&&probe.checks.length);
-  assert.ok(Array.isArray(probe.description)&&probe.description.length);
-  const values={},rejected=[];
-  const measure=name=>{
-   assert.match(name,/^[A-Za-z][A-Za-z0-9.-]*$/);
-   assert.ok(Object.hasOwn(row.evidence.values,name),id+' missing '+name);
-   const value=row.evidence.values[name];
-   assert.ok(typeof value==='boolean'||typeof value==='string'||Number.isSafeInteger(value));
-   values[name]=value;
-   return value;
-  };
-  for(const clause of probe.checks){
-   assert.ok(Array.isArray(clause)&&clause.length===3);
-   const [name,op,target]=clause,value=measure(name);
-   assert.equal(typeof value,typeof target);
-   assert.ok(!name.startsWith('element.')||typeof value==='boolean');
-   if(op==='minimum'){
-    assert.ok(Number.isSafeInteger(target));
-    if(value<target)rejected.push(name);
-   }else{
-    assert.equal(op,'equals');
-    if(value!==target)rejected.push(name);
-   }
-  }
-  let detail='';
-  if(rejected.length)detail='Failed '+rejected.join(', ');
-  else for(const part of probe.description){
-   if(typeof part==='string')detail+=part;
-   else {assert.deepEqual(Object.keys(part),['measure']);detail+=String(measure(part.measure));}
-  }
-  assert.deepEqual(row,{id,pass:rejected.length===0,detail,evidence:{values,rejected}});
-  count+=Object.keys(values).length;
-  facts.set(expected[i],values);
- }
- // Test fixture expectations independent of the console's minimum thresholds.
- assert.equal(facts.get(2).specVersion,inspection.version);
- assert.equal(facts.get(11).cases,inspection.built.transitionCases);
- assert.equal(facts.get(20).intents,9);
- assert.equal(facts.get(20).purposes,9);
- assert.equal(facts.get(22).caught,4);
- assert.deepEqual([facts.get(22).ranks,facts.get(23).ranks,facts.get(25).rankCount],[42,42,42]);
- assert.deepEqual([facts.get(23).register,facts.get(23).privateRedirect],[410,400]);
- assert.deepEqual([facts.get(26).agents,facts.get(26).pod],[401,401]);
- return {probes:rows.length,measurements:count,passed:rows.filter(r=>r.pass).length};
+import {probes as tested,probeHelpers} from './self-test.mjs';
+// Keep observation replay independent of the generated self-test rules.
+export {reviewBrowserProbes} from './browser-probe-replay.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex'),input=$input=>({$input});
+export const marker='@prism:browserProbes@';
+const model={$get:[input('ui'),'browserProbes']};
+export const field={$json:model},projection={$get:[input('root'),'runtime','browserProbes']};
+export const branch=rest=>({$branch:[{$equal:[input('piece'),marker]},field,rest]});
+export const fixed=digest=>({$equal:[{$blake3:{$canonical:model}},digest]});
+// The rules as written, and their digest in the compiler.
+export const rules='9282e23ae1fd2804a4b8f88db105c04bb2f608d9022318f1bb15cdd1b754052f',compiled='20e00c4d4ec272e1d2d800b84ccbfb76b2da4c48ffe69a522d6401219c51a378';
+// Exact bodies of the functions that read the rules. They stay counted until
+// someone other than the author reviews them.
+export const helpers=[
+ ['probePick','ba61095cb42b8672eb94289945b6434ecd57a4dd0f7bee1034d66f0b0073166f'],
+ ['probeFetch','986acea3c73576608f22fc0ae9c2f0d7cfbc462b41a97e4f15ab3fa826c9a9e2'],
+ ['probeGraph','8f987b550b3de69b866e80687eeb1bdc7fafe1550606dbda7211c3c5e4bb2a63'],
+ ['probeSources','018af72655d042d75c91ef5a93a3fc06eba1c34a8eadf4fcbe3249685a50b711'],
+ ['probePort','73e8c72c4df680ad627868ac1785abe302f79c39b84e5b707c0feea922ded304'],
+ ['browserSamples','0d7d478b361654ec529fce32eb39efc34d9b0a237292ef990214bed995b485dc'],
+ ['probeProject','01823771159acc8a930c223a76369f1e05aaddd5fc64d27dc038d21279470aea'],
+ ['evaluateBrowserProbe','30169701cf09ceca62ffa251e8fc28b314beeb806301c70bb7891d804478f9fb'],
+ ['intentFaults','4aa551e8d26638e3ea4f60560e33a8842dfd6883c9b7b8b45c1a80fa3e2954c3'],
+ ['applyIntentFaults','595e1adcd9c76ae07a6726f95b375bcac14b9c06e5d9bf6d898a52dba3561f89'],
+ ['runInPrismTestnet','0d4d58ebfe744653be70912ba064d336612fc4340d8b2c60c9336a1c2a0b135f']
+];
+export function probesPart(source,drivers){
+ const {browserProbes}=source.runtime,at=drivers.controller.indexOf(marker);
+ if(!browserProbes&&at<0)return [];
+ assert.equal(drivers.controller.filter(p=>p===marker).length,1,'Missing or repeated probe projection');
+ assert.equal(sha(canonical(browserProbes)),browserProbes.flows?tested.rules:rules,'Unreviewed probe rules');
+ const found=[];
+ (function visit(x){
+  if(!x||typeof x!=='object')return;
+  if(Object.hasOwn(x,'browserProbes'))found.push(x.browserProbes);
+  Object.values(x).forEach(visit);
+ })(source.runtime.services['compiler.assetDocuments']);
+ assert.deepEqual(found,[projection],'The probe rules do not come from the source model');
+ const checks=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all;
+ assert.deepEqual(checks[2],fixed(browserProbes.flows?tested.compiled:compiled),'The compiler does not check the probe rules');
+ assert.ok(drivers.controller[at-1].endsWith('const probes=')&&drivers.controller[at+1].startsWith(';function probePick('));
+ return [JSON.stringify(browserProbes)];
+}
+export function matchProbeHelpers(tree,text){
+ const start=tree.body.findIndex(n=>n.id?.name==='probePick');
+ assert.ok(start>0);
+ const expected=tree.body.some(n=>n.id?.name==='probeAct')?probeHelpers:helpers,found=tree.body.slice(start,start+expected.length).map(n=>[n.id?.name??n.declarations[0].id.name,sha(text.slice(n.start,n.end))]);
+ assert.deepEqual(found,expected,'Changed probe helper');
+ assert.deepEqual(tree.body[start-1].declarations.map(d=>d.id.name),['probes']);
 }

@@ -1,0 +1,8 @@
+{
+  "endpoint": "/mcp",
+  "options": {"method":"POST","cache":"no-store","credentials":"omit","redirect":"error"},
+  "scheme": "Bearer ",
+  "headers": {"content-type":"application/json","accept":"application/json"},
+  "rpc": {"jsonrpc":"2.0","method":"tools/call","tool":"execute_graphql"},
+  "response": {"envelope":"reply","payload":"structuredContent","data":"data","success":200,"accept":"accepted","reject":"denied"}
+}

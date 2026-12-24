@@ -1,0 +1,19 @@
+{
+  "type": "prism.identity-fields.v1",
+  "before": "823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895",
+  "after": "95154a6264e23e00b8c6fa115d8f8edace38ebb435b3c342df25ec52deb92cf0",
+  "bytes": 8342210,
+  "change": 323,
+  "extraFieldsRefused": 51,
+  "alreadyRefused": {
+    "same": 127,
+    "reasons": {
+      "IDENTITY_ABI_MISMATCH": 42,
+      "INCOMPLETE_IDENTITY_RULES": 8,
+      "INVALID_IDENTITY_DOMAIN": 28,
+      "INVALID_IDENTITY_RULE": 21,
+      "UNSUPPORTED_IDENTITY_RULE": 28
+    }
+  },
+  "validBuildsEqual": 2
+}

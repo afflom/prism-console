@@ -1,0 +1,9 @@
+{
+  "method":"GET",
+  "scheme":"https://",
+  "authorization":"authorization",
+  "grant":{"header":"header","complete":"use","status":200},
+  "exports":{"begin":"edge_init","advance":"edge_step"},
+  "effects":{"anchor":"draft_anchor","batch":"batch","consent":"consent","answer":"respond"},
+  "errors":{"step":"Unknown request step","empty":"Null effect from edge kernel","budget":"Effect step limit exceeded"}
+}

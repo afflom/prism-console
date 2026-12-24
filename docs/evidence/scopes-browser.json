@@ -1,0 +1,27 @@
+{
+  "inputSha256": "c9ed0ba425b46b4f7fd871ef1738aa81265a02734b2aae99d54c8de0c74e94cc",
+  "outputSha256": "5d1019552d35a57dc3b151bb8d0c7bbc401e95be55987f5cea74c713eeae4f7d",
+  "kernelSha256": "b69a0b98aefc6977ca2ce41c622b84aef61c930e963a148b028cbc3063c610b1",
+  "functions": 120,
+  "locals": 422,
+  "substitutions": 1762,
+  "excludedCases": 9,
+  "bytesSaved": 18310,
+  "capacity": {
+    "bundleBytes": 8353822,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 35199,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "priorEvidenceBytes": 29535,
+  "estimatedRemaining": 5664,
+  "counts": {
+    "modelTargets": 22,
+    "generic": 22,
+    "modelTargetCallbacks": 663,
+    "genericCallbacks": 166
+  }
+}

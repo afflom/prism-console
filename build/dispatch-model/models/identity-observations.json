@@ -1,0 +1,10 @@
+{
+  "keys": ["present key","same account.publicKeyRaw key","same profile.publicKeyRaw key"],
+  "account": ["is keys true","same account.subject subject","is accountActive true"],
+  "profile": ["is keys true","same profile.subject subject","same profile.uri uri","is profileActive true"],
+  "contract": ["same namespace.uri policy.namespace","is namespace.inSpec true","same contract.type policy.contractType","same contract.uri policy.local","same contract.identity.contract contract.uri","same contract.identity.projection namespace.uri","is visible true","same digest kappa"],
+  "holder": ["is who.authenticated true","present subject","is local true"],
+  "request": ["is holder true","is account true","is profile true"],
+  "envelope": ["same receipt.nonce nonce","same receipt.principal hash","is challenge true","is fresh true","is revision true","is remote true","same count policy.observations.length"],
+  "statement": ["same type policy.type","same aud policy.audience","same ns policy.namespace","same uri expected","same step index","same q nonce","same c receipt.challenge","same k hash","same v receipt.revision","same status policy.activeState","is valid true"]
+}

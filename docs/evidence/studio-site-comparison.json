@@ -1,0 +1,180 @@
+{
+  "image": "4931d293c901188e049f273f31fa092a71945aae62a9293eff3691112d219adc",
+  "scope": "Exact source matches for independent review only",
+  "modules": [
+    {
+      "path": "/manager-app.js",
+      "sha256": "12e5e85720566ac57c6907b3781d950a59f0b1dc4bd22ffafdf9a1a4d0063b26",
+      "inventories": 1,
+      "sites": [
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "digest",
+          "sha256": "e54d26b47b773029d92f76397a4b56b35a6e6cc332d930db9ae3931c35d8ebe4",
+          "location": {
+            "line": 102,
+            "column": 112
+          }
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "textHash",
+          "sha256": "0f2fcf05279c2739901166ba3efa4146f78bfe9b21aa33f5f04a3428586f524c",
+          "location": {
+            "line": 102,
+            "column": 165
+          }
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "editWorkspace",
+          "name": "hash",
+          "sha256": "0bbd6f4bd2b0530e44fd39f47f49530f5da50069c5cc7fb35ce228298fc6422d",
+          "location": {
+            "line": 121,
+            "column": 1363
+          }
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "checkedReviewStatement",
+          "name": "(anonymous)",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "location": {
+            "line": 127,
+            "column": 19899
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "checkPersonalStatement",
+          "name": "hash",
+          "sha256": "9f3dccce08e6638ba65148b5577f26892d3bb689e4902e1c3d39635051bff1ee",
+          "location": {
+            "line": 172,
+            "column": 1580
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "sha",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "location": {
+            "line": 215,
+            "column": 555
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "digest",
+          "sha256": "b5562afb8a6589e79ed52a7a8bf8eb26fff7a3da124ea362f9cbb351aaa71f40",
+          "location": {
+            "line": 215,
+            "column": 602
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "bytes",
+          "sha256": "383f78b5b9b6c1f6bfb803951ce7aec9196f863262828abbd91b8bd61775e056",
+          "location": {
+            "line": 215,
+            "column": 661
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "parseTypedValue",
+          "sha256": "9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641",
+          "location": {
+            "line": 79,
+            "column": 22
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "kind",
+          "sha256": "8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec",
+          "location": {
+            "line": 91,
+            "column": 173
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "sameTypes",
+          "sha256": "6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f",
+          "location": {
+            "line": 91,
+            "column": 242
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "(anonymous)",
+          "sha256": "08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849",
+          "location": {
+            "line": 92,
+            "column": 21
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "visit",
+          "sha256": "409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709",
+          "location": {
+            "line": 99,
+            "column": 164
+          }
+        }
+      ]
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "sha256": "c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350",
+      "inventories": 2,
+      "sites": [
+        {
+          "entry": "serveGraphPreview",
+          "owner": "runSavedMachine",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "location": {
+            "line": 91,
+            "column": 1536
+          }
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "compareIsolated",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "location": {
+            "line": 96,
+            "column": 602
+          }
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "serveGraphPreview",
+          "name": "escape",
+          "sha256": "da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8",
+          "location": {
+            "line": 89,
+            "column": 5928
+          }
+        }
+      ]
+    }
+  ]
+}

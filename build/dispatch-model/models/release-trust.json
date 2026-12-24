@@ -1,0 +1,81 @@
+{
+ "type": "prism.release.selection.v2",
+ "refreshSeconds": 300,
+ "staleSeconds": null,
+ "ledger": {
+  "origin": "https://rekor.sigstore.dev",
+  "index": "/api/v1/index/retrieve",
+  "entries": "/api/v1/log/entries/retrieve",
+  "attempts": 2,
+  "timeoutMs": 10000,
+  "retry": {
+   "status": 429,
+   "from": 500
+  },
+  "batch": 10,
+  "candidates": 6
+ },
+ "tags": {
+  "release": "#uor-edge-kernel-v1",
+  "head": "#uor-edge-kernel-head-v1",
+  "package": "#uor-edge-kernel-blob-v1:",
+  "delegation": "#uor-agent-delegations-v1"
+ },
+ "records": {
+  "release": "https://uor.foundation/predicates/edge-kernel/v1",
+  "head": "https://uor.foundation/predicates/edge-kernel-head/v1",
+  "chunk": "https://uor.foundation/predicates/uorc-chunk/v1"
+ },
+ "paths": {
+  "header": "/genesis-header.json",
+  "release": "/release.json",
+  "snapshot": "-snapshot.json",
+  "certificates": "/proposals.json",
+  "site": "/edge-kernel-manifest.json"
+ },
+ "certificates": {
+  "withDnsKeys": false,
+  "any": [
+   {
+    "role": "maintainer"
+   },
+   {
+    "issuer": "https://accounts.google.com"
+   },
+   {
+    "issuer": "uor://uor"
+   }
+  ]
+ },
+ "delegation": {
+  "complete": true,
+  "grant": {
+   "is": "https://uor.foundation/predicates/agent-delegation/v1",
+   "role": "operator"
+  },
+  "revoke": {
+   "contains": "agent-revocation"
+  }
+ },
+ "signers": [
+  {
+   "keys": "maintainer"
+  },
+  {
+   "keys": "operator",
+   "version": [
+    "same",
+    "same",
+    "greater"
+   ]
+  }
+ ],
+ "sources": [
+  "head",
+  "release",
+  "site"
+ ],
+ "site": {
+  "digestRequired": false
+ }
+}

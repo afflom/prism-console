@@ -1,0 +1,58 @@
+{
+  "type": "prism.provider-ownership.failclosed.v1",
+  "scope": "Isolated fixture ledger and mock tokeninfo on both native and portable engines; no hosted observation",
+  "baseBundleSha256": "197b975a8200f4cc5ea2419d84c34c2814d4bd4d7e6312cf67adc04ed07982cd",
+  "fixedBundleSha256": "4fd27901693865b1c13164f3aa59a16f3a9304716369d3703fbdc8f67aa018df",
+  "controlBundleSha256": "b2e7824c1caac52c9620053e675fc0a023bfe4092ae2d6f6301b4c6fab6ce836",
+  "engines": [
+    {
+      "engine": "native",
+      "emptyIndexAccepted": true,
+      "ownerRenewalAccepted": true,
+      "conflictRefusedZeroWrites": true,
+      "secondReadRefusals": 20,
+      "indexRefusals": 8,
+      "publishCallsOnRefusals": 0
+    },
+    {
+      "engine": "portable",
+      "emptyIndexAccepted": true,
+      "ownerRenewalAccepted": true,
+      "conflictRefusedZeroWrites": true,
+      "secondReadRefusals": 20,
+      "indexRefusals": 8,
+      "publishCallsOnRefusals": 0
+    }
+  ],
+  "controlRegressions": [
+    {
+      "engine": "native",
+      "publishedOnFaults": 8,
+      "cases": [
+        "identity:http_500",
+        "identity:malformed_json",
+        "identity:empty_array",
+        "identity:network_error",
+        "account:http_500",
+        "account:malformed_json",
+        "account:empty_array",
+        "account:network_error"
+      ]
+    },
+    {
+      "engine": "portable",
+      "publishedOnFaults": 8,
+      "cases": [
+        "identity:http_500",
+        "identity:malformed_json",
+        "identity:empty_array",
+        "identity:network_error",
+        "account:http_500",
+        "account:malformed_json",
+        "account:empty_array",
+        "account:network_error"
+      ]
+    }
+  ],
+  "redaction": "No tokens, bearers, raw handles, raw subjects, or email addresses are recorded."
+}

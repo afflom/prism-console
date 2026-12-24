@@ -6,6 +6,7 @@
 // Run from build/dispatch-model.
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {boot,loadHost,sourcePath} from '../tests/runtime.mjs';
 
@@ -24,7 +25,7 @@ export const routeEdits=[
  ["return reply(200,{nonce,challenge,peer,principal,revision,statements,verifiedAt});",
   "return reply(200,{verdict:'verified',nonce,challenge,peer,principal,revision,statements,verifiedAt});"]
 ];
-const browserEdits=[
+export const browserEdits=[
  ["let signedPeer=null;\n",
   "let signedPeer=null,verdict=who.authenticated&&subj&&peerReady&&!(acctMatch&&profMatch)?'failed':'incomplete';\n"],
  ["if(result.ok){\nconst receipt=await result.json();",
@@ -41,6 +42,7 @@ export function apply(text,edits){
  }
  return text;
 }
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 if(process.argv.includes('--mirror')){
  writeFileSync('src/interop.js',apply(readFileSync('src/interop.js','utf8'),routeEdits));
  process.exit(0);
@@ -74,3 +76,4 @@ const bundle=pack(result.structuredContent.bundle);
 assert.ok(bundle.length<8388608);
 writeFileSync('build/cross-os-identity.json',bundle);
 console.log('build/cross-os-identity.json',bundle.length,sha(bundle));
+}

@@ -1,0 +1,29 @@
+{
+  "sha256": "9571739dda285a1985c42c70832f384add5c6ebef1f6a55ced67189d5953345a",
+  "capacity": {
+    "bundleBytes": 8356955,
+    "maximumBundleBytes": 8388607,
+    "pendingBodiesEscapedBytes": 414,
+    "availableForBothBodiesBytes": 32066,
+    "profiles": 36,
+    "minimumStandardsRowsBytes": 7872,
+    "minimumShortfallBytes": 0
+  },
+  "engines": [
+    "native",
+    "portable"
+  ],
+  "outputs": 42,
+  "subject": "blake3:7218788a657fbcaf8498a4fc166aae44213632531e734c356688af2ce78af686",
+  "targets": {
+    "prism-shell": "93dc7b6066c18e1a2885abf242696ce2c07665b6d0fc17ac7184e1d12c837268",
+    "prism-browser": "2ee40482e40988a9eeef4cd2093de7a214054a2d494003bf33f0a7ea818bdede",
+    "prism-explorer": "1b0a25c9bc32f4ee3ad9a70beb538cdba1a0c768a0e3134a3da4041c678fca06",
+    "prism-profile": "2640708bed541c87c2365a24dfc66c11cb93e98976ffeca6043b58a57b3d78ce",
+    "prism-settings": "176357a496a3ec418698df1ba90f8e80f9e049a3c1a937b87c50d9573e7b83b4",
+    "prism-user": "84baca006d79bbc4bba19282c584e19cd5da434ea35a5f3bdddb2d9f744a32bc",
+    "prism-compiler": "95d73df56dc0de602ae6e72af216cf0d86af7e99e6415c6e8e03facf9b3f8671",
+    "prism-testnet": "09357c01ce0d2be527a37ed5de316e19a1a9cc2f947b06ea48aad21bc9c77e97",
+    "prism-account": "5707b0d605cafbe97f69adcadfab680391e97f3cda727c16d94a1ea0d5ab5df8"
+  }
+}

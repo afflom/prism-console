@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "origin": {
+      "equals": [["emissionReceipt.origin","graphql-api"]],
+      "required": ["emissionReceipt.emissionTagSha256","emissionReceipt.sourceModelKappa"],
+      "error": "UNEMITTED_OR_INJECTED_ARTIFACT_FORBIDDEN: Surface did not originate from shared GraphQL API"
+    },
+    "seal": {
+      "equals": [["verified",true]],
+      "required": [],
+      "error": "UNEMITTED_OR_INJECTED_ARTIFACT_FORBIDDEN: GraphQL emission seal mismatch"
+    }
+  },
+  "emit": {
+    "defaults": {"accept":"text/html; charset=utf-8"},
+    "steps": [
+      {"query":"query($route: String, $accept: String) { emitConsoleSurface(route: $route, accept: $accept) }","variables":{"route":"input.route","accept":"input.accept"},"field":"emitConsoleSurface","save":"surface","check":"origin"},
+      {"query":"query($receipt: JSON, $contentText: String) { verifyEmissionReceipt(receipt: $receipt, contentText: $contentText) }","variables":{"receipt":"surface.emissionReceipt","contentText":"surface.bodyText"},"field":"verifyEmissionReceipt","save":"seal","check":"seal"}
+    ],
+    "result":"surface"
+  },
+  "policy": {
+    "steps":[{"query":"query { flowControlModel }","field":"flowControlModel","save":"model"}],
+    "result":"model"
+  },
+  "create": {
+    "steps":[{"query":"query($flowId: String, $steps: JSON, $initialCredits: Int) { createFlowRun(flowId: $flowId, steps: $steps, initialCredits: $initialCredits) }","variables":{"flowId":"input.flowId","steps":"input.steps","initialCredits":"input.initialCredits"},"field":"createFlowRun","save":"run"}],
+    "result":"run"
+  },
+  "advance": {
+    "steps":[{"query":"query($flowId: String, $event: JSON, $flowState: JSON) { advanceFlowRun(flowId: $flowId, event: $event, flowState: $flowState) }","variables":{"flowId":"input.flowId","event":"input.event","flowState":"input.flowState"},"field":"advanceFlowRun","save":"run"}],
+    "result":"run"
+  }
+}

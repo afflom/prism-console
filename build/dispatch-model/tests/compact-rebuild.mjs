@@ -1,0 +1,15 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {boot,loadHost} from './runtime.mjs';
+const raw=readFileSync(process.argv[2]);
+const b=JSON.parse(raw);
+const host=await loadHost(b.assets['/artifacts/edge-translator-shim.js'].bodyText);
+const d=await host.decodeKernelBundle(b,null,b.manifest.sha256,0,new Set(),'fixture');
+const portable=process.argv.includes('--portable');
+const send=await boot(host,d.wasmBytes,d.assets,portable);
+const r=await send({action:'rebuild_workspace',context:{expectedSource:b.manifest.sourceBlake3,view:'bundle'}});
+assert.ok(!r.isError,r.structuredContent.code);
+assert.equal(r.structuredContent.releaseReady,false);
+assert.ok(raw.equals(Buffer.from(JSON.stringify(r.structuredContent.bundle))),'Cold rebuild changed bytes');
+console.log(portable?'Portable':'Native',raw.length,createHash('sha256').update(raw).digest('hex'));

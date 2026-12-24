@@ -1,0 +1,84 @@
+{
+  "scope": "Offline account editor and synthetic rendering",
+  "image": "7a3b3c29931e8d51ec7a5c5bd6091bb3ea162ff3a5250d156704b8fc7e782dca",
+  "chromium": "156.0.8078.79",
+  "edits": [
+    {
+      "op": "setDndLabel",
+      "value": "Quiet mode"
+    },
+    {
+      "op": "setStreamsLabel",
+      "value": "My streams"
+    },
+    {
+      "op": "setUpdatesLabel",
+      "value": "News & updates"
+    },
+    {
+      "op": "setAssistantsLabel",
+      "value": "Assistant alerts"
+    }
+  ],
+  "counts": {
+    "parent": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    },
+    "editor": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    },
+    "edited": {
+      "modelTargets": 24,
+      "generic": 16,
+      "modelTargetCallbacks": 684,
+      "genericCallbacks": 147
+    }
+  },
+  "nativeAndPortable": "539b92d57178321f07a42edafd913b573d8c7828f057a8108ee0b1e05110aef2",
+  "states": 48,
+  "ids": [
+    "noti-profile-img",
+    "noti-profile-initials",
+    "pdrawer-avatar-img",
+    "pdrawer-avatar-initials",
+    "prof-avatar-img",
+    "prof-avatar-initials",
+    "pdrawer-dnd-toggle",
+    "set-dnd-btn",
+    "pdrawer-ch-streams-toggle",
+    "set-mute-stream-btn",
+    "pdrawer-ch-updates-toggle",
+    "set-ch-updates-btn",
+    "pdrawer-ch-assistants-toggle",
+    "set-ch-assistants-btn",
+    "pdrawer-theme-light",
+    "pdrawer-theme-dark",
+    "pdrawer-theme-auto",
+    "set-theme-light",
+    "set-theme-dark",
+    "set-theme-auto",
+    "pdrawer-avail-available",
+    "pdrawer-avail-focus",
+    "pdrawer-avail-dnd",
+    "pdrawer-contrast-toggle",
+    "pdrawer-motion-toggle",
+    "set-font-scale-select",
+    "pdrawer-status-badge",
+    "pdrawer-display-name",
+    "pdrawer-handle",
+    "pdrawer-lock-btn",
+    "noti-profile-status-dot"
+  ],
+  "changed": [
+    "set-dnd-btn",
+    "set-mute-stream-btn",
+    "set-ch-updates-btn",
+    "set-ch-assistants-btn"
+  ]
+}

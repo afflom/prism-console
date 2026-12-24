@@ -1,0 +1,467 @@
+{
+  "bundleSha256": "1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef",
+  "declarationSha256": "a6ba195aa2850eeb71aefb48fb12582520097d7dba3aad0e6f6843ca5a781672",
+  "ruleRevision": "blake3:3043278960aed40dd5333c459c05722dda141f49cfea6162d3ba13baf4467e9a",
+  "interfaceSha256": "528c59126408d485207f5fa957651ac90abf9a80ead9d25ec551e979ea20d507",
+  "inheritedWasm": 0,
+  "functions": 831,
+  "counts": {
+    "modelTargets": 21,
+    "generic": 23,
+    "modelTargetCallbacks": 617,
+    "genericCallbacks": 219
+  },
+  "generic": [
+    {
+      "path": "/manager-app.js",
+      "entry": "cfgEl",
+      "role": "browser configuration",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "UOR_TE",
+      "role": "encoding and integrity",
+      "library": 12,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "el",
+      "role": "DOM and byte access",
+      "library": 5,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "openCustodyDb",
+      "role": "private custody storage",
+      "library": 18,
+      "mixed": 0,
+      "category": "generic-storage"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "buildBearer",
+      "role": "identity signing",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "mcpCall",
+      "role": "MCP and GraphQL transport",
+      "library": 5,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "pushNotification",
+      "role": "routing and display",
+      "library": 20,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "requireMatch",
+      "role": "release handoff and staging",
+      "library": 53,
+      "mixed": 0,
+      "category": "generic-interpreter"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "measureContrast",
+      "role": "diagnostics",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "localPasskey",
+      "role": "passkey operations",
+      "library": 10,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "verifyEmissionBeforeRender",
+      "role": "surface emission and flow",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-interpreter"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "IPNS_FALLBACK",
+      "role": "edge configuration",
+      "library": 0,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "cancelBody",
+      "role": "network timeout",
+      "library": 3,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "B3_IV",
+      "role": "encoding and integrity",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "parseWasmPortable",
+      "role": "portable Wasm evaluator",
+      "library": 17,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "queryDohTxt",
+      "role": "DNS, IPNS and content retrieval",
+      "library": 13,
+      "mixed": 0,
+      "category": "generic-transport"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "compileKernel",
+      "role": "engine selection",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "createHostEnv",
+      "role": "host imports",
+      "library": 3,
+      "mixed": 1,
+      "category": "generic-host"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "ISSUER",
+      "role": "identity provider and consent",
+      "library": 4,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "ISSUER",
+      "role": "identity provider and consent",
+      "library": 8,
+      "mixed": 0,
+      "category": "generic-storage"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "signDraftContent",
+      "role": "private draft signing",
+      "library": 2,
+      "mixed": 0,
+      "category": "generic-crypto"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "runKernelRequest",
+      "role": "kernel request handling",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-display"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "renderBootstrapAnchorHtml",
+      "role": "bootstrap rendering",
+      "library": 1,
+      "mixed": 0,
+      "category": "generic-display"
+    }
+  ],
+  "targets": [
+    {
+      "path": "/manager-app.js",
+      "entry": "renderHome",
+      "role": "home and personal workspace",
+      "library": 28,
+      "mixed": 0,
+      "moveTo": "home and workspace view model (#2)",
+      "note": "home screen view and state selection"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "APP_STREAM_TYPES",
+      "role": "media and discovery",
+      "library": 16,
+      "mixed": 0,
+      "moveTo": "media and discovery models (#2, #3)",
+      "note": "media and discovery policy constants"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "renderBrowserSurface",
+      "role": "application rendering and execution",
+      "library": 19,
+      "mixed": 0,
+      "moveTo": "application render and receipt models (#2, #23)",
+      "note": "application surface selection and rendering"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "ensureLocalCustodyKey",
+      "role": "release, namespace and signature workflows",
+      "library": 90,
+      "mixed": 0,
+      "moveTo": "release and account statement models (#4, #10)",
+      "note": "release, namespace and signature workflow decisions"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "loadPlatformData",
+      "role": "platform discovery and schema editor",
+      "library": 16,
+      "mixed": 0,
+      "moveTo": "platform discovery and schema models (#2, #5)",
+      "note": "platform discovery and schema editor decisions"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "rebuildWorkspace",
+      "role": "compilation and model authoring",
+      "library": 61,
+      "mixed": 0,
+      "moveTo": "compiler authoring models (#5, #6)",
+      "note": "workspace edit compilation entry point"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "runCrossOsUserInteropCheck",
+      "role": "identity and onboarding",
+      "library": 29,
+      "mixed": 0,
+      "moveTo": "identity projection models (#21)",
+      "note": "cross-OS identity projection decisions"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "delegationResults",
+      "role": "delegation and account management",
+      "library": 43,
+      "mixed": 0,
+      "moveTo": "delegation and membership models (#13, #14)",
+      "note": "delegated account and grant results"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "recordAccountAction",
+      "role": "journey observations and handoff",
+      "library": 85,
+      "mixed": 0,
+      "moveTo": "journey observation models (#27)",
+      "note": "journey observation and handoff recording"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "browserSamples",
+      "role": "browser probes and Testnet",
+      "library": 56,
+      "mixed": 0,
+      "moveTo": "Testnet result models (#26)",
+      "note": "browser probes and Testnet fixtures"
+    },
+    {
+      "path": "/manager-app.js",
+      "entry": "roleLabel",
+      "role": "interaction routing and row actions",
+      "library": 48,
+      "mixed": 2,
+      "moveTo": "interaction and row-action models (#2, #24)",
+      "note": "interaction routing and row action labels"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "rekorPostJson",
+      "role": "ledger and bundle verification",
+      "library": 7,
+      "mixed": 0,
+      "moveTo": "ledger verification models (#4, #29)",
+      "note": "ledger and bundle verification decisions"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "DELEGATION_LEDGER_SUFFIX",
+      "role": "release selection and retrieval",
+      "library": 21,
+      "mixed": 0,
+      "moveTo": "release selection models (#4, #30)",
+      "note": "release selection and retrieval"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "PRIVATE_DIRECTORY",
+      "role": "publisher directory and grants",
+      "library": 7,
+      "mixed": 0,
+      "moveTo": "publisher directory and grant models (#9, #14)",
+      "note": "publisher directory and grants"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "ISSUER",
+      "role": "identity provider and consent",
+      "library": 42,
+      "mixed": 0,
+      "moveTo": "issuer and consent models (#9, #12)",
+      "note": "identity provider and consent decisions"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "INTEROP",
+      "role": "identity projections",
+      "library": 10,
+      "mixed": 0,
+      "moveTo": "identity projection models (#21)",
+      "note": "identity projections"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "execEffect",
+      "role": "effect dispatch",
+      "library": 1,
+      "mixed": 0,
+      "moveTo": "edge effect dispatch models (#3, #24)",
+      "note": "effect dispatch"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "serveGraphPreview",
+      "role": "graph, machine and flow execution",
+      "library": 20,
+      "mixed": 0,
+      "moveTo": "graph, machine and flow models (#2, #16)",
+      "note": "graph, machine and flow execution"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "runKernelRequest",
+      "role": "kernel request handling",
+      "library": 12,
+      "mixed": 0,
+      "moveTo": "edge request and response models (#3)",
+      "note": "kernel request handling"
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "entry": "renderBootstrapAnchorHtml",
+      "role": "bootstrap rendering",
+      "library": 4,
+      "mixed": 0,
+      "moveTo": "bootstrap render model (#2)",
+      "note": "bootstrap rendering"
+    }
+  ],
+  "graphical": {
+    "required": 158,
+    "options": 1001,
+    "directSubmitted": 33,
+    "directRequired": 33,
+    "submitted": 158,
+    "rebuilt": 2,
+    "isolatedSuccessors": 2
+  },
+  "engines": [
+    {
+      "engine": "native",
+      "ranks": [
+        {
+          "rank": 30,
+          "violationId": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+          "actual": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          },
+          "counterexample": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          }
+        },
+        {
+          "rank": 32,
+          "violationId": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+          "actual": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          },
+          "counterexample": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          }
+        }
+      ],
+      "runtime": {
+        "id": "runtime.accepted",
+        "pass": false
+      }
+    },
+    {
+      "engine": "portable",
+      "ranks": [
+        {
+          "rank": 30,
+          "violationId": "HOST_TOOLCHAIN_DEPENDENCY_FORBIDDEN",
+          "actual": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          },
+          "counterexample": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          }
+        },
+        {
+          "rank": 32,
+          "violationId": "NON_GRAPHICAL_AUTHORING_FORBIDDEN",
+          "actual": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          },
+          "counterexample": {
+            "compiled": true,
+            "evaluatedBy": "uor.prism-kappa.v2",
+            "admissible": false
+          }
+        }
+      ],
+      "runtime": {
+        "id": "runtime.accepted",
+        "pass": false
+      }
+    }
+  ]
+}

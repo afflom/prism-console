@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {blake3} from '@noble/hashes/blake3';
 import {canonical} from './canonical.mjs';
 import {partitionLengths} from './browser-release.mjs';
-import {verifyOriginDistribution} from './form-release.mjs';
+import {verifyInstalledOrigin} from './form-release.mjs';
 import {readOriginModel,replayOrigin,stable} from './modeled-origin.mjs';
 import {publisherLedger} from './publisher-ledger.mjs';
 
@@ -80,7 +80,7 @@ export function servedLayout(image,model){
 export function verifyOriginInstallation(files,pins,operations=[],candidate=files.image){
  const {request,ledger}=checkOriginFiles(files,pins),{changes=servedLayout(files.image,files.model)}=pins;
  // The installed image is rebuilt first, then the release on top of it.
- const rebuilt=(edits,bytes)=>verifyOriginDistribution(files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},changes);
+ const rebuilt=(edits,bytes)=>verifyInstalledOrigin(files.image,files.base,files.model,pins.modelSha256,edits,{bundle:sha(bytes),kernel:JSON.parse(bytes).manifest.sha256},changes);
  let assembly=rebuilt([],files.image);
  assert.equal(assembly.bundle,request.imageSha256);
  if(operations.length||candidate!==files.image)assembly=rebuilt(operations,candidate);
@@ -109,7 +109,7 @@ export function originAssembly(image,operations,subject){
  if(!entry)return;
  const {files:{base,model},pins}=entry;
  if(!entry.proved){verifyOriginInstallation({...entry.files,image},pins);entry.proved=true;}
- return verifyOriginDistribution(base,model,pins.modelSha256,operations,subject,pins.changes);
+ return verifyInstalledOrigin(image,base,model,pins.modelSha256,operations,subject,pins.changes);
 }
 const usage='BASE MODEL REQUEST RECEIPT PINS';
 export function readOriginArguments(paths){

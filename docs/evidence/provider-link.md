@@ -114,6 +114,56 @@ evidence for items 1 and 3 and predates this ownership fix. A #27 hosted receipt
 The fixture evidence above remains the regression and refusal basis. The live-provider J-32 run
 for acceptance items 1 and 3 is recorded below.
 
+### Fail-closed second-read and index fix
+
+A review on `#31` found that when the Rekor index listed records for `accountAction: 6`, a failed,
+malformed, empty, or incomplete second read (`response.account`, covering both the identity lookup
+and the account lookup) fell through as "no account" and published the link. Similarly, a 200
+non-array index body on `response.accounts` fell through the empty-index branch.
+
+[`bootstrap/provider-ownership.mjs`](../../build/dispatch-model/bootstrap/provider-ownership.mjs)
+now requires `type(ids) === 'array'` on `response.accounts` (preserving legitimate empty `[]`
+index results) and requires `ok === 1`, `status === 200`, `type(items) === 'array'`,
+`length(items) >= 1`, `type(account) === 'object'`, and non-empty `handle` and `subject` on
+`response.account` before forwarding to `response.identity`, otherwise refusing with
+`IDENTITY_PROOF_REQUIRED` (`Provider identity ownership lookup failed`).
+
+The updated derived image `build/provider-ownership.json` is **8,370,093 bytes** (18,515 bytes
+below the 8 MiB limit, SHA-256 `4fd27901693865b1c13164f3aa59a16f3a9304716369d3703fbdc8f67aa018df`)
+built from the unchanged contributor child `197b975a…82cd`.
+
+[`tests/provider-ownership-failclosed.mjs`](../../build/dispatch-model/tests/provider-ownership-failclosed.mjs)
+exercises the fixed image on both native and portable engines with isolated fixtures and mock
+tokeninfo, recording [`provider-ownership-failclosed.json`](provider-ownership-failclosed.json):
+
+- Preserves the legitimate empty-index link, verified-owner renewal, and healthy-read conflict
+  refusal (zero writes) on both engines.
+- Refuses **20** second-read faults per engine (`http_500`, `http_503`, `network_error`,
+  `malformed_json`, `non_array_json`, `empty_array`, `empty_entry`, `wrong_predicate`,
+  `missing_handle`, `missing_subject` on both `identity` and `account` lookups) and **8** index
+  faults per engine (`index_http_500`, `index_network_error`, `index_malformed_json`,
+  `index_non_array` on both lookups), all with `IDENTITY_PROOF_REQUIRED` and **0** publish calls.
+- Against the pre-fix `b2e7824c…e836` control image, `http_500`, `malformed_json`, `empty_array`,
+  and `network_error` on both `identity` and `account` lookups (**8** cases per engine) all
+  accepted and published once.
+
+```sh
+cd build/dispatch-model
+node --max-old-space-size=1900 bootstrap/provider-ownership.mjs --bundle build/handoff-files-child.json --out build/provider-ownership.json
+node --max-old-space-size=1900 tests/provider-ownership-failclosed.mjs \
+  --base build/handoff-files-child.json \
+  --fixed build/provider-ownership.json \
+  --control /path/to/old-provider-ownership.json \
+  --out ../../docs/evidence/provider-ownership-failclosed.json
+node --max-old-space-size=1900 tests/provider-link-ownership.mjs
+node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/provider-ownership.json
+```
+
+The derived image passes 86 native and 86 portable staged checks and `tests/provider-link-ownership.mjs`
+on both engines. Note that `tests/provider-link-ownership.mjs` retains its `--studio-private` pin
+for the earlier `433e8309` image build (`6fc8df34…0bbe`); rebuilding the Studio image picks up
+this fix. No hosted observation is claimed here.
+
 ## Live J-32 run and hosted runner
 
 The live J-32 run was completed on 23 December 2026 UTC in an isolated local environment serving

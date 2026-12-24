@@ -1,0 +1,115 @@
+{
+  "journey": "J-28",
+  "bundle": "1979e06385122dc48b65ecbc303bd885a62d5e229861ed898ee7084a73bdfbbc",
+  "chromium": "156.0.8078.79",
+  "results": [
+    {
+      "path": "dock",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "dock",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "home",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "home",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "drawer",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "drawer",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "scm",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "scm",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "reader",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "reader",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    },
+    {
+      "path": "appTab",
+      "test": "refused",
+      "frames": 0,
+      "executionRequests": 1,
+      "refusalDisplayed": true
+    },
+    {
+      "path": "appTab",
+      "test": "valid",
+      "reset": true,
+      "frames": 1,
+      "executionBytes": 442,
+      "transition": "Unbound → Bound",
+      "receiptMatched": true,
+      "modelMatched": true,
+      "sandboxed": true
+    }
+  ]
+}

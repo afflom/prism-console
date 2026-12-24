@@ -1,0 +1,178 @@
+[
+  {
+    "file": "surface-client",
+    "functions": [
+      {
+        "scope": "verifyEmissionBeforeRender",
+        "origin": "library",
+        "sha256": "8099766e9683927469389d22ea88c2769985d3f45a3371ae5fbb7ccbffebf432",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "graphValue",
+        "origin": "library",
+        "sha256": "d1ee412f54715c2c4fe99ceb141c329958a84f415440bcebc06c8a06333f314f",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "checkGraphValue",
+        "origin": "library",
+        "sha256": "fbc1b61819c4692c764fcf480c4b24d5208dadf81853cb31c2d2f8fe1401ad2a",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "invokeGraphPlan",
+        "origin": "library",
+        "sha256": "fcd79d273cfe326f00f3f17655b239594d1301b04fca1dad5e92454582dc32f3",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "emitSurfaceViaGraphQL",
+        "origin": "library",
+        "sha256": "7078f3beb6cc139fefc8f5bab842d39f9d1aa0905bbd3a097e8e091903b4cae2",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "getFlowControlModel",
+        "origin": "library",
+        "sha256": "e9dc01d86459003f118f9218833bad258260627cbdd9df01756fdc44b004e3ba",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "createFlowRun",
+        "origin": "library",
+        "sha256": "2b7e34168bbe27a870be7bb023f16f9c99f78452ca88f64a1647ef8898405035",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "advanceFlowRun",
+        "origin": "library",
+        "sha256": "56e74046cc31d9106ac509508dad8c8d8306c894e0df3b826d02605933fe1b18",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      }
+    ],
+    "decisions": 10
+  },
+  {
+    "file": "surface-native",
+    "functions": [
+      {
+        "scope": "verifyEmissionBeforeRender",
+        "origin": "library",
+        "sha256": "8099766e9683927469389d22ea88c2769985d3f45a3371ae5fbb7ccbffebf432",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "graphValue",
+        "origin": "library",
+        "sha256": "d1ee412f54715c2c4fe99ceb141c329958a84f415440bcebc06c8a06333f314f",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "checkGraphValue",
+        "origin": "library",
+        "sha256": "fbc1b61819c4692c764fcf480c4b24d5208dadf81853cb31c2d2f8fe1401ad2a",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "invokeGraphPlan",
+        "origin": "library",
+        "sha256": "fcd79d273cfe326f00f3f17655b239594d1301b04fca1dad5e92454582dc32f3",
+        "operation": "Surface and flow plan interpreter",
+        "inputs": [
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "emitSurfaceViaGraphQL",
+        "origin": "library",
+        "sha256": "7078f3beb6cc139fefc8f5bab842d39f9d1aa0905bbd3a097e8e091903b4cae2",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "getFlowControlModel",
+        "origin": "library",
+        "sha256": "e9dc01d86459003f118f9218833bad258260627cbdd9df01756fdc44b004e3ba",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "createFlowRun",
+        "origin": "library",
+        "sha256": "2b7e34168bbe27a870be7bb023f16f9c99f78452ca88f64a1647ef8898405035",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      },
+      {
+        "scope": "advanceFlowRun",
+        "origin": "library",
+        "sha256": "56e74046cc31d9106ac509508dad8c8d8306c894e0df3b826d02605933fe1b18",
+        "operation": "Surface emission and flow response input",
+        "inputs": [
+          "models./artifacts/emission-policy.json",
+          "models./artifacts/flow-control-model.json",
+          "ui.configuration.surfaceClient"
+        ]
+      }
+    ],
+    "decisions": 10
+  }
+]

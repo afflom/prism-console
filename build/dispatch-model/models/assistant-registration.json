@@ -1,0 +1,11 @@
+{
+ "type": "prism.account.control.v2",
+ "rules": {
+  "keepAgent": ["!same agent.agentAlias alias", "!same agent.agentPublicKeyRaw key"]
+ },
+ "steps": {
+  "roster": "Reload your account to see connected assistants.|same identity active|is available true",
+  "replaceAgent": "This assistant changed. Reload your account before replacing it.|is seen true",
+  "registered": "Assistant registration unconfirmed. Check your account.|same identity active|same receipt.agents agents"
+ }
+}

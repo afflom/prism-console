@@ -1,0 +1,11 @@
+{
+ "preserve":"preserveStatus",
+ "signedOut":"personalSignIn",
+ "request":"prisms",
+ "rows":"containers",
+ "success":"personalList",
+ "validate":"entry",
+ "view":"prism",
+ "merge":true,
+ "failure":"personalFailed"
+}

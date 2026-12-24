@@ -1,0 +1,82 @@
+{
+  "type": "prism.release-selection.inventory.v1",
+  "before": {
+    "sha256": "8b7d41de9787745ac0f8750626b16d65a59fad788c3e806ca27d0b0a3340510b",
+    "bytes": 8350711,
+    "openGroups": 22,
+    "openCallbacks": 685,
+    "groups": {
+      "rekorPostJson": {
+        "callbacks": 7,
+        "bytes": 3874
+      },
+      "DELEGATION_LEDGER_SUFFIX": {
+        "callbacks": 12,
+        "bytes": 9639
+      }
+    }
+  },
+  "after": {
+    "sha256": "63d0e43f2fce3c48a431e393a7bfe8b09a521b1c754b864f4909a9553acb377b",
+    "bytes": 8348415,
+    "openGroups": 22,
+    "openCallbacks": 694,
+    "groups": {
+      "rekorPostJson": {
+        "callbacks": 7,
+        "bytes": 3074
+      },
+      "DELEGATION_LEDGER_SUFFIX": {
+        "callbacks": 21,
+        "bytes": 9050
+      }
+    }
+  },
+  "edited": {
+    "sha256": "df1e4da1527918b41167b0df5cb1331bf74ba6b77027fd4e2ffade92afa7c8e6",
+    "bytes": 8348415,
+    "openGroups": 22,
+    "openCallbacks": 694,
+    "groups": {
+      "rekorPostJson": {
+        "callbacks": 7,
+        "bytes": 3074
+      },
+      "DELEGATION_LEDGER_SUFFIX": {
+        "callbacks": 21,
+        "bytes": 9050
+      }
+    }
+  },
+  "combined": {
+    "sha256": "9add5e8940a8463c91dd6fd465334704e680c8f8bdd50fd68bf19d959c2819cf",
+    "bytes": 8353529,
+    "openGroups": 22,
+    "openCallbacks": 694,
+    "groups": {
+      "rekorPostJson": {
+        "callbacks": 7,
+        "bytes": 3074
+      },
+      "DELEGATION_LEDGER_SUFFIX": {
+        "callbacks": 21,
+        "bytes": 9050
+      }
+    }
+  },
+  "refused": {
+    "a changed adapter": "Changed release helper",
+    "a changed adapter in the served file only": "Mismatch in library at 0",
+    "a signer named in code": "Changed release helper",
+    "a changed signature check": "Changed release helper",
+    "a changed digest check": "Changed release helper",
+    "a second set of rules in code": "Release rules outside the source model",
+    "a removed version rule": "Unreviewed release rules",
+    "an added certificate issuer": "Unreviewed release rules",
+    "a refresh above the bound": "Release refresh out of range",
+    "served rules that differ from the model": "Mismatch in policy at 73609",
+    "code without a model": "Mismatch in library at 75154",
+    "rules projected from somewhere else": "The rules do not come from the source model",
+    "a compiler that does not check the rules": "Expected values to be strictly equal:"
+  }
+}

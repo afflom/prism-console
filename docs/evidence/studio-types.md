@@ -2,7 +2,7 @@
 
 The [run record](studio-types.json) holds the original and resulting operation arrays, the one-field diff, the type of every value in the edited operation, each refusal, and the signed statement comparison. The [browser record](studio-types-browser.json) holds the same edit made by pointer and keyboard in Chromium.
 
-Scope: a local fixture. The test rebuilds the bundle from the contributor seed in memory. Requests run in the generated kernel in Node with a disposable Ed25519 key, a fixture publisher directory and a simulated ledger. The browser run served the rebuilt bundle to Chromium 159 and routed its requests to the same kernel. No hosted service was called. The contributor seed and its pinned build are unchanged.
+Scope: a local fixture. The test rebuilds the bundle from the contributor seed in memory. Requests run in the generated kernel in Node with a disposable Ed25519 key, a fixture publisher directory and a simulated ledger. The browser run served the rebuilt bundle to Chromium 156 and routed its requests to the same kernel. No hosted service was called. The contributor seed and its pinned build are unchanged.
 
 ## Reproduce
 
@@ -21,10 +21,10 @@ The first two commands need no installed package. The first checks the seed dige
 
 | Run | Result |
 |---|---|
-| `tests/studio-types.mjs` | 110 checks pass; bundle SHA-256 `c9dc1abf6660730e326f63f807b8b5ac3ce997eb2d8c77b6a5c51b6d20f79b27`, 8,371,465 bytes |
-| `tests/studio-types-mutations.mjs` | 19 of 19 altered controllers fail the test; the unaltered one passes |
+| `tests/studio-types.mjs` | 114 checks passed on bundle `6b55ba69f7c5bb2d704910cd9a8f3b591a7d08c5ebf6582d96240e392499f464`, 8,372,007 bytes |
+| `tests/studio-types-mutations.mjs` | All 20 altered controllers failed and the unaltered controller passed |
 | `tests/stage.mjs --bundle` | 86 native and 86 portable admission checks pass on the same bundle |
-| `tests/studio-types-browser.mjs` | passes in Chromium 159.0.8154.112, no page errors |
+| `tests/studio-types-browser.mjs` | passes in Chromium 156.0.8078.79, no page errors |
 
 ## Changes under review
 
@@ -66,7 +66,7 @@ In the browser, Evaluate (Enter on the button) reported the batch admissible, an
 
 **3. Reject invalid fields locally and at the server; invalidate an earlier preparation after an edit.**
 
-Local: 31 entries are refused and leave the operation list unchanged. Booleans other than `true` or `false` (5), text that is not a JSON number (11), a whole number too large to store (1), text in a null field (4), a nested value of another type (4), broken JSON (1), a field rendered before the operation was changed, moved or emptied (3), and a list that no longer holds the operation (2). A batch that already holds an unsafe whole number stops every field edit, and blocked path names are refused. In the browser, `yes` in a boolean, `none` in a null field, `46e` in a number and `9007199254740993` in a number were each refused with the reason shown.
+Locally, 33 entries are refused and leave the operation list unchanged. Booleans other than `true` or `false` (5), text that is not a JSON number (11), a whole number too large to store (1), text in a null field (4), a nested value of another type (4), nested numeric overflow in an empty object or array (2), broken JSON (1), a field rendered before the operation was changed, moved or emptied (3), and a list that no longer holds the operation (2). A batch that already holds an unsafe whole number stops every field edit, and blocked path names are refused. In the browser, `yes` in a boolean, `none` in a null field, `46e` in a number and `9007199254740993` in a number were each refused with the reason shown.
 
 The form writes on every keystroke, so a refusal follows whatever was accepted before it. The list keeps that last accepted entry and the refusal names it:
 
@@ -105,7 +105,7 @@ Invalidation in the controller, run whole in a stand-in page in Node and again i
 
 ## Where each item is checked
 
-Scope of every row: local fixture, generated kernel run in Node, disposable Ed25519 key, fixture publisher directory, simulated ledger. Browser rows used the installed Chromium 159 with requests routed to that kernel.
+Scope of every row: local fixture, generated kernel run in Node, disposable Ed25519 key, fixture publisher directory, simulated ledger. Browser rows used the installed Chromium 156 with requests routed to that kernel.
 
 | Item | Rows of the final runs |
 |---|---|

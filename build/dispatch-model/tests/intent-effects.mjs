@@ -8,7 +8,8 @@ import {loadHost,fixtureDirectory} from './runtime.mjs';
 import './fixtures.mjs';
 import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,compareObservation,checkIntentDigests} from '../verifier/intent-contracts.mjs';
-const raw=readFileSync('build/intent-contracts-candidate.json');
+const expanded=process.argv.includes('--expanded');
+const raw=readFileSync(expanded?'build/runtime-expanded.json':'build/intent-contracts-candidate.json');
 const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
 const host=await loadHost(asset('/artifacts/edge-translator-shim.js'));
 const ui=JSON.parse(asset('/artifacts/console-ui-model.json'));
@@ -20,7 +21,7 @@ assert.deepEqual(review(contracts),[]);
 checkIntentDigests(ui,contracts,text=>host.blake3Hex(Buffer.from(text)));
 const report=JSON.parse(readFileSync('../../docs/evidence/intent-contracts.json'));
 const bundleSha256=createHash('sha256').update(raw).digest('hex');
-assert.equal(report.testnet.candidate.sha256,bundleSha256);
+assert.equal(expanded?'89efdfd334f0bc5353d2978ab61ab2a458a46f1f480a168b193909e3caa92236':report.testnet.candidate.sha256,bundleSha256);
 const coverage={};
 for(const kind of ['actions','rowActions']){
  const names=Object.keys(contracts[kind]);
@@ -31,7 +32,7 @@ for(const kind of ['actions','rowActions']){
  const rejected=new Set(review(altered).filter(f=>f.code==='CONTRACT_INCOMPLETE').map(f=>f.action));
  assert.deepEqual([...rejected].sort(),names.sort());
  const direct=kind==='actions'?['filterDrawer']:['drawerApp'];
- const recorded=report.observations.filter(r=>r.pass&&r.wrongDeclarationRefused).map(r=>kind==='actions'?r.action:r.row).filter(Boolean);
+ const recorded=expanded?[]:report.observations.filter(r=>r.pass&&r.wrongDeclarationRefused).map(r=>kind==='actions'?r.action:r.row).filter(Boolean);
  const observed=[...new Set([...direct,...recorded])].sort();
  coverage[kind]={total:names.length,settlementOnlyRejected:rejected.size,observed,unobserved:names.filter(name=>!observed.includes(name))};
 }
@@ -88,6 +89,6 @@ async function check(fault){
 try{for(const fault of [null,'filterDrawer','drawerApp'])await check(fault)}finally{await browser.close()}
 const evidence={bundleSha256,scope:'Isolated Chromium. The baseline uses the emitted module. Each negative changes one handler in memory.',coverage,results};
 const output=JSON.stringify(evidence,null,2)+'\n';
-writeFileSync('build/intent-effects.json',output);
-if(process.argv.includes('--write'))writeFileSync('../../docs/evidence/intent-effects.json',output);
+writeFileSync(expanded?'build/expanded-effects.json':'build/intent-effects.json',output);
+if(!expanded&&process.argv.includes('--write'))writeFileSync('../../docs/evidence/intent-effects.json',output);
 console.log(results.map(r=>[r.fault,r.rejected]));

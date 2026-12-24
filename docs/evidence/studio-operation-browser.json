@@ -1,0 +1,14 @@
+{
+  "image": "3b87e43dd8e20e00d258d5beb660ccda7d7aecdf06c15a364d93b585830158d7",
+  "chromium": "156.0.8078.79",
+  "edits": [
+    {
+      "op": "setStudioPaths",
+      "value": "full"
+    },
+    {
+      "op": "setStudioOperation",
+      "value": "record_otel_signal"
+    }
+  ]
+}
