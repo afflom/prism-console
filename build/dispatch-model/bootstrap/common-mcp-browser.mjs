@@ -11,8 +11,9 @@ import {canonical} from '../verifier/canonical.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pack=x=>Buffer.from(JSON.stringify(x));
 
-const raw=readFileSync('build/common-mcp.json');
-assert.equal(sha(raw),'897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f');
+const checkpoint=process.argv.includes('--checkpoint');
+const raw=readFileSync(checkpoint?'build/checkpoint-mcp.json':'build/common-mcp.json');
+assert.equal(sha(raw),checkpoint?'d31e8ed86d439b8e29e2ce4fe11b0f8207dc9f78332444bc9f915210af57e2ba':'897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f');
 
 const image=JSON.parse(raw);
 const library='/artifacts/prism-runtime-library.json';
@@ -103,5 +104,6 @@ for(const portable of [false,true]){
  assert.equal(sha(pack(again.structuredContent.bundle)),sha(bytes),'Non-deterministic rebuild on '+(portable?'portable':'native'));
 }
 
-writeFileSync('build/common-mcp-browser.json',bytes);
+assert.equal(sha(bytes),checkpoint?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':'4030e4338042b4f491269e5609ce2d07e8652c9bf9672d4a0892c3f55c86d3ec');
+writeFileSync(checkpoint?'build/checkpoint-mcp-browser.json':'build/common-mcp-browser.json',bytes);
 console.log(sha(bytes),bytes.length,child.manifest.sha256,child.manifest.sourceBlake3);

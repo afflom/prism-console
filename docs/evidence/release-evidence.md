@@ -2393,3 +2393,31 @@ the archived recovery bytes, verified the signed handoff and read back
 both discovery paths through the package. Nine MJ-19/20/48 calls passed.
 The test refused fourteen changes to pins, receipt, recovery, operator,
 model, keys or package contents. It does not supply a publisher receipt.
+
+### Combined checkpoint, split-issuer, MCP OAuth, and browser signers (`checkpoint-mcp-browser.json`)
+
+Combines `#27` `f9b8b4c` (`common-parent.mjs` → `daad11dd…`),
+`#34` `21d833a` (`common-mcp.mjs --checkpoint` → `d31e8ed8…`,
+private-only 2-key issuer isolation + per-installation MCP OAuth), and
+both browser direct `Bearer uor1.` signers (`common-mcp-browser.mjs
+--checkpoint`, keeping `897b1e4c`, `4030e433`, and `d31e8ed8`
+reproducible):
+
+| Artifact | SHA-256 | Bytes | Kernel SHA-256 | Source BLAKE3 |
+| --- | --- | ---: | --- | --- |
+| `checkpoint-mcp-browser.json` | `07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416` | 8,258,032 | `ed22733340d0fe48a720c1e84d2f10a39e1a98f280d9bd8213775d7c199d0d93` | `blake3:d06d9274674788c95d1bedff73f5e7828fa4ca30cb21a0edcfccda53a6072fea` |
+
+```sh
+node bootstrap/common-parent.mjs          # on #27 f9b8b4c -> daad11dd...
+node bootstrap/common-mcp.mjs --checkpoint # -> d31e8ed8...
+node bootstrap/common-mcp-browser.mjs --checkpoint # -> 07fe94c2...
+CHROMIUM="$CHROMIUM" node tests/common-mcp-browser.mjs --checkpoint
+```
+
+Verified Native & Portable deterministic self-rebuild on `07fe94c2…`,
+real Chromium manager (`buildBearer`) and temporary-assistant
+(`signQuery` + revoke) requests with `aud: <origin>/mcp` on both bound
+slots, private-only split-key JWKS isolation (2 OpenID keys / 1 MCP
+key), `providerTarget` preflight, all 4 cross-installation replays
+refused (`401`), and `d31e8ed8` unaudienced Chromium manager request
+refused (`401`).

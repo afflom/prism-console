@@ -15,16 +15,20 @@ import {disposableIssuer} from './disposable-issuer.mjs';
 import {testAuthorities} from './identity-peers.mjs';
 import {initialize} from '../publisher/storage.mjs';
 import {openCommonSlot} from '../publisher/common-slot.mjs';
+import {providerTarget} from './provider-target.mjs';
 
-const COMMON_MCP_SHA256='897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f';
-const COMMON_MCP_BROWSER_SHA256='4030e4338042b4f491269e5609ce2d07e8652c9bf9672d4a0892c3f55c86d3ec';
+const checkpoint=process.argv.includes('--checkpoint');
+const CONTROL_SHA256=checkpoint?'d31e8ed86d439b8e29e2ce4fe11b0f8207dc9f78332444bc9f915210af57e2ba':'897b1e4c177601c81b9d38c9b7f1f49302139c01afbc117a44263599e259e15f';
+const BROWSER_SHA256=checkpoint?'07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416':'4030e4338042b4f491269e5609ce2d07e8652c9bf9672d4a0892c3f55c86d3ec';
+const browserFile=checkpoint?'build/checkpoint-mcp-browser.json':'build/common-mcp-browser.json';
+const controlFile=checkpoint?'build/checkpoint-mcp.json':'build/common-mcp.json';
 const stable='https://prism.uor.foundation';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
-const browserBytes=readFileSync('build/common-mcp-browser.json');
-assert.equal(sha(browserBytes),COMMON_MCP_BROWSER_SHA256,'Unexpected common-mcp-browser.json digest');
-const serverBytes=readFileSync('build/common-mcp.json');
-assert.equal(sha(serverBytes),COMMON_MCP_SHA256,'Unexpected common-mcp.json digest');
+const browserBytes=readFileSync(browserFile);
+assert.equal(sha(browserBytes),BROWSER_SHA256,'Unexpected '+browserFile+' digest');
+const serverBytes=readFileSync(controlFile);
+assert.equal(sha(serverBytes),CONTROL_SHA256,'Unexpected '+controlFile+' digest');
 
 function decodeBearerClaims(header){
  assert.ok(header&&header.startsWith('Bearer uor1.'),'Expected Bearer uor1. header');
@@ -136,7 +140,7 @@ try{
    });
    opened.push(slot);
    await enrollAccount(slot,origin,sharedAccount);
-   return {origin,slot,ledgerSha256,imageSha256:slotPin};
+   return {origin,slot,ledgerSha256,imageSha256:slotPin,mcpJwk};
  };
 
  const runBrowserOnSlot=async(entry,{runAccount=true}={})=>{
@@ -224,10 +228,22 @@ try{
  // 1. Run real Chromium manager + account requests on both bound slots.
  const slots=[];
  for(const [i,origin] of origins.entries()){
-   slots.push(await openBound(browserBytes,COMMON_MCP_BROWSER_SHA256,origin,'browser-slot-'+i));
+   slots.push(await openBound(browserBytes,BROWSER_SHA256,origin,'browser-slot-'+i));
  }
  const results=[];
  for(const entry of slots){
+   if(checkpoint){
+     // Verify private-only split-key issuer isolation and providerTarget preflight.
+     const idJwks=await (await entry.slot.fetch(new Request(entry.origin+'/oauth/identity/jwks.json'))).json();
+     assert.equal(idJwks.keys.length,2,'Expected exactly 2 private OpenID keys on '+entry.origin);
+     assert.deepEqual(idJwks.keys.map(k=>k.kid).sort(),model.openid.keys.map(k=>k.kid).sort());
+     const mcpJwks=await (await entry.slot.fetch(new Request(entry.origin+'/.well-known/jwks.json'))).json();
+     assert.equal(mcpJwks.keys.length,1,'Expected exactly 1 MCP OAuth key on '+entry.origin);
+     assert.deepEqual([mcpJwks.keys[0].kid,mcpJwks.keys[0].x],[entry.mcpJwk.kid,entry.mcpJwk.x]);
+     await providerTarget({origin:entry.origin,bytes:browserBytes,candidate:BROWSER_SHA256,
+       ledger:entry.ledgerSha256,send:(url,init)=>entry.slot.fetch(new Request(url,init))});
+     console.log(entry.origin,'split-key isolation (2 OpenID / 1 MCP) and providerTarget preflight passed');
+   }
    const r=await runBrowserOnSlot(entry,{runAccount:true});
    assert.equal(r.managerRec.claims.aud,entry.origin+'/mcp');
    assert.equal(r.managerRec.status,200);
@@ -263,14 +279,14 @@ try{
    }
  }
 
- // 3. Negative control on common-mcp.json (897b1e4c): unaudienced browser buildBearer is refused (401).
- const controlSlot=await openBound(serverBytes,COMMON_MCP_SHA256,origins[0],'control-897b1e4c');
+ // 3. Negative control on prior image: unaudienced browser buildBearer is refused (401).
+ const controlSlot=await openBound(serverBytes,CONTROL_SHA256,origins[0],'control-prior');
  const control=await runBrowserOnSlot(controlSlot,{runAccount:false});
- assert.equal(control.managerRec.claims.aud,undefined,'Expected 897b1e4c manager request to omit aud');
- assert.equal(control.managerRec.status,401,'Expected bound slot to refuse unaudienced 897b1e4c manager request');
+ assert.equal(control.managerRec.claims.aud,undefined,'Expected prior manager request to omit aud');
+ assert.equal(control.managerRec.status,401,'Expected bound slot to refuse unaudienced prior manager request');
  assert.ok(control.managerRec.wwwAuth.includes(origins[0]+'/.well-known/oauth-protected-resource/mcp'));
  assert.ok(!control.managerRec.wwwAuth.includes(stable));
- console.log('Negative control: 897b1e4c unaudienced Chromium manager request refused (401)');
+ console.log('Negative control:',CONTROL_SHA256.slice(0,8),'unaudienced Chromium manager request refused (401)');
 }finally{
  await browser.close();
  for(const slot of opened)await slot.close();
