@@ -2196,3 +2196,30 @@ produced the same f66efd34 bytes from raw local observations. Neither
 distribution has a stable signature or a complete journey review.
 The two private issuers, wrong-audience refusals, rotation and archive
 fallback were tested on the installed d5bd7593 image.
+
+### Private provider handoff on the shared image
+
+Before scheduling J-32, check the selected private origin without a real
+account. From build/dispatch-model, use the independently reviewed bundle,
+its SHA-256 and the private ledger digest from the installation review.
+
+```sh
+node tests/provider-link-hosted.mjs --preflight --bundle "$BUNDLE" \
+  --origin "$ORIGIN" --candidate "$IMAGE_SHA256" --ledger "$LEDGER_SHA256"
+```
+
+The runner checks the served page bytes, the installation header, a
+workspace read and rejection of an invalid bearer. It refuses an
+unconfigured authorization slot. The isolated worker test
+`node tests/provider-target-review.mjs` passed on ed65d835 with 12
+negative controls. The two-origin identity and rotation tests also passed
+using `node tests/common-slot.mjs --signal` and
+`node tests/cutover-identity.mjs --signal`.
+
+Once the publisher and account holder are ready, pass the same
+`--bundle "$BUNDLE"` to both the existing J-32 prepare and hosted commands.
+The private state records its digest. The hosted run repeats the preflight
+before enrollment and checks both headers throughout. The holder must keep
+state and both distinct Google proofs private. Only the reviewed redacted
+report belongs in evidence. The preflight does not establish a live login,
+unlink, fresh login refusal or ChatGPT reconnection.
