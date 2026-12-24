@@ -1892,3 +1892,32 @@ All eight inventory changes were refused. An unknown source digest,
 a projection used as a source, a conflicting installation and the wrong
 TLS origin failed. Holder sign-in and verified linking still require the
 attended run on the selected installation.
+
+### Independent review of the self-test build
+
+Use the preceding projection commands with the following input and
+independently reproduced digests for the self-test development build.
+
+```sh
+seed=build/self-test.json
+s=9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f
+b=4e3fb647459b542fc812e99b44719c1bfbdbee69b0fc4ebdd81849a265f586c0
+i=1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c
+r=6f2a2f535a145dde4f0082e0dc770032b77b99dc3846cd06ae8e61f08ee3f3d9
+```
+
+Both digests for the bound image and the isolated installation matched
+the independent assembler. The adapter pair stayed c12c6b4a and 4fc921c1.
+The 37 journey definitions matched. All 13 substitutions and eight
+inventory mutations failed. Use the isolated output as follows.
+
+```sh
+cp -n "$image" build/publisher-self-test-review.json
+node tests/provider-demand-review.mjs
+node tests/combined-inventory.mjs --candidate "$s"
+node tests/provider-demand.mjs --candidate "$s" --smoke
+```
+
+Chromium verified J-30 across restart and the first five steps of J-32
+on the isolated ledger. The workspace retired. The holder sign-in and
+verified link are still outstanding on the release candidate.

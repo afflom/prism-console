@@ -79,6 +79,11 @@ export const sharedEnrollmentBrowser=Object.freeze({
 export const providerImages=Object.freeze([
  signingBrowser,enrollmentBrowser,sharedEnrollmentBrowser,
  Object.freeze({
+  seedPath:'build/self-test.json',projectionPath:'build/publisher-self-test-review.json',
+  candidate:'9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f',
+  projected:'1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c'
+ }),
+ Object.freeze({
   seedPath:'build/shared-interactions.json',projectionPath:'build/publisher-interactions-review.json',
   candidate:'7199852d9fb6b197acc9ac00bf8b8a3db9a66ca0572744880a625d6179a3b7c2',
   projected:'c47087a72e27c1c01e5f57c9874e4bd96c84294f13d8c913ce0ec07c407f52d9'
