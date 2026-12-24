@@ -81,6 +81,8 @@ export const providerImages=Object.freeze([
  Object.freeze({
   seedPath:'build/self-test.json',projectionPath:'build/publisher-self-test-review.json',
   candidate:'9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f',
+  kernel:'ad783815b1a1507f1ddcb79b87a1a728be8fc75d1b34b7184c95aa520b573746',
+  successor:'8b086403f31d81aef33e072df5f35eb9e6c7c863d5f732917288aeffeb49af4f',
   projected:'1dd64480be4487c779a5d345300a41eca32dd55506b028f63258f3ef864ac27c'
  }),
  Object.freeze({
@@ -102,3 +104,9 @@ export function providerSelection([flag,seed]){
    ['--shared-enrollment',sharedEnrollmentBrowser]
  ]).get(flag);
 }
+
+// A provider-only replay cannot authorize an agent successor. Both hashes
+// come from the independent assembly on the reviewed installation.
+export const operatorImages=Object.freeze([
+ combinedEnrollmentBrowser,...providerImages.filter(p=>p.kernel&&p.successor)
+]);

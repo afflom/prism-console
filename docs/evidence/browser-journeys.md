@@ -1921,3 +1921,33 @@ node tests/provider-demand.mjs --candidate "$s" --smoke
 Chromium verified J-30 across restart and the first five steps of J-32
 on the isolated ledger. The workspace retired. The holder sign-in and
 verified link are still outstanding on the release candidate.
+
+### Delegated rebuild on the self-test installation
+
+The operator reference uses the independently assembled kernel and
+successor from #8 at 2d7e2602. The agent receives only its own delegated
+authority. Run on a combined #8 and #27 checkout from build/dispatch-model
+with dependencies installed in that directory, the self-test seed and
+its isolated projection from the previous section. Set CHROMIUM to the
+browser executable. The SDK child has restricted file access.
+
+```sh
+s=9962ec634cb747c63e9e30b658c590a4847de560fab97357cca82ce80109898f
+node tests/agent-handoff-demand.mjs --candidate "$s" "$PWD"
+```
+
+The initial rehearsal used #8 at 0b60a8db combined with #27 at 70ffa2e6
+and these agent-runner changes. Enrollment checked 64 ledger responses,
+three restarts and 12 member transitions. The maintainer granted an agent
+with a distinct key contributor access. Its SDK rebuilt all 8,231,137
+bytes of 8b086403f31d81aef33e072df5f35eb9e6c7c863d5f732917288aeffeb49af4f.
+Fourteen substitutions and twelve changed plans failed. The agent saved
+30 private records across 37 responses. Revocation survived a restart
+and the next agent write returned 401. A fresh reader checked five files
+and 29 parts over 40 ledger responses. The maintainer rechecked six
+responses. No publisher request was submitted.
+
+A projected image used as a source, an installation with only provider
+review and a conflicting installation digest all failed before enrollment.
+The private handoff does not attest release acceptance. J-29 still needs
+the receiver run on the final distribution.
