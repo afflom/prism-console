@@ -1874,3 +1874,45 @@ node --max-old-space-size=4100 tests/parent-receiver-control.mjs --measured-runt
   505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e \
   06e32b28b66b4cfe79237ef1bcf6b486771159a2598db49d076a2bcca88ca7ac
 ```
+
+## Bootstrap signing for the 1.52.0 files
+
+The 1.51 Account page uses the selected entry in the Prism vault. Its Bootstrap
+page reads the older single key slot and enables signing even when the key does
+not appear in DNS. Rekor can accept those signatures while the resolver skips
+the parts. Compare the trusted public key and exact payload on readback.
+
+For the direct bootstrap of 06e32b28, build the temporary host from the pinned
+1.51 translator under build/dispatch-model. The output path must be new.
+
+```sh
+node publisher/bootstrap-vault.mjs /tmp/prism-bootstrap-host.mjs
+node tests/bootstrap-vault.mjs
+```
+
+Set CHROMIUM to a browser executable if Playwright does not have one. The
+optional first argument to the test is the local handoff directory containing
+01-Prism-1.52.0-files.json and verification/activation.request. Keep those
+files outside the repository. The test uses temporary profiles, disposable
+keys and a local ledger. It checks both files against the same SHA-256
+commitments as the maintainer handoff. No real signing is performed.
+
+This is an operator build for the HTTPS host. It leaves the archived
+translator and 1.52 distribution untouched. The operator must first confirm
+that the deployed host matches the pinned source and retain the old worker
+for restoration. Install the temporary host only for the authorized
+bootstrap window. Do not paste host code into a browser console. Its
+Bootstrap page on prism.uor.foundation accepts only the two 1.52 files.
+Restore the previous host after the window. Restoring the host does not
+roll back an activated kernel.
+
+Open Prism Account and select an existing enrolled device. A missing key
+requires recovery through the publisher. The page never creates, copies,
+imports or overwrites a device key. It checks the selected key against the
+DNS list on load and click, verifies each signature before sending, and
+keeps the original ledger protocol. The two files require separate clicks.
+Check all 233 signed parts against the resolver's first six records per
+tag and exact payloads before supplying the activating head. A successful
+upload alone cannot prove activation. Validate the head, stable revision,
+browser and MCP separately. Direct bootstrap supplies no SCM review,
+approval or promotion record.
