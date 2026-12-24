@@ -52,12 +52,29 @@ export async function signingBrowser({s,h,plan,propose,origin,publisher}){
    const served=async(stage,source)=>assert.equal((await h.serving(stage)).source,source,stage);
    const groups=[...s.companions,s.release].map(g=>g.stagedArtifacts);
 
-   await open();
    const waiting=i=>'submit group '+i+' of '+groups.length;
    assert.ok(groups.length>1&&groups[0].length>20);
-   await says(waiting(1));
-   await propose(s,'file parts 1',groups[0]);
-   await again();
+   const queued=process.argv.includes('--queued');
+   const send=i=>propose(s,i===groups.length-1?'release':'file parts '+(i+1),groups[i]);
+   const signed=i=>card.getByText('File group '+(i+1)+': '+groups[i].length+' of '+groups[i].length+' signed',{exact:true})
+     .waitFor({timeout:180000});
+   if(queued){
+     // Prepare the whole handoff before the maintainer opens SCM.
+     const ids=[];
+     for(let i=0;i<groups.length;i++)ids.push((await send(i)).p);
+     const {releaseProposals}=await h.queue();
+     const statuses=ids.map(id=>releaseProposals.find(p=>p.candidateUuid===id)?.status);
+     assert.equal(statuses.at(-1),'ready_to_sign');
+     assert.ok(statuses.slice(0,-1).every(x=>x==='superseded'));
+     await served('all groups queued','archive');
+     console.log('Before opening SCM',statuses.join('/'));
+     await open();
+   }else{
+     await open();
+     await says(waiting(1));
+     await send(0);
+     await again();
+   }
    await says('change nothing until the release is approved');
    // The page's own buttons must not reach the receiver.
    const before=h.rekorDb.size;
@@ -74,15 +91,17 @@ export async function signingBrowser({s,h,plan,propose,origin,publisher}){
    await open();
    await card.getByText('File group 1: 20 of '+groups[0].length+' signed').waitFor({timeout:60000});
    await press(files);
-   await says(waiting(2));
-   for(const [i,rows] of groups.slice(1).entries()){
-     const last=i+2===groups.length;
-     await propose(s,last?'release':'file parts '+(i+2),rows);
-     await again();
+   for(let i=1;i<groups.length;i++){
+     if(queued)await signed(i-1);
+     else{
+       await says(waiting(i+1));
+       await send(i);
+       await again();
+     }
      await says('change nothing until the release is approved');
      await press(files);
-     await says(last?'All file records are signed':waiting(i+3));
    }
+   await says('All file records are signed');
    await served('before approval','archive');
    await press(release);
    await says('approved, promoted and switched on');

@@ -1700,3 +1700,27 @@ and temporary signing route. This verifies the mechanism on measured
 bytes. The retained installation, independent publisher review and
 public queue still need their own receipts. Recheck the final digest
 before staging.
+
+### Queueing every group before opening SCM
+
+With the same measured pair, repeat the receiver command above using
+`--queued` in place of `--publisher-switch --publisher-identity`. This
+tests the operator and maintainer handoff separately from route recovery.
+
+On 24 December the archived receiver accepted the three file groups
+first and the release last. Before Chromium opened SCM the three file
+groups were superseded and only the release was ready to sign. The
+reviewed signing card could still countersign their file records. It
+continued after the browser interrupted the first group at 20 signatures.
+No further operator submission was needed. The resolver kept serving
+the archive through all four file steps. The approval, promotion and final
+head signature switched it once. Cold readback matched 42 files and the
+kernel. Use the reviewed card for this sequence. Keep the independent
+queue review before final approval.
+
+A separate run of `tests/parent-readback.mjs` with `--selected` and
+`--require-complete`, as used in stable-command, verified 397 of 397
+records for the full archive including 219 bundle parts, with no queue
+change. That diagnostic inventory and the smaller detached transport
+serve different purposes. Both exercises used disposable signers and
+a private ledger. Repeat on the selected bytes after the consent fix.
