@@ -98,27 +98,48 @@ try{
    assert.ok((await denied.json()).error);
  }
  console.log('GraphQL transport refused eight malformed inputs and two unauthorized reads');
+ const reviewParts=[];
+ let browserRoot=null;
  const member=process.argv.indexOf('--member-root');
  if(member>=0){
+   browserRoot??=process.argv[member+1];
    const {reviewMember}=await import(resolve(process.argv[member+1],'tests/replay-member.mjs'));
-   await reviewMember({bytes,installation:projection,gateway:req=>slot.fetch(req),
-     restart:async()=>{slot=await slot.reopen(bindings.directory)}});
+   reviewParts.push(await reviewMember({bytes,installation:projection,gateway:req=>slot.fetch(req),
+     restart:async()=>{slot=await slot.reopen(bindings.directory)}}));
  }
  const actors=process.argv.indexOf('--actor-root');
  if(actors>=0){
+   browserRoot??=process.argv[actors+1];
    const {reviewActors}=await import(resolve(process.argv[actors+1],'tests/replay-actors.mjs'));
-   await reviewActors({bytes,installation:projection,gateway:req=>slot.fetch(req),
-     reopen:async directory=>{slot=await slot.reopen(directory)}});
+   reviewParts.push(await reviewActors({bytes,installation:projection,gateway:req=>slot.fetch(req),
+     reopen:async directory=>{slot=await slot.reopen(directory)}}));
  }
  const accounts=process.argv.indexOf('--account-root');
  if(accounts>=0){
+   browserRoot??=process.argv[accounts+1];
    const {reviewAccounts}=await import(resolve(process.argv[accounts+1],'tests/replay-accounts.mjs'));
-   await reviewAccounts({bytes,installation:projection,gateway:req=>slot.fetch(req)});
+   reviewParts.push(await reviewAccounts({bytes,installation:projection,gateway:req=>slot.fetch(req)}));
  }
  const navigation=process.argv.indexOf('--navigation-root');
  if(navigation>=0){
+   browserRoot??=process.argv[navigation+1];
    const {reviewNavigation}=await import(resolve(process.argv[navigation+1],'tests/replay-navigation.mjs'));
-   await reviewNavigation({bytes,installation:projection,gateway:req=>slot.fetch(req)});
+   reviewParts.push(await reviewNavigation({bytes,installation:projection,gateway:req=>slot.fetch(req),
+     restart:async()=>{slot=await slot.reopen(bindings.directory)}}));
+ }
+ if(reviewParts.length>1){
+   const {composeBrowserReviews,reviewHostedBrowser}=await import(resolve(browserRoot,'verifier/hosted-browser.mjs'));
+   const ids=reviewParts.flatMap(part=>JSON.parse(part.indexBytes).rows.map(row=>row.id));
+   const expectedCount=new Set(ids).size;
+   assert.equal(ids.length,expectedCount,'Duplicate journey rows across review parts');
+   const forward=composeBrowserReviews({bytes,installation:projection},reviewParts);
+   const reversed=composeBrowserReviews({bytes,installation:projection},[...reviewParts].reverse());
+   assert.equal(reversed.reviewPin,forward.reviewPin);
+   const combined=reviewHostedBrowser({bytes,installation:projection,...reversed});
+   assert.equal(combined.observed.length,expectedCount);
+   assert.equal(combined.incomplete.length,37-expectedCount);
+   assert.equal(combined.releaseReady,false);
+   console.log('Combined signed browser review',combined.observed.length+'/37','incomplete='+combined.incomplete.length,'pin='+reversed.reviewPin,'releaseReady='+combined.releaseReady);
  }
  const preview=process.argv.indexOf('--preview-root');
  if(preview>=0){
