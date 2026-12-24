@@ -16,7 +16,7 @@ import {
   sha,
 } from '../verifier/browser-capture.mjs';
 import {canonical} from '../verifier/canonical.mjs';
-import {createJ28Handoff} from '../verifier/j28-handoff.mjs';
+import {createJ28Handoff,deriveJ28Facts} from '../verifier/j28-handoff.mjs';
 import {browserTransport} from './installed-browser.mjs';
 
 const releaseRoot=process.argv[2];
@@ -91,10 +91,13 @@ function sendSocket(socketPath,host,method,path,headers,body){
 
 const dir=mkdtempSync(join(tmpdir(),'j28-gateway-'));
 const packageDirectory=join(dir,'package'),workspace=join(dir,'workspace');
-const outDir=join(dir,'j28-part'),exportDir=join(dir,'exported');
+const outDir=join(dir,'j28-part'),pkceOutDir=join(dir,'j28-pkce-part'),exportDir=join(dir,'exported');
 mkdirSync(outDir,{mode:0o700});
+mkdirSync(pkceOutDir,{mode:0o700});
 let running;
 let handoff=null;
+let pkceHandoff=null;
+let activeHandoff=null;
 const observedRawExchanges=[];
 try{
   const review=packageCommon(packageDirectory,bytes,modelBytes,oauthKeys,{imageSha256,modelSha256,requestSha256});
@@ -111,7 +114,7 @@ try{
     authorize:message=>sign(null,message,authKey.privateKey).toString('base64url'),
     onExchange:async(req,res)=>{
       observedRawExchanges.push({method:req.method,status:res.status});
-      if(handoff)await handoff.onExchange(req,res);
+      if(activeHandoff)await activeHandoff.onExchange(req,res);
     },
     bindings:p=>({database:join(workspace,'ledger.sqlite'),openid:{keys},directory,authorization}),
   };
@@ -125,6 +128,7 @@ try{
   const installation=discoveryForHandoff(bytes,read.installed,config);
   const transport=browserTransport({origin,installation,gateway:req=>running.route.fetch(req)});
   handoff=createJ28Handoff({bundleBytes:bytes,installation,outDir});
+  activeHandoff=handoff;
   const {sessionRec,readbackRec}=handoff;
 
   const mcpPost=async(bearer,tool,args={})=>{
@@ -277,6 +281,8 @@ try{
     const result=await handoff.finalize({engine,holderConfirmations:confirmations});
     assert.equal(result.client,'disposable','Disposable direct-bearer run must never derive ChatGPT');
     assert.equal(result.provider,'disposable','Unlinked accounts must never derive live provider');
+    assert.ok(sessionRec.j28Observation().pairs.every(p=>p.hasPkce===false),'Direct 3-segment bearers must have hasPkce=false');
+    assert.ok(readbackRec.j28Observation().pairs.every(p=>p.hasPkce===false),'Direct 3-segment readback bearers must have hasPkce=false');
     assert.ok(result.reasons.length>=3);
     assert.deepEqual(result.observed,[]);
     assert.equal(result.incomplete,37);
@@ -322,10 +328,169 @@ try{
     assert.deepEqual(verified.observed,[]);
     assert.equal(verified.incomplete,37);
     assert.equal(verified.releaseReady,false);
-    console.log('Signed-gateway J-28 handoff over testnet.sock verified: derived disposable/disposable, 0600 review part verified via j28-hosted-capture.mjs CLI, zero leakage, live consent still outstanding');
+
+    // Real 5-segment PKCE authorization-code exchange over testnet.sock.
+    pkceHandoff=createJ28Handoff({bundleBytes:bytes,installation,outDir:pkceOutDir});
+    activeHandoff=pkceHandoff;
+    const pkceVerifier1a=randomBytes(48).toString('base64url');
+    const pkceChallenge1a=createHash('sha256').update(pkceVerifier1a).digest('base64url');
+    let browserCode1a=null;
+    const pkceBrowser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    try{
+      const ctx=await pkceBrowser.newContext({serviceWorkers:'block'});
+      try{
+        const page=await ctx.newPage();
+        await ctx.route('**/*',r=>{
+          const u=new URL(r.request().url());
+          if(u.origin===origin&&u.pathname==='/oauth/callback'){
+            browserCode1a=u.searchParams.get('code');
+            return r.fulfill({status:200,contentType:'text/html',body:'<html><body>callback</body></html>'});
+          }
+          return transport.route(r);
+        });
+        await pkceHandoff.attachActionPage(page);
+        await page.goto(origin+'/#account');
+        await page.evaluate(async({jwk,holderSubject})=>{
+          const publicKeyRaw=jwk.x;
+          const keyPair={
+            privateKey:await crypto.subtle.importKey('jwk',jwk,'Ed25519',false,['sign']),
+            publicKey:await crypto.subtle.importKey('jwk',{kty:'OKP',crv:'Ed25519',x:jwk.x},'Ed25519',true,['verify']),
+          };
+          const db=await new Promise((res,rej)=>{
+            const r=indexedDB.open('uor-identity-custody-v1',1);
+            r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('keys'))r.result.createObjectStore('keys')};
+            r.onsuccess=()=>res(r.result);
+            r.onerror=rej;
+          });
+          try{
+            const tx=db.transaction('keys','readwrite'),keysStore=tx.objectStore('keys');
+            keysStore.put({keyPair,publicKeyRaw},'vault:'+publicKeyRaw);
+            keysStore.put([publicKeyRaw],'vault-index');
+            keysStore.put({certificate:{subject:holderSubject,publicKey:{raw:publicKeyRaw}}},'vault-issuance:'+publicKeyRaw);
+            await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=rej});
+          }finally{db.close()}
+        },{jwk:one.pair.privateKey.export({format:'jwk'}),holderSubject:one.subject});
+        await page.locator('#acct-oidc-link-btn').click();
+        await pkceHandoff.sessionRec.flush();
+        const pkceAuthQuery=new URLSearchParams({
+          response_type:'code',code_challenge_method:'S256',code_challenge:pkceChallenge1a,
+          client_id:authorization.clientId,redirect_uri:authorization.redirectUri,
+          resource:authorization.resource,scope:'uor:read',state:'j28-pkce-state',
+        });
+        await page.goto(origin+'/oauth/authorize?'+pkceAuthQuery.toString());
+        await page.locator('select#ksel').waitFor({state:'visible'});
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll('select#ksel option')).some(o=>!o.disabled&&o.value.trim()));
+        await pkceHandoff.observeAuthorizeSelector(page);
+        await page.locator('#ok').waitFor({state:'visible'});
+        await page.waitForFunction(()=>!document.querySelector('#ok')?.disabled);
+        await page.locator('#ok').click();
+        await page.waitForURL(url=>url.origin===origin&&url.pathname==='/oauth/callback');
+      }finally{await ctx.close()}
+    }finally{await pkceBrowser.close()}
+    assert.ok(browserCode1a&&browserCode1a.startsWith('uor_code1.'),'Expected browser-emitted uor_code1. authorization code');
+
+    const tokenExchange=async(code,code_verifier)=>sendSocket(
+      sockPath,hostHeader,'POST','/oauth/token',
+      {'content-type':'application/x-www-form-urlencoded'},
+      new URLSearchParams({
+        grant_type:'authorization_code',
+        client_id:authorization.clientId,
+        redirect_uri:authorization.redirectUri,
+        resource:authorization.resource,
+        code_verifier,
+        code,
+      }).toString(),
+    );
+    const ex1a=await tokenExchange(browserCode1a,pkceVerifier1a);
+    assert.equal(ex1a.status,200,'Browser-emitted code exchange must succeed');
+    const pkceTok1a=JSON.parse(ex1a.body.toString('utf8')).access_token;
+    assert.equal((await tokenExchange(browserCode1a,pkceVerifier1a)).status,400,'Authorization code replay must return 400');
+
+    const pkceCodes=[browserCode1a];
+    const pkceVerifiers=[pkceVerifier1a];
+    const mintPkceToken=async actor=>{
+      const verifier=randomBytes(48).toString('base64url');
+      const challenge=createHash('sha256').update(verifier).digest('base64url');
+      const authParams=new URLSearchParams({
+        response_type:'code',code_challenge_method:'S256',code_challenge:challenge,
+        client_id:authorization.clientId,redirect_uri:authorization.redirectUri,
+        resource:authorization.resource,scope:'uor:read',state:'j28-pkce-'+randomBytes(4).toString('hex'),
+      });
+      const authRes=await sendSocket(sockPath,hostHeader,'GET','/oauth/authorize?'+authParams.toString(),{accept:'application/json'});
+      assert.equal(authRes.status,200);
+      assert.equal(JSON.parse(authRes.body.toString('utf8')).verified,true);
+      const iat=Math.floor(Date.now()/1000);
+      const claims={
+        sub:actor.subject,jti:randomBytes(16).toString('base64url'),publicKeyRaw:actor.publicKeyRaw,
+        aud:authorization.resource,client_id:authorization.clientId,redirect_uri:authorization.redirectUri,
+        scope:'uor:read',iat,exp:iat+86400,refresh_exp:iat+2592000,pkce_s256:challenge,
+      };
+      const payload=Buffer.from(JSON.stringify(claims)).toString('base64url');
+      const code='uor_code1.'+payload+'.'+sign(null,Buffer.from('uor1.'+payload),actor.pair.privateKey).toString('base64url');
+      const ex=await tokenExchange(code,verifier);
+      assert.equal(ex.status,200,'Signed code exchange must succeed');
+      pkceCodes.push(code);
+      pkceVerifiers.push(verifier);
+      return JSON.parse(ex.body.toString('utf8')).access_token;
+    };
+    const pkceTok2a=await mintPkceToken(two);
+    const pkceTok1r=await mintPkceToken(one);
+    const pkceTok2r=await mintPkceToken(two);
+    const allPkceToks=[pkceTok1a,pkceTok2a,pkceTok1r,pkceTok2r];
+    assert.equal(new Set(allPkceToks).size,4,'All four PKCE tokens must be distinct');
+    for(const tok of allPkceToks){
+      const parts=tok.split('.');
+      assert.equal(parts.length,5,'Gateway-issued PKCE access_token must have 5 segments');
+      assert.match(parts[4],/^[A-Za-z0-9_-]{43}$/,'PKCE binding segment must be 43 base64url chars');
+    }
+
+    for(const tok of [pkceTok1a,pkceTok2a]){
+      assert.equal((await mcpPost('Bearer '+tok,'who_am_i')).status,200);
+      assert.equal((await mcpPost('Bearer '+tok,'execute_graphql',{query:'query { prismSummaries }'})).status,200);
+    }
+    pkceHandoff.beginReadback();
+    for(const tok of [pkceTok1r,pkceTok2r]){
+      assert.equal((await mcpPost('Bearer '+tok,'who_am_i')).status,200);
+      assert.equal((await mcpPost('Bearer '+tok,'execute_graphql',{query:'query { prismSummaries }'})).status,200);
+    }
+    const pkceActionPairs=pkceHandoff.sessionRec.j28Observation().pairs;
+    const pkceReadbackPairs=pkceHandoff.readbackRec.j28Observation().pairs;
+    assert.equal(pkceActionPairs.length,2);
+    assert.equal(pkceReadbackPairs.length,2);
+    for(const pair of [...pkceActionPairs,...pkceReadbackPairs]){
+      assert.equal(pair.hasPkce,true,'5-segment PKCE token must preserve hasPkce');
+      assert.equal(pair.clientId,authorization.clientId,'5-segment PKCE token must preserve clientId');
+      assert.equal(pair.redirectUri,authorization.redirectUri,'5-segment PKCE token must preserve redirectUri');
+      assert.equal(pair.aud,origin+'/mcp','5-segment PKCE token must preserve aud');
+      assert.equal(pair.subjectMatchesClaim,true,'5-segment PKCE token must preserve subjectMatchesClaim');
+    }
+    const interceptedDerived=deriveJ28Facts({
+      origin,sessionRec:pkceHandoff.sessionRec,readbackRec:pkceHandoff.readbackRec,
+      holderConfirmations:{actionConfirmed:true,readbackConfirmed:true,interceptedRedirect:true},
+    });
+    assert.equal(interceptedDerived.facts.client,'disposable','Intercepted redirect must never derive ChatGPT');
+    const pkceResult=await pkceHandoff.finalize({engine,holderConfirmations:confirmations});
+    assert.equal(pkceResult.client,'disposable','Local package client must never derive ChatGPT');
+    assert.equal(pkceResult.provider,'disposable','Unlinked accounts must never derive live provider');
+    assert.deepEqual(pkceResult.observed,[]);
+    assert.equal(pkceResult.incomplete,37);
+    assert.equal(pkceResult.releaseReady,false);
+
+    const pkceForbidden=[...forbidden,...allPkceToks,...pkceCodes,...pkceVerifiers];
+    for(const name of readdirSync(pkceOutDir)){
+      const full=join(pkceOutDir,name);
+      assert.equal(statSync(full).mode&0o077,0,'PKCE review file must be mode 0600: '+name);
+      const text=readFileSync(full,'utf8');
+      assertRedacted(text,pkceForbidden);
+      for(const secret of pkceForbidden)assert.ok(!text.includes(secret),'Secret leaked in PKCE evidence');
+    }
+
+    console.log('Signed-gateway J-28 handoff over testnet.sock verified: direct 3-segment (hasPkce=false) and real 5-segment PKCE (all 5 claims preserved, replay 400, intercepted refused) both derived disposable/disposable, 0600 review parts verified, zero leakage');
   }
 }finally{
+  activeHandoff=null;
   handoff=null;
+  pkceHandoff=null;
   await running?.stop();
   rmSync(dir,{recursive:true,force:true});
 }

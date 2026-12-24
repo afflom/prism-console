@@ -188,11 +188,19 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
   let responsesOffLedger=0;
   let ledgerError=null;
 
-  const decodeUor1Claims=authorization=>{
+  const decodeUor1Token=authorization=>{
     if(typeof authorization!=='string'||!/^Bearer uor1\./.test(authorization))return null;
     const parts=authorization.slice(7).split('.');
-    if(parts.length!==3||!/^[A-Za-z0-9_-]+$/.test(parts[1]))return null;
-    try{return JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8'))}catch{return null}
+    if(parts.length!==3&&parts.length!==5)return null;
+    if(!parts.slice(1).every(p=>/^[A-Za-z0-9_-]+$/.test(p)))return null;
+    try{
+      const claims=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8'));
+      return {
+        claims,
+        segments:parts.length,
+        pkceShaped:parts.length===5&&/^[A-Za-z0-9_-]{43}$/.test(parts[4]),
+      };
+    }catch{return null}
   };
 
   const recordVerifiedProvider=(authorization,json)=>{
@@ -200,7 +208,7 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
     if(json?.error||json?.result?.isError||!content||content.errors?.length)return;
     const account=content.data?.userAccount?.account;
     if(!account||typeof account.subject!=='string'||!account.subject.trim()||!Array.isArray(account.linkedIdentities))return;
-    const claims=decodeUor1Claims(authorization);
+    const claims=decodeUor1Token(authorization)?.claims;
     if(claims?.sub&&claims.sub!==account.subject)return;
     for(const row of account.linkedIdentities){
       if(row?.verified===true&&row.issuer==='https://accounts.google.com'&&
@@ -254,11 +262,12 @@ export function createSessionRecorder({bundleBytes,ledger,label='session',captur
       identityAuth.delete(bearer);
       if(content.authenticated!==true||typeof content.uri!=='string'||!content.uri.trim()||content.uri!==content.uri.trim())return;
       proof.subjectSha256=sha(content.uri);
-      const claims=decodeUor1Claims(authorization);
+      const token=decodeUor1Token(authorization);
+      const claims=token?.claims;
       identities.set(bearer,proof);
       identityAuth.set(bearer,{
         bearerHash:bearer,
-        hasPkce:typeof claims?.pkce_s256==='string'&&/^[A-Za-z0-9_-]{43}$/.test(claims.pkce_s256),
+        hasPkce:Boolean(token?.pkceShaped&&typeof claims?.pkce_s256==='string'&&/^[A-Za-z0-9_-]{43}$/.test(claims.pkce_s256)),
         clientId:typeof claims?.client_id==='string'?claims.client_id:null,
         redirectUri:typeof claims?.redirect_uri==='string'?claims.redirect_uri:null,
         aud:typeof claims?.aud==='string'?claims.aud:null,

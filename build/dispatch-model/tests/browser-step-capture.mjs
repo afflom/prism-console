@@ -245,8 +245,10 @@ try{
  assert.throws(()=>assertRedacted(canonical({id:'J-01-cold-home-boot',postcondition:j28Spec.postcondition,observed:{}})),/credential or token marker/);
  // deriveJ28Facts binds client/provider strictly to observed PKCE, authorize selector,
  // verified Google linkedIdentities, fresh bearers, and non-intercepted confirmations.
- const mkPkceToken=(sub,jti,{client_id=chatgptClient.clientId,redirect_uri=chatgptClient.redirectUri,aud=origin+'/mcp',pkce_s256='A'.repeat(43)}={})=>
-   'uor1.'+Buffer.from(JSON.stringify({sub,jti,client_id,redirect_uri,aud,...(pkce_s256?{pkce_s256}:{})})).toString('base64url')+'.sig';
+ const mkPkceToken=(sub,jti,{client_id=chatgptClient.clientId,redirect_uri=chatgptClient.redirectUri,aud=origin+'/mcp',pkce_s256='A'.repeat(43),segments=pkce_s256?5:3,binding='B'.repeat(43)}={})=>{
+   const payload=Buffer.from(JSON.stringify({sub,jti,client_id,redirect_uri,aud,...(pkce_s256?{pkce_s256}:{})})).toString('base64url');
+   return segments===5?'uor1.'+payload+'.sig.payload.'+binding:'uor1.'+payload+'.sig';
+ };
  const mkUserAcct=(subject,googleSub,verified=true)=>({
    data:{userAccount:{found:true,subject,account:{subject,linkedIdentities:[{
      issuer:'https://accounts.google.com',subject:googleSub,verified,assurance:'openid.oidc-core-1.0:id_token',
@@ -315,7 +317,21 @@ try{
  await feedLivePair(dupGA,identity.uri,lt1,'same-google-sub');
  await feedLivePair(dupGA,second.uri,lt2,'same-google-sub');
  assert.equal(deriveJ28Facts({origin,sessionRec:dupGA,readbackRec:liveB,holderConfirmations:liveConf}).facts.provider,'disposable');
- console.log('deriveJ28Facts bound client/provider to observed PKCE, authorize selector, Google linkedIdentities, and non-intercepted confirmations (6 negative controls refused)');
+ // Negative 7: 3-segment direct bearer spoofing pkce_s256 + ChatGPT claims.
+ const spoof3A=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(spoof3A,chatgptClient.clientId,chatgptClient.redirectUri);
+ await feedLivePair(spoof3A,identity.uri,mkPkceToken(identity.uri,'s1',{segments:3}),'google-sub-1');
+ await feedLivePair(spoof3A,second.uri,mkPkceToken(second.uri,'s2',{segments:3}),'google-sub-2');
+ assert.ok(spoof3A.j28Observation().pairs.every(p=>p.hasPkce===false));
+ assert.equal(deriveJ28Facts({origin,sessionRec:spoof3A,readbackRec:liveB,holderConfirmations:liveConf}).facts.client,'disposable');
+ // Negative 8: 5-segment token with malformed parts[4] binding.
+ const bad5A=createSessionRecorder({ledger,bundleBytes});
+ await mkAuthPage(bad5A,chatgptClient.clientId,chatgptClient.redirectUri);
+ await feedLivePair(bad5A,identity.uri,mkPkceToken(identity.uri,'b1',{segments:5,binding:'short'}),'google-sub-1');
+ await feedLivePair(bad5A,second.uri,mkPkceToken(second.uri,'b2',{segments:5,binding:'short'}),'google-sub-2');
+ assert.ok(bad5A.j28Observation().pairs.every(p=>p.hasPkce===false));
+ assert.equal(deriveJ28Facts({origin,sessionRec:bad5A,readbackRec:liveB,holderConfirmations:liveConf}).facts.client,'disposable');
+ console.log('deriveJ28Facts bound client/provider to observed PKCE, authorize selector, Google linkedIdentities, and non-intercepted confirmations (8 negative controls refused)');
  console.log('Remote gateway observeExchange verified two-subject pairing, redaction, and installation/ledger refusals');
  console.log('Multi-account route, selector and bearer requests verified in intercepted Chromium');
  console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');

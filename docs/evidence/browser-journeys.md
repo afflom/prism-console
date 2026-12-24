@@ -2774,3 +2774,22 @@ writes mode `0600` files, passes `--verify-part` with
 (positive + 6 negative `deriveJ28Facts` controls), and in
 `.github/acceptance.test.mjs` (`13/13`). No live Google or ChatGPT
 credentials ran; isolated runs still leave `J-28` incomplete.
+
+`decodeUor1Token` in `verifier/browser-capture.mjs` now accepts both
+3-segment direct bearers (`uor1.<claims>.<sig>`) and the actual
+5-segment PKCE access tokens issued by `finishGrant`
+(`uor1.<claims>.<sig>.<payload>.<43-char-binding>`), matching
+`edge-translator-shim.js`'s `openGrant` check. `hasPkce` requires all
+five segments plus a 43-character base64url `parts[4]` binding and
+43-character `pkce_s256`, so a 3-segment direct bearer spoofing
+`pkce_s256` or a 5-segment token with a malformed binding stays
+`hasPkce: false` (`tests/browser-step-capture.mjs` now refuses 8
+`deriveJ28Facts` negative controls). `tests/j28-gateway-capture.mjs`
+also exchanges real `uor_code1.` PKCE authorization codes (including
+clicking `#ok` in Chromium for the first grant) via `POST /oauth/token`
+over `testnet.sock` on `505676f6`, asserts 5-segment tokens with
+replay refusal (`400`), confirms all five fields (`hasPkce`, `clientId`,
+`redirectUri`, `aud`, `subjectMatchesClaim`) survive across both action
+and clean readback pairs, confirms `interceptedRedirect: true` and the
+local package client both stay `client: 'disposable'`, and verifies
+mode `0600` output with zero leakage.
