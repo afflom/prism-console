@@ -54,7 +54,8 @@ export async function publisherCutover(root,policy,archive,candidate,queue,maint
        const res=await worker.fetch(request);
        assert.equal(res.status,200,stage+' '+kind+' '+request.url);
        assert.equal(res.headers.get('x-prism-installation'),hash);
-       assert.equal(res.headers.get('cache-control'),'no-store');
+       const shell=promoted&&request.method==='GET';
+       assert.equal(res.headers.get('cache-control'),shell?'public, max-age=0':'no-store');
        if(request.method==='GET')assert.ok(Buffer.from(await res.arrayBuffer()).equals(body));
        else{
          const tools=(await res.json()).result.tools;
@@ -74,6 +75,28 @@ export async function publisherCutover(root,policy,archive,candidate,queue,maint
      const source=indexImage.installation===archivePolicy.route.archiveSha256?'archive':'resolved';
      observations.push({kind,stage,source,...indexImage});
      rows.push({stage,kind,hash,indexSha256:sha(body)});
+   }
+   if(promoted){
+     // Check the gateway through the signed selection, including the
+     // same seven anonymous GETs the installed worker precaches.
+     const {checkShell}=await import(pathToFileURL(root+'/tests/shell-cache.mjs'));
+     const cached=[];
+     await checkShell(async req=>{
+       const res=await warm.fetch(req);
+       assert.equal(res.headers.get('x-prism-installation'),hash);
+       if(res.headers.get('cache-control')==='public, max-age=0'){
+         assert.equal(req.method,'GET');
+         assert.equal([...req.headers].length,0);
+         cached.push(req.url.slice(origin.length));
+       }else assert.equal(res.headers.get('cache-control'),'no-store');
+       return res;
+     },origin,expected,hash);
+     const sw=bodyBytes(doc.assets['/sw.js']).toString();
+     const paths=JSON.parse(sw.match(/const SHELL_URLS = (\[[^;]+\]);/)[1]);
+     assert.equal(paths.length,7);
+     assert.deepEqual(cached.sort(),paths.sort());
+     for(const row of served.splice(0))assert.deepEqual(row,{installation:hash,kernelSha256:doc.manifest.sha256,assets:expectedAssets});
+     console.log('Signed shell responses matched the seven service worker URLs');
    }
    if(stage==='rollback'){
      for(const row of observations.slice(-2)){

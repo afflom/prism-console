@@ -19,7 +19,9 @@ const combinedLive='6d0bb02f6d2795164f23f8d0693de3841fb9cb396d376e13c286bfc9d32c
 const issuerTransport='e78f20a35e353aabe5e5402643c04ffc00f81ef5aaf17593b8970f8edeb82536';
 const sharedBrowser='51a564162e6e7e2fbcc45ade8f5c5040828289a5e8c057c83ed6016b4be9ecbb';
 const combinedBrowser='72effce982c6679dcc97b97321f451327c073c52766d44b4f97013200ae30800';
+const inventoryBrowser='2a16d462dd7c1e0738f081516f68e9d0101f50c9d60407752078fa541e96526e';
 const measured=new Map([
+ [inventoryBrowser,[13,177,219]],
  ['497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb',[12,176,218]],
  [combinedBrowser,[10,171,211]],
  [sharedBrowser,[10,176,220]],
@@ -152,9 +154,14 @@ console.log('Offline staged parts',stagedArtifacts.length-1,'bundle parts',kc.le
 const namespace='uor://uor/containers';
 const {expectedRevision,targetVersion}=draft;
 const checkEntry=process.argv.includes('--publisher-browser');
-if(checkEntry)assert.equal(sha(raw),'497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb');
+const subjects=new Map([
+ ['497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb',
+  'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'],
+ [inventoryBrowser,'blake3:f9e23a412113c5340d1629d1513070c7503bd22556031c18b6d8bdc46eb9dcd1']
+]);
+if(checkEntry)assert.ok(subjects.has(sha(raw)),'Missing independently selected review subject');
 const operations=checkEntry?[concernFor(raw,{finalBundleSha256:sha(raw),
- reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'})]:draft.operations;
+ reviewSubjectBlake3:subjects.get(sha(raw))})]:draft.operations;
 const summary=checkEntry?'Review Prism 1.52.0 contributor runtime '+sha(raw):draft.summary;
 const request={expectedRevision,operations,summary,targetVersion,stagedArtifacts};
 const candidateRevision=sha(canonical({baseRevision:expectedRevision,operations}));

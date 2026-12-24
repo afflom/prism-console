@@ -1607,3 +1607,33 @@ archived index and removed the temporary signing route and issuer keys.
 
 This uses a private ledger and disposable identities. No public holder
 session, production signature or deployment is represented by this run.
+
+### Offline shell on the reviewed route
+
+Run the signed queue test from build/dispatch-model with #34 at e5be4969
+or its integrated equivalent, CHROMIUM set and the original 197b975a
+handoff image available for the stale-input check.
+
+```sh
+node tests/sdk-measurement-pair.mjs inventory-browser
+node tests/stable-release.mjs build/measured-inventory-browser.json \
+  build/handoff-files-child.json --publisher-browser
+```
+
+This exercise uses a disconnected ledger and disposable signatures.
+The measured image is `2a16d462dd7c1e0738f081516f68e9d0101f50c9d60407752078fa541e96526e`.
+It has 13 controller chunks among 177 asset chunks, 219 bundle chunks
+and a final kernel head. The browser test selects the original review
+subject from the measured distribution digest. Anonymous shell GETs
+failed on the former serving route at 7d5eb28e because it sent no-store.
+
+On 24 December 2026 the reviewed route at e5be4969 served the exact
+seven URLs from the installed service worker with public, max-age=0.
+The test compared bytes, content type and installation, checked the
+embedded catalog media and excluded authenticated, cookie, range, draft,
+query, HEAD, service worker and manifest probes from the public cache.
+The archive index and MCP replies retained no-store. A fresh Chromium
+151.0.7922.34 process read 36 static paths on promotion and 35 after
+rollback. Both sessions found 29 anonymous MCP tools. This checks
+response policy and readback. The separate J-09 browser capture in #34
+exercises the service worker itself.
