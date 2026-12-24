@@ -2741,3 +2741,21 @@ command for inventory-browser.json. The e5be4969 package passed all
 15 signed navigation cases, each in two fresh browser contexts, and
 refused a different OAuth key commitment. The full private inventory
 still requires all 37 on one installation.
+
+### Separate MCP and OpenID JWKS on reviewed `openCutover`
+
+On reviewed installations (`policy.route.mode === 'reviewed'`) with an
+active `identity`, `publisher/cutover.mjs` now preserves the exact
+four-key MCP namespace bytes and `"blake3:..."` `ETag` on
+`/.well-known/jwks.json`, rewrites `jwks_uri` in
+`/.well-known/openid-configuration` to `/oauth/identity/jwks.json`, and
+serves the issuer's OpenID keys separately at
+`/oauth/identity/jwks.json` (with full issuer validation, rotation, and
+`405`/`503` checks). No runtime, `common-slot.mjs`, `package-common.mjs`,
+or `1.51.0` archive changes are required.
+
+Run `node tests/cutover-jwks.mjs [prism-27-dispatch-model]` (from
+`build/dispatch-model/` with `build/measured-inventory-browser.json`
+`2a16d462…` or `build/inventory-browser.json` `f2d080a8…`). Passing `#27`'s
+`build/dispatch-model` directory runs `verifyAdmissionObservation('J-25')`
+directly both without and with an active issuer.
