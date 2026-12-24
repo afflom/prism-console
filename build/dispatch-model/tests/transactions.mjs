@@ -267,7 +267,7 @@ const files=[]; const failures=[]; const beforeStage=capturedPosts.length;
     console.log('Rank 38 rejected direct component staging before a ledger write.');
   }
   const plan=newJs.match(/^const partitionPlan=.*$/m)?.[0]??'';
-  const stageParts=new Function(plan+'\n'+newJs.slice(newJs.indexOf('function stageParts('),newJs.indexOf('async function runCrossOsUserInteropCheck'))+'\nreturn stageParts;')();
+  const stageParts=new Function('location',plan+'\n'+newJs.slice(newJs.indexOf('function stageParts('),newJs.indexOf('async function runCrossOsUserInteropCheck'))+'\nreturn stageParts;')(new URL(requestOrigin));
   if(plan.includes('"op":"token"')){
     const path='/manager-app.js',contentType=bundle.assets[path].contentType;
     // A whole private authority and a truncated public one must still
