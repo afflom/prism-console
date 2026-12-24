@@ -583,7 +583,7 @@ const report={type:'prism.machine-journeys.replay.v1',runId,part,bundle:file,bun
 assert.ok(!secrets.some(secret=>JSON.stringify(report).includes(secret)),'The report holds a bearer');
 if(signed){
  if(report.partial)console.log('Partial disposable run',observations.length);
- else await signed.review(bytes,Buffer.from(JSON.stringify(report)));
+ else return signed.review(bytes,Buffer.from(JSON.stringify(report)));
  return;
 }
 if(part)fs.mkdirSync('build/machine-journeys',{recursive:true});

@@ -10,8 +10,9 @@ export function signedSessions(installation,database,reopen){
  const {origin,ledger,requestSha256,packageManifestSha256,slotSha256,imageSha256}=installation;
  const environment={origin,ledger,requestSha256,packageManifestSha256,slotSha256};
  return {imageSha256,environment,async review(bytes,raw){
-   const {result}=await reviewPublisherMachine(bytes,raw,{installation,jwksSha256:installation.jwksSha256,captureSha256:sha(raw)});
-   console.log('Disposable signed gateway review',sha(result));
+   const reviewed=await reviewPublisherMachine(bytes,raw,{installation,jwksSha256:installation.jwksSha256,captureSha256:sha(raw)});
+   console.log('Disposable signed gateway review',sha(reviewed.result));
+   return reviewed;
  },async open(first){
    let gateway,engine,previous,directory,cold=0,outbound=0;
    const db=new DatabaseSync(database,{readOnly:true});
