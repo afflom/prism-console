@@ -1,3 +1,4 @@
+import {verifyRuntimePublisher} from './publisher-verdict.mjs';
 import {authorityRequests} from './authority-requests.mjs';
 import {verifiedReports} from './successor-reports.mjs';
 import {successor,option,clockScopes,callScopes,selectionScopes,combinedScopes,reviewScopes,shortScopes,scopePin,reportScope} from './scope-image.mjs';
@@ -225,10 +226,7 @@ writeFileSync('build/runtime-admission.json',JSON.stringify(report,null,2)+'\n')
 writeFileSync('build/runtime-declaration.json',body(capsPath));
 console.log(report.counts,graphical,engines[0].runtime);
 // A live verdict applies to one exact declaration and rule revision.
-const publisher=JSON.parse(readFileSync('../../docs/evidence/runtime-publisher.json'));
-assert.equal(publisher.declarationSha256,report.declarationSha256,'Obtain fresh publisher evaluation');
-assert.equal(publisher.ruleRevision,report.ruleRevision,'Publisher evaluated a different rule table');
-assert.deepEqual(publisher.ranks,engines[0].ranks,'Publisher and local responses differ');
+verifyRuntimePublisher(report);
 if(process.argv.includes('--require-acceptance')){
   assert.equal(blockers,0,'Unresolved runtime inventory');
   assert.ok(engines.every(x=>x.runtime.pass),'Runtime admission refused');

@@ -1178,3 +1178,35 @@ different predicate with a fresh digest, reordered ranks, a hidden host
 dependency, split flags and stale tables. The live replay of 9962ec63
 reproduced the negative publisher record byte for byte. No positive
 evaluation is inferred from that control.
+
+### Published evaluator results on b65ab7b1
+
+On the development image 9962ec63, the independently reviewed report
+index c7abb6b65e1e8b3e1827086080aa4636e0688b630dc98f036a5fdae288c44348
+produced identical unsigned output on both engines. From build/dispatch-model
+use the original reports in ../../docs/evidence/runtime-9962ec63 as the
+input to preparation. The new image is 8,222,949 bytes.
+
+```sh
+s=b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909
+edge=3f64f55b23835b7cc6ad3b0a2112080016389b60fff2831c328a744223708818
+image=build/unsigned-$s.json
+node tests/publisher-verdict-review.mjs build/self-test.json "$image"
+node tests/runtime-publisher.mjs "$image" "$s" --live > build/declared-verdict.json
+cmp build/declared-verdict.json ../../docs/evidence/runtime-publisher-3a505032.json
+bash tests/declaration-run.sh observe "$image" "$s" "$edge"
+```
+
+The Prism connector and direct replay on stable 1.51.0 gave the same
+[positive record](runtime-publisher-3a505032.json), SHA-256
+1840c170ce07ec82bfa68a8a7710dccb86f11b243f81238407b037a355181e0d.
+Both actual predicates passed and both counterexamples failed. Native and
+portable agreed with the live results for both the old declaration and
+the new one. Ten substitutions failed. The verifier retains the older
+negative control and requires exactly one record for the declaration,
+the same rule revision, publisher, stable parent and both engine results.
+
+[Fresh observations](runtime-b65ab7b1) cover 158 form submissions, 42
+direct edits and two isolated builds on the unsigned image. Use their
+own digests for generation. These records do not establish a signed
+release, completed journeys or a successful full receiver run.
