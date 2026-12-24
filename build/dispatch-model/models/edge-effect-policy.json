@@ -1,0 +1,39 @@
+{
+  "allowedOps": [
+    "batch",
+    "fetch_cid",
+    "fetch_cid_batch",
+    "fetch_ipns",
+    "fetch",
+    "sha256",
+    "ed25519_verify",
+    "cache_get",
+    "cache_set",
+    "cache_del"
+  ],
+  "requiredScheme": "https://",
+  "delegatedPrefix": "uor_cap1.",
+  "fallbackStatus": 502,
+  "timeoutStatus": 504,
+  "fetch": {
+    "defaultMethod": "GET",
+    "timeoutMs": 15000,
+    "retryAttempts": 2,
+    "retryMethods": [
+      "GET"
+    ],
+    "retryPathSuffixes": [
+      "/retrieve"
+    ],
+    "responseHeaders": [
+      "location",
+      "content-type",
+      "retry-after"
+    ]
+  },
+  "cache": {
+    "defaultTtlSec": 3,
+    "minTtlMs": 1000,
+    "maxTtlMs": 86400000
+  }
+}

@@ -1,6 +1,17 @@
+import {reviewedAs} from './unused-data.mjs';
+import {projection as handleProjection} from './handle-browser.mjs';
+import {identityBranch,projection as identityProjection} from './identity-browser.mjs';
+import {successorHelpers} from './served-successor.mjs';
 // Check that the compiler supplies the release review rules, and that only
 // reviewed code applies them. A marker, a comment or a local copy of the rules
 // does not qualify.
+import {projection as accountProjection} from './account-control.mjs';
+import {projection as editorProjection} from './workspace-editor.mjs';
+import {projection as browsingProjection} from './browsing.mjs';
+import {projection as probesProjection} from './browser-probes.mjs';
+import {projection as readbackProjection} from './journey-readback.mjs';
+import {projection as setupProjection} from './account-setup.mjs';
+import {projection as interactionProjection} from './interaction-rules.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {canonical} from './canonical.mjs';
@@ -28,13 +39,13 @@ const sha=x=>createHash('sha256').update(x).digest('hex');
 // The rules as reviewed, with the one editable limit at its default.
 const rules='5400c8931cee51279606aeb07a4c89cfc398eaa8cdf41133a3deed50e3602e32';
 const input=$input=>({$input});
-export const branch=runtime=>({$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},runtime.signingJourney?signingBranch:input('piece')]});
+export const branch=runtime=>({$branch:[{$equal:[input('piece'),marker]},{$json:{$get:[input('ui'),'handoffReview']}},identityBranch(runtime,runtime.signingJourney?signingBranch:input('piece'))]});
 const projection={$get:[input('root'),'runtime','handoffReview']};
-// The asset service without its one added field, for the existing layout pins.
+// The asset service without its added fields, for the existing layout pins.
 export function pinnedAssets(source){
  const service=source.runtime.services['compiler.assetDocuments'];
  if(!source.runtime.handoffReview)return service;
- return JSON.parse(JSON.stringify(service).replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),''));
+ return JSON.parse(JSON.stringify(service).replace(',"handlePolicy":'+JSON.stringify(handleProjection),'').replace(',"identityPolicy":'+JSON.stringify(identityProjection),'').replace(',"handoffReview":'+JSON.stringify(projection),'').replace(',"signingJourney":'+JSON.stringify(signingProjection),'').replace(',"accountControl":'+JSON.stringify(accountProjection),'').replace(',"workspaceEditor":'+JSON.stringify(editorProjection),'').replace(',"interactionRules":'+JSON.stringify(interactionProjection),'').replace(',"accountSetup":'+JSON.stringify(setupProjection),'').replace(',"browsing":'+JSON.stringify(browsingProjection),'').replace(',"browserProbes":'+JSON.stringify(probesProjection),'').replace(',"journeyReadback":'+JSON.stringify(readbackProjection),''));
 }
 export function handoffPart(source,drivers){
  const model=source.runtime.handoffReview,count=drivers.controller.filter(p=>p===marker).length;
@@ -42,7 +53,22 @@ export function handoffPart(source,drivers){
  assert.equal(count,1,'Missing or repeated handoff projection');
  const {partBytes}=model.limits;
  assert.ok(Number.isSafeInteger(partBytes)&&partBytes>=1024&&partBytes<=38500,'Review part limit out of range');
- assert.equal(sha(canonical({...model,limits:{...model.limits,partBytes:38500}})),rules,'Unreviewed handoff rules');
+ const {successor,...base}=model;
+ const commit=Object.hasOwn(model.steps,'commit');
+ if(commit){
+   assert.ok(successor,'Missing successor model');
+   const guard=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+   assert.deepEqual(guard.unless.$all[1],{$equal:[{$blake3:{$canonical:{$get:[input('ui'),'handoffReview','steps']}}},
+     '129c53406fe74957bc8a08e9cfc4dfcc616de7d9b0006605eff9a61fcba11153']},'Changed transaction guard');
+ }
+ if(Object.hasOwn(model,'successor')){
+   assert.equal(sha(canonical(successor)),'d2570c106d22f325072d3102536fd84caec703995268ed4652e5483ee76243da','Changed successor policy');
+   const guard=source.runtime.services['compiler.controller'].output.checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION');
+   assert.deepEqual(guard.unless.$all[0],{$equal:[{$blake3:{$canonical:{$get:[input('ui'),'handoffReview','successor']}}},
+     'dd0ce5a2b988256ea7237a81029bd38cc2f1da24fd5df851ba9a3d2e96626d04']},'Changed successor guard');
+ }
+ assert.equal(sha(canonical({...base,limits:{...model.limits,partBytes:38500}})),commit?
+   'f519cc3a986d19153777d59e577e9dc556cc9e2373ac5e04521b19c23057ebc5':rules,'Unreviewed handoff rules');
  const found=[];
  (function visit(x){
    if(!x||typeof x!=='object')return;
@@ -55,8 +81,7 @@ export function handoffPart(source,drivers){
  assert.ok(drivers.controller[at-1].endsWith('const handoffModel=')&&drivers.controller[at+1].startsWith(';function isReceipt('));
  return [JSON.stringify(model)];
 }
-// Exact bodies of the remaining callbacks, in order. They stay counted as
-// application code until someone other than the author reviews them.
+// All images must match the ordered bodies, even outside the reviewed pair.
 export const helpers=[
  ['requireMatch','cf222368417fe697e4e3850d9ab236d1a73112b59e95c6fa4d78d90077ac8f0a'],
  ['isReceipt','64c40a4e8620d4208916fba8ce758ed6faa14e51406602a8212c341a1fb3f407'],
@@ -112,7 +137,32 @@ export const helpers=[
  ['stageParts','6866f955f3e9618485449f94333f403d70b1f16edd605ec6f9c47c3e67ecd2d7'],
  ['(anonymous)','ad9707ab8ccb35f5d806114ab8e8da8b75e50b06b539333283c10ad8ea1a9afc']
 ];
-export function matchHandoffHelpers(row){
- assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),helpers,'Changed handoff helper');
+// Independent review on #8, issuecomment-7983254588. The complete image
+// also binds the callers, model projections and values outside these bodies.
+const reviewedHandoffs=new Set([
+ '1b420669d0d602fe533d1515da5f2928326242d7d111b4acdd91254b98e9f7ef',
+ '823780b8452775f748c4dd0cf7500484220cd2263b4860e4b4cc11025443c895',
+ // The successor attachment, graph commit and partition changes, reviewed in
+ // docs/evidence/handoff-transaction.md with tests/graph-operations-review.mjs.
+ // The other 50 bodies are those of the review above. host-sites.mjs holds the
+ // same review for the combined 263051a0, site by site.
+ '1b67562fdfb03ce257154b2e1ae71c517302b4833ea36176a16c2531d5a600b1',
+ '36d258102b6cb78fac81789c71d91123a20e347165e0b262fd0b9528622da9de'
+]);
+export function matchHandoffHelpers(row,bundle,served=false){
+ const source=JSON.parse(bundle.assets['/artifacts/prism-workspace-source.json'].bodyText);
+ const projected=source.runtime.handoffReview.successor;
+ const paths=source.graph.authoring.partitions.files.filter(f=>f.path==='/manager-app.js');
+ let selected=helpers;
+ if(paths.length){
+   assert.deepEqual(paths,[{path:'/manager-app.js',steps:[{op:'utf8'},
+     {op:'token',prefix:'uor://',alphabet:'abcdefghijklmnopqrstuvwxyz0123456789._-'}]}]);
+   selected=helpers.map(pair=>pair[0]==='stageParts'?[pair[0],'9899cb9f916b169a3aa65425762a383d598c659e0999cfa3df47c2a5e00aa5a4']:pair);
+ }
+ assert.deepEqual(row.callbacks.map(c=>[c.name,c.sha256]),served?successorHelpers(selected,projected,Boolean(source.runtime.handoffReview.steps.commit)):selected,'Changed handoff helper');
  assert.deepEqual([row.mixed,row.model],[0,0]);
+ if(reviewedHandoffs.has(reviewedAs(sha(JSON.stringify(bundle))))){
+   row.classification={category:'generic-interpreter',moveTo:null,
+     note:'Reviewed handoff rule interpreter and protocol adapters'};
+ }
 }

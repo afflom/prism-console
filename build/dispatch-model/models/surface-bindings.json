@@ -1,0 +1,7 @@
+{
+  "verifyEmissionBeforeRender": ["origin"],
+  "emitSurfaceViaGraphQL": ["emit","route","accept"],
+  "getFlowControlModel": ["policy"],
+  "createFlowRun": ["create","flowId","steps","initialCredits"],
+  "advanceFlowRun": ["advance","flowId","event","flowState"]
+}

@@ -23,6 +23,12 @@ const kind=v=>Array.isArray(v)?'array':v===null?'null':typeof v;
 const sameTypes=(a,b)=>kind(a)===kind(b)&&(a===null || typeof a!=='object' ||
 Object.keys(b).every(key=>!Object.hasOwn(a,key)|| sameTypes(a[key],b[key])));
 const next=JSON.parse(rawStr);
+const pending=[next];
+while(pending.length){
+const item=pending.pop();
+if(typeof item==='number'&&!Number.isFinite(item))throw Error('Finite numeric value required.');
+if(item&&typeof item==='object')for(const child of Object.values(item))pending.push(child);
+}
 if(!sameTypes(origVal,next))throw Error('Keep the type of every existing nested value.');
 return next;
 }

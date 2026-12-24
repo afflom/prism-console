@@ -1,0 +1,10 @@
+{
+ "authorize": ["client_id","redirect_uri","response_type","scope","nonce","state","code_challenge","code_challenge_method","response_mode","prompt"],
+ "exchange": ["grant_type","client_id","redirect_uri","code","code_verifier"],
+ "reserved": ["code","state","error","iss"],
+ "prompts": ["consent","none","login"],
+ "maxField": 2048,
+ "maxNonce": 512,
+ "maxAuthorization": 8192,
+ "maxBody": 16384
+}

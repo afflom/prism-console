@@ -1,0 +1,8 @@
+{
+ "trim": true,
+ "skipEmpty": true,
+ "routes": [
+  {"via":"file"},
+  {"via":"query","prefix":"scheme","variable":"u"}
+ ]
+}

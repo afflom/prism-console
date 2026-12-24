@@ -1,0 +1,21 @@
+{
+ "reader": {
+  "tabs":{"launch":"app","json":"source","references":"links","start":"default"},
+  "launch":"anotherStage",
+  "cards":[
+   {"from":"collection","view":"item","fields":"items","label":"item","title":"itemTitle"},
+   {"from":"specifications","view":"spec","fields":"specs","label":"spec"}
+  ],
+  "navigation":{
+   "trim":true,"skipEmpty":true,"route":"uri","query":"resolve","variable":"u","field":"resolveResource",
+   "lookup":"unresolved","fallback":"foundationCopy","clear":"anotherStage",
+   "omnibox":{"visit":true,"move":true}
+  }
+ },
+ "rules":{
+  "anotherStage":["!same app.uri uri"],
+  "unresolved":["!present doc"],
+  "foundationCopy":["!present doc","same uri foundation.uri"]
+ },
+ "resolve":["resolve","current","local","current","keep","current","visit","current","describe","current","show"]
+}

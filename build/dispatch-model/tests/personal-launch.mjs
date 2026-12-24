@@ -4,7 +4,16 @@ import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {loadHost,fixtureDirectory} from './runtime.mjs';
 import './fixtures.mjs';
-const raw=fs.readFileSync('build/personal-launch.json'),doc=JSON.parse(raw);
+import {combinedEnrollmentImage,enrollmentImage,cutoverImage,stageTransitionImage,stagePlanImage} from '../verifier/signing-journey.mjs';
+const cutover=process.argv[2]==='--cutover';
+const combined=process.argv[2]==='--combined-enrollment';
+const enrollment=combined||process.argv[2]==='--enrollment';
+const input=combined?'combined-enrollment':'enrollment';
+const transition=enrollment||process.argv[2]==='--stage-transition';
+const plan=cutover||transition||process.argv[2]==='--stage-plan';
+assert.equal(process.argv.length,plan?3:2);
+const raw=fs.readFileSync(enrollment?'build/'+input+'.json':cutover?'build/cutover.json':transition?'build/stage-transition.json':plan?'build/stage-plan.json':'build/personal-launch.json'),doc=JSON.parse(raw);
+if(plan)assert.equal(createHash('sha256').update(raw).digest('hex'),combined?combinedEnrollmentImage:enrollment?enrollmentImage:cutover?cutoverImage:transition?stageTransitionImage:stagePlanImage);
 const origin='https://prism.uor.foundation';
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText);
 const parsed=await host.decodeKernelBundle(doc,null,doc.manifest.sha256,0,new Set(),'fixture');
@@ -58,6 +67,10 @@ async function session(name){
     }
     if(body.params?.name==='prism_run_app')runs++;
     if(body.params?.name==='prism_run_app')executed=a.result?.structuredContent;
+    if(plan&&body.params?.name==='prism_run_app'&&fault==='refused'){
+      a.result={isError:true,structuredContent:{code:'REFUSED'}};
+      fault=null;
+    }
     transcript.push([body.params?.arguments?.query||body.params?.name||body.method,res.status,Object.keys(data||{})]);
     if(name==='owner'&&data?.registerUserAccount)account=data.registerUserAccount;
     if(name==='owner'&&r.headers().authorization&&data?.userAccount?.account?.subject===subject)auth=r.headers().authorization;
@@ -82,7 +95,7 @@ const hdModel = {
     concerns: [{ id: "hdc-fidelity", title: "Maintain superposition fidelity" }],
     threats: [{ id: "cross-ns", control: "Private E2EE namespace isolation" }],
     opl: { objects: ["Vector"], processes: ["Bind"], links: [{ from: "Bind", to: "Vector", label: "produces" }] },
-    uml: { initialState: "Unbound", states: ["Unbound", "Bound"], transitions: [{ from: "Unbound", to: "Bound", event: "bind" }] },
+    uml: { initialState: "Unbound", states: ["Unbound", "Bound"], transitions: [...(transition?[{ from: "Bound", to: "Unbound", event: "release" }]:[]),{ from: "Unbound", to: "Bound", event: "bind" }] },
     authorization: { policy: "Private owner custody + E2EE draft key" },
     aesthetics: { tokenSet: "w3c.dtcg-1.0", lightCanvas: "oklch(0.972 0.007 84)", darkCanvas: "oklch(0.135 0.010 258)" },
     desiredState: { version: "0.2.0", inSpec: true },
@@ -171,11 +184,29 @@ try{
      await by('browser-view-app').click();
    }
  };
+ if(plan){
+   const call=async(name,args)=>{
+    const post=await probe.fetch(origin+'/mcp',{method:'POST',headers:{authorization:auth,'x-uor-draft-key':draftKey,'content-type':'application/json'},
+     body:JSON.stringify({jsonrpc:'2.0',id:randomUUID(),method:'tools/call',params:{name,arguments:args}})});
+    const {result}=await post.json();
+    assert.ok(result&&!result.isError);
+    return result.structuredContent;
+   };
+   const {data}=await call('execute_graphql',{query:'query($u:String!){resolveResource(uri:$u)}',variables:{u:hdModel.uri}});
+   assert.ok(data.resolveResource.prismModel);
+   compiled=await call('prism_compile',{action:'compile_wasm',prismModel:data.resolveResource.prismModel});
+   assert.equal(compiled.compiled,true);
+   assert.equal(compiled.conforms,true);
+ }
  const results=[];
  for(const [path,launch] of Object.entries(routes)){
-   for(const test of ['body','target','model','type','module','valid']){
+   for(const test of plan?['refused','valid']:['body','target','model','type','module','valid']){
      console.log(path,test);
      await page.goto(origin+'/#home');
+     if(plan){
+       await page.reload();
+       await page.waitForFunction(h=>document.querySelector('#noti-custody-text').textContent.includes(h),handle);
+     }
      const prior=runs;
      fault=test;
      await launch();
@@ -183,7 +214,14 @@ try{
        document.querySelector('#browser-stage').innerText.includes('App Stage error:'));
      if(test!=='valid'){
        assert.equal(fault,null);
-       assert.equal(await frame.count(),0);assert.equal(runs,prior);
+       assert.equal(await frame.count(),0);
+       if(plan){
+         assert.equal(runs,prior+1);
+         assert.match(await stage.innerText(),/Application execution refused/);
+         results.push({path,test,frames:0,executionRequests:1,refusalDisplayed:true});
+         continue;
+       }
+       assert.equal(runs,prior);
        results.push({path,test,frames:0,executions:0});
        continue;
      }
@@ -195,19 +233,60 @@ try{
      assert.equal(rendered.modelKappa,published.modelKappa);
      assert.equal(executed.modelKappa,published.modelKappa);
      assert.equal(executed.uri,hdModel.uri);
-     const wasm=Buffer.from(compiled.wasmBase64,'base64');
+     const wasm=Buffer.from(compiled.wasmBase64??compiled.bodyBase64,'base64');
      assert.equal(createHash('sha256').update(wasm).digest('hex'),executed.wasmSha256);
      assert.equal('blake3:'+host.blake3Hex(wasm),executed.emissionReceipt.outputBlake3);
      const initial=executed;
+     if(plan&&path==='dock'){
+       const initialFrame=await frame.getAttribute('srcdoc');
+       for(const button of [/^bind$/i,/^reset/i]){
+         const prior=await stage.innerText();
+         const notices=await by('noti-feed').textContent();
+         fault='refused';
+         await stage.getByRole('button',{name:button}).click();
+         await page.waitForFunction(text=>{
+           const feed=document.querySelector('#noti-feed').textContent;
+           return feed!==text&&feed.includes('Application execution refused');
+         },notices);
+         assert.equal(fault,null);
+         assert.equal(await stage.innerText(),prior);
+         assert.equal(await frame.getAttribute('srcdoc'),initialFrame);
+       }
+       console.log('Refused event and reset preserved stage and notified the owner');
+     }
+     if(transition){
+       const prior=await stage.innerText(),previous=executed;
+       const notices=await by('noti-feed').textContent();
+       await stage.getByRole('button',{name:'release',exact:true}).click();
+       await page.waitForFunction(text=>{
+         const feed=document.querySelector('#noti-feed').textContent;
+         return feed!==text&&feed.includes('release is unavailable in Unbound.');
+       },notices,{timeout:5000});
+       assert.notEqual(executed,previous);
+       assert.equal(executed.status,'executed');
+       assert.equal(executed.executionResult.nextState,-1);
+       assert.equal(executed.executionResult.nextStateName,undefined);
+       assert.equal(await stage.innerText(),prior);
+       assert.equal(await frame.getAttribute('srcdoc'),rendered.bodyText);
+     }
      await stage.getByRole('button',{name:'bind',exact:true}).click();
      await stage.getByText('State: Bound',{exact:true}).waitFor();
      assert.equal(executed.wasmSha256,initial.wasmSha256);
      assert.equal(executed.executionResult.nextStateName,'Bound');
-     results.push({path,test,frames:1,executionBytes:wasm.length,transition:'Unbound → Bound',
+     if(plan){
+       await stage.getByRole('button',{name:/^reset/i}).click();
+       await stage.getByText('State: Unbound',{exact:true}).waitFor();
+       assert.equal(executed.wasmSha256,initial.wasmSha256);
+     }
+     if(transition){
+       assert.equal(executed.executionResult.nextState,-1);
+       console.log('Unavailable release preserved stage, bind succeeded and reset returned to zero');
+     }
+     results.push({path,test,...(transition?{unavailablePreserved:true}:{}),...(plan?{reset:true}:{}),frames:1,executionBytes:wasm.length,transition:'Unbound → Bound',
        receiptMatched:true,modelMatched:true,sandboxed:true});
    }
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync('build/personal-launch-report.json',JSON.stringify({journey:'J-28',
+ fs.writeFileSync(enrollment?'build/'+input+'-launch-report.json':cutover?'build/cutover-launch-report.json':transition?'build/stage-transition-launch-report.json':plan?'build/stage-launch-report.json':'build/personal-launch-report.json',JSON.stringify({journey:'J-28',
    bundle:createHash('sha256').update(raw).digest('hex'),chromium:browser.version(),results},null,2)+'\n');
 }finally{await browser.close()}

@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 const root=process.cwd(),bundleFile='build/studio-types-bundle.json',temp='build/studio-types-mutations';
 const manager=JSON.parse(fs.readFileSync(bundleFile)).assets['/manager-app.js'].bodyText;
 const mutations=[
+ ['M20 allow nested numeric overflow',"typeof item==='number'&&!Number.isFinite(item)","false"],
  ['M1 guard compares only the operation name',"if(!sameRecord(operation,row.operation))throw","if(operation.op!==row.operation.op)throw"],
  ['M2 no refusal of an unsafe integer in the batch',"if(unsafe(list))throw Error('A whole number is too large to edit here without changing it.');",""],
  ['M3 no refusal of an unsafe entered integer',"if(unsafe(next))throw Error('Enter a whole number that fits without rounding.');",""],

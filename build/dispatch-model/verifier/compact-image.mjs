@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {canonical} from './canonical.mjs';
 import {digest} from './lowering.mjs';
+import {catalogDigest} from './core.mjs';
 import {reviewStudioScopes} from './studio-scopes.mjs';
+import {selfTestParents,selfTestRules,sharedEnrollmentParent,sharedEnrollmentRules,combinedEnrollmentParent,combinedEnrollmentRules,enrollmentParent,enrollmentRules,signingParent,signingRules,browserParent,browserRules,changedRules,sharedRules,sharedImage,isCombined,combinedImage,loweredRules,presencePort,restoreCombined} from './combined-image.mjs';
+export {combinedImage,sharedImage,isCombined,browserParent};
 
 export const compactImage='317617dab225d793a044aa82001f9b759ab742914383cd6bf0ee7a7b2a7cc584';
 // The same runtime with provider ownership, the modeled handoff and Studio paths.
@@ -16,7 +19,9 @@ export const ownedImage='0305ecf7e058ede36374239da387b76aaec7fafdb14e84d2d23d4a4
 const serviceOrder='78fd7f5feee6f0e2e86e824d337bd8eea1577e56acfcfa7e8239451be22e8ddf';
 const studioOrders={
  [studioImage]:'57ef520f77dbc9e3e82553f237b4b8fdc190d4a49deb80b058fd72e8a2f9535a',
- [ownedImage]:'7dc23cdc03f28d1e3458799b6c972a7f0397fdf13f66612b37edad2604f7529e'
+ [ownedImage]:'7dc23cdc03f28d1e3458799b6c972a7f0397fdf13f66612b37edad2604f7529e',
+ [sharedImage]:'84ceb5b0950ab6d6b1849dafcedc921eef0ac00ec05c4621014ba9316bfa9428',
+ [combinedImage]:'a770110ac4ad63f496c0d5f28d0fb2e5aff9f863188e993055442bc0f7129dcd'
 };
 // The Studio build that an installation is, if any.
 export const studioBuild=installation=>Object.hasOwn(studioOrders,installation)&&installation;
@@ -30,6 +35,16 @@ export const studioLayouts={...compactLayouts,
  'compiler.controller':'6a6e387fc021e63de17883f9d7ade7694797fb1566d16792aa5fd36627864efe',
  'compiler.assetDocuments':'a64bc79d88e89e119dd6ec87c823a0391dbb605522102a58eaa00c926f41b8af'
 };
+// The combined build changes four of these. Its other rules read the same.
+export const combinedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(changedRules).map(([service,row])=>[service,row[2]]))};
+const sharedLayouts={...studioLayouts,...Object.fromEntries(Object.entries(sharedRules).map(([service,row])=>[service,row[2]]))};
+const selfTestLayouts={...studioLayouts,...Object.fromEntries(Object.entries(selfTestRules).map(([service,row])=>[service,row[2]]))};
+const sharedEnrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(sharedEnrollmentRules).map(([service,row])=>[service,row[2]]))};
+const combinedEnrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(combinedEnrollmentRules).map(([service,row])=>[service,row[2]]))};
+const enrollmentLayouts={...studioLayouts,...Object.fromEntries(Object.entries(enrollmentRules).map(([service,row])=>[service,row[2]]))};
+const signingLayouts={...studioLayouts,...Object.fromEntries(Object.entries(signingRules).map(([service,row])=>[service,row[2]]))};
+const browserLayouts={...studioLayouts,...Object.fromEntries(Object.entries(browserRules).map(([service,row])=>[service,row[2]]))};
+export const imageRules=studio=>selfTestParents.includes(studio)?selfTestLayouts:studio===sharedEnrollmentParent?sharedEnrollmentLayouts:studio===combinedEnrollmentParent?combinedEnrollmentLayouts:studio===enrollmentParent?enrollmentLayouts:studio===signingParent?signingLayouts:studio===browserParent?browserLayouts:studio===sharedImage?sharedLayouts:studio===combinedImage?combinedLayouts:studio?studioLayouts:compactLayouts;
 export const inventoryPort={type:10,derive:'projection',service:'admission.inventory',kinds:'vvvv',action:'return',context:[],
  dependencies:['codec.unpack'],observers:{parse:{target:6,signature:'v',result:'value'},text:{target:19,signature:'v01',result:'value'},
    encode:{target:22,signature:'v0',result:'value'}},layouts:['3f3e83e14ac1cd76c4855ef1ce5c986142ecc798feeec60b8f46f28e440b0b87']};
@@ -72,15 +87,26 @@ const completeReads={
  768:['response.accounts','aa189a7351168165eba81abb2f9e3967d758751bba43d94c6696f5a4edb655c2',ownership[768][2]],
  771:['response.account','9520e7d09abdb536e4c7fd40017b82c70d2301221a90ae8562e5a65fb685fdee']
 };
-const ownershipRules=studio=>studio===ownedImage?{...ownership,...completeReads}:ownership;
-const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...[changed,ownership,completeReads].flatMap(Object.values).map(([,layout])=>layout),...inventoryPort.layouts]);
+const ownershipRules=studio=>studio===ownedImage||isCombined(studio)?{...ownership,...completeReads}:ownership;
+const reviewed=new Set([...Object.values(compactLayouts),...Object.values(studioLayouts),...Object.values(combinedLayouts),...Object.values(sharedLayouts),...[changed,ownership,completeReads].flatMap(Object.values).map(([,layout])=>layout),...inventoryPort.layouts]);
 // Operators in these rules are reviewed with the digest of the whole rule.
-export const reviewedRule=port=>port.layouts?.length===1&&reviewed.has(port.layouts[0]);
+export const reviewedRule=(port,studio)=>port.layouts?.length===1&&(
+ reviewed.has(port.layouts[0])||
+ (selfTestParents.includes(studio)&&Object.hasOwn(selfTestLayouts,port.service)&&selfTestLayouts[port.service]===port.layouts[0])||
+ (studio===sharedEnrollmentParent&&Object.hasOwn(sharedEnrollmentLayouts,port.service)&&sharedEnrollmentLayouts[port.service]===port.layouts[0])||
+ (studio===combinedEnrollmentParent&&Object.hasOwn(combinedEnrollmentLayouts,port.service)&&combinedEnrollmentLayouts[port.service]===port.layouts[0])||
+ (studio===enrollmentParent&&Object.hasOwn(enrollmentLayouts,port.service)&&enrollmentLayouts[port.service]===port.layouts[0])||
+ (studio===signingParent&&Object.hasOwn(signingLayouts,port.service)&&signingLayouts[port.service]===port.layouts[0])||
+ (studio===browserParent&&Object.hasOwn(browserLayouts,port.service)&&browserLayouts[port.service]===port.layouts[0]));
 export function checkCompactServices(rows,studio=false){
  // The Studio build also shortens names here. Its installed digest differs.
  const layouts=studio?['f9c73e40090fe656a6a8df78b99547ce9819659fe522e557db042e3b9281963c']:inventoryPort.layouts;
- assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
- assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),studio?studioOrders[studio]:serviceOrder,'Services differ from the reviewed image');
+ if(isCombined(studio)){
+  assert.equal(rows.at(-1).service,presencePort.service,'Unexpected final service');
+  assert.equal(rows.at(-2).service,inventoryPort.service,'Unexpected inventory service');
+ }else assert.deepEqual(rows.at(-1),{...inventoryPort,layouts},'Unexpected final service');
+ const expected=selfTestParents.includes(studio)?'c9542bde2a9931d512f120b1a0c92923f2f3a20bf58c3974b1dd0ec219535df1':studio===sharedEnrollmentParent?'f71243751f0186a56d1634e04bdfe63768ed670e6b0625eaa1a3d12c9f6297f9':studio===combinedEnrollmentParent?'666130556b15c62a7bcb2225f301aeab19c36f19d57607e4236eb2a70eaf02bf':studio===enrollmentParent?'00e0998cab2f0aace3953af23d4df759a32cbe2f1fcdcf997f22ad28c284ecc8':studio===signingParent?'8b50231d38548319f3a00036782a5089085142f654b22049d86c420c3a3275cf':studio===browserParent?'1752534819b79fb8ed70cfb1cc42601868def3f3ebc1dcaf9186197d8f023e9e':studio?studioOrders[studio]:serviceOrder;
+ assert.equal(digest(rows.map(row=>[row.service??null,row.layouts??null])),expected,'Services differ from the reviewed image');
 }
 export function compactPorts(declared,rules,studio=false){
  for(const [slot,[service,layout,change]] of Object.entries(studio?{...changed,...ownershipRules(studio)}:changed)){
@@ -102,8 +128,9 @@ export function rename(rule,table){
    node&&typeof node==='object'?Object.fromEntries(Object.entries(node).map(([k,v])=>[k,visit(v)])):node;
  return visit(rule);
 }
-export function restoreNames(source,kernel,studio=false){
+export function restoreNames(source,kernel,studio=false,before=source){
  const rules=source.runtime.services;
+ const combined=isCombined(studio)&&restoreCombined(rules,kernel.functions,before.runtime.services,studio);
  // The Studio build shortens 161 rules once more, by their binding sites.
  if(studio)for(const [service,rule] of reviewStudioScopes(rules,kernel.functions).restored){
    rules[service]=rule;kernel.functions.find(row=>row.service===service).layouts=[digest(rule)];
@@ -115,8 +142,9 @@ export function restoreNames(source,kernel,studio=false){
    assert.equal(canonical(rename(restored,table)),canonical(rule),'Ambiguous names in '+service);
    const rows=kernel.functions.filter(row=>row.service===service);
    assert.equal(rows.length,1);assert.deepEqual(rows[0].layouts,[digest(rule)]);
-   rules[service]=restored;rows[0].layouts=[digest(restored)];
+   rules[service]=restored;rows[0].layouts=[catalogDigest(restored)];
  }
+ return combined&&{callers:combined.callers,rules:loweredRules(combined,rules)};
 }
 
 // Only the frame limit may change. The operation and its destination are fixed.

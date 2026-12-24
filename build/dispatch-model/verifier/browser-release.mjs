@@ -1,3 +1,6 @@
+import {proposalDecisions,decisionGuard} from './proposal-decisions.mjs';
+import {operationReview,operationGuard} from './operation-review.mjs';
+import {graphPolicy,graphGuard} from './graph-version.mjs';
 import {pinnedAssets} from './handoff-review.mjs';
 import {digest} from './lowering.mjs';
 import {testnetProgram} from './protocol.mjs';
@@ -45,7 +48,13 @@ export function reviewConfig(source){
      baseVersion:source.version,defaultVersion:version[1]+'.'+(Number(version[2])+1)+'.0'};
  }
  if(digest(pinnedAssets(source))===releaseAssetLayout){
-   assert.equal(digest(source.graph.authoring.releasePolicy),'fea78d0247dab994881bdf5b6ce293662aa09fb8727ba3a3a44980fd906ac170');
+   if(Object.hasOwn(source.graph.authoring.releasePolicy,'version')){
+    const operations=Object.hasOwn(source.graph.authoring.releasePolicy,'review');
+    const decisions=operations&&Object.hasOwn(source.graph.authoring.releasePolicy,'decision');
+    assert.equal(digest(source.graph.authoring.releasePolicy),decisions?proposalDecisions.policy:operations?operationReview.policy:graphPolicy,'Unreviewed version policy');
+    const checks=source.runtime.services['compiler.controller'].output.checks;
+    assert.deepEqual(checks.find(c=>c.error==='BAD_CONTROLLER_PROJECTION').unless.$all[4],decisions?decisionGuard:operations?operationGuard:graphGuard,'Changed version guard');
+   }else assert.equal(digest(source.graph.authoring.releasePolicy),'fea78d0247dab994881bdf5b6ce293662aa09fb8727ba3a3a44980fd906ac170');
    protocol.policy=source.graph.authoring.releasePolicy;
  }
  return protocol;
@@ -61,6 +70,10 @@ function partitionProgram(source){
  const rules={text:[{op:'utf8'}],files:[{path:'/index.html',steps:[
    {op:'utf8'},{op:'delimited',open:60,close:62},{op:'prefer',prefixes:markers}
  ]}]};
+ if(source.graph.authoring.partitions.files.some(f=>f.path==='/manager-app.js')){
+   rules.files.push({path:'/manager-app.js',steps:[{op:'utf8'},
+    {op:'token',prefix:'uor://',alphabet:'abcdefghijklmnopqrstuvwxyz0123456789._-'}]});
+ }
  assert.deepEqual(source.graph.authoring.partitions,rules);
  const media=source.models['/catalog/uor-foundation.json'].items.flatMap(item=>
    (item.embeds??[]).filter(e=>e.recording).map(e=>e.recording.path));
@@ -71,8 +84,10 @@ function partitionProgram(source){
 }
 // Compare every offset independently using decoded text and byte counts.
 // Decode up to the last complete code point by streaming through a fresh decoder.
-export function partitionLengths(path,raw,limit=38000,binary=false){
+export function partitionLengths(path,raw,limit=38000,binary=false,protectNames=false){
  assert.ok(raw.length&&Number.isSafeInteger(limit)&&limit>0);
+ const spans=protectNames&&path==='/manager-app.js'?
+   Array.from(raw.toString('latin1').matchAll(/uor:\/\/[a-z0-9._-]*/ig),m=>[m.index,m.index+m[0].length]):[];
  const sizes=[];
  for(let offset=0;offset<raw.length;){
    const bytes=raw.subarray(offset,offset+limit);
@@ -81,6 +96,8 @@ export function partitionLengths(path,raw,limit=38000,binary=false){
      const decoder=new TextDecoder('utf8',{fatal:true,ignoreBOM:true});
      const text=decoder.decode(bytes,{stream:offset+length<raw.length});
      length=Buffer.byteLength(text);
+     const crossing=spans.find(([a,b])=>a<offset+length&&offset+length<b);
+     if(crossing)length=crossing[0]-offset;
      if(path==='/index.html'&&offset+length<raw.length){
        const end=text.lastIndexOf('<')>text.lastIndexOf('>')?text.lastIndexOf('<'):text.length;
        const eligible=Buffer.byteLength(text.slice(0,end));

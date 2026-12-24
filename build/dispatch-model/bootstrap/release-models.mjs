@@ -130,6 +130,25 @@ for(const index of [8,10,12,14,16,17]){
  assert.ok(!fragment.includes(String.fromCharCode(96))&&!/\\[\r\n]/.test(fragment));
  controller[index]=fragment.replace(/\n +/g,'\n');
 }
+const extended=process.argv.includes('--extended-integration');
+const integrated=extended||process.argv.includes('--runtime-integration');
+if(extended){
+ const {apply,browserEdits,routeEdits}=await import('./cross-os-identity.mjs');
+ for(const [parts,marker,edits] of [[lib.drivers.edgeHost,'async function projectionRequest',routeEdits],
+   [controller,'async function runCrossOsUserInteropCheck',browserEdits]]){
+   const matches=parts.filter(p=>typeof p==='string'&&p.includes(marker));
+   assert.equal(matches.length,1);
+   parts[parts.indexOf(matches[0])]=apply(matches[0],edits);
+ }
+}
+if(integrated){
+ const {compactEdge}=await import('./compact-edge.mjs');
+ lib.drivers.edgeHost=compactEdge(lib.drivers.edgeHost);
+ // The pager is created after initial binding. Give both navigation actions
+ // the same traceability as the existing sign button in the SCM panel.
+ const pager="button.type='button';button.textContent=label;";
+ replace(pager,pager+"\nbindButtonData(button,'PageProposals->SelectedPage','Queue->Queue','uor://uor.foundation/prisms/scm','uor://uor/patterns/validated/artifact-closure-verification','releaseProposals','J-10-install-scm-stakeholder-app','maintainer');");
+}
 source.library='blake3:'+host.blake3Hex(pack(lib));
 assets.set(sourcePath,{body:pack(source)});
 assets.set(library,{body:pack(lib)});
@@ -155,5 +174,20 @@ const script=successor.assets['/manager-app.js'].bodyText;
 const descriptor=JSON.parse(script.match(/^const reviewProtocol=(.*);$/m)[1]);
 assert.deepEqual(descriptor.policy,source.graph.authoring.releasePolicy);
 assert.ok(pack(successor).length<8388608,'Review image size '+pack(successor).length);
-writeFileSync('build/release-models.json',pack(successor));
+if(integrated){
+ const {installBrowserDecisions}=await import('./browser-decisions.mjs');
+ const {equivalent}=await import('./compact-edge.mjs');
+ const edge='/artifacts/edge-translator-shim.js';
+ const child=await installBrowserDecisions(successor,await loadHost(successor.assets[edge].bodyText));
+ if(extended){
+   const {apply,routeEdits}=await import('./cross-os-identity.mjs');
+   equivalent(apply(base.assets[edge].bodyText,routeEdits),child.assets[edge].bodyText);
+   await (await import('./extended-runtime.mjs')).extend(child);
+ }else{
+   equivalent(base.assets[edge].bodyText,child.assets[edge].bodyText);
+   const {measureEvidenceCapacity}=await import('../verifier/evidence-capacity.mjs');
+   console.log('Integrated',sha(pack(child)),measureEvidenceCapacity(child));
+   writeFileSync('build/runtime-integration.json',pack(child));
+ }
+}else writeFileSync('build/release-models.json',pack(successor));
 console.log(sha(pack(successor)),pack(successor).length);

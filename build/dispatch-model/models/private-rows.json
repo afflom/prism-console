@@ -1,0 +1,14 @@
+{
+  "run": {
+    "start":"running","method":"tools/call","address":"uri",
+    "header":"x-uor-draft-key","body":"structuredContent","failure":"isError",
+    "result":"executionResult","state":"nextStateName","fallback":"nextState","done":"ran"
+  },
+  "assistant": {
+    "alias":"agentAlias","key":"agentPublicKeyRaw","origin":"source",
+    "account":"userAccount","list":"agents","fallback":"userAgentsList",
+    "patch":{"revoked":true},"confirmation":"account","flag":"revoked",
+    "delegator":"delegatorUri","scheme":"uor://","separator":"/",
+    "predicate":"predicate","topic":"account","notice":"revoked"
+  }
+}

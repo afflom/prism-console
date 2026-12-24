@@ -14,7 +14,7 @@ const review=[
   ['URI, history, collection rendering and app receipt input','extractUorUris mkUorBtn renderValNode renderBrowserSurface openBrowserUri openPersonalAppStage stepPersonalAppEvent','ui.configuration.display.reader','ui.configuration.openRoutes','ui.dynamicControls'],
   ['Proposal list, signature and revision input','loadPlatformData signAndPromoteProposal visibleProposals reviewedProposal signReviewedRow dismissScmDraft setScmNamespaceScope refreshPersonalNamespacePrisms signAndPublishPersonalDraft signAndSubmitDraft refreshScmDrafts','ui.dynamicControls','release.approval','release.promotion'],
   ['Schema selection and typed input conversion','loadSchemaStudio renderStudioFields updateStudioValue','ui.configuration.display.studio','ui.dynamicControls'],
-  ['Machine diagrams, fields, form selection and workspace actions','showWorkspaceGraph executeMachine drawMachine machineField checkTransitions serviceField showContract selectService editWorkspace','graph.authoring','ui.configuration.authoring','ui.interactionFlows.workspace'],
+  ['Machine diagrams, fields, form selection and workspace actions','showWorkspaceGraph executeMachine drawMachine machineField checkTransitions serviceField showContract selectService editWorkspace deskWays deskLayout listFields selectRecord selectInterface selectInputs selectContract selectModel readRegistry editTestnet applyCommand inspectTestnet prepareHandoff saveRevision openRevision previewRevision','graph.authoring','ui.configuration.authoring','ui.interactionFlows.workspace'],
   ['Artifact and private handoff receipt checks','rebuildWorkspace checkPrivatePlan resumePins saveHandoff loadHandoffFile reviewHandoff displayHandoff coversStandards stageParts runPrivateRow','graph.handoff','compiler.handoff','compiler.reviewSubject'],
   ['Graph input and prepared statement checks','checkedGraphOperations preparedStatement checkedReviewStatement','release.prepareDelta','statement.review'],
   ['Identity, profile and enrollment inputs','runCrossOsUserInteropCheck normalizeHandleLocal isValidHandleLocal renderAccountProgress accountProgressReceipt checkHandleLive hydrateUserAccountFromRekor enrollNewUserAccount getOidcLinkNonce commitAccountUpdate linkOidcIdentity toggleOnboardingSkip readOwnAccount markContact markLinked unlinkOidcIdentity setOnboardingStep renderOnboardingWizard','account.handle','account.progress','account.enrollment','ui.configuration.onboarding'],
@@ -31,17 +31,33 @@ for(const [operation,names,...inputs] of review){
     operations.set(name,{operation,inputs});
   }
 }
+const bindings='verifyEmissionBeforeRender emitSurfaceViaGraphQL getFlowControlModel createFlowRun advanceFlowRun'.split(' ');
+const helpers=['graphValue','checkGraphValue','invokeGraphPlan'];
 export function traceOperations(records,source){
   const ui=source.models['/artifacts/console-ui-model.json'];
   const inputs={...source.runtime.services,ui,graph:source.graph,models:source.models};
-  for(const {inputs:paths} of operations.values())for(const path of paths){
+  const active=new Map(operations);
+  if(ui.configuration.surfaceClient||records.some(r=>helpers.includes(r.scope.split('.')[0]))){
+    for(const name of bindings){
+      const previous=operations.get(name);
+      active.set(name,{...previous,inputs:[...previous.inputs,'ui.configuration.surfaceClient']});
+    }
+    for(const name of helpers)active.set(name,{operation:'Surface and flow plan interpreter',inputs:['ui.configuration.surfaceClient']});
+  }
+  for(const {inputs:paths} of active.values())for(const path of paths){
     if(Object.hasOwn(inputs,path))continue;
     const value=path.startsWith('models.')?source.models[path.slice(7)]:
       path.split('.').reduce((obj,k)=>obj?.[k],inputs);
     if(value===undefined)throw Error('Missing browser input '+path);
   }
   return records.map(record=>{
-    const entry=record.origin==='library'?operations.get(record.scope.split('.')[0]):
+    if(record.origin==='surfaceBindings'){
+      if(!bindings.includes(record.scope)||!ui.configuration.surfaceClient?.bindings?.[record.scope])
+        throw Error('Missing surface binding '+record.scope);
+      return {...record,operation:'Projected surface binding',
+        inputs:['compiler.controller','ui.configuration.surfaceClient.bindings','ui.configuration.surfaceClient']};
+    }
+    const entry=record.origin==='library'?active.get(record.scope.split('.')[0]):
       {operation:'Projected '+record.origin,inputs:['compiler.driverModule']};
     if(!entry)throw Error('Unreviewed browser operation '+record.scope);
     return {...record,...entry};

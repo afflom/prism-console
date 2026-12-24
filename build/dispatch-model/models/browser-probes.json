@@ -1,0 +1,47 @@
+{
+  "requests": {
+    "read": {"cache":"no-store","credentials":"omit"},
+    "post": {"method":"POST","credentials":"omit","headers":{"content-type":"application/json","accept":"application/json"}},
+    "model": {"cache":"no-store"},
+    "visit": {"credentials":"omit","redirect":"manual"}
+  },
+  "trial": ["query($ops:JSON!){evaluateGraphDelta(operations:$ops)}","evaluateGraphDelta"],
+  "ports": {
+    "resolve": ["graph","query($u:String!){resolveResource(uri:$u)}",{"u":"uor://uor/context/agent-operating-context"},"resolveResource"],
+    "installed": ["state","installedPrisms"],
+    "entries": [["version","setting","consoleVersion"],["items","stream","/catalog/uor-foundation.json","uor://uor.foundation"]],
+    "tokens": ["style",{"background":"--bg-canvas","touch":"--touch-min"}],
+    "features": [["database","offers","indexedDB"]],
+    "oauth": [[["api","read","/.well-known/oauth-protected-resource/mcp"],["auth","read","/.well-known/oauth-authorization-server"]]],
+    "app": [["mode","read","/manifest.webmanifest","display"],["worker","worker"]],
+    "build": ["compile","testnet"],
+    "markup": [["names","written",["create","import"],["Container","CatalogEntity","Organization","StandardsAuthority"]],["decision","trial","upsert_concern"]],
+    "interop": ["peer"],
+    "controls": [["target","attribute","noti-profile-btn","aria-controls"],["duplicate","present","prism-favorites-dock","#fav-btn-profile,#fav-btn-settings,#fav-btn-account"]],
+    "article": [["","open","uor://uor/prisms/patterns"],["hero","present","browser-stage",".reader-hero"],["pre","present","browser-stage",":scope > pre"],["links","count","browser-stage",".uor-link"],["controls","each","a,button",{"operation":"data-uor-opm"}]],
+    "rules": [["ranks","read","/artifacts/uorc-rule-table-v1.json","ranks"],["apps","model","builtInPrisms"]],
+    "catalog": [["","form"],["items","read","/catalog/uor-foundation.json","items"],["stored","stored","uor.testnet.readback.",[{"sourceUri":"uor://test"}]],["fields","present","studio-schema-fields","input"]],
+    "invalid": ["trial",[{"op":"upsert_concern","prism":"console-ui","payload":{"id":"defect-probe","pattern":"pat.verified-pwa-shell","hostSources":"function(){return 1;}","summary":"This is placeholder-only nonsense."}}]],
+    "registration": [[["self","read","/oauth/client-metadata.json"],["register","status","post","/oauth/register",{}],["redirect","status","visit","/oauth/authorize?response_type=code&client_id=https://127.0.0.1/c.json&redirect_uri=https://127.0.0.1/cb&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256"],["decision","trial",[{"op":"upsert_concern","prism":"access-control","payload":{"id":"dcr-probe","registration_endpoint":"https://prism.uor.foundation/legacy"}}]]]],
+    "jwks": ["read","/.well-known/jwks.json"],
+    "suite": ["answer","/mcp",{"jsonrpc":"2.0","id":99,"method":"tools/call","params":{"name":"prism_verify_testnet","arguments":{}}},"result.structuredContent"],
+    "access": [[["agents","status","post","/mcp",{"jsonrpc":"2.0","id":100,"method":"tools/call","params":{"name":"execute_graphql","arguments":{"query":"{ userAgents }"}}}],["pod","status","post","/mcp",{"jsonrpc":"2.0","id":101,"method":"resources/read","params":{"uri":"uor://example-user/agents/example-bot/inbox"}}]]],
+    "grant": ["answer","/mcp",{"jsonrpc":"2.0","id":102,"method":"tools/call","params":{"name":"prism_issue_capability_grant","arguments":{"issuer":"uor://example-user","grantee":"*","resources":["uor://example-user/agents/bot/inbox"],"issuerPublicKeyRaw":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}},"result"],
+    "summaries": [["*","reply","/mcp",{"jsonrpc":"2.0","id":103,"method":"tools/call","params":{"name":"execute_graphql","arguments":{"query":"query { prismSummaries }"}}},["result","error"]],["expected","read","/mcp-snapshot.json","prismSummaries"]]
+  },
+  "intents": {"measure":"allIntents","digest":[7,15],"unbound":"INTENT_UNBOUND","mismatch":"INTENT_MISMATCH","detail":"intent · {action} · {code}","separator":"; "},
+  "run": {
+    "summary": "testnet-summary",
+    "output": "testnet-output",
+    "running": "Running model journeys...",
+    "model": "/artifacts/console-ui-model.json",
+    "changed": "Self-test model does not match the executing console.",
+    "incomplete": "Compilation evidence missing",
+    "exception": "testnet-exception",
+    "type": "uor.testnet.attestation.v1",
+    "total": {"when":"is allPassed true","then":"{passed}/{total} PASS","else":"{passed}/{total} FAIL"},
+    "channel": "system",
+    "notice": "Self-test: {text}",
+    "failed": "Failed {names}"
+  }
+}

@@ -1,6 +1,6 @@
 // Replay normalized authoring operations from a reviewed installation with an empty
 // typed catalog. Only the compiler services derived from those operations are added.
-import {checkCompactServices} from './compact-image.mjs';
+import {checkCompactServices,isCombined} from './compact-image.mjs';
 import {installFactor} from './factor.mjs';
 import assert from 'node:assert/strict';
 import {composeModel,installCompositionRules,installDeclaredInterface} from './compose.mjs';
@@ -11,7 +11,7 @@ export function replayFormWorkspace(src,lib,edits,defaults,applyPage,testnetPoli
  const author=src.graph.authoring,rows=lib.kernel.functions,services=src.runtime.services;
  const initialCount=rows.length,recordChanges=[],extensionOrder=[];
  if(compact)checkCompactServices(rows,studio);
- assert.equal(initialCount,compact?831:handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824);
+ assert.equal(initialCount,compact?831+Number(isCombined(studio)):handoffFiles?830:witnessEditor?829:standardsCoverage?828:editorCases?827:machineAuthoring?826:namedRun?825:824);
  let forms=replayFormContract(author.formSelection,[],defaults);
  const definitions=[],contracts=structuredClone(author.contracts);
  const fieldEdit=key=>{
@@ -85,7 +85,7 @@ export function replayFormWorkspace(src,lib,edits,defaults,applyPage,testnetPoli
    if(edit.control==='compose')extensionOrder.push(intermediate.ports.at(-1).service);
  }
  const program=composeModel(definitions,'route',author.composition.operators,testnetPolicy);
- installCompositionRules(src,lib,program,namedRun,machineAuthoring,recordChanges.length,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact);
+ installCompositionRules(src,lib,program,namedRun,machineAuthoring,recordChanges.length,editorCases,standardsCoverage,witnessEditor,handoffFiles,compact&&initialCount);
  // Composition definitions are validated as a DAG, but the runtime appends
  // each new service when the edit occurs. Retain the private checkpoint order.
  const appended=new Map(rows.splice(initialCount).map(row=>[row.service,row]));

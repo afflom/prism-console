@@ -1,0 +1,75 @@
+{
+ "removed": ["personal", "fetched"],
+ "added": {
+  "records": {
+   "personal": {
+    "id": {"text": "personal:{app.uri}"},
+    "name": {"from": ["app.title", "app.prism", "segment"]},
+    "uri": {"value": "app.uri"},
+    "version": {"from": ["app.version"], "other": "0.1.0"},
+    "visibility": {"from": ["app.visibility"], "other": "private"},
+    "sealed": {"flag": ["app.sealed"]},
+    "route": {"other": "#browser"},
+    "launchMode": {"other": "app-stage"},
+    "personal": {"other": true},
+    "group": {"other": "personal"},
+    "pinned": {"flag": ["known.pinned", "stored"]},
+    "builtIn": {"other": false}
+   },
+   "item": {
+    "id": {"from": ["item.id", "item.uri", "random"]},
+    "type": {"value": "type"},
+    "category": {"value": "category"},
+    "name": {"from": ["item.name", "item.title", "item.uri"], "other": "Untitled"},
+    "uri": {"from": ["item.uri", "item.url", "source"]},
+    "route": {"from": ["item.route"]},
+    "summary": {"from": ["item.summary", "item.description"], "other": ""},
+    "mediaUrl": {"from": ["item.contentUrl", "item.mediaUrl"]},
+    "discoveredVia": {"value": "stream"},
+    "sourceUri": {"value": "source"},
+    "kappa": {"from": ["item.kappa"], "other": "Unavailable"}
+   },
+   "proof": {
+    "uri": {"value": "uri"},
+    "kind": {"value": "doc.kind"},
+    "kappa": {"value": "doc.kappa"},
+    "standard": {"from": ["doc.source", "doc.adrStandard", "standard"]}
+   }
+  },
+  "item": {
+   "type": ["@type", "type"],
+   "categories": [["is app true", "appCategory"], ["same item.kind types.appKind", "appCategory"], ["is media true", "mediaCategory"]],
+   "category": "defaultCategory"
+  },
+  "stream": {"title": ["title", "name"], "lists": ["items", "orderedItems"]},
+  "sources": [
+   ["same", "uor://uor.foundation", "/catalog/uor-foundation.json"],
+   ["ends", "/catalog/uor-foundation.json", "/catalog/uor-foundation.json"],
+   ["starts", "http://"],
+   ["starts", "https://"],
+   ["starts", "/"]
+  ],
+  "value": {
+   "parts": {
+    "words": "div.inline-row", "word": "span.pill", "list": "div.reader-list", "entry": "div.reader-list-item", "more": "span.muted",
+    "pairs": "div.kv-nested", "pair": "div.kv-subrow", "name": "strong", "text": "span", "grid": "div.kv-grid", "card": "div.reader-card"
+   },
+   "label": ["title", "name", "id", "uri"],
+   "address": ["uri"]
+  },
+  "flows": {
+   "merged": ["drawer", "dock", "home", "favorites"],
+   "subscribe": ["read", "check", "keep", "store", "tell", "show"],
+   "open": ["route", "select", "address", "wait"],
+   "resolve": ["resolve", "local", "keep", "visit", "describe", "show"],
+   "launch": ["select", "route", "address", "wait"],
+   "check": ["key", "run", "emission", "body", "model", "receipt", "resolve", "stage", "visit", "describe", "show"],
+   "step": ["key", "run", "apply", "log", "show", "observe"]
+  }
+ },
+ "extended": {
+  "limits": {"namespace": 3},
+  "rules": {"kept": ["present app.personal", "present app.pinned"]},
+  "reader": {"app": ["application", "modeled", "named"], "sections": ["hero", "entries", "fields", "related"]}
+ }
+}

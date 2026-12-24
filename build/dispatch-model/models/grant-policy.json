@@ -1,0 +1,18 @@
+{
+ "storage":{"session":"oauth-session:","expiry":"oauth-expiry:","width":12,"missing":"Missing publisher storage"},
+ "actions":{"read":"present","refresh":"rotate","issue":"code"},
+ "method":"POST",
+ "binding":"pkce_s256",
+ "type":"grant_type",
+ "refresh":"refresh_token",
+ "format":{"prefix":"Bearer ","refresh":"uor_rt1","segments":5,"signature":4,"payload":3},
+ "errors":{
+  "token":["invalid_token",401],
+  "target":["invalid_target",403],
+  "unavailable":["temporarily_unavailable",503],
+  "request":["invalid_request"],
+  "scope":["insufficient_scope",403],
+  "client":["invalid_client"],
+  "grant":["invalid_grant"]
+ }
+}

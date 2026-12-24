@@ -1,0 +1,260 @@
+{
+  "image": "b0e2a65d8d6ab21ed5f1e2c6f00c77568a9c1ff4595721bc15d9620f20b21547",
+  "scope": "Exact source matches for independent review only",
+  "modules": [
+    {
+      "path": "/manager-app.js",
+      "sha256": "55d311e4e75ecc4c0c1a84141c50339758b7863807ce5b72ada38743545315c1",
+      "inventories": 1,
+      "sites": [
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "digest",
+          "sha256": "e54d26b47b773029d92f76397a4b56b35a6e6cc332d930db9ae3931c35d8ebe4",
+          "location": {
+            "line": 102,
+            "column": 112
+          },
+          "enclosing": {
+            "prior": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074",
+            "current": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074",
+            "tree": "3aaf516b80abce993eb47e39b55327eb9dd054036ecd451d58225ca060fed639"
+          }
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "rebuildWorkspace",
+          "name": "textHash",
+          "sha256": "0f2fcf05279c2739901166ba3efa4146f78bfe9b21aa33f5f04a3428586f524c",
+          "location": {
+            "line": 102,
+            "column": 165
+          },
+          "enclosing": {
+            "prior": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074",
+            "current": "02fc54229eea7daaa145e7d4d0b76701c3300e0872253f84289d4f7598778074",
+            "tree": "3aaf516b80abce993eb47e39b55327eb9dd054036ecd451d58225ca060fed639"
+          }
+        },
+        {
+          "entry": "rebuildWorkspace",
+          "owner": "editWorkspace",
+          "name": "hash",
+          "sha256": "0bbd6f4bd2b0530e44fd39f47f49530f5da50069c5cc7fb35ce228298fc6422d",
+          "location": {
+            "line": 121,
+            "column": 1363
+          },
+          "enclosing": {
+            "prior": "60d589606301d66df7288c884e429802f8846b7dcbf8730e363ff8fb51bb3e46",
+            "current": "60d589606301d66df7288c884e429802f8846b7dcbf8730e363ff8fb51bb3e46",
+            "tree": "66b494cc6fc9a85288f578627017101826a1d3ce6880df9548b37e705cb11062"
+          }
+        },
+        {
+          "entry": "requireMatch",
+          "owner": "checkedReviewStatement",
+          "name": "(anonymous)",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "location": {
+            "line": 127,
+            "column": 19899
+          },
+          "enclosing": {
+            "prior": "959eddca817cd07b82ab9f8df3104ab2ef968a5c00b22a3163d5d361d86f63a6",
+            "current": "959eddca817cd07b82ab9f8df3104ab2ef968a5c00b22a3163d5d361d86f63a6",
+            "tree": "c9d59063abdccc96d5bb1bc0d742a430d658c338be80921bdc50d0600c792d82"
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "checkPersonalStatement",
+          "name": "hash",
+          "sha256": "9f3dccce08e6638ba65148b5577f26892d3bb689e4902e1c3d39635051bff1ee",
+          "location": {
+            "line": 159,
+            "column": 1580
+          },
+          "enclosing": {
+            "prior": "f02525a83027a1b1807903107fa9c79de70f2e20e379e9b8c584de3db445b7b5",
+            "current": "e8b4df6b959ccc6ced8a2ae74fdc6961c4ec8b1dba4290e3f6397f6ecf646184",
+            "tree": "e9a34c3ad8f2cd5025bcc031a3b85e53a67926b8187e13ad054bfadd99e72106"
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "sha",
+          "sha256": "e2312a203232c39440f67774a9dd68af1389204ff884d5191b697e7ca3ec3db8",
+          "location": {
+            "line": 195,
+            "column": 825
+          },
+          "enclosing": {
+            "prior": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "current": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "tree": "daab0e66c8edabbc3199d0c6786e4db87b2f7523c20978dc4c1028881fcdd45e"
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "digest",
+          "sha256": "b5562afb8a6589e79ed52a7a8bf8eb26fff7a3da124ea362f9cbb351aaa71f40",
+          "location": {
+            "line": 195,
+            "column": 872
+          },
+          "enclosing": {
+            "prior": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "current": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "tree": "daab0e66c8edabbc3199d0c6786e4db87b2f7523c20978dc4c1028881fcdd45e"
+          }
+        },
+        {
+          "entry": "recordAccountAction",
+          "owner": "proposalReview",
+          "name": "bytes",
+          "sha256": "383f78b5b9b6c1f6bfb803951ce7aec9196f863262828abbd91b8bd61775e056",
+          "location": {
+            "line": 195,
+            "column": 931
+          },
+          "enclosing": {
+            "prior": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "current": "39a3a7cae0496a55afc73182d1f90341113d5a140bb7a75ec76f770f0321fbcf",
+            "tree": "daab0e66c8edabbc3199d0c6786e4db87b2f7523c20978dc4c1028881fcdd45e"
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "parseTypedValue",
+          "sha256": "9b4a9a819884efd7f0a228d0a067e1543afc00958b590c39bec5066373fa6641",
+          "location": {
+            "line": 79,
+            "column": 22
+          },
+          "enclosing": {
+            "prior": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "current": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "tree": "22e4ff2947469cb73c79ca86b70473e788b4f7b130cfb758a20d22d411f13d1f"
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "kind",
+          "sha256": "8d2bec5ba2b113d0ddc91496845c0124f993992887f4e61a520fa0200c3e67ec",
+          "location": {
+            "line": 91,
+            "column": 173
+          },
+          "enclosing": {
+            "prior": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "current": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "tree": "22e4ff2947469cb73c79ca86b70473e788b4f7b130cfb758a20d22d411f13d1f"
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "sameTypes",
+          "sha256": "6a0dfa8af91646f8b15a76beadc1e177fd086eca314c4724829775b9f2c82b8f",
+          "location": {
+            "line": 91,
+            "column": 242
+          },
+          "enclosing": {
+            "prior": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "current": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "tree": "22e4ff2947469cb73c79ca86b70473e788b4f7b130cfb758a20d22d411f13d1f"
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "(anonymous)",
+          "sha256": "08179784f92a3fc245399f6f60e8e7dc5fe0b69d8c8374aac09822e628a4e849",
+          "location": {
+            "line": 92,
+            "column": 21
+          },
+          "enclosing": {
+            "prior": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "current": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "tree": "22e4ff2947469cb73c79ca86b70473e788b4f7b130cfb758a20d22d411f13d1f"
+          }
+        },
+        {
+          "entry": "loadPlatformData",
+          "owner": "renderStudioFields",
+          "name": "visit",
+          "sha256": "409117285f933432e4b26e23b657f7cf1baac90062331cb292d2d8f980a1e709",
+          "location": {
+            "line": 99,
+            "column": 164
+          },
+          "enclosing": {
+            "prior": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "current": "edd0a090fb85bd8ba3326c3487456dc46fe6fb75fc2823dbbdc87feae83a3008",
+            "tree": "22e4ff2947469cb73c79ca86b70473e788b4f7b130cfb758a20d22d411f13d1f"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/artifacts/edge-translator-shim.js",
+      "sha256": "c59ad5032f0f307695a47fb189efb2665272498a265fd8c35f4b51c3b9c90350",
+      "inventories": 2,
+      "sites": [
+        {
+          "entry": "serveGraphPreview",
+          "owner": "runSavedMachine",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "location": {
+            "line": 91,
+            "column": 1536
+          },
+          "enclosing": {
+            "prior": "451937c8e0826ab643c136ffc050ee54ec034a014fa10c23654a449e0474eefe",
+            "current": "451937c8e0826ab643c136ffc050ee54ec034a014fa10c23654a449e0474eefe",
+            "tree": "d26857f58331a973367b37721e38e300e26189f5f9c0fd9db9fcab62d6773752"
+          }
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "compareIsolated",
+          "name": "hash",
+          "sha256": "fce631d0b80e01ff6485c74874186d8379c52d86840628d83aec3bdc00865035",
+          "location": {
+            "line": 96,
+            "column": 602
+          },
+          "enclosing": {
+            "prior": "56dc9b9dc8937dfd245fb7c15c6ccbda4b975a16e2018fb265145e6f8ed199a9",
+            "current": "56dc9b9dc8937dfd245fb7c15c6ccbda4b975a16e2018fb265145e6f8ed199a9",
+            "tree": "bbea99ed3527f9cd44e660e2fe329d08ae35d6fa3577ea633d752f1518392f63"
+          }
+        },
+        {
+          "entry": "serveGraphPreview",
+          "owner": "serveGraphPreview",
+          "name": "escape",
+          "sha256": "da7b87072466be272a0a52afb7190d38999504c30adf66d8f1a94d977b8c95c8",
+          "location": {
+            "line": 89,
+            "column": 5928
+          },
+          "enclosing": {
+            "prior": "a6c0d74f8b71fdd8d631cb4f26b4aa8924b6888233450b7ee6d729a246955c03",
+            "current": "a6c0d74f8b71fdd8d631cb4f26b4aa8924b6888233450b7ee6d729a246955c03",
+            "tree": "36ade4e5f5baca24ab5bdf80d0f084ea732b37fafa1ddd86090967b0bc671d5b"
+          }
+        }
+      ]
+    }
+  ]
+}

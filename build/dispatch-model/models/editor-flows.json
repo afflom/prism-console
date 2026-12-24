@@ -1,0 +1,287 @@
+{
+ "type":"prism.workspace.editor.flows.v1",
+ "removed":{"texts":["unknown","buildDiffers","runDiffers","notDurable"]},
+ "steps":{
+  "known":["Unknown workspace action","present action"],
+  "pinned":["Workspace changed. Reopen the compiler to review the new version.","same graph.sourceBlake3 editor.base"],
+  "buildable":["Refresh and review the named Testnet before building.","present reviewed","is ownerMoved false","is headMoved false"],
+  "unmoved":["Registry refreshed. Review the current head before applying the change.","is ownerMoved false","is headMoved false"],
+  "accepted":["The registry rejected this transition.","!is rejected true"],
+  "namedBuild":["Named Testnet build differs from the reviewed selection.","model namedBuild all"],
+  "namedRun":["Named Testnet execution failed verification.","model namedObservation all"],
+  "selected":["Reopen the selected Testnet revision first.","same entered editor.reference"],
+  "unchanged":["Preview the current changes before running their Testnet.","same preview.form edited"],
+  "operations":["Graph operations must be an array.","is rows true"],
+  "recordId":["Missing ledger record ID.","is parts.length 2","same parts.0 id","receipt parts.1"],
+  "indexed":["Waiting for the ledger. Copy the full reference and try restoring it later.","!model saved saved"],
+  "durable":["No durable private receipt.","is durable true"],
+  "entered":["Enter a complete edit ID.","same prefixed parts.0","is spelled true"],
+  "enteredRecord":["Enter a complete edit ID.","is parts.length 2","receipt parts.1"],
+  "found":["Private revision unavailable.","is data.found true","receipt data.rekorUuid"],
+  "available":["Private revision unavailable.","same digest blake3"],
+  "receipt":["Revision receipt mismatch.","is linked true","same digest branch.checkpointBlake3"],
+  "rebuilt":["Preview source mismatch.","same receipt.sourceBlake3 branch.sourceBlake3"],
+  "entry":["App entry mismatch {path}","present text","same digest expected"]
+ },
+ "reports":{
+  "place":{"expectedSource":"expectedSource","checkpoint":"branch.checkpoint","checkpointBlake3":"branch.checkpointBlake3"},
+  "handoff":{"summary":"summary","operations":"operations","recoverParts":"pins.length","edits":"branch.checkpoint.operations","files":"files","parent":"plan.parentRevision","bundle":"plan.bundleBlake3","revision":"branch.checkpointBlake3","subject":"plan.reviewSubjectBlake3"},
+  "preview":{"operations":"branch.checkpoint.operations","source":"receipt.sourceBlake3","bundle":"receipt.bundleBlake3","kernel":"receipt.kernel.sha256","transition":"transition"}
+ },
+ "flows":{
+  "click":[
+   {"if":"present editor.busy","return":""},
+   {"let":{"action":["at","authoring.actions","asked"]},"check":"known"},
+   {"by":"action","of":["renderCommands"]},
+   {"if":"!present action.handoff","do":"clear"},
+   {"by":"action","of":["selectForm","redraw","reset"]},
+   {"let":{"mode":["at","authoring.modes",["at",["split","form","'/"],"=0"]],"choice":"index"}},
+   {"if":["present editor.contract","present mode.multiple"],"let":{"choice":["chosen"]}},
+   {"let":{"edited":["json",["list","form","choice","raw","to"]]},"do":["locked","'work"],"caught":"failed"}
+  ],
+  "renderCommands":[
+   {"if":"present editor.updateCommands","do":"commands"}
+  ],
+  "clear":[
+   {"let":{"editor.review":"=null"},"do":["label","'workspace-handoff","'review"]}
+  ],
+  "selectForm":[
+   {"do":["select","form"],"caught":"refused"}
+  ],
+  "refused":[
+   {"do":["write","'workspace-status","error"]}
+  ],
+  "failed":[
+   {"do":"clear"},
+   {"do":["write","'workspace-status",["or",["at","authoring.messages","error"],"error"]]}
+  ],
+  "redraw":[
+   {"let":{"editor.preview":"=null","number":["number","index"]},"do":["write","'workspace-status","'"]},
+   {"if":[["present editor.machine","present action.selectField"]],"do":["destination","number"],"return":""},
+   {"if":"present editor.machine","do":["draw","number","to"]},
+   {"if":"present editor.composition","do":"composition"},
+   {"if":"present editor.contract","do":"contract"},
+   {"do":["service","index"]}
+  ],
+  "reset":[
+   {"let":{"editor.reference":"=null","editor.prior":"=null","editor.preview":"=null"},"do":"menus"},
+   {"do":["fill","'workspace-target","action.form"]},
+   {"do":["fill","'workspace-draft","'"]},
+   {"do":["select","action.form"]},
+   {"do":["label","'workspace-branch","'stableBranch"]},
+   {"do":["label","'comp-output","'idle"]}
+  ],
+  "work":[
+   {"do":["say","'checking"]},
+   {"by":"action","of":["registry","inspect","handoff","save","preview","restore"]}
+  ],
+  "ask":[
+   {"do":["call",{"name":"desk.compiler.0","arguments":{"action":"desk.compiler.1","context":"context"}}],"as":"reply"},
+   {"check":"answer","return":"reply.structuredContent"}
+  ],
+  "draft":[
+   {"do":"key","as":"key"},
+   {"check":"draftKey","do":["keyed","call","key"],"as":"reply"},
+   {"let":{"failed":["flag","reply.isError"],"out":"reply.structuredContent","code":"out.code","action":"call.arguments.action"}},
+   {"if":"!model pending all","check":"stored"},
+   {"return":"out"}
+  ],
+  "pin":[
+   {"do":["ask",{"context":{"view":"'graph"}}],"as":"graph"},
+   {"if":"present editor.base","check":"pinned"},
+   {"let":{"editor.base":"graph.sourceBlake3"},"return":"editor.base"}
+  ],
+  "read":[
+   {"do":["store",["join","desk.registry.list",{"expectedRevision?":["or","receipt","=null"]}]],"as":"registry","refuse":"list"},
+   {"let":{"rows":["isList","registry.instances"]},"check":"registry","return":"registry"}
+  ],
+  "registry":[
+   {"let":{"name":["trim",["field","'workspace-net-name"]],"snapshot":"editor.testnetRegistry"},"do":["read",{}],"as":"registry"},
+   {"let":{"owner":"registry.owner","oldKey":["text","desk.registry.receipt","owner"],"old":["recalled","oldKey"]}},
+   {"if":"present old","do":"adopt"},
+   {"let":{"reviewed":["find","snapshot.instances","'name","name"],"cursorKey":["text","desk.registry.cursor",["json",["list","owner","name"]]],"cursor":["recalled","cursorKey"]}},
+   {"if":[["!present cursor","same snapshot.owner owner","!same reviewed.head desk.registry.fresh"]],"let":{"cursor":"reviewed.head"}},
+   {"if":"present cursor","do":["read",{"receipt":"cursor"}],"as":"registry"},
+   {"let":{"switched":["differs","registry.owner","owner"]},"check":"owner"},
+   {"let":{"listed":"=true","editor.updateCommands":"=true","editor.testnetRegistry":"registry"}},
+   {"by":"action","of":["list"]},
+   {"check":"named"},
+   {"let":{"current":["find","registry.instances","'name","name"],"ownerMoved":["differs","snapshot.owner","owner"],"headMoved":["differs","reviewed.head","current.head"]}},
+   {"by":"action","of":["apply","build","run"]}
+  ],
+  "list":[
+   {"do":["show","registry"]},
+   {"do":["say","'testnets"]}
+  ],
+  "adopt":[
+   {"do":["read",{"receipt":"old"}],"as":"registry"},
+   {"let":{"switched":["differs","registry.owner","owner"]},"check":"owner"},
+   {"each":"registry.instances","do":"keepHead"},
+   {"do":["forget","oldKey"]}
+  ],
+  "keepHead":[
+   {"let":{"key":["text","desk.registry.cursor",["json",["list","owner","item.name"]]],"kept":["recalled","key"]}},
+   {"if":[["!same item.head desk.registry.fresh","!present kept"]],"do":["remember","key","item.head"]}
+  ],
+  "apply":[
+   {"if":["is ownerMoved true","is headMoved true"],"do":["show","registry"]},
+   {"let":{"commands":"registry.newInstanceCommands"},"check":"unmoved"},
+   {"if":"present current","let":{"commands":"current.availableCommands"}},
+   {"let":{"offered":["has","commands","event"]},"check":"command"},
+   {"let":{"command":["at","commands","event"]}},
+   {"if":"present command.revision","do":"attach"},
+   {"do":["store",["join","desk.registry.put",{"draftId":"name","expectedRevision":["or","current.head","desk.registry.fresh"],"operations":["list",{"event":"event","instance?":"built.bundleBlake3","reference?":"reference"}]}]],"as":"sent"},
+   {"let":{"rekorUuid":"sent.rekorUuid"},"do":["remember","cursorKey","rekorUuid"]},
+   {"do":["read",{"receipt":"rekorUuid"}],"as":"registry"},
+   {"let":{"switched":["differs","registry.owner","owner"]},"check":"owner"},
+   {"let":{"editor.testnetRegistry":"registry","row":["find","registry.instances","'name","name"]},"do":["show","registry"]},
+   {"if":"present row","let":{"rejected":["includes","row.rejected","rekorUuid"]}},
+   {"check":"accepted","do":["say","'recorded"]}
+  ],
+  "attach":[
+   {"let":{"reference":["trim","draft"],"full":["includes","reference","'@"]},"check":"fullReference"},
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"do":"reopen"},
+   {"let":{"branch":"saved"},"check":"reopened","do":"bundle"}
+  ],
+  "reopen":[
+   {"do":["store",["join",["these","reference","expectedSource"],{"action":"'open_revision"}]],"as":"saved"},
+   {"return":"saved"}
+  ],
+  "bundle":[
+   {"do":["ask",{"context":["join",["report","'place"],{"view":"'bundle"}]}],"as":"built"}
+  ],
+  "build":[
+   {"let":{"selected":"reviewed","preview":"editor.preview"},"check":"buildable"},
+   {"check":"edits"},
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"do":["store",["join","desk.registry.run",{"draftId":"name","expectedSource":"expectedSource","expectedRevision":"reviewed.head","draftState":{"owner":"owner","head":"reviewed.head"},"edits":"preview.edits"}]],"as":"result"},
+   {"check":"namedBuild","do":["show",["report","'build"]]},
+   {"let":{"digest":["after","result.successor.bundleBlake3","=7"]},"do":["say","'testnetBuilt"]}
+  ],
+  "run":[
+   {"let":{"selected":"current"},"do":["pin",{}],"as":"expectedSource"},
+   {"if":"present snapshot","let":{"draftState":{"owner":"snapshot.owner","head":["or","reviewed.head","desk.registry.fresh"]}}},
+   {"do":["store",["join","desk.registry.run",{"draftId":"name","expectedSource":"expectedSource","expectedRevision?":"cursor","draftState?":"draftState"}]],"as":"result","caught":"headChanged","refuse":"run"},
+   {"check":"namedRun","do":["show","result"]},
+   {"do":["say","'testnetRan"]}
+  ],
+  "headChanged":[
+   {"if":"same error desk.registry.changed","do":["show","registry"]}
+  ],
+  "inspect":[
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"let":{"preview":"editor.preview","branch":["or","preview.result","editor.prior"],"entered":["trim","draft"]},"check":"branch"},
+   {"if":"present entered","check":"selected"},
+   {"if":"present preview","check":"unchanged"},
+   {"let":{"built":"preview.receipt"}},
+   {"if":"!present built","do":"bundle"},
+   {"let":{"revision":["report","'revision"],"list":["parse",["or","operations","'[]"]],"rows":["isList","list"]},"check":"operations"},
+   {"if":"present list.length","let":{"sent":"list"}},
+   {"do":["call",{"name":"desk.verifier","arguments":{"instance":"revision.bundleBlake3","revision":"revision","operations?":"sent"}},{"requireAuth":"=true"}],"as":"reply"},
+   {"let":{"result":"reply.structuredContent"},"check":"observed","do":["show","result"]},
+   {"do":["say","'testnetInspected"]}
+  ],
+  "handoff":[
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"let":{"preview":"editor.preview","branch":"preview.result"},"check":"drafted"},
+   {"let":{"summary":["trim","summary"],"text":["trim","operations"]},"check":"described"},
+   {"let":{"operations":["parse","operations"],"recovery":["trim","recovery"],"request":["canon",["join",["these","expectedSource","summary","operations","recovery"],{"checkpointBlake3":"branch.checkpointBlake3"}]],"renewed":["differs","editor.review.request","request"]}},
+   {"if":"is renewed true","do":"review","return":""},
+   {"let":{"plan":"editor.review.plan","reviewed":"editor.review.seal","seal":["digest",["canon","plan"]]},"do":"clear"},
+   {"check":"sealed","do":["sendHandoff","preview","plan","summary","operations","'workspace-status","recovery"],"as":"result"},
+   {"do":["fill","'workspace-recovery","'"]},
+   {"do":["say","'draftSaved"]}
+  ],
+  "review":[
+   {"do":"clear"},
+   {"do":["checkGraph","operations"]},
+   {"do":["ask",{"context":["join",["report","'place"],["these","summary","operations"],{"view":"'handoff","includeUploads":"=true"}]}],"as":"plan"},
+   {"do":["checkPlan","preview","plan","summary","operations"]},
+   {"do":["pins","recovery","plan"],"as":"pins"},
+   {"let":{"editor.review":{"request":"request","plan":"plan","seal":["digest",["canon","plan"]]},"files":["pluck","plan.finish.arguments.artifactManifest","'path"]},"do":["show",["report","'handoff"]]},
+   {"do":["label","'workspace-handoff","'saveDraft"]},
+   {"do":["say","'reviewDraft"]}
+  ],
+  "save":[
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"let":{"preview":"editor.preview"},"check":"savable"},
+   {"let":{"id":["text","'edit-",["after","preview.result.checkpointBlake3","=7"]]},"do":["store",{"action":"'save_revision","expectedSource":"expectedSource","edits":"preview.edits","expectedCheckpoint":"preview.result.checkpointBlake3","reference?":"preview.reference"}],"as":"saved"},
+   {"let":{"parts":["split","saved.reference","'@"]},"check":"recordId"},
+   {"let":{"durable":["confirmed","saved","preview.result"]}},
+   {"if":["model saved saved","is durable true"],"do":["fill","'workspace-draft","saved.reference"]},
+   {"check":"indexed"},
+   {"check":"durable","do":["say","'revisionSaved"]}
+  ],
+  "open":[
+   {"let":{"parts":["split","entered","'@"],"digits":["after","parts.0","=5"],"prefixed":["text","'edit-","digits"],"spelled":["hex","digits","=64"],"reference":"entered","blake3":["text","'blake3:","digits"]},"check":"entered"},
+   {"if":"!is parts.length 1","check":"enteredRecord"},
+   {"if":"is parts.length 1","do":"locate"},
+   {"do":"reopen","as":"result"},
+   {"check":"restored","return":"result"}
+  ],
+  "locate":[
+   {"do":["store",["join","desk.artifact",{"draftId":"parts.0"}]],"as":"data"},
+   {"check":"found"},
+   {"let":{"digest":["digest",["decoded",["bytes","data.contentBase64"]]]},"check":"available"},
+   {"let":{"reference":["text","parts.0","'@","data.rekorUuid"]}}
+  ],
+  "restore":[
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"let":{"entered":["trim","draft"]},"do":"open","as":"branch"},
+   {"let":{"editor.preview":"=null","context":["these","expectedSource"]},"do":"checked"},
+   {"let":{"editor.reference":"branch.reference","editor.prior":["report","'place"],"count":"branch.checkpoint.operations.length"},"do":["fill","'workspace-draft","branch.reference"]},
+   {"do":["menus","built.bundle"]},
+   {"do":["fill","'workspace-target","action.form"]},
+   {"do":["select","action.form"]},
+   {"do":["label","'workspace-branch","'branch"]},
+   {"do":"done"}
+  ],
+  "preview":[
+   {"do":["pin",{}],"as":"expectedSource"},
+   {"let":{"field":["at","editor.fields",["number","index"]],"context":["join",["these","expectedSource"],"editor.prior",{"edits":["list",{"op":"'submitForm","control":"form","value":{"text":"raw","selected":["chosen"],"path":["or","field.path","=[]"],"state":["or","to","'"]}}]}]},"do":["ask",{"context":["join","context",{"view":"'edit"}]}],"as":"branch"},
+   {"do":"checked"},
+   {"if":"present transition","do":["draw",["number","index"],"to","transition.checked"]},
+   {"let":{"editor.preview":{"result":"branch","form":"edited","edits":"context.edits","reference":"editor.reference","receipt":"receipt","handoff":"built.handoff","contracts":"built.contracts"}},"do":"done"}
+  ],
+  "checked":[
+   {"let":{"linked":["linked","branch.checkpoint","context","branch"],"digest":["digest",["canon","branch.checkpoint"]]},"check":"receipt"},
+   {"do":["rebuild",{"context":["report","'place"]}],"as":"built"},
+   {"let":{"receipt":"built.receipt"},"check":"rebuilt"},
+   {"let":{"edit":["last","branch.checkpoint.operations"],"mode":["at","authoring.modes","edit.op"]}},
+   {"if":"present mode.verifyTransition","do":["transition","built.bundle","edit"],"as":"transition"}
+  ],
+  "done":[
+   {"let":{"digest":["after","receipt.bundleBlake3","=7"]},"do":["graph","receipt"]},
+   {"do":["show",["report","'preview"]]},
+   {"do":["say","'done"]}
+  ],
+  "rebuild":[
+   {"do":["call",{"name":"desk.compiler.0","arguments":{"action":"desk.compiler.1","context":["join","context",{"view":"'bundle"}]}}],"as":"reply"},
+   {"let":{"out":"reply.structuredContent"},"check":"built"},
+   {"let":{"bundle":"out.bundle","manifest":"bundle.manifest","receipt":["without","out","'bundle"],"packed":["measured",["encoded",["json","bundle"]]]},"check":"packed"},
+   {"let":{"wasm":["bytes","bundle.wasmBase64"],"valid":["valid","wasm"],"kernel":["measured","wasm"]},"do":["sha256","wasm"],"as":"sha256"},
+   {"let":{"path":"desk.paths.source"},"check":"kernel","do":"asset"},
+   {"let":{"digests":{"bundle":"packed.digest","source":"digest"}},"check":"source"},
+   {"let":{"source":["parse","text"]}},
+   {"each":["keys","receipt.outputs","bundle.assets"],"let":{"path":"item"},"do":"asset"},
+   {"let":{"path":"desk.paths.app"},"do":"asset"},
+   {"let":{"app":["parse","text"],"path":"desk.paths.model"},"do":"asset"},
+   {"let":{"model":["parse","text"],"modelKappa":"model.modelKappa","digest":["digest",["canon",["without","model","'modelKappa"]]]},"check":"model"},
+   {"each":"desk.entries","do":"entry"},
+   {"let":{"path":"desk.paths.library"},"do":"asset"},
+   {"let":{"digests.library":"digest","path":"desk.paths.catalog"},"do":"asset"},
+   {"let":{"digests.catalog":"digest","path":"desk.paths.rules"},"do":"asset"},
+   {"let":{"handoff":"source.graph.handoff","contracts":"source.graph.authoring.contracts","rules":["parse","text"],"digests.outputs":["digest",["canon","receipt.outputs"]],"subject":["report","'subject"],"digest":["digest",["canon","subject"]]},"check":"subject","return":["these","bundle","receipt","handoff","contracts"]}
+  ],
+  "asset":[
+   {"let":{"asset":["at","bundle.assets","path"],"expected":["at","receipt.outputs","path"],"text":"asset.bodyText","digest":["digest","text"]}},
+   {"if":"present asset.bodyBase64","let":{"mixed":["has","asset","'bodyText"],"data":["bytes","asset.bodyBase64"],"digest":["digest","data"]},"check":"binary","return":""},
+   {"check":"output"}
+  ],
+  "entry":[
+   {"let":{"path":"item"},"do":"asset"},
+   {"let":{"expected":["at","app.entries","path"]},"check":"entry"}
+  ]
+ }
+}

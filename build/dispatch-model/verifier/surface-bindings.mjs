@@ -2,6 +2,13 @@
 // A marker, function name or a self-declared classification is insufficient.
 import assert from 'node:assert/strict';
 import {branch as handoff} from './handoff-review.mjs';
+import {branch as accountControl} from './account-control.mjs';
+import {branch as workspaceEditor} from './workspace-editor.mjs';
+import {branch as interactionRules} from './interaction-rules.mjs';
+import {branch as browsing} from './browsing.mjs';
+import {branch as browserProbes} from './browser-probes.mjs';
+import {branch as journeyReadback} from './journey-readback.mjs';
+import {branch as accountSetup} from './account-setup.mjs';
 import {marker as accountProfileMarker} from './account-profile.mjs';
 export const marker='@prism:surfaceBindings@';
 const expected={
@@ -49,6 +56,13 @@ export function surfaceParts(source,drivers){
  let tail=runtime.handoffReview?handoff(runtime):{$input:'piece'};
  if(source.models['/artifacts/console-ui-model.json'].configuration.accountProfile)
    tail={$branch:[{$equal:[{$input:'piece'},accountProfileMarker]},{$input:'accountProfilePorts'},tail]};
+ if(runtime.accountControl)tail=accountControl(tail);
+ if(runtime.workspaceEditor)tail=workspaceEditor(tail);
+ if(runtime.interactionRules)tail=interactionRules(tail);
+ if(runtime.accountSetup)tail=accountSetup(tail);
+ if(runtime.browsing)tail=browsing(tail);
+ if(runtime.browserProbes)tail=browserProbes(tail);
+ if(runtime.journeyReadback)tail=journeyReadback(tail);
  assert.deepEqual(branch[1],{$branch:[{$equal:[{$input:'piece'},marker]},{$input:'surfacePorts'},tail]});
  return [text];
 }

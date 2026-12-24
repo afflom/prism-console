@@ -1,0 +1,71 @@
+{
+  "storage": {
+    "preferences": "uor.prefs.v1",
+    "profileLocal": "uor.profile.v1",
+    "profileCustody": "uor-profile-v1",
+    "issuance": "uor-issuance",
+    "anchor": "uor-rekor-anchor",
+    "activeKey": "active-key-id",
+    "vaultIssuance": "vault-issuance:",
+    "unissued": "uor.unissued."
+  },
+  "preferences": [
+    "themeMode",
+    "contrast",
+    "motion",
+    "fontScale",
+    "dnd",
+    "muteStreams",
+    "presence",
+    "channels"
+  ],
+  "selection": {
+    "orders": {
+      "issued-first": [
+        "active",
+        "issued",
+        "certificate",
+        "first"
+      ],
+      "certificate-first": [
+        "active",
+        "certificate",
+        "issued",
+        "first"
+      ]
+    }
+  },
+  "editable": {
+    "selectionPolicy": "issued-first",
+    "guest": "Guest",
+    "dnd": "Do Not Disturb",
+    "streams": "Followed Streams",
+    "updates": "Updates & Activity",
+    "assistants": "Assistants"
+  },
+  "display": {
+    "guestHandle": "Guest",
+    "localKey": "Local key",
+    "notSignedIn": "Not signed in",
+    "sessionLocked": "Session locked",
+    "lockedPill": "Locked",
+    "signedInPrefix": "Signed in as ",
+    "deviceKeyReady": "Device key ready",
+    "lockedHelp": "Session locked. Click Sign In / Unlock to resume.",
+    "noSession": "No active sign-in yet.",
+    "localKeyLabel": "Local key (",
+    "localKeySuffix": "…)",
+    "signedInPill": "Signed in · ",
+    "localPill": "Local key · ",
+    "verifiedPrefix": "Verified · ",
+    "unissuedPrefix": "Unissued · ",
+    "summaryPrefix": "Signed in as ",
+    "summarySeparator": " (",
+    "summarySuffix": ").",
+    "identitySeparator": " · ",
+    "savedDevice": " saved device ",
+    "keySingular": "key",
+    "keyPlural": "keys",
+    "initialFallback": "G"
+  }
+}

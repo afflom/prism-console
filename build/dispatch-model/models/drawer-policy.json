@@ -1,0 +1,11 @@
+{
+  "unlock": ["drawer", "namespace"],
+  "onOpen": {"refresh":true, "focus":true, "onError":null},
+  "pins": {"inherit":true, "copy":true},
+  "derive": true,
+  "keyFailure": "omit",
+  "previous": "first",
+  "incoming": "last",
+  "placement": "after",
+  "missing": "empty"
+}
