@@ -6,7 +6,8 @@ export function browserInstallation(bridge,verifier,folder,receipt,env){
  const fields=['PRISM_TESTNET_MODEL','PRISM_TESTNET_IMAGE','PRISM_MODEL_PIN','PRISM_IMAGE_PIN','PRISM_REQUEST_PIN'];
  const packaging=['PRISM_PACKAGE_DIR','PRISM_PACKAGE_PIN','PRISM_SLOT_PIN'];
  const packaged=packaging.some(k=>Object.hasOwn(env,k));
- if(!packaged&&!fields.some(k=>Object.hasOwn(env,k))){
+ const shared=Object.hasOwn(env,'PRISM_OAUTH_JWKS');
+ if(!packaged&&!shared&&!fields.some(k=>Object.hasOwn(env,k))){
    const bytes=readFileSync(resolve(bridge,'build/publisher-testnet.json'));
    return {bytes,installation:verifier.verifyInstallation(bytes,receipt,env.PRISM_RECEIPT_PIN)};
  }
@@ -17,9 +18,20 @@ export function browserInstallation(bridge,verifier,folder,receipt,env){
    return readFileSync(actual);
  }
  const bytes=independent(env.PRISM_TESTNET_IMAGE);
- let installation=verifier.verifyModeledInstallation(bytes,independent(env.PRISM_TESTNET_MODEL),{
-   modelSha256:env.PRISM_MODEL_PIN,imageSha256:env.PRISM_IMAGE_PIN,requestSha256:env.PRISM_REQUEST_PIN
- },receipt,env.PRISM_RECEIPT_PIN);
+ const modelBytes=independent(env.PRISM_TESTNET_MODEL);
+ const pins={modelSha256:env.PRISM_MODEL_PIN,imageSha256:env.PRISM_IMAGE_PIN,requestSha256:env.PRISM_REQUEST_PIN};
+ let installation;
+ if(shared){
+   assert.ok(env.PRISM_OAUTH_JWKS,'Missing PRISM_OAUTH_JWKS path');
+   const oauthKeys=JSON.parse(independent(env.PRISM_OAUTH_JWKS));
+   installation=verifier.verifyCommonInstallation(bytes,modelBytes,oauthKeys,pins,receipt,env.PRISM_RECEIPT_PIN);
+ }else{
+   if(packaged&&env.PRISM_PACKAGE_DIR){
+     const request=JSON.parse(independent(resolve(env.PRISM_PACKAGE_DIR,'publisher-installation-request.json')));
+     assert.ok(!Object.hasOwn(request,'oauthJwksSha256'),'Missing PRISM_OAUTH_JWKS for common-slot package');
+   }
+   installation=verifier.verifyModeledInstallation(bytes,modelBytes,pins,receipt,env.PRISM_RECEIPT_PIN);
+ }
  if(packaged){
    assert.ok(packaging.every(k=>env[k]),'Incomplete slot package inputs');
    independent(resolve(env.PRISM_PACKAGE_DIR,'SHA256SUMS'));
