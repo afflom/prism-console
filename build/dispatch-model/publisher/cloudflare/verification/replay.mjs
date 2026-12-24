@@ -2,6 +2,10 @@ import {Miniflare} from 'miniflare'
 import fs from 'node:fs'
 import c from 'node:crypto'
 import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+assert.ok(process.argv.length===3 && ['--external','--resident'].includes(process.argv[2]),
+  'Choose --external or --resident');
 const read=(f)=>fs.readFileSync(f,'utf8')
 const client=JSON.parse(read('oauth-client-test.json'))
 const origin='https://prism.uor.foundation',client_id=client.client_id,redirect_uri=client.redirect_uris[0],resource=origin+'/mcp'

@@ -51,7 +51,7 @@ for(const portable of [false,true]){
  const scm=async operations=>(await call({query:'query($ops:JSON!){evaluateGraphDelta(operations:$ops)}',
    variables:{ops:operations}},'execute_graphql')).structuredContent.data.evaluateGraphDelta;
  const good=await verify({operations:ops});
- const delivery=await exerciseDelivery(call,image,suite,ops,good);
+ const delivery=await exerciseDelivery(call,image,ops);
  if(portable)assert.deepEqual(good,native);
  else native=good;
  assert.deepEqual(review(ops,good),{accepted:true,problems:[]});

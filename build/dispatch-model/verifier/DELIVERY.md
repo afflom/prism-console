@@ -9,10 +9,25 @@ account are insufficient proof. The candidate must never choose the rules that j
 
 The contributor build runs `node tests/testnet-verdict.mjs` after building the pinned image.
 It exercises `delivery-policy.json` via Prism's native and portable rule evaluators with the
-verified operation witness plus synthetic differences and controller observations. The scenarios
-compare declared contracts, protected services and release stamps. They test the routing policy.
+parent kernel, operations and verified witness. The test captures these replies once per engine
+and replays altered copies for fault injection. Candidate differences, delegation, behavior,
+verifier independence and rollout observations are synthetic.
 They do **not** classify the branch, prove unchanged behavior across the application, grant a role
 or authorize a deployment. No production access is needed.
+
+## Read-only publisher adapter
+
+Construct `deliveryPreview(call, parentImage, observe)` using a publisher-selected, authenticated
+parent image, its MCP transport and an independent evidence resolver. The returned function takes
+only the candidate workspace source and operations. It checks the stable workspace and serving
+address, runs `prism_verify_testnet`, and calls `evaluateGraphDelta` with the candidate's expected
+parent revision. A changed head, mismatched kernel, unknown service inventory or missing evidence
+prevents operator routing. The resolver must verify the observation's origin, scope and freshness
+before returning it. Its subject binds the candidate source, operations, parent kernel, rule table
+and routing model. A final head and subject check catches changes during review.
+
+This adapter makes no writes. Its subject covers the source and operations only. Deployment must
+also bind the emitted image and recheck authority atomically with promotion.
 
 ## Publisher integration
 

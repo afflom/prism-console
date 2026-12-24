@@ -1,7 +1,9 @@
 // Read-only routing preview. The running publisher must independently derive
 // observations from authenticated records before any approval or promotion.
 // A successful preview carries no authority and is never a receipt.
+import {blake3} from '@noble/hashes/blake3';
 import {readFileSync} from 'node:fs';
+import {deliveryParent} from './delivery-parent.mjs';
 import {canonical} from './canonical.mjs';
 
 const policy=JSON.parse(readFileSync(new URL('./delivery-policy.json',import.meta.url)));
@@ -27,7 +29,8 @@ function surfaces(source){
    policy.protectedServices.includes(name.split('.')[0])));
  return {
    contract:[select(policy.featureModels),machineContracts,contextSchema,workspaceProtocol],
-   governance:[select(policy.protectedModels),protectedServices]
+   governance:[select(policy.protectedModels),protectedServices],
+   inventory:Object.keys(services).sort()
  };
 }
 function advance(parent,target){
@@ -41,26 +44,49 @@ function advance(parent,target){
  }
  return 'invalid';
 }
-export async function previewDelivery(call,suite,parent,candidate,operations,report,observations){
- const version=advance(parent.version,candidate.version);
- if(version==='invalid')return 'hold';
- const a=surfaces(parent),b=surfaces(candidate);
- const context={
-   version,
-   contract:same(a.contract,b.contract)?'unchanged':'changed',
-   governance:same(a.governance,b.governance)?'unchanged':'changed',
-   witness:suite.review(operations,report).accepted?'verified':'invalid'
+// The publisher owns the image, transport and evidence resolver. Proposal authors
+// supply only their candidate model and requested operations.
+export function deliveryPreview(call,parentImage,observe){
+ const {source:parent,check,current}=deliveryParent(call,parentImage);
+ const a=surfaces(parent);
+ const {sha256:kernel,ruleTableKappa}=parentImage.manifest;
+ const subject=(candidate,operations)=>'blake3:'+Buffer.from(blake3(Buffer.from(canonical({
+   type:'prism.delivery.observation.v1',kernel,ruleTableKappa,policy,candidate,operations
+ })))).toString('hex');
+ return async function preview(candidate,operations){
+  const revision=candidate.parentRevision;
+  const version=advance(parent.version,candidate.version);
+  if(version==='invalid')return 'hold';
+  const b=surfaces(candidate);
+  if(!same(a.inventory,b.inventory))return 'hold'; // Unclassified service addition or removal.
+  const context={
+    version,
+    contract:same(a.contract,b.contract)?'unchanged':'changed',
+    governance:same(a.governance,b.governance)?'unchanged':'changed',
+  };
+  if(typeof observe!=='function')return 'hold';
+  const id=subject(candidate,operations);
+  if(!await check(revision,structuredClone(operations)))return 'hold';
+  const observations=await observe(id);
+  if(observations?.subject!==id)return 'hold';
+  for(const key of ['behavior','delegation','verification','rollout']){
+    if(typeof observations?.[key]==='string')context[key]=observations[key];
+  }
+  const evaluate=async ruleExpr=>{
+    const reply=await call({action:'eval_rule',ruleExpr,context});
+    if(reply.isError||reply.structuredContent?.compiled!==true||
+       typeof reply.structuredContent.admissible!=='boolean')throw Error('No delivery verdict');
+    return reply.structuredContent.admissible;
+  };
+  context.witness='verified';
+  context.evidence='current';
+  if(!await evaluate(policy.evidenceReview))return 'hold';
+  let route='hold';
+  for(const rule of policy.maintainerReview)if(await evaluate(rule)){
+    route='maintainer-review';
+    break;
+  }
+  if(route==='hold'&&await evaluate(policy.operatorReview))route='operator-review';
+  return route!=='hold'&&await current(revision)&&subject(candidate,operations)===id?route:'hold';
  };
- for(const key of ['behavior','delegation','evidence','verification','rollout']){
-   if(typeof observations?.[key]==='string')context[key]=observations[key];
- }
- const evaluate=async ruleExpr=>{
-   const reply=await call({action:'eval_rule',ruleExpr,context});
-   if(reply.isError||reply.structuredContent?.compiled!==true||
-      typeof reply.structuredContent.admissible!=='boolean')throw Error('No delivery verdict');
-   return reply.structuredContent.admissible;
- };
- if(!await evaluate(policy.evidenceReview))return 'hold';
- for(const rule of policy.maintainerReview)if(await evaluate(rule))return 'maintainer-review';
- return await evaluate(policy.operatorReview)?'operator-review':'hold';
 }
