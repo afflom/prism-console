@@ -1,0 +1,51 @@
+{
+  "type": "prism.delivery.preflight.v1",
+  "featureModels": [
+    "/mcp-manifest.json",
+    "/artifacts/console-ui-model.json",
+    "/artifacts/oauth-protocol-model.json",
+    "/artifacts/runtime-capabilities.json",
+    "/artifacts/flow-control-model.json"
+  ],
+  "protectedModels": [
+    "/artifacts/uorc-rule-table-v1.json",
+    "/artifacts/admission-observer-model.json",
+    "/artifacts/edge-kernel-manifest.json",
+    "/artifacts/dns-uor-records.json",
+    "/artifacts/edge-wasm-host-model.json"
+  ],
+  "protectedServices": ["access", "admission", "delegation", "testnet", "release"],
+  "releaseMetadata": {
+    "/mcp-manifest.json": ["version", "initialize.serverInfo.version"],
+    "/artifacts/console-ui-model.json": ["version", "controlPlaneSpecVersion", "configuration.releaseMeta.specVersion"],
+    "/artifacts/oauth-protocol-model.json": ["specVersion"],
+    "/artifacts/runtime-capabilities.json": ["specVersion"],
+    "/artifacts/uorc-rule-table-v1.json": ["specVersion"]
+  },
+  "evidenceReview": {
+    "op": "compose",
+    "steps": [
+      {"op":"eq","path":"witness","value":"verified"},
+      {"op":"eq","path":"evidence","value":"current"},
+      {"op":"eq","path":"verification","value":"independent"},
+      {"op":"eq","path":"rollout","value":"bounded"}
+    ]
+  },
+  "maintainerReview": [
+    {"op":"eq","path":"contract","value":"changed"},
+    {"op":"eq","path":"governance","value":"changed"},
+    {"op":"eq","path":"behavior","value":"changed"},
+    {"op":"eq","path":"version","value":"minor"},
+    {"op":"eq","path":"version","value":"major"}
+  ],
+  "operatorReview": {
+    "op": "compose",
+    "steps": [
+      {"op":"eq","path":"version","value":"patch"},
+      {"op":"eq","path":"contract","value":"unchanged"},
+      {"op":"eq","path":"governance","value":"unchanged"},
+      {"op":"eq","path":"behavior","value":"preserved"},
+      {"op":"eq","path":"delegation","value":"in-scope"}
+    ]
+  }
+}
