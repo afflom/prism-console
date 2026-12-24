@@ -1,5 +1,6 @@
 // Each approved input has its own reports. Never fall back on a misspelled name.
 const images={
+  'inventory-browser':['migration-inventory-f2d080a8','f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90','8a2e8896931d1314f2b2587b09c9aa8d2a043b824a861a1ecb29dbd1a39144c9'],
   'bound-browser':['migration-bound-07fe94c2','07fe94c26149573d86e4c071f575ffe50c1aa712657fb9f1cf58fe50ed254416','d06d9274674788c95d1bedff73f5e7828fa4ca30cb21a0edcfccda53a6072fea'],
   'common-signal':['migration-signal-ed65d835','ed65d835c5444ce2c6c062d227f0660dd588b8718963f9818d02f1cf68037501','681b1fba94096854e0d4493c5c1a63883310fd1c4335b016dac21033557f9f28'],
   'common-replay':['migration-replay-d5bd7593','d5bd759330a81aade018c8e9fc83ed068838cc0bb89690ab40e0c18742180c01','5c480c23ba8d1de071154785d1f24c2b6cc1737f4406bd84a50c89c325e591c6'],
@@ -16,6 +17,7 @@ if(!Object.hasOwn(images,name))throw new Error('Unknown PRISM_REVIEW_IMAGE');
 const [directory,digest,source]=images[name];
 export const integrated=name!=='handoff-files-child';
 export const summaryName={
+ 'inventory-browser':'inventory-browser',
  'common-signal':'common-signal',
  'bound-browser':'bound-browser',
  'common-replay':'common-replay',
