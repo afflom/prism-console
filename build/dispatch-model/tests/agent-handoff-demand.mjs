@@ -14,6 +14,8 @@ import {assistantBrowser} from './delegation-browser.mjs';
 import {captureDraftReadback} from './handoff-demand.mjs';
 
 const args=process.argv.slice(2);
+const parentFile=args[0]==='--parent-checkpoint'?args.splice(0,2)[1]:null;
+if(parentFile)assert.equal(args[0],'--candidate');
 const peer=args[0]==='--peer-freshness';
 const directory=args[0]==='--directory-controls';
 const reviewed=args[0]==='--combined-enrollment'?combinedEnrollmentBrowser:providerSelection(args);
@@ -25,10 +27,12 @@ if(args[0]==='--candidate'){
  args.splice(0,2);
 }else if(peer||directory||operatorOrigin)args.shift();
 const replay=args.length===3;
-assert.ok(replay||args.length===1,'Supply [--candidate SEED_SHA256|--peer-freshness|--directory-controls|--issuer-transport|--shared-browser|--combined-browser|--reader-signing|--enrollment|--combined-enrollment|--shared-enrollment] BRIDGE [EVIDENCE STABLE]');
+assert.ok(replay||args.length===1,'Supply [--parent-checkpoint PROMOTED_JSON] [--candidate SEED_SHA256|--peer-freshness|--directory-controls|--issuer-transport|--shared-browser|--combined-browser|--reader-signing|--enrollment|--combined-enrollment|--shared-enrollment] BRIDGE [EVIDENCE STABLE]');
 const root=resolve(args[0]);
 const {withApprovedMember}=await import(resolve(root,'tests/on-demand-member.mjs'));
-await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
+const checkpoint=parentFile?(await import('./handoff-checkpoint.mjs')).parentCheckpoint(parentFile):null;
+async function exercise(slot,enrollment,approval){
+ const checkVersion=checkpoint?await checkpoint.restore(slot):null;
  const {origin,image,installed,memberProfile}=slot;
  const {ledgerSha256}=installed.ledger;
  assert.match(origin,/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/);
@@ -82,6 +86,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
    plan=await call('prism_compile',{action:'rebuild_workspace',context});
    const policy=JSON.parse(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText).graph.handoff;
    const header=plan.finish.arguments;
+   if(checkVersion)await checkVersion(plan);
    successor.compare(plan);
    const substitutions=[
      p=>p.reviewSubject.publisher='uor://other',p=>p.reviewSubjectBlake3='other',
@@ -144,7 +149,7 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
  console.log('Agent responses',checked);
  successor.compare(plan);
  const reopened=await captureDraftReadback(slot,root,plan,
-   successor.sha256==='98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1');
+   checkpoint?'checkpoint':successor.sha256==='98ab664e70cdbe2644fef25b11aa4253685149b1711d2c3987eb11434a84c7e1');
  assert.equal(reopened.imageSha256,slot.imageSha256);
  assert.deepEqual(reopened.ledger,installed.ledger);
  assert.equal(reopened.parts,plan.uploadCount);
@@ -172,4 +177,8 @@ await withApprovedMember(root,root,root,async(slot,enrollment,approval)=>{
      process.exitCode=check.status;
    }finally{rmSync(dir,{recursive:true,force:true})}
  }
-});
+}
+await withApprovedMember(root,root,root,checkpoint?{
+ issuedCertificates:checkpoint.issuedCertificates,
+ async governance(slot,enrollment,approve){await exercise(slot,enrollment,await approve())}
+}:exercise);

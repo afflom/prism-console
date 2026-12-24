@@ -85,23 +85,32 @@ export async function captureDraftReadback(slot,root,agentPlan,checkPending=fals
      assert.equal(sha(bundleBytes),'23d751bf8682ea08c27addd5c99c495da0ead7de5768191c6ff2738cefb81294');
      // Observe the actual button on the disposable ledger only. A request
      // to stage even one record or submit the graph fails this control.
-     const writes=[];
+     const writes=[],checks=[];
+     page.on('response',response=>{
+       if(response.request().postData()?.includes('"prism_verify_testnet"')){
+         checks.push(response.json().then(({result})=>{
+           const {specVersion,allPassed,userAdmissible}=result?.structuredContent??{};
+           return {specVersion,allPassed,userAdmissible};
+         }));
+       }
+     });
      page.on('request',request=>{
        const operation=request.postData()?.match(/stageReleaseArtifact|submitGraphDelta|countersignReleaseArtifact/);
        if(operation)writes.push(operation[0]);
      });
-     await page.locator('#scm-drafts-status').evaluate(node=>{
+     await page.locator('#scm-drafts-status').evaluate((node,expected)=>{
        const observer=new MutationObserver(records=>{
          for(const record of records)for(const added of record.addedNodes){
            const message=added.textContent;
            if(message.startsWith('Submit draft failed: ')||message.startsWith('Submitted ')){
-             window.pendingReviewRefused=message.includes('Independent verification pending. No assets were staged.');
+             window.pendingReviewRefused=message==='Submit draft failed: '+expected;
              observer.disconnect();
            }
          }
        });
        observer.observe(node,{childList:true});
-     });
+     },checkPending==='checkpoint'?'Testnet rejected the graph or returned incomplete evidence.':
+        'Independent verification pending. No assets were staged.');
      await card.getByRole('button',{name:'Sign & Submit to SCM'}).click();
      await page.waitForFunction(()=>typeof window.pendingReviewRefused==='boolean');
      assert.equal(await page.evaluate(()=>window.pendingReviewRefused),true);
@@ -110,7 +119,9 @@ export async function captureDraftReadback(slot,root,agentPlan,checkPending=fals
      assert.equal(rec.evidenceForStep(submit),null);
      assert.equal(rec.responsesOffLedger,0);
      assert.equal(rec.pageErrors.length,0);
-     console.log('J-29 independent verification pending. No staging or graph submission requests.');
+     assert.ok(checks.length>0);
+     console.log('J-29',checkPending==='checkpoint'?'Testnet evidence refused':'Independent verification pending',
+       await Promise.all(checks),'No staging or graph submission requests.');
    }
    console.log('J-29 private readback',files.length,'files,',proof.summary.parts,'parts,',
      rec.ledgerHeaders.length,'ledger responses. No submission observed.');

@@ -2282,3 +2282,30 @@ and ledger headers remained pinned. No response was substituted.
 This restores only the parent version and revision in a new disposable
 ledger. It does not import the live directory, recreate the full parent
 state or change which image the publisher serves.
+
+#### Browser comparison after restoring the parent fields
+
+With the same STABLE and Chromium settings, compare the original J-29
+submit control with the following run.
+
+```sh
+node --max-old-space-size=4000 tests/agent-handoff-demand.mjs \
+  --parent-checkpoint "$STABLE/../../docs/evidence/promoted-151.json" \
+  --candidate b65ab7b1a6a16a22589da7ee28106721025912ed54fe2ace29aed2262cf16909 "$PWD"
+```
+
+After enrollment and restart the actual SDK target compared newer than
+the restored workspace using the emitted comparator. Both runs reproduced
+98ab664e, rejected 14 substitutions and 12 altered plans, saved 30 private
+records and read five files in 29 parts after restart. Each browser checked
+76 ledger responses. Without the checkpoint, prism_verify_testnet reported
+specVersion 1.52.0, allPassed and userAdmissible, then submission refused
+pending independent verification. With the checkpoint the same tool
+returned none of those three fields in result.structuredContent. The UI
+reported “Testnet rejected the graph or returned incomplete evidence.”
+Neither run staged, countersigned or submitted the draft. A newer target
+alone cannot complete J-29.
+
+The full J-24 run also passed on 23d751bf with the default lifecycle
+enabled. It checked 200 lifecycle responses, then reproduced the focused
+preview and readback results above with all six alterations refused.
