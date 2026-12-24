@@ -2340,3 +2340,21 @@ f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd.
 The revision matched the reference and was user admissible. Release
 readiness remained false. This machine test does not exercise the
 browser button, independent staging, public OAuth or SCM approval.
+
+#### Chromium submit control on the replay image
+
+Run the previous common-replay test with `--button` after the two paths
+and CHROMIUM set to the browser executable. The ordinary run also saves
+build/replay-successor.json after checking its SHA-256.
+
+On Node 22.23.2 and Chromium 156.0.8078.79, a fresh synthetic maintainer
+profile supplied the private draft key. The plan stored 29 parts and a
+header. Chromium reproduced the build from the reopened SQLite ledger
+and clicked **Sign & Submit to SCM**. The real Testnet response reported
+1.52.0, allPassed and userAdmissible true, and 52 defects caught. The
+page reported “Independent verification pending. No assets were staged.”
+There were zero staging, countersign or graph submission requests.
+
+This is the negative control before independent staging. It uses an
+ephemeral direct maintainer in an isolated materialized worker. It
+does not prove delegated upload, publisher approval or a signed release.

@@ -1,7 +1,7 @@
 // Isolated publisher, no provider or external ledger access.
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,randomBytes,sign} from 'node:crypto';
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fixtureDirectory,loadHost,sourcePath} from './runtime.mjs';
@@ -21,6 +21,9 @@ const doc=JSON.parse(bytes),source=JSON.parse(doc.assets[sourcePath].bodyText);
 const {proposalIpns:ipns}=JSON.parse(doc.assets['/mcp-snapshot.json'].bodyText);
 const host=await loadHost(doc.assets['/artifacts/edge-translator-shim.js'].bodyText+'\nexport {replayEffect};');
 const directory={...fixtureDirectory(),issuedCertificates:fixture.issuedCertificates};
+const button=process.argv.includes('--button');
+const author=generateKeyPairSync('ed25519'),subject='uor://fixture-reviewer',publicKeyRaw=author.publicKey.export({format:'jwk'}).x;
+if(button)directory.issuedCertificates.push(...fixtureDirectory({subject,publicKey:{raw:publicKeyRaw},role:'maintainer'}).issuedCertificates);
 const state={publisherDirectory:directory};
 const request={op:'fetch_ipns',path:'/proposals.json',ipns};
 assert.equal((await host.replayEffect(state,request)).status,200);
@@ -54,8 +57,10 @@ try{
  await restart();
  const slot={origin,image:bytes,installed:{origin,imageSha256,ledger:{ledgerSha256}},fetch:req=>worker.fetch(req),restart};
  await fixture.restore(slot);
- async function call(name,args){
-   const res=await slot.fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
+ async function call(name,args,draftKey){
+   const msg='uor1.'+Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+   const auth=button?{authorization:'Bearer '+msg+'.'+sign(null,Buffer.from(msg),author.privateKey).toString('base64url')}:{};
+   const res=await slot.fetch(new Request(origin+'/mcp',{method:'POST',headers:{...auth,...(draftKey?{'x-uor-draft-key':draftKey}:{}),'content-type':'application/json'},
      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));
    assert.equal(res.status,200);
    assert.equal(res.headers.get('x-prism-installation'),imageSha256);
@@ -64,17 +69,23 @@ try{
    assert.ok(result&&!result.isError,error?.message??result?.structuredContent?.code);
    return result.structuredContent;
  }
- const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
- assert.equal(sha(JSON.stringify(built.bundle)),'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
- console.log('Four edits',sha(JSON.stringify(built.bundle)));
- const result=await call('prism_verify_testnet',parameters(built));
- console.log('Revision',result.allPassed,result.userAdmissible,result.replay?.matched,result.specVersion,result.releaseReady);
- assert.equal(result.allPassed,true);
- assert.equal(result.plantedDefectsCaught,52);
- assert.equal(result.plantedDefectsTotal,52);
- assert.equal(result.specVersion,'1.52.0');
- assert.equal(result.reviewSubjectBlake3,built.reviewSubjectBlake3);
- assert.equal(result.userAdmissible,true);
- assert.equal(result.replay.matched,true);
- assert.equal(result.releaseReady,false);
+ if(button){
+   const {runButton}=await import('./replay-button.mjs');
+   await runButton({slot,subject,publicKeyRaw,author,edits,source,doc,call});
+ }else{
+   const built=await call('prism_compile',{action:'rebuild_workspace',context:{view:'bundle',edits,expectedSource:doc.manifest.sourceBlake3}});
+   assert.equal(sha(JSON.stringify(built.bundle)),'f43589e531150b41273e8dda4e2fee7413e94595dab800cee11f10ee134023bd');
+   console.log('Four edits',sha(JSON.stringify(built.bundle)));
+   writeFileSync('build/replay-successor.json',JSON.stringify(built.bundle));
+   const result=await call('prism_verify_testnet',parameters(built));
+   console.log('Revision',result.allPassed,result.userAdmissible,result.replay?.matched,result.specVersion,result.releaseReady);
+   assert.equal(result.allPassed,true);
+   assert.equal(result.plantedDefectsCaught,52);
+   assert.equal(result.plantedDefectsTotal,52);
+   assert.equal(result.specVersion,'1.52.0');
+   assert.equal(result.reviewSubjectBlake3,built.reviewSubjectBlake3);
+   assert.equal(result.userAdmissible,true);
+   assert.equal(result.replay.matched,true);
+   assert.equal(result.releaseReady,false);
+ }
 }finally{await worker?.close();rmSync(folder,{recursive:true,force:true})}
