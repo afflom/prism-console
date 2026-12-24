@@ -104,6 +104,7 @@ async function graphPost(worker,request,env){
    params:{name:'execute_graphql',arguments:{...input,variables}}});
  const response=await worker.fetch(new Request(new URL('/mcp',request.url),{
    method:'POST',headers,body,signal:request.signal,redirect:'error'}),env);
+ if(response.status===401)return response;
  const message=await response.json().catch(()=>null);
  if(message?.id!==1||message.jsonrpc!=='2.0')return refuse(502);
  const result=message.error?{error:message.error}:message.result?.structuredContent;
