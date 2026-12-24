@@ -1,4 +1,4 @@
-// One governed handoff of the exact 497f1c97 distribution on the archived
+// One governed handoff of a pinned measured distribution on the archived
 // 1.51.0 receiver. Disposable keys and in-memory ledger only. Nothing here
 // contacts, signs for or changes the live installation.
 import assert from 'node:assert/strict';
@@ -11,7 +11,9 @@ import {concernFor} from '../verifier/stable-command.mjs';
 import {canonical} from '../verifier/canonical.mjs';
 import {fixtureMutations} from './parent-cutover.mjs';
 
-const pin='497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb';
+const sdk=process.argv.includes('--sdk-successor');
+const pin=sdk?'5b1bcc27350618a19c14a0ae49439598f4f4b9989a8742de3be801a0679f2a70':
+ '497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb';
 const limit=87040,width=38000,kernelPath='/kernel/uor-kernel-bundle.json';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const digest=x=>'blake3:'+Buffer.from(blake3(Buffer.from(x))).toString('hex');
@@ -43,7 +45,8 @@ function detach(raw){
 // Values come from the parent's own Testnet run and the measured documents.
 async function operationsFor(h,raw,doc,archive){
  const concern=concernFor(raw,{finalBundleSha256:pin,
-   reviewSubjectBlake3:'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'});
+   reviewSubjectBlake3:sdk?'blake3:d4bb31caa0bd80e143fcd5d60586839ec82da34312734fc1eddd270296459b0c':
+     'blake3:d3250f119b5762387e09dabdb905541c835593fcfeb40ce06b3812de0878e1da'});
  const {sc:witness}=await h.call('prism_verify_testnet',{operations:[concern]});
  assert.equal(witness.allPassed,true);
  assert.equal(witness.userAdmissible,true);
@@ -114,7 +117,9 @@ function materialize({bundle,files}){
 }
 
 export async function measuredHandoff(make,host){
- const raw=readFileSync('build/measured-runtime.json');
+ if(sdk)assert.ok(process.argv.includes('--split-signers'),
+   'SDK comparison requires split signers');
+ const raw=readFileSync(sdk?'build/measured-successor.json':'build/measured-runtime.json');
  assert.equal(sha(raw),pin);
  const {doc,parts,archive}=detach(raw);
  async function setup(split=false){
@@ -300,7 +305,8 @@ export async function measuredHandoff(make,host){
      }
    }finally{h.close()}
  }
- const name=report.signers?'measured-handoff-split':'measured-handoff';
+ if(sdk)assert.equal(report.archiveSha256,'fcd9b040bf43a7eee8b81dc18650f5ea3ef5fca9b51765f91e15b695b4eb5a90');
+ const name=sdk?'measured-sdk-handoff':report.signers?'measured-handoff-split':'measured-handoff';
  const out='build/'+name+'.json';
  writeFileSync(process.argv.includes('--write')?'../../docs/evidence/'+name+'.json':out,JSON.stringify(report,null,2)+'\n');
 }

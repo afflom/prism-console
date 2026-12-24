@@ -1044,3 +1044,39 @@ expected installation header. The two GET responses also failed the
 cache check. Even a match is a point-in-time observation. It cannot
 establish continued pinning, authority to change the route or permission
 to countersign the head.
+
+### Detached SDK successor with distinct signers
+
+The [SDK rehearsal](measured-sdk-handoff.json) uses the paired distribution
+from [#34 at 5df6efd9](https://github.com/afflom/prism-console/blob/5df6efd9/docs/evidence/release-evidence.md#sdk-successor-on-the-declared-runtime).
+Copy its measured-successor.json into build/dispatch-model/build and run
+from build/dispatch-model with Node 24.22.3.
+
+```sh
+node tests/parent-receiver-control.mjs --measured-runtime --sdk-successor --split-signers --rollback
+cmp build/measured-sdk-handoff.json ../../docs/evidence/measured-sdk-handoff.json
+```
+
+The receipt check uses the SDK measurement's anchor d4bb31ca. Both
+the full 5b1bcc27 distribution and the fcd9b040 archive match the
+[independent #27 calculation](https://github.com/afflom/prism-console/blob/da6b9ed9/docs/evidence/browser-journeys.md#paired-sdk-archive).
+A 207,668-byte request for all 233 records exceeded the 87,040-byte
+limit. A 67-row proposal fit in 73,173 bytes but left 167 records
+outside the countersignable set. Three unpromoted groups of 60, 60 and
+47 rows supplied those records. The maintainer verified 232 active
+records before approval, promoted exactly one proposal and countersigned
+the head last. Only then did a fresh resolver serve the SDK kernel and
+all 42 matching files. The operator's countersign attempt failed and an
+untrusted head kept the resolver on the archive.
+
+This is an isolated rehearsal using disposable identities and the
+archived 1.51.0 receiver. It supplies neither the pending browser review
+nor an authorization for stable activation.
+
+With rollback enabled, recovery restored the isolated 4149d5e0 slot and
+29 anonymous tools. The fixture parent 391ff139 differs from the reviewed
+daafc388 parent. The queue remained intact and a cold ledger resolver
+still selected 1.52.0 kernel e6523360. This cannot certify publisher
+rollback. Without rollback enabled the remaining report fields matched
+exactly. Replaying 497f1c97 separately reproduced measured-handoff-split.json
+byte for byte.
