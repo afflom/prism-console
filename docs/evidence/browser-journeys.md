@@ -2481,3 +2481,28 @@ identified 85 distinct journeys. J-24, J-28, J-29, J-32 and J-33 still
 lack complete browser observations. The reviewer refused six inconsistent
 summary pairs, nineteen altered evidence pairs and a relabeled fixture.
 No publisher or live identity claim follows from this run.
+
+### Browser inventory transport for the 1.52 receiver
+
+The restored checkpoint reached submission on daad11dd after staging
+396 records. The receiver refused the full list at the 85 KB payload
+limit. The compact signer keeps every row in the browser review. It
+stages a canonical document containing the ordered UUIDs, digest of the
+complete rows, kernel hash and bundle digest. The signed proposal carries
+the head, index, nine required models and first bundle part. Review checks
+the index digest and selection again before checking the full receipt.
+
+Use the #34 checkpoint-mcp-browser.json as build/bound-browser.json.
+
+```sh
+node bootstrap/common-inventory.mjs
+node tests/compact-signing.mjs
+```
+
+The pinned output is f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90
+(8,262,056 bytes). The emitted comparison reached the independent receipt
+gate on the expected twelve rows and refused ten changes before it,
+including missing and reordered UUIDs. Four edits produced
+b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03
+with 52 of 52 planted defects caught. The comparison test does not sign
+or establish that the receiver accepted a submission.
