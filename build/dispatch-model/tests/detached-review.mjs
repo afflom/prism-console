@@ -49,7 +49,9 @@ export async function measuredHandoff(make,host){
  const image=choices.length?choices[0].replace(/^--image=/,''):'measured-runtime';
  assert.ok(pair||Object.hasOwn(images,image),'Unknown measured distribution');
  const replay=image!=='measured-runtime';
- if(replay)assert.ok(delegated&&signing&&process.argv.includes('--signing-browser'),
+ const delivery=process.argv.includes('--consent-delivery');
+ if(delivery)assert.ok(pair&&delegated&&!signing&&!process.argv.includes('--signing-browser')&&!process.argv.includes('--publisher-switch'));
+ else if(replay)assert.ok(delegated&&signing&&process.argv.includes('--signing-browser'),
    'Use the replay images with --delegated --signing --signing-browser');
  const {pin,reviewSubjectBlake3,raw}=pair
    ?(await import('./measurement-input.mjs')).measuredPair(process.argv.slice(process.argv.indexOf('--pair')+1))
@@ -146,6 +148,16 @@ export async function measuredHandoff(make,host){
      const prepared=await prepareDetachedGroups(raw,request,directory,transport,h.gql);
      const {groups}=prepared;
      const {signingPlan}=await import('../verifier/signing-plan.mjs');
+     if(delivery){
+       const {bindConsentPlan,consentTarget,checkConsentRecords}=await import('../publisher/consent-plan.mjs');
+       assert.equal(reviewSubjectBlake3,consentTarget.reviewSubjectBlake3);
+       const bytes=Buffer.from(JSON.stringify(signingPlan(raw,request,directory,transport,prepared,[h.servingKey])));
+       checkConsentRecords(JSON.parse(bytes));
+       assert.notEqual(request.expectedRevision,consentTarget.parentRevision);
+       assert.throws(()=>bindConsentPlan('release',bytes,sha(bytes)),/Different parent revision/);
+       console.log('Checked 235 records for',pin,'and refused disposable parent before delivery');
+       return;
+     }
      const forSigner=key=>signingPlan(raw,request,directory,transport,prepared,[key]);
      assert.throws(()=>forSigner(h.publicKeyRaw),/not a maintainer/);
      const records=forSigner(h.servingKey).groups.flatMap(g=>g.records);

@@ -1801,3 +1801,76 @@ workers), and never serves `statement.json` or `request.pae`.
 (`archive` → `evidence` → replacement → `release` → cancel/rollback →
 cutover) against disposable fixtures (including an optional Chromium
 smoke check when `CHROMIUM` is set).
+
+### Delivering the signing cards for the 1.52 consent build
+
+The publisher operator controls the HTTPS binding for
+`https://prism.uor.foundation`. The repository supplies a Node fetch handler.
+The publisher must connect it to the existing origin with the trusted archive
+snapshot, active directory and identity bindings. Use the integrated #34 and
+#38 tree so that the post-cutover identity and GraphQL handlers are present.
+Do not redirect the maintainer to another origin or use the ordinary Sign &
+Deploy action for the detached groups.
+
+For the measured `505676f6` → `06e32b28` pair, select one card at a time.
+The operator imports the following in the existing publisher process.
+`pinnedArchiveSnapshot` is the clean archive snapshot without either card.
+Use the reviewed digest from the private handoff, independent of the served
+page and the plan file. Keep the code that selects a card private.
+
+```js
+import { bindConsentPlan } from './publisher/consent-plan.mjs'
+import { openReleasePublisher } from './publisher/release-entry.mjs'
+
+let current = pinnedArchiveSnapshot
+const publisher = openReleasePublisher({
+  origin: 'https://prism.uor.foundation',
+  snapshot: () => current
+})
+// The existing HTTPS handler delegates requests to publisher.fetch(request).
+function selectCard(stage, publicPlanBytes, independentDigest) {
+  const binding = bindConsentPlan(stage, publicPlanBytes, independentDigest)
+  current = { ...pinnedArchiveSnapshot, ...binding }
+}
+```
+
+1. For the independent review use `selectCard('evidence', evidencePlanBytes, evidencePlanSha256)`.
+   Supply the public commitments from `evidenceSigningPlan` only. The maintainer
+   selects the private statement and signing bytes locally. Keep the returned
+   envelope private. Verify it through #34 before preparing the release plan.
+2. After the separate queue review, use `selectCard('release', releasePlanBytes, signingPlanSha256)`
+   with the exact output of the verified `stable-command.mjs signing-plan`
+   command. This replaces the evidence card. The release plan must match the
+   measured bundle, archived revision and four groups of 60, 60, 48 and 67
+   unique records with the kernel head last.
+3. On cancellation set `current = pinnedArchiveSnapshot`. On authorized cutover
+   select the independent reviewed snapshot without either card. Follow the
+   activation, cold readback and rollback checks above.
+
+While each corresponding card is selected, run its read-only preflight
+from the integrated dispatch-model directory before inviting the maintainer.
+
+```sh
+node tests/archive-preflight.mjs --live --consent-evidence "$EVIDENCE_PLAN_SHA256"
+node tests/archive-preflight.mjs --live --consent-release "$SIGNING_PLAN_SHA256"
+```
+
+These commands compare the archived page including the script integrity tag,
+manifest, anonymous MCP tools, action bytes, plan digest and release subject.
+They send no account credentials or signing requests. A failed check leaves
+the maintainer handoff pending. The checks cannot establish custody, approval
+or activation. A different final distribution requires fresh review.
+
+The following offline test generates a plan from disposable staged records,
+checks the 235 records and confirms that the disposable parent revision
+cannot be used for delivery. It stops before a proposal. Set `RELEASE` to
+the #34 dispatch-model directory containing the reproduced pair.
+
+```sh
+node tests/archive-preflight.mjs
+node --max-old-space-size=4100 tests/parent-receiver-control.mjs --measured-runtime --review --delegated --consent-delivery --pair \
+  "$RELEASE/build/consent-inventory.json" "$RELEASE/../../docs/evidence/consent-inventory-measurement.json" \
+  "$RELEASE/build/measured-consent-inventory.json" \
+  505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e \
+  06e32b28b66b4cfe79237ef1bcf6b486771159a2598db49d076a2bcca88ca7ac
+```

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bindSigningPlan,openReleasePublisher} from '../publisher/release-entry.mjs';
+import {bindConsentPlan,consentTarget} from '../publisher/consent-plan.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
@@ -49,11 +50,14 @@ async function inspect(send,expectedIndex=asset('/index.html')){
 // Compare to an independently pinned plan, never to a digest taken from
 // the served page. The temporary action changes only the closing HTML.
 const action=readFileSync(new URL('../publisher/signing-action.mjs',import.meta.url));
-const signingRoot=pin=>'/release-signing/'+sha(action)+'/'+pin+'/';
-async function inspectSigning(send,pin){
+const evidenceAction=readFileSync(new URL('../publisher/evidence-signing-action.mjs',import.meta.url));
+const signingRoot=(pin,stage)=>stage==='evidence'?'/evidence-signing/'+sha(evidenceAction)+'/'+pin+'/':
+ '/release-signing/'+sha(action)+'/'+pin+'/';
+async function inspectSigning(send,pin,stage){
  assert.match(pin,/^[0-9a-f]{64}$/);
- const root=signingRoot(pin),end='</body></html>';
- const sri=createHash('sha256').update(action).digest('base64');
+ const script=stage==='evidence'?evidenceAction:action;
+ const root=signingRoot(pin,stage),end='</body></html>';
+ const sri=createHash('sha256').update(script).digest('base64');
  const tag='<script type="module" src="'+root+'action.mjs" integrity="sha256-'+sri+'"></script>';
  const base=asset('/index.html').toString();
  assert.ok(base.endsWith(end));
@@ -61,7 +65,7 @@ async function inspectSigning(send,pin){
  const {findings}=await inspect(send,index);
  for(const [path,digest,type] of [
    ['/index.html',sha(index),'text/html'],
-   [root+'action.mjs',sha(action),'text/javascript'],
+   [root+'action.mjs',sha(script),'text/javascript'],
    [root+'plan.json',pin,'application/json']
  ]){
    const errors=[];
@@ -72,7 +76,11 @@ async function inspectSigning(send,pin){
      if(reply.headers.get('cache-control')!=='no-store')errors.push('cache');
      if(reply.headers.get('content-type')?.split(';')[0]!==type)errors.push('type');
      if(path==='/index.html'&&reply.headers.get('x-prism-installation')!==archiveSha256)errors.push('installation');
-     if(sha(Buffer.from(await reply.arrayBuffer()))!==digest)errors.push('bytes');
+     const body=Buffer.from(await reply.arrayBuffer());
+     if(sha(body)!==digest)errors.push('bytes');
+     else if(stage&&path===root+'plan.json'){
+       try{bindConsentPlan(stage,body,pin)}catch{errors.push('different release or malformed plan')}
+     }
    }catch{errors.push('request or decoding')}
    findings.push({path,errors});
  }
@@ -81,9 +89,10 @@ async function inspectSigning(send,pin){
 
 const args=process.argv.slice(2);
 if(args.length){
- const signing=args.length===3;
- assert.deepEqual(signing?args.slice(0,2):args,signing?['--live','--signing']:['--live']);
- const result=signing?await inspectSigning(fetch,args[2]):await inspect(fetch);
+ assert.equal(args[0],'--live');
+ assert.ok(args.length===1||(args.length===3&&['--signing','--consent-evidence','--consent-release'].includes(args[1])));
+ const stage=args[1]?.startsWith('--consent-')?args[1].slice('--consent-'.length):undefined;
+ const result=args.length===3?await inspectSigning(fetch,args[2],stage):await inspect(fetch);
  console.log(JSON.stringify(result));
  if(!result.matched)process.exitCode=1;
 }else{
@@ -190,6 +199,39 @@ if(args.length){
  state.policy=policy;
  delete state.signing;
  assert.ok((await inspect(signing)).matched);
+ // Transport fixtures carry no real proposal, signature or private review.
+ const evidence={...consentTarget,type:'prism.evidence-signing-plan.v1',publisher:'uor://uor.foundation',
+   payloadType:'application/vnd.in-toto+json',predicateType:'https://uor.foundation/predicates/prism-evidence-review/v1',
+   reviewer:'uor://fixture',publicKeyRaw:'A'.repeat(43),statementBytes:1,statementSha256:'a'.repeat(64),paeSha256:'b'.repeat(64)};
+ const release={...stub,revision:'c'.repeat(64),summary:'fixture',signers:[evidence.publicKeyRaw],parent:{...stub.parent,revision:consentTarget.parentRevision},
+   bundleSha256:consentTarget.finalBundleSha256,groups:[60,60,48,67].map((length,i)=>({
+     kind:i===3?'release':'files',payloadSha256:'e'.repeat(64),releaseKappa:'blake3:'+'f'.repeat(64),
+     records:Array.from({length},(_,j)=>({artifactUuid:i+'-'+j,path:'/fixture',
+       statementSha256:'d'.repeat(64),tagSha256:'e'.repeat(64),...(i===3&&j===66?{head:true}:{})}))
+   }))};
+ const pack=x=>Buffer.from(JSON.stringify(x));
+ for(const [stage,doc] of [['evidence',evidence],['release',release]]){
+   const bytes=pack(doc),digest=sha(bytes);
+   assert.throws(()=>bindConsentPlan(stage,bytes,'0'.repeat(64)));
+   Object.assign(state,bindConsentPlan(stage,bytes,digest));
+   assert.ok((await inspectSigning(signing,digest,stage)).matched);
+   assert.equal((await inspectSigning(signing,digest,stage==='release'?'evidence':'release')).matched,false);
+   delete state.signing;
+   delete state.evidenceSigning;
+   assert.equal((await inspectSigning(signing,digest,stage)).matched,false);
+ }
+ const reject=(stage,doc)=>assert.throws(()=>bindConsentPlan(stage,pack(doc),sha(pack(doc))));
+ for(const field of Object.keys(consentTarget))reject('evidence',{...evidence,[field]:'0'.repeat(64)});
+ reject('evidence',{...evidence,statement:'private'});
+ reject('release',{...release,parent:{...release.parent,revision:'0'.repeat(64)}});
+ reject('release',{...release,bundleSha256:'0'.repeat(64)});
+ reject('release',{...release,groups:release.groups.slice(1)});
+ reject('release',{...release,envelope:'private'});
+ release.groups[0].records[0].head=true;
+ reject('release',release);
+ release.groups[0].records[0]=release.groups[1].records[0];
+ reject('release',release);
+ console.log('Both consent cards checked, stale, swapped and changed inputs refused.');
  console.log('Pinned signing page, action, plan, rejection of substitutions and removal passed.');
  console.log('Archive entry matched all three routes. Refused',refused,'changes.');
 }
