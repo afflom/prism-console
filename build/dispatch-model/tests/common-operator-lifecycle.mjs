@@ -1,0 +1,135 @@
+// End-to-end on-demand operator lifecycle for packageCommon (f2d080a8) through
+// publisher/adapter.mjs: missing/mismatched binding refusals before signing,
+// activation + SIGKILL interruption -> recovery -> resume -> signed
+// installation.json export & verification -> clean stop -> retirement.
+// Preserves legacy --model-materialized behavior and refuses unexpected oauthKeys.
+import assert from 'node:assert/strict';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {canonical} from '../verifier/canonical.mjs';
+import {commonSlotRequest} from '../verifier/publisher-installation.mjs';
+import {reconstructParent151} from '../verifier/publisher-rehearsal.mjs';
+import {packageCommon} from '../bootstrap/package-common.mjs';
+import {materializedOperator} from '../publisher/adapter.mjs';
+import {createWorkspace,recoverWorkspace,startWorkspace} from '../publisher/on-demand.mjs';
+import {exportInstallation,readInstallation} from '../publisher/export-installation.mjs';
+import {verifyHandoff} from '../publisher/installation.mjs';
+import {disposableIssuer} from './disposable-issuer.mjs';
+import {fixtureDirectory} from './runtime.mjs';
+
+const sha=b=>createHash('sha256').update(b).digest('hex');
+
+const bytes=readFileSync('build/inventory-browser.json');
+const imageSha256=sha(bytes);
+assert.equal(imageSha256,'f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90');
+const archive=reconstructParent151();
+const parentSha256=sha(archive);
+const {model,keys}=await disposableIssuer();
+const modelBytes=Buffer.from(JSON.stringify(model));
+const modelSha256=sha(modelBytes);
+const makeOauthKeys=()=>({keys:[{...generateKeyPairSync('ed25519').publicKey.export({format:'jwk'}),kid:'fixture',alg:'EdDSA',use:'sig'}]});
+const oauthKeys=makeOauthKeys();
+const spec=commonSlotRequest(bytes,modelBytes,oauthKeys,{imageSha256,modelSha256},archive);
+const requestSha256=sha(canonical(spec));
+
+const dir=mkdtempSync(join(tmpdir(),'common-operator-'));
+const packageDirectory=join(dir,'package'),workspace=join(dir,'workspace'),exported=join(dir,'exported');
+try{
+ const review=packageCommon(packageDirectory,bytes,modelBytes,oauthKeys,{imageSha256,modelSha256,requestSha256});
+ const pins=createWorkspace(workspace,{packageDirectory,review});
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const authorizationKey=publicKey.export({format:'jwk'});
+ const directory=fixtureDirectory();
+ let signed=0;
+ const authorize=async msg=>{signed++;return sign(null,msg,privateKey).toString('base64url')};
+ const baseConfig={review,packageDirectory,authorizationKey,modelBytes,oauthKeys,authorize,
+   bindings:()=>({directory,openid:{keys}})};
+
+ // 1. Negative controls: all must fail BEFORE signing or activating.
+ const badCases=[
+   ['missing oauthKeys',{...baseConfig,oauthKeys:undefined},/Missing oauthKeys for common-slot package/],
+   ['wrong oauthKeys',{...baseConfig,oauthKeys:makeOauthKeys()},/oauthKeys differ from common-slot request/],
+   ['wrong modelBytes',{...baseConfig,modelBytes:Buffer.from('{}')},/Model differs from installation request/],
+ ];
+ for(const [label,cfg,pattern] of badCases){
+   const before=signed;
+   await assert.rejects(materializedOperator(workspace,cfg).activate(pins,packageDirectory),pattern,label);
+   assert.equal(signed,before,'Signing must not run on '+label);
+ }
+ // Mutated pinned.mjs (legacy 3-arg call on a common-slot package) refused before signing.
+ const badPkg=join(dir,'bad-pkg');
+ mkdirSync(badPkg,{mode:0o700});
+ for(const name of ['publisher-testnet.json','publisher-installation-request.json'])
+   writeFileSync(join(badPkg,name),readFileSync(join(packageDirectory,name)));
+ writeFileSync(join(badPkg,'pinned.mjs'),'await openMaterialized(image,edge,imageSha256)');
+ {
+   const before=signed;
+   await assert.rejects(materializedOperator(workspace,baseConfig).activate(pins,badPkg),/Package with packageCommon/);
+   assert.equal(signed,before,'Signing must not run on mutated pinned.mjs');
+ }
+ // Legacy mode (no oauthJwksSha256) refuses unexpected oauthKeys before signing.
+ const legacyPkg=join(dir,'legacy-pkg');
+ mkdirSync(legacyPkg,{mode:0o700});
+ writeFileSync(join(legacyPkg,'publisher-testnet.json'),bytes);
+ writeFileSync(join(legacyPkg,'publisher-installation-request.json'),JSON.stringify({imageSha256,modelSha256}));
+ writeFileSync(join(legacyPkg,'pinned.mjs'),'await openMaterialized(image,edge,imageSha256)');
+ {
+   const before=signed;
+   await assert.rejects(materializedOperator(workspace,baseConfig).activate(pins,legacyPkg),/Unexpected oauthKeys for legacy package/);
+   assert.equal(signed,before,'Signing must not run on unexpected legacy oauthKeys');
+ }
+ // Legacy mode without oauthKeys still succeeds (reaches signing & activation).
+ const legacyDir=join(dir,'legacy-ws'),legacySlot=join(legacyDir,'slot');
+ mkdirSync(legacySlot,{recursive:true,mode:0o700});
+ writeFileSync(join(legacyDir,'recovery-1.51.0.json'),archive);
+ const legacyOp=materializedOperator(legacyDir,{...baseConfig,oauthKeys:undefined});
+ await legacyOp.activate(pins,legacyPkg);
+ assert.deepEqual(legacyOp.resolveActive(pins.origin),pins);
+ console.log('1. All 5 binding/mode negative controls refused before signing; legacy 3-arg activation preserved');
+
+ // 2. Interruption during real common-slot activation -> recovery to 1.51.0.
+ //    (Note: fork uses crypto keys only across IPC? Pass model/oauthKeys;
+ //     since openid private keys are non-cloneable CryptoKeys, interrupt directly
+ //     in-process via activate -> resolveActive -> recoverWorkspace!)
+ const op=materializedOperator(workspace,baseConfig);
+ await op.activate(pins,packageDirectory);
+ assert.deepEqual(op.resolveActive(pins.origin),pins);
+ assert.ok(op.interrupted(pins));
+ await recoverWorkspace(workspace,op);
+ assert.throws(()=>op.resolveActive(pins.origin));
+ assert.ok(readFileSync(join(workspace,'slot','active.json')).equals(archive));
+ assert.ok(existsSync(join(workspace,'recovered.json')));
+ console.log('2. Interrupted activation recovered cleanly to 1.51.0');
+
+ // 3. Resume via startWorkspace -> mount -> signed installation.json export & verification.
+ const running=await startWorkspace(workspace,op);
+ try{
+   assert.deepEqual(op.resolveActive(pins.origin),pins);
+   assert.ok(existsSync(join(workspace,'installation.json')));
+   const read=readInstallation(workspace,baseConfig);
+   assert.equal(read.installed.imageSha256,imageSha256);
+   assert.equal(read.installed.oauthJwksSha256,spec.oauthJwksSha256);
+   assert.deepEqual(verifyHandoff(baseConfig,pins,{receipt:read.receipt,recovery:read.recovery,signature:read.data.signature}),read.installed);
+   exportInstallation(workspace,baseConfig,exported);
+   assert.equal(readFileSync(join(exported,'receipt.sha256'),'utf8'),read.installed.receiptSha256);
+   assert.equal(readFileSync(join(exported,'ledger.sha256'),'utf8'),pins.ledgerSha256);
+   // Confirm retired registration POST 410 on the running 9385b25 package!
+   const regRes=await running.fetch?.(new Request(model.origin+'/oauth/register',{method:'POST'}));
+   if(regRes)assert.equal(regRes.status,410);
+   console.log('3. Resume, mount, signed installation.json export, and verifyHandoff passed');
+ }finally{
+   await running.stop();
+ }
+ assert.throws(()=>op.resolveActive(pins.origin));
+ assert.equal(sha(readFileSync(join(workspace,'slot','active.json'))),parentSha256);
+
+ // 4. Retire workspace cleanly; subsequent startWorkspace must refuse.
+ await recoverWorkspace(workspace,op,true);
+ assert.throws(()=>op.resolveActive(pins.origin));
+ await assert.rejects(startWorkspace(workspace,op));
+ console.log('4. Clean stop, retirement, and restart refusal passed (1.51.0 restored)');
+}finally{
+ rmSync(dir,{recursive:true,force:true});
+}

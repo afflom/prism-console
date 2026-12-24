@@ -2697,3 +2697,22 @@ The earlier private allowlist returned 503 even for the modeled
 retirement response. The change affects the Testnet package manifest.
 It leaves the raw image, measured distribution and serving switch intact.
 J-23 and J-25 each passed in two Chromium contexts on the new package.
+
+### On-demand operator support for `packageCommon`
+
+`publisher/adapter.mjs` (`materializedOperator.activate`) now checks
+`publisher-installation-request.json` for `oauthJwksSha256`:
+
+- Common-slot packages (`packageCommon`) require matching
+  `config.oauthKeys` (SHA-256 of canonical JSON) and the four-argument
+  `await openMaterialized(image,edge,imageSha256,binding)` entry in
+  `pinned.mjs` (plus matching `config.modelBytes` when provided).
+- Legacy packages (`--model-materialized`) retain the exact three-argument
+  check and refuse unexpected `config.oauthKeys`.
+
+Run `node tests/common-operator-lifecycle.mjs` (from
+`build/dispatch-model/` with `build/inventory-browser.json`) to verify
+all five negative controls before signing, legacy activation,
+interruption recovery to `1.51.0`, resume via `startWorkspace`, signed
+`installation.json` export and `verifyHandoff`, clean stop, and
+retirement.
