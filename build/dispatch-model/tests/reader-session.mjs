@@ -15,9 +15,9 @@ import {runPackagedReview} from './packaged-review-process.mjs';
 const home=fileURLToPath(new URL('../',import.meta.url));
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const signWith=(jwk,bytes)=>sign(null,Buffer.from(bytes),createPrivateKey({key:jwk,format:'jwk'}));
-export function bearer({key,account,token}){
+export function bearer({key,account,token},endpoint){
  if(token)return token;
- const claim='uor1.'+Buffer.from(JSON.stringify({...account?{sub:account}:{},publicKeyRaw:key.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+ const claim='uor1.'+Buffer.from(JSON.stringify({...account?{sub:account}:{},publicKeyRaw:key.x,...(endpoint?{aud:new URL(endpoint).origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return claim+'.'+signWith(key,claim).toString('base64url');
 }
 // Select the signer from the publisher directory, never from a submission.
@@ -33,7 +33,7 @@ export function trustedReviewer(directory,subject){
 export function remote(installed,send){
  const connection=reviewerConnection(installed,send);
  return {url:connection.url,ledger:connection.identity,transport:connection.transport,
-  session:(who,operation)=>withWorkspaceSession(connection.url,bearer(who),who.draftKey,connection.transport,operation)};
+  session:(who,operation)=>withWorkspaceSession(connection.url,bearer(who,connection.url),who.draftKey,connection.transport,operation)};
 }
 // The reviewer package holds the verifier but no installation, candidate, model
 // edit, report or assembler. Line endings follow the repository, not Windows.
@@ -58,7 +58,7 @@ const reads=['open_revision','get_artifact','list','run_testnet'];
 // installation keeps its own ledger, so there each accepted write counts as one.
 export async function reviewWith(reader,active,who,args,{writes=[],observe,input,step}={},count){
  const before=count?.(),watch=step&&observeSession(step,active.ledger,active.transport);
- const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url:active.url,token:bearer(who),draftKey:who.draftKey,transport:watch?.transport??active.transport},args,
+ const {calls,review}=await runPackagedReview(reader.pkg,reader.cwd,{url:active.url,token:bearer(who,active.ledger?active.url:undefined),draftKey:who.draftKey,transport:watch?.transport??active.transport},args,
    (tool,{action,draftId,visibility})=>assert.ok(tool==='prism_compile'?action==='rebuild_workspace':tool==='prism_workspace_draft'&&
      (reads.includes(action)||action==='put_artifact'&&visibility==='private'&&writes.some(prefix=>draftId.startsWith(prefix))),'Unexpected reviewer call '+action),
    observe,input);

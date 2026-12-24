@@ -40,8 +40,8 @@ const browserPath=process.env.CHROMIUM??['/usr/bin/google-chrome','/usr/bin/chro
   .find(file=>fs.existsSync(file))??chromium.executablePath();
 const rejectReason='Google account link was revoked or is not verified';
 const randomDigest=()=>crypto.randomBytes(32).toString('hex');
-const bearerToken=(subject,publicKeyRaw,privateKey)=>{
-  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+const bearerToken=(origin,subject,publicKeyRaw,privateKey)=>{
+  const claim=Buffer.from(JSON.stringify({sub:subject,publicKeyRaw,...(origin?{aud:origin+'/mcp'}:{}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
   const message='uor1.'+claim;
   return message+'.'+crypto.sign(null,Buffer.from(message),privateKey).toString('base64url');
 };
@@ -307,7 +307,7 @@ try{
     assert.ok(reply.sc?.data?.userAccount,'Account readback failed');
     return reply.sc.data.userAccount;
   };
-  const ownerToken=bearerToken(state.subject,state.publicKeyRaw,privateKey);
+  const ownerToken=bearerToken(local?null:origin,state.subject,state.publicKeyRaw,privateKey);
   if(!state.enrolled){
     const prepared=await gql('query($h:String!,$pk:String!){prepareAccountEnrollmentStatement(handle:$h,publicKeyRaw:$pk)}',
       {h:state.handle,pk:state.publicKeyRaw});

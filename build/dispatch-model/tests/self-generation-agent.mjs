@@ -25,7 +25,7 @@ if(expectedLedger!==undefined){
 }
 const bearer=()=>{
  if(hasBearer)return bearerToken;
- const payload='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,iat:Math.floor(Date.now()/1000)})).toString('base64url');
+ const payload='uor1.'+Buffer.from(JSON.stringify({publicKeyRaw:jwk.x,...(expectedLedger===undefined?{}:{aud:new URL(endpoint).origin+'/mcp'}),iat:Math.floor(Date.now()/1000)})).toString('base64url');
  return payload+'.'+sign(null,Buffer.from(payload),privateKey).toString('base64url');
 };
 let ledgerRefusal=null,ledgerResponses=0,ledgerProbe=null;
