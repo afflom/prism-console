@@ -2087,6 +2087,13 @@ for both pairs. Bearer values and bearer fingerprints stay out of the
 evidence. The reviewer checks both summary digests against the installed
 snapshot and compares the account hashes to the independent facts.
 
+In the separate clean readback session, repeat both authenticated
+identity and summary calls in the same account order. Supply that session's
+recorder as readbackRec. It must capture its own responses from the
+same ledger. A repeated authorization click is unnecessary. The intercepted
+test refused to seal a one-account readback. The reviewer also rejected
+missing, truncated, reordered, unobserved or copied action traces.
+
 Before creating any private drafts, use the [retained J-33 runner](mcp-delegation.md)
 with the same active package, installation export, trusted authorization
 key and member profile. The unrelated test account must be distinct from
@@ -2106,6 +2113,6 @@ node --max-old-space-size=3000 tests/browser-hosted-review.mjs "$BRIDGE_MODEL" "
 
 Intercepted Chromium rejected one account on two tokens, two subjects
 on the same token and a summary sent before identity verification.
-The synthetic review refused 449 altered cases, including a substituted
+The synthetic review refused 454 altered cases, including a substituted
 first account with matching substituted facts. Neither exercise provides
 live ChatGPT authorization or a publisher assistant session.

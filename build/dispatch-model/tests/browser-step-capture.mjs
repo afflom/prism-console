@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
-import {createSessionRecorder,sha} from '../verifier/browser-capture.mjs';
+import {canonical} from '../verifier/canonical.mjs';
+import {createSessionRecorder,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {browserSteps} from '../verifier/browser-steps.mjs';
 import {providerSelection} from '../verifier/combined-origin.mjs';
 const args=process.argv.slice(2);
@@ -91,12 +92,13 @@ try{
  const [link,selector,who,summaries]=graph.find(j=>j.id.startsWith('J-28-multi-')).steps;
  const snapshot=JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries;
  let reply;
- await account.route('**/*',route=>{
+ const intercept=route=>{
    const path=new URL(route.request().url()).pathname;
    const body=path==='/mcp'?JSON.stringify(reply):path==='/'?'<button id="acct-oidc-link-btn">Link</button>':
      '<select name="key" id="ksel" hidden><option>Disposable</option></select>';
    return route.fulfill({body,contentType:path==='/mcp'?'application/json':'text/html',headers:{'x-prism-ledger':ledger.ledgerSha256}});
- });
+ };
+ await account.route('**/*',intercept);
  await account.goto(origin+'/#scm');
  await account.locator('button').click();
  assert.equal(rec.evidenceForStep(link),null);
@@ -110,15 +112,16 @@ try{
  await assert.rejects(rec.observeView(account,origin,selector));
  await account.locator('#ksel').evaluate(el=>el.hidden=false);
  await rec.observeView(account,origin,selector);
- const call=async(name,structuredContent,bearer='disposable',query='query { prismSummaries }')=>{
+ const caller=(tab,recorder)=>async(name,structuredContent,bearer='disposable',query='query { prismSummaries }')=>{
    reply={result:{structuredContent}};
-   await account.evaluate(async({name,bearer,query})=>{
+   await tab.evaluate(async({name,bearer,query})=>{
      const headers=bearer?{authorization:'Bearer '+bearer}:{};
      const params={name,arguments:name==='execute_graphql'?{query}:{}};
      await (await fetch('/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params})})).text();
    },{name,bearer,query});
-   await rec.flush();
+   await recorder.flush();
  };
+ const call=caller(account,rec);
  const identity={authenticated:true,uri:'uor://disposable'},matching={data:{prismSummaries:snapshot}};
  await call('who_am_i',identity,false);
  await call('who_am_i',{authenticated:false});
@@ -155,6 +158,34 @@ try{
  assert.equal(rec.evidenceForStep(who).authenticated,true);
  assert.equal(rec.evidenceForStep(summaries).via,'execute_graphql');
  await account.close();
+ const cold=await browser.newPage();
+ const readbackRec=createSessionRecorder({ledger,bundleBytes});
+ await readbackRec.attachPage(cold,origin);
+ await cold.route('**/*',intercept);
+ await cold.goto(origin+'/#account');
+ const repeat=caller(cold,readbackRec);
+ const traces=new Map();
+ const store={writeCanonical(value){
+   const hash=sha(canonical(value));
+   traces.set(hash,value);
+   return {hash};
+ }};
+ const spec=graph.find(j=>j.id.startsWith('J-28-multi-'));
+ const facts={subjects:pairs.map(p=>p.subjectSha256)};
+ const seal=()=>sealJourneyObservation({store,subject:{ledger},spec,sessionRec:rec,readbackRec,facts,observed:{facts}});
+ await repeat('who_am_i',identity,'fresh-one');
+ await repeat('execute_graphql',matching,'fresh-one');
+ assert.throws(seal,/Missing required journey step evidence/);
+ await repeat('who_am_i',second,'fresh-two');
+ await repeat('execute_graphql',matching,'fresh-two');
+ const record=traces.get(seal().recordHash);
+ assert.deepEqual(record.readback.steps.map(s=>s.control),[who,summaries]);
+ for(const step of record.readback.steps){
+   const proof=traces.get(step.trace);
+   assert.equal(proof.session,readbackRec.id);
+   assert.deepEqual(traces.get(proof.evidence).pairs,pairs);
+ }
+ await cold.close();
  console.log('Multi-account route, selector and bearer requests verified in intercepted Chromium');
  console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');
 }finally{await browser.close()}

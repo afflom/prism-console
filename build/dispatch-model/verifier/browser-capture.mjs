@@ -467,30 +467,36 @@ export function sealJourneyObservation({store,subject,spec,sessionRec,readbackRe
     'Observed outcome must be a non-empty plain object');
   same(observed.facts??{},facts,'observed.facts must match record.facts');
 
-  const missing=[];
-  const steps=[];
-  for(const control of spec.steps){
-    const ev=sessionRec.evidenceForStep(control,spec.id);
-    if(!ev){missing.push(control);continue}
-    const evRecord=store.writeCanonical({
-      type:'prism.browser.step-evidence.v1',
-      id:spec.id,
-      session:sessionRec.id,
-      control,
-      ...ev,
-    });
-    const trace=store.writeCanonical({
-      id:spec.id,
-      subject,
-      session:sessionRec.id,
-      control,
-      observed:true,
-      evidence:evRecord.hash,
-    });
-    steps.push({control,observed:true,trace:trace.hash});
-  }
-  assert.equal(missing.length,0,'Missing required journey step evidence for '+spec.id+': '+missing.join(', '));
+  function captureSteps(rec,controls){
+    const missing=[];
+    const steps=[];
+    for(const control of controls){
+      const ev=rec.evidenceForStep(control,spec.id);
+      if(!ev){missing.push(control);continue}
+      const evRecord=store.writeCanonical({
+        type:'prism.browser.step-evidence.v1',
+        id:spec.id,
+        session:rec.id,
+        control,
+        ...ev,
+      });
+      const trace=store.writeCanonical({
+        id:spec.id,
+        subject,
+        session:rec.id,
+        control,
+        observed:true,
+        evidence:evRecord.hash,
+      });
+      steps.push({control,observed:true,trace:trace.hash});
+    }
+    assert.equal(missing.length,0,'Missing required journey step evidence for '+spec.id+': '+missing.join(', '));
 
+    return steps;
+  }
+  const steps=captureSteps(sessionRec,spec.steps);
+  const readbackSteps=spec.id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'
+    ?captureSteps(readbackRec,spec.steps.filter(control=>control.startsWith('/mcp#'))):[];
   const sessionTrace=store.writeCanonical({
     id:spec.id,
     subject,
@@ -505,7 +511,7 @@ export function sealJourneyObservation({store,subject,spec,sessionRec,readbackRe
     postcondition:spec.postcondition,
     observed,
   });
-  const traceIds=[sessionTrace.hash,readbackTrace.hash,...steps.map(s=>s.trace)];
+  const traceIds=[sessionTrace.hash,readbackTrace.hash,...[...steps,...readbackSteps].map(s=>s.trace)];
   assert.equal(new Set(traceIds).size,traceIds.length,'Session, readback, and step traces must be pairwise distinct');
 
   const record=store.writeCanonical({
@@ -527,6 +533,7 @@ export function sealJourneyObservation({store,subject,spec,sessionRec,readbackRe
       ledgerHeaders:[...readbackRec.ledgerHeaders],
       passed:true,
       trace:readbackTrace.hash,
+      ...(readbackSteps.length?{steps:readbackSteps}:{}),
     },
     steps,
   });

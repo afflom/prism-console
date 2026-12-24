@@ -194,8 +194,13 @@ function row({id,steps,postcondition},detail={},sessions={},patch={}){
      trace:save({id,subject,session:key,postcondition,observed})};
  }
  const first=session('initial');
+ const cold=session('cold');
+ if(id.startsWith('J-28-multi-')){
+   cold.steps=steps.filter(control=>control.startsWith('/mcp#')).map(control=>({control,observed:true,
+     trace:save({id,subject,session:cold.id,control,observed:true,evidence:save(stepProof(id,cold.id,control))})}));
+ }
  const record={type:'prism.browser.observation.v1',subject,id,postcondition,facts:detail,
-   session:first,readback:session('cold'),steps:steps.map(control=>({control,observed:true,
+   session:first,readback:cold,steps:steps.map(control=>({control,observed:true,
      trace:save({id,subject,session:first.id,control,observed:true,evidence:save(stepProof(id,first.id,control))})}))};
  return {id,expectedOutcome:sha(canonical({id,postcondition,observed})),receipt:save(record)};
 }
@@ -258,6 +263,16 @@ for(const change of [
 ]){
  const record=JSON.parse(files.get(rows[0].receipt));
  change(record);incomplete({...rows[0],receipt:save(record)});
+}
+const multi=rows.find(row=>row.id.startsWith('J-28-multi-'));
+for(const change of [
+ r=>delete r.readback.steps,r=>r.readback.steps.pop(),
+ r=>r.readback.steps=r.steps.slice(-2),r=>r.readback.steps.reverse(),
+ r=>r.readback.steps[0].observed=false
+]){
+ const record=JSON.parse(files.get(multi.receipt));
+ change(record);
+ incomplete({...multi,receipt:save(record)});
 }
 // Rehash both traces and the outer review after contradicting the pass flag.
 for(const [key,expected] of Object.entries(results)){

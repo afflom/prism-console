@@ -474,31 +474,38 @@ export function reviewHostedBrowser({bytes,successorBytes=null,installation,inde
      }
      same(record.steps.map(step=>step.control),steps);
      distinct(session.trace,readback.trace,...record.steps.map(s=>s.trace));
-     let accountPairs;
-     for(const step of record.steps){
-       const proof=open(load(step.trace),step.trace);
-       same(proof,{id,subject,session:session.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
-       const action=open(load(proof.evidence),proof.evidence);
-       checkStep(action,id,session.id,step.control,ledger,specs.get(step.control),bundle);
-       if(id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'&&step.control.startsWith('/mcp#')){
-         const {pairs}=action;
-         same(pairs.map(p=>p.subjectSha256),[record.facts.first,record.facts.second]);
-         distinct(...pairs.map(p=>p.identityResponse));
-         const expected=sha(canonical(JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries));
-         for(const pair of pairs){
-           digest(pair.summaryResponse);
-           assert.equal(pair.summariesSha256,expected);
+     function verifySteps(run,captures){
+       let accountPairs;
+       for(const step of captures){
+         const proof=open(load(step.trace),step.trace);
+         same(proof,{id,subject,session:run.id,control:step.control,observed:true,evidence:digest(proof.evidence)});
+         const action=open(load(proof.evidence),proof.evidence);
+         checkStep(action,id,run.id,step.control,ledger,specs.get(step.control),bundle);
+         if(id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'&&step.control.startsWith('/mcp#')){
+           const {pairs}=action;
+           same(pairs.map(p=>p.subjectSha256),[record.facts.first,record.facts.second]);
+           distinct(...pairs.map(p=>p.identityResponse));
+           const expected=sha(canonical(JSON.parse(bundle.assets['/mcp-snapshot.json'].bodyText).prismSummaries));
+           for(const pair of pairs){
+             digest(pair.summaryResponse);
+             assert.equal(pair.summariesSha256,expected);
+           }
+           if(step.control==='/mcp#who_am_i'){
+             assert.equal(action.subjectSha256,record.facts.second);
+             assert.equal(action.responseDigest,pairs[1].identityResponse);
+             accountPairs=pairs;
+           }else{
+             same(pairs,accountPairs);
+             assert.equal(action.responseDigest,pairs[1].summaryResponse);
+           }
          }
-         if(step.control==='/mcp#who_am_i'){
-           assert.equal(action.subjectSha256,record.facts.second);
-           assert.equal(action.responseDigest,pairs[1].identityResponse);
-           accountPairs=pairs;
-         }else{
-           same(pairs,accountPairs);
-           assert.equal(action.responseDigest,pairs[1].summaryResponse);
-         }
+         assert.equal(step.observed,true);
        }
-       assert.equal(step.observed,true);
+     }
+     verifySteps(session,record.steps);
+     if(id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth'){
+       same(readback.steps.map(step=>step.control),['/mcp#who_am_i','/mcp#prismSummaries']);
+       verifySteps(readback,readback.steps);
      }
      verifyFacts(id,record.facts,subject,load,reviewStage,expectedRebuilt);
      // J-32 requires revocation of the existing session. A separately
