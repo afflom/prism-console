@@ -1,4 +1,4 @@
-import {sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
+import {selfTestImage,sharedExchangeImage,sharedInteractionsImage} from '../verifier/proposal-decisions.mjs';
 import {editorChoicesImage} from '../verifier/editor-choices.mjs';
 import {readerOptions} from './reader-options.mjs';
 import {interactionPolicyImage,sharedEnrollmentImage,streamIssuanceImage,drawerPolicyImage,enrollmentImage,combinedEnrollmentImage,streamSessionImage,streamRetryImage,cutoverImage,stageTransitionImage,stagePlanImage,namespacePageImage,readerSigningImage,readerMediaImage,readerOwnerImage,readerActionsImage,readerResetImage,readerSessionImage,combinedPortsImage,combinedFlowsImage,stagePortsImage,readerFlowImage,sessionPinsImage,combinedSessionImage,displaySessionImage,combinedBrowserImage,browserOrderImage,orderedRefreshImage,namespaceRefresh,stageImage} from '../verifier/signing-journey.mjs';
@@ -13,6 +13,7 @@ import {readContracts} from '../bootstrap/intent-contracts.mjs';
 import {reviewIntentContracts,checkIntentDigests} from '../verifier/intent-contracts.mjs';
 const origin='https://prism.uor.foundation',contracts=readContracts();
 const pins=new Map([
+ ['--self-test',selfTestImage],
  ['--shared-interactions',sharedInteractionsImage],
  ['--shared-exchange',sharedExchangeImage],
  ['--stream-issuance',streamIssuanceImage],
@@ -57,7 +58,7 @@ try{
  for(const [name,pin] of images)await exercise(name,pin);
 }finally{await browser.close()}
 async function exercise(image,pin){
- const name=['interaction-policy','shared-interactions','shared-exchange','stream-issuance','editor-choices','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
+ const name=['self-test','interaction-policy','shared-interactions','shared-exchange','stream-issuance','editor-choices','stream-retry','stream-session','combined-enrollment','enrollment','cutover','drawer-policy','stage-transition','stage-plan','namespace-page','reader-signing'].includes(image)?'reader-media':image;
  const raw=readFileSync('build/'+image+'.json');
  assert.equal(createHash('sha256').update(raw).digest('hex'),pin);
  const bundle=JSON.parse(raw),asset=path=>bundle.assets[path].bodyText;
@@ -74,7 +75,16 @@ async function exercise(image,pin){
  const kernel=await host.decodeKernelBundle(bundle,null,bundle.manifest.sha256,0,new Set(),'fixture');
  kernel.publisherDirectory=fixtureDirectory();
  kernel.compiled={mod:await WebAssembly.compile(kernel.wasmBytes)};
- const module=asset('/manager-app.js')+'\nglobalThis.mediaOwner='+mediaOwner.toString()+';globalThis.independentOwner='+independentOwner.toString()+';globalThis.keySwitch='+keySwitch.toString()+';globalThis.lateReader='+lateReader.toString()+';'+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
+ const intents=image==='self-test'?`
+  const runIntents=async(model,rows)=>{
+   const facts={model,rows};
+   await deskRun('intents',facts,probes);
+   return facts;
+  };
+  const intentFaults=async model=>(await runIntents(model,[])).faults;
+  const applyIntentFaults=async(model,rows)=>(await runIntents(model,rows)).rows;
+ `:'';
+ const module=asset('/manager-app.js')+'\nglobalThis.mediaOwner='+mediaOwner.toString()+';globalThis.independentOwner='+independentOwner.toString()+';globalThis.keySwitch='+keySwitch.toString()+';globalThis.lateReader='+lateReader.toString()+';'+intents+'\nglobalThis.testTable={evaluateDiagnostic,installedInteractions,rowControls,intentFaults,applyIntentFaults};'+
   ((['reader-media','reader-owner','reader-actions','reader-reset','reader-session','combined-ports','combined-flows','stage-ports','reader-flow','session-pins'].includes(name)||name==='combined-session')?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';\nglobalThis.pinProbe='+pinProbe.toString()+';':['combined-session','display-session'].includes(name)?'\nglobalThis.sessionProbe='+sessionProbe.toString()+';':'');
  await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
@@ -88,9 +98,9 @@ async function exercise(image,pin){
  });
  await page.goto(origin+'/#home');
  await page.waitForFunction(()=>globalThis.testTable?.installedInteractions.size>0,null,{timeout:10000});
- const observed=await page.evaluate(model=>{
+ const observed=await page.evaluate(async model=>{
   const {installedInteractions:table,rowControls, intentFaults}=globalThis.testTable;
-  return {rows:[...table].map(([key,{binding,flow}])=>[key,binding,flow]),rowControls,faults:intentFaults(model)};
+  return {rows:[...table].map(([key,{binding,flow}])=>[key,binding,flow]),rowControls,faults:await intentFaults(model)};
  },ui);
  assert.deepEqual(observed.faults,[]);
  assert.deepEqual(observed.rows,ui.interactions.map(b=>[b.target+'.'+b.event,b,ui.interactionFlows[b.operation]]));
@@ -139,37 +149,37 @@ async function exercise(image,pin){
  },ui);
  assert.equal(checked,326);
  console.log(checked,'single listener changes identified by J-13');
- const cases=await page.evaluate(({model,actions,rows})=>{
+ const cases=await page.evaluate(async({model,actions,rows})=>{
   const {installedInteractions:table,rowControls,applyIntentFaults,intentFaults}=globalThis.testTable;
   const original=[...table],out=[];
-  function capture(kind,op){
+  async function capture(kind,op){
    const results=[{id:'untouched',pass:true}];
-   applyIntentFaults(model,results);
-   out.push({kind,op,results});
+   const changed=await applyIntentFaults(model,results);
+   out.push({kind,op,results:changed??results});
   }
   for(const op of actions){
    const matched=original.filter(([,v])=>v.binding.operation===op);
    for(const [key,value] of matched){
     table.set(key,{...value,binding:{...value.binding,event:'changed-event'}});
-    capture('binding',op);
+    await capture('binding',op);
     table.set(key,value);
    }
    for(const [key,value] of matched)table.set(key,{...value,flow:{steps:[]}});
-   capture('flow',op);
+   await capture('flow',op);
    for(const [key] of matched)table.delete(key);
-   capture('absent',op);
+   await capture('absent',op);
    table.clear();
    for(const [key,value] of original)table.set(key,value);
   }
   for(const op of rows){
    const saved=rowControls[op];
    rowControls[op]={steps:[]};
-   capture('row',op);
+   await capture('row',op);
    delete rowControls[op];
-   capture('missingRow',op);
+   await capture('missingRow',op);
    rowControls[op]=saved;
   }
-  if(intentFaults(model).length)throw Error('Listener restoration failed');
+  if((await intentFaults(model)).length)throw Error('Listener restoration failed');
   return out;
  },{model:ui,actions:[...actions],rows:[...rows]});
  assert.equal(cases.length,315);

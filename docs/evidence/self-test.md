@@ -93,3 +93,19 @@ failed model validation. Removing the catch changed the result. Seven
 page cases, 20 stale responses and all ten policy mutations passed.
 Only the exact replacement function and its nested callback receive the
 two new reviews. The parent retains its unresolved literal fallback.
+
+## Independent listener replay
+
+Run `CHROMIUM=/usr/bin/chromium node tests/installed-intents.mjs --self-test`
+and repeat with `--shared-interactions`. On the new image the test invokes
+the served `intents` flow and waits for the resulting faults and journey
+rows before restoring each listener. On each build it checked 163 listeners,
+33 row controls and 326 single listener edits. It rejected 95 omissions
+and attributed all 315 injected faults. Chromium also passed the stale key,
+signer switch, media ownership and overlapping response checks.
+
+`node tests/browser-probes.mjs 8000 build/shared-interactions.json build/self-test.json`
+found no differences in requests, state, storage, return values or errors.
+Of the 2,666 full test invocations on synthetic inputs, six passed every
+journey. The other cases exercised partial failures and early stops. These
+counts describe the comparison fixtures, not live browser journey evidence.
