@@ -45,16 +45,21 @@ export function checkPrivateDir(dir,checkoutRoot){
   return real;
 }
 
-// J-32 names the protocol field in its reviewed public postcondition.
+// J-28 and J-32 name protocol terms in their reviewed public postconditions.
 // Exclude only that entire top-level value from the marker scan. Require
 // canonical bytes so duplicate fields cannot disappear during parsing.
+const publicPostconditions={
+  'J-32-onboarding-oidc-link-and-verify':'67fea621325a28c32ac500a5609a8e50373bd4013adb06f60e097c4f6e700f2a',
+  'J-28-multi-account-oidc-and-chatgpt-mcp-auth':'c3ca79f7b8375e61f19a8c1d1443d2180eb5c50ab8e73f61a6d0a96ee5bc6190',
+};
 function markerInput(text){
-  if(!text.includes('id_token'))return text;
+  if(!text.includes('id_token')&&!text.includes('Bearer'))return text;
   let record;
   try{record=JSON.parse(text)}catch{return text}
-  if(record?.id!=='J-32-onboarding-oidc-link-and-verify'||
+  if(typeof record?.id!=='string'||
+    !Object.hasOwn(publicPostconditions,record.id)||
     typeof record.postcondition!=='string'||
-    sha(record.postcondition)!=='67fea621325a28c32ac500a5609a8e50373bd4013adb06f60e097c4f6e700f2a'||
+    sha(record.postcondition)!==publicPostconditions[record.id]||
     canonical(record)!==text)return text;
   delete record.postcondition;
   return canonical(record);

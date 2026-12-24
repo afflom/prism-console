@@ -2726,4 +2726,21 @@ unaudienced `Bearer uor1.` token (`{publicKeyRaw, iat}`) for
 `POST /graphql`, which `checkInstallationBearer` rejects with `401` on
 bound private installations, leaving `select#ksel` empty and Approve
 disabled. `j28-gateway-capture.mjs` asserts that `observeView` and
-`sealJourneyObservation` fail closed until that source bug is fixed.
+`sealJourneyObservation` fail closed on `ffe562d1`.
+
+`bootstrap/consent-inventory.mjs` rebuilds `build/consent-inventory.json`
+from `ffe562d1` with `{publicKeyRaw,aud:location.origin+'/mcp',iat:...}`
+in `edgeHost[2]`: SHA-256
+`505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e`
+(`8,262,170` bytes, unchanged kernel
+`41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730`,
+source
+`blake3:b60a7e38c24bc3ca8cc4620e2b1b3cd8d06cd4f786e275605d1c84ef1de06e70`).
+`verifier/browser-capture.mjs` (`markerInput`) also excludes the exact
+pinned public `J-28` postcondition string (SHA-256
+`c3ca79f7b8375e61f19a8c1d1443d2180eb5c50ab8e73f61a6d0a96ee5bc6190`) in
+its top-level `postcondition` field only, mirroring `J-32` while keeping
+full secret scanning across all other fields and altered postconditions.
+`tests/j28-gateway-capture.mjs` passes end-to-end on `505676f6` with
+`select#ksel` populated, clean readback, zero leakage, and honest
+isolated reporting (`observed: []`, `37` incomplete, `releaseReady: false`).

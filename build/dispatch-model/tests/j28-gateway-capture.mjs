@@ -37,8 +37,12 @@ const {disposableIssuer}=await load34('tests/disposable-issuer.mjs');
 const {fixtureDirectory}=await load34('tests/runtime.mjs');
 
 const J28_ID='J-28-multi-account-oidc-and-chatgpt-mcp-auth';
-const peerPath=resolve(releaseRoot,'build/peer-inventory.json');
-const bundlePath=existsSync(peerPath)?peerPath:resolve(releaseRoot,'build/inventory-browser.json');
+const CONSENT_SHA256='505676f6b7196727afaf77a95b1e2d3049370a31a2ae2d62794dd8852603620e';
+const bundleFlag=process.argv.indexOf('--bundle');
+const bundlePath=bundleFlag>=0
+  ?resolve(process.argv[bundleFlag+1])
+  :[resolve(releaseRoot,'build/consent-inventory.json'),resolve(releaseRoot,'build/peer-inventory.json'),resolve(releaseRoot,'build/inventory-browser.json')].find(p=>existsSync(p));
+assert.ok(bundlePath&&existsSync(bundlePath),'Missing candidate bundle');
 const bytes=readFileSync(bundlePath),imageSha256=sha(bytes);
 const archive=reconstructParent151();
 const {model,keys}=await disposableIssuer(),{origin}=model,modelBytes=Buffer.from(JSON.stringify(model));
@@ -190,6 +194,7 @@ try{
         return hasOption||(status.length>0&&!status.includes('Checking accounts'));
       });
       kselPopulated=await page.locator('select#ksel').evaluate(el=>Array.from(el.options).some(o=>!o.disabled&&o.value.trim()));
+      if(imageSha256===CONSENT_SHA256)assert.equal(kselPopulated,true,'consent-inventory must populate select#ksel');
       if(kselPopulated){
         await sessionRec.observeView(page,origin,'/oauth/authorize#ksel');
       }else{

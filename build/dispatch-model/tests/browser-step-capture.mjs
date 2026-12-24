@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {canonical} from '../verifier/canonical.mjs';
-import {createSessionRecorder,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
+import {assertRedacted,createSessionRecorder,sealJourneyObservation,sha} from '../verifier/browser-capture.mjs';
 import {browserSteps} from '../verifier/browser-steps.mjs';
 import {providerSelection} from '../verifier/combined-origin.mjs';
 const args=process.argv.slice(2);
@@ -236,6 +236,12 @@ try{
  assert.equal(badLedger.responsesOffLedger,1);
  assert.ok(badLedger.ledgerError);
  assert.equal(badLedger.evidenceForStep(who),null);
+ // assertRedacted allows only the exact pinned J-28 public postcondition field.
+ const j28Spec=graph.find(j=>j.id==='J-28-multi-account-oidc-and-chatgpt-mcp-auth');
+ assertRedacted(canonical({id:j28Spec.id,postcondition:j28Spec.postcondition,observed:{ok:true}}));
+ assert.throws(()=>assertRedacted(canonical({id:j28Spec.id,postcondition:j28Spec.postcondition,observed:{note:'Bearer fake-secret'}})),/credential or token marker/);
+ assert.throws(()=>assertRedacted(canonical({id:j28Spec.id,postcondition:j28Spec.postcondition+' extra',observed:{}})),/credential or token marker/);
+ assert.throws(()=>assertRedacted(canonical({id:'J-01-cold-home-boot',postcondition:j28Spec.postcondition,observed:{}})),/credential or token marker/);
  console.log('Remote gateway observeExchange verified two-subject pairing, redaction, and installation/ledger refusals');
  console.log('Multi-account route, selector and bearer requests verified in intercepted Chromium');
  console.log('Seven observed steps, preview matching and four refusals on intercepted Chromium requests');
