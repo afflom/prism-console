@@ -56,7 +56,7 @@ export async function switchReview({origin,plan,s,raw,receipt}){
    assert.ok((await old.text()).includes(root+'action.mjs'));
    const services=process.argv.includes('--publisher-identity')
      ?await (await import('./publisher-switch-identity.mjs')).switchIdentity({
-       origin,installation:plan.bundleSha256,directory,key:h.servingKey})
+       origin,installation:plan.bundleSha256,directory,key:h.servingKey,privateKey})
      :undefined;
    try{
      const next={archive,candidate:raw,policy,queue,...(services?{identity:services.identity}:{})};
@@ -77,6 +77,13 @@ export async function switchReview({origin,plan,s,raw,receipt}){
        assert.equal((await get(worker,root+'action.mjs')).status,404);
        if(services)await services.active(worker);
      }
+     if(services){
+       // Withdrawing the optional issuer must not change the selected
+       // installation or break the browser's authenticated GraphQL path.
+       state={...next,identity:undefined};
+       await services.graph(publisher);
+       state=next;
+     }
      const rpc=await start().fetch(new Request(origin+'/mcp',{method:'POST',headers:{'content-type':'application/json'},
        body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})}));
      assert.equal(rpc.status,200);
@@ -95,7 +102,7 @@ export async function switchReview({origin,plan,s,raw,receipt}){
        assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(Buffer.from(JSON.parse(archive).assets['/index.html'].bodyBase64,'base64')));
        assert.equal((await get(worker,root+'plan.json')).status,404);
      }
-     if(services)console.log('Verified consent, issuer key publication and removal on warm and cold publisher routes');
+     if(services)console.log('Verified account and admission parity, consent, issuer key publication and removal on warm and cold publisher routes');
      console.log('Verified publisher promotion, warm and cold asset maps, retirement and rollback');
      assert.deepEqual(actual.assets,assets);
      assert.equal(actual.kernelSha256,bundle.manifest.sha256);

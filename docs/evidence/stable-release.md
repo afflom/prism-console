@@ -1566,3 +1566,44 @@ node --max-old-space-size=1850 tests/parent-receiver-control.mjs \
   b49e4ad42f19bc89592e61a5713138e23364fb35c174c02be70caad28fa61a03 \
   ce7fcacdb7e45a832418c19b08820582bdfae9b78de6a276bfdce91c2eca3469
 ```
+
+### Account and graph requests after the signed switch
+
+The private gateway and the reviewed serving route now use the same
+GraphQL handler. With #34 at 20731052, the handler applies to a reviewed
+installation even when the optional issuer is unavailable. The archive
+keeps its original handler. The diagnostic test in #34 covers malformed
+requests, unrecognized keys and a route change during dispatch.
+
+The signed rehearsal exercises the real release entry. On the warm and
+cold publisher instances it checks anonymous account refusal, then uses
+the disposable maintainer's browser signing client to compare the exact
+account and graph evaluation responses over HTTP GraphQL and MCP. It
+checks the subject and the result of evaluating a concern with variables.
+The test repeats these checks after withdrawing the issuer. It does not
+apply the concern. The publisher still verifies the selected distribution
+and the signed queue on each request.
+
+Reproduce with the integrated #34 publisher files and the reviewed
+inventory-browser input. Run from build/dispatch-model with CHROMIUM set.
+
+```sh
+node tests/sdk-measurement-pair.mjs inventory-browser
+node --max-old-space-size=1850 tests/parent-receiver-control.mjs \
+  --measured-runtime --review --delegated --signing --signing-browser \
+  --publisher-switch --publisher-identity --pair \
+  build/inventory-browser.json ../../docs/evidence/inventory-browser-measurement.json \
+  build/measured-inventory-browser.json \
+  f2d080a85569535c09ac5972db1135cccc88dc5972b41549147c4bd13c442f90 \
+  2a16d462dd7c1e0738f081516f68e9d0101f50c9d60407752078fa541e96526e
+```
+
+On 24 December 2026 the isolated Chromium 151.0.7922.34 rehearsal
+passed on the measured 8,291,111-byte installation. It verified 235
+records in groups of 60, 60, 48 and 67. The two account and graph checks
+passed on both instances and after issuer withdrawal. Both instances
+served the expected kernel and all 42 assets. Rollback restored the
+archived index and removed the temporary signing route and issuer keys.
+
+This uses a private ledger and disposable identities. No public holder
+session, production signature or deployment is represented by this run.

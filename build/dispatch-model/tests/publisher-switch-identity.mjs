@@ -5,9 +5,10 @@ import {createHash,randomBytes} from 'node:crypto';
 import {rmSync} from 'node:fs';
 import {disposableIssuer} from './disposable-issuer.mjs';
 import {testAuthorities} from './identity-peers.mjs';
+import {connect} from '../publisher/signing-action.mjs';
 import {grantStorage} from './grant-store.mjs';
 
-export async function switchIdentity({origin,installation,directory,key}){
+export async function switchIdentity({origin,installation,directory,key,privateKey}){
  const {model,keys}=await disposableIssuer();
  const {clients,keys:expected}=model.openid;
  const {subject}=directory.issuedCertificates.find(row=>row.certificate.publicKey.raw===key).certificate;
@@ -28,8 +29,10 @@ export async function switchIdentity({origin,installation,directory,key}){
    return res;
  }
  const publicKeys=async(worker,pin)=>(await (await read(worker,'/.well-known/jwks.json',pin)).json()).keys;
- return {identity,authorize,close:()=>rmSync(tmp,{recursive:true,force:true}),
+ const graph=worker=>checkGraphRoutes(worker,origin,installation,subject,{privateKey,publicKeyRaw:key});
+ return {identity,authorize,graph,close:()=>rmSync(tmp,{recursive:true,force:true}),
    async active(worker){
+     await graph(worker);
      const metadata=await (await read(worker,'/.well-known/openid-configuration',installation)).json();
      assert.equal(metadata.issuer,origin);
      assert.equal(metadata.authorization_endpoint,origin+'/oauth/identity/authorize');
@@ -48,4 +51,34 @@ export async function switchIdentity({origin,installation,directory,key}){
      for(const jwk of expected)assert.ok(!served.some(k=>k.kid===jwk.kid));
    }
  };
+}
+
+// Compare the two read-only GraphQL operations used by the shared machine
+// sweep on the actual selected route, using the signing client's own bearer.
+export async function checkGraphRoutes(worker,origin,installation,subject,custody){
+ async function post(path,headers,body,status){
+   const response=await worker.fetch(new Request(origin+path,{
+     method:'POST',credentials:'omit',redirect:'error',headers,body:JSON.stringify(body)}));
+   assert.equal(response.status,status,path+' '+(body.query??body.params.arguments.query));
+   assert.equal(response.headers.get('x-prism-installation'),installation);
+   assert.equal(response.headers.get('cache-control'),'no-store');
+   return response;
+ }
+ const account='{ userAccount }';
+ const denied=await (await post('/graphql',{'content-type':'application/json'},{query:account},401)).json();
+ assert.equal(denied.error?.code,-32001);
+ const link=connect({origin,custody,async fetch(url,init){
+   assert.equal(url,origin+'/mcp');
+   const envelope=JSON.parse(init.body);
+   const rpc=await post('/mcp',init.headers,envelope,200);
+   const expected=(await rpc.clone().json()).result.structuredContent;
+   const web=await post('/graphql',init.headers,envelope.params.arguments,200);
+   assert.deepEqual(await web.json(),expected);
+   return rpc;
+ }});
+ assert.equal((await link.gql(account)).userAccount.subject,subject);
+ const operation={op:'upsert_concern',prism:'console-ui',payload:{id:'journey',
+   summary:'In-Prism machine journey',pattern:'pat.in-prism-agent-pipelines-and-pods'}};
+ const result=await link.gql('query($o:JSON!){evaluateGraphDelta(operations:$o)}',{o:[operation]});
+ assert.equal(result.evaluateGraphDelta.admissible,true);
 }
