@@ -1,0 +1,163 @@
+{
+  "scope": "Offline replay with the measured 1.52.0 release and pinned public log subset. These concern records define work only. Unsubmitted, unsigned and unactivated. No behavior or deployment proven.",
+  "imageSha256": "06e32b28b66b4cfe79237ef1bcf6b486771159a2598db49d076a2bcca88ca7ac",
+  "logSha256": "a9cdd44c985c0a0d4616eb6e56ca25ef1d030b99ed6a77111fba4bd65e361d14",
+  "operationsFile": "operations.json",
+  "operationsSha256": "22c93489a81eee605f2dbc48b695502c9caf69f4a365e8d301026cb3a4ce126e",
+  "parent": {
+    "uri": "uor://uor/containers",
+    "channel": "stable",
+    "address": "blake3:1a8b52f8dc8cfba3e3a5f5c944d6141b28d166663b890cb7538504b043d9c3d5",
+    "version": "1.52.0",
+    "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"
+  },
+  "targets": [
+    {
+      "id": "foundation-private-directory-continuity",
+      "prism": "uor://uor/prisms/namespace-identity",
+      "operator": "uor://uor/prisms/namespace-identity/operator",
+      "facetBitmask": 4095,
+      "pattern": "pat.oauth-cimd-pkce-full-lifetime-custody",
+      "patternUri": "uor://uor/patterns/validated/oauth-cimd-pkce-full-lifetime-custody",
+      "kappa": "blake3:4c9cd086b7fa5485f5e6fa3882a292d281f9a5e1706dfdc315a062501c74d9db"
+    },
+    {
+      "id": "foundation-transactional-grant-custody",
+      "prism": "uor://uor/prisms/access-control",
+      "operator": "uor://uor/prisms/access-control/operator",
+      "facetBitmask": 4095,
+      "pattern": "pat.algebraic-effect-boundary",
+      "patternUri": "uor://uor/patterns/validated/algebraic-effect-boundary"
+    },
+    {
+      "id": "foundation-independent-patch-admission",
+      "prism": "uor://uor/prisms/release-authority",
+      "operator": "uor://uor/prisms/release-authority/operator",
+      "facetBitmask": 4095,
+      "pattern": "pat.operator-patch-delegation",
+      "patternUri": "uor://uor/patterns/validated/operator-patch-delegation",
+      "kappa": "blake3:aef49c135227c12df807f53b4dc4125bd5b08135296f77d7214e06b6023491ae"
+    }
+  ],
+  "accepted": {
+    "prism_verify_testnet": {
+      "type": "uor.testnet.hoare-witness.v2",
+      "specVersion": "1.52.0",
+      "admissionKernelVersion": "7.9.0",
+      "operationsKappa": "blake3:95f1872c31516f30cd3c390c9ad250ef026c213165083f5bc450b3f923b2dab9",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "ruleTableKappa": "blake3:bbb63d4a87e2ca89a47057a697eb550c36d93e2b832bfd68da18652457f9633d",
+      "eventId": "uor-testnet-1.52.0-0fa173462115f0cd",
+      "ruleTableRankCount": 42,
+      "closureGates": 22,
+      "plantedDefectsCaught": 52,
+      "plantedDefectsTotal": 52,
+      "userAdmissible": true,
+      "allPassed": true,
+      "userContradictions": []
+    },
+    "evaluateGraphDelta": {
+      "type": "uor.graph.delta-verdict.v1",
+      "admissible": true,
+      "simdVerified": true,
+      "kernelSha256": "41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730",
+      "headRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "expectedRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "transitiveClosure": [
+        "access-control",
+        "client",
+        "console-ui",
+        "container-scm",
+        "distribution",
+        "guest-network-authority",
+        "namespace-identity",
+        "object-space-resolver",
+        "otel",
+        "release-authority",
+        "run",
+        "uor-containers"
+      ],
+      "contradictions": [],
+      "patternVerdict": {
+        "scaleInvariant": true,
+        "monotonicImprovement": true,
+        "admissionOperator": "uor://uor/prisms/admission/operator",
+        "antiPatternHits": 0,
+        "registeredPatterns": 73,
+        "inducedInDelta": 0
+      }
+    }
+  },
+  "negative": {
+    "mutation": "The access-control payload receives the D-1 fixture as its bad field.",
+    "prism_verify_testnet": {
+      "type": "uor.testnet.hoare-witness.v2",
+      "specVersion": "1.52.0",
+      "admissionKernelVersion": "7.9.0",
+      "operationsKappa": "blake3:a165d9df34dead7347032c0c03426e87652d98fef3d46b03df0ebbf35472aa6b",
+      "batteryRevision": "blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec",
+      "ruleTableKappa": "blake3:bbb63d4a87e2ca89a47057a697eb550c36d93e2b832bfd68da18652457f9633d",
+      "eventId": "uor-testnet-1.52.0-0fa173462115f0cd",
+      "ruleTableRankCount": 42,
+      "closureGates": 22,
+      "plantedDefectsCaught": 52,
+      "plantedDefectsTotal": 52,
+      "userAdmissible": false,
+      "allPassed": false,
+      "userContradictions": [
+        {
+          "code": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "message": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "prism": "access-control"
+        },
+        {
+          "code": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "message": "Forbidden imperative construct in payload",
+          "prism": "access-control"
+        }
+      ]
+    },
+    "evaluateGraphDelta": {
+      "type": "uor.graph.delta-verdict.v1",
+      "admissible": false,
+      "simdVerified": true,
+      "kernelSha256": "41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730",
+      "headRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "expectedRevision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+      "transitiveClosure": [
+        "access-control",
+        "client",
+        "console-ui",
+        "container-scm",
+        "distribution",
+        "guest-network-authority",
+        "namespace-identity",
+        "object-space-resolver",
+        "otel",
+        "release-authority",
+        "run",
+        "uor-containers"
+      ],
+      "contradictions": [
+        {
+          "code": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "message": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "prism": "access-control"
+        },
+        {
+          "code": "IMPERATIVE_CODE_MUTATION_FORBIDDEN",
+          "message": "Forbidden imperative construct in payload",
+          "prism": "access-control"
+        }
+      ],
+      "patternVerdict": {
+        "scaleInvariant": false,
+        "monotonicImprovement": false,
+        "admissionOperator": "uor://uor/prisms/admission/operator",
+        "antiPatternHits": 2,
+        "registeredPatterns": 73,
+        "inducedInDelta": 0
+      }
+    }
+  }
+}
