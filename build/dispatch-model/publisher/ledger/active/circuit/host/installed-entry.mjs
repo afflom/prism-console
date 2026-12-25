@@ -19,7 +19,7 @@ const fail = (status, error) =>
 
 const inProtected = (p) => PROTECTED.some((r) => p === r || p.startsWith(`${r}/`));
 
-export function install({ assignment, bindings } = {}) {
+export function install({ assignment, bindings, registerCaller } = {}) {
   if (!assignment || typeof assignment !== 'object' || Array.isArray(assignment)) {
     throw new TypeError('Installed assignment is required');
   }
@@ -35,7 +35,7 @@ export function install({ assignment, bindings } = {}) {
     get PRISM_IDENTITY_PEER() { return bindings?.PRISM_IDENTITY_PEER; },
     get PRISM_OPENID() { return bindings?.PRISM_OPENID; },
   });
-  const publisher = openPublisher({ assignment, bindings: publicBindings });
+  const publisher = openPublisher({ assignment, bindings: publicBindings, registerCaller });
   if (!publisher || typeof publisher.fetch !== 'function') {
     throw new TypeError('Publisher controller unavailable');
   }

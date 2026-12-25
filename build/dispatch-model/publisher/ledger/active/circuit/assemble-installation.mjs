@@ -13,8 +13,8 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const TRANSLATOR_INDEX=[
   "import release from './release.mjs';",
   "import {createIngress} from './transport.mjs';",
-  'export function createPublisher({resolve,bindings}){',
-  '  return createIngress({resolve,fallback:request=>release.fetch(request,bindings)});',
+  'export function createPublisher({resolve,bindings,registerCaller}){',
+  '  return createIngress({resolve,registerCaller,fallback:request=>release.fetch(request,bindings)});',
   '}',
   '',
 ].join('\n');

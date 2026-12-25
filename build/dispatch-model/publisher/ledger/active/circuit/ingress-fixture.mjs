@@ -1,6 +1,8 @@
 // Test-only loopback ingress fixture: a publisher-approved issuer device
 // colocated with its grant writer inside one persistent Chromium profile,
 // exposed over a loopback WSS circuit relay to the workerd ingress runtime.
+import {generateKeyPair} from '@libp2p/crypto/keys';
+import {peerIdFromPrivateKey} from '@libp2p/peer-id';
 import {fixtureLog} from './installed-log-fixture.mjs';
 import {pathToFileURL} from 'node:url';
 import { appointmentFixture } from './appointment-fixture.mjs';
@@ -55,15 +57,24 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     try { await relay?.stop(); } catch {}
   };
   try {
-    relay = await createLibp2p({
-      addresses: { listen: ['/ip4/127.0.0.1/tcp/0/tls/ws'] },
-      transports: [webSockets({ https })],
-      connectionEncrypters: [noise()],
-      streamMuxers: [yamux()],
-      services: { identify: identify(), relay: circuitRelayServer() }
-    });
-    const ws = relay.getMultiaddrs().map(String).find(a => a.includes('/tls/ws'));
-    const base = `/dns4/localhost/tcp/${/\/tcp\/(\d+)\//.exec(ws)[1]}/tls/ws/p2p/${relay.peerId}`;
+    const serviceModule = process.env.PRISM_PRIVATE_SERVICE;
+    const identity = serviceModule && await generateKeyPair('Ed25519');
+    const ac = new AbortController();
+    let base;
+    if (serviceModule) {
+      assert.ok(installed);
+      base = '/dns4/localhost/tcp/39046/tls/ws/p2p/' + peerIdFromPrivateKey(identity);
+    } else {
+      relay = await createLibp2p({
+        addresses: { listen: ['/ip4/127.0.0.1/tcp/0/tls/ws'] },
+        transports: [webSockets({ https })],
+        connectionEncrypters: [noise()],
+        streamMuxers: [yamux()],
+        services: { identify: identify(), relay: circuitRelayServer() }
+      });
+      const ws = relay.getMultiaddrs().map(String).find(a => a.includes('/tls/ws'));
+      base = `/dns4/localhost/tcp/${/\/tcp\/(\d+)\//.exec(ws)[1]}/tls/ws/p2p/${relay.peerId}`;
+    }
     ctx = await chromium.launchPersistentContext(join(dir, 'device-browser'), {
       headless: true,
       serviceWorkers: 'block',
@@ -137,7 +148,18 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
           restore=fixtureLog(log,()=>!disconnected && !revoked && current());
         } : undefined
       });
-      if (installed) {
+      if (serviceModule) {
+        const {startPrivateService}=await import(pathToFileURL(serviceModule));
+        const options={assignment:decision.assignment,bindings,identity,tls:https,listen:'/ip4/127.0.0.1/tcp/39046/tls/ws',
+          signal:ac.signal, consent:()=>!closed && !disconnected};
+        if (first) {
+          await assert.rejects(startPrivateService({...options,consent:()=>false}));
+          await assert.rejects(startPrivateService({...options,identity:await generateKeyPair('Ed25519')}));
+          await assert.rejects(startPrivateService({...options,listen:'/ip4/127.0.0.1/tcp/39047/tls/ws'}));
+        }
+        gateway=relay=await startPrivateService(options);
+        assert.equal(gateway.isCurrent(),true);
+      } else if (installed) {
         const {install}=await import(pathToFileURL(installed));
         gateway=install({assignment:decision.assignment,bindings});
       }
@@ -199,6 +221,12 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         await launch.close();
       };
     }, { nomination, storeId, pin, first, base, installed:!!installed, snapshot: JSON.parse(JSON.stringify(bindings)) });
+    if (serviceModule && first) {
+      // Retain the same assigned route past the maximum snapshot lifetime.
+      // Both participants must renew their approval before the first exchange.
+      await new Promise(resolve => setTimeout(resolve, 16000));
+      assert.equal(gateway.isCurrent(),true);
+    }
     if (!installed) {
       const {decision:snapshot,envelope} = decision;
       server = http.createServer(async (req, res) => {
@@ -288,6 +316,11 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       fetch: serviceFetch,
       async disconnect() {
         disconnected = true;
+        if (serviceModule) {
+          assert.equal(gateway.isCurrent(),false);
+          ac.abort();
+          await gateway.stop();
+        }
         await page.evaluate(() => window.__device?.disconnect?.()).catch(() => {});
       },
       close

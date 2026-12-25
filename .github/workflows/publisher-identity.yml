@@ -238,13 +238,13 @@ jobs:
           node assemble-host.mjs "$build" "$host"
           (
             cd "$host"
-            echo 'fe5e2d83f3959add3d86a646e2882381368aea3df1cc8a8bb363344252581c41  SHA256SUMS' | sha256sum --strict --check -
+            echo 'bb03d9ccd9b83ca00d4c10a15ab56729e879887ee43da4882c12acc208507aa9  SHA256SUMS' | sha256sum --strict --check -
             sha256sum --strict --check SHA256SUMS
           )
           (
             cd "$output"
             sha256sum --strict --check SHA256SUMS
-            echo '7e967c3398fba13c733e63a50d264d9e2ed8a267b94b24fed20aea5524951ca7  installation.json' | sha256sum --strict --check -
+            echo '80e40829f255dd0aa9e43fc1e9f0832909a5ffb3597e427993ed48ad7a03ed85  installation.json' | sha256sum --strict --check -
           )
           node installation.test.mjs "$build" "$output"
           worker="$RUNNER_TEMP/issuer-nomination.mjs"
@@ -263,13 +263,18 @@ jobs:
           echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
           installed="$RUNNER_TEMP/installed-prism.mjs"
           node assemble-entry.mjs "$host" "$panel" "$installed"
-          echo "781d36fe2b003051dc5c3a6bdde119f1ec257548d0fffba1e977bd87630e35c4  $installed" | sha256sum --strict --check -
+          echo "0a0fe9fe4b3865fae6ca1ccfca890d45dafcf1b7ae7fc4367b301f7285f7716c  $installed" | sha256sum --strict --check -
+          node assemble-private-service.mjs "$RUNNER_TEMP"
+          echo "ba58fbaf8d3fd4a0c9280e89452a6ea3005dd81b15bb4379bd514ff3f0a5ccfd  $RUNNER_TEMP/prism-private-service.mjs" | sha256sum --strict --check -
+          node --check "$RUNNER_TEMP/prism-private-service.mjs"
           node resolver.test.mjs "$build" "$resolver" "$host/publisher-host.mjs" "$installed"
       - name: Retain the combined Prism publisher module
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-publisher-module-${{ github.sha }}
-          path: ${{ runner.temp }}/installed-prism.mjs
+          path: |
+            ${{ runner.temp }}/installed-prism.mjs
+            ${{ runner.temp }}/prism-private-service.mjs
           if-no-files-found: error
       - name: Retain the integrated issuer for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

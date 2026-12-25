@@ -9,7 +9,7 @@ const [host, panel, output] = process.argv.slice(2);
 assert.ok(host && panel && output && process.argv.length === 5, 'usage: node assemble-entry.mjs HOST PANEL NEWFILE');
 const digest = b => createHash('sha256').update(b).digest('hex');
 const index = readFileSync(join(host, 'SHA256SUMS'));
-assert.equal(digest(index), 'fe5e2d83f3959add3d86a646e2882381368aea3df1cc8a8bb363344252581c41');
+assert.equal(digest(index), 'bb03d9ccd9b83ca00d4c10a15ab56729e879887ee43da4882c12acc208507aa9');
 const source = readFileSync(panel);
 assert.equal(digest(source), '7d5204b0def43d8c036a658af63f29a64faf67b27cf96e71c5fcaa08d850ee10');
 const modules = new Map([['host/public.mjs',source]]);

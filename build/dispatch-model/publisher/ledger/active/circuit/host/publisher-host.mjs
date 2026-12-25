@@ -10,10 +10,10 @@ const json = (status, body) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
-export function openPublisher({ assignment, bindings }) {
+export function openPublisher({ assignment, bindings, registerCaller }) {
   const installed = structuredClone(assignment);
   const resolve = createResolver(installed);
-  const publisher = createPublisher({ resolve, bindings });
+  const publisher = createPublisher({ resolve, bindings, registerCaller });
 
   async function fetch(request) {
     const url = new URL(request.url);

@@ -3,6 +3,7 @@ import {
   startCaller,
   exchange,
   generateKeyPair,
+  peerIdFromPrivateKey,
 } from './entry.mjs';
 import { commissionIssuer } from './commissioning.mjs';
 
@@ -50,7 +51,7 @@ function matchIssuerRoute(request, url) {
   return null;
 }
 
-export function createIngress({ resolve, fallback }) {
+export function createIngress({ resolve, fallback, registerCaller }) {
   if (typeof resolve !== 'function' || typeof fallback !== 'function') {
     throw new TypeError('resolve and fallback must be functions');
   }
@@ -108,7 +109,7 @@ export function createIngress({ resolve, fallback }) {
     }
 
     const timer = setTimeout(() => controller.abort(new Error('Deadline exceeded')), model.deadlineMs);
-    let circuit;
+    let circuit, releaseCaller;
     let closed = false;
 
     const latchClosed = () => {
@@ -135,6 +136,13 @@ export function createIngress({ resolve, fallback }) {
       const privateKey = await raceAbort(generateKeyPair('Ed25519'), signal);
       if (!checkAuthority()) throw new Error('Authority closed');
 
+      if (registerCaller !== undefined) {
+        releaseCaller = registerCaller({
+          peer: peerIdFromPrivateKey(privateKey).toString(),
+          issuer: approval.issuer, relay: approval.relay, current: checkAuthority, signal,
+        });
+        if (typeof releaseCaller !== 'function' || !checkAuthority()) throw new Error('Admission closed');
+      }
       circuit = await raceAbort(
         startCaller({
           privateKey,
@@ -165,6 +173,8 @@ export function createIngress({ resolve, fallback }) {
       if (request.signal) {
         request.signal.removeEventListener('abort', onReqAbort);
       }
+      closed = true;
+      try { releaseCaller?.(); } catch {}
       inflight -= 1;
       if (circuit) {
         try {
