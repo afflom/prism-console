@@ -238,9 +238,19 @@ jobs:
           (
             cd "$output"
             sha256sum --strict --check SHA256SUMS
-            echo '61ab274031901912ff74f767aa900559f356d3b531de50f98a1a548f1279c48b  installation.json' | sha256sum --strict --check -
+            echo '7e967c3398fba13c733e63a50d264d9e2ed8a267b94b24fed20aea5524951ca7  installation.json' | sha256sum --strict --check -
           )
           node installation.test.mjs "$build" "$output"
+          worker="$RUNNER_TEMP/issuer-nomination.mjs"
+          node assemble-nomination.mjs "$build" "$worker"
+          echo "7a0f60b4b991593c2fd891b73c3ac612b8fe1a99b25d7bf56e446d95060312c6  $worker" | sha256sum --strict --check -
+          node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs"
+      - name: Retain the device nomination bootstrap
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-issuer-nomination-${{ github.sha }}
+          path: ${{ runner.temp }}/issuer-nomination.mjs
+          if-no-files-found: error
       - name: Retain the uncommissioned installation for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -257,7 +267,7 @@ jobs:
           ./node_modules/.bin/esbuild ingress/receiver-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/issuer-transport.mjs"
           node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" translator
           cd "$RUNNER_TEMP/edge-review"
-          echo 'c32bac62522d3709a8bc3a432ecccad2120befc816e1d26e6f4752ded7eabf2c  issuer-transport.mjs' | sha256sum --strict --check -
+          echo 'c36aa1aa4b3baf3563a6b8c81b0c546008294607314f1d66812a805ddcae0e0a  issuer-transport.mjs' | sha256sum --strict --check -
           echo '09ffee61458dca428869c3c2f3100fda6ea7785fe6f40ce5fc657f5eec1b5e02  translator-transport.mjs' | sha256sum --strict --check -
           sha256sum --strict --check SHA256SUMS
           echo '8ece17349d2f1a83e4d5f380e94aeecd3d920f26a6cc209cad30495459fa0afd  edge-host.mjs' | sha256sum --strict --check -

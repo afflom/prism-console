@@ -1,3 +1,4 @@
+import { readNomination } from './nomination.mjs';
 import model from './commissioning.json' with { type: 'json' };
 import { prepareIssuer } from './issuer-approval.mjs';
 import { createIssuerPeer, restoreIssuerPeer } from './issuer-key.mjs';
@@ -110,5 +111,57 @@ export async function renewIssuer(input) {
     expiresAt,
   });
   assertBinding(binding, false, snap);
+  return Object.freeze({ issuer: expectedPeer, draft });
+}
+
+export async function enrollNominatedIssuer(input) {
+  if (!input || typeof input !== 'object') throw new TypeError('Invalid enrollment input');
+  const { binding, commissionParticipant, expectedPeer, relay, issuedAt, expiresAt } = input;
+  if (typeof commissionParticipant !== 'function') {
+    throw new TypeError('commissionParticipant must be a function');
+  }
+  if (
+    typeof expectedPeer !== 'string' ||
+    expectedPeer.length === 0 ||
+    expectedPeer.length > MAX_PEER_LEN ||
+    !parsePeer(expectedPeer, true)
+  ) {
+    throw new TypeError('Invalid expectedPeer');
+  }
+  validateTermAndRelay(relay, issuedAt, expiresAt);
+  const snap = assertBinding(binding, true);
+
+  const assertNominatedState = async () => {
+    assertBinding(binding, true, snap);
+    const nomination = await readNomination();
+    assertBinding(binding, true, snap);
+    if (
+      !nomination ||
+      typeof nomination !== 'object' ||
+      nomination.issuer !== expectedPeer ||
+      nomination.pin !== snap.pin ||
+      nomination.storeId !== snap.storeId ||
+      nomination.release !== RELEASE
+    ) {
+      throw new Error('Nomination missing or does not match current binding');
+    }
+  };
+
+  await assertNominatedState();
+
+  const draft = await prepareIssuer({
+    release: RELEASE,
+    pin: snap.pin,
+    storeId: snap.storeId,
+    relay,
+    issuer: expectedPeer,
+    issuedAt,
+    expiresAt,
+  });
+
+  await assertNominatedState();
+  await commissionParticipant(binding, snap.storeId);
+  await assertNominatedState();
+
   return Object.freeze({ issuer: expectedPeer, draft });
 }

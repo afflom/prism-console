@@ -88,3 +88,11 @@ The browser entry point exposes `enrollIssuer` and `renewIssuer`. Both require c
 The publisher independently checks the request and authorizes the route. Only a signed envelope and a matching current publisher decision allow the receiver to start. Load the device with its authorized assignment and the translator with its trusted resolver. The publisher remains responsible for the current decision, actual relay, membership projection and permission withdrawal. The isolated rehearsal compares the browser's exact signing bytes with the publisher's independently reconstructed request.
 
 The installed translator exports `createPublisher({resolve,bindings})` for the host runtime. The public site and discovery requests use the existing signed handler. A protected request cannot use that fallback if issuer resolution fails. Keep the installation inactive until the publisher supplies real approvals and an available participant.
+
+## Propose a browser from Prism
+
+Run `node assemble-nomination.mjs BUILD NEWFILE` here to extend the pinned 1.52.1 bootstrap translator. The module serves one additional GET at `https://prism.uor.foundation/?bootstrap=1&action=issuer-request` after the original bootstrap verifies the active signed release. Other routes keep the previous handler. The module is an optional enrollment step and cannot activate the issuer.
+
+On the chosen device, review the consent text and select **Create private request**. Keep the request private. The page stores a separate non-exportable peer key and its unsigned nomination on this origin. It does not use the account vault. A partial write, a missing key or a different placement stops the flow. Reopening a complete nomination shows the same public device ID.
+
+The receiver's `enrollNominatedIssuer` path checks the nominated device against the independently authorized peer ID, store and placement before commissioning. The browser still needs a current publisher decision, a signed route with an approved relay and explicit consent to run. A nomination must never supply its own approval.
