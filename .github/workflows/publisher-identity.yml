@@ -321,7 +321,10 @@ jobs:
           node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" translator
           cd "$RUNNER_TEMP/edge-review"
           echo 'c36aa1aa4b3baf3563a6b8c81b0c546008294607314f1d66812a805ddcae0e0a  issuer-transport.mjs' | sha256sum --strict --check -
-          echo '09ffee61458dca428869c3c2f3100fda6ea7785fe6f40ce5fc657f5eec1b5e02  translator-transport.mjs' | sha256sum --strict --check -
+          # The host manifest and installation inventory above already pin these files.
+          # Compare independent builds with those exact bytes to prevent checksum drift.
+          cmp translator-transport.mjs "$RUNNER_TEMP/issuer-host/installation/translator/transport.mjs"
+          cmp issuer-transport.mjs "$RUNNER_TEMP/issuer-host/installation/device/receiver.mjs"
           sha256sum --strict --check SHA256SUMS
           echo '8ece17349d2f1a83e4d5f380e94aeecd3d920f26a6cc209cad30495459fa0afd  edge-host.mjs' | sha256sum --strict --check -
           node --check edge-host.mjs
