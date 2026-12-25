@@ -125,6 +125,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  if(ingress)t.diagnostic('Issuer request channel over Noise to the combined browser participant');
  else if(edge)t.diagnostic('Edge runtime with independent connections to a persistent browser writer');
  else if(circuit&&!device)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
+ const peer = {};
  let db,writer,service,pin,revoked=false,writerApproved=true;
  const shutdown=async()=>{await service?.close();await writer?.close();await db?.close()};
  t.after(async()=>{try{await shutdown()}finally{rmSync(dir,{recursive:true,force:true})}});
@@ -161,7 +162,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
     issuer:publisher,subject,publicKey:{raw:account.publicKeyRaw},role:'maintainer',revoked
    }}]});
   }};
-  service=ingress?await (await import('./circuit/ingress-fixture.mjs')).ingressFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
+  service=ingress?await (await import('./circuit/ingress-fixture.mjs')).ingressFixture({peer,files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
     device?await (await import('./circuit/device-fixture.mjs')).deviceFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
     edge?await (await import('./circuit/edge-fixture.mjs')).edgeFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
   assert.equal(service.origin,origin);

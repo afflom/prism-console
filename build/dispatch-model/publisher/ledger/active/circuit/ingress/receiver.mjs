@@ -1,13 +1,13 @@
+import { restoreIssuerPeer } from './issuer-key.mjs'
 import model from './model.json' with { type: 'json' }
-import { startIssuer, serve, approveIssuer, peerIdFromPrivateKey } from './entry.mjs'
+import { startIssuer, serve, peerIdFromPrivateKey } from './entry.mjs'
 
-const RELEASE = 'feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb'
-const KEYS = ['release', 'keyid', 'pin', 'storeId', 'digest']
+import { commissionIssuer } from './commissioning.mjs'
 
-export async function openReceiver ({ device, binding, privateKey, envelope, currentHead, isApproved }) {
+export async function openReceiver ({ device, binding, envelope, readDecision }) {
   let closed = false
   let circuit = null
-  let approval = null
+  let approval, isApproved
   let issuerId = null
   const ac = new AbortController()
   const shut = () => {
@@ -17,21 +17,9 @@ export async function openReceiver ({ device, binding, privateKey, envelope, cur
     try { Promise.resolve(circuit?.stop()).catch(() => {}) } catch {}
     try { Promise.resolve(device.close()).catch(() => {}) } catch {}
   }
-  const readHead = () => {
-    try {
-      const h = currentHead()
-      if (h === null || typeof h !== 'object') throw new Error('No current head')
-      const keys = Object.keys(h)
-      if (keys.length !== KEYS.length || KEYS.some(k => !keys.includes(k))) throw new Error('Invalid head')
-      if (h.release !== RELEASE) throw new Error('Release mismatch')
-      return h
-    } catch (err) { shut(); throw err }
-  }
   const check = () => {
     if (closed) return false
     try {
-      readHead()
-      if (!approval || approval.isCurrent() !== true) throw new Error('Approval withdrawn')
       if (isApproved() !== true) throw new Error('Consent withdrawn')
       if (device.origin !== model.origin) throw new Error('Origin mismatch')
       if (binding.pin !== approval.pin) throw new Error('Pin mismatch')
@@ -51,9 +39,12 @@ export async function openReceiver ({ device, binding, privateKey, envelope, cur
     await serve(stream, device, check)
   }
   try {
-    readHead()
-    approval = await approveIssuer(envelope, readHead)
+    const session = await commissionIssuer({envelope, readDecision})
+    approval = session.approval
+    isApproved = session.isApproved
     if (!approval || approval.isCurrent() !== true || isApproved() !== true) throw new Error('Not approved')
+    if (!check()) throw new Error('Unauthorized')
+    const privateKey = await restoreIssuerPeer({storeId: approval.storeId, expectedPeer: approval.issuer, isCurrent: check})
     issuerId = peerIdFromPrivateKey(privateKey).toString()
     if (issuerId !== approval.issuer) throw new Error('Issuer mismatch')
     if (!check()) throw new Error('Unauthorized')

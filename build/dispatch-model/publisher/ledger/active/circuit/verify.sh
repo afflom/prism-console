@@ -58,6 +58,8 @@ mkdir -p build
 node --test negative.test.mjs approval.test.mjs draft.test.mjs ingress/*.test.mjs
 timeout 30s node --dns-result-order=ipv4first smoke.mjs
 timeout 45s node --dns-result-order=ipv4first browser-smoke.mjs
+./node_modules/.bin/esbuild ingress/issuer-key.mjs --bundle --minify --platform=browser --format=esm --target=es2022 --outfile=build/key-test.mjs
+timeout 40s node issuer-key.test.mjs
 node --test ../issuer-device.test.mjs
 PRISM_ISSUER_DEVICE_TEST=1 timeout 90s node ../participant.test.mjs "$BUILD"
 PRISM_CIRCUIT_TEST=1 timeout 90s node --dns-result-order=ipv4first ../participant.test.mjs "$BUILD"

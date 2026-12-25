@@ -1,3 +1,4 @@
+import policy from './ingress/commissioning.json' with {type:'json'};
 import { prepareIssuer } from './ingress/issuer-approval.mjs';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { prepareRoute } from './draft.mjs';
@@ -21,5 +22,11 @@ export async function fixtureApproval({ relay, writer, storeId, pin, issuer }) {
   const sig = sign(null, signingBytes(), privateKey).toString('base64');
   const envelope = { payloadType, payload, signatures: [{ keyid, sig }] };
   const head = { keyid, release: RELEASE, digest, pin, storeId };
-  return { envelope, head };
+  if (!issuer) return { envelope, head };
+  const {publisher,namespace,origin,service,release,protocol,scope,visibility,writersPerRecord}=policy;
+  const decision = {
+    publisher,namespace,origin,service,release,protocol,scope,visibility,writersPerRecord,
+    status:'approved',issuedAt,expiresAt,revision:'a'.repeat(64),head
+  };
+  return { envelope, head, decision };
 }

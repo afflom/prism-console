@@ -237,8 +237,8 @@ jobs:
           ./node_modules/.bin/esbuild ingress/receiver-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/issuer-transport.mjs"
           node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" translator
           cd "$RUNNER_TEMP/edge-review"
-          echo '170b2e8596bcd8fe17aead2e5d3bac20d68c790536c3b7034bbff7e63db159da  issuer-transport.mjs' | sha256sum --strict --check -
-          echo 'b75c8fd1b113427ca5e22e84442869f4c5ab9f71836df80767ccff123791b1bd  translator-transport.mjs' | sha256sum --strict --check -
+          echo 'd4a3a4b4bd8691cd940ecc6a2b0b1e177a63b71e6adc6ce85f7387b51ca734ae  issuer-transport.mjs' | sha256sum --strict --check -
+          echo '09ffee61458dca428869c3c2f3100fda6ea7785fe6f40ce5fc657f5eec1b5e02  translator-transport.mjs' | sha256sum --strict --check -
           sha256sum --strict --check SHA256SUMS
           echo '8ece17349d2f1a83e4d5f380e94aeecd3d920f26a6cc209cad30495459fa0afd  edge-host.mjs' | sha256sum --strict --check -
           node --check edge-host.mjs

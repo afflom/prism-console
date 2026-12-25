@@ -53,9 +53,9 @@ const ingress = createIngress({
       if (!res.ok) throw Error('Missing fixture');
       return res.json();
     };
-    const head = await read('/current');
+    const decision = await read('/current');
     const envelope = await read('/route');
-    return {envelope,currentHead:()=>head,isApproved:()=>!signal.aborted};
+    return {envelope,readDecision:()=>signal.aborted ? null : decision};
   },
   fallback:()=>json({error:'unexpected fallback'},500)
 });

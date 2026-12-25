@@ -2,12 +2,10 @@ import model from './model.json' with { type: 'json' };
 import {
   startCaller,
   exchange,
-  approveIssuer,
   generateKeyPair,
 } from './entry.mjs';
+import { commissionIssuer } from './commissioning.mjs';
 
-const RELEASE = 'feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb';
-const HEAD_KEYS = ['release', 'keyid', 'pin', 'storeId', 'digest'];
 const EXPECTED_ORIGIN = new URL(model.origin);
 
 function jsonError(status, error) {
@@ -18,16 +16,6 @@ function jsonError(status, error) {
       'cache-control': 'no-store',
     },
   });
-}
-
-function isValidHead(head) {
-  if (!head || typeof head !== 'object' || Array.isArray(head)) return false;
-  const keys = Object.keys(head);
-  if (keys.length !== HEAD_KEYS.length) return false;
-  for (const k of HEAD_KEYS) {
-    if (!Object.hasOwn(head, k) || typeof head[k] !== 'string' || !head[k]) return false;
-  }
-  return head.release === RELEASE;
 }
 
 function raceAbort(promise, signal) {
@@ -98,8 +86,10 @@ export function createIngress({ resolve, fallback }) {
       return fallback(request);
     }
 
-    if (request.headers.has("origin") && request.headers.get("origin") !== EXPECTED_ORIGIN.origin) return jsonError(403, "Invalid origin");
-    if (request.signal.aborted) return jsonError(503, "Service unavailable");
+    if (request.headers.has('origin') && request.headers.get('origin') !== EXPECTED_ORIGIN.origin) {
+      return jsonError(403, 'Invalid origin');
+    }
+    if (request.signal.aborted) return jsonError(503, 'Service unavailable');
     if (inflight >= model.maxInflight) {
       return jsonError(503, 'Service unavailable');
     }
@@ -128,55 +118,12 @@ export function createIngress({ resolve, fallback }) {
 
     try {
       const resolved = await raceAbort(Promise.resolve().then(() => resolve(signal)), signal);
-      if (
-        !resolved ||
-        typeof resolved !== 'object' ||
-        typeof resolved.currentHead !== 'function' ||
-        typeof resolved.isApproved !== 'function'
-      ) {
-        throw new Error('Invalid authority resolver');
-      }
-
-      const { envelope, currentHead, isApproved } = resolved;
-
-      const readHead = () => {
-        if (closed || signal.aborted) return null;
-        try {
-          if (isApproved() !== true) {
-            closed = true;
-            return null;
-          }
-          const head = currentHead();
-          if (!isValidHead(head)) {
-            closed = true;
-            return null;
-          }
-          return head;
-        } catch {
-          closed = true;
-          return null;
-        }
-      };
-
-      const approval = await raceAbort(approveIssuer(envelope, readHead), signal);
-      if (
-        !approval ||
-        typeof approval !== 'object' ||
-        typeof approval.issuer !== 'string' ||
-        !approval.issuer ||
-        typeof approval.relay !== 'string' ||
-        !approval.relay ||
-        typeof approval.isCurrent !== 'function'
-      ) {
-        throw new Error('Invalid issuer approval');
-      }
+      const { approval, isApproved } = await raceAbort(commissionIssuer(resolved), signal);
 
       const checkAuthority = () => {
-        if (closed || signal.aborted) return false;
+        if (closed || signal.aborted) return latchClosed();
         try {
           if (isApproved() !== true) return latchClosed();
-          if (!readHead()) return latchClosed();
-          if (approval.isCurrent() !== true) return latchClosed();
           return true;
         } catch {
           return latchClosed();

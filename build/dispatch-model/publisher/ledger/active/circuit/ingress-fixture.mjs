@@ -30,7 +30,7 @@ const MIME = {
 };
 const bundle = fs.readFileSync(new URL('./build/ingress.mjs', import.meta.url), 'utf8');
 
-export async function ingressFixture({ files, dir, storeId, pin, first, current, bindings }) {
+export async function ingressFixture({ files, dir, storeId, pin, first, current, bindings, peer }) {
   const https = { cert: fs.readFileSync(process.env.TEST_CERT), key: fs.readFileSync(process.env.TEST_KEY) };
   const spki = createHash('sha256')
     .update(new X509Certificate(https.cert).publicKey.export({ type: 'spki', format: 'der' }))
@@ -94,10 +94,12 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     let decision;
     await page.exposeFunction('__decision',async issuer=>{
       assert.ok(!decision);
+      if (first) peer.id = issuer;
+      assert.equal(issuer,peer.id);
       decision=await fixtureApproval({relay:base,issuer,storeId,pin});
       return decision;
     });
-    await page.evaluate(async ({ storeId, pin, first, base, snapshot }) => {
+    await page.evaluate(async ({ storeId, pin, first, expected, snapshot }) => {
       const live = { ...snapshot };
       let current = true;
       window.__sync = (snap, cur) => {
@@ -125,25 +127,23 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       };
       const { commissionParticipant } = await import('/participant.mjs');
       const { openIssuerDevice } = await import('/issuer-device.mjs');
-      const { openReceiver, generateKeyPair, peerIdFromPrivateKey } = await import('/bundle.mjs');
+      const { openReceiver, createIssuerPeer } = await import('/bundle.mjs');
       if (first) await commissionParticipant(binding, storeId);
       const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
       window.__device = await openIssuerDevice({ binding, bindings: live, wasmBytes });
-      const ik = await generateKeyPair('Ed25519');
-      const id = peerIdFromPrivateKey(ik).toString();
-      const {head,envelope} = await window.__decision(id);
+      const id = first ? await createIssuerPeer({storeId,firstUse:()=>current && binding.isFirstUse(storeId)}) : expected;
+      const {decision,envelope} = await window.__decision(id);
       const receiver = await openReceiver({
-        device: window.__device, binding, privateKey: ik, envelope,
-        currentHead: () => current ? head : null,
-        isApproved: () => current
+        device: window.__device, binding, envelope,
+        readDecision: () => current ? decision : null
       });
       window.__stop = async () => {
         current = false;
         await receiver.close();
       };
-    }, { storeId, pin, first, base, snapshot: JSON.parse(JSON.stringify(bindings)) });
+    }, { storeId, pin, first, expected:peer.id, snapshot: JSON.parse(JSON.stringify(bindings)) });
 
-    const {head,envelope} = decision;
+    const {decision:snapshot,envelope} = decision;
     server = http.createServer(async (req, res) => {
       try {
         if (req.method === 'GET' && ['/current','/route'].includes(req.url)) {
@@ -153,7 +153,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
             return;
           }
           res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify(req.url === '/current' ? head : envelope));
+          res.end(JSON.stringify(req.url === '/current' ? snapshot : envelope));
           return;
         }
         res.writeHead(404).end();

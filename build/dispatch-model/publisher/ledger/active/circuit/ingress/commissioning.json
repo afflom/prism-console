@@ -1,0 +1,23 @@
+{
+  "type":"uor.prism.issuer-commission.v1",
+  "publisher":"uor://uor.foundation",
+  "namespace":"uor://uor/containers",
+  "origin":"https://prism.uor.foundation",
+  "service":"oauth.issuer",
+  "release":"feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb",
+  "protocol":"/uor/prism/issuer/1.0.0",
+  "scope":["oauth.token","mcp.authenticated"],
+  "visibility":"private",
+  "writersPerRecord":1,
+  "admission":{"op":"compose","steps":[
+    {"op":"eq","path":"publisherMatches","value":true},
+    {"op":"eq","path":"releaseMatches","value":true},
+    {"op":"eq","path":"routeMatches","value":true},
+    {"op":"eq","path":"scopeMatches","value":true},
+    {"op":"eq","path":"storageMatches","value":true},
+    {"op":"eq","path":"active","value":true},
+    {"op":"eq","path":"withinTerm","value":true},
+    {"op":"eq","path":"current","value":true}
+  ]},
+  "public":{"fields":[],"events":[]}
+}

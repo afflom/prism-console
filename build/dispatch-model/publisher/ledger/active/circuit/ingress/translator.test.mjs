@@ -36,7 +36,7 @@ const assert503NoStoreJson = async (res) => {
 
 test('createIngress returns frozen host with fetch', () => {
   const host = createIngress({
-    resolve: async () => ({ envelope: null, currentHead: 'h1', isApproved: false }),
+    resolve: async () => ({ envelope: null, readDecision: () => null }),
     fallback: async () => new Response('ok'),
   });
   assert.equal(Object.isFrozen(host), true);
@@ -78,7 +78,7 @@ test('rejects wrong origins and never calls fallback or resolve', async () => {
   const host = createIngress({
     resolve: async () => {
       resolveCalls += 1;
-      return { envelope: { head: 'h1' }, currentHead: 'h1', isApproved: true };
+      return { envelope: { head: 'h1' }, readDecision: () => ({status:'approved'}) };
     },
     fallback: async () => {
       fallbackCalls += 1;
@@ -106,9 +106,9 @@ test('rejects wrong origins and never calls fallback or resolve', async () => {
 test('returns 503 no-store JSON when resolve throws, is untrusted, unapproved, or stale', async () => {
   const cases = [
     async () => { throw new Error('resolver failed'); },
-    async () => ({ envelope: null, currentHead: 'head-1', isApproved: true }),
-    async () => ({ envelope: { head: 'head-1', release: 'head-1' }, currentHead: () => null, isApproved: () => false }),
-    async () => ({ envelope: { head: 'head-old', release: 'head-old' }, currentHead: () => ({release:"stale",keyid:"x",pin:"x",digest:"x",storeId:"x"}), isApproved: () => true }),
+    async () => ({ envelope: null, readDecision: 'untrusted' }),
+    async () => ({ envelope: { head: 'head-1', release: 'head-1' }, readDecision: () => ({status:'withdrawn'}) }),
+    async () => ({ envelope: { head: 'head-old', release: 'head-old' }, readDecision: () => ({release:"stale"}) }),
   ];
 
   for (const resolveFn of cases) {
