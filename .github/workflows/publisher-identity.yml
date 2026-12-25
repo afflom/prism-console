@@ -233,8 +233,14 @@ jobs:
         run: |
           set -euo pipefail
           build="$RUNNER_TEMP/replay-1521"
-          output="$RUNNER_TEMP/issuer-installation"
-          node assemble-installation.mjs "$build" "$output"
+          host="$RUNNER_TEMP/issuer-host"
+          output="$host/installation"
+          node assemble-host.mjs "$build" "$host"
+          (
+            cd "$host"
+            echo '08fbd0a048772f8c82efa1d46ee96fc39001ce5ce231e1a82b53235ded6a6abb  SHA256SUMS' | sha256sum --strict --check -
+            sha256sum --strict --check SHA256SUMS
+          )
           (
             cd "$output"
             sha256sum --strict --check SHA256SUMS
@@ -244,30 +250,33 @@ jobs:
           worker="$RUNNER_TEMP/issuer-nomination.mjs"
           node assemble-nomination.mjs "$build" "$worker"
           echo "7a0f60b4b991593c2fd891b73c3ac612b8fe1a99b25d7bf56e446d95060312c6  $worker" | sha256sum --strict --check -
-          review="$RUNNER_TEMP/issuer-appointment.mjs"
-          ./node_modules/.bin/esbuild ingress/appointment-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$review"
+          review="$host/review.mjs"
           echo "5efbd03c192b9fc881f551fc3bf97f631e9ac6729edba21b31e0065d194af393  $review" | sha256sum --strict --check -
-          launch="$RUNNER_TEMP/issuer-launch.mjs"
-          ./node_modules/.bin/esbuild ingress/launch.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$launch"
+          launch="$host/launch.mjs"
           echo "a07358b9ab7da62309f35c189a21e20b855299814d2461f51c228a47e1ff39b7  $launch" | sha256sum --strict --check -
           node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs" "$review" "$launch"
-          resolver="$RUNNER_TEMP/issuer-resolver.mjs"
-          node assemble-resolver.mjs "$build" "$resolver"
+          resolver="$host/resolver.mjs"
           echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
-          node resolver.test.mjs "$build" "$resolver"
+          node resolver.test.mjs "$build" "$resolver" "$host/publisher-host.mjs"
+      - name: Retain the integrated issuer for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-issuer-host-${{ github.sha }}
+          path: ${{ runner.temp }}/issuer-host
+          if-no-files-found: error
       - name: Retain the unsigned issuer appointment module
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-issuer-appointment-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/issuer-appointment.mjs
-            ${{ runner.temp }}/issuer-launch.mjs
+            ${{ runner.temp }}/issuer-host/review.mjs
+            ${{ runner.temp }}/issuer-host/launch.mjs
           if-no-files-found: error
       - name: Retain the inactive publisher resolver for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-issuer-resolver-${{ github.sha }}
-          path: ${{ runner.temp }}/issuer-resolver.mjs
+          path: ${{ runner.temp }}/issuer-host/resolver.mjs
           if-no-files-found: error
       - name: Retain the device nomination bootstrap
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -279,7 +288,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-issuer-installation-${{ github.sha }}
-          path: ${{ runner.temp }}/issuer-installation
+          path: ${{ runner.temp }}/issuer-host/installation
           if-no-files-found: error
       - name: Assemble the private edge issuer for review
         working-directory: build/dispatch-model/publisher/ledger/active/circuit

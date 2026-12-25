@@ -33,9 +33,9 @@ cleanup() {
     "$TEMP/test.log"; do
     if [ -f "$f" ]; then unlink "$f"; fi
   done
-  if [ -d "$TEMP/installation" ]; then
-    find "$TEMP/installation" -type f -delete
-    find "$TEMP/installation" -depth -type d -empty -delete
+  if [ -d "$TEMP/host" ]; then
+    find "$TEMP/host" -type f -delete
+    find "$TEMP/host" -depth -type d -empty -delete
   fi
   if [ -d "$TEMP/dist" ]; then rmdir "$TEMP/dist"; fi
   if [ -d "$TEMP" ]; then rmdir "$TEMP"; fi
@@ -44,10 +44,11 @@ trap cleanup EXIT
 
 cp "$TEST_CERT" "$TEMP/local.crt"
 if [ "${PRISM_INGRESS_TEST:-}" = 1 ]; then
-  node assemble-installation.mjs "$BUILD" "$TEMP/installation"
-  (cd "$TEMP/installation" && sha256sum --strict --check SHA256SUMS >/dev/null)
-  cp "$TEMP/installation/device/receiver.mjs" build/ingress.mjs
+  node assemble-host.mjs "$BUILD" "$TEMP/host"
+  (cd "$TEMP/host" && sha256sum --strict --check SHA256SUMS >/dev/null)
+  cp "$TEMP/host/installation/device/receiver.mjs" build/ingress.mjs
   ./node_modules/.bin/esbuild ingress/launch-fixture-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile=build/launch-fixture.mjs
+  export PRISM_COMPOSED_REVIEW="$TEMP/host"
   cp ingress/rehearsal.mjs ingress/edge.capnp "$TEMP/"
 else
   node assemble-edge.mjs "$BUILD" "$TEMP/dist"

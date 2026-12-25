@@ -6,9 +6,9 @@ const config :Workerd.Config = (
     compatibilityDate = "2026-12-23",
     modules = [
      (name = "edge.mjs", esModule = embed "rehearsal.mjs"),
-     (name = "index.mjs", esModule = embed "installation/translator/index.mjs"),
-     (name = "release.mjs", esModule = embed "installation/translator/release.mjs"),
-     (name = "transport.mjs", esModule = embed "installation/translator/transport.mjs")
+     (name = "index.mjs", esModule = embed "host/installation/translator/index.mjs"),
+     (name = "release.mjs", esModule = embed "host/installation/translator/release.mjs"),
+     (name = "transport.mjs", esModule = embed "host/installation/translator/transport.mjs")
     ]
   )),
   (name = "internet", network = (

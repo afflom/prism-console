@@ -1,3 +1,5 @@
+import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
@@ -144,6 +146,13 @@ test('createResolver enforces fresh signed issuer head across empty, approved, a
     return origFetch(input, init);
   });
 
+  const {openPublisher}=await import(pathToFileURL(path.resolve(process.argv[4])).href);
+  const app=openPublisher({assignment,bindings:{}});
+  const endpoint=model.origin+'/.well-known/prism/issuer-head';
+  const query=()=>app.fetch(new Request(endpoint));
+  const read=await browserReader(t,app);
+  assert.equal(await read(decision.revision),null);
+  assert.equal((await query()).status,404);
   const resolve = createResolver(assignment);
   const expected = await resolveAssignment({assignment,readVerifiedHead: () => publicHead});
 
@@ -153,6 +162,13 @@ test('createResolver enforces fresh signed issuer head across empty, approved, a
   mockEntries.set(approved.id, approved.row);
   mockIds = [approved.id];
 
+  assert.deepEqual(await read(decision.revision),publicHead);
+  assert.equal(await read(sha('different')),null);
+  const approvedResponse=await query();
+  assert.equal(approvedResponse.status,200);
+  assert.equal(approvedResponse.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await approvedResponse.json(),publicHead);
+  assert.equal((await app.fetch(new Request(endpoint+'?extra=1'))).status,400);
   const resolved = await resolve();
   assert.deepStrictEqual(resolved.envelope, expected.envelope);
   assert.deepStrictEqual(resolved.readDecision(), expected.readDecision());
@@ -160,6 +176,63 @@ test('createResolver enforces fresh signed issuer head across empty, approved, a
   const revoked = signRekorEntry({ ...publicHead, status: 'revoked' }, 1002);
   mockEntries.set(revoked.id, revoked.row);
   mockIds = [approved.id, revoked.id];
+  assert.equal(await read(decision.revision),null);
+  assert.equal((await query()).status,404);
+  assert.equal((await app.fetch(new Request(model.origin+'/.well-known/oauth-authorization-server'))).status,200);
+  assert.equal((await app.fetch(new Request(model.origin+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=authorization_code&code=offline-fixture'}))).status,503);
 
   await assert.rejects(() => resolve());
 });
+
+async function browserReader(t, app) {
+  const ORIGIN = 'https://prism.uor.foundation';
+  const src = readFileSync(path.join(path.dirname(process.argv[4]), 'issuer-status.mjs'), 'utf8');
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ offline: true, serviceWorkers: 'block' });
+  const unexpected = [];
+
+  t.after(async () => {
+    await context.close();
+    await browser.close();
+    assert.deepStrictEqual(unexpected, []);
+  });
+
+  await context.route('**/*', async (route) => {
+    const req = route.request();
+    const url = req.url();
+    const u = new URL(url);
+    if (url === `${ORIGIN}/`) {
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
+    }
+    if (url === `${ORIGIN}/issuer-status.mjs`) {
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: src });
+    }
+    if (u.origin === ORIGIN && u.pathname === '/.well-known/prism/issuer-head') {
+      const h = req.headers();
+      assert.strictEqual(req.method(), 'GET');
+      assert.strictEqual(u.search, '');
+      assert.strictEqual(h.authorization, undefined);
+      assert.strictEqual(h.cookie, undefined);
+      const res = await app.fetch(new Request(url));
+      return route.fulfill({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()),
+      });
+    }
+    unexpected.push(`${req.method()} ${url}`);
+    return route.abort();
+  });
+
+  const page = await context.newPage();
+  await page.goto(`${ORIGIN}/`);
+
+  return async function read(revision) {
+    const out = await page.evaluate(async (rev) => {
+      const { readInstalledHead } = await import('https://prism.uor.foundation/issuer-status.mjs');
+      return readInstalledHead(rev, new AbortController().signal);
+    }, revision);
+    assert.deepStrictEqual(unexpected, []);
+    return out;
+  };
+}

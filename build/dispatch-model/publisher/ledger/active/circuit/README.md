@@ -120,3 +120,11 @@ The measured host calls `launchIssuer` only after the operator agrees to run the
 The launcher compares the appointment to the local peer and placement and holds an exclusive browser lock for the lifetime of the writer. First use requires a separate authorization to commission that specific store and revision. A restart opens the existing grant store only. Loss of consent, withdrawal, or closing the page stops the receiver and releases the lock. This device has no automatic fallback writer.
 
 The isolated ingress rehearsal now creates the nomination inside the persistent browser, compares the original device and store across restarts, checks the independent route and runs the issuer using this launcher. Relay, appointments and membership are test fixtures. This module is not a standalone deployment.
+
+## Build and test the host
+
+From the circuit directory run `node assemble-host.mjs BUILD NEWDIR`. Supply the same reconstructed 1.52.1 build used by the nomination and resolver checks. Verify the resulting SHA256SUMS from inside NEWDIR. The review package contains the browser runtime, private publisher adapter, and the modules they import. It contains no assignment. Keep the server-side publisher and resolver separate from the modules served to a participant.
+
+The device fetches only the current approval at `/.well-known/prism/issuer-head` with no cookies, authorization header, query or referrer. The publisher verifies its installed revision against the signed release and ledger. The browser compares that public record with its private assignment. It rejects redirected, stale, oversized or malformed responses. The decision refresh runs every ten seconds with a maximum age of fifteen seconds. The host supplies a current membership projection for each directory read. No membership or grant data belongs in the public response.
+
+The resolver test exercises this HTTP path through a disposable browser and simulated signed log. The isolated issuer exercise uses these same packaged browser modules with a private writer, an actual test relay and the signed release kernel. Production approval, delivery of a private assignment, and a live participant remain separate steps.

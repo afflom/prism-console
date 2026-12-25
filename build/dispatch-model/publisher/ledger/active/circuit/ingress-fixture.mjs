@@ -81,11 +81,23 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       const reply = await globalThis.fetch(new Request(url, { method, headers, body: body ?? undefined }));
       return { status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() };
     });
+    const pkg=process.env.PRISM_COMPOSED_REVIEW;
+    let decision;
+    const publicModules=new Set(['/issuer-status.mjs','/device-host.mjs','/review.mjs','/launch.mjs','/installation/device/receiver.mjs',
+      ...[...files.keys()].map(k=>'/installation/device/'+k)]);
     await ctx.route('**/*', route => {
       const u = new URL(route.request().url());
       if (u.origin !== ORIGIN) return route.abort();
+      if (u.pathname === '/.well-known/prism/issuer-head') {
+        assert.equal(route.request().method(), 'GET');
+        assert.equal(u.search,'');
+        if (!decision || !current() || disconnected || revoked) return route.fulfill({status:404,body:''});
+        return route.fulfill({status:200,headers:{'content-type':'application/json','cache-control':'no-store'},
+          body:JSON.stringify(decision.publicHead)});
+      }
       if (u.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
-      if (u.pathname === '/launch.mjs') return route.fulfill({status:200,contentType:'text/javascript',
+      if(publicModules.has(u.pathname)) return route.fulfill({status:200,contentType:MIME[u.pathname.split('.').pop()],body:fs.readFileSync(join(pkg,u.pathname.slice(1)))});
+      if (u.pathname === '/nominate.mjs') return route.fulfill({status:200,contentType:'text/javascript',
         body:fs.readFileSync(new URL('./build/launch-fixture.mjs',import.meta.url),'utf8')});
       if (u.pathname === '/bundle.mjs') return route.fulfill({ status: 200, contentType: 'text/javascript', body: bundle });
       const body = files.get(u.pathname.slice(1));
@@ -94,7 +106,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     });
     await page.goto(`${ORIGIN}/`);
     const nomination = await page.evaluate(async (isFirst) => {
-      const { nominateDevice, readNomination } = await import('/launch.mjs');
+      const { nominateDevice, readNomination } = await import('/nominate.mjs');
       return isFirst ? await nominateDevice({ consent: () => true }) : await readNomination();
     }, first);
     if (first) {
@@ -107,7 +119,6 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     assert.equal(nomination.pin, peer.pin);
     storeId = nomination.storeId;
     pin = nomination.pin;
-    let decision;
     await page.exposeFunction('__decision', async (issuer, request) => {
       assert.ok(!decision);
       assert.equal(issuer, peer.id);
@@ -132,10 +143,8 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         const reply = await window.__nodeFetch(req.url, req.method, headers, body);
         return new Response(reply.body, { status: reply.status, headers: reply.headers });
       };
-      const { commissionParticipant } = await import('/participant.mjs');
-      const { openIssuerDevice } = await import('/issuer-device.mjs');
-      const { openReceiver, prepareIssuer } = await import('/bundle.mjs');
-      const { launchIssuer } = await import('/launch.mjs');
+      const { prepareIssuer } = await import('/bundle.mjs');
+      const { startAppointedIssuer } = await import('/device-host.mjs');
       const issuedAt = Math.floor(Date.now() / 1000);
       const expiresAt = issuedAt + 120;
       const draft = await prepareIssuer({
@@ -147,7 +156,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         issuedAt,
         expiresAt
       });
-      const { assignment, publicHead } = await window.__decision(nomination.issuer, {
+      const { assignment } = await window.__decision(nomination.issuer, {
         issuedAt,
         expiresAt,
         payload: draft.payload,
@@ -155,21 +164,16 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         digest: draft.digest,
         pae: Array.from(draft.signingBytes())
       });
-      const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
       const controller = new AbortController();
-      const launch = await launchIssuer({
+      const launch = await startAppointedIssuer({
         assignment,
-        readVerifiedHead: () => (current ? publicHead : null),
-        consent: () => current,
-        firstUse: first,
-        canCommission: (id, rev) => first && id === storeId && rev === assignment.decision.revision,
-        bindings: live,
-        wasmBytes,
-        commissionParticipant,
-        openIssuerDevice: async (args) => (window.__device = await openIssuerDevice(args)),
-        openReceiver,
+        readMembership: ()=>current?live.PRISM_DIRECTORY:null,
+        consent:()=>current, firstUse:first,
+        canCommission:(id,rev)=>first&&id===storeId&&rev===assignment.decision.revision,
         signal: controller.signal
       });
+      const publicSite=(await import('/installation/device/translator.mjs')).default;
+      window.__device={fetch:request=>publicSite.fetch(request,live)};
       window.__stop = async () => {
         current = false;
         controller.abort();
