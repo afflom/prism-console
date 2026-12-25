@@ -154,3 +154,5 @@ export async function approveRoute(envelope, current) {
   };
   return Object.freeze({ relay: p.relay, writer: p.writer, storeId: p.storeId, pin: p.pin, isCurrent });
 }
+
+export {parseRelayPeer,parsePeer,dssePae,bytesToB64,toHex,isHex64,exactKeys};

@@ -40,3 +40,9 @@ The [approval model](approval.json) describes the link between the release, the 
 The publisher-installed resolver supplies the signed envelope and a synchronous `currentHead()` reader alongside its existing private authorization checks. The issuer uses only the verified relay address and writer peer ID. It checks the decision again before sending data and accepting a response. Withdrawal, expiration or a failed read requires a new admission. The runtime must keep its current decision available and invalidate it on withdrawal.
 
 The isolated rehearsal uses a disposable authority and a fresh decision per request. The route, writer permission and client approvals there are test inputs. Production still needs an authenticated source for each and a current release approved by the publisher. Do not ship the rehearsal entry point or its local services.
+
+## Publisher preparation
+
+The browser module [draft.mjs](draft.mjs) turns a private placement and time window into the exact bytes for publisher review. Supply the release digest, placement pin, store ID, relay address, writer peer ID, issue time and expiration time to `prepareRoute`. Times are integer seconds since the Unix epoch. Keep both the input and output private.
+
+The result includes the payload, its media type, its SHA-256 digest and a `signingBytes()` function. Preparing the bytes neither signs them nor installs a current publisher decision. The isolated rehearsal uses this same generator with a disposable signer. The review artifact includes a browser build named `route-draft.mjs`.

@@ -149,7 +149,7 @@ export async function edgeFixture({ files, dir, storeId, pin, first, current, bi
       };
       return wid;
     }, { storeId, pin, first, base });
-    const {envelope,head} = fixtureApproval({relay:base,writer:writerId,storeId,pin});
+    const {envelope,head} = await fixtureApproval({relay:base,writer:writerId,storeId,pin});
 
     server = http.createServer(async (req, res) => {
       try {
