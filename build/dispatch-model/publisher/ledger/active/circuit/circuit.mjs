@@ -10,7 +10,7 @@ import { peerIdFromPrivateKey, peerIdFromString } from '@libp2p/peer-id'
 const PROTOCOL = '/uor/prism/ledger/1.0.0'
 const RELAY_RE = /^\/dns4\/([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)\/tcp\/([1-9]\d{0,4})\/tls\/ws\/p2p\/([1-9A-HJ-NP-Za-km-z]+)$/
 
-export async function startCircuit ({ role, privateKey, relay, other, authorize, accept, signal }) {
+async function startNode ({ role, privateKey, relay, other, multiPeer, authorize, accept, signal }) {
   if (role !== 'writer' && role !== 'client') throw new Error('Invalid role')
   if (!privateKey || privateKey.type !== 'Ed25519') throw new Error('Invalid private key')
   if (typeof authorize !== 'function') throw new Error('Invalid authorize')
@@ -22,12 +22,17 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
   const relayPeer = peerIdFromString(match[3]).toString()
   if (relayPeer !== match[3] || multiaddr(relay).toString() !== relay) throw new Error('Invalid relay multiaddr')
 
-  if (typeof other !== 'string' || peerIdFromString(other).toString() !== other) throw new Error('Invalid peer ID')
   const local = peerIdFromPrivateKey(privateKey).toString()
-  if (local === other || local === relayPeer || other === relayPeer) throw new Error('Peers must be distinct')
-  if (authorize(local, other, role) !== true) throw new Error('Unauthorized')
+  if (multiPeer) {
+    if (local === relayPeer) throw new Error('Peers must be distinct')
+    if (authorize(local, null, 'writer') !== true) throw new Error('Unauthorized')
+  } else {
+    if (typeof other !== 'string' || peerIdFromString(other).toString() !== other) throw new Error('Invalid peer ID')
+    if (local === other || local === relayPeer || other === relayPeer) throw new Error('Peers must be distinct')
+    if (authorize(local, other, role) !== true) throw new Error('Unauthorized')
+  }
 
-  const circuitAddr = `${relay}/p2p-circuit/p2p/${other}`
+  const circuitAddr = multiPeer ? null : `${relay}/p2p-circuit/p2p/${other}`
   const node = await createLibp2p({
     privateKey,
     addresses: { listen: role === 'writer' ? [`${relay}/p2p-circuit`] : [] },
@@ -38,7 +43,7 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
     connectionGater: {
       denyDialMultiaddr: (ma) => {
         const addr = ma.toString()
-        return addr !== relay && addr !== circuitAddr
+        return role === 'writer' ? addr !== relay : addr !== relay && addr !== circuitAddr
       }
     }
   })
@@ -55,6 +60,21 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
   signal?.addEventListener('abort', onAbort, { once: true })
 
   const verify = (conn) => {
+    if (multiPeer) {
+      const remote = conn?.remotePeer?.toString()
+      if (
+        typeof remote !== 'string' ||
+        peerIdFromString(remote).toString() !== remote ||
+        remote === local ||
+        remote === relayPeer ||
+        conn.encryption !== '/noise' ||
+        conn.remoteAddr?.toString() !== `${relay}/p2p-circuit/p2p/${remote}` ||
+        authorize(local, remote, 'writer') !== true
+      ) {
+        throw new Error('Unauthorized connection')
+      }
+      return remote
+    }
     if (
       conn?.remotePeer?.toString() !== other ||
       conn.encryption !== '/noise' ||
@@ -63,6 +83,7 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
     ) {
       throw new Error('Unauthorized connection')
     }
+    return other
   }
 
   try {
@@ -71,8 +92,12 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
     if (role === 'writer') {
       await node.handle(PROTOCOL, async (stream, conn) => {
         try {
-          verify(conn)
-          await accept(stream)
+          const remote = verify(conn)
+          if (multiPeer) {
+            await accept(stream, remote)
+          } else {
+            await accept(stream)
+          }
         } catch (err) {
           stream.abort(err)
           await conn?.close().catch(() => {})
@@ -98,4 +123,12 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
     await stop()
     throw err
   }
+}
+
+export async function startCircuit ({ role, privateKey, relay, other, authorize, accept, signal }) {
+  return startNode({ role, privateKey, relay, other, multiPeer: false, authorize, accept, signal })
+}
+
+export async function startWriter ({ privateKey, relay, authorize, accept, signal }) {
+  return startNode({ role: 'writer', privateKey, relay, other: null, multiPeer: true, authorize, accept, signal })
 }

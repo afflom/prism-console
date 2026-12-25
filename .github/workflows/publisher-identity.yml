@@ -207,6 +207,23 @@ jobs:
           set -euo pipefail
           bash publisher/ledger/active/verify.sh "$RUNNER_TEMP/prism-account-1.52.1-unsigned.json" "$RUNNER_TEMP/replay-1521"
           echo 'Matched 1.52.1 and tested device grants with disposable participants. Live grant routing requires separate verification.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Assemble the private edge issuer for review
+        working-directory: build/dispatch-model/publisher/ledger/active/circuit
+        shell: bash
+        run: |
+          set -euo pipefail
+          node assemble-edge.mjs "$RUNNER_TEMP/replay-1521" "$RUNNER_TEMP/edge-review"
+          cd "$RUNNER_TEMP/edge-review"
+          sha256sum --strict --check SHA256SUMS
+          echo 'd78f382cdcf1b5c8119cb8916621308749499ea092ca7307a74775fade580026  edge-host.mjs' | sha256sum --strict --check -
+          node --check edge-host.mjs
+          echo 'Rebuilt the issuer module. Publisher routing and live OAuth require independent verification.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the uncommissioned issuer module
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: prism-edge-review-${{ github.sha }}
+          path: ${{ runner.temp }}/edge-review
+          if-no-files-found: error
       - name: Retain the scoped Prism MCP reader
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -60,4 +60,7 @@ timeout 30s node --dns-result-order=ipv4first smoke.mjs
 timeout 45s node --dns-result-order=ipv4first browser-smoke.mjs
 PRISM_CIRCUIT_TEST=1 timeout 90s node --dns-result-order=ipv4first ../participant.test.mjs "$BUILD"
 
+if [ -n "${PRISM_EDGE_RUNTIME:-}" ]; then
+  bash run-edge-test.sh "$BUILD"
+fi
 echo "verify: OK"

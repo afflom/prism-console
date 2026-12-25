@@ -112,10 +112,12 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  const manifest=JSON.parse(files.get('participant.json'));
  assert.equal(manifest.entry,'participant.mjs');
  const dir=mkdtempSync(join(tmpdir(),'prism-private-participant-'));
- const circuit=process.env.PRISM_CIRCUIT_TEST==='1';
- if(circuit)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
+ const edge=process.env.PRISM_EDGE_TEST==='1';
+ const circuit=edge||process.env.PRISM_CIRCUIT_TEST==='1';
+ if(edge)t.diagnostic('Edge runtime with independent connections to a persistent browser writer');
+ else if(circuit)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
  let db,writer,service,pin,revoked=false,writerApproved=true;
- const shutdown=async()=>{service?.close();await writer?.close();await db?.close()};
+ const shutdown=async()=>{await service?.close();await writer?.close();await db?.close()};
  t.after(async()=>{try{await shutdown()}finally{rmSync(dir,{recursive:true,force:true})}});
  const databasePath=join(dir,'grants.sqlite');
  const storeId=circuit?sha('fixture-circuit-partition'):initialize({databasePath}),databases=[{databasePath,databaseId:storeId}];
@@ -132,10 +134,10 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
   const first=!pin;
   pin??=layoutDigest(issuer,databases);
   const binding={storeIds:[storeId],pin,isCurrent:()=>true,isAuthorized:()=>true,isWriter:id=>writerApproved&&id===storeId};
-  if(circuit){
+  if(circuit&&!edge){
    const {browserCircuit}=await import('./circuit/browser-circuit.mjs');
    writer=await browserCircuit({files,dir,storeId,pin,first,current:()=>writerApproved});
-  }else{
+  }else if(!edge){
    db=await openPartitions({issuer,databases,pin});
    const args={binding,storeId,storage:db.storage,wasmBytes:files.get('session.wasm')};
    if(first){
@@ -150,7 +152,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
     issuer:publisher,subject,publicKey:{raw:account.publicKeyRaw},role:'maintainer',revoked
    }}]});
   }};
-  service=await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
+  service=edge?await (await import('./circuit/edge-fixture.mjs')).edgeFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
   assert.equal(service.origin,origin);
   const manifestResp=await service.fetch(new Request(origin+'/mcp-manifest.json'));
   assert.equal((await manifestResp.json()).version,'1.52.1');

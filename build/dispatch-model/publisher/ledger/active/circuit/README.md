@@ -24,3 +24,11 @@ Tests use a local disposable libp2p WSS circuit relay on loopback with a test TL
 ## Boundaries and Release Gates
 
 This work involves no public account, ChatGPT use, live published writer, selected public relay, real keys, or operator changes. A relay can see traffic metadata and interrupt data. User release requires publisher approval, stable private custody of device and runtime identities, relay reservation and current placement routing, and actual deployed edge engine verification.
+
+## Release handoff
+
+workerd version 1.20261223.1 is tested. `node assemble-edge.mjs BUILD NEW_DIRECTORY` produces a standalone importable ESM exposing `createEdgeHost(resolve)` with no default fetch, private keys, test endpoints, or publisher approval. `PRISM_EDGE_RUNTIME=/absolute/path/to/workerd bash verify.sh BUILD` enables a loopback-only real workerd local isolated test.
+
+Tested behavior includes native WSS Noise libp2p through a disposable relay, one reservation on a persistent Chromium IndexedDB writer, and a per-request temporary synthetic issuer with an admission callback used only for the fixture. A signed 1.52.1 guest runs with the participant variant translator. Concurrent code and refresh races yield exactly one winner. The issuer refuses spent credentials and stops using a withdrawn writer.
+
+Production still requires a publisher-approved authenticated resolver and route, protected peer credentials, and release admission.
