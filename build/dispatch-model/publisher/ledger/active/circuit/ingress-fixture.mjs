@@ -1,6 +1,8 @@
 // Test-only loopback ingress fixture: a publisher-approved issuer device
 // colocated with its grant writer inside one persistent Chromium profile,
 // exposed over a loopback WSS circuit relay to the workerd ingress runtime.
+import {fixtureLog} from './installed-log-fixture.mjs';
+import {pathToFileURL} from 'node:url';
 import { appointmentFixture } from './appointment-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash, X509Certificate } from 'node:crypto';
@@ -35,10 +37,13 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
   const spki = createHash('sha256')
     .update(new X509Certificate(https.cert).publicKey.export({ type: 'spki', format: 'der' }))
     .digest('base64');
+  const installed = process.env.PRISM_INSTALLED_MODULE;
+  let gateway, restore;
   let relay, ctx, page, server, revoked = false, disconnected = false, closed = false;
   const close = async () => {
     if (closed) return;
     closed = true;
+    restore?.();
     revoked = true;
     disconnected = true;
     try {
@@ -85,9 +90,14 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     let decision;
     const publicModules=new Set(['/issuer-status.mjs','/device-host.mjs','/review.mjs','/launch.mjs','/installation/device/receiver.mjs',
       ...[...files.keys()].map(k=>'/installation/device/'+k)]);
-    await ctx.route('**/*', route => {
+    await ctx.route('**/*', async route => {
       const u = new URL(route.request().url());
       if (u.origin !== ORIGIN) return route.abort();
+      if (installed && (u.pathname === '/.well-known/prism/issuer-head' || u.pathname.startsWith('/.well-known/prism/device/'))) {
+        assert.ok(gateway);
+        const response=await gateway.fetch(new Request(u));
+        return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+      }
       if (u.pathname === '/.well-known/prism/issuer-head') {
         assert.equal(route.request().method(), 'GET');
         assert.equal(u.search,'');
@@ -122,10 +132,18 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     await page.exposeFunction('__decision', async (issuer, request) => {
       assert.ok(!decision);
       assert.equal(issuer, peer.id);
-      decision = await appointmentFixture({ relay: base, issuer, storeId, pin, request });
+      decision = await appointmentFixture({ relay: base, issuer, storeId, pin, request,
+        onStatements:installed ? log => {
+          restore=fixtureLog(log,()=>!disconnected && !revoked && current());
+        } : undefined
+      });
+      if (installed) {
+        const {install}=await import(pathToFileURL(installed));
+        gateway=install({assignment:decision.assignment,bindings});
+      }
       return decision;
     });
-    await page.evaluate(async ({ nomination, storeId, pin, first, base, snapshot }) => {
+    await page.evaluate(async ({ nomination, storeId, pin, first, base, snapshot, installed }) => {
       const live = { ...snapshot };
       let current = true;
       window.__sync = (snap, cur) => {
@@ -144,7 +162,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         return new Response(reply.body, { status: reply.status, headers: reply.headers });
       };
       const { prepareIssuer } = await import('/bundle.mjs');
-      const { startAppointedIssuer } = await import('/device-host.mjs');
+
       const issuedAt = Math.floor(Date.now() / 1000);
       const expiresAt = issuedAt + 120;
       const draft = await prepareIssuer({
@@ -164,6 +182,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         digest: draft.digest,
         pae: Array.from(draft.signingBytes())
       });
+      const {startAppointedIssuer} = await import(installed ? '/.well-known/prism/device/device-host.mjs' : '/device-host.mjs');
       const controller = new AbortController();
       const launch = await startAppointedIssuer({
         assignment,
@@ -179,35 +198,40 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         controller.abort();
         await launch.close();
       };
-    }, { nomination, storeId, pin, first, base, snapshot: JSON.parse(JSON.stringify(bindings)) });
-    const {decision:snapshot,envelope} = decision;
-    server = http.createServer(async (req, res) => {
-      try {
-        if (req.method === 'GET' && ['/current','/route'].includes(req.url)) {
-          if (disconnected || revoked || current() !== true) {
-            revoked = true;
-            res.writeHead(503).end();
+    }, { nomination, storeId, pin, first, base, installed:!!installed, snapshot: JSON.parse(JSON.stringify(bindings)) });
+    if (!installed) {
+      const {decision:snapshot,envelope} = decision;
+      server = http.createServer(async (req, res) => {
+        try {
+          if (req.method === 'GET' && ['/current','/route'].includes(req.url)) {
+            if (disconnected || revoked || current() !== true) {
+              revoked = true;
+              res.writeHead(503).end();
+              return;
+            }
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify(req.url === '/current' ? snapshot : envelope));
             return;
           }
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify(req.url === '/current' ? snapshot : envelope));
-          return;
+          res.writeHead(404).end();
+        } catch {
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
         }
-        res.writeHead(404).end();
-      } catch {
-        if (!res.headersSent) res.writeHead(500);
-        res.end();
-      }
-    });
-    await new Promise((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(39044, '127.0.0.1', resolve);
-    });
-
+      });
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(39044, '127.0.0.1', resolve);
+      });
+    }
     const serviceFetch = async req => {
       const u = new URL(req.url);
       const snapshot = JSON.parse(JSON.stringify(bindings));
       const isCur = !disconnected && !revoked && current() === true;
+      if (installed) {
+        await page.evaluate(({snapshot,current}) => window.__sync(snapshot,current),{snapshot,current:isCur});
+        return gateway.fetch(req);
+      }
       if ((req.method === 'POST' && u.pathname === '/oauth/token') || u.pathname === '/mcp') {
         await page.evaluate(({ snapshot, current }) => {
           window.__sync(snapshot, current);

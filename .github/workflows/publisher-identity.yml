@@ -261,7 +261,16 @@ jobs:
           node nomination.test.mjs "$build" "$panel" "$output/device/receiver.mjs" "$review" "$launch"
           resolver="$host/resolver.mjs"
           echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
-          node resolver.test.mjs "$build" "$resolver" "$host/publisher-host.mjs"
+          installed="$RUNNER_TEMP/installed-prism.mjs"
+          node assemble-entry.mjs "$host" "$panel" "$installed"
+          echo "781d36fe2b003051dc5c3a6bdde119f1ec257548d0fffba1e977bd87630e35c4  $installed" | sha256sum --strict --check -
+          node resolver.test.mjs "$build" "$resolver" "$host/publisher-host.mjs" "$installed"
+      - name: Retain the combined Prism publisher module
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-publisher-module-${{ github.sha }}
+          path: ${{ runner.temp }}/installed-prism.mjs
+          if-no-files-found: error
       - name: Retain the integrated issuer for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

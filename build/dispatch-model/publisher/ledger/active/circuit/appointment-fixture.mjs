@@ -23,7 +23,7 @@ function verifyEd25519Dsse(env, authKeys) {
   return valid ? JSON.parse(body.toString('utf8')) : null;
 }
 
-export async function appointmentFixture({ relay, issuer, storeId, pin, request }) {
+export async function appointmentFixture({ relay, issuer, storeId, pin, request, onStatements }) {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   const keyid = publicKey.export({ format: 'jwk' }).x;
   const issuedAt = request?.issuedAt ?? Math.floor(Date.now() / 1000);
@@ -82,5 +82,7 @@ export async function appointmentFixture({ relay, issuer, storeId, pin, request 
   const withdrawn = await readIssuerHead(makeHost([{ val: approvalEnv }, { val: withdrawalEnv }]), plan.revision);
   current = withdrawn;
   if (withdrawn !== null || resolved.readDecision() !== null) throw new Error('Withdrawal verification failed');
+  onStatements?.({keyid, publicKey:Buffer.from(publicKey.export({type:'spki',format:'pem'})).toString('base64'),
+    approval:approvalEnv,withdrawal:withdrawalEnv,tag:expectedTag});
   return { envelope, decision, assignment, publicHead };
 }

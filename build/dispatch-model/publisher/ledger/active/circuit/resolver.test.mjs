@@ -147,7 +147,14 @@ test('createResolver enforces fresh signed issuer head across empty, approved, a
   });
 
   const {openPublisher}=await import(pathToFileURL(path.resolve(process.argv[4])).href);
-  const app=openPublisher({assignment,bindings:{}});
+  const install=process.argv[5] ? (await import(pathToFileURL(path.resolve(process.argv[5])).href)).install : openPublisher;
+  const app=install({assignment,bindings:{}});
+  if (process.argv[5]) {
+    assert.throws(()=>install({bindings:{}}));
+    await (await import('./check-installed.mjs')).checkInstalled({
+      app,origin:model.origin,hostDir:path.dirname(process.argv[4]),assignment
+    });
+  }
   const endpoint=model.origin+'/.well-known/prism/issuer-head';
   const query=()=>app.fetch(new Request(endpoint));
   const read=await browserReader(t,app);

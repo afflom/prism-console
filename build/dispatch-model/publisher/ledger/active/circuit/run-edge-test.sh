@@ -75,4 +75,11 @@ done
 [ "$READY" -eq 1 ]
 
 PRISM_EDGE_TEST=1 timeout 90s node --dns-result-order=ipv4first ../participant.test.mjs "$BUILD"
+if [ "${PRISM_INGRESS_TEST:-}" = 1 ]; then
+  node assemble-nomination.mjs "$BUILD" "$TEMP/host/public.mjs" --participation
+  node assemble-entry.mjs "$TEMP/host" "$TEMP/host/public.mjs" "$TEMP/host/installed.mjs"
+  PRISM_EDGE_TEST=1 PRISM_INSTALLED_MODULE="$(realpath "$TEMP/host/installed.mjs")" \
+    timeout 90s node --dns-result-order=ipv4first ../participant.test.mjs "$BUILD"
+  echo "Combined publisher, simulated signed head and private browser: OK"
+fi
 echo "edge-test: OK"
