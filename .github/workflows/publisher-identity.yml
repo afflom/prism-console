@@ -111,6 +111,13 @@ jobs:
         run: |
           npm ci --include=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           node --test --test-concurrency=1 tests/membership-policy.mjs tests/authority-runtime.mjs tests/authority-storage.mjs tests/membership-runtime.mjs tests/membership-grant.mjs
+      - name: Check private peer refusal and build the browser transport
+        working-directory: build/dispatch-model/publisher/ledger/active/circuit
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test negative.test.mjs
+          ./node_modules/.bin/esbuild worker-entry.mjs --bundle --minify --platform=browser --format=esm --target=es2022 --outfile="$RUNNER_TEMP/prism-circuit.mjs"
+          node --check "$RUNNER_TEMP/prism-circuit.mjs"
       - name: Rebuild the Prism ledger graph and verify the five UORC artifacts
         working-directory: build/dispatch-model
         shell: bash

@@ -112,11 +112,13 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  const manifest=JSON.parse(files.get('participant.json'));
  assert.equal(manifest.entry,'participant.mjs');
  const dir=mkdtempSync(join(tmpdir(),'prism-private-participant-'));
+ const circuit=process.env.PRISM_CIRCUIT_TEST==='1';
+ if(circuit)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
  let db,writer,service,pin,revoked=false,writerApproved=true;
- const shutdown=async()=>{service?.close();writer?.close();await db?.close()};
+ const shutdown=async()=>{service?.close();await writer?.close();await db?.close()};
  t.after(async()=>{try{await shutdown()}finally{rmSync(dir,{recursive:true,force:true})}});
  const databasePath=join(dir,'grants.sqlite');
- const storeId=initialize({databasePath}),databases=[{databasePath,databaseId:storeId}];
+ const storeId=circuit?sha('fixture-circuit-partition'):initialize({databasePath}),databases=[{databasePath,databaseId:storeId}];
  const subject='uor://fixture-reviewer';
  const account=await consentBrowser(t,()=>service);
  async function start(){
@@ -129,14 +131,19 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
   const {privateWriterPort,openParticipant}=await load(manifest.entry);
   const first=!pin;
   pin??=layoutDigest(issuer,databases);
-  db=await openPartitions({issuer,databases,pin});
   const binding={storeIds:[storeId],pin,isCurrent:()=>true,isAuthorized:()=>true,isWriter:id=>writerApproved&&id===storeId};
-  const args={binding,storeId,storage:db.storage,wasmBytes:files.get('session.wasm')};
-  if(first){
-   await assert.rejects(privateWriterPort({...args,binding:{...binding,isWriter:()=>false}}));
-   await assert.rejects(privateWriterPort({...args,binding:{...binding,pin:'0'.repeat(64)}}));
+  if(circuit){
+   const {browserCircuit}=await import('./circuit/browser-circuit.mjs');
+   writer=await browserCircuit({files,dir,storeId,pin,first,current:()=>writerApproved});
+  }else{
+   db=await openPartitions({issuer,databases,pin});
+   const args={binding,storeId,storage:db.storage,wasmBytes:files.get('session.wasm')};
+   if(first){
+    await assert.rejects(privateWriterPort({...args,binding:{...binding,isWriter:()=>false}}));
+    await assert.rejects(privateWriterPort({...args,binding:{...binding,pin:'0'.repeat(64)}}));
+   }
+   writer=await privateWriterPort(args);
   }
-  writer=await privateWriterPort(args);
   const {type,publisher}=PRIVATE_DIRECTORY;
   const bindings={get [PRIVATE_DIRECTORY.binding](){
    return JSON.stringify({type,publisher,issuedCertificates:[{certificate:{
