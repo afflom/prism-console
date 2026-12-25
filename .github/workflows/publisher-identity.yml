@@ -234,11 +234,11 @@ jobs:
           set -euo pipefail
           node assemble-edge.mjs "$RUNNER_TEMP/replay-1521" "$RUNNER_TEMP/edge-review"
           ./node_modules/.bin/esbuild draft.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/route-draft.mjs"
-          ./node_modules/.bin/esbuild ingress/entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/issuer-transport.mjs"
-          node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" ingress
+          ./node_modules/.bin/esbuild ingress/receiver-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/issuer-transport.mjs"
+          node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" translator
           cd "$RUNNER_TEMP/edge-review"
-          echo '10fc9aea75b4db94a2d076ccb2a996447809e3288fabd9991f83325270bce66d  issuer-transport.mjs' | sha256sum --strict --check -
-          echo '52218a2b524439f5c67cdb92d7ecc9586ad764a904f7756014049f5b402328fe  translator-transport.mjs' | sha256sum --strict --check -
+          echo '170b2e8596bcd8fe17aead2e5d3bac20d68c790536c3b7034bbff7e63db159da  issuer-transport.mjs' | sha256sum --strict --check -
+          echo 'b75c8fd1b113427ca5e22e84442869f4c5ab9f71836df80767ccff123791b1bd  translator-transport.mjs' | sha256sum --strict --check -
           sha256sum --strict --check SHA256SUMS
           echo '8ece17349d2f1a83e4d5f380e94aeecd3d920f26a6cc209cad30495459fa0afd  edge-host.mjs' | sha256sum --strict --check -
           node --check edge-host.mjs

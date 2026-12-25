@@ -62,3 +62,11 @@ The issuer statement uses its own predicate, service and peer field. A signature
 With `PRISM_EDGE_RUNTIME` set, the isolated verifier exercises both channels. The issuer rehearsal uses a disposable publisher and a loopback decision source. The browser handles the consent page and public lookups inside the fixture. The edge runtime sends the token and authenticated MCP requests through the encrypted circuit. No request goes to an external relay or production user.
 
 The two transport builds are review modules. Neither contains the rehearsal's routing source or provides an activated fetch handler. Keep both rehearsal entry points out of releases. Live use requires publisher approval of the credential boundary, an installed current decision and the admitted participant.
+
+## Publisher integration
+
+The [translator](ingress/translator.mjs) installs through `createIngress({resolve, fallback})`. The publisher supplies its existing request handler as the fallback. Only token and authenticated MCP POST requests use the issuer channel. The resolver receives an abort signal and no request data. It supplies an envelope, an independent synchronous `currentHead()` and a synchronous `isApproved()` for consent to process these requests. Each authorization decision is specific to the measured 1.52.1 release. Resolve or transport failure ends a protected request with an unavailable response.
+
+The [receiver](ingress/receiver.mjs) opens on an existing authorized device via `openReceiver`. The host retains custody of the peer identity and provides a private binding for one existing storage assignment. The receiver checks both the authorization and the device key against the approved route. A failed check closes the receiver. Device startup and a changed placement require a fresh admission.
+
+The browser review module exports the receiver and issuer draft functions. The translator module exposes only the ingress factory. The isolated test installs these entry points with disposable decisions, never distributing the test decision source in either module. Both remain inactive until the publisher provides live bindings.

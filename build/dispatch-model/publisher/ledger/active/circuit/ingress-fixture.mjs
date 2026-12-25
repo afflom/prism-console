@@ -91,7 +91,13 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       return route.fulfill({ status: 200, contentType: MIME[u.pathname.split('.').pop()] ?? 'application/octet-stream', body });
     });
     await page.goto(`${ORIGIN}/`);
-    const issuerId = await page.evaluate(async ({ storeId, pin, first, base, snapshot }) => {
+    let decision;
+    await page.exposeFunction('__decision',async issuer=>{
+      assert.ok(!decision);
+      decision=await fixtureApproval({relay:base,issuer,storeId,pin});
+      return decision;
+    });
+    await page.evaluate(async ({ storeId, pin, first, base, snapshot }) => {
       const live = { ...snapshot };
       let current = true;
       window.__sync = (snap, cur) => {
@@ -119,27 +125,25 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       };
       const { commissionParticipant } = await import('/participant.mjs');
       const { openIssuerDevice } = await import('/issuer-device.mjs');
-      const { startIssuer, serve, generateKeyPair, peerIdFromPrivateKey } = await import('/bundle.mjs');
+      const { openReceiver, generateKeyPair, peerIdFromPrivateKey } = await import('/bundle.mjs');
       if (first) await commissionParticipant(binding, storeId);
       const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
       window.__device = await openIssuerDevice({ binding, bindings: live, wasmBytes });
       const ik = await generateKeyPair('Ed25519');
       const id = peerIdFromPrivateKey(ik).toString();
-      const reservation = await startIssuer({
-        privateKey: ik,
-        relay: base,
-        authorize: () => current,
-        accept: async stream => serve(stream, window.__device, () => current)
+      const {head,envelope} = await window.__decision(id);
+      const receiver = await openReceiver({
+        device: window.__device, binding, privateKey: ik, envelope,
+        currentHead: () => current ? head : null,
+        isApproved: () => current
       });
       window.__stop = async () => {
         current = false;
-        try { await reservation?.stop?.(); } catch {}
-        try { await window.__device?.close?.(); } catch {}
+        await receiver.close();
       };
-      return id;
     }, { storeId, pin, first, base, snapshot: JSON.parse(JSON.stringify(bindings)) });
 
-    const {head,envelope} = await fixtureApproval({relay:base,issuer:issuerId,storeId,pin});
+    const {head,envelope} = decision;
     server = http.createServer(async (req, res) => {
       try {
         if (req.method === 'GET' && ['/current','/route'].includes(req.url)) {
