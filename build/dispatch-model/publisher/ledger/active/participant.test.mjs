@@ -14,12 +14,10 @@ import {layoutDigest,openPartitions} from '../../foundation/partitions.mjs';
 import {testLog,origin,sha,decode} from '../account-bootstrap-test-log.mjs';
 import {assembleRuntime} from './runtime.mjs';
 
-const build=process.argv[2];
-assert.ok(build&&process.argv.length===3,'Expected a verified build directory');
 const client=readFileSync(new URL('../../cloudflare/verification/oauth-client-test.json',import.meta.url));
 assert.equal(sha(client),'091b4939e4344d7c288a2a4b56e7bd418ecf2c5bc5ec1ee9c197fb0e659535cd');
 const {client_id,redirect_uris:[redirect_uri]}=JSON.parse(client),resource=origin+'/mcp';
-function loggedRelease(t){
+export function loggedRelease(t,build){
  const bytes=readFileSync(join(build,'edge-kernel-rekor-statement.json'));
  assert.equal(sha(bytes),'6497bd6005dae1a9f508d68d1d301ed83c32b4405cc6b502aefe64fb709646b0');
  const pkg=JSON.parse(bytes),log=testLog(t,pkg);
@@ -46,7 +44,7 @@ function loggedRelease(t){
  return log.writes.length;
 }
 
-async function consentBrowser(t,getService){
+export async function consentBrowser(t,getService){
  const browser=await chromium.launch({args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
  t.after(()=>browser.close());
  const ctx=await browser.newContext({offline:true,serviceWorkers:'block'});
@@ -106,8 +104,10 @@ async function consentBrowser(t,getService){
  }};
 }
 
-test('1.52.1 consent via private participant persists code and rotation across cold starts',async t=>{
- assert.equal(loggedRelease(t),234);
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('1.52.1 consent via private participant persists code and rotation across cold starts',async t=>{
+ const build=process.argv[2];
+ assert.ok(build&&process.argv.length===3,'Expected a verified build directory');
+ assert.equal(loggedRelease(t,build),234);
  const files=assembleRuntime(readFileSync(join(build,'independent-review/final-bundle.json')));
  const manifest=JSON.parse(files.get('participant.json'));
  assert.equal(manifest.entry,'participant.mjs');
