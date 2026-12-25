@@ -201,3 +201,11 @@ The [1.51 kernel](../../work/uor_admission_v2.v1510.rs#L13550-L13579) checked cl
 The [continuity module](publisher/ledger/active/continuity.mjs) connects the unchanged 1.52.1 translator to the private UOR record selected by the placement model. It starts one transaction on the first record read and returns the result only after the durable commit. A changed placement, missing store or withdrawal of writer authority closes access. Reopening the participant requires a current authorization.
 
 The [rehearsal](publisher/ledger/active/continuity.test.mjs) runs in an isolated browser using a disposable appointment. Its synthetic request delivery tests the transaction boundary. It does not prove that separate requests from a remote OAuth client can reach the selected writer. The browser's local storage alone does not provide that connection.
+
+### Private device transport
+
+The [peer model](models/ledger-peer.json) binds an approved client and writer to one placement, publisher, endpoint and lifetime. The [participant](publisher/ledger/active/peer-package.mjs) checks both negotiated certificate fingerprints against the current publisher approval. The signaling exchange cannot appoint a writer. Withdrawal closes access and requires fresh admission.
+
+The release check reconstructs the participant and verifies its pinned manifest and admission tests. To also run the [two-profile test](publisher/ledger/active/remote.test.mjs), set `PRISM_PRIVATE_RTC_REPLAY=1` when invoking `publisher/ledger/active/verify.sh` on Linux with Chromium, iproute2 and unprivileged user and network namespaces. The test requires a private network with no uplink. It uses disposable approvals and in-memory signaling. Only the writer profile persists the grant. The test exercises consent, exchange, authenticated MCP reads, restart, replay rejection and withdrawal.
+
+The test runs the participant version of the translator in Chromium. It leaves the signed translator unchanged. The hosted ingress still needs a way to deliver transactions to the selected participant.

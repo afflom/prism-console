@@ -34,3 +34,9 @@ node publisher/ledger/active/assistant.test.mjs "$out"
 node publisher/ledger/active/continuity-package.mjs "$final" "$out/continuity"
 (cd "$out/continuity" && sha256sum --strict --check SHA256SUMS)
 node publisher/ledger/active/continuity.test.mjs "$out"
+node publisher/ledger/active/peer-package.mjs "$final" "$out/peer"
+(cd "$out/peer" && sha256sum --strict --check SHA256SUMS)
+node --test publisher/ledger/active/admit.test.mjs
+if [[ "${PRISM_PRIVATE_RTC_REPLAY:-0}" == 1 ]]; then
+  node publisher/ledger/active/remote.test.mjs "$out"
+fi
