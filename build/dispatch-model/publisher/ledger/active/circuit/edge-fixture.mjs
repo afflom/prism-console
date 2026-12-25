@@ -1,4 +1,5 @@
 // Test-only publisher and relay. Requires a disposable, loopback-only network.
+import { fixtureApproval } from './approval-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash, X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
@@ -80,7 +81,7 @@ export async function edgeFixture({ files, dir, storeId, pin, first, current, bi
       return route.fulfill({ status: 200, contentType: MIME[ext] ?? 'application/octet-stream', body });
     });
     await page.goto(`${ORIGIN}/`);
-    await page.evaluate(async ({ storeId, pin, first, base }) => {
+    const writerId = await page.evaluate(async ({ storeId, pin, first, base }) => {
       const { commissionParticipant, openWriter } = await import('/participant.mjs');
       const { startWriter, wirePort, generateKeyPair, peerIdFromPrivateKey } = await import('/bundle.mjs');
       const binding = {
@@ -146,10 +147,22 @@ export async function edgeFixture({ files, dir, storeId, pin, first, current, bi
           try { await writer?.close?.(); } catch {}
         }
       };
+      return wid;
     }, { storeId, pin, first, base });
+    const {envelope,head} = fixtureApproval({relay:base,writer:writerId,storeId,pin});
 
     server = http.createServer(async (req, res) => {
       try {
+        if (req.method === 'GET' && req.url === '/current') {
+          if (disconnected || revoked || current() !== true) {
+            revoked = true;
+            res.writeHead(503).end();
+            return;
+          }
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(head));
+          return;
+        }
         if (req.method === 'GET' && req.url === '/directory') {
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(JSON.stringify(bindings));
@@ -173,7 +186,7 @@ export async function edgeFixture({ files, dir, storeId, pin, first, current, bi
           }
           const wid = await page.evaluate(({ base, cid }) => globalThis.__ef.admit(base, cid), { base, cid });
           res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ relay: base, wid, storeId, pin }));
+          res.end(JSON.stringify({ relay: base, wid, storeId, pin, envelope }));
           return;
         }
         res.writeHead(404).end();

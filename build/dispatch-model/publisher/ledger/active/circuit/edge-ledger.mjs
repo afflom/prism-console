@@ -1,10 +1,11 @@
 // Trust boundary: edgeLedger runs inside the trusted edge/browser runtime and
 // bridges source.ledger.transition(id, receipt) to a single private libp2p
 // circuit-relay writer. The issuer-bound resolve() callback takes no arguments
-// and supplies per-request keys, pinned layout, and live authorization checks;
-// HTTP inputs never supply bindings, and public routes must never bind a ledger.
-// No keys are created or logged. Any revoked approval or abort latches closed.
-import { startCircuit, wirePort, peerIdFromPrivateKey } from './worker.mjs'
+// and supplies per-request keys, pinned layout, signed route inputs, and live
+// authorization checks; HTTP inputs never supply bindings, and public routes
+// must never bind a ledger. No keys are created or logged. Any revoked approval
+// or abort latches closed.
+import { approveRoute, startCircuit, wirePort, peerIdFromPrivateKey } from './worker.mjs'
 import { authorizeLayout, connectLedger } from './device-channel.mjs'
 import policy from './ledger-placement.json' with { type: 'json' }
 import transition from './ledger-transition.json' with { type: 'json' }
@@ -40,14 +41,27 @@ export function edgeLedger (resolve, signal) {
         ctrl.abort(unavailable())
       }, policy.delivery.timeoutMs)
 
+      let onRaceAbort
+      const abortRace = new Promise((_, reject) => {
+        onRaceAbort = () => reject(unavailable())
+        if (ctrl.signal.aborted) onRaceAbort()
+        else ctrl.signal.addEventListener('abort', onRaceAbort, { once: true })
+      })
+      abortRace.catch(() => {})
+
       let circuit
       let ledger
       try {
-        if (withdrawn || signal.aborted) throw unavailable()
-        const binding = await resolve()
+        if (withdrawn || ctrl.signal.aborted) throw unavailable()
+        const binding = await Promise.race([
+          Promise.resolve().then(() => resolve()),
+          abortRace
+        ])
+        if (withdrawn || ctrl.signal.aborted) throw unavailable()
+
         const {
-          privateKey, relay, other, storeIds, pin, storeId,
-          isCurrent, isAuthorized, authorize
+          privateKey, storeIds, pin, storeId,
+          isCurrent, isAuthorized, authorize, envelope, currentHead
         } = binding ?? {}
         if (
           typeof isCurrent !== 'function' ||
@@ -55,6 +69,21 @@ export function edgeLedger (resolve, signal) {
           typeof authorize !== 'function'
         ) throw unavailable()
 
+        const route = await Promise.race([
+          Promise.resolve().then(() => approveRoute(envelope, currentHead)),
+          abortRace
+        ])
+        if (
+          withdrawn ||
+          ctrl.signal.aborted ||
+          !route ||
+          typeof route.isCurrent !== 'function' ||
+          route.pin !== pin ||
+          route.storeId !== storeId
+        ) throw unavailable()
+
+        const relay = route.relay
+        const other = route.writer
         const local = peerIdFromPrivateKey(privateKey).toString()
         const current = () => {
           if (withdrawn || ctrl.signal.aborted) { withdrawn = true; return false }
@@ -62,6 +91,7 @@ export function edgeLedger (resolve, signal) {
             if (
               isCurrent() === true &&
               isAuthorized() === true &&
+              route.isCurrent() === true &&
               authorize(local, other, 'client') === true
             ) return true
           } catch {}
@@ -96,6 +126,7 @@ export function edgeLedger (resolve, signal) {
       } finally {
         withdrawn = true
         clearTimeout(timer)
+        ctrl.signal.removeEventListener('abort', onRaceAbort)
         signal.removeEventListener('abort', onAbort)
         ledger?.close()
         await circuit?.stop()

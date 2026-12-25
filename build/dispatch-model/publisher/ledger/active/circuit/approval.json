@@ -1,0 +1,23 @@
+{
+ "type":"uor.prism.circuit-approval.v1",
+ "statementType":"https://in-toto.io/Statement/v1",
+ "predicateType":"uor://uor/approvals/prism-circuit/v1",
+ "payloadType":"application/vnd.in-toto+json",
+ "publisher":"uor://uor.foundation",
+ "endpoint":"https://prism.uor.foundation/mcp",
+ "service":"oauth.session",
+ "releaseSubject":"uor://uor/containers",
+ "transport":"/uor/prism/ledger/1.0.0",
+ "fields":["publisher","endpoint","service","transport","pin","storeId","relay","writer","issuedAt","expiresAt"],
+ "admission":{"op":"compose","steps":[
+  {"op":"eq","path":"current","value":true},
+  {"op":"eq","path":"signatureValid","value":true},
+  {"op":"eq","path":"matchesRelease","value":true},
+  {"op":"eq","path":"matchesPublisher","value":true},
+  {"op":"eq","path":"matchesPlacement","value":true},
+  {"op":"eq","path":"withinTerm","value":true},
+  {"op":"eq","path":"matchesProtocol","value":true},
+  {"op":"eq","path":"distinctPeers","value":true}
+ ]},
+ "public":{"fields":[],"events":[]}
+}

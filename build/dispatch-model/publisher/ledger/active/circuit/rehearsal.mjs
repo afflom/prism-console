@@ -19,6 +19,17 @@ globalThis.fetch = async (input, init) => {
 };
 
 async function resolve() {
+  const headRes = await local(`${FIXTURE}/current`);
+  if (!headRes.ok) throw new Error('Head fetch refused');
+  const headData = await headRes.json();
+  if (!headData || typeof headData !== 'object') throw new Error('Invalid head');
+  const head = {
+    keyid: headData.keyid,
+    pin: headData.pin,
+    digest: headData.digest,
+    storeId: headData.storeId,
+    release: headData.release,
+  };
   const privateKey = await generateKeyPair('Ed25519');
   const cid = peerIdFromPrivateKey(privateKey).toString();
   const res = await local(`${FIXTURE}/admit`, {
@@ -28,11 +39,15 @@ async function resolve() {
   });
   if (!res.ok) throw new Error('Admission refused');
   const data = await res.json();
-  const { relay, wid, storeId, pin } = data && typeof data === 'object' ? data : {};
+  const { relay, wid, storeId, pin, envelope } = data && typeof data === 'object' ? data : {};
   const m = typeof relay === 'string' && RELAY_RE.exec(relay);
   if (!m || Number(m[1]) > 65535) throw new Error('Invalid relay');
   if (typeof wid !== 'string' || !wid || typeof storeId !== 'string' || !storeId || typeof pin !== 'string' || !pin) {
     throw new Error('Invalid admission');
+  }
+  if (head.pin !== pin || head.storeId !== storeId) throw new Error('Head mismatch');
+  if (head.release !== 'feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb') {
+    throw new Error('Unexpected release');
   }
   return {
     privateKey,
@@ -41,6 +56,8 @@ async function resolve() {
     storeIds: [storeId],
     storeId,
     pin,
+    envelope,
+    currentHead: () => head,
     isCurrent: () => true,
     isAuthorized: () => true,
     authorize: (l, r, role) => l === cid && r === wid && role === 'client',

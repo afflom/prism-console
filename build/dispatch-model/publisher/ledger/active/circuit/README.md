@@ -32,3 +32,11 @@ workerd version 1.20261223.1 is tested. `node assemble-edge.mjs BUILD NEW_DIRECT
 Tested behavior includes native WSS Noise libp2p through a disposable relay, one reservation on a persistent Chromium IndexedDB writer, and a per-request temporary synthetic issuer with an admission callback used only for the fixture. A signed 1.52.1 guest runs with the participant variant translator. Concurrent code and refresh races yield exactly one winner. The issuer refuses spent credentials and stops using a withdrawn writer.
 
 Production still requires a publisher-approved authenticated resolver and route, protected peer credentials, and release admission.
+
+## Signed private route
+
+The [approval model](approval.json) describes the link between the release, the storage placement and the destination. The [verifier](approval.mjs) checks an Ed25519 DSSE signature over a compact in-toto statement. The issuer takes its verification key, release digest, statement digest, placement pin and store ID from an independently authenticated current publisher decision. The signature alone cannot establish that decision. The route never authorizes an incoming client.
+
+The publisher-installed resolver supplies the signed envelope and a synchronous `currentHead()` reader alongside its existing private authorization checks. The issuer uses only the verified relay address and writer peer ID. It checks the decision again before sending data and accepting a response. Withdrawal, expiration or a failed read requires a new admission. The runtime must keep its current decision available and invalidate it on withdrawal.
+
+The isolated rehearsal uses a disposable authority and a fresh decision per request. The route, writer permission and client approvals there are test inputs. Production still needs an authenticated source for each and a current release approved by the publisher. Do not ship the rehearsal entry point or its local services.

@@ -115,7 +115,7 @@ jobs:
         working-directory: build/dispatch-model/publisher/ledger/active/circuit
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test negative.test.mjs
+          node --test negative.test.mjs approval.test.mjs
           ./node_modules/.bin/esbuild worker-entry.mjs --bundle --minify --platform=browser --format=esm --target=es2022 --outfile="$RUNNER_TEMP/prism-circuit.mjs"
           node --check "$RUNNER_TEMP/prism-circuit.mjs"
       - name: Rebuild the Prism ledger graph and verify the five UORC artifacts
@@ -215,7 +215,7 @@ jobs:
           node assemble-edge.mjs "$RUNNER_TEMP/replay-1521" "$RUNNER_TEMP/edge-review"
           cd "$RUNNER_TEMP/edge-review"
           sha256sum --strict --check SHA256SUMS
-          echo 'd78f382cdcf1b5c8119cb8916621308749499ea092ca7307a74775fade580026  edge-host.mjs' | sha256sum --strict --check -
+          echo 'ab9fae056c826ea8b552b21c0edd0ab04484104e2e25a6477af5246af733d797  edge-host.mjs' | sha256sum --strict --check -
           node --check edge-host.mjs
           echo 'Rebuilt the issuer module. Publisher routing and live OAuth require independent verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the uncommissioned issuer module
