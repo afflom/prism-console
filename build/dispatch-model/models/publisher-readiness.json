@@ -1,0 +1,47 @@
+{
+  "type": "uor.publisher.readiness.v1",
+  "scope": "isolated-replay",
+  "authority": "uor://uor.foundation",
+  "observer": "uor://uor/prisms/access-control/operator",
+  "negativeProbes": [
+    "missing-directory",
+    "missing-transactions",
+    "oauth-metadata-drift",
+    "undeclared-host-binding",
+    "lost-state-after-restart",
+    "wrong-operations",
+    "different-head",
+    "empty-lookup"
+  ],
+  "ruleExpr": {
+    "op": "compose",
+    "steps": [
+      {"op":"eq","path":"publisher","value":"uor://uor.foundation"},
+      {"op":"eq","path":"observer","value":"uor://uor/prisms/access-control/operator"},
+      {"op":"eq","path":"head","value":"f33f31b0159cc5430864e4e7a8ff67c19e27ea486221cdd545a95f5b6bd3758a"},
+      {"op":"eq","path":"host","value":"0f0e8e4b579468132283e5375f4f0c30f6ba217b05462164c3adb23776b9013e"},
+      {"op":"eq","path":"kernel","value":"41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730"},
+      {"op":"eq","path":"parent","value":"daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f"},
+      {"op":"eq","path":"operations","value":"22c93489a81eee605f2dbc48b695502c9caf69f4a365e8d301026cb3a4ce126e"},
+      {"op":"eq","path":"operationsKappa","value":"blake3:95f1872c31516f30cd3c390c9ad250ef026c213165083f5bc450b3f923b2dab9"},
+      {"op":"eq","path":"ruleTable","value":"blake3:bbb63d4a87e2ca89a47057a697eb550c36d93e2b832bfd68da18652457f9633d"},
+      {"op":"eq","path":"battery","value":"blake3:0fa173462115f0cda4bf7b0f3f28fd1c50d5441d751c46661916c1f7b2d5e4ec"},
+      {"op":"eq","path":"lookup","value":"nonempty"},
+      {"op":"eq","path":"declaredBindings","value":3},
+      {"op":"eq","path":"observedBindings","value":3},
+      {"op":"eq","path":"undeclaredBindings","value":0},
+      {"op":"eq","path":"account","value":200},
+      {"op":"eq","path":"identity","value":"same-enrollment"},
+      {"op":"eq","path":"protocol","value":"[\"authorization_code\",\"refresh_token\"]"},
+      {"op":"eq","path":"capabilities","value":"[\"authorization_code\",\"refresh_token\"]"},
+      {"op":"eq","path":"redeem","value":"200 400"},
+      {"op":"eq","path":"restart","value":400},
+      {"op":"eq","path":"present","value":200},
+      {"op":"eq","path":"rotate","value":"200 400"},
+      {"op":"eq","path":"replaced","value":401},
+      {"op":"eq","path":"rotated","value":200},
+      {"op":"eq","path":"revokedRole","value":"removed"},
+      {"op":"eq","path":"directoryLost","value":503}
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "op": "upsert_concern",
+    "prism": "namespace-identity",
+    "payload": {
+      "id": "foundation-private-directory-continuity",
+      "pattern": "pat.oauth-cimd-pkce-full-lifetime-custody",
+      "summary": "uor://uor.foundation supplies the private PRISM_DIRECTORY effect. A missing or invalid directory stops consent and whoAmI with 503 PUBLISHER_DIRECTORY_UNAVAILABLE. With a valid directory, account, consent and who_am_i agree on the enrolled subject and public key. No replacement identity is created. Revocation removes elevated access on the next request."
+    }
+  },
+  {
+    "op": "upsert_concern",
+    "prism": "access-control",
+    "payload": {
+      "id": "foundation-transactional-grant-custody",
+      "pattern": "pat.algebraic-effect-boundary",
+      "summary": "uor://uor.foundation supplies PRISM_OPENID.storage.transaction. The signed Prism model owns routing, permissions and OAuth session decisions. Transport supplies effects only. Two concurrent redemptions or refreshes yield one success. A restart rejects replay and old tokens while the rotated token still resolves the enrolled account. No private directory entries enter public artifacts."
+    }
+  },
+  {
+    "op": "upsert_concern",
+    "prism": "release-authority",
+    "payload": {
+      "id": "foundation-independent-patch-admission",
+      "pattern": "pat.operator-patch-delegation",
+      "summary": "uor://uor/prisms/release-authority enforces independent verification of the exact operations, current parent and candidate. Only a scoped operator may automate an unchanged-feature PATCH after admission. Reject stale evidence, self-approval and scope escalation. A maintainer signs feature, authority or policy changes. No signature overrides failed admission."
+    }
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "type": "uor.prism.private-issuer-relay.v1",
+  "publisher": "uor://uor.foundation",
+  "origin": "https://prism.uor.foundation",
+  "service": "oauth.issuer.relay",
+  "issuer": "oauth.issuer",
+  "selfGrant": false,
+  "visibility": "private",
+  "resources": {
+    "default": "idle",
+    "budget": 0
+  },
+  "capacity": {
+    "maxReservations": 1,
+    "maxInflight": 16,
+    "maxBytes": 16777216,
+    "durationMs": 20000
+  },
+  "admission": {
+    "op": "compose",
+    "steps": [
+      {"op": "eq", "path": "consent", "value": true},
+      {"op": "eq", "path": "current", "value": true},
+      {"op": "eq", "path": "publisherAssigned", "value": true},
+      {"op": "eq", "path": "profileMatches", "value": true},
+      {"op": "eq", "path": "transportMatches", "value": true},
+      {"op": "eq", "path": "issuerMatches", "value": true},
+      {"op": "eq", "path": "privateControl", "value": true}
+    ]
+  },
+  "public": {
+    "fields": [],
+    "events": []
+  }
+}

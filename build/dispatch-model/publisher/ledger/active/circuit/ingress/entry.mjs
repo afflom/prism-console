@@ -1,0 +1,5 @@
+export { startIssuer, startCaller } from '../circuit.mjs'
+export { exchange, serve } from './stream.mjs'
+export { generateKeyPair } from '@libp2p/crypto/keys'
+export { peerIdFromPrivateKey } from '@libp2p/peer-id'
+export { approveIssuer } from './issuer-approval.mjs'

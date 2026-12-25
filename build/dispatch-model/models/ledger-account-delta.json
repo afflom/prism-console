@@ -1,0 +1,11 @@
+[
+  {
+    "op": "upsert_concern",
+    "prism": "console-ui",
+    "payload": {
+      "id": "account-selection-continuity",
+      "summary": "Keep the selected Prism identity across tabs and retry verification with that key after service recovery. Show an unverified status when the role cannot be confirmed. Preserve explicit locks and require deliberate account selection for MCP consent.",
+      "pattern": "pat.account-onboarding"
+    }
+  }
+]

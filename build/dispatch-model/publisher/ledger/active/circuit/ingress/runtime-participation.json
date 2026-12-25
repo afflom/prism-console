@@ -1,0 +1,78 @@
+{
+  "type": "uor.prism.runtime-participation.v1",
+  "publisher": "uor://uor.foundation",
+  "namespace": "uor://uor/containers",
+  "origin": "https://prism.uor.foundation",
+  "release": "feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb",
+  "hosts": ["browser", "agent", "desktop", "edge"],
+  "budget": {"mode": "shared-default", "idle": 0},
+  "selfGrant": false,
+  "roleDerivedPermissions": false,
+  "telemetry": {"fingerprint": false, "announce": false, "external": false},
+  "artifacts": [
+    {
+      "path": "/artifacts/runtime-capabilities.json",
+      "bytes": 4203,
+      "sha256": "1ed3f413de7afc15bec6e0f06b0f867afb8d6ecdf23c4d942554fad1e30da0a8"
+    },
+    {
+      "path": "/artifacts/oauth-protocol-model.json",
+      "bytes": 3925,
+      "sha256": "69e5f6179eae0b09d74743c39257db28f2a1943b1b35cd6b3158f6702de87240"
+    },
+    {
+      "path": "/artifacts/edge-kernel-manifest.json",
+      "bytes": 1679,
+      "sha256": "3ed8bb4bedbb58f3f667bf0c1cb18ce57a928e64b9d71a878f4fe34c19bbb03d"
+    },
+    {
+      "path": "/artifacts/emission-policy.json",
+      "bytes": 2142,
+      "sha256": "6b86b8a0d9496443dc10054a54740d4b7670ac044cddd68ed7d943b65d592638"
+    }
+  ],
+  "services": [
+    {
+      "id": "release.verify",
+      "visibility": "public",
+      "required": ["sha256"],
+      "impliesConsent": [],
+      "admission": {
+        "op": "compose",
+        "steps": [
+          {"op": "eq", "path": "capabilitiesMatch", "value": true},
+          {"op": "eq", "path": "releaseMatches", "value": true},
+          {"op": "eq", "path": "current", "value": true},
+          {"op": "eq", "path": "consent", "value": true}
+        ]
+      },
+      "public": {"fields": [], "events": []}
+    },
+    {
+      "id": "oauth.issuer",
+      "visibility": "private",
+      "required": ["ed25519", "atomicStore", "persistent", "exclusiveLock", "privateTransport"],
+      "writersPerRecord": 1,
+      "offline": "unavailable",
+      "reassignOnFailure": false,
+      "retry": false,
+      "policyMode": "filter-only",
+      "commission": "uor.prism.issuer-commission.v1",
+      "placement": "uor.prism.ledger-placement.v1",
+      "admission": {
+        "op": "compose",
+        "steps": [
+          {"op": "eq", "path": "capabilitiesMatch", "value": true},
+          {"op": "eq", "path": "releaseMatches", "value": true},
+          {"op": "eq", "path": "current", "value": true},
+          {"op": "eq", "path": "consent", "value": true},
+          {"op": "eq", "path": "publisherAssigned", "value": true},
+          {"op": "eq", "path": "placementMatches", "value": true},
+          {"op": "eq", "path": "exclusiveWriter", "value": true}
+        ]
+      },
+      "public": {"fields": [], "events": []}
+    }
+  ],
+  "public": {"fields": [], "events": []}
+}

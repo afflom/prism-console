@@ -1,0 +1,30 @@
+// Report on a single unsigned review subject. This independent readback
+// never issues evidence, changes the activation or signs a release.
+import {readFileSync} from 'node:fs';
+import {Worker} from 'node:worker_threads';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {assembleComponent} from '../../verifier/component.mjs';
+import {identify,matchReview} from '../../verifier/subject.mjs';
+const raw=readFileSync(process.argv[2],'utf8');
+const digest=text=>createHash('sha256').update(text).digest('hex');
+assert.equal(digest(raw),'129a57fc65aedf5d3a1180cc8ce11d34a6267feaa4cc1ffeb85b8e65bbe6cc35');
+const receipt=JSON.parse(readFileSync(process.argv[3]));
+const bundle=JSON.parse(raw);
+const file=name=>JSON.parse(bundle.assets['/artifacts/'+name+'.json'].bodyText);
+const source=file('prism-workspace-source'),lib=file('prism-runtime-library');
+const wasm=Buffer.from(bundle.wasmBase64,'base64');
+assert.ok(WebAssembly.validate(wasm));
+const component=assembleComponent(lib.kernel,source,wasm);
+const checked=identify(raw,component),subject=checked.reviewSubject;
+assert.equal(matchReview(checked,receipt),'blake3:295c1600fea012ceca2c425d0bc9c459dc2c063ac35bde33a55e4babe3f92057');
+assert.equal(subject.parentRevision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
+assert.equal(subject.version,'1.52.1');
+assert.equal(subject.kernelSha256,digest(wasm));
+assert.equal(receipt.releaseReady,false);
+const worker=new Worker(new URL('../../verifier/evidence-admission.mjs',import.meta.url),{workerData:{bundle,subject},execArgv:[]});
+const [result]=await once(worker,'message');
+assert.deepEqual(result.engines,['native','portable']);
+assert.equal(result.plantedDefectsCaught,52);
+console.log(JSON.stringify({subject:checked.reviewSubjectBlake3,releaseReady:receipt.releaseReady,admission:result}));

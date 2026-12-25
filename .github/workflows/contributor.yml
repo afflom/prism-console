@@ -31,3 +31,7 @@ jobs:
         run: node --max-old-space-size=1900 tests/testnet-verdict.mjs
       - working-directory: build/dispatch-model
         run: node --expose-gc --max-old-space-size=1900 tests/stage.mjs --bundle build/handoff-files-child.json
+      - name: Check signed membership authority and revocation
+        if: ${{ !cancelled() }}
+        working-directory: build/dispatch-model
+        run: node tests/authority-index.mjs

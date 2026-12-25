@@ -14,8 +14,7 @@ function snapshot(bundle,version){
  return {version,bundle:sha(JSON.stringify(bundle)),kernel,inventory:sha(JSON.stringify(assets)),assets:assets.length};
 }
 let parent;
-function original(){
- if(parent)return parent;
+export function recoveryBytes(){
  const raw=fs.readFileSync('work/bundle_v151.json');
  assert.equal(sha(raw),'bac2b436fd54326036699b7882cf05045974307da0404356670b6fb0ad5b549e');
  const old=JSON.parse(raw);
@@ -25,7 +24,13 @@ function original(){
    old.assets[name]={contentType:metadata.contentType,bodyBase64:bytes.toString('base64')};
  }
  old.chunkManifest={};
- const view=snapshot(old,'1.51.0');
+ const materialized=Buffer.from(JSON.stringify(old));
+ assert.equal(sha(materialized),'4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01');
+ return materialized;
+}
+function original(){
+ if(parent)return parent;
+ const view=snapshot(JSON.parse(recoveryBytes()),'1.51.0');
  assert.equal(view.bundle,'4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01');
  return parent=view;
 }

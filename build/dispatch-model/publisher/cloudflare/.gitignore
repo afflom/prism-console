@@ -1,0 +1,8 @@
+worker/shim52.mjs
+verification/public-log.json
+verification/fixture-*/
+**/.wrangler/
+**/node_modules/
+**/.dev.vars*
+**/.env*
+**/PRISM_DIRECTORY*

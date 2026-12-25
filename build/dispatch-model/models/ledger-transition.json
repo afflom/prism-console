@@ -1,0 +1,36 @@
+{
+  "type": "uor.ledger.transition.v1",
+  "primitive": {
+    "operation": "transition",
+    "scope": "one-private-key",
+    "consistency": "linearizable",
+    "absent": null,
+    "evaluations": 1,
+    "instructions": ["retain", "replace"],
+    "acknowledgment": "return the evaluated instruction only after durable completion",
+    "retention": "no early deletion, rollback, reset or stale reads across restarts",
+    "failure": "unavailable"
+  },
+  "public": {"fields": [], "events": []},
+  "binding": {
+    "publisher": "uor://uor.foundation",
+    "issuer": "PRISM_OPENID",
+    "service": "oauth.session",
+    "export": "oauth_session",
+    "keyPrefix": "oauth-session:",
+    "keyPattern": "^[a-f0-9]{64}$",
+    "retainUntil": "ends",
+    "record": {"access":"digest","refresh":"digest","expires":"seconds","ends":"seconds"},
+    "read": {"active":"true"},
+    "fields": {
+      "access":"digest","refresh":"digest","presented":"digest",
+      "iat":"seconds","exp":"seconds","refresh_exp":"seconds"
+    },
+    "events": {
+      "code": {"action":"issue","instruction":"replace","required":["iat","exp","refresh_exp","access","refresh"]},
+      "present": {"action":"read","instruction":"retain","required":["presented"]},
+      "rotate": {"action":"refresh","instruction":"replace","required":["presented","access","refresh"],"optional":["iat","exp","refresh_exp"]}
+    },
+    "outcomes": {"replace":"committed","retain":"active","null":"refused","error":"unavailable"}
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "scope": "Controlled 7.8.0 receiver comparison on archive-sized test subject (disposable ledger, synthetic standards/capability witness). No live submission or rollout authorization.",
+  "archiveSha256": "bac2b436fd54326036699b7882cf05045974307da0404356670b6fb0ad5b549e",
+  "archiveBytes": 759207,
+  "issuerKernelVersion": "7.8.0",
+  "receiverKernelVersion": "7.8.0",
+  "stagedCount": 53,
+  "witnessSummary": {
+    "allPassed": true,
+    "plantedDefectsCaught": 44,
+    "admissionKernelVersion": "7.8.0"
+  },
+  "stoppedAfterFirstFailure": false,
+  "permutations": [
+    {
+      "label": "full-historical-head-last",
+      "rows": 53,
+      "headPosition": 52,
+      "payloadBytes": 58691,
+      "envelopeBytes": 78491,
+      "httpStatus": 200,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "hasCandidateUuid": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "postsDelta": 1,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 1,
+      "releaseProposalStatuses": [
+        "ready_to_sign"
+      ],
+      "readSummary": {
+        "totalCalls": 36,
+        "postRetrieveBatches": 13,
+        "postRetrieveIds": 73,
+        "getEntryCalls": 1,
+        "indexRetrieveCalls": 21,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 11,
+            "ids": 53,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "GET /api/v1/log/entries/<uuid>",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 20,
+            "ids": 20,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 2,
+            "ids": 20,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries",
+            "calls": 1,
+            "ids": 1,
+            "status": 201
+          }
+        ]
+      },
+      "closure": {
+        "idOnly": {
+          "verified": true,
+          "totalArtifacts": 0,
+          "allClosed": false
+        },
+        "explicit": {
+          "verified": true,
+          "totalArtifacts": 53,
+          "allClosed": true
+        }
+      }
+    },
+    {
+      "label": "full-head-first",
+      "rows": 53,
+      "headPosition": 0,
+      "payloadBytes": 58691,
+      "envelopeBytes": 78491,
+      "httpStatus": 200,
+      "accepted": true,
+      "admittedStatus": "ready_to_sign",
+      "hasCandidateUuid": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "postsDelta": 1,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 1,
+      "releaseProposalStatuses": [
+        "ready_to_sign"
+      ],
+      "readSummary": {
+        "totalCalls": 36,
+        "postRetrieveBatches": 13,
+        "postRetrieveIds": 73,
+        "getEntryCalls": 1,
+        "indexRetrieveCalls": 21,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 11,
+            "ids": 53,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "GET /api/v1/log/entries/<uuid>",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 20,
+            "ids": 20,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 2,
+            "ids": 20,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries",
+            "calls": 1,
+            "ids": 1,
+            "status": 201
+          }
+        ]
+      },
+      "closure": {
+        "idOnly": {
+          "verified": true,
+          "totalArtifacts": 0,
+          "allClosed": false
+        },
+        "explicit": {
+          "verified": true,
+          "totalArtifacts": 53,
+          "allClosed": true
+        }
+      }
+    },
+    {
+      "label": "compact-references-head-first",
+      "rows": 26,
+      "headPosition": 0,
+      "payloadBytes": 30635,
+      "envelopeBytes": 41083,
+      "httpStatus": 400,
+      "accepted": false,
+      "admittedStatus": null,
+      "hasCandidateUuid": false,
+      "errorCode": -32002,
+      "errorMessage": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE",
+      "postsDelta": 0,
+      "workspaceRevisionUnchanged": true,
+      "releaseProposalsCount": 0,
+      "releaseProposalStatuses": [],
+      "readSummary": {
+        "totalCalls": 30,
+        "postRetrieveBatches": 8,
+        "postRetrieveIds": 46,
+        "getEntryCalls": 1,
+        "indexRetrieveCalls": 21,
+        "phases": [
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 6,
+            "ids": 26,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "GET /api/v1/log/entries/<uuid>",
+            "calls": 1,
+            "ids": 1,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/index/retrieve",
+            "calls": 20,
+            "ids": 20,
+            "status": 200
+          },
+          {
+            "op": "POST /api/v1/log/entries/retrieve",
+            "calls": 2,
+            "ids": 20,
+            "status": 200
+          }
+        ]
+      }
+    }
+  ]
+}

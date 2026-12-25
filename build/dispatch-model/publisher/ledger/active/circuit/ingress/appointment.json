@@ -1,0 +1,90 @@
+{
+  "type": "uor.prism.issuer-appointment-review.v1",
+  "publisher": "uor://uor.foundation",
+  "origin": "https://prism.uor.foundation",
+  "release": "feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb",
+  "title": "Issuer appointment review",
+  "notice": "The active participant processes OAuth tokens and authenticated MCP requests and must stay open for the whole term. Confirming this review does not sign or activate the appointment.",
+  "button": "Confirm review",
+  "fields": [
+    {
+      "key": "publisher",
+      "label": "Publisher"
+    },
+    {
+      "key": "keyid",
+      "label": "Public operator key"
+    },
+    {
+      "key": "issuer",
+      "label": "Device ID"
+    },
+    {
+      "key": "relay",
+      "label": "Trusted relay"
+    },
+    {
+      "key": "start",
+      "label": "Term start"
+    },
+    {
+      "key": "end",
+      "label": "Term end"
+    },
+    {
+      "key": "scope",
+      "label": "Scope"
+    },
+    {
+      "key": "routeDigest",
+      "label": "Route digest"
+    },
+    {
+      "key": "approvalDigest",
+      "label": "Approval digest"
+    },
+    {
+      "key": "withdrawalDigest",
+      "label": "Withdrawal digest"
+    }
+  ],
+  "admission": {
+    "op": "compose",
+    "steps": [
+      {
+        "op": "eq",
+        "path": "nominated",
+        "value": true
+      },
+      {
+        "op": "eq",
+        "path": "publisherCurrent",
+        "value": true
+      },
+      {
+        "op": "eq",
+        "path": "relayApproved",
+        "value": true
+      },
+      {
+        "op": "eq",
+        "path": "termCurrent",
+        "value": true
+      },
+      {
+        "op": "eq",
+        "path": "routeMatches",
+        "value": true
+      },
+      {
+        "op": "eq",
+        "path": "reviewed",
+        "value": true
+      }
+    ]
+  },
+  "public": {
+    "fields": [],
+    "events": []
+  }
+}

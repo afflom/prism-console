@@ -1,0 +1,186 @@
+{
+  "scope": "Archived 1.51.0 page function and receiver, exact 497f1c97 parts, disposable identities and in-memory ledger. No browser and no live submission.",
+  "runs": {
+    "companion": [
+      {
+        "stage": "start",
+        "version": "1.51.0",
+        "status": {},
+        "buttons": [],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "parts 1 submitted",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "ready_to_sign"
+        },
+        "buttons": [
+          "parts 1"
+        ],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "button on parts 1",
+        "version": "1.52.0",
+        "status": {
+          "parts 1": "promoted"
+        },
+        "buttons": [],
+        "browser": "archive 40"
+      }
+    ],
+    "release-first": [
+      {
+        "stage": "start",
+        "version": "1.51.0",
+        "status": {},
+        "buttons": [],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "release submitted",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "ready_to_sign"
+        },
+        "buttons": [
+          "release"
+        ],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "head signed",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "ready_to_sign"
+        },
+        "buttons": [
+          "release"
+        ],
+        "browser": "missing /artifacts/prism-workspace-source.json"
+      },
+      {
+        "stage": "release approved",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "ready_to_sign",
+          "release": "approved_ready_to_promote"
+        },
+        "buttons": [
+          "parts 3",
+          "release"
+        ],
+        "browser": "missing /artifacts/prism-workspace-source.json"
+      },
+      {
+        "stage": "button on release",
+        "version": "1.52.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "promoted"
+        },
+        "buttons": [],
+        "browser": "missing /artifacts/prism-workspace-source.json"
+      },
+      {
+        "stage": "button on every companion",
+        "version": "1.52.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "promoted"
+        },
+        "buttons": [],
+        "browser": "missing /artifacts/prism-workspace-source.json"
+      }
+    ],
+    "release-last": [
+      {
+        "stage": "start",
+        "version": "1.51.0",
+        "status": {},
+        "buttons": [],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "release submitted",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "ready_to_sign"
+        },
+        "buttons": [
+          "release"
+        ],
+        "browser": "archive 40"
+      },
+      {
+        "stage": "head signed",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "ready_to_sign"
+        },
+        "buttons": [
+          "release"
+        ],
+        "browser": "resolved 42"
+      },
+      {
+        "stage": "release approved",
+        "version": "1.51.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "ready_to_sign",
+          "release": "approved_ready_to_promote"
+        },
+        "buttons": [
+          "parts 3",
+          "release"
+        ],
+        "browser": "resolved 42"
+      },
+      {
+        "stage": "button on release",
+        "version": "1.52.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "promoted"
+        },
+        "buttons": [],
+        "browser": "resolved 42"
+      },
+      {
+        "stage": "button on every companion",
+        "version": "1.52.0",
+        "status": {
+          "parts 1": "superseded",
+          "parts 2": "superseded",
+          "parts 3": "superseded",
+          "release": "promoted"
+        },
+        "buttons": [],
+        "browser": "resolved 42"
+      }
+    ]
+  }
+}

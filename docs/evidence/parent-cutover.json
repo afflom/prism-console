@@ -1,0 +1,67 @@
+{
+  "scope": "Archived 7.8.0 disposable ledger, historical documents, fixture authority and synthetic witness only",
+  "kernelSha256": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+  "assetsCompared": 40,
+  "assetMapExcludingFixtureDirectorySha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+  "countersigned": 60,
+  "snapshots": [
+    {
+      "stage": "queued",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "statuses": [
+        "superseded",
+        "superseded",
+        "superseded",
+        "ready_to_sign"
+      ],
+      "stale": 0,
+      "unchangedServingAssets": true,
+      "source": "archive"
+    },
+    {
+      "stage": "countersigned",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "statuses": [
+        "superseded",
+        "superseded",
+        "superseded",
+        "ready_to_sign"
+      ],
+      "stale": 0,
+      "unchangedServingAssets": true,
+      "source": "archive"
+    },
+    {
+      "stage": "approved",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "statuses": [
+        "approved_ready_to_promote",
+        "superseded",
+        "superseded",
+        "ready_to_sign"
+      ],
+      "stale": 0,
+      "unchangedServingAssets": true,
+      "source": "archive"
+    },
+    {
+      "stage": "promoted",
+      "version": "1.52.0",
+      "revision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "statuses": [
+        "promoted",
+        "superseded",
+        "superseded",
+        "superseded"
+      ],
+      "stale": 3,
+      "unchangedServingAssets": true,
+      "source": "archive"
+    }
+  ],
+  "stopped": "stale parent",
+  "headCountersigned": false
+}

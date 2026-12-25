@@ -1,0 +1,20 @@
+{
+  "idOnly": {
+    "candidateUuid": "3f28651b144fe93c61f3d766d4e2401316cc2dfd27a6434f3b55cf2506f74e3c03c487d890f7f81f",
+    "verified": true,
+    "totalArtifacts": 0,
+    "normativeMatched": 0,
+    "mismatched": [],
+    "allClosed": false,
+    "admissionKernelVersion": "7.8.0"
+  },
+  "explicit": {
+    "candidateUuid": "3f28651b144fe93c61f3d766d4e2401316cc2dfd27a6434f3b55cf2506f74e3c03c487d890f7f81f",
+    "verified": true,
+    "totalArtifacts": 53,
+    "normativeMatched": 53,
+    "mismatched": [],
+    "allClosed": true,
+    "admissionKernelVersion": "7.8.0"
+  }
+}

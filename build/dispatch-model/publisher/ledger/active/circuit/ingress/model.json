@@ -1,0 +1,18 @@
+{
+  "type":"uor.prism.issuer-ingress.v1",
+  "publisher":"uor://uor.foundation",
+  "origin":"https://prism.uor.foundation",
+  "protocol":"/uor/prism/issuer/1.0.0",
+  "routes":[
+    {"path":"/oauth/token","method":"POST","media":"application/x-www-form-urlencoded","bearer":false},
+    {"path":"/mcp","method":"POST","media":"application/json","bearer":true}
+  ],
+  "requestHeaders":["content-type","accept","authorization","mcp-protocol-version","mcp-session-id","origin"],
+  "responseHeaders":["content-type","cache-control","pragma","www-authenticate","mcp-session-id","mcp-protocol-version","vary","retry-after","allow"],
+  "maxRequestBytes":1048576,
+  "maxResponseBytes":4194304,
+  "deadlineMs":15000,
+  "maxInflight":16,
+  "retry":false,
+  "exposeLedger":false
+}

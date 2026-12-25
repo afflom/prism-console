@@ -1,0 +1,60 @@
+{
+  "scope": "Offline publisher preflight, isolated keys, no live enforcement",
+  "states": [
+    {
+      "stage": "queued",
+      "sha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 41,
+      "tools": 29
+    },
+    {
+      "stage": "beforeHead",
+      "sha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 41,
+      "tools": 29
+    },
+    {
+      "stage": "afterHead",
+      "sha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 41,
+      "tools": 29
+    },
+    {
+      "stage": "approved",
+      "sha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 41,
+      "tools": 29
+    },
+    {
+      "stage": "promoted",
+      "sha256": "8dd11c33f64b59cb80914642d6e90fd42f0a70be2651fddeed1bd1cb65aee0d2",
+      "kernel": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d",
+      "assets": 42,
+      "tools": 29
+    },
+    {
+      "stage": "rollback",
+      "sha256": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 41,
+      "tools": 29
+    }
+  ],
+  "refused": [
+    "candidateUuid",
+    "revision",
+    "version",
+    "releaseKappa",
+    "parentRevision",
+    "inventorySha256",
+    "promotion",
+    "candidate",
+    "duplicate voter",
+    "other image",
+    "no promotion"
+  ]
+}

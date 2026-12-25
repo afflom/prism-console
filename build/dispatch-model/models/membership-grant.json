@@ -1,0 +1,15 @@
+{
+  "type":"uor.foundation.membership-grant.v1",
+  "issuer":"uor://uor.foundation",
+  "appointment":"uor://uor.foundation/prisms/membership",
+  "beforeSigning":{"nonceBytes":32,"lifetimeSeconds":90,
+    "projection":{"subject":"sub","publicKeyRaw":"publicKeyRaw","nonce":"jti","created":"iat"}},
+  "guard":{"op":"compose","steps":[
+    {"op":"eq","path":"sameBinding","value":true},
+    {"op":"eq","path":"sameAuthority","value":true},
+    {"op":"eq","path":"samePrincipal","value":true},
+    {"op":"eq","path":"sameEpoch","value":true},
+    {"op":"eq","path":"active","value":true},
+    {"op":"eq","path":"current","value":true}
+  ]}
+}

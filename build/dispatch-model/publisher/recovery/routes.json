@@ -1,0 +1,23 @@
+{
+  "origin": "https://prism.uor.foundation",
+  "release": {
+    "version": "1.52.0",
+    "channel": "stable",
+    "revision": "daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f",
+    "inventorySha256": "06e32b28b66b4cfe79237ef1bcf6b486771159a2598db49d076a2bcca88ca7ac"
+  },
+  "sources": {
+    "host": {"path":"/artifacts/edge-translator-shim.js","sha256":"0f0e8e4b579468132283e5375f4f0c30f6ba217b05462164c3adb23776b9013e"},
+    "snapshot": {"path":"/mcp-snapshot.json","sha256":"352d277f3a18c7354b8a7201b82832b3194eeda366e6fc3853d27c6715ad12e8"},
+    "manifest": {"path":"/mcp-manifest.json","sha256":"cff900eec1f92bfa78aecb2ea0458214e5a6977842fe79344d53ae2ccea77527"}
+  },
+  "method":"GET",
+  "page":"/recovery",
+  "metadata":"/recovery/release.json",
+  "documents":[
+    {"path":"/recovery/mcp-snapshot.json","source":"snapshot","pointer":""},
+    {"path":"/recovery/mcp-manifest.json","source":"manifest","pointer":"","uri":"uor://uor/containers/artifacts/mcp-manifest.json"},
+    {"path":"/recovery/adrs.json","source":"snapshot","pointer":"/adrs","uri":"uor://uor/adrs"},
+    {"path":"/recovery/prisms/{id}.json","source":"snapshot","pointer":"/prisms/{id}"}
+  ]
+}

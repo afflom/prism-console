@@ -7,6 +7,7 @@ import {boot,loadHost,fixtureDirectory} from './runtime.mjs';
 import {capturedPosts} from './fixtures.mjs';
 import {testnetSuite} from '../verifier/testnet-witness.mjs';
 import {emittedGraphCheck} from './protocol-review.mjs';
+import {exerciseDelivery} from './delivery-policy.mjs';
 
 const read=p=>fs.readFileSync(p,'utf8');
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -50,6 +51,7 @@ for(const portable of [false,true]){
  const scm=async operations=>(await call({query:'query($ops:JSON!){evaluateGraphDelta(operations:$ops)}',
    variables:{ops:operations}},'execute_graphql')).structuredContent.data.evaluateGraphDelta;
  const good=await verify({operations:ops});
+ const delivery=await exerciseDelivery(call,image,ops);
  if(portable)assert.deepEqual(good,native);
  else native=good;
  assert.deepEqual(review(ops,good),{accepted:true,problems:[]});
@@ -106,7 +108,7 @@ for(const portable of [false,true]){
  reply={...bad,cloudEvent:good.cloudEvent};
  await assert.rejects(browser(invalid),/incomplete evidence/);
  assert.equal(review(invalid,reply).accepted,false);
- outcomes.push({engine:portable?'portable':'native',refusals:Object.keys(mutations),
+ outcomes.push({delivery,engine:portable?'portable':'native',refusals:Object.keys(mutations),
    valid:{browser:signal.payload.allPassed,mcp:good.allPassed,scm:(await scm(checked)).admissible,
       event:good.cloudEvent.data.allPassed},misleading:{browser:'refused',mcp:bad.allPassed,
       scm:rejected.admissible,event:bad.cloudEvent.data.allPassed}});

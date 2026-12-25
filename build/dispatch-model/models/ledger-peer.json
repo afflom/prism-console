@@ -1,0 +1,27 @@
+{
+  "type":"uor.prism.ledger-peer.v1",
+  "publisher":"uor://uor.foundation",
+  "endpoint":"https://prism.uor.foundation/mcp",
+  "placement":"uor.prism.ledger-placement.v1",
+  "service":"oauth.session",
+  "roles":["client","writer"],
+  "fingerprint":"sha-256",
+  "channel":{"label":"prism.ledger.v1","ready":"prism.ledger.v1:ready","timeoutMs":15000},
+  "approval":["publisher","endpoint","pin","storeId","issuedAt","expiresAt","client","writer"],
+  "participant":["subject","fingerprint"],
+  "subjectPattern":"^uor://[a-z0-9][a-z0-9.-]*$",
+  "admission":{"op":"compose","steps":[
+    {"op":"eq","path":"current","value":true},
+    {"op":"eq","path":"authorized","value":true},
+    {"op":"eq","path":"publisherMatches","value":true},
+    {"op":"eq","path":"endpointMatches","value":true},
+    {"op":"eq","path":"placementMatches","value":true},
+    {"op":"eq","path":"roleMatches","value":true},
+    {"op":"eq","path":"distinctPeers","value":true},
+    {"op":"eq","path":"withinTerm","value":true},
+    {"op":"eq","path":"connected","value":true},
+    {"op":"eq","path":"localMatches","value":true},
+    {"op":"eq","path":"remoteMatches","value":true}
+  ]},
+  "public":{"fields":[],"events":[]}
+}

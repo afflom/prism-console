@@ -1,0 +1,78 @@
+{
+  "scope": "Offline signed queue and disposable publisher bindings only",
+  "publisherCommit": "1f936b0",
+  "publisher": [
+    {
+      "stage": "queued",
+      "kind": "warm",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "queued",
+      "kind": "cold",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "beforeHead",
+      "kind": "warm",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "beforeHead",
+      "kind": "cold",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "afterHead",
+      "kind": "warm",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "afterHead",
+      "kind": "cold",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "approved",
+      "kind": "warm",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "approved",
+      "kind": "cold",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "promoted",
+      "kind": "warm",
+      "hash": "8dd11c33f64b59cb80914642d6e90fd42f0a70be2651fddeed1bd1cb65aee0d2",
+      "indexSha256": "7623410181a84a8b350f868206e6556a8345076b55e28018acaa91dd7d0e4e8e"
+    },
+    {
+      "stage": "promoted",
+      "kind": "cold",
+      "hash": "8dd11c33f64b59cb80914642d6e90fd42f0a70be2651fddeed1bd1cb65aee0d2",
+      "indexSha256": "7623410181a84a8b350f868206e6556a8345076b55e28018acaa91dd7d0e4e8e"
+    },
+    {
+      "stage": "rollback",
+      "kind": "warm",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    },
+    {
+      "stage": "rollback",
+      "kind": "cold",
+      "hash": "4149d5e0c0fed3444c77b20f9de5b905b8f7d6fc49faddfbda5113e08a7f4d01",
+      "indexSha256": "ef3aa2709036c839f5449850947352c3e2add86a85c6680d178ca6fb86d6a338"
+    }
+  ]
+}

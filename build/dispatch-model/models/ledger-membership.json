@@ -1,0 +1,28 @@
+{
+  "type":"uor.foundation.ledger-membership.v1",
+  "publisher":"uor://uor.foundation",
+  "namespace":"uor://uor/containers",
+  "source":["ledger.integrate","ledger.advance","ledger.workspace","ledger.proposal","workspace.apply"],
+  "reads":{
+    "site":"{ workspace { uri revision channel } whoAmI roleBindings pureKappaLedger releaseProposals }",
+    "owner":"{ userAccount }"
+  },
+  "evaluator":"uor.prism-kappa.v2",
+  "operation":"upsert_role_binding",
+  "guards":[
+    {"op":"eq","path":"channel","value":"stable"},
+    {"op":"eq","path":"ledger","value":"uor.pure-kappa.ledger.v1"},
+    {"op":"eq","path":"account","value":"uor.user-account.v1"},
+    {"op":"eq","path":"authenticated","value":true},
+    {"op":"eq","path":"delegated","value":false},
+    {"op":"eq","path":"enrolled","value":true},
+    {"op":"eq","path":"status","value":"promoted"},
+    {"op":"eq","path":"admissible","value":true},
+    {"op":"eq","path":"approved","value":true},
+    {"op":"eq","path":"matches","value":true}
+  ],
+  "roles":[
+    {"op":"eq","path":"role","value":"maintainer"},
+    {"op":"eq","path":"role","value":"contributor"}
+  ]
+}

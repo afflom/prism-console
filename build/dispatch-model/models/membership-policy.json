@@ -1,0 +1,67 @@
+{
+  "type": "uor.foundation.membership.v1",
+  "publisher": "uor://uor.foundation",
+  "authority": "uor://uor/prisms/access-control",
+  "identity": "uor://uor/prisms/namespace-identity",
+  "publication": "uor://uor/prisms/release-authority",
+  "scope": ["uor://uor.foundation","uor://uor","uor://prism"],
+  "binding": {
+    "op":"upsert_role_binding",
+    "id":"{subject}@{resourceUri}",
+    "subject":"{subject}",
+    "resourceUri":"{resourceUri}",
+    "role":"{role}",
+    "publicKeyRaw":"{publicKeyRaw}"
+  },
+  "fields": {
+    "subject":{"type":"string","title":"Enrolled Prism subject","readOnly":true},
+    "publicKeyRaw":{"type":"string","title":"Enrolled public key","readOnly":true},
+    "role":{"type":"string","title":"Requested role","enum":["contributor","maintainer"]}
+  },
+  "actions": {
+    "request":{"label":"Request Foundation access","actor":"owner","result":"pending","instructions":"Sign a request with your enrolled Prism key. No membership is granted by this step."},
+    "appoint":{"label":"Approve Foundation access","actor":"maintainer","result":"appointed","instructions":"Review the subject, full public key and role across all three namespaces before signing the publication."},
+    "revoke":{"label":"Revoke Foundation access","actor":"maintainer","result":"revoked","instructions":"Withdraw the private certificate and replace the three elevated bindings with viewer bindings."}
+  },
+  "guards":{
+    "identity":{"op":"compose","steps":[
+      {"op":"eq","path":"publisher","value":"uor://uor.foundation"},
+      {"op":"eq","path":"accountVerified","value":true},
+      {"op":"eq","path":"human","value":true},
+      {"op":"eq","path":"notPublisher","value":true},
+      {"op":"eq","path":"currentParent","value":true},
+      {"op":"eq","path":"exactBindings","value":true},
+      {"op":"eq","path":"revocationFresh","value":true}
+    ]},
+    "application":{"op":"eq","path":"requestVerified","value":true},
+    "publication":{"op":"compose","steps":[
+      {"op":"eq","path":"issuerVerified","value":true},
+      {"op":"eq","path":"independent","value":true},
+      {"op":"eq","path":"approved","value":true},
+      {"op":"eq","path":"promoted","value":true}
+    ]},
+    "member":{"op":"compose","steps":[
+      {"op":"eq","path":"active","value":false},
+      {"op":"eq","path":"currentRole","value":"member"}
+    ]},
+    "contributor":{"op":"compose","steps":[
+      {"op":"eq","path":"active","value":true},
+      {"op":"eq","path":"currentRole","value":"contributor"}
+    ]},
+    "maintainer":{"op":"compose","steps":[
+      {"op":"eq","path":"active","value":true},
+      {"op":"eq","path":"currentRole","value":"maintainer"}
+    ]},
+    "contribute":{"op":"eq","path":"role","value":"contributor"},
+    "maintain":{"op":"eq","path":"role","value":"maintainer"},
+    "remove":{"op":"compose","steps":[
+      {"op":"eq","path":"role","value":"viewer"},
+      {"op":"eq","path":"lastMaintainerProtected","value":true}
+    ]}
+  },
+  "transitions":{
+    "request":[["identity","application","member","contribute"],["identity","application","member","maintain"],["identity","application","contributor","maintain"]],
+    "appoint":[["identity","application","member","contribute","publication"],["identity","application","member","maintain","publication"],["identity","application","contributor","maintain","publication"]],
+    "revoke":[["identity","contributor","remove","publication"],["identity","maintainer","remove","publication"]]
+  }
+}

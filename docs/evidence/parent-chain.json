@@ -1,0 +1,227 @@
+{
+  "eligibleForStable": false,
+  "earlyActivation": true,
+  "scope": "Disposable archived receiver, historical documents, synthetic witness and fixture credentials only",
+  "batches": [
+    {
+      "version": "1.51.1",
+      "rows": 60,
+      "expectedRevision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "witnessSummary": {
+        "allPassed": true,
+        "plantedDefectsCaught": 44,
+        "admissionKernelVersion": "7.8.0"
+      },
+      "verified": 60,
+      "payloadBytes": 67564
+    },
+    {
+      "version": "1.51.2",
+      "rows": 60,
+      "expectedRevision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "witnessSummary": {
+        "allPassed": true,
+        "plantedDefectsCaught": 44,
+        "admissionKernelVersion": "7.8.0"
+      },
+      "verified": 120,
+      "payloadBytes": 66385
+    },
+    {
+      "version": "1.51.3",
+      "rows": 46,
+      "expectedRevision": "a407eebe57ffb54b6d0a8dcf05e5bc9cf0e748dbbceeb86df7aaf41ed4199723",
+      "witnessSummary": {
+        "allPassed": true,
+        "plantedDefectsCaught": 44,
+        "admissionKernelVersion": "7.8.0"
+      },
+      "verified": 166,
+      "payloadBytes": 51068
+    },
+    {
+      "version": "1.52.0",
+      "rows": 72,
+      "expectedRevision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "witnessSummary": {
+        "allPassed": true,
+        "plantedDefectsCaught": 44,
+        "admissionKernelVersion": "7.8.0"
+      },
+      "verified": 238,
+      "payloadBytes": 79042
+    }
+  ],
+  "snapshots": [
+    {
+      "stage": "queued",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "countersigned",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "approved",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11",
+      "status": "approved_ready_to_promote",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "promoted",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.1",
+      "revision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "status": "promoted",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "queued",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.1",
+      "revision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "countersigned",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.1",
+      "revision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "approved",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.1",
+      "revision": "a15018eb9abe376e650295d42fd62f0db34cb52759aef5fdb2c5d0f3bcfb8675",
+      "status": "approved_ready_to_promote",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "promoted",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.2",
+      "revision": "a407eebe57ffb54b6d0a8dcf05e5bc9cf0e748dbbceeb86df7aaf41ed4199723",
+      "status": "promoted",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "queued",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.2",
+      "revision": "a407eebe57ffb54b6d0a8dcf05e5bc9cf0e748dbbceeb86df7aaf41ed4199723",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "countersigned",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.2",
+      "revision": "a407eebe57ffb54b6d0a8dcf05e5bc9cf0e748dbbceeb86df7aaf41ed4199723",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "approved",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.2",
+      "revision": "a407eebe57ffb54b6d0a8dcf05e5bc9cf0e748dbbceeb86df7aaf41ed4199723",
+      "status": "approved_ready_to_promote",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "promoted",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.3",
+      "revision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "status": "promoted",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "queued",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.3",
+      "revision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "beforeHead",
+      "assetMapSha256": "2fd9887f760be49bdfe9e732a03198b9eb36ad74542b290411530c617377e705",
+      "version": "1.51.3",
+      "revision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "status": "ready_to_sign",
+      "source": "archive",
+      "kernel": "965672260ef19f34e348d9215bb5f4cb3f92e077633e0b3ce32719ec0182e4a7",
+      "assets": 40
+    },
+    {
+      "stage": "afterHead",
+      "assetMapSha256": "b521eacd36763a6cf973569eddbb7ac605dffcd2283f73eb2e7d7dbfb9414dd3",
+      "version": "1.51.3",
+      "revision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "status": "ready_to_sign",
+      "source": "resolved",
+      "kernel": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d",
+      "assets": 42
+    },
+    {
+      "stage": "approved",
+      "assetMapSha256": "b521eacd36763a6cf973569eddbb7ac605dffcd2283f73eb2e7d7dbfb9414dd3",
+      "version": "1.51.3",
+      "revision": "c1e05567f915fc95c286bb3f01d4dddcebce0c09bc8ed867299fc0b66d3ee23f",
+      "status": "approved_ready_to_promote",
+      "source": "resolved",
+      "kernel": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d",
+      "assets": 42
+    },
+    {
+      "stage": "promoted",
+      "assetMapSha256": "b521eacd36763a6cf973569eddbb7ac605dffcd2283f73eb2e7d7dbfb9414dd3",
+      "version": "1.52.0",
+      "revision": "4e69582c1511e26a091a1bfe14e602730b1cd95782cfdd2bcee75c668a4320fa",
+      "status": "promoted",
+      "source": "resolved",
+      "kernel": "78614c1c49b57d687c11f2ffa990c002960d3c80e99805b1ede0bc7645dbe67d",
+      "assets": 42
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "scope": "Archived 1.51.0 receiver, measured bytes, disposable identities and in-memory ledger. No live submission.",
+  "bundleSha256": "497f1c9781a7f66a7b566245407a5fc517b415abafa6fa5fd2dfe070720a20fb",
+  "controller": "7.8.0",
+  "verified": 395,
+  "inventorySha256": "26d2c241ae3fdb7f9d5a3395d39043d49b41e9bf6b5a590930dc7e93ffe36917",
+  "inventoryBytes": 33107,
+  "indexVerified": true,
+  "attempts": [
+    {
+      "label": "draft",
+      "readback": {
+        "auditBatches": 0,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
+      "inline": 12,
+      "payloadBytes": 15219,
+      "envelopeBytes": 20527,
+      "httpStatus": 200,
+      "code": "HOARE_TESTNET_WITNESS_REQUIRED"
+    },
+    {
+      "label": "parent Testnet",
+      "readback": {
+        "auditBatches": 0,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
+      "inline": 12,
+      "payloadBytes": 15728,
+      "envelopeBytes": 21207,
+      "httpStatus": 200,
+      "code": "UNVERIFIED_OR_PARTIAL_STANDARD_FORBIDDEN"
+    },
+    {
+      "label": "measured compact",
+      "readback": {
+        "auditBatches": 3,
+        "headReads": 1,
+        "bundleBatches": 22,
+        "bundleReceipts": 218
+      },
+      "inline": 12,
+      "payloadBytes": 15860,
+      "envelopeBytes": 21383,
+      "httpStatus": 400,
+      "code": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+    },
+    {
+      "label": "measured per path",
+      "readback": {
+        "auditBatches": 9,
+        "headReads": 1,
+        "bundleBatches": 22,
+        "bundleReceipts": 218
+      },
+      "inline": 45,
+      "payloadBytes": 51932,
+      "envelopeBytes": 69479,
+      "httpStatus": 400,
+      "code": "INCOMPLETE_RELEASE_ARTIFACT_CLOSURE"
+    },
+    {
+      "label": "measured required models and kernel",
+      "readback": {
+        "auditBatches": 46,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
+      "inline": 228,
+      "payloadBytes": 253451,
+      "envelopeBytes": 338171,
+      "httpStatus": 400,
+      "code": "Payload >= 85 KB"
+    },
+    {
+      "label": "measured inline",
+      "readback": {
+        "auditBatches": 79,
+        "headReads": 0,
+        "bundleBatches": 0,
+        "bundleReceipts": 0
+      },
+      "inline": 395,
+      "payloadBytes": 438529,
+      "envelopeBytes": 584943,
+      "httpStatus": 400,
+      "code": "Payload >= 85 KB"
+    }
+  ],
+  "candidateWrites": 0,
+  "unchanged": {
+    "workspace": {
+      "version": "1.51.0",
+      "revision": "391ff13915a73835d2b5588fe7c321eeffddf9fc41bda75bdc6873ed74bfee11"
+    },
+    "releaseProposals": []
+  }
+}

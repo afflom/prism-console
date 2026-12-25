@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Prism · Release snapshot</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#182b32;background:#f5f7f7;--line:#d5dedd;--muted:#4d6166;--accent:#00665f}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,pre,dl,dd{margin:0}
+header{background:#132a33;color:white}
+.bar,main{max-width:1180px;margin:auto;padding:0 4%}
+.bar,.row,nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.bar{min-height:64px;padding-block:.7rem;gap:.7rem}
+.bar strong{letter-spacing:.13em}
+.bar span{font-size:.88rem;color:#add5d2}
+.bar b{font-size:.8rem;font-weight:500;margin-left:auto;color:#ffdb91;border:1px solid #896f43;padding:.2rem .65rem;border-radius:4px}
+main{padding-block:2.1rem 4rem}
+h1{font-size:clamp(1.65rem,4vw,2.4rem);letter-spacing:-.045em;line-height:1.25}
+p{max-width:76ch;color:var(--muted)}
+section>p,main>p{margin-top:.6rem}
+code,pre,.mono{font: .87rem/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{justify-content:space-between;align-items:baseline}
+a{color:var(--accent);text-underline-offset:.21rem}
+a:hover,summary:hover{color:#004e48}
+:focus-visible{outline:3px solid #008984;outline-offset:3px}
+nav{gap:0 1.3rem;margin:1.6rem 0;border-bottom:1px solid var(--line)}
+nav a{color:var(--muted);display:block;text-decoration:none;font-size:.94rem;font-weight:600;padding:.7rem 0;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--accent);border-color:var(--accent)}
+input{padding:.65rem .8rem;font:inherit;border:1px solid #95a7aa;border-radius:6px;background:white;color:inherit;width:100%}
+h2{font-size:1.18rem;font-weight:650}
+h3{font-size:1.12rem;overflow-wrap:anywhere}
+#summary{font-size:.9rem;color:var(--muted)}
+#status{margin-top:1.5rem}
+#status[role=alert]{border-left:4px solid #ac4114;color:#7d2e0c;padding:1rem;background:#fff4e8}
+.controls{display:grid;align-items:center;grid-template-columns:1fr minmax(12rem,22rem);gap:1rem;margin-bottom:1rem}
+#items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;align-items:start}
+article{min-width:0;border-radius:8px;background:white;border:1px solid var(--line);padding:1.2rem;overflow-wrap:anywhere}
+article.wide{grid-column:1/-1}
+article>p{margin-top:.6rem;color:#273e45}
+article .tag{color:var(--accent);font:600 .75rem/1.55 ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.4rem}
+dt{margin-top:.75rem;color:var(--muted);font-size:.8rem}
+dd{margin-top:.08rem}
+summary{color:var(--accent);cursor:pointer;font-size:.9rem}
+details{margin-top:1rem;border-top:1px solid #e5ebeb;padding-top:.75rem}
+pre{margin-top:.7rem;padding:1rem;background:#f5f7f7;border-radius:5px}
+[hidden]{display:none}
+@media(max-width:700px){.controls,#items{grid-template-columns:1fr}main{padding-block:1.4rem 2rem}nav{gap:0 1rem;margin:1rem 0}nav a{font-size:.875rem}article{padding:1rem}.row{gap:.45rem}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 30 27H2Z" stroke="#7ee4d5" stroke-width="2" fill="none"/><path d="m16 3 1 16L3 27m14-8 12 8" stroke="#7ee4d5" stroke-width="2" fill="none"/></svg>
+<strong>PRISM</strong><span>Release snapshot</span><b>Read only</b></div></header>
+<main>
+<div class="row"><h1>Prism Console 1.52.0</h1><a id="revision" href="#source" hidden></a></div>
+<p>This view shows the published release. Current workspace changes, membership and proposal status are unavailable here.</p>
+<p id="status" role="status">Checking the release snapshot and MCP manifest…</p>
+<section id="workspace" hidden>
+<nav aria-label="Release sections" id="tabs"></nav>
+<div class="controls"><div><h2 id="heading"></h2><span id="summary" role="status"></span></div>
+<input type="search" id="search" aria-label="Search this section" placeholder="Search this section" autocomplete="off" spellcheck="false"></div>
+<div id="items"></div>
+</section>
+<noscript>Enable JavaScript to verify and inspect the published files.</noscript>
+</main>
+<script>
+'use strict';
+const pins=[
+ ['/recovery/mcp-snapshot.json','352d277f3a18c7354b8a7201b82832b3194eeda366e6fc3853d27c6715ad12e8','uor.mcp.snapshot.v1'],
+ ['/recovery/mcp-manifest.json','cff900eec1f92bfa78aecb2ea0458214e5a6977842fe79344d53ae2ccea77527','uor.mcp.manifest.v1']
+];
+const revision='daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f';
+const byId=id=>document.getElementById(id);
+function add(parent,tag,text,cls){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=text;
+ if(cls)el.className=cls;
+ parent.append(el);
+ return el;
+}
+async function load([path,digest,type]){
+ const response=await fetch(path,{method:'GET',credentials:'omit',mode:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});
+ if(response.status!==200)throw Error();
+ const bytes=await response.arrayBuffer();
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+ if(Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')!==digest)throw Error();
+ const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ if(data.type!==type||data.version!=='1.52.0'||data.revision!==revision)throw Error();
+ return data;
+}
+function render([snapshot,manifest]){
+ const ws=snapshot.workspace;
+ if(ws.uri!=='uor://uor/containers'||ws.version!==manifest.version||ws.revision!==revision)throw Error();
+ const prisms=snapshot.prismSummaries,adrs=Object.values(snapshot.adrs);
+ const sources={version:manifest.version,workspace:ws,files:pins.map(([path,sha256])=>({path,sha256}))};
+ const groups=new Map([
+  ['prisms',['Prisms',prisms]],
+  ['adrs',['Architecture decisions',adrs]],
+  ['contract',['Graph contract',[snapshot.graphMutationContract]]],
+  ['tools',['MCP tools',manifest.tools]],
+  ['source',['Provenance',[sources]]]
+ ]);
+ const titles=new Map(),links=new Map();
+ for(const [key,[title,records]] of groups){
+   const a=add(byId('tabs'),'a',title+(records.length>1?' · '+records.length:''));
+   a.href='#'+key;
+   links.set(key,a);
+   titles.set(key,title);
+ }
+ const search=byId('search'),items=byId('items');
+ let selected;
+ function card(row){
+   const article=add(items,'article');
+   const tag=text=>add(article,'div',text,'tag');
+   const title=text=>add(article,'h3',text);
+   const note=text=>add(article,'p',text);
+   function fields(values){
+     const dl=add(article,'dl');
+     for(const [label,value] of values){
+       if(value===undefined)continue;
+       add(dl,'dt',label);
+       add(dl,'dd',String(value),'mono');
+     }
+   }
+   if(selected==='prisms'){
+     tag('Prism');
+     title(row.prism);
+     fields([['UOR URI',row.uri],['Operator',row.operator],['Facet mask',row.facetBitmask],['Admission specification',row.admissionSpecVersion]]);
+   }else if(selected==='adrs'){
+     article.className='wide';
+     tag(row.id.slice(0,8));
+     title(row.id.slice(9).replaceAll('-',' '));
+     note(row.ste100Statement);
+     fields([['Pattern',row.pattern],['Formal claim',row.lexleanClaim]]);
+   }else if(selected==='contract'){
+     article.className='wide';
+     tag('Declared rules');
+     title(row.type);
+     fields([['Canonical transport',row.canonicalTransport],['Graphical changes only',row.pureGraphicalOnly],['Imperative payloads forbidden',row.forbidsImperativeCodePayloads],['Transitive Prism completeness required',row.requireTransitivePrismCompleteness]]);
+   }else if(selected==='tools'){
+     tag('MCP tool');
+     title(row.name);
+     note(row.description);
+     fields([['Minimum role rank',row.minRoleRank],['Read-only hint',row.annotations?.readOnlyHint]]);
+   }else{
+     article.className='wide';
+     tag('Published release');
+     title(ws.uri);
+     note('Both files match the SHA-256 digests pinned for this 1.52.0 release. These checks establish which bytes are displayed. The current promoted ledger head and user permissions have not been verified.');
+     fields([['Workspace address',ws.address],['Release channel',ws.channel],['Release revision',ws.revision],...pins.map(([path,digest])=>[path+' · SHA-256',digest])]);
+   }
+   if(selected==='source'){
+     const links=add(article,'p',undefined,'row');
+     for(const [path,name] of [['/recovery/release.json','Release metadata'],['/recovery/adrs.json','Architecture decisions'],[pins[0][0],'Snapshot'],[pins[1][0],'MCP manifest']]){
+       add(links,'a',name).href=path;
+     }
+   }
+   const details=add(article,'details');
+   add(details,'summary','View JSON');
+   add(details,'pre',JSON.stringify(row,null,2));
+ }
+ function filter(){
+   const query=search.value.toLowerCase().trim();
+   const rows=groups.get(selected)[1];
+   const found=rows.filter(row=>!query||JSON.stringify(row).toLowerCase().includes(query));
+   byId('summary').textContent=query?found.length+' of '+rows.length+' matching':'';
+   items.replaceChildren();
+   if(!found.length)add(items,'p','No matches in this section. Try another term.');
+   for(const row of found)card(row);
+ }
+ function navigate(){
+   const key=location.hash.slice(1);
+   selected=groups.has(key)?key:'prisms';
+   for(const [id,a] of links){
+     if(id===selected)a.setAttribute('aria-current','page');
+     else a.removeAttribute('aria-current');
+   }
+   byId('heading').textContent=titles.get(selected);
+   search.value='';
+   search.hidden=selected==='source';
+   filter();
+ }
+ search.addEventListener('input',filter);
+ window.addEventListener('hashchange',navigate);
+ navigate();
+ byId('revision').textContent='Release revision '+revision.slice(0,12)+'…';
+ byId('revision').hidden=false;
+ byId('status').hidden=true;
+ byId('workspace').hidden=false;
+}
+Promise.all(pins.map(load)).then(render).catch(()=>{
+ byId('workspace').hidden=true;
+ byId('revision').hidden=true;
+ const status=byId('status');
+ status.hidden=false;
+ status.setAttribute('role','alert');
+ status.textContent='The two release files could not be verified together. No records are displayed. Reload to retry.';
+});
+</script>
+</body>
+</html>

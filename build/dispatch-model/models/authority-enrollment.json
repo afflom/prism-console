@@ -1,0 +1,164 @@
+{
+  "artifact": "/artifacts/prism-workspace-source.json",
+  "version": "1.52.0",
+  "sourceSha256": "4eb42a756973ae33d9066f95c96fbb4e713203b65350e0669746f03ff1d462ad",
+  "kernelSha256": "41858132d91fba971259b9de6452f3e2d67fdb9bf00f49e5ee57919f78144730",
+  "identityKeys": {
+    "accountHandle": {
+      "domain": "uor-account-handle-v1:",
+      "input": "handle",
+      "digest": "sha256"
+    },
+    "accountKey": {
+      "domain": "uor-account-pubkey-v1:",
+      "input": "publicKey",
+      "digest": "sha256"
+    }
+  },
+  "services": {
+    "ledger.find": {
+      "inputs": [
+        "digest"
+      ],
+      "action": "return",
+      "output": {
+        "op": "fetch",
+        "method": "POST",
+        "url": {
+          "$join": [
+            "https://rekor.sigstore.dev",
+            "/api/v1/index/retrieve"
+          ]
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "$json": {
+            "hash": {
+              "$join": [
+                "sha256:",
+                {
+                  "$input": "digest"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ledger.retrieveEntries": {
+      "action": "return",
+      "inputs": [
+        "ids"
+      ],
+      "output": {
+        "$map": {
+          "from": {
+            "$groups": [
+              {
+                "$input": "ids"
+              },
+              10
+            ]
+          },
+          "as": "batch",
+          "where": true,
+          "select": {
+            "op": "fetch",
+            "method": "POST",
+            "url": "https://rekor.sigstore.dev/api/v1/log/entries/retrieve",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": {
+              "$json": {
+                "entryUUIDs": {
+                  "$input": "batch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "key.accountHandle": {
+      "action": "return",
+      "inputs": [
+        "handle"
+      ],
+      "output": {
+        "$project": [
+          "text.digest",
+          {
+            "$join": [
+              {
+                "$get": [
+                  {
+                    "$model": "identityKeys"
+                  },
+                  "accountHandle",
+                  "domain"
+                ]
+              },
+              {
+                "$input": "handle"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "key.accountKey": {
+      "action": "return",
+      "inputs": [
+        "publicKey"
+      ],
+      "output": {
+        "$project": [
+          "text.digest",
+          {
+            "$join": [
+              {
+                "$get": [
+                  {
+                    "$model": "identityKeys"
+                  },
+                  "accountKey",
+                  "domain"
+                ]
+              },
+              {
+                "$input": "publicKey"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "text.digest": {
+      "action": "return",
+      "inputs": [
+        "value"
+      ],
+      "output": {
+        "$sha256Bytes": {
+          "$utf8": {
+            "$input": "value"
+          }
+        }
+      }
+    }
+  },
+  "ledger.intoto": {
+    "apiVersion": "0.0.2",
+    "kind": "intoto",
+    "payloadType": "application/vnd.in-toto+json",
+    "maxBytes": 98304
+  },
+  "account.latest": {
+    "predicateType": "https://uor.foundation/predicates/user-account/v1",
+    "type": "uor.user-account.v1",
+    "by": "logIndex"
+  }
+}
