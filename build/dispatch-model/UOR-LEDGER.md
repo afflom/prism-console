@@ -186,26 +186,10 @@ The replay reconstructs the reviewed distribution from the unsigned build and tw
 
 The publisher must authorize the writer, maintain its placement and deliver the appropriate private channel across separate incoming requests. Losing the writer must leave the grant unavailable. A browser test with durable IndexedDB and a local channel cannot establish production connectivity. To accept a live cutover, verify consent with a real enrolled account, an authenticated MCP read, refresh across connections, and withdrawal of access. Treat removal of maintainer privileges and termination of the grant as separate operations.
 
-### Agent enrollment and the 1.52.1 issuer
+### Agent enrollment in 1.52.1
 
 The released console has two enrollment paths. For an assistant with its own signing key, use **Onboarding → Step 4 → Register Existing Key** with the public key. The account owner signs the registration. The private key stays with the agent. A contributor's default scope is the owner's personal namespace. Read `who_am_i` and check the owner and resource scope before choosing `get_workspace({namespace: owner})`. Enrollment alone confers no access to the Foundation workspace.
 
 In the [browser rehearsal](publisher/ledger/active/assistant.test.mjs) an isolated account registers and revokes a temporary assistant, then registers an independent signing client. The second client saves a private model with a separate draft key and reads it again through a fresh translator. The unmodified 1.52.1 service denies access to the Foundation workspace for this user. Using the temporary assistant control on the real site makes two signed account updates. The test uses only disposable accounts and a simulated ledger.
 
-For OAuth clients, the same verification command builds a separate private issuer package under `issuer/`. It includes the unmodified 1.52.1 translator, a durable store and a private socket adapter. It includes no account data. The [issuer test](publisher/ledger/active/issuer.test.mjs) runs independent request handlers against one installation. The [installation test](publisher/ledger/active/install.test.mjs) sends HTTP requests to a private Unix socket. Tests use a simulated publisher. They do not configure public routing.
-
-Use the installed package on a participating Prism device only when the publisher can supply a current authenticated projection and route same-origin traffic to it. Verify the package first. Its SHA256SUMS digest is `52be6a2cd8dc007f84b869341bf329f55ed37c9123672c626ed6ca2b502af959`.
-
-```sh
-sha256sum --strict --check SHA256SUMS
-```
-
-The first-use command `node ledger/active/install.mjs commission ABS_STATE` creates a new private store in a fresh absolute directory under a protected parent. It returns the layout digest. Retain the approved digest independently. Never commission a replacement during restart. The run command uses the same state directory, the approved digest, the issuer projection directory and a private socket path.
-
-```sh
-node ledger/active/install.mjs run "$STATE" "$APPROVED_PIN" "$PROJECTION_ROOT" "$SOCKET"
-```
-
-The CLI reads the protected [projection](publisher/foundation/delivery/projection.mjs) with a distinct service identity. An embedded publisher can instead supply authenticated `current` and `readDirectory` functions to `startIssuer`, together with the live layout authorization check. Both must preserve authority continuity. The installation creates no appointments. A signed release by itself cannot supply this projection.
-
-Preserve the public HTTPS origin and host. The runtime must receive the original request at the canonical path with its method and body intact. Keep token exchange and MCP on the same grant store. Do not retry a failed exchange automatically. Check an authenticated read, renewal across fresh connections, and withdrawal of the appointment. The separate OpenID identity provider is outside this package.
+The hosted endpoint remains `https://prism.uor.foundation/mcp`. A participating browser operates through its private capability. It does not need a public listener. The installed translator still needs a way to reach the authorized writer across invocations before an OAuth client can rely on this path.

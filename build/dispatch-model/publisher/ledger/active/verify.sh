@@ -30,11 +30,4 @@ node publisher/ledger/active/runtime.mjs "$final" "$out/participant"
 node publisher/ledger/active/runtime.test.mjs "$final"
 node publisher/ledger/active/browser.mjs "$final"
 node publisher/ledger/active/participant.test.mjs "$out"
-
-# Exercise the exact released translator separately from the proposed
-# MessagePort participant adapter. All data in these exercises is ephemeral.
-node publisher/ledger/active/issuer-package.mjs "$final" "$out/issuer"
-(cd "$out/issuer" && sha256sum --strict --check SHA256SUMS)
-node publisher/ledger/active/issuer.test.mjs "$out"
-node publisher/ledger/active/install.test.mjs "$out"
 node publisher/ledger/active/assistant.test.mjs "$out"
