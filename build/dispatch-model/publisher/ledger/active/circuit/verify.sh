@@ -55,7 +55,7 @@ mkdir -p build
 ./node_modules/.bin/esbuild worker-entry.mjs --bundle --minify \
   --platform=browser --format=esm --target=es2022 --outfile=build/worker.mjs
 
-node --test negative.test.mjs approval.test.mjs draft.test.mjs
+node --test negative.test.mjs approval.test.mjs draft.test.mjs ingress/*.test.mjs
 timeout 30s node --dns-result-order=ipv4first smoke.mjs
 timeout 45s node --dns-result-order=ipv4first browser-smoke.mjs
 node --test ../issuer-device.test.mjs
@@ -63,6 +63,7 @@ PRISM_ISSUER_DEVICE_TEST=1 timeout 90s node ../participant.test.mjs "$BUILD"
 PRISM_CIRCUIT_TEST=1 timeout 90s node --dns-result-order=ipv4first ../participant.test.mjs "$BUILD"
 
 if [ -n "${PRISM_EDGE_RUNTIME:-}" ]; then
-  bash run-edge-test.sh "$BUILD"
+  PRISM_INGRESS_TEST=0 bash run-edge-test.sh "$BUILD"
+  PRISM_INGRESS_TEST=1 bash run-edge-test.sh "$BUILD"
 fi
 echo "verify: OK"

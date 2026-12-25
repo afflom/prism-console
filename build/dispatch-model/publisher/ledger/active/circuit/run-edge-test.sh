@@ -40,9 +40,15 @@ trap cleanup EXIT
 
 node assemble-edge.mjs "$BUILD" "$TEMP/dist"
 (cd "$TEMP/dist" && sha256sum -c SHA256SUMS >/dev/null)
-node edge-build.mjs "$TEMP/transport.mjs"
 cp "$TEST_CERT" "$TEMP/local.crt"
-cp rehearsal.mjs edge.capnp "$TEMP/"
+if [ "${PRISM_INGRESS_TEST:-}" = 1 ]; then
+  node edge-build.mjs "$TEMP/transport.mjs" ingress
+  cp ingress/rehearsal.mjs edge.capnp "$TEMP/"
+  node_modules/.bin/esbuild ingress/entry.mjs --bundle --format=esm --minify --platform=browser --target=es2022 --outfile=build/ingress.mjs
+else
+  node edge-build.mjs "$TEMP/transport.mjs"
+  cp rehearsal.mjs edge.capnp "$TEMP/"
+fi
 
 (
   cd "$TEMP"

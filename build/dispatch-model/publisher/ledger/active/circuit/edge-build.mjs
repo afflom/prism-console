@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 const dest = process.argv[2];
 if (!dest) throw new Error('Usage: node edge-build.mjs DEST');
 
-const entry = realpathSync(resolve('worker-entry.mjs'));
+const entry = realpathSync(resolve(process.argv[3] === 'ingress' ? 'ingress/entry.mjs' : 'worker-entry.mjs'));
 const morticeDir = realpathSync(resolve('node_modules/mortice')) + sep;
 const morticeFile = realpathSync(resolve('node_modules/mortice/dist/src/mortice.js'));
 const rnFile = realpathSync(resolve('node_modules/mortice/dist/src/react-native.js'));

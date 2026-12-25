@@ -52,3 +52,13 @@ The result includes the payload, its media type, its SHA-256 digest and a `signi
 The [device package](../issuer-package.mjs) runs the verified participant and its authorized grant writers in one browser. It opens existing assigned stores and passes private MessageChannel ports to the issuer. The package has no relay, network listener, writer admission endpoint or automatic commissioning. It requires the publisher to provide current placement, membership and writer authorization. A changed assignment, lost authorization or disconnect closes the device until a fresh admission.
 
 The offline verifier exercises consent, concurrent exchanges, refresh rotation, restart, withdrawal and membership changes with disposable participants. External lookups are simulated. This path verifies the local issuer and storage only. It does not establish a public route for OAuth or authenticated MCP. The release artifact contains no running device or authority.
+
+## Issuer request channel
+
+The [ingress model](ingress/model.json) defines a different protocol for the combined browser issuer. Only the token and authenticated MCP POST requests cross it. The issuer evaluates the request using the Prism participant. Its storage stays local. The translator uses a fresh caller key for each circuit. It holds no persistent peer secret. JSON replies carry `Cache-Control: no-store`. Streaming responses are outside this prototype.
+
+The issuer statement uses its own predicate, service and peer field. A signature for the storage protocol cannot admit an issuer. The caller needs a publisher-authenticated current decision independent of the signed envelope. The issuer also needs a current appointment, an authorized private placement and durable custody of the approved peer identity.
+
+With `PRISM_EDGE_RUNTIME` set, the isolated verifier exercises both channels. The issuer rehearsal uses a disposable publisher and a loopback decision source. The browser handles the consent page and public lookups inside the fixture. The edge runtime sends the token and authenticated MCP requests through the encrypted circuit. No request goes to an external relay or production user.
+
+The two transport builds are review modules. Neither contains the rehearsal's routing source or provides an activated fetch handler. Keep both rehearsal entry points out of releases. Live use requires publisher approval of the credential boundary, an installed current decision and the admitted participant.

@@ -15,6 +15,10 @@ const MAX_RELAY_LEN = 512;
 const MAX_WRITER_LEN = 256;
 
 export async function prepareRoute(input) {
+  return prepareContract(contract, input);
+}
+
+export async function prepareContract(contract, input) {
   if (!exactKeys(input, DRAFT_KEYS)) {
     throw new TypeError('Invalid route draft input keys');
   }
@@ -65,7 +69,7 @@ export async function prepareRoute(input) {
       pin,
       storeId,
       relay,
-      writer,
+      [contract.peerField ?? 'writer']: writer,
       issuedAt,
       expiresAt,
     },

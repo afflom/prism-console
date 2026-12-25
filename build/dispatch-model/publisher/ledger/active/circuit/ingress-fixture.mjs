@@ -1,0 +1,234 @@
+// Test-only loopback ingress fixture: a publisher-approved issuer device
+// colocated with its grant writer inside one persistent Chromium profile,
+// exposed over a loopback WSS circuit relay to the workerd ingress runtime.
+import { fixtureApproval } from './approval-fixture.mjs';
+import assert from 'node:assert/strict';
+import { createHash, X509Certificate } from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { createLibp2p } from 'libp2p';
+import { webSockets } from '@libp2p/websockets';
+import { noise } from '@chainsafe/libp2p-noise';
+import { yamux } from '@chainsafe/libp2p-yamux';
+import { identify } from '@libp2p/identify';
+import { circuitRelayServer } from '@libp2p/circuit-relay-v2';
+
+for (const list of Object.values(os.networkInterfaces()))
+  for (const a of list ?? [])
+    assert.ok(a.internal, 'refusing: non-internal network interface present');
+
+const ORIGIN = 'https://prism.uor.foundation';
+const MIME = {
+  mjs: 'text/javascript',
+  js: 'text/javascript',
+  json: 'application/json',
+  wasm: 'application/wasm',
+  html: 'text/html'
+};
+const bundle = fs.readFileSync(new URL('./build/ingress.mjs', import.meta.url), 'utf8');
+
+export async function ingressFixture({ files, dir, storeId, pin, first, current, bindings }) {
+  const https = { cert: fs.readFileSync(process.env.TEST_CERT), key: fs.readFileSync(process.env.TEST_KEY) };
+  const spki = createHash('sha256')
+    .update(new X509Certificate(https.cert).publicKey.export({ type: 'spki', format: 'der' }))
+    .digest('base64');
+  let relay, ctx, page, server, revoked = false, disconnected = false, closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    revoked = true;
+    disconnected = true;
+    try {
+      server?.closeAllConnections?.();
+      await new Promise(r => server ? server.close(r) : r());
+    } catch {}
+    try { await page?.evaluate(() => window.__stop?.()); } catch {}
+    try { await ctx?.close(); } catch {}
+    try { await relay?.stop(); } catch {}
+  };
+  try {
+    relay = await createLibp2p({
+      addresses: { listen: ['/ip4/127.0.0.1/tcp/0/tls/ws'] },
+      transports: [webSockets({ https })],
+      connectionEncrypters: [noise()],
+      streamMuxers: [yamux()],
+      services: { identify: identify(), relay: circuitRelayServer() }
+    });
+    const ws = relay.getMultiaddrs().map(String).find(a => a.includes('/tls/ws'));
+    const base = `/dns4/localhost/tcp/${/\/tcp\/(\d+)\//.exec(ws)[1]}/tls/ws/p2p/${relay.peerId}`;
+    ctx = await chromium.launchPersistentContext(join(dir, 'device-browser'), {
+      headless: true,
+      serviceWorkers: 'block',
+      args: [
+        '--disable-background-networking',
+        '--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND',
+        `--ignore-certificate-errors-spki-list=${spki}`
+      ]
+    });
+    page = ctx.pages()[0] ?? await ctx.newPage();
+    await ctx.grantPermissions(['local-network-access'], { origin: ORIGIN });
+    const cdp = await ctx.newCDPSession(page);
+    try {
+      await cdp.send('Browser.grantPermissions', {
+        origin: ORIGIN,
+        permissions: ['durableStorage', 'localNetworkAccess', 'localNetwork', 'loopbackNetwork']
+      });
+    } catch {}
+    await page.exposeFunction('__nodeFetch', async (url, method, headers, body) => {
+      const reply = await globalThis.fetch(new Request(url, { method, headers, body: body ?? undefined }));
+      return { status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() };
+    });
+    await ctx.route('**/*', route => {
+      const u = new URL(route.request().url());
+      if (u.origin !== ORIGIN) return route.abort();
+      if (u.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
+      if (u.pathname === '/bundle.mjs') return route.fulfill({ status: 200, contentType: 'text/javascript', body: bundle });
+      const body = files.get(u.pathname.slice(1));
+      if (body === undefined) return route.abort();
+      return route.fulfill({ status: 200, contentType: MIME[u.pathname.split('.').pop()] ?? 'application/octet-stream', body });
+    });
+    await page.goto(`${ORIGIN}/`);
+    const issuerId = await page.evaluate(async ({ storeId, pin, first, base, snapshot }) => {
+      const live = { ...snapshot };
+      let current = true;
+      window.__sync = (snap, cur) => {
+        for (const k of Object.keys(live)) delete live[k];
+        Object.assign(live, snap);
+        current = cur;
+      };
+      const binding = {
+        pin,
+        storeIds: [storeId],
+        isWriter: id => id === storeId,
+        isFirstUse: id => first && id === storeId,
+        isCurrent: () => current,
+        isAuthorized: () => true
+      };
+      const native = globalThis.fetch.bind(globalThis);
+      globalThis.fetch = async (input, init) => {
+        const req = new Request(input, init);
+        if (new URL(req.url).origin === location.origin) return native(req);
+        const headers = {};
+        for (const k of ['content-type', 'accept']) if (req.headers.has(k)) headers[k] = req.headers.get(k);
+        const body = ['GET', 'HEAD'].includes(req.method) ? null : await req.text();
+        const reply = await window.__nodeFetch(req.url, req.method, headers, body);
+        return new Response(reply.body, { status: reply.status, headers: reply.headers });
+      };
+      const { commissionParticipant } = await import('/participant.mjs');
+      const { openIssuerDevice } = await import('/issuer-device.mjs');
+      const { startIssuer, serve, generateKeyPair, peerIdFromPrivateKey } = await import('/bundle.mjs');
+      if (first) await commissionParticipant(binding, storeId);
+      const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
+      window.__device = await openIssuerDevice({ binding, bindings: live, wasmBytes });
+      const ik = await generateKeyPair('Ed25519');
+      const id = peerIdFromPrivateKey(ik).toString();
+      const reservation = await startIssuer({
+        privateKey: ik,
+        relay: base,
+        authorize: () => current,
+        accept: async stream => serve(stream, window.__device, () => current)
+      });
+      window.__stop = async () => {
+        current = false;
+        try { await reservation?.stop?.(); } catch {}
+        try { await window.__device?.close?.(); } catch {}
+      };
+      return id;
+    }, { storeId, pin, first, base, snapshot: JSON.parse(JSON.stringify(bindings)) });
+
+    const {head,envelope} = await fixtureApproval({relay:base,issuer:issuerId,storeId,pin});
+    server = http.createServer(async (req, res) => {
+      try {
+        if (req.method === 'GET' && ['/current','/route'].includes(req.url)) {
+          if (disconnected || revoked || current() !== true) {
+            revoked = true;
+            res.writeHead(503).end();
+            return;
+          }
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(req.url === '/current' ? head : envelope));
+          return;
+        }
+        res.writeHead(404).end();
+      } catch {
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      }
+    });
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(39044, '127.0.0.1', resolve);
+    });
+
+    const serviceFetch = async req => {
+      const u = new URL(req.url);
+      const snapshot = JSON.parse(JSON.stringify(bindings));
+      const isCur = !disconnected && !revoked && current() === true;
+      if ((req.method === 'POST' && u.pathname === '/oauth/token') || u.pathname === '/mcp') {
+        await page.evaluate(({ snapshot, current }) => {
+          window.__sync(snapshot, current);
+        }, { snapshot, current: isCur });
+        const body = req.body == null ? null : await req.text();
+        const payload = JSON.stringify({
+          path: u.pathname + u.search,
+          method: req.method,
+          headers: Object.fromEntries(req.headers.entries()),
+          body
+        });
+        return new Promise((resolve, reject) => {
+          const r = http.request({
+            host: '127.0.0.1',
+            port: 39043,
+            path: '/exercise',
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
+          }, res => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => {
+              const buf = Buffer.concat(chunks);
+              const status = res.statusCode ?? 500;
+              const headers = new Headers();
+              for (const [k, v] of Object.entries(res.headers))
+                if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+              resolve(new Response(status === 204 || status === 304 ? null : buf, { status, headers }));
+            });
+            res.on('error', reject);
+          });
+          r.on('error', reject);
+          r.end(payload);
+        });
+      }
+      const body = ['GET', 'HEAD'].includes(req.method) ? null : await req.text();
+      const reply = await page.evaluate(async ({ url, method, headers, body, snapshot, current }) => {
+        window.__sync(snapshot, current);
+        const reply = await window.__device.fetch(new Request(url, { method, headers, body }));
+        return { status: reply.status, headers: [...reply.headers], body: await reply.text() };
+      }, {
+        url: req.url,
+        method: req.method,
+        headers: Object.fromEntries(req.headers),
+        body,
+        snapshot,
+        current: isCur
+      });
+      return new Response(reply.body, { status: reply.status, headers: reply.headers });
+    };
+
+    return {
+      origin: ORIGIN,
+      fetch: serviceFetch,
+      async disconnect() {
+        disconnected = true;
+        await page.evaluate(() => window.__device?.disconnect?.()).catch(() => {});
+      },
+      close
+    };
+  } catch (err) {
+    await close();
+    throw err;
+  }
+}

@@ -1,3 +1,4 @@
+import ingress from './ingress/model.json' with {type:'json'}
 import { createLibp2p } from 'libp2p'
 import { webSockets } from '@libp2p/websockets'
 import { noise } from '@chainsafe/libp2p-noise'
@@ -10,7 +11,7 @@ import { peerIdFromPrivateKey, peerIdFromString } from '@libp2p/peer-id'
 const PROTOCOL = '/uor/prism/ledger/1.0.0'
 const RELAY_RE = /^\/dns4\/([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)\/tcp\/([1-9]\d{0,4})\/tls\/ws\/p2p\/([1-9A-HJ-NP-Za-km-z]+)$/
 
-async function startNode ({ role, privateKey, relay, other, multiPeer, authorize, accept, signal }) {
+async function startNode ({ protocol = PROTOCOL, role, privateKey, relay, other, multiPeer, authorize, accept, signal }) {
   if (role !== 'writer' && role !== 'client') throw new Error('Invalid role')
   if (!privateKey || privateKey.type !== 'Ed25519') throw new Error('Invalid private key')
   if (typeof authorize !== 'function') throw new Error('Invalid authorize')
@@ -90,7 +91,7 @@ async function startNode ({ role, privateKey, relay, other, multiPeer, authorize
     if (signal?.aborted) throw signal.reason ?? new Error('Aborted')
 
     if (role === 'writer') {
-      await node.handle(PROTOCOL, async (stream, conn) => {
+      await node.handle(protocol, async (stream, conn) => {
         try {
           const remote = verify(conn)
           if (multiPeer) {
@@ -112,7 +113,7 @@ async function startNode ({ role, privateKey, relay, other, multiPeer, authorize
       const conn = await node.dial(multiaddr(circuitAddr), { signal })
       try {
         verify(conn)
-        return await conn.newStream(PROTOCOL, { runOnLimitedConnection: true, signal })
+        return await conn.newStream(protocol, { runOnLimitedConnection: true, signal })
       } catch (err) {
         await conn.close().catch(() => {})
         throw err
@@ -131,4 +132,12 @@ export async function startCircuit ({ role, privateKey, relay, other, authorize,
 
 export async function startWriter ({ privateKey, relay, authorize, accept, signal }) {
   return startNode({ role: 'writer', privateKey, relay, other: null, multiPeer: true, authorize, accept, signal })
+}
+
+export async function startIssuer ({ privateKey, relay, authorize, accept, signal }) {
+  return startNode({ protocol: ingress.protocol, role: 'writer', privateKey, relay, other: null, multiPeer: true, authorize, accept, signal })
+}
+
+export async function startCaller ({ privateKey, relay, other, authorize, signal }) {
+  return startNode({ protocol: ingress.protocol, role: 'client', privateKey, relay, other, multiPeer: false, authorize, signal })
 }

@@ -83,6 +83,10 @@ const evalRule = (rule, obs) => {
 };
 
 export async function approveRoute(envelope, current) {
+  return verifyContract(contract, envelope, current);
+}
+
+export async function verifyContract(contract, envelope, current) {
   const snap = readCurrent(current);
   if (!snap) throw new Error('approval: missing or invalid current runtime state');
   if (!exactKeys(envelope, ['payloadType', 'payload', 'signatures'])
@@ -121,7 +125,7 @@ export async function approveRoute(envelope, current) {
     throw new Error('approval: invalid predicate values');
   }
   const relayPeer = parseRelayPeer(p.relay);
-  const writerPeer = parsePeer(p.writer, true);
+  const writerPeer = parsePeer(p[contract.peerField ?? 'writer'], true);
   const digestHex = toHex(await globalThis.crypto.subtle.digest('SHA-256', payloadBytes));
   const key = await globalThis.crypto.subtle.importKey('raw', keyBytes, 'Ed25519', false, ['verify']);
   const verified = sigObj.keyid === snap.keyid
@@ -152,7 +156,7 @@ export async function approveRoute(envelope, current) {
     }
     return true;
   };
-  return Object.freeze({ relay: p.relay, writer: p.writer, storeId: p.storeId, pin: p.pin, isCurrent });
+  return Object.freeze({ relay: p.relay, writer: p[contract.peerField ?? 'writer'], storeId: p.storeId, pin: p.pin, isCurrent });
 }
 
 export {parseRelayPeer,parsePeer,dssePae,bytesToB64,toHex,isHex64,exactKeys};

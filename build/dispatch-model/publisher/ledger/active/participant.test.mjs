@@ -109,19 +109,21 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  assert.ok(build&&process.argv.length===3,'Expected a verified build directory');
  assert.equal(loggedRelease(t,build),234);
  const device=process.env.PRISM_ISSUER_DEVICE_TEST==='1';
- const assemble=device?(await import('./issuer-package.mjs')).issuerPackage:assembleRuntime;
+ const assemble=(device||process.env.PRISM_INGRESS_TEST==='1')?(await import('./issuer-package.mjs')).issuerPackage:assembleRuntime;
  const files=assemble(readFileSync(join(build,'independent-review/final-bundle.json')));
  const manifest=JSON.parse(files.get('participant.json'));
  assert.equal(manifest.entry,'participant.mjs');
  const dir=mkdtempSync(join(tmpdir(),'prism-private-participant-'));
  const edge=process.env.PRISM_EDGE_TEST==='1';
+ const ingress=edge&&process.env.PRISM_INGRESS_TEST==='1';
  if(device){
   assert.ok(!edge&&process.env.PRISM_CIRCUIT_TEST!=='1');
   assert.equal(manifest.issuer.exposesLedger,false);
   t.diagnostic('Issuer and grant writer in one browser with private MessageChannel ports');
  }
  const circuit=device||edge||process.env.PRISM_CIRCUIT_TEST==='1';
- if(edge)t.diagnostic('Edge runtime with independent connections to a persistent browser writer');
+ if(ingress)t.diagnostic('Issuer request channel over Noise to the combined browser participant');
+ else if(edge)t.diagnostic('Edge runtime with independent connections to a persistent browser writer');
  else if(circuit&&!device)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
  let db,writer,service,pin,revoked=false,writerApproved=true;
  const shutdown=async()=>{await service?.close();await writer?.close();await db?.close()};
@@ -159,7 +161,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
     issuer:publisher,subject,publicKey:{raw:account.publicKeyRaw},role:'maintainer',revoked
    }}]});
   }};
-  service=device?await (await import('./circuit/device-fixture.mjs')).deviceFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
+  service=ingress?await (await import('./circuit/ingress-fixture.mjs')).ingressFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
+    device?await (await import('./circuit/device-fixture.mjs')).deviceFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
     edge?await (await import('./circuit/edge-fixture.mjs')).edgeFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
   assert.equal(service.origin,origin);
   const manifestResp=await service.fetch(new Request(origin+'/mcp-manifest.json'));
