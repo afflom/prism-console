@@ -100,9 +100,9 @@ test('a key-only observation outside the complete owner set is independently ret
 test('enrollment wire operations are the checked-in 1.52 UOR model fragments',()=>{
  const read=name=>JSON.parse(readFileSync(new URL('../models/'+name+'.json',import.meta.url)));
  const copy=read('authority-enrollment');
- const checkWorkspace=workspace=>{
+ const checkWorkspace=(workspace,version)=>{
    assert.equal(copy.version,'1.52.0');
-   assert.equal(workspace.version,copy.version);
+   assert.equal(workspace.version,version);
    const {accountHandle,accountKey}=workspace.graph.identityKeys;
    assert.deepEqual(copy.identityKeys,{accountHandle,accountKey});
    const source=workspace.runtime.services;
@@ -116,10 +116,17 @@ test('enrollment wire operations are the checked-in 1.52 UOR model fragments',()
    const [predicate,,account]=rows.$map.select.$let[3].$when[0].$all;
    assert.deepEqual(copy['account.latest'],{predicateType:predicate.$equal[1],type:account.$equal[1],by});
  };
- checkWorkspace(read('workspace'));
+ checkWorkspace(read('workspace'),'1.52.0');
  if(process.env.PRISM_PUBLIC_MODEL_FILE){
    const bytes=readFileSync(process.env.PRISM_PUBLIC_MODEL_FILE);
    assert.equal(sha(bytes),'4eb42a756973ae33d9066f95c96fbb4e713203b65350e0669746f03ff1d462ad');
-   checkWorkspace(JSON.parse(bytes));
+   checkWorkspace(JSON.parse(bytes),'1.52.0');
+ }
+ if(process.env.PRISM_APPROVED_1521_BUNDLE){
+   const image=readFileSync(process.env.PRISM_APPROVED_1521_BUNDLE);
+   assert.equal(sha(image),'feda73b4be3aa3321cf0af9838dfaeb11e0de736b1496af1e4cbc389d46470fb');
+   const bytes=Buffer.from(JSON.parse(image).assets['/artifacts/prism-workspace-source.json'].bodyText);
+   assert.equal(sha(bytes),'601bf180734f1782635050ba0dedeaf07da0d7fff1276c07ebea88ba3b1af45b');
+   checkWorkspace(JSON.parse(bytes),'1.52.1');
  }
 });

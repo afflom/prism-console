@@ -204,8 +204,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PRISM_PUBLIC_MODEL_FILE="$RUNNER_TEMP/served-workspace.json"
-          curl -q --fail --silent --show-error --retry 1 --max-time 40 --max-filesize 6291456 --compressed https://prism.uor.foundation/artifacts/prism-workspace-source.json -o "$PRISM_PUBLIC_MODEL_FILE"
+          export PRISM_PUBLIC_MODEL_FILE="$RUNNER_TEMP/prism-approved-app/prism-workspace-source.json"
+          export PRISM_APPROVED_1521_BUNDLE="$RUNNER_TEMP/replay-1521/independent-review/final-bundle.json"
           node --test --test-concurrency=1 tests/authority-enrollment.mjs tests/authority-projection.mjs publisher/foundation/issuer-snapshot.test.mjs publisher/foundation/delivery/prepare.test.mjs publisher/foundation/attested.test.mjs publisher/foundation/import.test.mjs publisher/foundation/first-appointment.test.mjs
           output="$RUNNER_TEMP/Prism-Foundation-1.52.0-Issuer"
           node publisher/foundation/delivery/prepare.mjs publisher/cloudflare/worker/shim52.mjs "$output"
