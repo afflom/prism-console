@@ -193,3 +193,11 @@ The released console has two enrollment paths. For an assistant with its own sig
 In the [browser rehearsal](publisher/ledger/active/assistant.test.mjs) an isolated account registers and revokes a temporary assistant, then registers an independent signing client. The second client saves a private model with a separate draft key and reads it again through a fresh translator. The unmodified 1.52.1 service denies access to the Foundation workspace for this user. Using the temporary assistant control on the real site makes two signed account updates. The test uses only disposable accounts and a simulated ledger.
 
 The hosted endpoint remains `https://prism.uor.foundation/mcp`. A participating browser operates through its private capability. It does not need a public listener. The installed translator still needs a way to reach the authorized writer across invocations before an OAuth client can rely on this path.
+
+### What changed after 1.51
+
+The [1.51 kernel](../../work/uor_admission_v2.v1510.rs#L13550-L13579) checked client metadata, the PKCE proof and the account signature before returning tokens. The 1.52.0 and 1.52.1 translators also require an acknowledged private ledger transaction on exchange and refresh. Membership can validate successfully while that transaction remains unavailable. Changing a publisher appointment cannot restore the missing storage operation.
+
+The [continuity module](publisher/ledger/active/continuity.mjs) connects the unchanged 1.52.1 translator to the private UOR record selected by the placement model. It starts one transaction on the first record read and returns the result only after the durable commit. A changed placement, missing store or withdrawal of writer authority closes access. Reopening the participant requires a current authorization.
+
+The [rehearsal](publisher/ledger/active/continuity.test.mjs) runs in an isolated browser using a disposable appointment. Its synthetic request delivery tests the transaction boundary. It does not prove that separate requests from a remote OAuth client can reach the selected writer. The browser's local storage alone does not provide that connection.

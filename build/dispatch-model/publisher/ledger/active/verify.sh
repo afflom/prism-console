@@ -31,3 +31,6 @@ node publisher/ledger/active/runtime.test.mjs "$final"
 node publisher/ledger/active/browser.mjs "$final"
 node publisher/ledger/active/participant.test.mjs "$out"
 node publisher/ledger/active/assistant.test.mjs "$out"
+node publisher/ledger/active/continuity-package.mjs "$final" "$out/continuity"
+(cd "$out/continuity" && sha256sum --strict --check SHA256SUMS)
+node publisher/ledger/active/continuity.test.mjs "$out"
