@@ -96,3 +96,11 @@ Run `node assemble-nomination.mjs BUILD NEWFILE` here to extend the pinned 1.52.
 On the chosen device, review the consent text and select **Create private request**. Keep the request private. The page stores a separate non-exportable peer key and its unsigned nomination on this origin. It does not use the account vault. A partial write, a missing key or a different placement stops the flow. Reopening a complete nomination shows the same public device ID.
 
 The receiver's `enrollNominatedIssuer` path checks the nominated device against the independently authorized peer ID, store and placement before commissioning. The browser still needs a current publisher decision, a signed route with an approved relay and explicit consent to run. A nomination must never supply its own approval.
+
+## Verify a private issuer assignment
+
+Run `node assemble-resolver.mjs BUILD NEWFILE` to build an independent module for the translator's `resolve` hook. It has no fetch handler and cannot be deployed on its own. Instantiate `createResolver(assignment)` from the trusted private installation and pass the result to `createPublisher`. The assignment contains the approved decision, its signed route envelope and a fresh random 32-byte nonce encoded as lowercase hex. Never accept these values from HTTP input.
+
+Each protected request checks the signed active kernel, the publisher keys and the separate issuer approval log for this installation revision. The public statement contains only the record type, publisher, release digest, opaque revision, status and a commitment to the private decision. Generate a new opaque revision for each assignment. Do not reuse a revoked revision. The commitment uses the canonical decision returned by the existing admission model. The receiver must independently verify its assignment and keep checking authority throughout operation.
+
+A missing or conflicting approval, a failed read, or an observed signed withdrawal rejects the next request. An in-flight request has its own snapshot for up to 15 seconds. The translator keeps no cross-request approval cache. The read path relies on the completeness of the existing public ledger index. It does not guarantee immediate revocation during propagation delays. Check publisher approval and relay availability separately before activation.

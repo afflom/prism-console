@@ -168,3 +168,10 @@ export async function commissionIssuer(input) {
   };
   return Object.freeze({ currentHead, isApproved, envelope: frozenEnvelope, approval });
 }
+
+// Share the exact decision schema and admission rule with private assignment resolution.
+export function admittedDecision(raw) {
+  const snap = parseSnapshot(raw);
+  if (!snap || !evalRule(model.admission, observe(snap, snap))) return null;
+  return deepFreeze(snap);
+}

@@ -245,6 +245,16 @@ jobs:
           node assemble-nomination.mjs "$build" "$worker"
           echo "7a0f60b4b991593c2fd891b73c3ac612b8fe1a99b25d7bf56e446d95060312c6  $worker" | sha256sum --strict --check -
           node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs"
+          resolver="$RUNNER_TEMP/issuer-resolver.mjs"
+          node assemble-resolver.mjs "$build" "$resolver"
+          echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
+          node resolver.test.mjs "$build" "$resolver"
+      - name: Retain the inactive publisher resolver for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-issuer-resolver-${{ github.sha }}
+          path: ${{ runner.temp }}/issuer-resolver.mjs
+          if-no-files-found: error
       - name: Retain the device nomination bootstrap
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

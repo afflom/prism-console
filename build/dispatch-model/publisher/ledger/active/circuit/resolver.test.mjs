@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { generateKeyPair } from '@libp2p/crypto/keys';
+import { peerIdFromPrivateKey } from '@libp2p/peer-id';
+import { commitmentFor, resolveAssignment } from './ingress/assignment.mjs';
+import { fixtureApproval } from './approval-fixture.mjs';
+import { loggedRelease } from '../participant.test.mjs';
+import model from './ingress/commissioning.json' with { type: 'json' };
+
+const [BUILD, RESOLVER_MODULE_PATH] = process.argv.slice(2);
+assert.ok(BUILD, 'BUILD argument is required');
+assert.ok(RESOLVER_MODULE_PATH, 'RESOLVER_MODULE_PATH argument is required');
+
+const { createResolver } = await import(pathToFileURL(path.resolve(RESOLVER_MODULE_PATH)).href);
+
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const issuer = peerIdFromPrivateKey(await generateKeyPair('Ed25519')).toString();
+const relayPeer = peerIdFromPrivateKey(await generateKeyPair('Ed25519')).toString();
+const relay = `/dns4/localhost/tcp/443/tls/ws/p2p/${relayPeer}`;
+const nonce = sha('unit-test-nonce-v1');
+const { envelope, decision } = await fixtureApproval({ relay, issuer, storeId: sha('store-1'), pin: model.release });
+const commitment = await commitmentFor({ decision, nonce });
+const publicHead = {
+  type: 'uor.prism.issuer-head.v1',
+  publisher: model.publisher,
+  release: model.release,
+  revision: decision.revision,
+  status: 'approved',
+  commitment,
+};
+const assignment = { envelope, decision, nonce };
+
+const tag = sha(`bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#prism-issuer-head-v1:${decision.revision}`);
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const keyid = publicKey.export({ format: 'jwk' }).x;
+const publicKeyB64 = Buffer.from(publicKey.export({ type: 'spki', format: 'pem' }), 'utf8').toString('base64');
+
+function signRekorEntry(predicate, logIndex) {
+  const statement = {
+    _type: 'https://in-toto.io/Statement/v1',
+    subject: [{ name: 'uor://uor/containers', digest: { sha256: tag } }],
+    predicateType: 'uor://uor/approvals/prism-issuer-head/v1',
+    predicate,
+  };
+  const payloadType = 'application/vnd.in-toto+json';
+  const payloadBytes = Buffer.from(JSON.stringify(statement), 'utf8');
+  const pae = Buffer.concat([
+    Buffer.from(`DSSEv1 ${Buffer.byteLength(payloadType)} ${payloadType} ${payloadBytes.length} `, 'utf8'),
+    payloadBytes,
+  ]);
+  const sig = sign(null, pae, privateKey).toString('base64');
+  const bodyObj = {
+    spec: {
+      content: {
+        envelope: {
+          signatures: [{ publicKey: publicKeyB64, sig }],
+        },
+      },
+    },
+  };
+  const id = `3f28651b144fe93c${sha(payloadBytes)}`;
+  const row = {
+    logIndex,
+    attestation: { data: payloadBytes.toString('base64') },
+    body: Buffer.from(JSON.stringify(bodyObj), 'utf8').toString('base64'),
+  };
+  return { id, row };
+}
+
+async function readJsonBody(input, init) {
+  if (input instanceof Request) {
+    return input.clone().json();
+  }
+  if (typeof init?.body === 'string') {
+    return JSON.parse(init.body);
+  }
+  if (init?.body instanceof Uint8Array || Buffer.isBuffer(init?.body)) {
+    return JSON.parse(Buffer.from(init.body).toString('utf8'));
+  }
+  return null;
+}
+
+test('createResolver enforces fresh signed issuer head across empty, approved, and revoked states', async (t) => {
+  await loggedRelease(t, BUILD);
+
+  const mockEntries = new Map();
+  let mockIds = [];
+
+  const origFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(urlStr);
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+
+    if (url.hostname === 'dns.google' || url.hostname === 'cloudflare-dns.com') {
+      const res = await origFetch(input, init);
+      if (!res.ok) return res;
+      const json = await res.json();
+      if (Array.isArray(json?.Answer) && json.Answer[0] && typeof json.Answer[0].data === 'string') {
+        const data = json.Answer[0].data;
+        json.Answer[0].data =
+          data.startsWith('"') && data.endsWith('"')
+            ? `${data.slice(0, -1)},ed25519:${keyid}"`
+            : `${data},ed25519:${keyid}`;
+      }
+      return Response.json(json, { status: res.status, headers: res.headers });
+    }
+
+    if (method === 'POST' && urlStr === 'https://rekor.sigstore.dev/api/v1/index/retrieve') {
+      const body = await readJsonBody(input, init);
+      if (body?.hash === `sha256:${tag}`) {
+        return Response.json([...mockIds]);
+      }
+      return origFetch(input, init);
+    }
+
+    if (method === 'POST' && urlStr === 'https://rekor.sigstore.dev/api/v1/log/entries/retrieve') {
+      const body = await readJsonBody(input, init);
+      if (Array.isArray(body?.entryUUIDs) && body.entryUUIDs.length > 0 && body.entryUUIDs.every((id) => mockEntries.has(id))) {
+        return Response.json(body.entryUUIDs.map((id) => ({ [id]: mockEntries.get(id) })));
+      }
+      return origFetch(input, init);
+    }
+
+    return origFetch(input, init);
+  });
+
+  const resolve = createResolver(assignment);
+  const expected = await resolveAssignment({assignment,readVerifiedHead: () => publicHead});
+
+  await assert.rejects(() => resolve());
+
+  const approved = signRekorEntry(publicHead, 1001);
+  mockEntries.set(approved.id, approved.row);
+  mockIds = [approved.id];
+
+  const resolved = await resolve();
+  assert.deepStrictEqual(resolved.envelope, expected.envelope);
+  assert.deepStrictEqual(resolved.readDecision(), expected.readDecision());
+
+  const revoked = signRekorEntry({ ...publicHead, status: 'revoked' }, 1002);
+  mockEntries.set(revoked.id, revoked.row);
+  mockIds = [approved.id, revoked.id];
+
+  await assert.rejects(() => resolve());
+});
