@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { generateKeyPair } from '@libp2p/crypto/keys';
 import { peerIdFromPrivateKey } from '@libp2p/peer-id';
 import { commitmentFor, resolveAssignment } from './ingress/assignment.mjs';
-import { fixtureApproval } from './approval-fixture.mjs';
+import { prepareAppointment, bindPrivateRoute } from './ingress/appointment.mjs';
 import { loggedRelease } from '../participant.test.mjs';
 import model from './ingress/commissioning.json' with { type: 'json' };
 
@@ -20,8 +20,21 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const issuer = peerIdFromPrivateKey(await generateKeyPair('Ed25519')).toString();
 const relayPeer = peerIdFromPrivateKey(await generateKeyPair('Ed25519')).toString();
 const relay = `/dns4/localhost/tcp/443/tls/ws/p2p/${relayPeer}`;
-const nonce = sha('unit-test-nonce-v1');
-const { envelope, decision } = await fixtureApproval({ relay, issuer, storeId: sha('store-1'), pin: model.release });
+const storeId = sha('store-1');
+const pin = sha(JSON.stringify(['session-digest-u32be-mod-v1',model.publisher,'oauth-session:','oauth-expiry:',12,[storeId]]));
+const routeSigner = generateKeyPairSync('ed25519');
+const signerId = routeSigner.publicKey.export({format:'jwk'}).x;
+const issuedAt = Math.floor(Date.now()/1000);
+const plan = await prepareAppointment({
+  nomination: {type:'uor.prism.issuer-nomination.v1',publisher:model.publisher,origin:model.origin,
+    release:model.release,issuer,storeId,pin},
+  relay, keyid:signerId, issuedAt, expiresAt:issuedAt+120
+});
+const assignment = await bindPrivateRoute(plan,{
+  payloadType:plan.route.payloadType,payload:plan.route.payload,
+  signatures:[{keyid:signerId,sig:sign(null,plan.route.signingBytes(),routeSigner.privateKey).toString('base64')}]
+});
+const { decision, nonce } = assignment;
 const commitment = await commitmentFor({ decision, nonce });
 const publicHead = {
   type: 'uor.prism.issuer-head.v1',
@@ -31,7 +44,7 @@ const publicHead = {
   status: 'approved',
   commitment,
 };
-const assignment = { envelope, decision, nonce };
+
 
 const tag = sha(`bafzaajaiaejcbnyodf77are2iqifhux6o3ocpxp4zhf6ncqtascxrx3hg2wpk4pa#prism-issuer-head-v1:${decision.revision}`);
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -51,6 +64,9 @@ function signRekorEntry(predicate, logIndex) {
     Buffer.from(`DSSEv1 ${Buffer.byteLength(payloadType)} ${payloadType} ${payloadBytes.length} `, 'utf8'),
     payloadBytes,
   ]);
+  const draft = predicate.status === 'approved' ? plan.approval : plan.withdrawal;
+  assert.equal(payloadBytes.toString('base64'),draft.payload);
+  assert.deepEqual(pae,Buffer.from(draft.signingBytes()));
   const sig = sign(null, pae, privateKey).toString('base64');
   const bodyObj = {
     spec: {

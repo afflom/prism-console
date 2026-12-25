@@ -175,3 +175,5 @@ export function admittedDecision(raw) {
   if (!snap || !evalRule(model.admission, observe(snap, snap))) return null;
   return deepFreeze(snap);
 }
+
+export { evalRule as evaluateAdmission };

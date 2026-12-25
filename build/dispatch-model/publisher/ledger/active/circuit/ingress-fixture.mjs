@@ -1,7 +1,7 @@
 // Test-only loopback ingress fixture: a publisher-approved issuer device
 // colocated with its grant writer inside one persistent Chromium profile,
 // exposed over a loopback WSS circuit relay to the workerd ingress runtime.
-import { fixtureApproval } from './approval-fixture.mjs';
+import { appointmentFixture } from './appointment-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash, X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
@@ -96,7 +96,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       assert.ok(!decision);
       if (first) peer.id = issuer;
       assert.equal(issuer,peer.id);
-      decision=await fixtureApproval({relay:base,issuer,storeId,pin,request});
+      decision=await appointmentFixture({relay:base,issuer,storeId,pin,request});
       return decision;
     });
     await page.evaluate(async ({ storeId, pin, first, base, expected, snapshot }) => {
