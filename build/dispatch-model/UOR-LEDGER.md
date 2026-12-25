@@ -209,3 +209,23 @@ The [peer model](models/ledger-peer.json) binds an approved client and writer to
 The release check reconstructs the participant and verifies its pinned manifest and admission tests. To also run the [two-profile test](publisher/ledger/active/remote.test.mjs), set `PRISM_PRIVATE_RTC_REPLAY=1` when invoking `publisher/ledger/active/verify.sh` on Linux with Chromium, iproute2 and unprivileged user and network namespaces. The test requires a private network with no uplink. It uses disposable approvals and in-memory signaling. Only the writer profile persists the grant. The test exercises consent, exchange, authenticated MCP reads, restart, replay rejection and withdrawal.
 
 The test runs the participant version of the translator in Chromium. It leaves the signed translator unchanged. The hosted ingress still needs a way to deliver transactions to the selected participant.
+
+### Signed personal workspace reader
+
+The [reader model](models/agent-client.json) limits the client to MCP initialization, identity and personal workspace reads at `https://prism.uor.foundation/mcp`. The [packager](publisher/ledger/active/agent-package.mjs) checks these tools against the signed 1.52.1 manifest and embeds the policy into one ES module. The release workflow supplies `prism-agent-reader.mjs` and its SHA-256 checksum.
+
+This module is for an agent that already holds its own registered WebCrypto Ed25519 key pair. The owner registers the public key in Prism Onboarding. The agent keeps its nonextractable signing key in its own custody. The code below runs inside that agent, with its existing key handles and the expected owner URI.
+
+```js
+import {connectAgent} from './prism-agent-reader.mjs'
+
+const reader = await connectAgent({privateKey, publicKey, owner})
+try {
+  const workspace = await reader.getWorkspace()
+  // Use the verified personal workspace in the agent.
+} finally {
+  reader.close()
+}
+```
+
+The reader checks the delegated identity on every workspace read. A scope mismatch or revocation closes the reader. The module does not enroll accounts, confer organization access, write drafts or implement the ChatGPT OAuth exchange.

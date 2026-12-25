@@ -171,6 +171,100 @@ test('1.52.1 onboarding assistant signs delegated MCP calls and loses access on 
  assert.equal(facetBitmask,4095);
  assert.deepEqual(readback,model);
  t.diagnostic('Contributor read and private draft edit confirmed in personal workspace. Foundation and unscoped access refused (401). Public stable workspace read separately.');
+ // The first-party reader owns a separate nonextractable key. The console
+ // receives only the public part and issues the real enrollment and withdrawal.
+ const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+ assert.equal(pair.privateKey.extractable,false);
+ const rawKey=(await crypto.subtle.exportKey('jwk',pair.publicKey)).x;
+ const owner=account(0).subject,alias='fixture-reader';
+ await page.fill('#onb-agent-alias-input',alias);
+ await page.fill('#onb-agent-pk-input',rawKey);
+ await page.click('#onb-register-agent-btn');
+ await page.waitForFunction(()=>document.querySelector('#onb-agent-pk-input').value==='');
+ const approved=account(5).agents.find(a=>a.agentAlias===alias);
+ assert.equal(approved.agentPublicKeyRaw,rawKey);
+ assert.equal(approved.revoked,false);
+ const offline=globalThis.fetch,observed=[];
+ let session=null;
+ t.mock.method(globalThis,'fetch',async(input,init)=>{
+  const request=new Request(input,init);
+  if(request.url!==endpoint)return offline(request);
+  assert.equal(request.credentials,'omit');
+  assert.equal(request.redirect,'error');
+  assert.equal(request.method,'POST');
+  assert.ok(request.headers.get('authorization')?.startsWith('Bearer uor1.'));
+  assert.ok(!request.headers.has('x-uor-draft-key'));
+  assert.equal(request.headers.get('mcp-protocol-version'),'2025-11-25');
+  const {method,params,id}=await request.clone().json();
+  assert.ok(request.headers.get('mcp-session-id')===(method==='initialize'?null:session));
+  if(method==='initialize'||method==='notifications/initialized'){
+   if(method==='initialize'){
+    assert.equal(id,1);
+    assert.equal(params.protocolVersion,'2025-11-25');
+    assert.deepEqual(params.capabilities,{});
+   }else{
+    assert.equal(id,undefined);
+    assert.equal(observed.at(-1),'initialize');
+   }
+   observed.push(method);
+   const result=await serve(request);
+   if(method==='initialize'){
+    session=result.headers.get('mcp-session-id');
+    assert.ok(session);
+   }
+   return result;
+  }
+  assert.equal(method,'tools/call');
+  assert.ok(['who_am_i','get_workspace'].includes(params.name));
+  if(params.name==='get_workspace')assert.equal(params.arguments.namespace,owner);
+  observed.push(params.name);
+  return serve(request);
+ });
+ const {agentModule}=await import('./agent-package.mjs');
+ const moduleBytes=agentModule(raw);
+ const {connectAgent}=await import('data:text/javascript;base64,'+moduleBytes.toString('base64'));
+ await assert.rejects(connectAgent({...pair,owner:'uor://fixture-unrelated'}));
+ assert.deepEqual(observed,['initialize','notifications/initialized','who_am_i']);
+ const reader=await connectAgent({...pair,owner});
+ assert.deepEqual(observed.slice(3),['initialize','notifications/initialized','who_am_i','get_workspace']);
+ const actor=await reader.whoAmI();
+ assert.equal(actor.uri,owner+'/agents/'+alias);
+ assert.equal(actor.owner,owner);
+ assert.equal(actor.isDelegatedAgent,true);
+ assert.equal(actor.isMaintainer,false);
+ assert.equal(actor.publicKeyRaw,rawKey);
+ assert.deepEqual(actor.authorizedResources,[owner+'/*']);
+ serve=await start('reader');
+ const personal=await reader.getWorkspace();
+ assert.equal(personal.uri,owner);
+ assert.equal(personal.channel,'personal');
+ assert.ok(observed.includes('get_workspace'));
+ assert.equal(capturedPosts.length,6);
+ const firstSession=session;
+ const second=await connectAgent({...pair,owner});
+ const atClose=observed.length;
+ second.close();
+ await assert.rejects(second.whoAmI());
+ assert.equal(observed.length,atClose);
+ session=firstSession;
+ await page.goto(origin+'/#account');
+ const row=page.locator('#acct-agents-list .assistant-row').filter({hasText:alias});
+ await row.getByRole('button',{name:'Revoke'}).click();
+ await row.waitFor({state:'hidden'});
+ const withdrawn=account(6).agents.find(a=>a.agentAlias===alias);
+ assert.equal(withdrawn.agentPublicKeyRaw,rawKey);
+ assert.equal(withdrawn.revoked,true);
+ assert.equal(account(6).agents.find(a=>a.agentAlias==='fixture-editor').revoked,false);
+ serve=await start('withdrawn');
+ const before=observed.length;
+ await assert.rejects(reader.getWorkspace());
+ assert.deepEqual(observed.slice(before),['who_am_i']);
+ await assert.rejects(reader.whoAmI());
+ assert.equal(observed.length,before+1);
+ reader.close();
+ await assert.rejects(connectAgent({...pair,owner}));
+ assert.equal(capturedPosts.length,7);
+ t.diagnostic('Nonextractable MCP reader verified personal scope, rejected another owner and stopped after console withdrawal.');
  assert.deepEqual(errors,[]);
  assert.deepEqual(unexpected,[]);
 });

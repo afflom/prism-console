@@ -16,6 +16,7 @@ on:
       - 'build/dispatch-model/verifier/grant-policy.mjs'
       - 'build/dispatch-model/models/authority-enrollment.json'
       - 'build/dispatch-model/models/issuer-projection.json'
+      - 'build/dispatch-model/models/agent-client.json'
       - 'build/dispatch-model/models/ledger-*.json'
       - 'build/dispatch-model/models/issuer-pages.json'
       - 'build/dispatch-model/models/recovery-policy.json'
@@ -199,6 +200,14 @@ jobs:
           set -euo pipefail
           bash publisher/ledger/active/verify.sh "$RUNNER_TEMP/prism-account-1.52.1-unsigned.json" "$RUNNER_TEMP/replay-1521"
           echo 'Matched 1.52.1 and tested device grants with disposable participants. Live grant routing requires separate verification.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the scoped Prism MCP reader
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: prism-agent-reader-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/replay-1521/prism-agent-reader.mjs
+            ${{ runner.temp }}/replay-1521/prism-agent-reader.sha256
+          if-no-files-found: error
       - name: Verify issuer publication and reconstruct the reviewed distribution
         working-directory: build/dispatch-model
         shell: bash

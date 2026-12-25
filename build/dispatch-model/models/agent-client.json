@@ -1,0 +1,9 @@
+{
+  "type":"uor.prism.agent-client.v1",
+  "endpoint":"https://prism.uor.foundation/mcp",
+  "transport":{"method":"POST","protocolVersion":"2025-11-25","jsonrpc":"2.0","methodName":"tools/call","redirect":"error","credentials":"omit","cache":"no-store","sessionHeader":"mcp-session-id"},
+  "lifecycle":{"start":"initialize","ready":"notifications/initialized","clientInfo":{"name":"prism-delegated-reader","version":"1.0.0"},"serverName":"uor/containers"},
+  "auth":{"algorithm":"Ed25519","prefix":"uor1.","delegated":true,"extractable":false},
+  "scope":{"ownerPattern":"^uor://[a-z0-9][a-z0-9.-]*$","agentSegment":"/agents/","resourceSuffix":"/*","channel":"personal"},
+  "methods":{"whoAmI":{"name":"who_am_i","arguments":{}},"getWorkspace":{"name":"get_workspace","arguments":{"namespace":"owner"}}}
+}

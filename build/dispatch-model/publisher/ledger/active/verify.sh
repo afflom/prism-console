@@ -30,6 +30,8 @@ node publisher/ledger/active/runtime.mjs "$final" "$out/participant"
 node publisher/ledger/active/runtime.test.mjs "$final"
 node publisher/ledger/active/browser.mjs "$final"
 node publisher/ledger/active/participant.test.mjs "$out"
+node publisher/ledger/active/agent-package.mjs "$final" "$out/prism-agent-reader.mjs" > "$out/prism-agent-reader.sha256"
+(cd "$out" && sha256sum --strict --check prism-agent-reader.sha256 && node --check prism-agent-reader.mjs)
 node publisher/ledger/active/assistant.test.mjs "$out"
 node publisher/ledger/active/continuity-package.mjs "$final" "$out/continuity"
 (cd "$out/continuity" && sha256sum --strict --check SHA256SUMS)
