@@ -47,6 +47,7 @@ if [ "${PRISM_INGRESS_TEST:-}" = 1 ]; then
   node assemble-installation.mjs "$BUILD" "$TEMP/installation"
   (cd "$TEMP/installation" && sha256sum --strict --check SHA256SUMS >/dev/null)
   cp "$TEMP/installation/device/receiver.mjs" build/ingress.mjs
+  ./node_modules/.bin/esbuild ingress/launch-fixture-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile=build/launch-fixture.mjs
   cp ingress/rehearsal.mjs ingress/edge.capnp "$TEMP/"
 else
   node assemble-edge.mjs "$BUILD" "$TEMP/dist"

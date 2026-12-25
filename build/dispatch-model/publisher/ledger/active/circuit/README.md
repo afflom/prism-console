@@ -112,3 +112,11 @@ Build the private review module with `./node_modules/.bin/esbuild ingress/appoin
 Confirming review yields three unsigned statements. The private issuer route belongs only in the private installation. The independent public approval commits to that decision using fresh randomness. The withdrawal is a separate statement to retain for future use. Each statement has its own signing bytes. Never publish the private route or treat the review as a signature. Use `bindPrivateRoute` on a reviewed plan and its externally signed route. Only a separately verified public approval permits resolution. A withdrawal for this revision is terminal.
 
 The isolated test generates disposable keys and compares the browser request to the appointment, checks approval and withdrawal with the resolver and exercises OAuth through the browser writer. This module has no automatic submission, key access to the account vault, or activation path.
+
+## Start a nominated participant
+
+The measured host calls `launchIssuer` only after the operator agrees to run the approved assignment. The host supplies a current independently verified publisher record, explicit consent, a cancellation signal, current membership bindings, the measured session WASM and the installed participant and receiver modules. It must return no approval when it cannot verify a current record.
+
+The launcher compares the appointment to the local peer and placement and holds an exclusive browser lock for the lifetime of the writer. First use requires a separate authorization to commission that specific store and revision. A restart opens the existing grant store only. Loss of consent, withdrawal, or closing the page stops the receiver and releases the lock. This device has no automatic fallback writer.
+
+The isolated ingress rehearsal now creates the nomination inside the persistent browser, compares the original device and store across restarts, checks the independent route and runs the issuer using this launcher. Relay, appointments and membership are test fixtures. This module is not a standalone deployment.

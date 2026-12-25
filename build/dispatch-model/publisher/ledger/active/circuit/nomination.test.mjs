@@ -1,3 +1,4 @@
+import {checkLaunch} from './launch-fixture.mjs';
 import {checkReview} from './appointment-review-fixture.mjs';
 import {checkEnrollment} from './nomination-fixture.mjs';
 import { test } from 'node:test';
@@ -17,8 +18,8 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 test('issuer nomination: gated worker route, private browser proposal, no authority', async (t) => {
   const [BUILD, WORKER_MJS] = process.argv.slice(2);
-  assert.ok(BUILD, 'usage: node nomination.test.mjs BUILD WORKER_MJS RECEIVER_MJS REVIEW_MJS');
-  assert.ok(WORKER_MJS, 'usage: node nomination.test.mjs BUILD WORKER_MJS RECEIVER_MJS REVIEW_MJS');
+  assert.ok(BUILD, 'usage: node nomination.test.mjs BUILD WORKER_MJS RECEIVER_MJS REVIEW_MJS LAUNCH_MJS');
+  assert.ok(WORKER_MJS, 'usage: node nomination.test.mjs BUILD WORKER_MJS RECEIVER_MJS REVIEW_MJS LAUNCH_MJS');
 
   const worker = (await import(pathToFileURL(resolve(WORKER_MJS)).href)).default;
   const env = {};
@@ -157,6 +158,7 @@ test('issuer nomination: gated worker route, private browser proposal, no author
 
   await checkReview(page,readFileSync(process.argv[5], 'utf8'),record);
   await checkEnrollment(page,readFileSync(process.argv[4], 'utf8'),record);
+  await checkLaunch(page,readFileSync(process.argv[6], 'utf8'),record);
   // Remove only the synthetic peer in this disposable context.
   await page.evaluate(() => new Promise((ok, fail) => {
     const del = indexedDB.deleteDatabase('uor-prism-issuer-peers-v1');

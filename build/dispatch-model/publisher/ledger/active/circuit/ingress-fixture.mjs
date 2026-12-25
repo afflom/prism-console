@@ -85,36 +85,42 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       const u = new URL(route.request().url());
       if (u.origin !== ORIGIN) return route.abort();
       if (u.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
+      if (u.pathname === '/launch.mjs') return route.fulfill({status:200,contentType:'text/javascript',
+        body:fs.readFileSync(new URL('./build/launch-fixture.mjs',import.meta.url),'utf8')});
       if (u.pathname === '/bundle.mjs') return route.fulfill({ status: 200, contentType: 'text/javascript', body: bundle });
       const body = files.get(u.pathname.slice(1));
       if (body === undefined) return route.abort();
       return route.fulfill({ status: 200, contentType: MIME[u.pathname.split('.').pop()] ?? 'application/octet-stream', body });
     });
     await page.goto(`${ORIGIN}/`);
+    const nomination = await page.evaluate(async (isFirst) => {
+      const { nominateDevice, readNomination } = await import('/launch.mjs');
+      return isFirst ? await nominateDevice({ consent: () => true }) : await readNomination();
+    }, first);
+    if (first) {
+      peer.id = nomination.issuer;
+      peer.storeId = nomination.storeId;
+      peer.pin = nomination.pin;
+    }
+    assert.equal(nomination.issuer, peer.id);
+    assert.equal(nomination.storeId, peer.storeId);
+    assert.equal(nomination.pin, peer.pin);
+    storeId = nomination.storeId;
+    pin = nomination.pin;
     let decision;
-    await page.exposeFunction('__decision',async (issuer,request)=>{
+    await page.exposeFunction('__decision', async (issuer, request) => {
       assert.ok(!decision);
-      if (first) peer.id = issuer;
-      assert.equal(issuer,peer.id);
-      decision=await appointmentFixture({relay:base,issuer,storeId,pin,request});
+      assert.equal(issuer, peer.id);
+      decision = await appointmentFixture({ relay: base, issuer, storeId, pin, request });
       return decision;
     });
-    await page.evaluate(async ({ storeId, pin, first, base, expected, snapshot }) => {
+    await page.evaluate(async ({ nomination, storeId, pin, first, base, snapshot }) => {
       const live = { ...snapshot };
       let current = true;
       window.__sync = (snap, cur) => {
         for (const k of Object.keys(live)) delete live[k];
         Object.assign(live, snap);
         current = cur;
-      };
-      const binding = {
-        pin,
-        storeIds: [storeId],
-        isWriter: id => id === storeId,
-        isFirstUse: id => first && id === storeId,
-        hasIssuerConsent: id => current && id === storeId,
-        isCurrent: () => current,
-        isAuthorized: () => true
       };
       const native = globalThis.fetch.bind(globalThis);
       globalThis.fetch = async (input, init) => {
@@ -128,28 +134,48 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       };
       const { commissionParticipant } = await import('/participant.mjs');
       const { openIssuerDevice } = await import('/issuer-device.mjs');
-      const { openReceiver, enrollIssuer, renewIssuer } = await import('/bundle.mjs');
-      const issuedAt = Math.floor(Date.now()/1000);
-      const plan = {binding,relay:base,issuedAt,expiresAt:issuedAt+120};
-      const {issuer,draft} = first
-        ? await enrollIssuer({...plan,commissionParticipant})
-        : await renewIssuer({...plan,expectedPeer:expected});
-      const {decision,envelope} = await window.__decision(issuer,{
-        issuedAt,expiresAt:plan.expiresAt,payload:draft.payload,payloadType:draft.payloadType,
-        digest:draft.digest,pae:Array.from(draft.signingBytes())
+      const { openReceiver, prepareIssuer } = await import('/bundle.mjs');
+      const { launchIssuer } = await import('/launch.mjs');
+      const issuedAt = Math.floor(Date.now() / 1000);
+      const expiresAt = issuedAt + 120;
+      const draft = await prepareIssuer({
+        release: nomination.release,
+        pin,
+        storeId,
+        relay: base,
+        issuer: nomination.issuer,
+        issuedAt,
+        expiresAt
+      });
+      const { assignment, publicHead } = await window.__decision(nomination.issuer, {
+        issuedAt,
+        expiresAt,
+        payload: draft.payload,
+        payloadType: draft.payloadType,
+        digest: draft.digest,
+        pae: Array.from(draft.signingBytes())
       });
       const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
-      window.__device = await openIssuerDevice({ binding, bindings: live, wasmBytes });
-      const receiver = await openReceiver({
-        device: window.__device, binding, envelope,
-        readDecision: () => current ? decision : null
+      const controller = new AbortController();
+      const launch = await launchIssuer({
+        assignment,
+        readVerifiedHead: () => (current ? publicHead : null),
+        consent: () => current,
+        firstUse: first,
+        canCommission: (id, rev) => first && id === storeId && rev === assignment.decision.revision,
+        bindings: live,
+        wasmBytes,
+        commissionParticipant,
+        openIssuerDevice: async (args) => (window.__device = await openIssuerDevice(args)),
+        openReceiver,
+        signal: controller.signal
       });
       window.__stop = async () => {
         current = false;
-        await receiver.close();
+        controller.abort();
+        await launch.close();
       };
-    }, { storeId, pin, first, base, expected:peer.id, snapshot: JSON.parse(JSON.stringify(bindings)) });
-
+    }, { nomination, storeId, pin, first, base, snapshot: JSON.parse(JSON.stringify(bindings)) });
     const {decision:snapshot,envelope} = decision;
     server = http.createServer(async (req, res) => {
       try {

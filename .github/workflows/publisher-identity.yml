@@ -247,7 +247,10 @@ jobs:
           review="$RUNNER_TEMP/issuer-appointment.mjs"
           ./node_modules/.bin/esbuild ingress/appointment-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$review"
           echo "5efbd03c192b9fc881f551fc3bf97f631e9ac6729edba21b31e0065d194af393  $review" | sha256sum --strict --check -
-          node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs" "$review"
+          launch="$RUNNER_TEMP/issuer-launch.mjs"
+          ./node_modules/.bin/esbuild ingress/launch.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$launch"
+          echo "a07358b9ab7da62309f35c189a21e20b855299814d2461f51c228a47e1ff39b7  $launch" | sha256sum --strict --check -
+          node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs" "$review" "$launch"
           resolver="$RUNNER_TEMP/issuer-resolver.mjs"
           node assemble-resolver.mjs "$build" "$resolver"
           echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
@@ -256,7 +259,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-issuer-appointment-${{ github.sha }}
-          path: ${{ runner.temp }}/issuer-appointment.mjs
+          path: |
+            ${{ runner.temp }}/issuer-appointment.mjs
+            ${{ runner.temp }}/issuer-launch.mjs
           if-no-files-found: error
       - name: Retain the inactive publisher resolver for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
