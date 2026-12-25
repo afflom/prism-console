@@ -6,15 +6,15 @@ import { build } from 'esbuild';
 const EXPECTED_TRANSLATOR_SHA256 = '5f166a5beeca7cc55fbbbd81e64052d236209b1797ab53f1f9df40907eeca02e';
 const EXPECTED_SUFFIX = 'export default{fetch:serveEntry};';
 
-const [buildDirArg, outFileArg] = process.argv.slice(2);
-if (!buildDirArg || !outFileArg || process.argv.length !== 4) {
-  throw new Error('Usage: node assemble-nomination.mjs BUILD NEWFILE');
+const [buildDirArg, outFileArg, mode] = process.argv.slice(2);
+if (!buildDirArg || !outFileArg || !(process.argv.length === 4 || (process.argv.length === 5 && mode === '--participation'))) {
+  throw new Error('Usage: node assemble-nomination.mjs BUILD NEWFILE [--participation]');
 }
 
 const cwd = process.cwd();
 const translatorPath = path.resolve(cwd, buildDirArg, 'translator.mjs');
 const outPath = path.resolve(cwd, outFileArg);
-const entryPath = path.resolve(cwd, 'ingress', 'nomination-page.mjs');
+
 
 const translatorBytes = await readFile(translatorPath);
 const actualSha256 = createHash('sha256').update(translatorBytes).digest('hex');
@@ -26,23 +26,6 @@ const translatorSource = translatorBytes.toString('utf8');
 if (!translatorSource.endsWith(EXPECTED_SUFFIX)) {
   throw new Error(`translator.mjs does not end with expected suffix: ${EXPECTED_SUFFIX}`);
 }
-
-const bundleResult = await build({
-  entryPoints: [entryPath],
-  bundle: true,
-  platform: 'browser',
-  format: 'iife',
-  target: 'es2022',
-  minify: true,
-  legalComments: 'none',
-  write: false,
-});
-
-if (!bundleResult.outputFiles || bundleResult.outputFiles.length !== 1) {
-  throw new Error('Expected exactly one bundled output file from esbuild');
-}
-
-const scriptText = bundleResult.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
 const styleText = [
   '*,*::before,*::after{box-sizing:border-box}',
@@ -70,27 +53,51 @@ const styleText = [
   '@media (max-width:480px){.card{padding:22px 16px}button.primary{width:100%}}',
 ].join('');
 
-const sha256Base64 = (value) => createHash('sha256').update(value, 'utf8').digest('base64');
-const scriptHash = `sha256-${sha256Base64(scriptText)}`;
-const styleHash = `sha256-${sha256Base64(styleText)}`;
+async function page(publicCheck) {
+  const entryPath = path.resolve(cwd, 'ingress', publicCheck ? 'participation-page.mjs' : 'nomination-page.mjs');
+  const bundleResult = await build({
+    entryPoints: [entryPath],
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2022',
+    minify: true,
+    legalComments: 'none',
+    write: false,
+  });
 
-const csp = [
-  "default-src 'none'",
-  `script-src '${scriptHash}'`,
-  `style-src '${styleHash}'`,
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'none'",
-  "connect-src 'none'",
-  "img-src 'none'",
-  "font-src 'none'",
-  "object-src 'none'",
-].join('; ');
+  if (!bundleResult.outputFiles || bundleResult.outputFiles.length !== 1) {
+    throw new Error('Expected exactly one bundled output file from esbuild');
+  }
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Propose this browser</title><style>${styleText}</style></head><body><script>${scriptText}</script></body></html>`;
+  const scriptText = bundleResult.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
-const replacement = `export default{async fetch(request,env,ctx){const url=new URL(request.url);if(url.pathname+url.search!=='/?bootstrap=1&action=issuer-request'){return serveEntry(request,env,ctx);}const baseHeaders={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};if(request.method!=='GET'){return new Response('Method Not Allowed',{status:405,headers:{...baseHeaders,'allow':'GET','content-type':'text/plain; charset=utf-8'}});}const hostHeader=request.headers.get('host');if(url.protocol!=='https:'||url.host!=='prism.uor.foundation'||(hostHeader!==null&&hostHeader.trim().toLowerCase()!=='prism.uor.foundation')){return new Response('Forbidden',{status:403,headers:{...baseHeaders,'content-type':'text/plain; charset=utf-8'}});}let verified=false;try{const verifyRes=await serveEntry(new Request('https://prism.uor.foundation/?bootstrap=1&release=1.52.1&verify=1'),env,ctx);if(verifyRes&&verifyRes.status===200){const data=await verifyRes.json();verified=data!==null&&typeof data==='object'&&data.signed===true&&data.active===true;}}catch{verified=false;}if(!verified){return new Response('Conflict',{status:409,headers:{...baseHeaders,'content-type':'text/plain; charset=utf-8'}});}return new Response(${JSON.stringify(html)},{status:200,headers:{...baseHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':${JSON.stringify(csp)}}});}};`;
+  const sha256Base64 = (value) => createHash('sha256').update(value, 'utf8').digest('base64');
+  const scriptHash = `sha256-${sha256Base64(scriptText)}`;
+  const styleHash = `sha256-${sha256Base64(styleText)}`;
 
+  const csp = [
+    "default-src 'none'",
+    `script-src '${scriptHash}'`,
+    `style-src '${styleHash}'`,
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+    publicCheck ? "connect-src 'self'" : "connect-src 'none'",
+    "img-src 'none'",
+    "font-src 'none'",
+    "object-src 'none'",
+  ].join('; ');
+
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${publicCheck ? 'Participate in Prism' : 'Propose this browser'}</title><style>${styleText}</style></head><body>${publicCheck ? '<main class="card"></main>' : ''}<script>${scriptText}</script></body></html>`;
+
+  const prefix = publicCheck || !mode ? 'export default' : 'const nominationHandler=';
+  const action = publicCheck ? 'participation' : 'issuer-request';
+  const fallback = publicCheck ? 'nominationHandler.fetch' : 'serveEntry';
+  return `${prefix}{async fetch(request,env,ctx){const url=new URL(request.url);if(url.pathname+url.search!=='/?bootstrap=1&action=${action}'){return ${fallback}(request,env,ctx);}const baseHeaders={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};if(request.method!=='GET'){return new Response('Method Not Allowed',{status:405,headers:{...baseHeaders,'allow':'GET','content-type':'text/plain; charset=utf-8'}});}const hostHeader=request.headers.get('host');if(url.protocol!=='https:'||url.host!=='prism.uor.foundation'||(hostHeader!==null&&hostHeader.trim().toLowerCase()!=='prism.uor.foundation')){return new Response('Forbidden',{status:403,headers:{...baseHeaders,'content-type':'text/plain; charset=utf-8'}});}let verified=false;try{const verifyRes=await serveEntry(new Request('https://prism.uor.foundation/?bootstrap=1&release=1.52.1&verify=1'),env,ctx);if(verifyRes&&verifyRes.status===200){const data=await verifyRes.json();verified=data!==null&&typeof data==='object'&&data.signed===true&&data.active===true;}}catch{verified=false;}if(!verified){return new Response('Conflict',{status:409,headers:{...baseHeaders,'content-type':'text/plain; charset=utf-8'}});}return new Response(${JSON.stringify(html)},{status:200,headers:{...baseHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':${JSON.stringify(csp)}}});}};`;
+}
+
+const replacement = await page(false) + (mode ? await page(true) : '');
 const assembled = translatorSource.slice(0, translatorSource.length - EXPECTED_SUFFIX.length) + replacement;
 
 await writeFile(outPath, assembled, { encoding: 'utf8', flag: 'wx' });

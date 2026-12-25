@@ -9,7 +9,7 @@ const EXPECTED_DIGESTS = new Map([
   ['installation/installation.json', '7e967c3398fba13c733e63a50d264d9e2ed8a267b94b24fed20aea5524951ca7'],
   ['review.mjs', '5efbd03c192b9fc881f551fc3bf97f631e9ac6729edba21b31e0065d194af393'],
   ['resolver.mjs', '7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d'],
-  ['launch.mjs', 'a07358b9ab7da62309f35c189a21e20b855299814d2461f51c228a47e1ff39b7'],
+  ['launch.mjs', 'a494ee5f8d6d80faf1d5dbab803d58b3692a88094bcd2d0d6c26577f3ada44a2'],
 ]);
 
 function fail(message) {

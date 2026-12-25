@@ -89,6 +89,18 @@ The publisher independently checks the request and authorizes the route. Only a 
 
 The installed translator exports `createPublisher({resolve,bindings})` for the host runtime. The public site and discovery requests use the existing signed handler. A protected request cannot use that fallback if issuer resolution fails. Keep the installation inactive until the publisher supplies real approvals and an available participant.
 
+## Participate from a device
+
+Browsers, desktops, agents and edge runtimes can check the same public files. The service rules in `ingress/runtime-participation.json` select by capability. A device inherits no service permissions from the person using it.
+
+Run `node assemble-nomination.mjs BUILD NEWFILE --participation` for both bootstrap pages. The general entry point is `/?bootstrap=1&action=participation`. The existing private proposal stays under `/?bootstrap=1&action=issuer-request`. Use the combined module as a single replacement. No registration or background work is required.
+
+- Import `verifyArtifact(path, bytes)` from `ingress/participation.mjs` to compare a local Uint8Array against the pinned file digest without network or storage. The return value identifies the checked bytes. It does not establish freshness.
+- Call `verifyRelease({consent:true})` for an explicit online check. The origin checks the signed active release. The caller independently checks the four public files against their expected lengths and hashes. No verification results are published.
+- The optional issuer launcher verifies a private assignment, the dedicated device identity, persistent storage and an exclusive writer lock. It applies the device rule before opening the participant. A running receiver and an approved private route are still required. A public verifier cannot take ownership of an unavailable writer’s records.
+
+Run `node participation-browser.test.mjs BUILD NEWFILE` to verify the four pins against the release bundle and check two separate disposable browser contexts, including a changed file. The existing nomination test also runs against the combined module.
+
 ## Propose a browser from Prism
 
 Run `node assemble-nomination.mjs BUILD NEWFILE` here to extend the pinned 1.52.1 bootstrap translator. The module serves one additional GET at `https://prism.uor.foundation/?bootstrap=1&action=issuer-request` after the original bootstrap verifies the active signed release. Other routes keep the previous handler. The module is an optional enrollment step and cannot activate the issuer.

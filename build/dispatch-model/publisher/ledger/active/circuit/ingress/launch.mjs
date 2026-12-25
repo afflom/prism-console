@@ -1,3 +1,5 @@
+import { eligible } from './participation.mjs';
+import participation from './runtime-participation.json' with { type: 'json' };
 import { resolveAssignment } from './assignment.mjs';
 import { readNomination } from './nomination.mjs';
 import { commissionIssuer } from './commissioning.mjs';
@@ -125,6 +127,21 @@ export async function launchIssuer({
       ).catch(() => resolve(false));
     });
     if (!acquired || !check()) throw fail();
+
+    // readNomination has restored the Ed25519 peer from a strict IndexedDB
+    // transaction. Only the approved route can supply the private transport.
+    const capabilities = ['ed25519', 'atomicStore', 'exclusiveLock'];
+    if (await navigator.storage.persisted() === true) capabilities.push('persistent');
+    if (isNonEmpty(approval.relay) && typeof openReceiver === 'function') capabilities.push('privateTransport');
+    const decision = resolved.readDecision();
+    if (!eligible('oauth.issuer', capabilities, {
+      consent: alive(),
+      current: check(),
+      publisherAssigned: decision?.publisher === participation.publisher && approval.issuer === nomination.issuer,
+      releaseMatches: decision?.release === participation.release && nomination.release === participation.release,
+      placementMatches: decision?.head?.storeId === storeId && decision.head.pin === pin,
+      exclusiveWriter: decision?.writersPerRecord === 1 && acquired && typeof releaseLock === 'function',
+    })) throw fail();
 
     const storeIds = Object.freeze([storeId]);
     const binding = Object.freeze({

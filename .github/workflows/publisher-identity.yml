@@ -238,7 +238,7 @@ jobs:
           node assemble-host.mjs "$build" "$host"
           (
             cd "$host"
-            echo '08fbd0a048772f8c82efa1d46ee96fc39001ce5ce231e1a82b53235ded6a6abb  SHA256SUMS' | sha256sum --strict --check -
+            echo 'fe5e2d83f3959add3d86a646e2882381368aea3df1cc8a8bb363344252581c41  SHA256SUMS' | sha256sum --strict --check -
             sha256sum --strict --check SHA256SUMS
           )
           (
@@ -253,8 +253,12 @@ jobs:
           review="$host/review.mjs"
           echo "5efbd03c192b9fc881f551fc3bf97f631e9ac6729edba21b31e0065d194af393  $review" | sha256sum --strict --check -
           launch="$host/launch.mjs"
-          echo "a07358b9ab7da62309f35c189a21e20b855299814d2461f51c228a47e1ff39b7  $launch" | sha256sum --strict --check -
-          node nomination.test.mjs "$build" "$worker" "$output/device/receiver.mjs" "$review" "$launch"
+          echo "a494ee5f8d6d80faf1d5dbab803d58b3692a88094bcd2d0d6c26577f3ada44a2  $launch" | sha256sum --strict --check -
+          panel="$RUNNER_TEMP/participation.mjs"
+          node assemble-nomination.mjs "$build" "$panel" --participation
+          echo "7d5204b0def43d8c036a658af63f29a64faf67b27cf96e71c5fcaa08d850ee10  $panel" | sha256sum --strict --check -
+          node participation-browser.test.mjs "$build" "$panel"
+          node nomination.test.mjs "$build" "$panel" "$output/device/receiver.mjs" "$review" "$launch"
           resolver="$host/resolver.mjs"
           echo "7854dc1de72ade94b145608a05782ce9967447a5aa1f649d89a55e1bc814a17d  $resolver" | sha256sum --strict --check -
           node resolver.test.mjs "$build" "$resolver" "$host/publisher-host.mjs"
@@ -282,7 +286,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: prism-issuer-nomination-${{ github.sha }}
-          path: ${{ runner.temp }}/issuer-nomination.mjs
+          path: |
+            ${{ runner.temp }}/issuer-nomination.mjs
+            ${{ runner.temp }}/participation.mjs
           if-no-files-found: error
       - name: Retain the uncommissioned installation for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
