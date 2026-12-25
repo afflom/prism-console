@@ -46,3 +46,9 @@ The isolated rehearsal uses a disposable authority and a fresh decision per requ
 The browser module [draft.mjs](draft.mjs) turns a private placement and time window into the exact bytes for publisher review. Supply the release digest, placement pin, store ID, relay address, writer peer ID, issue time and expiration time to `prepareRoute`. Times are integer seconds since the Unix epoch. Keep both the input and output private.
 
 The result includes the payload, its media type, its SHA-256 digest and a `signingBytes()` function. Preparing the bytes neither signs them nor installs a current publisher decision. The isolated rehearsal uses this same generator with a disposable signer. The review artifact includes a browser build named `route-draft.mjs`.
+
+## Browser issuer
+
+The [device package](../issuer-package.mjs) runs the verified participant and its authorized grant writers in one browser. It opens existing assigned stores and passes private MessageChannel ports to the issuer. The package has no relay, network listener, writer admission endpoint or automatic commissioning. It requires the publisher to provide current placement, membership and writer authorization. A changed assignment, lost authorization or disconnect closes the device until a fresh admission.
+
+The offline verifier exercises consent, concurrent exchanges, refresh rotation, restart, withdrawal and membership changes with disposable participants. External lookups are simulated. This path verifies the local issuer and storage only. It does not establish a public route for OAuth or authenticated MCP. The release artifact contains no running device or authority.

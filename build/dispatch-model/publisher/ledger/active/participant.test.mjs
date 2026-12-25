@@ -108,14 +108,21 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  const build=process.argv[2];
  assert.ok(build&&process.argv.length===3,'Expected a verified build directory');
  assert.equal(loggedRelease(t,build),234);
- const files=assembleRuntime(readFileSync(join(build,'independent-review/final-bundle.json')));
+ const device=process.env.PRISM_ISSUER_DEVICE_TEST==='1';
+ const assemble=device?(await import('./issuer-package.mjs')).issuerPackage:assembleRuntime;
+ const files=assemble(readFileSync(join(build,'independent-review/final-bundle.json')));
  const manifest=JSON.parse(files.get('participant.json'));
  assert.equal(manifest.entry,'participant.mjs');
  const dir=mkdtempSync(join(tmpdir(),'prism-private-participant-'));
  const edge=process.env.PRISM_EDGE_TEST==='1';
- const circuit=edge||process.env.PRISM_CIRCUIT_TEST==='1';
+ if(device){
+  assert.ok(!edge&&process.env.PRISM_CIRCUIT_TEST!=='1');
+  assert.equal(manifest.issuer.exposesLedger,false);
+  t.diagnostic('Issuer and grant writer in one browser with private MessageChannel ports');
+ }
+ const circuit=device||edge||process.env.PRISM_CIRCUIT_TEST==='1';
  if(edge)t.diagnostic('Edge runtime with independent connections to a persistent browser writer');
- else if(circuit)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
+ else if(circuit&&!device)t.diagnostic('PRISM_CIRCUIT_TEST=1: browser circuit mode active (isolated Chromium durable writer replaces local SQLite; WebSocket + local fixtures only)');
  let db,writer,service,pin,revoked=false,writerApproved=true;
  const shutdown=async()=>{await service?.close();await writer?.close();await db?.close()};
  t.after(async()=>{try{await shutdown()}finally{rmSync(dir,{recursive:true,force:true})}});
@@ -134,10 +141,10 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
   const first=!pin;
   pin??=layoutDigest(issuer,databases);
   const binding={storeIds:[storeId],pin,isCurrent:()=>true,isAuthorized:()=>true,isWriter:id=>writerApproved&&id===storeId};
-  if(circuit&&!edge){
+  if(circuit&&!edge&&!device){
    const {browserCircuit}=await import('./circuit/browser-circuit.mjs');
    writer=await browserCircuit({files,dir,storeId,pin,first,current:()=>writerApproved});
-  }else if(!edge){
+  }else if(!edge&&!device){
    db=await openPartitions({issuer,databases,pin});
    const args={binding,storeId,storage:db.storage,wasmBytes:files.get('session.wasm')};
    if(first){
@@ -152,7 +159,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
     issuer:publisher,subject,publicKey:{raw:account.publicKeyRaw},role:'maintainer',revoked
    }}]});
   }};
-  service=edge?await (await import('./circuit/edge-fixture.mjs')).edgeFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
+  service=device?await (await import('./circuit/device-fixture.mjs')).deviceFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):
+    edge?await (await import('./circuit/edge-fixture.mjs')).edgeFixture({files,dir,storeId,pin,first,current:()=>writerApproved,bindings}):await openParticipant({bindings,binding,ports:new Map([[storeId,writer.port]])});
   assert.equal(service.origin,origin);
   const manifestResp=await service.fetch(new Request(origin+'/mcp-manifest.json'));
   assert.equal((await manifestResp.json()).version,'1.52.1');
@@ -202,7 +210,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)test('
  assert.equal(site.revision,'daafc388c282712bdc09ae151c7ad7165459613c44318a4fe6480ac96d5d5e8f');
  assert.equal(site.policyPinMatches,true);
  const rotateCurrent=()=>token({grant_type:'refresh_token',refresh_token:fresh.refresh_token});
- service.disconnect();
+ await service.disconnect();
  assert.equal((await call(current,'who_am_i')).status,503);
  assert.equal((await rotateCurrent()).status,503);
  await restart();

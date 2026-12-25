@@ -207,6 +207,26 @@ jobs:
           set -euo pipefail
           bash publisher/ledger/active/verify.sh "$RUNNER_TEMP/prism-account-1.52.1-unsigned.json" "$RUNNER_TEMP/replay-1521"
           echo 'Matched 1.52.1 and tested device grants with disposable participants. Live grant routing requires separate verification.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the combined Prism issuer and browser writer
+        working-directory: build/dispatch-model/publisher/ledger/active
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/replay-1521"
+          output="$RUNNER_TEMP/issuer-device"
+          node --test issuer-device.test.mjs
+          node issuer-package.mjs "$build/independent-review/final-bundle.json" "$output"
+          (
+            cd "$output"
+            sha256sum --strict --check SHA256SUMS
+            echo '8c4307fe754886ddfb854c5cc79678f6180b21e9b3aa8c2af8095e653eaaf271  participant.json' | sha256sum --strict --check -
+          )
+      - name: Retain the browser issuer for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-issuer-device-review-${{ github.sha }}
+          path: ${{ runner.temp }}/issuer-device
+          if-no-files-found: error
       - name: Assemble the private edge issuer for review
         working-directory: build/dispatch-model/publisher/ledger/active/circuit
         shell: bash
