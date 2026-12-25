@@ -227,6 +227,26 @@ jobs:
           name: prism-issuer-device-review-${{ github.sha }}
           path: ${{ runner.temp }}/issuer-device
           if-no-files-found: error
+      - name: Build and verify the Prism issuer installation
+        working-directory: build/dispatch-model/publisher/ledger/active/circuit
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/replay-1521"
+          output="$RUNNER_TEMP/issuer-installation"
+          node assemble-installation.mjs "$build" "$output"
+          (
+            cd "$output"
+            sha256sum --strict --check SHA256SUMS
+            echo '61ab274031901912ff74f767aa900559f356d3b531de50f98a1a548f1279c48b  installation.json' | sha256sum --strict --check -
+          )
+          node installation.test.mjs "$build" "$output"
+      - name: Retain the uncommissioned installation for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prism-issuer-installation-${{ github.sha }}
+          path: ${{ runner.temp }}/issuer-installation
+          if-no-files-found: error
       - name: Assemble the private edge issuer for review
         working-directory: build/dispatch-model/publisher/ledger/active/circuit
         shell: bash
@@ -237,7 +257,7 @@ jobs:
           ./node_modules/.bin/esbuild ingress/receiver-entry.mjs --bundle --format=esm --platform=browser --minify --target=es2022 --outfile="$RUNNER_TEMP/edge-review/issuer-transport.mjs"
           node edge-build.mjs "$RUNNER_TEMP/edge-review/translator-transport.mjs" translator
           cd "$RUNNER_TEMP/edge-review"
-          echo 'd4a3a4b4bd8691cd940ecc6a2b0b1e177a63b71e6adc6ce85f7387b51ca734ae  issuer-transport.mjs' | sha256sum --strict --check -
+          echo 'c32bac62522d3709a8bc3a432ecccad2120befc816e1d26e6f4752ded7eabf2c  issuer-transport.mjs' | sha256sum --strict --check -
           echo '09ffee61458dca428869c3c2f3100fda6ea7785fe6f40ce5fc657f5eec1b5e02  translator-transport.mjs' | sha256sum --strict --check -
           sha256sum --strict --check SHA256SUMS
           echo '8ece17349d2f1a83e4d5f380e94aeecd3d920f26a6cc209cad30495459fa0afd  edge-host.mjs' | sha256sum --strict --check -

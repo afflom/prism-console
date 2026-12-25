@@ -33,19 +33,24 @@ cleanup() {
     "$TEMP/test.log"; do
     if [ -f "$f" ]; then unlink "$f"; fi
   done
+  if [ -d "$TEMP/installation" ]; then
+    find "$TEMP/installation" -type f -delete
+    find "$TEMP/installation" -depth -type d -empty -delete
+  fi
   if [ -d "$TEMP/dist" ]; then rmdir "$TEMP/dist"; fi
   if [ -d "$TEMP" ]; then rmdir "$TEMP"; fi
 }
 trap cleanup EXIT
 
-node assemble-edge.mjs "$BUILD" "$TEMP/dist"
-(cd "$TEMP/dist" && sha256sum -c SHA256SUMS >/dev/null)
 cp "$TEST_CERT" "$TEMP/local.crt"
 if [ "${PRISM_INGRESS_TEST:-}" = 1 ]; then
-  node edge-build.mjs "$TEMP/transport.mjs" translator
-  cp ingress/rehearsal.mjs edge.capnp "$TEMP/"
-  node_modules/.bin/esbuild ingress/receiver-entry.mjs --bundle --format=esm --minify --platform=browser --target=es2022 --outfile=build/ingress.mjs
+  node assemble-installation.mjs "$BUILD" "$TEMP/installation"
+  (cd "$TEMP/installation" && sha256sum --strict --check SHA256SUMS >/dev/null)
+  cp "$TEMP/installation/device/receiver.mjs" build/ingress.mjs
+  cp ingress/rehearsal.mjs ingress/edge.capnp "$TEMP/"
 else
+  node assemble-edge.mjs "$BUILD" "$TEMP/dist"
+  (cd "$TEMP/dist" && sha256sum -c SHA256SUMS >/dev/null)
   node edge-build.mjs "$TEMP/transport.mjs"
   cp rehearsal.mjs edge.capnp "$TEMP/"
 fi

@@ -1,5 +1,5 @@
 // Isolated fixture only. Never include this localhost test entry in a release.
-import {createIngress} from './worker.mjs';
+import {createPublisher} from './index.mjs';
 
 const FIXTURE = 'http://127.0.0.1:39044';
 const ORIGIN = 'https://prism.uor.foundation';
@@ -46,7 +46,7 @@ export default {
   }
 };
 
-const ingress = createIngress({
+const ingress = createPublisher({
   async resolve(signal) {
     const read = async path => {
       const res = await fetch(FIXTURE + path, {signal});
@@ -57,5 +57,5 @@ const ingress = createIngress({
     const envelope = await read('/route');
     return {envelope,readDecision:()=>signal.aborted ? null : decision};
   },
-  fallback:()=>json({error:'unexpected fallback'},500)
+  bindings:Object.create(null)
 });

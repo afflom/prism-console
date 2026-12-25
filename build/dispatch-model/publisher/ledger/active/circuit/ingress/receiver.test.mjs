@@ -33,6 +33,7 @@ function makeBinding (over = {}) {
     isCurrent: () => true,
     isAuthorized: () => true,
     isWriter: (id) => id === STORE_ID,
+    hasIssuerConsent: (id) => id === STORE_ID,
     ...over
   }
 }
@@ -44,6 +45,7 @@ test('openReceiver denies unauthorized or mismatched inputs and disposes once ea
     ['stale release', { readDecision: () => ({ ...decision, release: 'stale' }) }],
     ['wrong placement', { binding: makeBinding({ pin: 'wrong-pin' }) }],
     ['wrong device origin', { device: makeDevice('https://wrong.invalid') }],
+    ["absent participant consent", { binding: makeBinding({hasIssuerConsent:()=>false}) }],
     ['absent writer assignment', { binding: makeBinding({ isWriter: () => false }) }]
   ]
   for (const [label, over] of cases) {

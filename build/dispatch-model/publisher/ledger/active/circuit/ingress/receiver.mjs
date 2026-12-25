@@ -27,6 +27,7 @@ export async function openReceiver ({ device, binding, envelope, readDecision })
       if (!Array.isArray(ids) || ids.length !== 1 || ids[0] !== approval.storeId) throw new Error('Store mismatch')
       if (binding.isCurrent() !== true || binding.isAuthorized() !== true) throw new Error('Binding withdrawn')
       if (binding.isWriter(approval.storeId) !== true) throw new Error('Writer authorization missing')
+      if (binding.hasIssuerConsent(approval.storeId) !== true) throw new Error("Device consent withdrawn")
       return true
     } catch { shut(); return false }
   }

@@ -78,3 +78,13 @@ The [commissioning model](ingress/commissioning.json) governs private appointmen
 First use creates one [issuer peer](ingress/issuer-key.mjs) per authorized store in persistent IndexedDB. The issuer uses a separate database from user identities. The receiver opens only the existing assignment matching its signed public peer ID. Missing storage or a changed key stops the receiver. A restart never automatically enrolls a replacement. Peer persistence cannot guarantee availability while a browser is closed or after its storage is deleted.
 
 The isolated verifier tests duplicate creation, missing storage, cold restart, a different peer ID, withdrawal, and OAuth over the same persistent issuer identity. It uses disposable publisher approvals. The commissioning rule alone confers no authority and provisions no production storage.
+
+## Enrollment and installation
+
+Run `node assemble-installation.mjs BUILD NEW_OUTPUT` in this directory with a verified release build. The installer checks the pinned release and copies its signed public handler byte for byte. The result includes the browser participant, the request transport and the publisher entry point. Verify the manifest against the release pipeline and run `sha256sum --strict --check SHA256SUMS` inside the output. The package contains no appointment, live route, user credentials or automatic authorization.
+
+The browser entry point exposes `enrollIssuer` and `renewIssuer`. Both require current placement, an authorized writer, explicit issuer consent and an active term. Enrollment also requires first-use authority and the participant's commissioning function. Renewal requires an independently approved peer identity. It cannot initialize or replace storage. Both return a private draft for the publisher. Keep the draft inside the publisher's private workflow.
+
+The publisher independently checks the request and authorizes the route. Only a signed envelope and a matching current publisher decision allow the receiver to start. Load the device with its authorized assignment and the translator with its trusted resolver. The publisher remains responsible for the current decision, actual relay, membership projection and permission withdrawal. The isolated rehearsal compares the browser's exact signing bytes with the publisher's independently reconstructed request.
+
+The installed translator exports `createPublisher({resolve,bindings})` for the host runtime. The public site and discovery requests use the existing signed handler. A protected request cannot use that fallback if issuer resolution fails. Keep the installation inactive until the publisher supplies real approvals and an available participant.

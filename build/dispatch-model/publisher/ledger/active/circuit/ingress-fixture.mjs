@@ -92,14 +92,14 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
     });
     await page.goto(`${ORIGIN}/`);
     let decision;
-    await page.exposeFunction('__decision',async issuer=>{
+    await page.exposeFunction('__decision',async (issuer,request)=>{
       assert.ok(!decision);
       if (first) peer.id = issuer;
       assert.equal(issuer,peer.id);
-      decision=await fixtureApproval({relay:base,issuer,storeId,pin});
+      decision=await fixtureApproval({relay:base,issuer,storeId,pin,request});
       return decision;
     });
-    await page.evaluate(async ({ storeId, pin, first, expected, snapshot }) => {
+    await page.evaluate(async ({ storeId, pin, first, base, expected, snapshot }) => {
       const live = { ...snapshot };
       let current = true;
       window.__sync = (snap, cur) => {
@@ -112,6 +112,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         storeIds: [storeId],
         isWriter: id => id === storeId,
         isFirstUse: id => first && id === storeId,
+        hasIssuerConsent: id => current && id === storeId,
         isCurrent: () => current,
         isAuthorized: () => true
       };
@@ -127,12 +128,18 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
       };
       const { commissionParticipant } = await import('/participant.mjs');
       const { openIssuerDevice } = await import('/issuer-device.mjs');
-      const { openReceiver, createIssuerPeer } = await import('/bundle.mjs');
-      if (first) await commissionParticipant(binding, storeId);
+      const { openReceiver, enrollIssuer, renewIssuer } = await import('/bundle.mjs');
+      const issuedAt = Math.floor(Date.now()/1000);
+      const plan = {binding,relay:base,issuedAt,expiresAt:issuedAt+120};
+      const {issuer,draft} = first
+        ? await enrollIssuer({...plan,commissionParticipant})
+        : await renewIssuer({...plan,expectedPeer:expected});
+      const {decision,envelope} = await window.__decision(issuer,{
+        issuedAt,expiresAt:plan.expiresAt,payload:draft.payload,payloadType:draft.payloadType,
+        digest:draft.digest,pae:Array.from(draft.signingBytes())
+      });
       const wasmBytes = new Uint8Array(await (await fetch('/session.wasm')).arrayBuffer());
       window.__device = await openIssuerDevice({ binding, bindings: live, wasmBytes });
-      const id = first ? await createIssuerPeer({storeId,firstUse:()=>current && binding.isFirstUse(storeId)}) : expected;
-      const {decision,envelope} = await window.__decision(id);
       const receiver = await openReceiver({
         device: window.__device, binding, envelope,
         readDecision: () => current ? decision : null
@@ -141,7 +148,7 @@ export async function ingressFixture({ files, dir, storeId, pin, first, current,
         current = false;
         await receiver.close();
       };
-    }, { storeId, pin, first, expected:peer.id, snapshot: JSON.parse(JSON.stringify(bindings)) });
+    }, { storeId, pin, first, base, expected:peer.id, snapshot: JSON.parse(JSON.stringify(bindings)) });
 
     const {decision:snapshot,envelope} = decision;
     server = http.createServer(async (req, res) => {
